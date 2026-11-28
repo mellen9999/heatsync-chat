@@ -303,6 +303,21 @@ impl App {
     }
   }
 
+  // what an editor just did to the room's 7tv set (site seventv-events.js): one olive stream-event row per
+  // change in each tab reading that room, the room's own news (its tab turns yellow when unwatched)
+  pub(super) fn say_emote_edits(&mut self, ch: &str, said: Vec<String>) {
+    for text in said {
+      let mut m = Message::system(now_ms(), Platform::Twitch, "");
+      m.kind = MsgKind::Event;
+      m.extra().tail = vec![Seg { text: text.into(), ink: theme::LABEL_OLIVE, bold: false }].into();
+      for i in 0..self.tabs.len() {
+        if self.tabs[i].sources.iter().any(|s| *s.1 == *ch) {
+          self.say_line(i, m.clone(), Tone::Online);
+        }
+      }
+    }
+  }
+
   pub(super) fn on_moment(&mut self, platform: Platform, key: &str, text: &str) {
     if !self.set.moments || self.tabs_with(platform, key).is_empty() {
       return;
@@ -509,5 +524,68 @@ mod tests {
     assert_eq!(words(&mut app).len(), 3, "the live line is its own; the replay added nothing");
     app.on_stream_history(vec![(now, sw)]);
     assert_eq!(words(&mut app).len(), 3, "a replay next to a live line of the same words is skipped");
+  }
+}
+
+#[cfg(test)]
+mod emote_notice_tests {
+  use super::*;
+  use crate::emotes::live::parse;
+  use crate::net::{Net, NetEvent};
+  use serde_json::{Value, json};
+
+  fn pushed(id: &str, name: &str) -> Value {
+    json!({"key": "emotes", "value": {"id": id, "name": name}})
+  }
+
+  fn send(app: &mut App, body: Value) {
+    let (_, d) = parse(&body).unwrap();
+    app.on_net(NetEvent::EmoteDelta("forsen".into(), d));
+  }
+
+  fn rows(app: &mut App) -> Vec<String> {
+    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    app.tabs[tab]
+      .chat()
+      .msgs()
+      .filter(|m| m.kind == MsgKind::Event)
+      .map(|m| m.x.as_ref().unwrap().tail.iter().map(|s| s.text.to_string()).collect())
+      .collect()
+  }
+
+  fn app() -> App {
+    App::new(Net::tap().0, vec!["forsen".into()], false)
+  }
+
+  #[test]
+  fn an_add_says_who_and_what_once() {
+    let mut app = app();
+    let body = json!({"id": "SET1", "actor": {"display_name": "Ed"}, "pushed": [pushed("A1", "cat")]});
+    send(&mut app, body.clone());
+    assert_eq!(rows(&mut app), ["Ed added 7TV emote cat"]);
+    send(&mut app, body);
+    assert_eq!(rows(&mut app).len(), 1, "the same event twice is one row");
+  }
+
+  #[test]
+  fn a_rename_carries_the_old_name_and_a_remove_the_held_one() {
+    let mut app = app();
+    send(&mut app, json!({"id": "SET1", "pushed": [pushed("A1", "cat")]}));
+    let rename = json!({"id": "SET1", "actor": {"username": "ed"}, "updated": [pushed("A1", "Cat")]});
+    send(&mut app, rename.clone());
+    send(&mut app, rename);
+    let gone =
+      json!({"id": "SET1", "actor": {"username": "ed"}, "pulled": [{"key": "emotes", "old_value": {"id": "A1"}}]});
+    send(&mut app, gone.clone());
+    send(&mut app, gone);
+    assert_eq!(rows(&mut app), ["added 7TV emote cat", "ed renamed 7TV emote cat → Cat", "ed removed 7TV emote Cat"]);
+  }
+
+  #[test]
+  fn an_unknown_id_posts_nothing() {
+    let mut app = app();
+    send(&mut app, json!({"id": "SET1", "updated": [pushed("ZZ", "Cat")]}));
+    send(&mut app, json!({"id": "SET1", "pulled": [{"key": "emotes", "old_value": {"id": "ZZ"}}]}));
+    assert!(rows(&mut app).is_empty());
   }
 }

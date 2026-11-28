@@ -364,6 +364,7 @@ mod tests {
       add: add.iter().map(|(id, n)| ((*id).into(), (*n).into(), emote(id))).collect(),
       remove: remove.iter().map(|id| (*id).into()).collect(),
       rename: Vec::new(),
+      actor: "".into(),
     }
   }
 

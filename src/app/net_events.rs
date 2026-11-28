@@ -911,9 +911,12 @@ impl App {
       }
       NetEvent::Personal(ev) => self.on_personal(ev),
       NetEvent::EmoteDelta(ch, d) => {
+        // the lines are read off the set before the patch: that is where a rename's old name lives
+        let said = self.res.emotes.notices(&ch, &d);
         if self.res.emotes.patch(&ch, &d) {
           self.relayout_where(Some(&ch));
         }
+        self.say_emote_edits(&ch, said);
       }
       NetEvent::BlockedHashes(h) => {
         self.res.blocked.set_server(h);

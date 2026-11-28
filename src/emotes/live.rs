@@ -13,6 +13,8 @@ pub struct Delta {
   pub remove: Vec<Box<str>>,
   // (emote id, new name, zero-width when the event says)
   pub rename: Vec<(Box<str>, Box<str>, Option<bool>)>,
+  // the editor who made the change (display name, else login), empty when the event does not say
+  pub actor: Box<str>,
 }
 
 impl Delta {
@@ -69,6 +71,11 @@ fn items<'a>(body: &'a Value, k: &str) -> impl Iterator<Item = &'a Value> {
 pub fn parse(body: &Value) -> Option<(Box<str>, Delta)> {
   let set = body.get("id")?.as_str().filter(|i| valid_id(i))?;
   let mut d = Delta::default();
+  let who = |k: &str| {
+    let n = crate::model::stream_events::clean(body.get("actor")?.get(k)?.as_str()?);
+    (!n.is_empty()).then_some(n)
+  };
+  d.actor = who("display_name").or_else(|| who("username")).unwrap_or_default();
   for i in items(body, "pushed") {
     d.add.extend(i.get("value").and_then(emote_of));
   }
@@ -121,7 +128,48 @@ pub fn patch_set(set: &mut Set, d: &Delta, cap: usize) -> bool {
   changed || set.len() != before
 }
 
+// the one line each live edit says in the room (site seventv-events.js): who added, removed or renamed which
+// emote. read from the set BEFORE the patch, which is what gives a rename its old name and makes the same
+// event twice say nothing the second time: the set already holds the change. an id the set never held
+// has no name to remove or rename, so says nothing
+pub fn notices(set: Option<&Set>, d: &Delta) -> Vec<String> {
+  let name_of = |id: &str| set?.iter().find(|(_, e)| id_of(&e.url) == Some(id)).map(|(k, _)| k.clone());
+  let say = |key: &str, args: &[(&str, &str)]| {
+    let mut a = args.to_vec();
+    if d.actor.is_empty() {
+      crate::i18n::f(&format!("chat2.seventv.{key}"), &a)
+    } else {
+      a.push(("who", &d.actor));
+      crate::i18n::f(&format!("chat2.seventv.{key}_by"), &a)
+    }
+  };
+  let mut out = Vec::new();
+  for id in &d.remove {
+    if let Some(n) = name_of(id) {
+      out.push(say("removed", &[("name", &n)]));
+    }
+  }
+  for (id, name, _) in &d.rename {
+    if let Some(n) = name_of(id).filter(|n| n != name) {
+      out.push(say("renamed", &[("from", &n), ("to", name)]));
+    }
+  }
+  for (id, name, _) in &d.add {
+    match name_of(id) {
+      Some(n) if n == *name => {}
+      Some(n) => out.push(say("renamed", &[("from", &n), ("to", name)])),
+      None => out.push(say("added", &[("name", name)])),
+    }
+  }
+  out
+}
+
 impl super::Emotes {
+  // the lines an edit would say, asked before `patch`
+  pub fn notices(&self, channel: &str, d: &Delta) -> Vec<String> {
+    notices(self.channels.get(channel).and_then(|s| s.sets.get(&Provider::SevenTv)), d)
+  }
+
   // apply an edit to a channel's 7tv set. true when anything changed
   pub fn patch(&mut self, channel: &str, d: &Delta) -> bool {
     let scope: &mut Scope = self.channels.entry(channel.into()).or_default();
