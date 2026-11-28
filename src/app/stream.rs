@@ -5,6 +5,7 @@ use crate::i18n::f;
 use std::collections::HashMap;
 
 use super::App;
+use crate::emotes::live::Said;
 use crate::model::chatters::Chatters;
 use crate::model::color;
 use crate::model::ident;
@@ -304,12 +305,23 @@ impl App {
   }
 
   // what an editor just did to the room's 7tv set (site seventv-events.js): one olive stream-event row per
-  // change in each tab reading that room, the room's own news (its tab turns yellow when unwatched)
-  pub(super) fn say_emote_edits(&mut self, ch: &str, said: Vec<String>) {
-    for text in said {
-      let mut m = Message::system(now_ms(), Platform::Twitch, "");
+  // change in each tab reading that room, the room's own news (its tab turns yellow when unwatched). the
+  // words are the yellow label, the emote's names white, the editor's name on its cutout; no editor named, no
+  // cutout. the set speaks, no platform does: a status row, so it wears no mark in a kick or youtube tab
+  pub(super) fn say_emote_edits(&mut self, ch: &str, said: Vec<Said>) {
+    let seg = |(text, emote): (String, bool)| Seg {
+      text: text.into(),
+      ink: if emote { theme::WHITE } else { theme::LABEL_OLIVE },
+      bold: false,
+    };
+    for s in said {
+      let mut m = Message::status(now_ms(), "");
       m.kind = MsgKind::Event;
-      m.extra().tail = vec![Seg { text: text.into(), ink: theme::LABEL_OLIVE, bold: false }].into();
+      m.nick = s.who.into();
+      m.color = theme::WHITE;
+      let x = m.extra();
+      x.head = s.head.into_iter().map(seg).collect();
+      x.tail = s.tail.into_iter().map(seg).collect();
       for i in 0..self.tabs.len() {
         if self.tabs[i].sources.iter().any(|s| *s.1 == *ch) {
           self.say_line(i, m.clone(), Tone::Online);
@@ -549,7 +561,11 @@ mod emote_notice_tests {
       .chat()
       .msgs()
       .filter(|m| m.kind == MsgKind::Event)
-      .map(|m| m.x.as_ref().unwrap().tail.iter().map(|s| s.text.to_string()).collect())
+      .map(|m| {
+        let x = m.x.as_ref().unwrap();
+        let words = |v: &[Seg]| v.iter().map(|s| s.text.to_string()).collect::<String>();
+        format!("{}{}{}", words(&x.head), m.nick, words(&x.tail))
+      })
       .collect()
   }
 

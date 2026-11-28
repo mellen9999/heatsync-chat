@@ -70,7 +70,8 @@ pub mod flag {
   pub const BRAND: u16 = 1 << 7;
   // with CLEARED: the grey is a deleted line (stays grey), not a ban or timeout (an unban lifts it)
   pub const DELETED: u16 = 1 << 8;
-  // the app's own words about what you just did (`Message::status`): no platform said it, so no mark
+  // the app's own words about what you just did (`Message::status`), or a room's 7tv set edit: no platform
+  // said it, so no mark
   pub const STATUS: u16 = 1 << 9;
 }
 

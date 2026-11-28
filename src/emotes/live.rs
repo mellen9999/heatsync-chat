@@ -128,19 +128,55 @@ pub fn patch_set(set: &mut Set, d: &Delta, cap: usize) -> bool {
   changed || set.len() != before
 }
 
+// one live edit as the row says it: who did it (the name on its cutout, empty when the event does not say),
+// the words before and after the name, each piece `(words, an emote's name)`. the label is the words, the
+// emote names are the body (site seventv-events.js row: a stream line, olive)
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Said {
+  pub head: Vec<(String, bool)>,
+  pub who: String,
+  pub tail: Vec<(String, bool)>,
+}
+
+// a template cut at its `{holes}`: the words around them are the label, a hole's value an emote's name. a hole
+// the args do not fill stays as written
+fn pieces(tpl: &str, args: &[(&str, &str)]) -> Vec<(String, bool)> {
+  let (mut out, mut lit, mut rest) = (Vec::new(), String::new(), tpl);
+  while let Some(c) = rest.chars().next() {
+    let hole = rest
+      .strip_prefix('{')
+      .and_then(|r| r.split_once('}'))
+      .and_then(|(k, r)| args.iter().find(|a| a.0 == k).map(|a| (a.1, r)));
+    if let Some((value, after)) = hole {
+      if !lit.is_empty() {
+        out.push((std::mem::take(&mut lit), false));
+      }
+      out.push((value.to_owned(), true));
+      rest = after;
+    } else {
+      lit.push(c);
+      rest = &rest[c.len_utf8()..];
+    }
+  }
+  if !lit.is_empty() {
+    out.push((lit, false));
+  }
+  out
+}
+
 // the one line each live edit says in the room (site seventv-events.js): who added, removed or renamed which
 // emote. read from the set BEFORE the patch, which is what gives a rename its old name and makes the same
 // event twice say nothing the second time: the set already holds the change. an id the set never held
 // has no name to remove or rename, so says nothing
-pub fn notices(set: Option<&Set>, d: &Delta) -> Vec<String> {
+pub fn notices(set: Option<&Set>, d: &Delta) -> Vec<Said> {
   let name_of = |id: &str| set?.iter().find(|(_, e)| id_of(&e.url) == Some(id)).map(|(k, _)| k.clone());
   let say = |key: &str, args: &[(&str, &str)]| {
-    let mut a = args.to_vec();
-    if d.actor.is_empty() {
-      crate::i18n::f(&format!("chat2.seventv.{key}"), &a)
-    } else {
-      a.push(("who", &d.actor));
-      crate::i18n::f(&format!("chat2.seventv.{key}_by"), &a)
+    let key = format!("chat2.seventv.{key}{}", if d.actor.is_empty() { "" } else { "_by" });
+    // the editor's name sits where the sentence puts it, the rest of the sentence either side of it
+    let tpl = crate::i18n::t(&key);
+    match tpl.split_once("{who}") {
+      Some((head, tail)) => Said { head: pieces(head, args), who: d.actor.to_string(), tail: pieces(tail, args) },
+      None => Said { tail: pieces(tpl, args), ..Said::default() },
     }
   };
   let mut out = Vec::new();
@@ -166,7 +202,7 @@ pub fn notices(set: Option<&Set>, d: &Delta) -> Vec<String> {
 
 impl super::Emotes {
   // the lines an edit would say, asked before `patch`
-  pub fn notices(&self, channel: &str, d: &Delta) -> Vec<String> {
+  pub fn notices(&self, channel: &str, d: &Delta) -> Vec<Said> {
     notices(self.channels.get(channel).and_then(|s| s.sets.get(&Provider::SevenTv)), d)
   }
 

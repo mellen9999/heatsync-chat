@@ -268,15 +268,17 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       &mut boxes,
       &mut frames,
     );
-    // a filled row sets the name on a black plate (drawn behind it); its pad is room in the text
-    if fill.is_some() {
+    // a filled row sets the name on a black plate (drawn behind it); its pad is room in the text. a row
+    // with no name (a 7tv set edit) has no plate: nothing to cut out
+    let plate = fill.is_some() && !m.nick.is_empty();
+    if plate {
       cut = res.images.px(theme::CUT_PAD_X) as i32;
       ib.push(gap(s.len(), cut as u32));
     }
     let n0 = s.len();
     s.push_str(&m.nick);
     nick = n0..s.len();
-    if fill.is_some() {
+    if plate {
       ib.push(gap(s.len(), cut as u32));
     }
     // a painted name's glyphs are drawn from the shaded bitmap instead (paints: names only)

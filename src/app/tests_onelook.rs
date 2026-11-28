@@ -2,6 +2,7 @@
 // HSC_PNG=/tmp/claude-1000/onelook/desk cargo test -j2 --release onelook_shots writes <prefix>-main.png ...
 use super::*;
 use crate::model::message::{Kind, Message, Notice, flag};
+use crate::ui::theme;
 
 pub(super) fn png(c: &crate::ui::canvas::Canvas, path: &str) {
   let mut raw = Vec::with_capacity(c.px.len() * 3);
@@ -123,4 +124,103 @@ fn the_chat_starts_under_the_second_line_of_tabs() {
   assert_eq!(app.body().y, app.bar().h);
   assert!(app.chat_area().y >= app.bar().bottom(), "the chat is below every line of tabs");
   assert!(app.bar_hits.iter().all(|r| app.bar().intersect(*r) == *r), "every hit in the bar");
+}
+
+// a live 7tv edit is the room's own news: an olive row (the site's event-emote), its label yellow, the emote
+// words white, the editor's name on a black cutout, and no cutout at all when the event names no editor. it
+// comes from the room's 7tv set, not from a platform, so it wears no [T] in a kick tab
+fn edit_room(spec: &str, key: &str, body: serde_json::Value) -> App {
+  let (net, _asked) = Net::tap();
+  let mut app = App::new(net, vec![spec.into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.canvas.resize(900, 300);
+  app.relayout_body();
+  let i = app.tabs.iter().position(|t| t.sources.iter().any(|s| &*s.1 == key)).unwrap();
+  app.select(i);
+  let (_, d) = crate::emotes::live::parse(&body).unwrap();
+  app.on_net(NetEvent::EmoteDelta(key.into(), d));
+  app.tabs[i].view.resize(900);
+  app.redraw();
+  shot(&app, "7tv");
+  app
+}
+
+// every pixel of the olive rows in the chat area
+fn olive_rows(app: &App) -> Vec<u32> {
+  let (c, r) = (&app.canvas, app.chat_area());
+  let probe = r.x + r.w * 3 / 4;
+  (r.y..r.bottom())
+    .filter(|&y| c.px[(y * c.w + probe) as usize] == theme::FILL_OLIVE)
+    .flat_map(|y| (r.x..r.right()).map(move |x| c.px[(y * c.w + x) as usize]))
+    .collect()
+}
+
+// text is antialiased on the fill, so a colour is counted by what it is, not by exact pixels
+fn count(px: &[u32], is: impl Fn(i32, i32, i32) -> bool) -> usize {
+  px.iter().filter(|&&p| is((p >> 16 & 255) as i32, (p >> 8 & 255) as i32, (p & 255) as i32)).count()
+}
+
+type Is = fn(i32, i32, i32) -> bool;
+
+fn yellow(r: i32, g: i32, b: i32) -> bool {
+  r >= 0xc0 && g >= 0xc0 && b < 0x40
+}
+
+fn white(r: i32, g: i32, b: i32) -> bool {
+  r >= 0xc0 && g >= 0xc0 && b >= 0xc0
+}
+
+fn black(r: i32, g: i32, b: i32) -> bool {
+  r + g + b == 0
+}
+
+fn add(actor: Option<&str>) -> serde_json::Value {
+  let mut b = serde_json::json!({"id": "SET1", "pushed": [{"key": "emotes", "value": {"id": "A1", "name": "cat"}}]});
+  if let Some(a) = actor {
+    b["actor"] = serde_json::json!({"display_name": a});
+  }
+  b
+}
+
+#[test]
+fn a_7tv_row_reads_white_words_on_a_yellow_label_and_no_empty_name_head() {
+  let app = edit_room("kick:xqc", "xqc", add(None));
+  let px = olive_rows(&app);
+  assert!(!px.is_empty(), "the row is olive");
+  assert!(count(&px, yellow) > 0, "the label is yellow");
+  assert!(count(&px, white) > 0, "the emote's name is white");
+  assert_eq!(count(&px, black), 0, "no editor named: no cutout");
+  // and no blank where the name would be: the first word starts at the row's own padding
+  let (c, r) = (&app.canvas, app.chat_area());
+  let left = (r.y..r.bottom())
+    .filter(|&y| c.px[(y * c.w + r.x + r.w * 3 / 4) as usize] == theme::FILL_OLIVE)
+    .flat_map(|y| (r.x + 4..r.right()).map(move |x| (x, y)))
+    .filter(|&(x, y)| c.px[(y * c.w + x) as usize] != theme::FILL_OLIVE)
+    .map(|(x, _)| x - r.x)
+    .min()
+    .unwrap();
+  assert!(left <= 2 + theme::PAD_X as i32 + 3, "the words start {left}px in: a blank head is in front");
+}
+
+#[test]
+fn a_7tv_row_names_its_editor_on_a_black_cutout() {
+  let app = edit_room("kick:xqc", "xqc", add(Some("Ed")));
+  let px = olive_rows(&app);
+  assert!(count(&px, black) > 0, "the editor's name sits on a cutout");
+  assert!(count(&px, yellow) > 0, "the label is yellow");
+  let bare = olive_rows(&edit_room("kick:xqc", "xqc", add(None)));
+  assert!(count(&px, white) > count(&bare, white), "the editor's name is drawn, white, on top of the emote's");
+}
+
+#[test]
+fn a_7tv_row_wears_no_platform_mark_in_any_tab() {
+  for (spec, key) in [("kick:xqc", "xqc"), ("forsen", "forsen")] {
+    let px = olive_rows(&edit_room(spec, key, add(None)));
+    let marks: [(&str, Is); 3] =
+      [("T", |r, _, b| b > r + 0x10), ("K", |r, g, _| g > r + 0x30), ("Y", |r, g, _| r > g + 0x30)];
+    for (name, is) in marks {
+      assert_eq!(count(&px, is), 0, "[{name}] on a 7tv row in {spec}");
+    }
+  }
 }
