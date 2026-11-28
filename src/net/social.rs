@@ -8,6 +8,7 @@ use crate::model::engage;
 use crate::model::logs;
 use crate::model::message::Platform;
 use crate::model::post::{self, Post};
+use crate::model::report::{self, Reason};
 use crate::model::unseen::{self, Surface};
 use crate::model::whisper::{self, Fail, Via, Whisper, Who};
 use crate::ui::theme;
@@ -43,6 +44,8 @@ pub enum Cmd {
   // your own post, new words (the server keeps the ten minute window)
   Edit { id: Box<str>, text: String },
   Delete { id: Box<str> },
+  // someone else's post, reported for a reason
+  Report { id: Box<str>, reason: Reason },
   // reply_to None = a top-level post
   Post { text: String, reply_to: Option<Box<str>> },
   // `me` = our twitch id (None: a login without twitch, so dms only)
@@ -93,6 +96,7 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
     Cmd::BookmarkCheck { ids } => bookmark_check(&http, token.as_deref(), ids, &out).await,
     Cmd::Edit { id, text } => edit(&http, token.as_deref(), id, text, &out).await,
     Cmd::Delete { id } => delete(&http, token.as_deref(), id, &out).await,
+    Cmd::Report { id, reason } => report(&http, token.as_deref(), &id, reason, &out).await,
     Cmd::Post { text, reply_to } => publish(&http, token.as_deref(), text, reply_to, &out).await,
     Cmd::WhisperHistory { me, epoch } => {
       if let Some(t) = token {
@@ -587,6 +591,14 @@ async fn delete(http: &reqwest::Client, token: Option<&str>, id: Box<str>, out: 
     call(http.delete(format!("{ORIGIN}/api/messages/{}", crate::util::path_seg(&id))).bearer_auth(t)).await;
   let res = if (200..300).contains(&status) || status == 410 { Ok(()) } else { Err(status) };
   void(out.send(NetEvent::Deleted { id, res }))
+}
+
+// POST /api/report: 2xx = taken (an already-reported post answers 2xx too). only the status goes back, never the
+// server's words
+async fn report(http: &reqwest::Client, token: Option<&str>, id: &str, reason: Reason, out: &Out) {
+  let Some(t) = token else { return void(out.send(NetEvent::Reported { res: Err(401) })) };
+  let (status, _) = call(authed(http, t, "/api/report", report::body(id, reason).to_string())).await;
+  void(out.send(NetEvent::Reported { res: if (200..300).contains(&status) { Ok(()) } else { Err(status) } }))
 }
 
 async fn publish(http: &reqwest::Client, token: Option<&str>, text: String, reply_to: Option<Box<str>>, out: &Out) {

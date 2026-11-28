@@ -33,13 +33,16 @@ pub struct PostCtx {
   pub left: Option<i64>,
 }
 
-// after the note row: upvote (never your own post) and bookmark, worded as the ext words them
+// after the note row: upvote (never your own post), bookmark, and report (never your own), worded as the site words them
 pub fn engage_rows(c: &PostCtx) -> Vec<(Act, String)> {
   let mut rows = Vec::new();
   if !c.own {
     rows.push((Act::Upvote, if c.voted { t("app.engage.remove_upvote") } else { t("app.engage.upvote") }.into()));
   }
   rows.push((Act::Bookmark, if c.marked { t("app.engage.remove_bookmark") } else { t("app.engage.bookmark") }.into()));
+  if !c.own {
+    rows.push((Act::Report, t("app.engage.report").into()));
+  }
   rows
 }
 

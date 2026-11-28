@@ -10,6 +10,7 @@ use crate::cosmetics::id::PaintId;
 use crate::model::filter::{self, DEFAULT_MUTE_MS};
 use crate::model::message::Platform;
 use crate::model::modcmd::{DURATIONS, Verb};
+use crate::model::report::Reason;
 use crate::model::tabs::Kind;
 use crate::net::Cmd;
 use crate::net::auth::{Me, Provider};
@@ -90,6 +91,9 @@ pub enum Act {
   Edit,
   Delete,
   DeletePost,
+  // someone else's post: open the reasons, and one of them picked
+  Report,
+  ReportWhy(Reason),
   OpToFeed,
   // the whispers line menu's "delete dm": asks first
   DmAsk,
@@ -369,6 +373,8 @@ impl App {
       (Act::Edit, ..) => self.edit_begin(),
       (Act::Delete, ..) => self.delete_ask(),
       (Act::DeletePost, ..) => self.delete_go(),
+      (Act::Report, ..) => self.report_ask(),
+      (Act::ReportWhy(reason), ..) => self.report_go(reason),
       (Act::DmAsk, ..) => self.dm_delete_ask(),
       (Act::DeleteDm, ..) => self.dm_delete_go(),
       (Act::OpToFeed, ..) => self.op_to_feed(),
@@ -822,7 +828,7 @@ mod tests {
   }
 
   #[test]
-  fn a_post_of_someone_else_offers_upvote_and_bookmark_in_the_exts_words() {
+  fn a_post_of_someone_else_offers_upvote_bookmark_and_report() {
     let c = Ctx {
       who: None,
       can_reply: true,
@@ -834,10 +840,13 @@ mod tests {
       pin: None,
       thread: false,
     };
-    assert_eq!(rows_of(&c), ["reply", "copy name", "copy message", "copy \u{2192} input", "upvote", "bookmark"]);
+    assert_eq!(
+      rows_of(&c),
+      ["reply", "copy name", "copy message", "copy \u{2192} input", "upvote", "bookmark", "report"]
+    );
     let c = Ctx { post: post(false, true, true, None), ..c };
     let r = rows_of(&c);
-    assert_eq!(&r[r.len() - 2..], ["remove upvote", "remove bookmark"]);
+    assert_eq!(&r[r.len() - 3..], ["remove upvote", "remove bookmark", "report"]);
   }
 
   #[test]

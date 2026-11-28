@@ -75,6 +75,7 @@ mod quick;
 mod raise;
 mod react;
 mod render;
+mod report;
 mod resend;
 mod resume;
 mod rover;
@@ -157,6 +158,8 @@ mod tests_pushed;
 mod tests_reach;
 #[cfg(test)]
 mod tests_react;
+#[cfg(test)]
+mod tests_report;
 #[cfg(test)]
 mod tests_resend;
 #[cfg(test)]
@@ -525,6 +528,8 @@ pub struct App {
   // your own post being edited (its words are in the box), and the post a delete menu is asking about
   edit: Option<engage::Edit>,
   pending_delete: Option<Box<str>>,
+  // the post a reasons menu is reporting
+  pending_report: Option<Box<str>>,
 }
 
 impl App {
@@ -742,6 +747,7 @@ impl App {
       pending_post: None,
       edit: None,
       pending_delete: None,
+      pending_report: None,
     };
     // the saved font family is looked up now; until it answers, the system monospace
     app.font_follow(false);

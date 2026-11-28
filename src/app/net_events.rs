@@ -594,6 +594,7 @@ impl App {
       NetEvent::Marks { ids, res } => self.on_marks(ids, res),
       NetEvent::Edited { id, res } => self.on_edited(id, res),
       NetEvent::Deleted { id, res } => self.on_deleted(id, res),
+      NetEvent::Reported { res } => self.on_reported(res),
       NetEvent::Logs { epoch, res } => self.on_logs(epoch, res),
       NetEvent::Gifs { epoch, q, res } => self.on_gifs(epoch, q, res),
       NetEvent::Catalog { epoch, stv, ffz } => self.on_catalog(epoch, stv, ffz),

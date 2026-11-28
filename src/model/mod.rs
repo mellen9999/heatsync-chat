@@ -68,6 +68,7 @@ pub mod pronouns;
 pub mod quick;
 pub mod reaction;
 pub mod reasons;
+pub mod report;
 pub mod rooms;
 pub mod rules;
 pub mod runs;

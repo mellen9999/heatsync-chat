@@ -331,6 +331,10 @@ pub enum NetEvent {
     id: Box<str>,
     res: Result<(), u16>,
   },
+  // a report of someone's post settled (the status when refused)
+  Reported {
+    res: Result<(), u16>,
+  },
   // you last looked at a tab at `at` (here at login, or on another client since)
   Seen {
     surface: crate::model::unseen::Surface,
