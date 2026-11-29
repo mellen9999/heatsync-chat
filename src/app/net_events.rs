@@ -768,6 +768,8 @@ impl App {
           self.relayout_where(None);
         }
         self.me = me;
+        // a login or a relink may have fixed what a send said was missing: the feeds are asked again
+        self.lapsed.clear();
         self.feed_room_sync();
         self.list_sync();
         // a relink may have brought the automod permission
@@ -965,6 +967,7 @@ impl App {
       NetEvent::LoginWait(on) => self.login_wait = on,
       NetEvent::Lock(p, key, cause) => self.lock_told(p, &key, cause),
       NetEvent::Unsent(id) => self.give_back(&id),
+      NetEvent::NeedsLink(p, key, why) => self.needs_link(p, &key, &why),
       NetEvent::Leg { send, platform, chan, landed } => self.pending.posted(&send, platform, &chan, landed),
       NetEvent::RelayClear { platform, key, login, secs } => {
         // a removal must find every line: what is still waiting shows first

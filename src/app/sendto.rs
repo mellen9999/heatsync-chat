@@ -84,16 +84,39 @@ pub(super) fn leg_line(p: Platform, text: &str, reply: Option<&Reply>) -> (Strin
 }
 
 impl App {
-  // the feeds the box sends to
+  // the feeds the box sends to: a feed a send found unlinked sits out while another can carry the line
   pub(super) fn legs(&self) -> Vec<(Platform, &str)> {
     let Some(t) = self.tabs.get(self.active) else { return Vec::new() };
-    t.legs().into_iter().map(|i| (t.sources[i].0, &*t.sources[i].1)).collect()
+    let all: Vec<(Platform, &str)> = t.legs().into_iter().map(|i| (t.sources[i].0, &*t.sources[i].1)).collect();
+    let kept: Vec<(Platform, &str)> = all.iter().copied().filter(|(p, _)| !self.lapsed.contains(p)).collect();
+    if kept.is_empty() { all } else { kept }
+  }
+
+  // a send answered that the account is not linked on `p` (or needs linking again). said once per room per
+  // session; after that the feed is left out of merged sends without a line, and the box's tag stops naming it.
+  // a room that has no other feed to carry the line still says why, as ever
+  pub(super) fn needs_link(&mut self, p: Platform, chan: &str, why: &str) {
+    self.lapsed.insert(p);
+    let first = self.link_said.insert((p, chan.into()));
+    let alone = !self
+      .tabs_with(p, chan)
+      .into_iter()
+      .any(|i| self.tabs[i].legs().iter().any(|&l| !self.lapsed.contains(&self.tabs[i].sources[l].0)));
+    if first || alone {
+      let key = if p == Platform::Youtube { "net1.session.not_sent_youtube" } else { "net1.session.not_sent_kick" };
+      let m = Message::system(now_ms(), p, f(key, &[("why", why)]));
+      self.on_relay(p, chan, vec![m], false);
+    }
+    self.input_dirty = true;
+    self.wake();
   }
 
   // the box's tag on a merged tab: `[T] ` for one feed, `[TK] ` for several, each letter in its colour
   pub(super) fn send_tag(&self) -> Vec<Piece> {
-    let Some(t) = self.tabs.get(self.active).filter(|t| t.sources.len() > 1) else { return Vec::new() };
-    let legs: Vec<Platform> = t.legs().into_iter().map(|i| t.sources[i].0).collect();
+    if self.tabs.get(self.active).is_none_or(|t| t.sources.len() <= 1) {
+      return Vec::new();
+    }
+    let legs: Vec<Platform> = self.legs().into_iter().map(|(p, _)| p).collect();
     match legs.as_slice() {
       [] => Vec::new(),
       [one] => {

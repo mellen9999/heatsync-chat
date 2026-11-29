@@ -69,7 +69,7 @@ async fn once(http: &reqwest::Client, token: &str, body: &str) -> Go {
     // never connected: nothing reached heatsync. any other failure (a reset or a timeout mid-way) may have
     Err(e) => {
       let never = e.is_connect();
-      return Err((Refused { why: http::offline("heatsync", e), unsent: never }, never));
+      return Err((Refused { why: http::offline("heatsync", e), unsent: never, link: false }, never));
     }
   };
   if r.status().is_success() {
@@ -96,7 +96,7 @@ async fn once(http: &reqwest::Client, token: &str, body: &str) -> Go {
   // again; one that needs the user (link, scope, login) will not
   let unsent = (400..500).contains(&code);
   let needs_user = matches!(error_code, Some("not_linked" | "scope_missing" | "token_expired"));
-  Err((Refused { why, unsent }, unsent && !needs_user))
+  Err((Refused { why, unsent, link: needs_user }, unsent && !needs_user))
 }
 
 #[cfg(test)]
@@ -105,7 +105,7 @@ mod tests {
   use std::cell::Cell;
 
   fn refused(unsent: bool, again: bool) -> Go {
-    Err((Refused { why: "no".into(), unsent }, again))
+    Err((Refused { why: "no".into(), unsent, link: false }, again))
   }
 
   async fn runs(answers: Vec<Go>) -> (usize, Result<(), Refused>) {

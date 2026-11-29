@@ -10,6 +10,8 @@ use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 pub struct Refused {
   pub why: String,
   pub unsent: bool,
+  // the account has to be linked, or linked again: a known state of the login, not this line turned down
+  pub link: bool,
 }
 
 // a failed request for the screen: plain words, the technical reason goes to stderr

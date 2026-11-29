@@ -309,6 +309,10 @@ pub struct App {
   rooms: Vec<(Box<str>, Box<str>)>,
   // twitch channels where our badges say we moderate (or own) the room
   mod_in: std::collections::HashSet<Box<str>>,
+  // feeds whose account link a send said is missing or lapsed: left out of a merged send until the account changes
+  lapsed: std::collections::HashSet<Platform>,
+  // the (feed, room) pairs already told so, once per session
+  link_said: std::collections::HashSet<(Platform, Box<str>)>,
   // kick slugs where our own lines wear a moderator or broadcaster badge (model::modrole)
   kick_mod: std::collections::HashSet<Box<str>>,
   // the youtube rooms (lowercase `@handle`) our own lines show we moderate
@@ -619,6 +623,8 @@ impl App {
       prof: std::env::var_os("HSC_PROF").is_some(),
       rooms: Vec::new(),
       mod_in: Default::default(),
+      lapsed: Default::default(),
+      link_said: Default::default(),
       kick_mod: Default::default(),
       yt_mod: Default::default(),
       modes: Default::default(),

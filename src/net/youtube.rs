@@ -53,7 +53,7 @@ pub async fn send(
   send: Option<&str>,
 ) -> Result<(), Refused> {
   if let Some(why) = too_long(text) {
-    return Err(Refused { why, unsent: true });
+    return Err(Refused { why, unsent: true, link: false });
   }
   let r = http
     .post(format!("{ORIGIN}/api/youtube/chat/send"))
@@ -62,7 +62,7 @@ pub async fn send(
     .body(body(chan, text, send).to_string())
     .send()
     .await
-    .map_err(|e| Refused { why: http::offline("heatsync", e), unsent: false })?;
+    .map_err(|e| Refused { why: http::offline("heatsync", e), unsent: false, link: false })?;
   if r.status().is_success() {
     return Ok(());
   }
@@ -73,7 +73,7 @@ pub async fn send(
   if code.is_none() {
     http::lapsed(status);
   }
-  Err(Refused { why: explain(code, status), unsent: never_went(code) })
+  Err(Refused { why: explain(code, status), unsent: never_went(code), link: never_went(code) })
 }
 
 // the refusals that leave the line unsent and its words worth giving back (the server's: a youtube that

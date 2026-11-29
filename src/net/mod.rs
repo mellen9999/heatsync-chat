@@ -135,6 +135,8 @@ pub enum NetEvent {
   Lock(Platform, Box<str>, Option<crate::model::lock::Cause>),
   // a line that provably never went out (by its send id): its words go back in the box if it is empty
   Unsent(Box<str>),
+  // a send leg answered that the account is not linked there (or needs linking again): not a refused line
+  NeedsLink(Platform, Box<str>, String),
   // a heatsync send leg (kick, youtube) finished: its POST was taken or may have been (landed), or never went out
   Leg {
     send: Box<str>,

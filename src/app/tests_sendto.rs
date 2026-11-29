@@ -430,3 +430,35 @@ fn a_refused_line_comes_back_into_an_empty_box_and_never_over_newer_text() {
   app.on_net(NetEvent::Unsent(id));
   assert!(app.line.text.is_empty());
 }
+
+// kick says its link is missing: a known state, said once, then the feed sits out merged sends quietly
+#[test]
+fn an_unlinked_feed_is_said_once_then_skipped_and_logging_in_brings_it_back() {
+  let (mut app, mut rx) = boot();
+  let why = "link kick on heatsync.org first";
+  let line = format!("not sent to kick: {why}");
+  let kicked =
+    |rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>| sent(rx).iter().filter(|(p, ..)| *p == Platform::Kick).count();
+  let tag = |app: &App| app.send_tag().iter().map(|(s, _)| *s).collect::<String>();
+  assert_eq!(tag(&app), "[TKY] ");
+  for n in 1..=3 {
+    type_and_send(&mut app, &format!("line {n}"));
+    let went = kicked(&mut rx);
+    assert_eq!(went, usize::from(n == 1), "kick is asked on the first send only (send {n})");
+    app.on_net(NetEvent::NeedsLink(Platform::Kick, "xqc".into(), why.into()));
+  }
+  assert_eq!(rows(&app, &line), 1, "said once");
+  assert_eq!(tag(&app), "[TY] ", "the box stops naming kick");
+  // logging in again (the account event) brings the leg back with no reload
+  app.on_net(NetEvent::Me(Some(me())));
+  assert_eq!(tag(&app), "[TKY] ");
+  type_and_send(&mut app, "back");
+  assert_eq!(kicked(&mut rx), 1);
+  // a kick-only tab has nothing else to carry the line: it still says why, every time
+  app.cycle_send();
+  app.cycle_send();
+  for _ in 0..2 {
+    app.on_net(NetEvent::NeedsLink(Platform::Kick, "xqc".into(), why.into()));
+  }
+  assert!(app.legs().iter().any(|(p, _)| *p == Platform::Kick));
+}

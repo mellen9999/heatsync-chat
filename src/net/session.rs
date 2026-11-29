@@ -661,13 +661,18 @@ async fn youtube_job(
   out: Out,
 ) {
   let refused = match &token {
-    None => Some(Refused { why: t("net1.log_in_send").to_owned(), unsent: true }),
+    None => Some(Refused { why: t("net1.log_in_send").to_owned(), unsent: true, link: false }),
     Some(t) => super::youtube::send(&http, t, &chan, &text, send.as_deref()).await.err(),
   };
   leg_done(&out, send.as_deref(), Platform::Youtube, &chan, refused.as_ref());
-  if let Some(Refused { why, unsent }) = refused {
+  if let Some(Refused { why, unsent, link }) = refused {
     if let Some(id) = send.filter(|_| unsent) {
       out.send(NetEvent::Unsent(id));
+    }
+    // a login that is not there is a known state: the app says it once and then leaves the feed out
+    if link {
+      out.send(NetEvent::NeedsLink(Platform::Youtube, chan, why));
+      return;
     }
     let m = Message::system(now_ms(), Platform::Youtube, f("net1.session.not_sent_youtube", &[("why", &why)]));
     out.send(NetEvent::Relay { platform: Platform::Youtube, key: chan, msgs: vec![m], history: false });
@@ -684,7 +689,7 @@ async fn kick_job(
   out: Out,
 ) {
   let refused = match &token {
-    None => Some(Refused { why: t("net1.log_in_send").to_owned(), unsent: true }),
+    None => Some(Refused { why: t("net1.log_in_send").to_owned(), unsent: true, link: false }),
     Some(t) => super::kicksend::send(&http, t, &chan, &text, reply.as_deref(), send.as_deref()).await.err(),
   };
   leg_done(&out, send.as_deref(), Platform::Kick, &chan, refused.as_ref());
@@ -697,10 +702,14 @@ async fn kick_job(
   if let Some(cause) = told {
     out.send(NetEvent::Lock(Platform::Kick, chan.clone(), cause));
   }
-  if let Some(Refused { why, unsent }) = refused {
+  if let Some(Refused { why, unsent, link }) = refused {
     // not in chat and no lasting lock to explain it: the words go back in the box
     if let Some(id) = send.filter(|_| unsent && !lasting) {
       out.send(NetEvent::Unsent(id));
+    }
+    if link {
+      out.send(NetEvent::NeedsLink(Platform::Kick, chan, why));
+      return;
     }
     let m = Message::system(now_ms(), Platform::Kick, f("net1.session.not_sent_kick", &[("why", &why)]));
     out.send(NetEvent::Relay { platform: Platform::Kick, key: chan, msgs: vec![m], history: false });
