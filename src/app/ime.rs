@@ -72,6 +72,7 @@ impl App {
             f.err = None;
           } else if let Some(sc) = self.screen.as_mut().filter(|s| s.typing()) {
             sc.query_mut().insert(&text);
+            self.peek_sync();
           } else if let Some(p) = &mut self.picker {
             p.type_str(&text);
             self.picker_reveal();

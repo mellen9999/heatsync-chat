@@ -16,6 +16,7 @@ use crate::model::line::Line;
 use crate::model::modcmd::Verb;
 use crate::model::mrules::{self, Rule};
 use crate::ui::sheet::L;
+use crate::ui::theme;
 use crate::util::time::now_ms;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -123,6 +124,8 @@ pub(super) struct Ls {
   cmds: Vec<(String, String)>,
   // the mod toolbar's picked buttons
   mask: u16,
+  // the alerts' add box tried on the last day (alert_peek.rs)
+  pub(super) peek: super::alert_peek::State,
 }
 
 impl Ls {
@@ -195,6 +198,11 @@ impl Ls {
       lines.push(row(t("settings.lists.add").into(), "a".into()));
       marks.push(Target::AddItem);
     }
+    // what the rule being typed would have caught, under the add row
+    for (said, at) in &self.peek.rows {
+      lines.push(L::Tint { a: said.clone(), b: at.clone(), ink: theme::DIM });
+      marks.push(Target::None);
+    }
     (lines, marks)
   }
 
@@ -247,6 +255,7 @@ impl App {
         mr_note,
         cmds,
         mask,
+        peek: Default::default(),
       }));
     }
     if kind == Kind::Alerts {
@@ -278,7 +287,7 @@ impl App {
     }
   }
 
-  fn ls(&mut self) -> Option<&mut Ls> {
+  pub(super) fn ls(&mut self) -> Option<&mut Ls> {
     self.screen.as_mut()?.ls.as_deref_mut()
   }
 
@@ -527,6 +536,7 @@ impl App {
       if *key != Key::Named(NamedKey::Enter) {
         self.list_preview();
       }
+      self.peek_sync();
       return true;
     }
     match key {

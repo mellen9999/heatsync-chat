@@ -12,6 +12,7 @@ use winit::window::{Window, WindowId};
 
 mod account;
 mod acct;
+mod alert_peek;
 mod blocked;
 mod builtin;
 mod card;
@@ -345,6 +346,8 @@ pub struct App {
   mrules: Vec<crate::model::mrules::Rule>,
   // the first answer for this login has come
   mrules_read: bool,
+  // the soonest the next 24h preview may be asked (alert_peek.rs): the server's pace, or a refusal's wait
+  peek_at: Option<Instant>,
   // youtube lines waiting their turn, and when the next one is due
   pacer: crate::model::pace::Pacer,
   pace_due: Option<Instant>,
@@ -643,6 +646,7 @@ impl App {
       pushed: Default::default(),
       mrules: Vec::new(),
       mrules_read: false,
+      peek_at: None,
       pacer: Default::default(),
       pace_due: None,
       late_refs: Default::default(),
@@ -1086,6 +1090,9 @@ impl ApplicationHandler<NetEvent> for App {
     if self.pick_due.is_some_and(|t| t <= now) {
       self.picker_search_tick();
     }
+    if self.peek_due().is_some_and(|t| t <= now) {
+      self.peek_tick();
+    }
     if self.upd.due.is_some_and(|t| t <= now) {
       self.update_check();
     }
@@ -1142,6 +1149,7 @@ impl ApplicationHandler<NetEvent> for App {
       self.tag_due(),
       self.gifs.due(),
       self.pick_due,
+      self.peek_due(),
       self.upd.due,
       self.heat_due,
       self.feed_heat_due,

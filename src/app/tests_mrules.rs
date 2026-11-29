@@ -274,3 +274,256 @@ fn a_line_that_already_pinged_you_is_not_a_second_row_for_its_rule() {
   assert_eq!(mention_rows(&app).len(), 2, "still one row for it");
   assert!(n.flags & flag::ALERT != 0, "the line itself is still tinted in its tab");
 }
+
+// ─── the 24h preview under the add box (site settings › alerts › preview) ───────────────────────────────
+
+use crate::model::mrules::{Body, Peek, Sample};
+use std::time::{Duration, Instant};
+
+fn peek_of(hits: u64, exact: bool, said: &[(&str, &str, &str)]) -> Peek {
+  let samples = said
+    .iter()
+    .map(|(room, who, said)| {
+      let (platform, channel) = room.split_once('/').unwrap();
+      Sample { platform: platform.into(), channel: channel.into(), who: (*who).into(), said: (*said).into() }
+    })
+    .collect();
+  Peek { hits, samples, hours: 24, exact }
+}
+
+fn body(text: &str) -> Body {
+  crate::model::mrules::parse_add(text).unwrap()
+}
+
+// the answer to the ask for `text`, as the server's endpoint would give it
+fn answer(app: &mut App, text: &str, res: Result<Peek, Fail>) {
+  app.on_net(NetEvent::MentionRules(Ok(Got::Peek { body: body(text), res })));
+}
+
+// the alerts list, signed in with no rules, the add box open
+fn adding() -> (App, Asked) {
+  let (mut app, mut asked) = boot();
+  login(&mut app);
+  app.on_net(NetEvent::MentionRules(Ok(Got::List(vec![]))));
+  app.list_open(ListKind::Alerts);
+  ops(&mut asked);
+  press(&mut app, "a");
+  (app, asked)
+}
+
+// what the preview put under the add row: one line per sample, dim
+fn samples(app: &App) -> Vec<String> {
+  let (lines, _) = app.screen.as_ref().unwrap().lines(&app.set);
+  lines.into_iter().filter_map(|l| if let L::Tint { a, b, .. } = l { Some(format!("{a}|{b}")) } else { None }).collect()
+}
+
+fn peeks(asked: &mut Asked) -> Vec<Body> {
+  ops(asked).into_iter().filter_map(|o| if let Op::Peek(b) = o { Some(b) } else { None }).collect()
+}
+
+#[test]
+fn a_rule_being_typed_is_tried_on_the_last_day_after_a_rest_never_per_key() {
+  let (mut app, mut asked) = adding();
+  type_in(&mut app, "pog");
+  assert!(peeks(&mut asked).is_empty(), "a keystroke asks nothing");
+  assert!(app.peek_due().is_some(), "a rest is running");
+  assert!(!tip(&app).contains("searching"), "nothing is said before the ask");
+  app.peek_tick();
+  let got = peeks(&mut asked);
+  assert!(matches!(got.as_slice(), [b] if b.ty == Ty::Word && b.pattern == "pog" && b.channels.is_empty()));
+  assert_eq!(tip(&app), "searching the archive…");
+  assert!(app.peek_due().is_none(), "one ask per rest");
+  // the same typing that sets it aside also reads the way the add does: channels narrow it
+  answer(&mut app, "pog", Ok(peek_of(0, true, &[])));
+  type_in(&mut app, " #xqc");
+  app.peek_tick();
+  assert!(matches!(peeks(&mut asked).as_slice(), [b] if b.channels == ["xqc"]));
+}
+
+#[test]
+fn what_it_would_have_caught_is_said_in_the_sites_words_with_the_samples_under_the_add_row() {
+  let (mut app, mut asked) = adding();
+  type_in(&mut app, "pog");
+  app.peek_tick();
+  peeks(&mut asked);
+  let said = [("twitch/xqc", "Bob", "pog that was insane"), ("kick/forsen", "al", "pog")];
+  answer(&mut app, "pog", Ok(peek_of(3, true, &said)));
+  assert_eq!(tip(&app), "3 hits in the last 24h");
+  assert_eq!(samples(&app), ["Bob  pog that was insane|twitch/xqc", "al  pog|kick/forsen"]);
+  // the add row is still the add row: the preview is under it, the rules above it
+  assert_eq!(rows(&app).last().map(String::as_str), Some("add…|a"));
+  // typing again takes the old answer away, so it never sits beside words it was not asked for
+  type_in(&mut app, "g");
+  assert!(samples(&app).is_empty() && !tip(&app).contains("hits"), "{}", tip(&app));
+}
+
+#[test]
+fn the_count_reads_exactly_as_the_site_says_it() {
+  use crate::app::alert_peek::head;
+  assert_eq!(head(&peek_of(0, true, &[])), "nothing said that in the last 24h — arming it still watches from now on");
+  assert_eq!(head(&peek_of(0, false, &[])), "nothing said that in the last 24h — arming it still watches from now on");
+  assert_eq!(head(&peek_of(1, true, &[])), "1 hit in the last 24h");
+  assert_eq!(head(&peek_of(42, true, &[])), "42 hits in the last 24h");
+  assert_eq!(head(&peek_of(1, false, &[])), "at least 1 hit in the last 24h");
+  assert_eq!(head(&peek_of(2000, false, &[])), "at least 2000 hits in the last 24h");
+}
+
+#[test]
+fn every_language_says_the_preview_and_keeps_its_numbers() {
+  use crate::i18n::{lang, lookup_in};
+  let mut p = peek_of(7, false, &[]);
+  p.hours = 24;
+  let key = |k: &str, i: usize| lookup_in(i, k).unwrap_or_else(|| panic!("{} lacks {k}", lang::CODES[i]));
+  for i in 0..lang::CODES.len() {
+    for k in ["hits_one", "hits_many", "atleast_one", "atleast_many"] {
+      let s = crate::i18n::fill(key(&format!("mod.mrules.peek_{k}"), i), &[("hits", "7"), ("hours", "24")]);
+      assert!(s.contains('7') && s.contains("24") && !s.contains('{'), "{} {k}: {s}", lang::CODES[i]);
+    }
+    let none = crate::i18n::fill(key("mod.mrules.peek_none", i), &[("hours", "24")]);
+    assert!(none.contains("24") && !none.contains('{'), "{}: {none}", lang::CODES[i]);
+    for k in ["searching", "failed", "login"] {
+      assert!(!key(&format!("mod.mrules.peek_{k}"), i).is_empty());
+    }
+  }
+}
+
+#[test]
+fn an_answer_for_words_no_longer_in_the_box_is_dropped() {
+  let (mut app, mut asked) = adding();
+  type_in(&mut app, "pog");
+  app.peek_tick();
+  peeks(&mut asked);
+  type_in(&mut app, "gers");
+  answer(&mut app, "pog", Ok(peek_of(3, true, &[("twitch/xqc", "Bob", "pog")])));
+  assert!(samples(&app).is_empty() && !tip(&app).contains("hits"));
+  assert!(app.peek_due().is_some(), "the new words get their own rest");
+  // the box emptied or the add closed: a late answer lands nowhere
+  press_esc(&mut app);
+  press_esc(&mut app);
+  answer(&mut app, "pogg", Ok(peek_of(3, true, &[("twitch/xqc", "Bob", "pog")])));
+  assert!(samples(&app).is_empty());
+  assert!(app.peek_due().is_none());
+}
+
+fn press_esc(app: &mut App) {
+  app.on_key(Key::Named(NamedKey::Escape), None);
+}
+
+#[test]
+fn asks_keep_the_servers_pace_and_a_refusal_backs_off() {
+  let (mut app, mut asked) = adding();
+  type_in(&mut app, "pog");
+  app.peek_tick();
+  peeks(&mut asked);
+  answer(&mut app, "pog", Ok(peek_of(1, true, &[])));
+  // the server refills one ask per 3 s: the next one waits for that, not just for the rest
+  type_in(&mut app, "g");
+  let due = app.peek_due().expect("armed");
+  assert!(due >= Instant::now() + Duration::from_millis(2500), "{:?}", due.saturating_duration_since(Instant::now()));
+  app.peek_tick();
+  peeks(&mut asked);
+  // told to slow down: the line is plain, and the next ask waits much longer
+  answer(&mut app, "pogg", Err(Fail::Limited));
+  assert_eq!(tip(&app), "preview failed — try again shortly");
+  type_in(&mut app, "e");
+  let due = app.peek_due().expect("armed");
+  assert!(due >= Instant::now() + Duration::from_secs(8), "{:?}", due.saturating_duration_since(Instant::now()));
+}
+
+#[test]
+fn a_failed_preview_is_a_plain_line_and_never_stops_the_word_being_saved() {
+  let (mut app, mut asked) = adding();
+  type_in(&mut app, "regex ^(");
+  app.peek_tick();
+  peeks(&mut asked);
+  // the server's own reason for a rule it will not take
+  answer(&mut app, "regex ^(", Err(Fail::Said("invalid regex: unterminated group".into())));
+  assert_eq!(tip(&app), "invalid regex: unterminated group");
+  // nothing but its status: the site's own line
+  answer(&mut app, "regex ^(", Err(Fail::Other));
+  assert_eq!(tip(&app), "preview failed — try again shortly");
+  // enter still sends the rule
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  assert!(matches!(ops(&mut asked).as_slice(), [Op::Add(b)] if b.ty == Ty::Regex && b.pattern == "^("));
+  // and what enter said stays: "adding…", not the preview it replaced
+  assert_eq!(tip(&app), "adding…");
+  assert!(app.peek_due().is_none() && samples(&app).is_empty());
+}
+
+#[test]
+fn enter_and_esc_take_the_preview_away() {
+  let (mut app, mut asked) = adding();
+  type_in(&mut app, "pog");
+  app.peek_tick();
+  peeks(&mut asked);
+  answer(&mut app, "pog", Ok(peek_of(3, true, &[("twitch/xqc", "Bob", "pog")])));
+  assert_eq!(samples(&app).len(), 1);
+  press_esc(&mut app);
+  assert!(samples(&app).is_empty() && tip(&app) != "3 hits in the last 24h", "{}", tip(&app));
+  assert!(app.peek_due().is_none());
+}
+
+#[test]
+fn signed_out_it_says_what_the_site_says_and_asks_nothing() {
+  let (mut app, mut asked) = boot();
+  app.list_open(ListKind::Alerts);
+  press(&mut app, "a");
+  type_in(&mut app, "pog");
+  assert_eq!(tip(&app), "log in to set up alerts.");
+  assert!(app.peek_due().is_none());
+  assert!(peeks(&mut asked).is_empty());
+  // the box emptied: the line goes with it
+  for _ in 0..3 {
+    app.on_key(Key::Named(NamedKey::Backspace), None);
+  }
+  assert!(!tip(&app).contains("log in to set up"), "{}", tip(&app));
+}
+
+#[test]
+fn a_lapsed_login_is_told_to_the_session_and_said_as_the_site_says_it() {
+  let (mut app, mut asked) = adding();
+  type_in(&mut app, "pog");
+  app.peek_tick();
+  peeks(&mut asked);
+  answer(&mut app, "pog", Err(Fail::Auth));
+  assert!(sent(&mut asked).iter().any(|c| matches!(c, Cmd::Unauthorized)));
+  assert_eq!(tip(&app), "log in to set up alerts.");
+}
+
+#[test]
+fn only_a_rule_the_server_would_take_is_ever_asked_about_and_other_lists_never_are() {
+  let (mut app, mut asked) = adding();
+  // nothing typed, only a channel, too long: no rest at all
+  assert!(app.peek_due().is_none());
+  type_in(&mut app, "#forsen");
+  assert!(app.peek_due().is_none());
+  press_esc(&mut app);
+  type_in(&mut app, &"x".repeat(300));
+  assert!(app.peek_due().is_none());
+  app.close_screen();
+  // the filter rules list has its own local count and never asks the server
+  app.list_open(ListKind::Rules);
+  press(&mut app, "a");
+  type_in(&mut app, "hide spoilers");
+  assert!(app.peek_due().is_none());
+  assert!(peeks(&mut asked).is_empty());
+}
+
+#[test]
+fn a_closed_screen_has_nothing_to_wake_for() {
+  let (mut app, _asked) = adding();
+  type_in(&mut app, "pog");
+  assert!(app.peek_due().is_some());
+  app.close_screen();
+  assert!(app.peek_due().is_none());
+  app.peek_tick();
+}
+
+#[test]
+fn a_word_committed_by_an_input_method_starts_the_rest_too() {
+  let (mut app, mut asked) = adding();
+  app.on_ime(winit::event::Ime::Commit("ポグ".into()));
+  assert!(app.peek_due().is_some(), "a commit is typing");
+  app.peek_tick();
+  assert!(matches!(peeks(&mut asked).as_slice(), [b] if b.pattern == "ポグ"));
+}

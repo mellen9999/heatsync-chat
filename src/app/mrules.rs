@@ -74,6 +74,8 @@ impl App {
       }
       // added, switched or removed: read the list as the server now has it
       Ok(Got::Changed) => self.mrules_look(),
+      // a rule being typed, tried on the last day: its own answer, whatever it is (alert_peek.rs)
+      Ok(Got::Peek { body, res }) => self.on_peek(body, res),
       Err(f) => {
         self.list_note(words(&f));
         // a switch or removal shown before the server agreed is put right by what it holds

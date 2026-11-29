@@ -16,6 +16,12 @@ const MAX_CHANNEL: usize = 60;
 const MAX_USER: usize = 100;
 const MAX_SNIPPET: usize = 300;
 const MAX_SAID: usize = 120;
+// the 24h preview (server lib/alerts.ts): it scans at most 2000 lines, shows 3, and names its window in hours.
+// a sample's words are cut where the site cuts them
+pub const MAX_PEEK_HITS: u64 = 2000;
+pub const MAX_PEEK_HOURS: u64 = 720;
+pub const MAX_PEEK_SAMPLES: usize = 3;
+const MAX_SAMPLE: usize = 140;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Ty {
@@ -55,6 +61,25 @@ pub struct Rule {
   pub on: bool,
   // over the account's cap: kept by the server, not firing
   pub dormant: bool,
+}
+
+// what a rule being typed would have caught in the archive's last `hours` (POST /api/mention-rules/preview).
+// `exact` false = the count is a floor ("at least")
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Peek {
+  pub hits: u64,
+  pub samples: Vec<Sample>,
+  pub hours: u64,
+  pub exact: bool,
+}
+
+// one line it would have caught: where, who, and what they said
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Sample {
+  pub platform: Box<str>,
+  pub channel: Box<str>,
+  pub who: Box<str>,
+  pub said: Box<str>,
 }
 
 // a `mention:rule-match`: who said what where, for a rule of yours
@@ -157,6 +182,33 @@ pub fn hit(v: &Value) -> Option<Hit> {
   })
 }
 
+fn sample(v: &Value) -> Option<Sample> {
+  let s = |k: &str| v.get(k).and_then(Value::as_str);
+  let name = |k: &str| s(k).map(|n| clean(n, MAX_USER)).filter(|n| !n.is_empty());
+  let on = s("platform").filter(|p| platform(p).is_some())?;
+  let said = Some(clean(s("message")?, MAX_SAMPLE)).filter(|m| !m.is_empty())?;
+  Some(Sample {
+    platform: on.into(),
+    channel: channel(s("channel")?)?,
+    who: name("display_name").or_else(|| name("username"))?.into(),
+    said: said.into(),
+  })
+}
+
+// POST /api/mention-rules/preview: `{hits, samples[], hours, exact}`. None = not an answer it can show truthfully
+// (a count or window past the server's own bounds, or not a number); samples are only decoration, so a bad one is
+// skipped and a wrong shape is none
+pub fn peek(v: &Value) -> Option<Peek> {
+  let n = |k: &str| v.get(k).and_then(Value::as_u64);
+  let hits = n("hits").filter(|&h| h <= MAX_PEEK_HITS)?;
+  let hours = n("hours").filter(|h| (1..=MAX_PEEK_HOURS).contains(h))?;
+  let exact = v.get("exact").and_then(Value::as_bool) == Some(true);
+  let room = MAX_PEEK_SAMPLES.min(hits as usize);
+  let samples =
+    v.get("samples").and_then(Value::as_array).into_iter().flatten().filter_map(sample).take(room).collect();
+  Some(Peek { hits, samples, hours, exact })
+}
+
 // a channel token typed after the pattern: `#name`
 fn chan_token(t: &str) -> Option<&str> {
   let c = t.strip_prefix('#')?;
@@ -212,6 +264,18 @@ impl Body {
   pub fn json(&self) -> Value {
     let channels = if self.channels.is_empty() { Value::Null } else { json!(self.channels) };
     json!({ "rule_type": self.ty.name(), "pattern": self.pattern, "channels": channels, "notify_via": ["web"] })
+  }
+}
+
+impl Body {
+  // POST /api/mention-rules/preview. the server's schema is strict: a type, a pattern, and channels only when
+  // there are some (the site leaves the key out); delivery is for a saved rule, not a try
+  pub fn peek_json(&self) -> Value {
+    let mut v = json!({ "rule_type": self.ty.name(), "pattern": self.pattern });
+    if !self.channels.is_empty() {
+      v["channels"] = json!(self.channels);
+    }
+    v
   }
 }
 
@@ -437,6 +501,95 @@ mod tests {
     for none in [json!(null), json!({}), json!({"error": 5}), json!({"error": " "}), json!([1])] {
       assert!(said(&none).is_none(), "{none}");
     }
+  }
+
+  fn answer() -> Value {
+    json!({"hits": 3, "hours": 24, "exact": true, "samples": [
+      {"platform": "twitch", "channel": "xqc", "username": "bob", "display_name": "Bob",
+       "message": "pog that was insane", "message_id": "m1", "timestamp": "2026-11-29T01:02:03Z"},
+      {"platform": "kick", "channel": "forsen", "username": "al", "display_name": null,
+       "message": "pog", "message_id": null, "timestamp": "2026-11-29T01:02:04Z"}]})
+  }
+
+  #[test]
+  fn the_servers_preview_is_read() {
+    let p = peek(&answer()).unwrap();
+    assert_eq!((p.hits, p.hours, p.exact), (3, 24, true));
+    assert_eq!(p.samples.len(), 2);
+    // the display name wins, else the login
+    assert_eq!((&*p.samples[0].who, &*p.samples[1].who), ("Bob", "al"));
+    assert_eq!(
+      (&*p.samples[0].platform, &*p.samples[0].channel, &*p.samples[0].said),
+      ("twitch", "xqc", "pog that was insane")
+    );
+    // nothing caught: no samples, and a count that is a floor says so
+    let none = peek(&json!({"hits": 0, "samples": [], "hours": 24, "exact": false})).unwrap();
+    assert_eq!((none.hits, none.samples.len(), none.exact), (0, 0, false));
+  }
+
+  #[test]
+  fn a_hostile_preview_is_cut_down_to_what_is_safe() {
+    // not a preview, or one that cannot be shown truthfully: nothing
+    let mut bad = vec![json!(null), json!([]), json!({}), json!("x"), json!({"hits": 1})];
+    for (k, v) in [("hits", json!("3")), ("hits", json!(-1)), ("hits", json!(1.5)), ("hits", json!(MAX_PEEK_HITS + 1))]
+      .into_iter()
+      .chain([
+        ("hours", json!(0)),
+        ("hours", json!("24")),
+        ("hours", json!(MAX_PEEK_HOURS + 1)),
+        ("hours", json!(null)),
+      ])
+    {
+      let mut a = answer();
+      a[k] = v;
+      bad.push(a);
+    }
+    for b in &bad {
+      assert!(peek(b).is_none(), "{b}");
+    }
+    // an `exact` that is not a real true is a floor
+    let mut a = answer();
+    a["exact"] = json!("yes");
+    assert!(!peek(&a).unwrap().exact);
+    // samples: a wrong shape is none; only the first few, and never more than the count
+    a = answer();
+    a["samples"] = json!({"a": 1});
+    assert!(peek(&a).unwrap().samples.is_empty());
+    a["samples"] = json!(
+      (0..9)
+        .map(|i| json!({"platform": "twitch", "channel": "c", "username": format!("u{i}"), "message": "m"}))
+        .collect::<Vec<_>>()
+    );
+    assert_eq!(peek(&a).unwrap().samples.len(), MAX_PEEK_SAMPLES);
+    a["hits"] = json!(1);
+    assert_eq!(peek(&a).unwrap().samples.len(), 1);
+    // a sample with no room, no name or no words is skipped, the rest kept
+    a = answer();
+    a["samples"] = json!([{"channel": "c", "username": "u", "message": "m"}, {"platform": "kick", "username": "u", "message": "m"},
+      {"platform": "kick", "channel": "c", "message": "m"}, {"platform": "kick", "channel": "c", "username": "u", "message": " "},
+      json!(5), {"platform": "kick", "channel": "c", "username": "u", "message": "ok"}]);
+    let s = peek(&a).unwrap().samples;
+    assert_eq!(s.len(), 1);
+    assert_eq!(&*s[0].said, "ok");
+    // long fields are cut, control bytes become spaces
+    a["samples"] = json!([{"platform": "kick", "channel": "c", "username": "u".repeat(500), "message": format!("a\u{1b}[31m{}", "y".repeat(5000))}]);
+    let s = &peek(&a).unwrap().samples[0];
+    assert!(s.who.chars().count() <= MAX_USER && s.said.chars().count() <= MAX_SAMPLE);
+    assert!(s.said.starts_with("a [31m"));
+    // a room that is not a room name (too long, a space, a platform we do not have) is no sample
+    for (platform, room) in [("kick", "c".repeat(MAX_CHANNEL + 1)), ("kick", "a b".into()), ("myspace", "c".into())] {
+      a["samples"] = json!([{"platform": platform, "channel": room, "username": "u", "message": "m"}]);
+      assert!(peek(&a).unwrap().samples.is_empty(), "{platform} {room}");
+    }
+  }
+
+  #[test]
+  fn the_preview_body_is_the_sites_bare_rule() {
+    // the server's schema is strict: a type, a pattern, channels. no delivery list (that is for a saved rule)
+    let b = parse_add("regex ^hi #xqc #Forsen").unwrap();
+    assert_eq!(b.peek_json(), json!({"rule_type": "regex", "pattern": "^hi", "channels": ["xqc", "forsen"]}));
+    // no channels: the key is left out, as the site leaves it out
+    assert_eq!(parse_add("gg").unwrap().peek_json(), json!({"rule_type": "word", "pattern": "gg"}));
   }
 
   #[test]
