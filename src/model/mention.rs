@@ -2,7 +2,6 @@
 // you, a reply to your line, `@name` anywhere, or `name` as a whole word, case-insensitive.
 // names are your heatsync name plus the twitch / kick / youtube names linked to it
 use super::hsorigin::bare;
-use super::ident;
 use super::seen::Seen;
 use crate::model::message::Message;
 
@@ -10,7 +9,7 @@ use crate::model::message::Message;
 const HEARD: usize = 400;
 
 pub struct Mentions {
-  // lowercase, unique, word characters only (a name with anything else could not be matched safely)
+  // lowercase, unique, word characters only (a name with anything else could not be matched safely), any script
   names: Vec<Box<str>>,
   // source ids of shared-chat lines already taken in
   heard: Seen,
@@ -24,31 +23,46 @@ impl Default for Mentions {
   }
 }
 
-// `\bname\b`, ascii case-insensitive
-fn whole_word(text: &str, name: &str) -> bool {
-  let (t, n) = (text.as_bytes(), name.as_bytes());
-  if n.is_empty() || n.len() > t.len() {
-    return false;
-  }
-  t.windows(n.len()).enumerate().any(|(i, w)| {
-    w.eq_ignore_ascii_case(n)
-      && (i == 0 || !ident::name_byte(t[i - 1]))
-      && t.get(i + n.len()).is_none_or(|&b| !ident::name_byte(b))
-  })
+// a character that joins a name into a longer word: a letter, digit, mark or underscore in any script. han,
+// hiragana and katakana have no spaces, so they never join (a name inside a run of cjk is a hit). the rule
+// as data: `mention-match.vectors.json`, the site's `shared/mention-match.vectors.json` byte for byte
+fn joins(c: char) -> bool {
+  let mark = matches!(c as u32, 0x300..=0x36F | 0x483..=0x489 | 0x591..=0x5BD | 0x610..=0x61A | 0x64B..=0x65F | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE00..=0xFE0F | 0xFE20..=0xFE2F);
+  (c.is_alphanumeric() || c == '_' || mark) && !spaceless(c)
 }
 
-// `@name`, with no boundary after it (the ext's `includes`)
+fn spaceless(c: char) -> bool {
+  matches!(c as u32, 0x3005 | 0x3007 | 0x3040..=0x30FF | 0x31F0..=0x31FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0xFF66..=0xFF9F | 0x1B000..=0x1B16F | 0x20000..=0x323AF)
+}
+
+// `name` as a whole word of `text` (both already lowercased): every hit is walked, so a mid-word one never hides a later standalone one
+fn whole_word(text: &str, name: &str) -> bool {
+  let Some(first) = name.chars().next() else { return false };
+  let mut from = 0;
+  while let Some(i) = text[from..].find(name).map(|i| i + from) {
+    let (before, after) = (text[..i].chars().next_back(), text[i + name.len()..].chars().next());
+    if !before.is_some_and(joins) && !after.is_some_and(joins) {
+      return true;
+    }
+    from = i + first.len_utf8();
+  }
+  false
+}
+
+// `@name`, with no boundary after it (the ext's `includes`); text lowercased
 fn at_name(text: &str, name: &str) -> bool {
-  let (t, n) = (text.as_bytes(), name.as_bytes());
-  t.windows(n.len() + 1).any(|w| w[0] == b'@' && w[1..].eq_ignore_ascii_case(n))
+  text.match_indices('@').any(|(i, _)| text[i + 1..].starts_with(name))
 }
 
 impl Mentions {
   pub fn set<'a>(&mut self, names: impl IntoIterator<Item = &'a str>) {
     self.names.clear();
     for n in names {
-      let n = bare(n.trim()).to_ascii_lowercase();
-      if (1..=64).contains(&n.len()) && n.bytes().all(ident::name_byte) && !self.names.iter().any(|x| **x == *n) {
+      let n = bare(n.trim()).to_lowercase();
+      if (1..=64).contains(&n.len())
+        && n.chars().all(|c| c == '_' || c.is_alphanumeric())
+        && !self.names.iter().any(|x| **x == *n)
+      {
         self.names.push(n.into());
       }
     }
@@ -88,7 +102,8 @@ impl Mentions {
     if m.reply_to.as_deref().is_some_and(|r| self.is_me(r)) {
       return true;
     }
-    self.names.iter().any(|n| at_name(&m.body, n) || whole_word(&m.body, n))
+    let body = m.body.to_lowercase();
+    self.names.iter().any(|n| at_name(&body, n) || whole_word(&body, n))
   }
 }
 
@@ -163,6 +178,40 @@ mod tests {
     let mut r = line("bob", "yeah");
     r.reply_to = Some("@ytguy".into());
     assert!(m.hit(&r), "a reply to @you is a reply to you");
+  }
+
+  // the one rule as data: the site's shared/mention-match.vectors.json byte for byte (scripts/sync-emote-vectors.sh)
+  const VECTORS: &str = include_str!("mention-match.vectors.json");
+
+  #[test]
+  fn the_vendored_vectors_are_the_ones_synced() {
+    let sum = ring::digest::digest(&ring::digest::SHA256, VECTORS.as_bytes());
+    let hex: String = sum.as_ref().iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(hex, include_str!("mention-match.vectors.sha256").trim(), "run scripts/sync-emote-vectors.sh");
+  }
+
+  #[test]
+  fn every_line_is_judged_as_the_vectors_say() {
+    let v: serde_json::Value = serde_json::from_str(VECTORS).expect("the vector file is json");
+    let cases = v["cases"].as_array().expect("cases");
+    assert!(cases.len() >= 40);
+    for c in cases {
+      let o = c.as_object().expect("a case is an object");
+      assert!(
+        o.keys().all(|k| ["text", "needle", "expected", "note"].contains(&k.as_str())),
+        "a field this runner does not know"
+      );
+      let (text, needle) = (c["text"].as_str().unwrap().to_lowercase(), c["needle"].as_str().unwrap().to_lowercase());
+      assert_eq!(whole_word(&text, &needle), c["expected"].as_bool().unwrap(), "{}", c["note"]);
+    }
+  }
+
+  #[test]
+  fn a_name_in_any_script_pings_as_a_whole_word() {
+    let mut m = Mentions::default();
+    m.set(["Кир"]);
+    assert!(m.hit(&line("bob", "привет КИР")) && m.hit(&line("bob", "@кир")));
+    assert!(!m.hit(&line("bob", "кирилл")));
   }
 
   #[test]
