@@ -120,6 +120,8 @@ mod tests_hsorigin;
 #[cfg(test)]
 mod tests_input;
 #[cfg(test)]
+mod tests_keymap;
+#[cfg(test)]
 mod tests_kickmod;
 #[cfg(test)]
 mod tests_links;
