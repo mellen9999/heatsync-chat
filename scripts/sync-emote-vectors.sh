@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# refresh the vendored vectors (the emote law, the tile marks, the modifiers, big emote-only lines, the emote notices, the filter rules,
+# refresh the vendored brand tokens and vectors (the brand tokens, the emote law, the tile marks, the modifiers, big emote-only lines, the emote notices, the filter rules,
 # the synced settings catalog) from the site
 # checkout, byte for byte. the files only ever change on the site side; never edit the copies here.
 #   scripts/sync-emote-vectors.sh [path-to-site-checkout]
@@ -14,4 +14,11 @@ for pair in emote-law:src/law emote-mark:src/law emote-mods:src/emotes emote-onl
   sha256sum "$dst" | cut -d' ' -f1 > "${dst%.json}.sha256"
   echo "${pair%%:*} $(cat "${dst%.json}.sha256")"
 done
-echo "now run: cargo test --release law:: mods:: only:: say:: rules:: sync::"
+# the brand tokens: same drift sidecar, different home on the site
+src="$site/shared/brand/tokens.json"
+dst="$root/src/ui/brand-tokens.json"
+[ -f "$src" ] || { echo "not found: $src" >&2; exit 1; }
+cp "$src" "$dst"
+sha256sum "$dst" | cut -d' ' -f1 > "${dst%.json}.sha256"
+echo "brand-tokens $(cat "${dst%.json}.sha256")"
+echo "now run: cargo test --release ui::theme law:: mods:: only:: say:: rules:: sync::"

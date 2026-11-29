@@ -33,8 +33,7 @@ jobs:
         run: sudo apt-get install -y --no-install-recommends libfontconfig1-dev
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
-      # fills_match_the_brand_tokens reads the site checkout's tokens.json, which the runner doesn't have
-      - run: cargo test --locked -- --skip fills_match_the_brand_tokens
+      - run: cargo test --locked
 
   gitleaks:
     runs-on: ubuntu-latest

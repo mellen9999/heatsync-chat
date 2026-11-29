@@ -65,10 +65,20 @@ mod tests {
     assert_eq!(REPLY_MARK, "\u{21aa}");
   }
 
-  // the numbers above against heatsync's tokens.json (HSC_TOKENS, else the checkout next to this repo or
-  // under $HOME/projects). a missing file fails the test: a skipped brand check is a silent drift
+  const TOKENS: &str = include_str!("brand-tokens.json");
+
+  // the vendored copy is the site's, byte for byte (scripts/sync-emote-vectors.sh refreshes both)
   #[test]
-  fn fills_match_the_brand_tokens() {
+  fn the_vendored_brand_tokens_are_the_ones_synced() {
+    let sum = ring::digest::digest(&ring::digest::SHA256, TOKENS.as_bytes());
+    let hex: String = sum.as_ref().iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(hex, include_str!("brand-tokens.sha256").trim(), "run scripts/sync-emote-vectors.sh");
+  }
+
+  // when the site checkout is here (HSC_TOKENS, next to this repo, or under $HOME/projects) the vendored copy must equal it.
+  // absent = skipped out loud: ci and the laptop never have it, the vendored test above is what gates them
+  #[test]
+  fn the_vendored_brand_tokens_equal_the_site_checkout_when_present() {
     let rel = "heatsync/shared/brand/tokens.json";
     let m = env!("CARGO_MANIFEST_DIR");
     let mut tries: Vec<String> = std::env::var("HSC_TOKENS").into_iter().collect();
@@ -77,11 +87,17 @@ mod tests {
     if let Ok(h) = std::env::var("HOME") {
       tries.push(format!("{h}/projects/{rel}"));
     }
-    let raw = tries
-      .iter()
-      .find_map(|p| std::fs::read_to_string(p).ok())
-      .unwrap_or_else(|| panic!("brand tokens.json not found (set HSC_TOKENS to its path); tried {tries:?}"));
-    let t: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    match tries.iter().find_map(|p| std::fs::read_to_string(p).ok()) {
+      Some(site) => assert_eq!(site, TOKENS, "the site's tokens.json moved: run scripts/sync-emote-vectors.sh"),
+      None => eprintln!("skipped: no site checkout (set HSC_TOKENS to its tokens.json); tried {tries:?}"),
+    }
+  }
+
+  // the numbers above against the vendored tokens.json: runs everywhere
+  #[test]
+  fn fills_match_the_brand_tokens() {
+    let raw = TOKENS;
+    let t: serde_json::Value = serde_json::from_str(raw).unwrap();
     let hex = |v: &serde_json::Value| u32::from_str_radix(v.as_str().unwrap().trim_start_matches('#'), 16).unwrap();
     let f = &t["fills"];
     for (k, mine) in [

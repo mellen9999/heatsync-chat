@@ -1,0 +1,14 @@
+{
+  "_": "the ONE source of heatsync's look. scripts/brand/gen.ts writes public/css/brand-tokens.css + shared/brand/tokens.gen.js from this; the extension mirrors both byte for byte; heatsync-chat (brand.rs) and chatterino (lua) are generated from it too. edit here, run `bun scripts/brand/gen.ts`, never the outputs.",
+  "palette": { "black": "#000000", "red": "#ff0000", "green": "#00ff00", "yellow": "#ffff00", "blue": "#8888ff", "magenta": "#ff00ff", "cyan": "#00ffff", "white": "#ffffff" },
+  "zebra": "#444444",
+  "dim": "#808080",
+  "dimStripe": "#bcbcbc",
+  "mention": { "bg": "#5f0000", "stripe": "#870000" },
+  "brand": { "hs": "#ff8700", "twitch": "#c8a8ff", "mod": "#00ad03" },
+  "fills": { "olive": "#808000", "purple": "#800080", "navy": "#000080", "teal": "#008080", "maroon": "#800000", "green": "#008000" },
+  "fillMeaning": { "olive": "stream events", "purple": "new people", "navy": "support", "teal": "channel points + the broadcaster's voice", "maroon": "dim twin of a rule's red", "green": "mods (a mod anniversary); the dim twin of a rule's green", "red": "needs you: automod, errors" },
+  "labels": { "olive": "yellow", "purple": "white", "navy": "blue", "teal": "cyan", "red": "white", "maroon": "white", "green": "white" },
+  "ruleFill": { "red": "maroon", "green": "green", "yellow": "olive", "blue": "navy", "magenta": "purple", "cyan": "teal", "white": "zebra" },
+  "row": { "font": "15px", "line": "20px", "labelLine": "16px", "padY": "0px", "padYCozy": "3px", "padX": "10px", "cutPadX": "4px", "gap": "1px" }
+}
