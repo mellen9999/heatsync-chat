@@ -120,6 +120,36 @@ fn tab_offers_one_picture_per_name_and_the_groups_end_sooner() {
   assert_eq!(app.offer("SusgeBinoculars", Some(2)).0.len(), 2);
 }
 
+// `hug` offered HUGG and hugahomie twice: the channel's copy and the one saved to your set are the same picture met
+// at another size, so another address, and the list took them for two
+#[test]
+fn tab_offers_a_saved_copy_of_the_rooms_own_picture_once() {
+  let mut app = room("forsen");
+  let seven = |id: &str, size: &str| format!("https://cdn.7tv.app/emote/{id}/{size}.webp");
+  let chan = [("HUGG".into(), emote(&seven("H1", "1x"))), ("hugahomie".into(), emote(&seven("H2", "1x")))];
+  app.res.emotes.set(Some("forsen"), Provider::SevenTv, chan.into());
+  yours(
+    &mut app,
+    &[
+      ("HUGG", &seven("H1", "4x")),
+      ("hugahomie", &seven("H2", "4x")),
+      ("hugme", "https://cdn.heatsync.org/e/hugme.webp"),
+    ],
+  );
+  let (list, exact, rooms) = app.offer("hug", None);
+  let got: Vec<(&str, &str)> = list.iter().map(|p| (&*p.name, &*p.pic.as_ref().unwrap().url)).collect();
+  assert_eq!(
+    got,
+    [
+      ("HUGG", &*seven("H1", "1x")),
+      ("hugahomie", &*seven("H2", "1x")),
+      ("hugme", "https://cdn.heatsync.org/e/hugme.webp")
+    ],
+    "each name once, the room's copy"
+  );
+  assert_eq!((exact, rooms), (0, 2), "no exact name; the room's names two");
+}
+
 #[test]
 fn a_twitch_emote_is_t_where_the_send_reaches_twitch_and_a_picture_where_it_does_not() {
   let sub = "https://static-cdn.jtvnw.net/emoticons/v2/999/default/dark/2.0";
