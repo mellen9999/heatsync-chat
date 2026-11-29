@@ -53,7 +53,7 @@ impl Avatars {
     if !valid(login) {
       return None;
     }
-    let now = Instant::now();
+    let now = crate::util::clock::now();
     if !self.maps[i].contains_key(login) {
       if self.maps.iter().map(HashMap::len).sum::<usize>() >= MAX {
         self.evict();
@@ -228,7 +228,7 @@ mod tests {
     a.put(Platform::Twitch, "bob", None);
     assert!(a.get(Platform::Twitch, "bob").is_none());
     assert!(a.take_wanted().is_empty());
-    a.maps[0].get_mut("bob").unwrap().at -= RETRY + Duration::from_secs(1);
+    crate::util::clock::age_by(RETRY + Duration::from_secs(1));
     a.get(Platform::Twitch, "bob");
     assert_eq!(a.take_wanted().len(), 1);
   }
