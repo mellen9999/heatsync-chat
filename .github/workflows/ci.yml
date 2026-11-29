@@ -19,10 +19,7 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            skip: ""
-          # these two age an Instant by 10 minutes; a fresh windows runner has been up for less, so the subtraction overflows
           - os: windows-latest
-            skip: "--skip a_youtube_channel_that_signed_off_is_news_when_it_comes_back --skip asked_once_served_stale_and_bounded"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -37,7 +34,7 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       # fills_match_the_brand_tokens reads the site checkout's tokens.json, which the runner doesn't have
-      - run: cargo test --locked -- --skip fills_match_the_brand_tokens ${{ matrix.skip }}
+      - run: cargo test --locked -- --skip fills_match_the_brand_tokens
 
   gitleaks:
     runs-on: ubuntu-latest

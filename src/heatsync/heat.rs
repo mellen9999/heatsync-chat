@@ -69,7 +69,7 @@ impl Heats {
     if self.off || !valid_login(login) {
       return 0;
     }
-    let now = Instant::now();
+    let now = crate::util::clock::now();
     if !self.map.contains_key(login) {
       if self.map.len() >= MAX_LOGINS {
         self.evict();
@@ -180,7 +180,7 @@ mod tests {
     assert!(!h.put("bob", 90), "same bar, nothing to redraw");
     assert_eq!(h.get("bob"), 90);
     assert!(h.take_wanted().is_empty(), "fresh");
-    h.map.get_mut("bob").unwrap().fetched = Some(Instant::now() - TTL - Duration::from_secs(1));
+    crate::util::clock::age_by(TTL + Duration::from_secs(1));
     assert_eq!(h.get("bob"), 90, "stale data keeps serving");
     assert_eq!(h.take_wanted(), ["bob".into()]);
     assert_eq!(h.get("Not A Login"), 0);

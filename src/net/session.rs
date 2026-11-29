@@ -494,7 +494,9 @@ impl State {
 
   // a 401 while signed in: true = check the login now (not within PROBE_GAP of the last such check)
   fn probe_due(&mut self) -> bool {
-    if self.token.is_none() || self.probed.is_some_and(|at| at.elapsed() < PROBE_GAP) {
+    if self.token.is_none()
+      || self.probed.is_some_and(|at| crate::util::clock::now().saturating_duration_since(at.into_std()) < PROBE_GAP)
+    {
       return false;
     }
     self.probed = Some(Instant::now());
@@ -808,7 +810,7 @@ mod tests {
     st.recheck = false;
     assert!(!st.probe_due(), "a burst of 401s is one check");
     assert!(!st.recheck);
-    st.probed = Some(Instant::now() - PROBE_GAP - Duration::from_secs(1));
+    crate::util::clock::age_by(PROBE_GAP + Duration::from_secs(1));
     assert!(st.probe_due(), "a minute on, it may ask again");
     st.probed = None;
     st.token = None;

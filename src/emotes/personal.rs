@@ -97,7 +97,7 @@ impl Personal {
       let due = match e.ask {
         Ask::Have(_) => false,
         Ask::Need => true,
-        Ask::Asked(t) => t.elapsed() > RETRY,
+        Ask::Asked(t) => crate::util::clock::now().saturating_duration_since(t) > RETRY,
       };
       if due {
         e.ask = Ask::Asked(Instant::now());
@@ -318,9 +318,7 @@ mod tests {
     p.lookup(5, "z");
     assert!(p.take_wanted().is_empty(), "in flight");
     // no answer: asked again after the wait, not before
-    if let Some(e) = p.sets.get_mut("S1") {
-      e.ask = Ask::Asked(Instant::now() - RETRY - Duration::from_secs(1));
-    }
+    crate::util::clock::age_by(RETRY + Duration::from_secs(1));
     p.lookup(5, "z");
     assert_eq!(p.take_wanted().len(), 1);
     // answered: not asked again

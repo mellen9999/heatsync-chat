@@ -35,7 +35,7 @@ impl Flairs {
     if self.off {
       return None;
     }
-    let now = Instant::now();
+    let now = crate::util::clock::now();
     if !self.map.contains_key(&id) {
       if self.map.len() >= MAX_CHATTERS {
         self.evict();
@@ -187,7 +187,7 @@ mod tests {
     assert!(!f.put(7, Some(b)), "same picture, nothing to redraw");
     assert!(f.get(7).is_some());
     assert!(f.take_wanted().is_empty());
-    f.map.get_mut(&7).unwrap().fetched = Some(Instant::now() - TTL - Duration::from_secs(1));
+    crate::util::clock::age_by(TTL + Duration::from_secs(1));
     assert!(f.get(7).is_some(), "stale data keeps serving");
     assert_eq!(f.take_wanted(), [7]);
     for i in 0..MAX_CHATTERS as u64 + 100 {

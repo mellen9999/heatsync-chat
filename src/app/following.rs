@@ -191,7 +191,7 @@ impl App {
   fn went_live(&mut self, rows: &[Live]) -> Vec<Line> {
     let now: HashSet<(Platform, Box<str>)> = rows.iter().flat_map(|l| l.legs.iter().cloned()).collect();
     let Some(prev) = self.following.seen.replace(now.clone()) else { return Vec::new() };
-    self.youtube_sign_offs(&prev, &now, Instant::now());
+    self.youtube_sign_offs(&prev, &now, crate::util::clock::now());
     rows
       .iter()
       .filter(|l| !l.legs.iter().any(|g| prev.contains(g) || !self.tabs_with(g.0, &g.1).is_empty()))
@@ -633,7 +633,7 @@ mod tests {
     assert_eq!(count(&app), 1);
     // off for good (no youtube sign-off frame ever comes), then live again: news
     app.on_net(NetEvent::Following(Ok(Vec::new())));
-    app.following.gone.values_mut().for_each(|t| *t -= SIGNED_OFF);
+    crate::util::clock::age_by(SIGNED_OFF);
     app.on_net(NetEvent::Following(Ok(Vec::new())));
     app.on_net(NetEvent::Following(Ok(yt())));
     assert_eq!(count(&app), 2);

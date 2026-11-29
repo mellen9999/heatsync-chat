@@ -1,4 +1,5 @@
 pub mod clip;
+pub mod clock;
 pub mod crash;
 // one file per platform, same functions in each: the app never asks which os it is on
 #[cfg_attr(unix, path = "dirs_unix.rs")]
