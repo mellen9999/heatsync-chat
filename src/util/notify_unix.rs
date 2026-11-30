@@ -7,18 +7,12 @@ use crate::i18n::t;
 use std::collections::VecDeque;
 use std::io::Read;
 use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::{Duration, Instant};
+use std::sync::{Mutex, OnceLock};
 
 // desktops that keep popups in a tray leave a waiting notify-send alive for hours: past this many the oldest dies
 const WAITERS: usize = 8;
-// an old notify-send that doesn't know -A says so and exits at once; one that waited was not refused
-const REFUSE_WITHIN: Duration = Duration::from_secs(2);
-
 static MISSING: AtomicBool = AtomicBool::new(false);
-// -A was refused once: every popup after it goes the old way
-static NO_ACTION: AtomicBool = AtomicBool::new(false);
 static NEXT: AtomicU64 = AtomicU64::new(1);
 static LIVE: Mutex<Waiters<Child>> = Mutex::new(Waiters::new());
 
@@ -66,25 +60,42 @@ pub(super) fn picked(out: &str) -> bool {
   out.strip_suffix('\n').unwrap_or(out) == "default"
 }
 
-// a failed exit right after the start is an old notify-send turning -A down. a kill (no code) is ours
-fn refused(code: Option<i32>, lived: Duration) -> bool {
-  code.is_some_and(|c| c != 0) && lived < REFUSE_WITHIN
+// does this notify-send know -A? (libnotify before 0.7.10 doesn't, and refuses the flag). it says so in its help
+pub(super) fn knows_action(help: &str) -> bool {
+  help.contains("--action")
 }
 
-// true: show this popup again without -A. the refusal is remembered in `flag`, so it is said once
-fn resend(code: Option<i32>, lived: Duration, flag: &AtomicBool) -> bool {
-  let no = refused(code, lived);
-  if no {
-    flag.store(true, Ordering::Relaxed);
-  }
-  no
+// asked once, on first use, and kept: a binary that won't run knows nothing
+fn actions() -> bool {
+  static KNOWN: OnceLock<bool> = OnceLock::new();
+  *KNOWN.get_or_init(|| {
+    let out = Command::new("notify-send")
+      .arg("--help")
+      .stdin(Stdio::null())
+      .stdout(Stdio::piped())
+      .stderr(Stdio::null())
+      .output();
+    out.is_ok_and(|o| knows_action(&String::from_utf8_lossy(&o.stdout)))
+  })
 }
 
 // `body` is already cleaned and capped. `click`: what a click on the popup asks for (None: nothing)
 pub fn show(what: &str, title: &str, body: &str, click: Option<Click>) {
-  match click.filter(|_| clickable() && !NO_ACTION.load(Ordering::Relaxed)) {
-    Some(c) => wait_for_click(what, title, body, c),
+  match click.filter(|_| clickable()) {
+    // the probe and the wait stay off the ui thread
+    Some(c) => {
+      let (what, title, body) = (what.to_owned(), title.to_owned(), body.to_owned());
+      std::thread::spawn(move || popup(&what, &title, &body, c));
+    }
     None => plain(what, title, body),
+  }
+}
+
+fn popup(what: &str, title: &str, body: &str, click: Click) {
+  if actions() {
+    wait_for_click(what, title, body, click);
+  } else {
+    plain(what, title, body);
   }
 }
 
@@ -119,16 +130,13 @@ fn wait_for_click(what: &str, title: &str, body: &str, click: Click) {
     Err(e) => return missing(what, e),
   };
   let Some(out) = child.stdout.take() else {
-    let _ = child.kill();
-    let _ = child.wait();
-    return plain(what, title, body);
+    return stop(child);
   };
   let id = NEXT.fetch_add(1, Ordering::Relaxed);
   if let Some(old) = live().push(id, child) {
     stop(old);
   }
-  let (what, title, body) = (what.to_owned(), title.to_owned(), body.to_owned());
-  std::thread::spawn(move || wait_thread(id, out, click, [what, title, body]));
+  wait_thread(id, out, click);
 }
 
 fn stop(mut c: Child) {
@@ -137,16 +145,13 @@ fn stop(mut c: Child) {
 }
 
 // reads what the child prints until it ends, then reaps it and acts. an entry already gone from LIVE was
-// killed (the cap, or shutdown) and reaped there
-fn wait_thread(id: u64, out: impl Read, click: Click, [what, title, body]: [String; 3]) {
-  let started = Instant::now();
+// killed (the cap, or shutdown) and reaped there. a failed exit is not a reason to show it again: the
+// popup may well be up already
+fn wait_thread(id: u64, out: impl Read, click: Click) {
   let mut said = String::new();
   let _ = out.take(64).read_to_string(&mut said);
   let Some(mut child) = live().take(id) else { return };
-  let code = child.wait().ok().and_then(|s| s.code());
-  if resend(code, started.elapsed(), &NO_ACTION) {
-    return plain(&what, &title, &body);
-  }
+  let _ = child.wait();
   if picked(&said) {
     deliver(click);
   }
@@ -161,6 +166,7 @@ pub fn shutdown() {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use std::time::Duration;
 
   #[test]
   fn the_action_flag_is_only_on_the_action_path_and_the_text_stays_after_the_dashes() {
@@ -185,16 +191,12 @@ mod tests {
   }
 
   #[test]
-  fn a_refused_dash_a_resends_once_and_sticks() {
-    let flag = AtomicBool::new(false);
-    let quick = Duration::from_millis(50);
-    // a click, a dismissal and a kill are not refusals
-    assert!(!resend(Some(0), quick, &flag));
-    assert!(!resend(None, quick, &flag));
-    assert!(!resend(Some(1), REFUSE_WITHIN, &flag), "one that waited was not turned away");
-    assert!(!flag.load(Ordering::Relaxed));
-    assert!(resend(Some(1), quick, &flag), "the popup is sent again the old way");
-    assert!(flag.load(Ordering::Relaxed), "and -A is not tried again");
+  fn an_old_notify_send_is_known_by_its_help() {
+    let new = "Usage:\n  notify-send [OPTION…] <SUMMARY> [BODY]\n\n  -A, --action=[NAME=]Text...  Specifies the actions to display to the user.\n  -t, --expire-time=TIME\n";
+    let old = "Usage:\n  notify-send [OPTION…] <SUMMARY> [BODY]\n\n  -u, --urgency=LEVEL\n  -t, --expire-time=TIME\n";
+    assert!(knows_action(new));
+    assert!(!knows_action(old));
+    assert!(!knows_action(""));
   }
 
   #[test]
@@ -210,5 +212,20 @@ mod tests {
     assert_eq!(w.take(0), None, "an evicted one is gone");
     assert_eq!(w.drain().len(), WAITERS - 1);
     assert_eq!(w.drain().len(), 0);
+  }
+
+  // needs a notification daemon on the session bus and is run by hand:
+  // HS_NOTIFY_EXPECT=click (then click the popup) or anything else (leave it) cargo test -- --ignored real_notify_send
+  #[test]
+  #[ignore]
+  fn real_notify_send_round_trip() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    super::super::on_click(move |c| tx.send(c).is_ok());
+    show("test", "title", "body", Some(Click::Raise));
+    if std::env::var("HS_NOTIFY_EXPECT").is_ok_and(|v| v == "click") {
+      assert_eq!(rx.recv_timeout(Duration::from_secs(5)), Ok(Click::Raise));
+    } else {
+      assert!(rx.recv_timeout(Duration::from_secs(2)).is_err(), "a click nobody made");
+    }
   }
 }
