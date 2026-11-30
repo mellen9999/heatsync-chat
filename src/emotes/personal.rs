@@ -3,10 +3,13 @@
 // only on a line THAT chatter sent, is never shown to anyone else, and is never offered to anyone else in
 // completion or the picker. its only inputs are 7tv's entitlements (`entitle`); a search or a catalog never
 // reaches this store. bounded in every direction: owners (lru), sets, and emotes across all of them
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use super::entitle::MAX_SET_EMOTES;
+use super::fold::Fold;
 use super::live::{Delta, patch_set};
 use super::{Emote, Set};
 
@@ -64,6 +67,8 @@ pub struct Personal {
   total: usize,
   clock: u64,
   wanted: Vec<Box<str>>,
+  // the case setting's index of each owner's names
+  folds: RefCell<HashMap<u64, Rc<Fold>>>,
 }
 
 fn same(a: &Set, b: &Set) -> bool {
@@ -73,19 +78,41 @@ fn same(a: &Set, b: &Set) -> bool {
     })
 }
 
-// `word` in the sets in order: the first set that has it, or with `fold` the spelling that sorts first
-fn held<'a>(mut sets: impl Iterator<Item = &'a Set>, word: &str, fold: bool) -> Option<&'a Emote> {
-  if fold {
-    crate::law::fold_best(word, sets.flat_map(|s| s.iter().map(|(k, v)| (&**k, v))))
-  } else {
-    sets.find_map(|s| s.get(word))
+// `word` in a user's sets in order: the first set that has it, or with `fold` the spelling that sorts first
+// (the case setting's index, built the first time a word asks and dropped when a set moves)
+fn held<'a>(
+  folds: &RefCell<HashMap<u64, Rc<Fold>>>,
+  user: u64,
+  ids: &[Box<str>],
+  sets: &'a HashMap<Box<str>, Entry>,
+  word: &str,
+  fold: bool,
+) -> Option<&'a Emote> {
+  let of = |id: &str| sets.get(id)?.emotes.as_ref();
+  if !fold {
+    return ids.iter().find_map(|id| of(id)?.get(word));
   }
+  let idx = folds
+    .borrow_mut()
+    .entry(user)
+    .or_insert_with(|| {
+      Rc::new(Fold::build(ids.iter().filter_map(|id| of(id)).flat_map(|s| s.keys().map(|k| (&**k, 0)))))
+    })
+    .clone();
+  let (name, _) = idx.get(&word.to_lowercase()).first()?;
+  ids.iter().find_map(|id| of(id)?.get(&**name))
 }
 
 impl Personal {
+  // the case setting went off: its indexes go
+  pub fn drop_fold(&mut self) {
+    self.folds.get_mut().clear();
+  }
+
   // the switch (`personal_emotes`). off holds nothing and shows nothing
   pub fn set_on(&mut self, on: bool) {
     self.on = on;
+    self.drop_fold();
     if !on {
       *self = Self::default();
     }
@@ -101,7 +128,7 @@ impl Personal {
   // `fold` = the case setting: the spelling of the word that sorts first among the user's sets, the set
   // listed first winning a tie
   pub fn lookup_as(&mut self, user: u64, word: &str, fold: bool) -> Option<&Emote> {
-    let Self { on, users, sets, clock, wanted, .. } = self;
+    let Self { on, users, sets, clock, wanted, folds, .. } = self;
     if !*on {
       return None;
     }
@@ -121,7 +148,7 @@ impl Personal {
       }
     }
     let sets: &HashMap<Box<str>, Entry> = sets;
-    held(u.sets.iter().filter_map(|id| sets.get(id)?.emotes.as_ref()), word, fold)
+    held(folds, user, &u.sets, sets, word, fold)
   }
 
   // the same without asking for anything or marking the owner seen (completion, the box)
@@ -133,8 +160,7 @@ impl Personal {
     if !self.on {
       return None;
     }
-    let sets = self.users.get(&user)?.sets.iter().filter_map(|id| self.sets.get(id)?.emotes.as_ref());
-    held(sets, word, fold)
+    held(&self.folds, user, &self.users.get(&user)?.sets, &self.sets, word, fold)
   }
 
   // everything `user` owns, a name once, in name order (their own completion and picker only)
@@ -166,6 +192,7 @@ impl Personal {
     if !self.on {
       return Vec::new();
     }
+    self.drop_fold();
     match ev {
       Ev::Grant { users, set } => self.grant(&users, &set),
       Ev::Revoke { users, set } => self.revoke(&users, &set),

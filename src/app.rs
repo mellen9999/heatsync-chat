@@ -112,6 +112,8 @@ mod tests_favorites;
 #[cfg(test)]
 mod tests_findbar;
 #[cfg(test)]
+mod tests_fold;
+#[cfg(test)]
 mod tests_font;
 #[cfg(test)]
 mod tests_ghost;

@@ -137,3 +137,94 @@ fn the_account_carries_it_both_ways_under_the_ext_key() {
   let out = a.outbound(&s, 1_000_000 + 600_000, true).expect("a flip is written");
   assert_eq!(out["caseInsensitiveEmotes"], json!(false));
 }
+
+// the index answers what `law::fold_best` answers, for every word, whatever the order the names were met in
+#[test]
+fn the_index_and_the_law_name_the_same_winner() {
+  use super::fold::Fold;
+  let names = ["Kappa", "kappa", "KAPPA", "ÄÖ", "äö", "Straße", "STRASSE", "x", "X", "İ", "i̇"];
+  let idx = Fold::build(names.iter().map(|n| (*n, 0)));
+  for w in ["kappa", "KaPpA", "äÖ", "ÄÖ", "strasse", "straße", "x", "I", "i", "İ", "nope", ""] {
+    let want = crate::law::fold_best(w, names.iter().map(|n| (*n, *n)));
+    let got = idx.get(&w.to_lowercase()).first().map(|e| &*e.0);
+    assert_eq!(got, want, "{w}");
+  }
+}
+
+// 5,000 emotes in the room and 5,000 in the globals, 2,000 words of plain chat, the setting on. a walk of the
+// names per word is 20 million comparisons (seconds); the index is a lookup per set. the budget is 100 ms for
+// the whole 2,000 words in this unoptimised test build, a small fraction of one frame for a screenful of lines
+#[test]
+fn a_plain_word_costs_a_lookup_not_a_walk_of_the_emotes() {
+  let many =
+    |p: &str| -> Vec<(String, String)> { (0..5000).map(|i| (format!("{p}Emote{i}"), format!("{p}{i}"))).collect() };
+  let (room, global) = (many("r"), many("g"));
+  let r: Vec<(&str, &str)> = room.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+  let g: Vec<(&str, &str)> = global.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+  let e = world(&r, &g);
+  let (mut senders, mut personal) = (Senders::default(), Personal::default());
+  let mut src = Sources { emotes: &e, senders: &mut senders, personal: &mut personal, inventory: true, fold: true };
+  let mut m = Message::system(1, Platform::Twitch, "x");
+  m.kind = Kind::Chat;
+  let words: Vec<String> = (0..2000).map(|i| format!("plainword{i}")).collect();
+  // the first word builds the indexes: not part of the budget
+  find_word(&mut src, "c", &m, 0, 1, "warm");
+  let t = std::time::Instant::now();
+  for w in &words {
+    assert!(find_word(&mut src, "c", &m, 0, w.len(), w).is_none());
+  }
+  let spent = t.elapsed();
+  assert!(spent < std::time::Duration::from_millis(100), "{spent:?} for 2000 plain words");
+  // and a folded hit in the same big sets still answers
+  assert!(find_word(&mut src, "c", &m, 0, 10, "REMOTE4999").is_some());
+}
+
+// a set that changes is seen by the very next word: the index is rebuilt, never served stale
+#[test]
+fn a_change_to_a_set_is_seen_by_the_next_line() {
+  let mut e = world(&[("Kekw", "a")], &[("Pog", "p")]);
+  assert_eq!(both(&e, true, "kekw").as_deref(), Some("a"));
+  assert_eq!(both(&e, true, "pog").as_deref(), Some("p"));
+  // renamed in the room: the old spelling no longer answers, the new one does
+  e.set(Some("c"), Provider::SevenTv, set(&[("KEKW", "a")]));
+  assert_eq!(both(&e, true, "kekw").as_deref(), Some("a"));
+  assert_eq!(both(&e, false, "Kekw"), None);
+  // added to the globals
+  e.set(None, Provider::SevenTv, set(&[("Pog", "p"), ("Sadge", "s")]));
+  assert_eq!(both(&e, true, "SADGE").as_deref(), Some("s"));
+  // removed from the room
+  e.set(Some("c"), Provider::SevenTv, set(&[]));
+  assert_eq!(both(&e, true, "kekw"), None);
+  // the setting going off drops what was built; turning it on builds again from what is there now
+  e.drop_fold();
+  assert_eq!(both(&e, true, "pog").as_deref(), Some("p"));
+}
+
+#[test]
+fn a_chatters_own_sets_are_indexed_too_and_follow_their_changes() {
+  use super::personal::Ev;
+  let mut p = Personal::default();
+  p.set_on(true);
+  p.apply(Ev::Grant { users: vec![7], set: "S".into() });
+  p.apply(Ev::Set("S".into(), set(&[("Monka", "m")])));
+  assert!(p.peek_as(7, "MONKA", true).is_some() && p.peek_as(7, "MONKA", false).is_none());
+  p.apply(Ev::Set("S".into(), set(&[("Other", "o")])));
+  assert!(p.peek_as(7, "MONKA", true).is_none(), "the old name is gone from the index too");
+  assert!(p.peek_as(8, "other", true).is_none(), "someone else's line never reads it");
+  assert!(p.peek_as(7, "OTHER", true).is_some());
+  p.drop_fold();
+  assert!(p.peek_as(7, "OTHER", true).is_some());
+}
+
+#[test]
+fn a_senders_inventory_is_indexed_and_follows_a_refetch() {
+  use crate::heatsync::senders::parse_set;
+  let row = |n: &str| json!([{"custom_name": n, "url": "https://cdn.7tv.app/emote/x/1x.webp", "width": 32, "height": 32, "added_at": "2026-10-30T22:26:51.099Z"}]);
+  let mut s = Senders::default();
+  s.lookup(5, "x", 0);
+  s.put(5, parse_set(&row("Wave")));
+  let now = crate::util::time::now_ms();
+  assert!(s.peek_as(5, "WAVE", now, true).is_some() && s.peek_as(5, "WAVE", now, false).is_none());
+  s.put(5, parse_set(&row("Hello")));
+  assert!(s.peek_as(5, "HELLO", now, true).is_some(), "the next line sees the new name");
+}

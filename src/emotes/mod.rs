@@ -7,6 +7,7 @@ pub mod block;
 pub mod draft;
 pub mod entitle;
 pub mod favorites;
+pub mod fold;
 pub mod live;
 pub mod mods;
 pub mod motion;
@@ -18,7 +19,9 @@ pub mod say;
 #[cfg(test)]
 mod tests_fold;
 
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 use crate::model::message::Platform;
 
@@ -78,10 +81,9 @@ impl Scope {
     order.iter().chain(&LAST).find_map(|p| self.sets.get(p)?.get(word))
   }
 
-  // the same word read with the case setting: the spelling that sorts first, the provider that wins a tie
-  fn get_fold(&self, order: &[Provider; 3], word: &str) -> Option<&Emote> {
-    let all = order.iter().chain(&LAST).filter_map(|p| self.sets.get(p)).flat_map(|s| s.iter());
-    crate::law::fold_best(word, all.map(|(k, v)| (&**k, v)))
+  // every name of every set, in the walk's order (the case setting's index is built from it)
+  fn names(&self, order: &[Provider; 3]) -> impl Iterator<Item = (&str, u8)> {
+    order.iter().chain(&LAST).filter_map(|p| self.sets.get(p)).flat_map(|s| s.keys().map(|k| (&**k, 0)))
   }
 
   // every emote of every set: a name two sets hold comes twice (the law names the winner, emotes/draft.rs)
@@ -128,10 +130,19 @@ pub struct Emotes {
   // a kick or youtube channel's own 7tv and bttv emotes, by channel (heatsync's read of them). a line reads
   // its own platform's channel only: a kick line in a twitch + kick tab never draws the twitch channel's
   third: HashMap<Leg, Scope>,
+  // the case setting's indexes, built when a word first asks and dropped when a set changes or the setting goes off
+  folds: RefCell<Folds>,
+}
+
+#[derive(Default)]
+struct Folds {
+  global: Option<Rc<fold::Fold>>,
+  rooms: HashMap<(Box<str>, Platform, bool), Rc<fold::Fold>>,
 }
 
 impl Emotes {
   pub fn set(&mut self, channel: Option<&str>, p: Provider, set: Set) {
+    self.changed();
     let scope = match channel {
       Some(c) => self.channels.entry(c.into()).or_default(),
       None => &mut self.global,
@@ -140,6 +151,7 @@ impl Emotes {
   }
 
   pub fn drop_channel(&mut self, channel: &str) {
+    self.changed();
     self.channels.remove(channel);
   }
 
@@ -154,6 +166,7 @@ impl Emotes {
   // which kick channel each room (a tab's chat key) draws on, rebuilt whole from the tabs, so a closed or
   // edited tab can't leave a stale set behind. a room two tabs share takes the kick channel either names
   pub fn route_kick<'a>(&mut self, rooms: impl IntoIterator<Item = (&'a str, &'a str)>) {
+    self.changed();
     for s in self.channels.values_mut() {
       s.sets.remove(&Provider::Kick);
     }
@@ -168,6 +181,7 @@ impl Emotes {
   // which channels each room is, rebuilt whole from the tabs like `route_kick`: a closed tab's sets go with
   // it. answers (the channels new to the route, the ones that left it): what to ask for, what to stop
   pub fn route_owner<'a>(&mut self, rooms: impl IntoIterator<Item = (&'a str, &'a [Leg])>) -> (Vec<Leg>, Vec<Leg>) {
+    self.changed();
     let old: Vec<Leg> = std::mem::take(&mut self.legs).into_values().flatten().collect();
     for (room, legs) in rooms {
       let seat = self.legs.entry(room.into()).or_default();
@@ -216,6 +230,7 @@ impl Emotes {
 
   // false = no tab is this channel any more: the answer is nobody's
   pub fn set_owner(&mut self, leg: Leg, set: Set) -> bool {
+    self.changed();
     let on = self.routed(&leg);
     if on {
       self.owners.insert(leg, set);
@@ -227,6 +242,7 @@ impl Emotes {
   // whole, an empty one included (an emote the channel dropped goes); one not given keeps what it had.
   // false = no tab is this channel any more
   pub fn set_leg(&mut self, leg: Leg, sets: Vec<(Provider, Set)>) -> bool {
+    self.changed();
     let on = leg.0 != Platform::Twitch && self.routed(&leg);
     if on {
       self.third.entry(leg).or_default().sets.extend(sets);
@@ -255,10 +271,35 @@ impl Emotes {
   // the room's emote read with the case setting (the law's fold: the spelling that sorts first, the streamer's
   // own heatsync emote of a spelling before the channel's). true = it is the streamer's own
   pub fn room_fold(&self, room: &str, p: Platform, word: &str, owners: bool) -> Option<(&Emote, bool)> {
-    let legs = self.legs.get(room).into_iter().flatten().filter(|l| l.0 == p && owners);
-    let own = legs.filter_map(|l| self.owners.get(l)).flat_map(|s| s.iter().map(|(k, v)| (&**k, (v, true))));
-    let rest = self.sets_on(room, p).flat_map(|(_, s)| s.iter().map(|(k, v)| (&**k, (v, false))));
-    crate::law::fold_best(word, own.chain(rest))
+    let idx = {
+      let mut f = self.folds.borrow_mut();
+      let key = (Box::<str>::from(room), p, owners);
+      f.rooms
+        .entry(key)
+        .or_insert_with(|| {
+          let legs = self.legs.get(room).into_iter().flatten().filter(|l| l.0 == p && owners);
+          let own = legs.filter_map(|l| self.owners.get(l)).flat_map(|s| s.keys().map(|k| (&**k, 1)));
+          let rest = self.sets_on(room, p).flat_map(|(_, s)| s.keys().map(|k| (&**k, 0)));
+          Rc::new(fold::Fold::build(own.chain(rest)))
+        })
+        .clone()
+    };
+    let (name, own) = idx.get(&word.to_lowercase()).first()?;
+    if *own == 1 {
+      self.owner_on(room, p, name).map(|e| (e, true))
+    } else {
+      self.channel_on(room, p, name).map(|e| (e, false))
+    }
+  }
+
+  // the case setting went off: the indexes go, and are built again only if it comes back
+  pub fn drop_fold(&mut self) {
+    *self.folds.get_mut() = Folds::default();
+  }
+
+  // a set changed: an index built from it is out of date
+  fn changed(&mut self) {
+    self.drop_fold();
   }
 
   // every emote of a room's streamer on one platform
@@ -324,7 +365,14 @@ impl Emotes {
   }
 
   pub fn global_fold(&self, word: &str) -> Option<&Emote> {
-    self.global.get_fold(&GLOBAL_ORDER, word)
+    let idx = self
+      .folds
+      .borrow_mut()
+      .global
+      .get_or_insert_with(|| Rc::new(fold::Fold::build(self.global.names(&GLOBAL_ORDER))))
+      .clone();
+    let (name, _) = idx.get(&word.to_lowercase()).first()?;
+    self.global(name)
   }
 
   pub fn set_subs(&mut self, subs: Set) {

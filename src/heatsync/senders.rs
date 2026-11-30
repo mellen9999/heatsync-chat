@@ -1,12 +1,15 @@
 // each chatter's own heatsync inventory. privacy invariant: a heatsync emote renders on a line
 // iff THAT SENDER owned it when they sent it. nothing here ever comes from a catalog or search
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
 use super::content::emote_hidden;
 use super::valid_name;
+use crate::emotes::fold::Fold;
 use crate::images::url::allowed;
 use crate::model::hsorigin::bare;
 use crate::model::message::{Message, Platform};
@@ -90,6 +93,8 @@ struct Entry {
 pub struct Senders {
   map: HashMap<u64, Entry>,
   wanted: Vec<u64>,
+  // the case setting's index of each sender's names; cleared whenever a set is rewritten
+  folds: RefCell<HashMap<u64, Rc<Fold>>>,
   // the viewer's own twitch id: their own lines get the tight skew
   me: Option<u64>,
   // the viewer's linked names, for telling their own line on kick or youtube (lowercase, youtube bare)
@@ -138,11 +143,23 @@ impl Senders {
       self.wanted.push(id);
     }
     let skew = if self.me == Some(id) { OWN_SKEW_MS } else { SKEW_MS };
-    let set = &self.map.get(&id)?.set;
     if fold {
-      return crate::law::fold_best(word, set.iter().filter_map(|(k, v)| Some((&**k, v.picture(ts, skew)?))));
+      let (set, names) = (&self.map.get(&id)?.set, self.fold_of(id)?);
+      return names.get(&word.to_lowercase()).iter().find_map(|(n, _)| set.get(n)?.picture(ts, skew));
     }
-    set.get(word)?.picture(ts, skew)
+    self.map.get(&id)?.set.get(word)?.picture(ts, skew)
+  }
+
+  // the case setting's index of `id`'s names, tombstones included (which one answers is settled by the time)
+  fn fold_of(&self, id: u64) -> Option<Rc<Fold>> {
+    let set = &self.map.get(&id)?.set;
+    let mut f = self.folds.borrow_mut();
+    Some(f.entry(id).or_insert_with(|| Rc::new(Fold::build(set.keys().map(|k| (&**k, 0))))).clone())
+  }
+
+  // the case setting went off: the indexes go
+  pub fn drop_fold(&mut self) {
+    self.folds.get_mut().clear();
   }
 
   // we have seen heatsync content from `id` (a set with a row in it): a heatsync user. never asks, so a
@@ -164,7 +181,7 @@ impl Senders {
   pub fn peek_as(&self, id: u64, word: &str, now: i64, fold: bool) -> Option<&HsEmote> {
     let set = &self.map.get(&id)?.set;
     if fold {
-      return crate::law::fold_best(word, set.iter().filter(|(_, x)| x.now(now)).map(|(k, v)| (&**k, v)));
+      return self.fold_of(id)?.get(&word.to_lowercase()).iter().find_map(|(n, _)| set.get(n).filter(|x| x.now(now)));
     }
     set.get(word).filter(|x| x.now(now))
   }
@@ -186,6 +203,7 @@ impl Senders {
   // earliest start we knew, so a re-add never takes the emote off lines it already drew on. true when
   // lines from this sender may now render differently
   pub fn put(&mut self, id: u64, fresh: Set) -> bool {
+    self.folds.get_mut().remove(&id);
     let Some(e) = self.map.get_mut(&id) else { return false };
     e.fetched = Some(Instant::now());
     e.asked = None;
@@ -206,6 +224,7 @@ impl Senders {
     let oldest = self.map.iter().min_by_key(|(_, e)| e.fetched.or(e.asked)).map(|(&k, _)| k);
     if let Some(k) = oldest {
       self.map.remove(&k);
+      self.folds.get_mut().remove(&k);
     }
   }
 }

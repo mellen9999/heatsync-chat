@@ -163,6 +163,12 @@ impl Res {
   // the settings that shape drawing
   pub fn apply_look(&mut self, s: &Settings) {
     self.look = Look::of(s);
+    // the case setting's indexes are held only while it is on
+    if !s.fold_emotes {
+      self.emotes.drop_fold();
+      self.personal.drop_fold();
+      self.senders.drop_fold();
+    }
     self.text.language(crate::i18n::current());
     // name paints move or hold still with the emotes
     self.arts.set_motion(self.look.animate_emotes);
