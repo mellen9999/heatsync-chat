@@ -377,6 +377,11 @@ impl ChatView {
     v
   }
 
+  #[cfg(test)]
+  pub fn empty_text(&self) -> &str {
+    &self.empty
+  }
+
   pub fn set_empty(&mut self, text: &str) {
     if *self.empty != *text {
       self.empty = text.into();

@@ -41,6 +41,7 @@ impl App {
       self.tabs[i].chat().set_empty(text);
     }
     self.whisper_empty();
+    self.pinned_empty();
   }
 }
 

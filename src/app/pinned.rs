@@ -1,7 +1,9 @@
 // the pinned tab (ext social.js renderPinnedTab): the posts the site's admins pinned, newest pin first, read
-// only. read from the server when the tab comes into view and a minute has gone; a failed ask keeps what it had
+// only. read from the server when the tab comes into view and a minute has gone, a failed ask counts too (no
+// storm of asks); a failed ask keeps the list it had and says so in the tab itself
 use super::App;
 use crate::i18n::t;
+use crate::model::message::{Message, Platform};
 use crate::model::post::{self, Post};
 use crate::model::tabs::Kind;
 use crate::net::Cmd;
@@ -15,7 +17,9 @@ const STALE_MS: i64 = 60_000;
 pub(super) struct Pinned {
   pub(super) posts: Vec<Post>,
   loading: bool,
-  // when the list last came in (0 = never)
+  // the last ask failed (cleared by the next answer)
+  failed: bool,
+  // when the list was last asked for, answered or not (0 = never)
   at: i64,
 }
 
@@ -37,20 +41,30 @@ impl App {
 
   pub(super) fn on_pinned(&mut self, res: Result<Vec<Post>, u16>) {
     self.pinned.loading = false;
-    match res {
-      Ok(posts) => {
-        self.pinned.posts = posts;
-        self.pinned.at = now_ms();
-        self.pinned_show();
-      }
-      // stale beats empty: the list on screen stays, the next visit asks again
-      Err(_) => self.say(t("app.pinned.failed")),
+    self.pinned.at = now_ms();
+    self.pinned.failed = res.is_err();
+    // stale beats empty: a failed ask leaves the list on screen
+    if let Ok(posts) = res {
+      self.pinned.posts = posts;
+    }
+    self.pinned_show();
+  }
+
+  // what the empty box says: nothing pinned only when the server said so
+  pub(super) fn pinned_empty(&mut self) {
+    let said = if self.pinned.failed { t("app.pinned.failed_empty") } else { t("app.builtin.empty_pinned") };
+    if let Some(i) = self.tab_of(Kind::Pinned) {
+      self.tabs[i].view.set_empty(said);
     }
   }
 
   fn pinned_show(&mut self) {
     let me = self.my_name();
-    let rows: Vec<_> = self.pinned.posts.iter().map(|p| post::message(p, me.as_deref(), false)).collect();
+    let mut rows: Vec<Message> = self.pinned.posts.iter().map(|p| post::message(p, me.as_deref(), false)).collect();
+    if self.pinned.failed && !rows.is_empty() {
+      rows.push(Message::system(now_ms(), Platform::Twitch, t("app.pinned.failed_stale")));
+    }
+    self.pinned_empty();
     if let Some(i) = self.tab_of(Kind::Pinned) {
       let v = self.tabs[i].chat();
       if rows.is_empty() {
@@ -91,18 +105,47 @@ mod tests {
   }
 
   #[test]
-  fn the_answer_fills_the_tab_and_a_failure_keeps_it() {
+  fn a_failed_ask_waits_out_the_minute_like_an_answer() {
+    let mut a = app();
+    a.pinned_entered();
+    a.on_net(NetEvent::Pinned(Err(429)));
+    let now = now_ms();
+    assert!(!a.pinned.loading && a.pinned.at > 0);
+    assert!(!a.pinned.due(now), "re-entering the tab does not ask again at once");
+    assert!(a.pinned.due(a.pinned.at + STALE_MS), "a minute on it asks again");
+  }
+
+  #[test]
+  fn the_answer_fills_the_tab_and_a_failure_says_so_in_it() {
     let mut a = app();
     a.pinned_entered();
     assert!(a.pinned.loading);
     a.on_net(NetEvent::Pinned(Ok(vec![post("abc"), post("abd")])));
     let i = a.tab_of(Kind::Pinned).unwrap();
-    assert!(!a.pinned.loading);
     assert_eq!(a.tabs[i].view.len(), 2);
+    // with rows: the list stays and a line under it says it is the last one
     a.on_net(NetEvent::Pinned(Err(500)));
-    assert_eq!(a.tabs[i].view.len(), 2, "stale beats empty");
+    assert_eq!(a.tabs[i].view.len(), 3);
+    assert_eq!(&*a.tabs[i].view.last_msg().unwrap().body, t("app.pinned.failed_stale"));
+    // the next answer clears it
+    a.on_net(NetEvent::Pinned(Ok(vec![post("abc")])));
+    assert_eq!(a.tabs[i].view.len(), 1);
+    // a 200 with nothing is the only time the box says nothing is pinned
     a.on_net(NetEvent::Pinned(Ok(Vec::new())));
     assert_eq!(a.tabs[i].view.len(), 0);
+    assert_eq!(a.tabs[i].view.empty_text(), t("app.builtin.empty_pinned"));
+  }
+
+  #[test]
+  fn a_first_failure_says_could_not_load_never_nothing_pinned() {
+    let mut a = app();
+    a.pinned_entered();
+    a.on_net(NetEvent::Pinned(Err(0)));
+    let i = a.tab_of(Kind::Pinned).unwrap();
+    assert_eq!(a.tabs[i].view.len(), 0);
+    assert_eq!(a.tabs[i].view.empty_text(), t("app.pinned.failed_empty"));
+    a.on_net(NetEvent::Pinned(Ok(Vec::new())));
+    assert_eq!(a.tabs[i].view.empty_text(), t("app.builtin.empty_pinned"));
   }
 
   #[test]

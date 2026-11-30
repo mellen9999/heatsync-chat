@@ -90,7 +90,7 @@ pub enum Cmd {
 pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Out) {
   match cmd {
     Cmd::Feed { page } => feed(&http, token.as_deref(), page, &out).await,
-    Cmd::Pinned => pinned(&http, token.as_deref(), &out).await,
+    Cmd::Pinned => pinned(&http, &out).await,
     Cmd::Thread { id } => thread(&http, token.as_deref(), id, &out).await,
     Cmd::Media { id } => media(&http, token.as_deref(), id, &out).await,
     Cmd::Vote { id } => vote(&http, token.as_deref(), id, &out).await,
@@ -273,8 +273,9 @@ async fn feed(http: &reqwest::Client, token: Option<&str>, page: u32, out: &Out)
 }
 
 // `GET /api/messages/pinned` -> `{messages}` (or a bare list): newest pin first, replies and all
-async fn pinned(http: &reqwest::Client, token: Option<&str>, out: &Out) {
-  let (status, v) = call(read(http, token, "/api/messages/pinned")).await;
+// public: no login is sent
+async fn pinned(http: &reqwest::Client, out: &Out) {
+  let (status, v) = call(read(http, None, "/api/messages/pinned")).await;
   let res = if status == 200 {
     Ok(posts_of(if v.is_array() { Some(&v) } else { v.get("messages") }, false, false))
   } else {

@@ -95,8 +95,13 @@ pub enum Reveal {
   Failed,
 }
 
+// control characters and the bidi overrides / isolates (they reorder what is drawn) become spaces
 fn clamp(s: &str, max: usize) -> String {
-  s.chars().map(|c| if c.is_control() && c != '\n' { ' ' } else { c }).take(max).collect()
+  let bad = |c: char| {
+    (c.is_control() && c != '\n')
+      || matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+  };
+  s.chars().map(|c| if bad(c) { ' ' } else { c }).take(max).collect()
 }
 
 // &amp; &lt; &gt; &quot; &#39; &#x27;, in one pass so "&amp;lt;" stays "&lt;"
@@ -427,6 +432,18 @@ mod tests {
       "emote_refs": { "catJAM": "https://cdn.7tv.app/a.webp", "nope": { "url": "https://cdn.7tv.app/b.webp", "nsfw": true },
                       "bad": "javascript:x", "obj": { "url": "https://cdn.7tv.app/c.webp" } },
     })
+  }
+
+  // a post's words and name never carry a control character or a bidi override: they reorder what is drawn
+  #[test]
+  fn controls_and_bidi_overrides_are_spaces() {
+    let mut v = sample();
+    v["content"] = json!("a\u{202e}b\u{7}c\u{2066}d\u{200f}e\nf");
+    v["username"] = json!("na\u{202e}me");
+    let p = parse(&v).unwrap();
+    assert_eq!(&*p.text, "a b c d e\nf");
+    assert_eq!(&*p.user, "na me");
+    assert_eq!(&*message(&p, None, false).body, "a b c d e\nf");
   }
 
   #[test]

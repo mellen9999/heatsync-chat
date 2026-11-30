@@ -415,7 +415,8 @@ pub struct App {
   // the hover reply button was mentioned once already this run
   reply_nudged: bool,
   me: Option<Me>,
-  // settings that follow the heatsync account: what it holds, whether the heatsync socket is signed in, and when the settings were last asked for
+  // settings that follow the heatsync account: what it holds, whether the heatsync socket is signed in, and
+  // when the settings were last asked for
   acct: crate::model::sync::Acct,
   hs_authed: bool,
   // our heatsync user id, as the socket signed in (our own reaction frames are told apart by it)
@@ -471,7 +472,8 @@ pub struct App {
   flash_due: Option<Instant>,
   // the taskbar was asked to light up for a mention and the window hasn't been looked at since
   attention: bool,
-  // the font family last asked of fontconfig, and whether it was typed (a failure then takes it back); the answer for any other name is stale and dropped
+  // the font family last asked of fontconfig, and whether it was typed (a failure then takes it back); the answer
+  // for any other name is stale and dropped
   font_ask: Option<(Box<str>, bool)>,
   // desktop mention popups: one per 3s, the rest counted
   notify_pace: crate::util::notify::Coalesce,
