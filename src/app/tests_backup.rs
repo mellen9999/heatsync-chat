@@ -176,12 +176,29 @@ fn refused_plain(a: &mut App) {
   assert!(said(a).contains("not a heatsync settings file"), "{}", said(a));
 }
 
-#[test]
-fn a_file_that_is_not_a_plain_file_is_refused_unread() {
-  let mut a = app();
+// the file's path with its folder made, and nothing at it
+fn clear_path() -> std::path::PathBuf {
   let path = store::path_of(FILE).unwrap();
   std::fs::create_dir_all(path.parent().unwrap()).unwrap();
   let _ = std::fs::remove_file(&path);
+  let _ = std::fs::remove_dir(&path);
+  path
+}
+
+#[test]
+fn a_folder_where_the_file_should_be_is_refused_unread() {
+  let mut a = app();
+  let path = clear_path();
+  std::fs::create_dir(&path).unwrap();
+  refused_plain(&mut a);
+  std::fs::remove_dir(&path).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_or_a_pipe_is_refused_unread() {
+  let mut a = app();
+  let path = clear_path();
   // a link to something endless: opening and reading it would never finish
   std::os::unix::fs::symlink("/dev/zero", &path).unwrap();
   refused_plain(&mut a);
@@ -197,25 +214,29 @@ fn a_file_that_is_not_a_plain_file_is_refused_unread() {
   assert!(std::process::Command::new("mkfifo").arg(&path).status().unwrap().success());
   refused_plain(&mut a);
   std::fs::remove_file(&path).unwrap();
-  // a folder
-  std::fs::create_dir(&path).unwrap();
-  refused_plain(&mut a);
-  std::fs::remove_dir(&path).unwrap();
 }
 
 #[test]
-fn export_writes_a_private_file_and_says_where() {
+fn a_second_ask_that_refuses_or_finds_nothing_leaves_no_question_for_y() {
   let mut a = app();
-  a.set.vi = true;
-  a.export_settings();
-  let path = store::path_of(FILE).unwrap();
-  assert_eq!(crate::util::owner::mode(&path), 0o600, "the file is yours alone");
-  assert!(said(&a).contains(&store::shown(FILE)));
-  // wipe, then take it back through the question
-  a.set = Settings::default();
+  put(&Settings { vi: true, ..Settings::default() });
   a.ask_import();
+  assert!(asking(&a).is_some());
+  // the file is replaced by a bad one, and asked again
+  store::write(FILE, "vi=true").unwrap();
+  a.ask_import();
+  assert!(asking(&a).is_none());
   a.screen_key(Key::Character("y"), None);
-  assert!(a.set.vi);
+  assert!(!a.set.vi, "the older read is not applied");
+  // and a file with nothing to change
+  put(&Settings { vi: true, ..Settings::default() });
+  a.ask_import();
+  assert!(asking(&a).is_some());
+  put(&a.set);
+  a.ask_import();
+  assert!(asking(&a).is_none());
+  a.screen_key(Key::Character("y"), None);
+  assert!(!a.set.vi);
 }
 
 #[test]

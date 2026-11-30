@@ -23,6 +23,10 @@ impl App {
   // about, in numbers: what is in it, what would change, whether the account is told, what is skipped. a missing or
   // bad file says so at once and asks nothing
   pub(super) fn ask_import(&mut self) {
+    // a new ask replaces the old one whatever it finds: a refusal never leaves an older read waiting for y
+    if let Some(s) = self.screen.as_mut() {
+      s.ask_import = None;
+    }
     let plan = match self.read_backup() {
       Ok(plan) => plan,
       Err(why) => return self.refuse_import(why),
