@@ -56,6 +56,8 @@ pub struct Screen {
   pub(super) of: Box<str>,
   // the settings screen is asking "reset everything to defaults?": y does it, any other key keeps
   pub(super) ask_reset: bool,
+  // the same for taking the settings backup in
+  pub(super) ask_import: bool,
   pub(super) title: String,
   pub(super) shown: Vec<L>,
   // the status screen: what its rows stand for, and the stream (None = still asking, Some(None) = no answer)
@@ -71,6 +73,9 @@ pub(super) enum Target {
   Def(&'static Def),
   // the settings row that puts every look and behaviour back to its default (asks first)
   Reset,
+  // the settings rows that write the backup file, and take it back (asks first)
+  Export,
+  Import,
   // blocked terms: a term (its place in the list), ask for the permission, ask again
   Term(usize),
   Allow,
@@ -104,6 +109,11 @@ const RESET_LABEL: &str = "settings.screen.reset_label";
 const RESET_TIP: &str = "settings.screen.reset_tip";
 const RESET_ASK: &str = "settings.screen.reset_ask";
 
+// what the backup rows answer to in the search, and what they say
+const BACKUP_WORDS: &str = "backup export import save restore file";
+pub(super) const EXPORT_LABEL: &str = "settings.screen.export_label";
+pub(super) const IMPORT_LABEL: &str = "settings.screen.import_label";
+
 // what a key asks of the app, once the screen's own state is updated
 enum Do {
   Nothing,
@@ -129,6 +139,7 @@ impl Screen {
       ls: None,
       of: "".into(),
       ask_reset: false,
+      ask_import: false,
       title: String::new(),
       shown: Vec::new(),
       marks: Vec::new(),
@@ -292,7 +303,17 @@ fn settings_lines(q: &str, set: &Settings) -> (Vec<L>, Vec<Target>) {
     });
     targets.push(Target::Def(d));
   }
-  // last, away from the cursor's start: it touches every setting
+  // the backup, then the reset: both touch every setting, so they sit last, away from the cursor's start
+  let backup_words = format!("{BACKUP_WORDS} {} {}", t(EXPORT_LABEL), t(IMPORT_LABEL)).to_lowercase();
+  if q.split_whitespace().all(|w| backup_words.contains(&w.to_lowercase())) {
+    lines.push(L::Head(t("settings.screen.backup_head").into()));
+    targets.push(Target::None);
+    let at = crate::store::shown(crate::model::sync::backup::FILE);
+    lines.push(L::Row { a: t(EXPORT_LABEL).to_owned(), b: at.clone(), pill: None });
+    targets.push(Target::Export);
+    lines.push(L::Row { a: t(IMPORT_LABEL).to_owned(), b: at, pill: None });
+    targets.push(Target::Import);
+  }
   let reset_words = format!("{RESET_WORDS} {}", t(RESET_LABEL).to_lowercase());
   if q.split_whitespace().all(|w| reset_words.contains(&w.to_lowercase())) {
     lines.push(L::Head(t("settings.screen.reset_head").into()));
@@ -477,11 +498,16 @@ impl App {
     }
   }
 
-  // every look and behaviour back to its default, each change applied the way flipping it would (the kept
-  // ones are in `Settings::reset`)
+  // every look and behaviour back to its default (the kept ones are in `Settings::reset`)
   pub(super) fn reset_settings(&mut self) {
+    self.adopt(self.set.reset());
+    self.say(t("settings.screen.reset_done"));
+  }
+
+  // these settings in place of the ones in use, each change applied the way flipping it would
+  pub(super) fn adopt(&mut self, new: Settings) {
     let old = self.set;
-    self.set = old.reset();
+    self.set = new;
     let mut fx = Vec::new();
     for d in DEFS.iter() {
       let moved =
@@ -499,7 +525,6 @@ impl App {
       self.applied(f);
     }
     self.set.save();
-    self.say(t("settings.screen.reset_done"));
   }
 
   // /reset and the settings row: open the settings and ask first
@@ -563,6 +588,13 @@ impl App {
       s.ask_reset = false;
       if matches!(key, Key::Character("y")) {
         self.reset_settings();
+      }
+      return self.screen_changed();
+    }
+    if let Some(s) = self.screen.as_mut().filter(|s| s.ask_import) {
+      s.ask_import = false;
+      if matches!(key, Key::Character("y")) {
+        self.import_settings();
       }
       return self.screen_changed();
     }
@@ -697,6 +729,8 @@ impl App {
         Ctl::Rules | Ctl::Reasons | Ctl::People | Ctl::Alerts | Ctl::Commands | Ctl::Buttons(..) | Ctl::Text(..) => {}
       },
       (Some(Target::Reset), None) => self.ask_reset(),
+      (Some(Target::Export), None) => self.export_settings(),
+      (Some(Target::Import), None) => self.ask_import(),
       (Some(Target::Account(step)), None) => self.account_step(step),
       (Some(Target::Live(i)), None) => self.following_pick(i),
       (Some(t @ (Target::Item(_) | Target::AddItem)), None) if s.page == Page::List => self.list_pick(t),
@@ -759,6 +793,9 @@ impl App {
     s.st.settle(&lines);
     let tip = match targets.get(s.st.at) {
       _ if s.ask_reset => t(RESET_ASK),
+      _ if s.ask_import => t("settings.screen.import_ask"),
+      Some(Target::Export) => t("settings.screen.export_tip"),
+      Some(Target::Import) => t("settings.screen.import_tip"),
       Some(Target::Def(d)) => d.tip_t(),
       Some(Target::Reset) => t(RESET_TIP),
       Some(Target::Account(step)) => step.tip(),

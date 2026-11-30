@@ -615,6 +615,9 @@ pub enum Local {
   Settings,
   // /reset: every look and behaviour back to its default (asks first)
   Reset,
+  // /exportsettings, /importsettings: the settings backup file
+  SettingsOut,
+  SettingsIn,
   Keys,
   // /tour: the first-run tour again
   Tour,
@@ -719,6 +722,8 @@ pub fn local_cmd(text: &str) -> Option<Local> {
   match low.as_str() {
     "/settings" => Some(Local::Settings),
     "/reset" => Some(Local::Reset),
+    "/exportsettings" => Some(Local::SettingsOut),
+    "/importsettings" => Some(Local::SettingsIn),
     "/keys" | "/help" => Some(Local::Keys),
     "/tour" => Some(Local::Tour),
     "/logout" => Some(Local::Logout),

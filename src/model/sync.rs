@@ -470,6 +470,8 @@ fn flag(d: &Def) -> &'static str {
   }
 }
 
+pub mod backup;
+
 #[cfg(test)]
 mod catalog;
 

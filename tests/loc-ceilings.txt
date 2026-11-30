@@ -4,4 +4,4 @@
 1350 src/model/rules.rs  # per-rule sound, volume, notify fields (ext parity); i18n keys; a keyword reads the whole line, a regex its first 512
 1460 src/model/schema.rs  # the pinned tab row (tab_pinned); the `:` list order row (colonListOrder); three settings rows: mention sound when, remember sent (ext parity); language; i18n text accessors + parity test; tab opens a list; big emote-only lines (bigEmoteLines); case-insensitive emotes (fold_emotes)
 1231 src/model/vi.rs  # baseline
-1205 src/model/settings.rs  # the pinned tab switch (tab_pinned); bigEmoteLines (big emote-only lines); chat_view/mod.rs is back under it; case-insensitive emotes (fold_emotes)
+1210 src/model/settings.rs  # the pinned tab switch (tab_pinned); bigEmoteLines (big emote-only lines); chat_view/mod.rs is back under it; case-insensitive emotes (fold_emotes); the backup commands (/exportsettings, /importsettings)

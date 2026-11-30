@@ -103,6 +103,12 @@ pub fn utc_day(ms: i64) -> String {
   format!("{y:04}-{m:02}-{d:02}")
 }
 
+// "2026-10-30T22:26:51Z": utc, as a file says when it was written
+pub fn utc_iso(ms: i64) -> String {
+  let (y, m, d, h, mi, s) = civil(ms);
+  format!("{y:04}-{m:02}-{d:02}T{h:02}:{mi:02}:{s:02}Z")
+}
+
 // "10-30 22:26:51": utc, as the archive keeps it
 pub fn utc_stamp(ms: i64) -> String {
   let (_, m, d, h, mi, s) = civil(ms);

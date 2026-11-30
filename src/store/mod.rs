@@ -158,9 +158,13 @@ pub fn folder() -> PathBuf {
   dir().expect("test folder")
 }
 
-#[cfg(test)]
 pub fn path_of(name: &str) -> Option<PathBuf> {
   dir().map(|d| d.join(name))
+}
+
+// where a file is, as a line on the screen says it: the home folder as `~`
+pub fn shown(name: &str) -> String {
+  path_of(name).map_or_else(|| name.to_owned(), |p| crate::util::dirs::show(&p))
 }
 
 // None = no such file, or one we can't use. a file that exists but can't be read as text is moved

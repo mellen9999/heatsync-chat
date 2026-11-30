@@ -134,6 +134,8 @@ impl App {
       Local::Counter(None) => self.say(t("app.input.usage_tabcounter")),
       Local::Settings => self.open_screen(screen::Page::Settings),
       Local::Reset => self.ask_reset(),
+      Local::SettingsOut => self.export_settings(),
+      Local::SettingsIn => self.ask_import(),
       Local::Keys => self.open_screen(screen::Page::Keys),
       Local::Tour => self.tour_open(),
       Local::Login(arg) => self.login_cmd(&arg),
