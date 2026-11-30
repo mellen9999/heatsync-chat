@@ -1,4 +1,6 @@
 // is obs running, on windows: a snapshot of the process list with an `obs64.exe` (or `obs32.exe`) in it
+// the only unsafe here is the win32 calls; each site says why it holds
+#![allow(unsafe_code)]
 use std::path::{Path, PathBuf};
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
   CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,

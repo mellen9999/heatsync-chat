@@ -1,6 +1,8 @@
 // one window at a time: two copies would each save their own tabs and settings over the other's.
 // a named mutex in this login session (`Local\`, so two people on one machine don't collide); windows drops
 // it the moment the process ends, however it ends, so there is never a stale lock to clean up
+// the only unsafe here is the win32 calls; each site says why it holds
+#![allow(unsafe_code)]
 use crate::util::win::{Handle, RESTART_VAR, wide};
 use windows_sys::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError};
 use windows_sys::Win32::System::Threading::CreateMutexW;

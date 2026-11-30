@@ -4,6 +4,8 @@
 // exit, so there is no icon sitting in the tray. the ui thread never waits on the shell: `show` only leaves the
 // text in a slot and posts one message. the text is untrusted chat: it is cut to the balloon's buffers, shown
 // as plain text, and never logged
+// the only unsafe here is the win32 calls; each site says why it holds
+#![allow(unsafe_code)]
 use super::{fit, unmark};
 use crate::util::win::wide;
 use std::ptr::{null, null_mut};

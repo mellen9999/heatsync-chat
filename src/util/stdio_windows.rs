@@ -1,6 +1,8 @@
 // where the app's own words go on windows. the release exe has no console window (it is a "windows" program,
 // see main.rs), so out of the box stdout and stderr go nowhere. three small fixes: --help from a terminal
 // still prints, diagnostics land in a log file, and the few things a double-clicker must hear are a message box
+// the only unsafe here is the win32 calls; each site says why it holds
+#![allow(unsafe_code)]
 use super::win::wide;
 use std::os::windows::io::IntoRawHandle;
 use std::ptr::null_mut;

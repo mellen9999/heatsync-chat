@@ -102,6 +102,8 @@ pub fn os() -> usize {
 pub fn os() -> usize {
   use windows_sys::Win32::Globalization::GetUserDefaultLocaleName;
   let mut buf = [0u16; 85];
+  // SAFETY: buf is 85 u16s, the length passed is its own
+  #[allow(unsafe_code)]
   let n = unsafe { GetUserDefaultLocaleName(buf.as_mut_ptr(), buf.len() as i32) };
   if n <= 1 {
     return EN;

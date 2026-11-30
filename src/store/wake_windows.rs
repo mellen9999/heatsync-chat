@@ -3,6 +3,8 @@
 // the pipe refuses other machines, and its default access list lets only this account write to it. every read
 // is overlapped with a deadline and a size cap, so a silent or hostile client costs a second, never a hang.
 // the thread sleeps in ConnectNamedPipe (idle cpu stays 0)
+// the only unsafe here is the win32 calls; each site says why it holds
+#![allow(unsafe_code)]
 use super::wake::{DEADLINE, MAX_MSG, decode, encode};
 use crate::util::win::{Handle, wide};
 use std::ptr::{null, null_mut};

@@ -3,6 +3,8 @@
 // that is re-encoded as png. every call blocks, so callers run it off the ui thread (see net/clip.rs).
 // another program may hold the clipboard open for a moment: opening is retried for a fraction of a second,
 // then said plainly
+// the only unsafe here is the win32 calls; each site says why it holds
+#![allow(unsafe_code)]
 use super::{Fail, MAX_IMAGE, MAX_TEXT, Paste};
 use crate::util::win::wide;
 use std::ptr::{null, null_mut};

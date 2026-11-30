@@ -2,6 +2,8 @@
 // roaming); logs and the picture cache grow and stay on this machine (%LOCALAPPDATA%). a variable that is
 // missing or not an absolute path is no folder at all: the callers fail loud ("no home directory")
 // tests keep their own scratch folders (store, images::cache), so the real ones go unused there
+// the only unsafe here is the win32 calls; each site says why it holds
+#![allow(unsafe_code)]
 #![cfg_attr(test, allow(dead_code))]
 
 use std::path::{Path, PathBuf};

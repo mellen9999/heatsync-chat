@@ -1,5 +1,7 @@
 // opening things on windows: programs on PATH are found by name + PATHEXT, links go to ShellExecuteW
 // (no shell: the link is one string handed to the default browser's handler)
+// the only unsafe here is the win32 calls; each site says why it holds
+#![allow(unsafe_code)]
 use crate::util::win::wide;
 use std::ffi::OsString;
 use std::os::windows::process::CommandExt;

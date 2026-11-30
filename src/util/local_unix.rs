@@ -1,4 +1,6 @@
 // the local calendar time of a moment, from libc so dst/tz follow the system
+// the only unsafe here is the localtime_r; each site says why it holds
+#![allow(unsafe_code)]
 use super::Local;
 
 // None when the system can't say (a time out of range)

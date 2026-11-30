@@ -1,5 +1,7 @@
 // the few shapes every win32 call here shares: a utf-16 string with its end mark, and a handle that closes
 // itself. windows only (declared with a cfg in util/mod.rs)
+// the only unsafe here is the win32 calls; each site says why it holds
+#![allow(unsafe_code)]
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
 
 // set (for the child only) by the updater's restart: the old copy is still closing, so the new one waits for

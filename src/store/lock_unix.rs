@@ -1,6 +1,8 @@
 // one window at a time: two copies would each save their own tabs and settings over the other's.
 // an flock on a file in the runtime folder (else beside the settings); the system drops it the moment
 // the process ends, however it ends, so there is never a stale lock to clean up
+// the only unsafe here is the flock; each site says why it holds
+#![allow(unsafe_code)]
 use std::fs::File;
 use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::io::AsRawFd;

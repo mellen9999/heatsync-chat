@@ -1,4 +1,6 @@
 // the local calendar time of a moment, from the system's own time zone rules (dst included)
+// the only unsafe here is the win32 calls; each site says why it holds
+#![allow(unsafe_code)]
 use super::Local;
 use windows_sys::Win32::Foundation::{FILETIME, SYSTEMTIME};
 use windows_sys::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
