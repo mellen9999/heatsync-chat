@@ -95,13 +95,11 @@ pub enum Reveal {
   Failed,
 }
 
-// control characters and the bidi overrides / isolates (they reorder what is drawn) become spaces
+// control characters become spaces; the bidi overrides and isolates (they reorder what is drawn) are cut out,
+// zero-width, so honest right-to-left lines keep their look. the plain direction marks (200e / 200f) stay
 fn clamp(s: &str, max: usize) -> String {
-  let bad = |c: char| {
-    (c.is_control() && c != '\n')
-      || matches!(c, '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
-  };
-  s.chars().map(|c| if bad(c) { ' ' } else { c }).take(max).collect()
+  let cut = |c: char| matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+  s.chars().filter(|c| !cut(*c)).map(|c| if c.is_control() && c != '\n' { ' ' } else { c }).take(max).collect()
 }
 
 // &amp; &lt; &gt; &quot; &#39; &#x27;, in one pass so "&amp;lt;" stays "&lt;"
@@ -434,16 +432,22 @@ mod tests {
     })
   }
 
-  // a post's words and name never carry a control character or a bidi override: they reorder what is drawn
+  // a post's words and name never carry a control character or a bidi override: controls are spaces, the
+  // overrides are gone without a gap, and an honest arabic line with its direction marks is left whole
   #[test]
-  fn controls_and_bidi_overrides_are_spaces() {
+  fn overrides_are_cut_out_controls_are_spaces_and_arabic_is_left_alone() {
     let mut v = sample();
-    v["content"] = json!("a\u{202e}b\u{7}c\u{2066}d\u{200f}e\nf");
+    v["content"] = json!("a\u{202e}b\u{7}c\u{2066}d\u{2069}e\nf");
     v["username"] = json!("na\u{202e}me");
     let p = parse(&v).unwrap();
-    assert_eq!(&*p.text, "a b c d e\nf");
-    assert_eq!(&*p.user, "na me");
-    assert_eq!(&*message(&p, None, false).body, "a b c d e\nf");
+    assert_eq!(&*p.text, "ab cde\nf");
+    assert_eq!(&*p.user, "name");
+    assert_eq!(&*message(&p, None, false).body, "ab cde\nf");
+    let arabic = "\u{200f}مرحبا بالعالم\u{200e} ok";
+    v["content"] = json!(arabic);
+    let p = parse(&v).unwrap();
+    assert_eq!(&*p.text, arabic);
+    assert_eq!(p.text.chars().count(), arabic.chars().count());
   }
 
   #[test]
