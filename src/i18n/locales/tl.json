@@ -1766,6 +1766,8 @@
  "settings.sub_flair.tip": "maliit na sub badge bago ang pangalan ng chatter, ang pinili nila sa heatsync. twitch lines lang. nagtatanong sa heatsync tungkol sa mga pangalan sa screen",
  "settings.suggest_inventory.label": "imungkahi ang heatsync emotes mo",
  "settings.suggest_inventory.tip": "ialok ang mga heatsync emote mo habang nagta-type at sa tab. off para iwan ang mga emote ng channel at global lang",
+ "settings.fold_emotes.label": "emotes na hindi tinitingnan ang laki ng titik",
+ "settings.fold_emotes.tip": "itugma ang emotes kahit anong laki ng titik: ang kekw ay gumuguhit ng KEKW. ang salitang eksaktong tugma ang laging mauuna",
  "settings.colon_list.label": "ipinapakita ng listang `:`",
  "settings.colon_list.tip": "ano ang inilalagay sa itaas ng listang bumubukas sa pag-type ng :. emotes muna ang ayos na ibinibigay ng tab; emoji muna ay inilalagay ang bawat emoji sa itaas ng emotes. iisang ayos ang tab at ang paghahanap sa picker",
  "settings.tab_list.label": "tab ay nagbubukas ng listahan",

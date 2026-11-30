@@ -1766,6 +1766,8 @@
  "settings.sub_flair.tip": "un piccolo badge sub prima del nome di un chatter, quello che ha scelto su heatsync. solo righe twitch. chiede a heatsync dei nomi sullo schermo",
  "settings.suggest_inventory.label": "suggerisci le tue emote heatsync",
  "settings.suggest_inventory.tip": "propone le tue emote heatsync mentre scrivi e con tab. off lascia solo le emote del canale e globali",
+ "settings.fold_emotes.label": "emote senza maiuscole",
+ "settings.fold_emotes.tip": "trova le emote qualunque siano le maiuscole: kekw disegna KEKW. una parola che corrisponde esatta vince sempre per prima",
  "settings.colon_list.label": "la lista `:` mostra",
  "settings.colon_list.tip": "cosa mette in cima la lista aperta scrivendo :. prima le emote è l'ordine di tab; prima le emoji mette ogni emoji sopra le emote. tab e la ricerca del selettore tengono un solo ordine",
  "settings.tab_list.label": "tab apre un elenco",

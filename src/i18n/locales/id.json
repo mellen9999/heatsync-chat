@@ -1755,6 +1755,8 @@
  "settings.sub_flair.tip": "lencana sub kecil sebelum nama chatter, yang mereka pilih di heatsync. hanya baris twitch. menanyakan heatsync soal nama di layar",
  "settings.suggest_inventory.label": "sarankan emote heatsync-mu",
  "settings.suggest_inventory.tip": "tawarkan emote heatsync-mu saat mengetik dan saat tab. off hanya menyisakan emote channel dan global",
+ "settings.fold_emotes.label": "emote tanpa peduli huruf besar",
+ "settings.fold_emotes.tip": "cocokkan emote apa pun huruf besarnya: kekw menggambar KEKW. kata yang cocok persis selalu menang lebih dulu",
  "settings.colon_list.label": "daftar `:` menampilkan",
  "settings.colon_list.tip": "apa yang ditaruh paling atas oleh daftar yang dibuka dengan mengetik :. emote dulu adalah urutan tab; emoji dulu menaruh setiap emoji di atas emote. tab dan pencarian pemilih tetap satu urutan",
  "settings.tab_list.label": "tab membuka daftar",

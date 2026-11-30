@@ -193,10 +193,22 @@ pub fn build_own<E: Pic + Clone>(inventory: &[E], personal: &[E], native: &[(Pla
 
 // ── lookup ───────────────────────────────────────────────────────────────────
 
+/// the one folding rule, `l` being the word lowercased: a name reads as the word when its lowercase is `l`.
+/// ascii names compare in place, so a scan over a whole set allocates nothing
+fn folds_to(name: &str, l: &str) -> bool {
+  if name.is_ascii() { name.eq_ignore_ascii_case(l) } else { name.to_lowercase() == l }
+}
+
+/// of the entries whose name folds to `word`, the one whose spelling sorts first; of equal spellings the
+/// earlier entry. the app's own stores fold through this, so there is one rule
+pub fn fold_best<'a, V>(word: &str, items: impl IntoIterator<Item = (&'a str, V)>) -> Option<V> {
+  let l = word.to_lowercase();
+  items.into_iter().filter(|(n, _)| folds_to(n, &l)).min_by(|a, b| cmp_cp(a.0, b.0)).map(|(_, v)| v)
+}
+
 /// lowercase twin whose spelling sorts first; only consulted after an exact-case miss in every tier
 fn fold_get<'a, E>(idx: &'a Index<E>, word: &str) -> Option<&'a E> {
-  let l = word.to_lowercase();
-  idx.iter().filter(|(n, _)| n.to_lowercase() == l).min_by(|a, b| cmp_cp(a.0, b.0)).map(|(_, e)| e)
+  fold_best(word, idx.iter().map(|(n, e)| (n.as_str(), e)))
 }
 
 fn pick<'a, E>(idx: Option<&'a Index<E>>, word: &str, fold: bool) -> Option<&'a E> {
@@ -212,8 +224,7 @@ fn ref_for<'a, E>(refs: Option<&HashMap<String, Ref<'a, E>>>, word: &str, fold: 
   if !fold {
     return refs.get(word).copied();
   }
-  let l = word.to_lowercase();
-  refs.iter().filter(|(k, _)| k.to_lowercase() == l).min_by(|a, b| cmp_cp(a.0, b.0)).map(|(_, r)| *r)
+  fold_best(word, refs.iter().map(|(k, r)| (k.as_str(), *r)))
 }
 
 /// exact literal, then the overlay reading (strip one trailing 0), then — only with the case setting on — both again folded

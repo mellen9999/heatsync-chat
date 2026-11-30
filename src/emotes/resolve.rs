@@ -18,6 +18,8 @@ pub struct Sources<'a> {
   pub senders: &'a mut Senders,
   pub personal: &'a mut Personal,
   pub inventory: bool,
+  // the case setting (caseInsensitiveEmotes): a word nothing matched exactly is read again, folded
+  pub fold: bool,
 }
 
 // url, native size (0 = unknown), zero-width overlay, where it came from
@@ -59,11 +61,19 @@ fn resolve(src: &mut Sources, chan: &str, m: &Message, sender: Option<u64>, word
   if src.inventory && gone(word) {
     return None;
   }
-  if let Some(found) = exact(src, chan, m, sender, word, false) {
-    return Some(found);
+  // exact literal, then the overlay reading, then (only with the case setting on) both again folded
+  let base = super::overlay_base(word);
+  for fold in [false, true].into_iter().take(1 + usize::from(src.fold)) {
+    if let Some(found) = exact(src, chan, m, sender, word, false, fold) {
+      return Some(found);
+    }
+    if let Some(b) = base
+      && let Some((url, size, _, scope)) = exact(src, chan, m, sender, b, true, fold)
+    {
+      return Some((url, size, true, scope));
+    }
   }
-  let base = super::overlay_base(word)?;
-  exact(src, chan, m, sender, base, true).map(|(url, size, _, scope)| (url, size, true, scope))
+  None
 }
 
 // the platform whose room a row reads its words in: its own, unless the twitch copy of its send folded into it
@@ -76,41 +86,70 @@ fn room_platform(m: &Message) -> Platform {
   if m.x.as_deref().is_some_and(|x| x.twitch_leg) { Platform::Twitch } else { m.platform }
 }
 
-// one reading of the word through the read order. `stripped` = the overlay reading of a `name0`
-fn exact(src: &mut Sources, chan: &str, m: &Message, sender: Option<u64>, word: &str, stripped: bool) -> Option<Found> {
+// one reading of the word through the read order. `stripped` = the overlay reading of a `name0`. `fold` = the
+// case round: every set answers with the spelling of the word that sorts first (law::fold_best)
+fn exact(
+  src: &mut Sources,
+  chan: &str,
+  m: &Message,
+  sender: Option<u64>,
+  word: &str,
+  stripped: bool,
+  fold: bool,
+) -> Option<Found> {
   let e = |e: &Emote, sc| (e.url.clone(), (e.w, e.h), e.zero_width, sc);
   // the one gate for renderInventoryEmotes: off, nothing that came through heatsync ever draws
   let inventory = src.inventory;
   // our own echoed line carries no emote positions: twitch's globals and our sub emotes by name, there
   // only. twitch marks the exact word: `Kappa0` is never twitch's
   if !stripped
+    && !fold
     && m.has(flag::OWN)
     && m.platform == Platform::Twitch
     && let Some(x) = src.emotes.twitch_global(word).or_else(|| src.emotes.sub(word))
   {
     return Some(e(x, Scope::Global));
   }
-  if inventory && let Some((_, u, zw)) = m.x.as_ref().and_then(|x| x.picks.iter().find(|(w, _, _)| **w == *word)) {
+  let pick = m.x.as_ref().and_then(|x| {
+    if fold {
+      crate::law::fold_best(word, x.picks.iter().map(|p| (&*p.0, p)))
+    } else {
+      x.picks.iter().find(|(w, _, _)| **w == *word)
+    }
+  });
+  if inventory && let Some((_, u, zw)) = pick {
     // a pick that was taken down is text, never a look-alike of the same name
     return (!u.is_empty()).then(|| (u.clone(), (0, 0), *zw, Scope::Hs));
   }
   // a 7tv personal emote is a 7tv emote: a block files it under its 7tv id, like a channel's
-  if let Some(x) = sender.and_then(|id| src.personal.lookup(id, word)) {
+  if let Some(x) = sender.and_then(|id| src.personal.lookup_as(id, word, fold)) {
     return Some(e(x, Scope::Channel));
   }
-  if inventory && let Some(x) = src.emotes.owner_on(chan, room_platform(m), word) {
-    return Some(e(x, Scope::Hs));
+  if fold {
+    // the room is one list for the fold: the spelling that sorts first, wherever it is held
+    if let Some((x, own)) = src.emotes.room_fold(chan, room_platform(m), word, inventory) {
+      return Some(e(x, if own { Scope::Hs } else { Scope::Channel }));
+    }
+  } else {
+    if inventory && let Some(x) = src.emotes.owner_on(chan, room_platform(m), word) {
+      return Some(e(x, Scope::Hs));
+    }
+    if let Some(x) = src.emotes.channel_on(chan, room_platform(m), word) {
+      return Some(e(x, Scope::Channel));
+    }
   }
-  if let Some(x) = src.emotes.channel_on(chan, room_platform(m), word) {
-    return Some(e(x, Scope::Channel));
-  }
-  if inventory && let Some((_, u, zw)) = m.hs.iter().find(|(w, _, _)| **w == *word) {
+  let said = if fold {
+    crate::law::fold_best(word, m.hs.iter().map(|h| (&*h.0, h)))
+  } else {
+    m.hs.iter().find(|(w, _, _)| **w == *word)
+  };
+  if inventory && let Some((_, u, zw)) = said {
     return Some((u.clone(), (0, 0), *zw, Scope::Hs));
   }
-  if let Some(x) = sender.filter(|_| inventory).and_then(|id| src.senders.lookup(id, word, m.ts)) {
+  if let Some(x) = sender.filter(|_| inventory).and_then(|id| src.senders.lookup_as(id, word, m.ts, fold)) {
     return Some((x.url.clone(), (x.w, x.h), x.zero_width, Scope::Hs));
   }
-  src.emotes.global(word).map(|x| e(x, Scope::Global))
+  (if fold { src.emotes.global_fold(word) } else { src.emotes.global(word) }).map(|x| e(x, Scope::Global))
 }
 
 #[cfg(test)]
@@ -124,13 +163,14 @@ mod tests {
     senders: Senders,
     personal: Personal,
     inventory: bool,
+    fold: bool,
   }
 
   impl World {
     fn new() -> Self {
       let mut personal = Personal::default();
       personal.set_on(true);
-      Self { emotes: Emotes::default(), senders: Senders::default(), personal, inventory: true }
+      Self { emotes: Emotes::default(), senders: Senders::default(), personal, inventory: true, fold: false }
     }
 
     fn sources(&mut self) -> Sources<'_> {
@@ -139,6 +179,7 @@ mod tests {
         senders: &mut self.senders,
         personal: &mut self.personal,
         inventory: self.inventory,
+        fold: self.fold,
       }
     }
 

@@ -121,6 +121,11 @@ impl Senders {
 
   // the emote `word` as `id` owned it at `ts`. queues a fetch when the set is unknown or stale
   pub fn lookup(&mut self, id: u64, word: &str, ts: i64) -> Option<&HsEmote> {
+    self.lookup_as(id, word, ts, false)
+  }
+
+  // `fold` = the case setting: of the names that read as the word, the spelling that sorts first
+  pub fn lookup_as(&mut self, id: u64, word: &str, ts: i64, fold: bool) -> Option<&HsEmote> {
     let now = Instant::now();
     if !self.map.contains_key(&id) && self.map.len() >= MAX_SENDERS {
       self.evict();
@@ -133,7 +138,11 @@ impl Senders {
       self.wanted.push(id);
     }
     let skew = if self.me == Some(id) { OWN_SKEW_MS } else { SKEW_MS };
-    self.map.get(&id)?.set.get(word)?.picture(ts, skew)
+    let set = &self.map.get(&id)?.set;
+    if fold {
+      return crate::law::fold_best(word, set.iter().filter_map(|(k, v)| Some((&**k, v.picture(ts, skew)?))));
+    }
+    set.get(word)?.picture(ts, skew)
   }
 
   // we have seen heatsync content from `id` (a set with a row in it): a heatsync user. never asks, so a
@@ -149,7 +158,15 @@ impl Senders {
 
   // `word` as `id` owns it right now, without asking for the set (our own is fetched at login)
   pub fn peek(&self, id: u64, word: &str, now: i64) -> Option<&HsEmote> {
-    self.map.get(&id)?.set.get(word).filter(|x| x.now(now))
+    self.peek_as(id, word, now, false)
+  }
+
+  pub fn peek_as(&self, id: u64, word: &str, now: i64, fold: bool) -> Option<&HsEmote> {
+    let set = &self.map.get(&id)?.set;
+    if fold {
+      return crate::law::fold_best(word, set.iter().filter(|(_, x)| x.now(now)).map(|(k, v)| (&**k, v)));
+    }
+    set.get(word).filter(|x| x.now(now))
   }
 
   // what `id` owns right now, with images (the picker's "my emotes")

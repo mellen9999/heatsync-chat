@@ -1766,6 +1766,8 @@
  "settings.sub_flair.tip": "een kleine sub-badge voor de naam van een chatter, die ze op heatsync kozen. alleen twitch-regels. vraagt heatsync naar de namen op het scherm",
  "settings.suggest_inventory.label": "stel je heatsync-emotes voor",
  "settings.suggest_inventory.tip": "bied je heatsync-emotes aan terwijl je typt en bij tab. uit laat alleen kanaal- en globale emotes over",
+ "settings.fold_emotes.label": "emotes zonder hoofdlettergevoeligheid",
+ "settings.fold_emotes.tip": "vind emotes ongeacht hoofdletters: kekw tekent KEKW. een woord dat precies past wint altijd eerst",
  "settings.colon_list.label": "`:`-lijst toont",
  "settings.colon_list.tip": "wat de lijst die : opent bovenaan zet. emotes eerst is de volgorde van tab; emoji eerst zet elke emoji boven de emotes. tab en het zoeken in de kiezer houden één volgorde",
  "settings.tab_list.label": "tab opent een lijst",

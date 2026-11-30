@@ -52,6 +52,7 @@ impl App {
       legs: if leg.is_some() { self.legs().into_iter().map(|(p, _)| p).collect() } else { Vec::new() },
       chan: self.tabs.get(self.active).map_or("", |t| &*t.view.channel),
       now: now_ms(),
+      fold: self.res.look.fold_emotes,
     }
   }
 

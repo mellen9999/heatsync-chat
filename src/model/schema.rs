@@ -199,7 +199,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 79] = [
+pub static DEFS: [Def; 80] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -547,6 +547,18 @@ pub static DEFS: [Def; 79] = [
     ctl: pill!(suggest_inventory),
     fx: Fx::None,
     wire: Wire::Bool("suggestInventoryEmotes"),
+  },
+  Def {
+    id: "fold_emotes",
+    cmd: Some("/foldemotes"),
+    cat: Cat::Chat,
+    section: "input",
+    label: "case-insensitive emotes",
+    tip: "match emotes whatever the capitals: kekw draws KEKW. a word that matches exactly always wins first",
+    alias: "caseInsensitiveEmotes case sensitive capitalization uppercase lowercase emote names match",
+    ctl: pill!(fold_emotes),
+    fx: Fx::Look,
+    wire: Wire::Bool("caseInsensitiveEmotes"),
   },
   Def {
     id: "colon_list",

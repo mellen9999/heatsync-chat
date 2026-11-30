@@ -48,6 +48,8 @@ pub struct Draft<'a> {
   // the room's key (the tab's)
   pub chan: &'a str,
   pub now: i64,
+  // the case setting (caseInsensitiveEmotes): a word nothing matched exactly is read again, folded
+  pub fold: bool,
 }
 
 impl<'a> Draft<'a> {
@@ -61,7 +63,8 @@ impl<'a> Draft<'a> {
   //      can win a name there (`kickify`)
   //   5. yours
   //   6. a global
-  // case is exact. `picks` None = the word as hand-typed
+  // case is exact, and only with the case setting on is a word nothing matched exactly read again, folded (the
+  // spelling that sorts first in each step). `picks` None = the word as hand-typed
   //
   // `name0`: the word as written goes through every step first; only when nothing answers it is it `name`
   // as an overlay (and twitch marks the exact word only, so `Kappa0` is never twitch's)
@@ -71,38 +74,51 @@ impl<'a> Draft<'a> {
 
   // the same answer with the name that gave it: the word itself, or its base when it is read as `name0`
   pub fn named<'w>(&self, picks: Option<&Registry>, word: &'w str) -> Option<(&'w str, Found, From)> {
-    if let Some((found, from)) = self.exact(picks, word, false) {
-      return Some((word, found, from));
+    let base = super::overlay_base(word);
+    for fold in [false, true].into_iter().take(1 + usize::from(self.fold)) {
+      if let Some((found, from)) = self.exact(picks, word, false, fold) {
+        return Some((word, found, from));
+      }
+      if let Some(b) = base
+        && let Some(((url, size, _), from)) = self.exact(picks, b, true, fold)
+      {
+        return Some((b, (url, size, true), from));
+      }
     }
-    let base = super::overlay_base(word)?;
-    let ((url, size, _), from) = self.exact(picks, base, true)?;
-    Some((base, (url, size, true), from))
+    None
   }
 
-  fn exact(&self, picks: Option<&Registry>, word: &str, stripped: bool) -> Option<(Found, From)> {
+  fn exact(&self, picks: Option<&Registry>, word: &str, stripped: bool, fold: bool) -> Option<(Found, From)> {
     let e = |e: &Emote, from| Some(((e.url.clone(), (e.w, e.h), e.zero_width), from));
     let em = self.emotes;
     if !stripped
+      && !fold
       && self.leg == Some(Platform::Twitch)
       && let Some(x) = em.twitch_global(word).or_else(|| em.sub(word))
     {
       return e(x, From::Native);
     }
-    if let Some(r) = picks.and_then(|p| p.get(word)) {
+    if let Some(r) = picks.and_then(|p| if fold { p.get_fold(word) } else { p.get(word) }) {
       return Some(((r.url.clone(), (0, 0), r.zero_width), From::Pick));
     }
-    if let Some(x) = self.me.and_then(|id| self.personal.peek(id, word)) {
+    if let Some(x) = self.me.and_then(|id| self.personal.peek_as(id, word, fold)) {
       return e(x, From::Personal);
     }
     let owner = |p| em.owner_on(self.chan, p, word).filter(|_| self.inventory);
-    let room = |p| owner(p).or_else(|| em.channel_on(self.chan, p, word));
+    let room = |p| {
+      if fold {
+        em.room_fold(self.chan, p, word, self.inventory).map(|r| r.0)
+      } else {
+        owner(p).or_else(|| em.channel_on(self.chan, p, word))
+      }
+    };
     if let Some(x) = self.leg.and_then(room) {
       return e(x, From::Room);
     }
-    if let Some(x) = self.me.filter(|_| self.inventory).and_then(|id| self.senders.peek(id, word, self.now)) {
+    if let Some(x) = self.me.filter(|_| self.inventory).and_then(|id| self.senders.peek_as(id, word, self.now, fold)) {
       return Some(((x.url.clone(), (x.w, x.h), x.zero_width), From::Own));
     }
-    em.global(word).and_then(|x| e(x, From::Global))
+    (if fold { em.global_fold(word) } else { em.global(word) }).and_then(|x| e(x, From::Global))
   }
 
   // the same stores as the law's own types, for `law::offer`: built when tab is pressed, never per frame
@@ -172,7 +188,7 @@ impl<'a> Draft<'a> {
       .iter()
       .map(|&p| law::build_room(platform(p), self.chan, law::RoomLists { owner: &[], third: &[], native: &[] }, true))
       .collect();
-    World { room, legs, own, globals, favorites, hidden }
+    World { room, legs, own, globals, favorites, hidden, fold: self.fold }
   }
 }
 
@@ -246,6 +262,8 @@ pub struct World<'a> {
   pub favorites: Vec<Pic<'a>>,
   // the law keys of the pictures you blocked: never offered, and no look-alike takes their name
   pub hidden: HashSet<String>,
+  // the case setting: a tile is judged by the word it sends, read the way the box reads it
+  pub fold: bool,
 }
 
 // what a tile says (law::mark): the room offers it, and the one corner letter for who sees it if it is sent
@@ -286,7 +304,7 @@ impl<'w, 'a> Judge<'w, 'a> {
       own: &w.own,
       globals: &w.globals,
       picks: None,
-      fold: false,
+      fold: w.fold,
     };
     let s = law::mark::tile_says(&ctx, e, tier);
     Says { offered: s.offered, mark: s.mark }

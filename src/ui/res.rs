@@ -56,6 +56,8 @@ pub struct Look {
   pub big_lines: bool,
   // emotes from a heatsync inventory draw (renderInventoryEmotes)
   pub inventory_emotes: bool,
+  // a word matches an emote whatever its case (caseInsensitiveEmotes)
+  pub fold_emotes: bool,
 }
 
 impl Look {
@@ -77,6 +79,7 @@ impl Look {
       avatars: s.avatars,
       big_lines: s.big_emote_lines,
       inventory_emotes: s.render_inventory,
+      fold_emotes: s.fold_emotes,
     }
   }
 
@@ -172,6 +175,7 @@ impl Res {
       senders: &mut self.senders,
       personal: &mut self.personal,
       inventory: self.look.inventory_emotes,
+      fold: self.look.fold_emotes,
     }
   }
 

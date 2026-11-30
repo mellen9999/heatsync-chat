@@ -1777,6 +1777,8 @@
  "settings.sub_flair.tip": "маленький значок саба перед ником чаттера, выбранный им на heatsync. только строки twitch. спрашивает heatsync про ники на экране",
  "settings.suggest_inventory.label": "подсказывать ваши эмоуты heatsync",
  "settings.suggest_inventory.tip": "предлагать ваши эмоуты heatsync при вводе и по tab. выкл оставляет только эмоуты канала и глобальные",
+ "settings.fold_emotes.label": "эмоуты без учёта регистра",
+ "settings.fold_emotes.tip": "находит эмоуты независимо от заглавных: kekw рисует KEKW. слово, совпавшее точно, всегда побеждает первым",
  "settings.colon_list.label": "список `:` показывает",
  "settings.colon_list.tip": "что список, открываемый вводом :, ставит наверх. сначала эмоуты — порядок tab; сначала эмодзи ставит каждое эмодзи над эмоутами. tab и поиск в выборе держат один порядок",
  "settings.tab_list.label": "tab открывает список",

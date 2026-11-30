@@ -1766,6 +1766,8 @@
  "settings.sub_flair.tip": "μικρό badge sub πριν από το όνομα chatter, αυτό που διάλεξαν στο heatsync. μόνο γραμμές twitch. ρωτά το heatsync για τα ονόματα στην οθόνη",
  "settings.suggest_inventory.label": "πρόταση emotes heatsync",
  "settings.suggest_inventory.tip": "προσφέρει τα emotes heatsync σου όσο γράφεις και με tab. το off αφήνει μόνο emotes καναλιού και καθολικά",
+ "settings.fold_emotes.label": "emotes χωρίς διάκριση πεζών-κεφαλαίων",
+ "settings.fold_emotes.tip": "ταιριάζει emotes ανεξάρτητα από κεφαλαία: το kekw δείχνει KEKW. μια λέξη που ταιριάζει ακριβώς κερδίζει πάντα πρώτη",
  "settings.colon_list.label": "η λίστα `:` δείχνει",
  "settings.colon_list.tip": "τι βάζει πάνω η λίστα που ανοίγει το : . πρώτα τα emotes είναι η σειρά του tab· πρώτα τα emoji βάζει κάθε emoji πάνω από τα emotes. το tab και η αναζήτηση του επιλογέα κρατούν μία σειρά",
  "settings.tab_list.label": "το tab ανοίγει λίστα",

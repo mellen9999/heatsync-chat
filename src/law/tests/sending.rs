@@ -20,8 +20,6 @@ use crate::model::message::Platform as Feed;
 enum Cannot {
   // editing a sent chat line: the app edits posts only, and a post has no room
   Edit,
-  // the case setting is the site's and the extension's only
-  Fold,
   // heatsync's own global emotes are not a set the app loads
   HsGlobal,
   // a kick emote that is yours alone (a sub's) outranking the room's ffz/7tv/bttv of its name: the app
@@ -45,9 +43,6 @@ fn step(
   let expect = obj(&s["expect"], "expect")?;
   if s.get("stored").is_some_and(|v| !v.is_null()) {
     return Ok(Err(Cannot::Edit));
-  }
-  if s.get("fold").and_then(Value::as_bool) == Some(true) {
-    return Ok(Err(Cannot::Fold));
   }
   if expect.contains_key("wireIsText") {
     return Ok(Err(Cannot::KickOverflow));
@@ -163,6 +158,7 @@ fn step(
     legs: leg.into_iter().collect(),
     chan,
     now: TS,
+    fold: s.get("fold").and_then(Value::as_bool) == Some(true),
   };
   let got: Chips = text
     .split(law::is_space)
@@ -208,7 +204,6 @@ fn the_box_agrees_with_the_law_on_every_send_step_it_can_say() {
   // exact, so a quietly shrinking set fails. each reason is a gap with a name: closing one moves its
   // steps into `said`
   let n = |k| cannot.get(&k).copied().unwrap_or(0);
-  let split =
-    (said, n(Cannot::Edit), n(Cannot::Fold), n(Cannot::HsGlobal), n(Cannot::KickOwn), n(Cannot::KickOverflow));
-  assert_eq!(split, (17, 7, 1, 0, 1, 1), "the sending split moved");
+  let split = (said, n(Cannot::Edit), n(Cannot::HsGlobal), n(Cannot::KickOwn), n(Cannot::KickOverflow));
+  assert_eq!(split, (18, 7, 0, 1, 1), "the sending split moved");
 }

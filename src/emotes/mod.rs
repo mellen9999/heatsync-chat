@@ -15,6 +15,8 @@ pub mod personal;
 pub mod providers;
 pub mod resolve;
 pub mod say;
+#[cfg(test)]
+mod tests_fold;
 
 use std::collections::HashMap;
 
@@ -74,6 +76,12 @@ impl Scope {
   // the three third-party sets in `order`, then twitch's own, then kick's (the same walk as `provided`)
   fn get(&self, order: &[Provider; 3], word: &str) -> Option<&Emote> {
     order.iter().chain(&LAST).find_map(|p| self.sets.get(p)?.get(word))
+  }
+
+  // the same word read with the case setting: the spelling that sorts first, the provider that wins a tie
+  fn get_fold(&self, order: &[Provider; 3], word: &str) -> Option<&Emote> {
+    let all = order.iter().chain(&LAST).filter_map(|p| self.sets.get(p)).flat_map(|s| s.iter());
+    crate::law::fold_best(word, all.map(|(k, v)| (&**k, v)))
   }
 
   // every emote of every set: a name two sets hold comes twice (the law names the winner, emotes/draft.rs)
@@ -244,6 +252,15 @@ impl Emotes {
     self.legs.get(room)?.iter().filter(|l| l.0 == p).find_map(|l| self.owners.get(l)?.get(word))
   }
 
+  // the room's emote read with the case setting (the law's fold: the spelling that sorts first, the streamer's
+  // own heatsync emote of a spelling before the channel's). true = it is the streamer's own
+  pub fn room_fold(&self, room: &str, p: Platform, word: &str, owners: bool) -> Option<(&Emote, bool)> {
+    let legs = self.legs.get(room).into_iter().flatten().filter(|l| l.0 == p && owners);
+    let own = legs.filter_map(|l| self.owners.get(l)).flat_map(|s| s.iter().map(|(k, v)| (&**k, (v, true))));
+    let rest = self.sets_on(room, p).flat_map(|(_, s)| s.iter().map(|(k, v)| (&**k, (v, false))));
+    crate::law::fold_best(word, own.chain(rest))
+  }
+
   // every emote of a room's streamer on one platform
   pub fn owner_all(&self, room: &str, p: Platform) -> Vec<(&str, &Emote)> {
     let legs = self.legs.get(room).into_iter().flatten().filter(|l| l.0 == p);
@@ -304,6 +321,10 @@ impl Emotes {
 
   pub fn global(&self, word: &str) -> Option<&Emote> {
     self.global.get(&GLOBAL_ORDER, word)
+  }
+
+  pub fn global_fold(&self, word: &str) -> Option<&Emote> {
+    self.global.get_fold(&GLOBAL_ORDER, word)
   }
 
   pub fn set_subs(&mut self, subs: Set) {

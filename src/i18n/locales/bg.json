@@ -1766,6 +1766,8 @@
  "settings.sub_flair.tip": "малка sub значка пред името на чатър, тази, която е избрал в heatsync. само twitch редове. пита heatsync за имената на екрана",
  "settings.suggest_inventory.label": "предлагай твоите heatsync emotes",
  "settings.suggest_inventory.tip": "предлага твоите heatsync emotes докато пишеш и с tab. изкл. оставя само emotes на канал и глобални",
+ "settings.fold_emotes.label": "емотикони без значение на главните",
+ "settings.fold_emotes.tip": "съвпада с емотикони независимо от главните букви: kekw рисува KEKW. дума, която съвпада точно, винаги печели първа",
  "settings.colon_list.label": "списъкът с `:` показва",
  "settings.colon_list.tip": "какво поставя най-горе списъкът, който отваря писането на :. първо емоутите е редът на tab; първо емоджитата слага всяко емоджи над емоутите. tab и търсенето в избирача пазят един ред",
  "settings.tab_list.label": "tab отваря списък",

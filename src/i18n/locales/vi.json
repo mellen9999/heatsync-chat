@@ -1755,6 +1755,8 @@
  "settings.sub_flair.tip": "một huy hiệu sub nhỏ trước tên người chat, cái họ chọn trên heatsync. chỉ dòng twitch. hỏi heatsync về các tên trên màn hình",
  "settings.suggest_inventory.label": "gợi ý emote heatsync của bạn",
  "settings.suggest_inventory.tip": "đề xuất emote heatsync của bạn khi bạn gõ và khi nhấn tab. tắt thì chỉ còn emote kênh và toàn cầu",
+ "settings.fold_emotes.label": "emote không phân biệt hoa thường",
+ "settings.fold_emotes.tip": "khớp emote bất kể hoa thường: kekw vẽ KEKW. từ khớp chính xác luôn thắng trước",
  "settings.colon_list.label": "danh sách `:` hiện",
  "settings.colon_list.tip": "danh sách mở ra khi gõ : đặt gì lên đầu. emote trước là thứ tự của tab; emoji trước đặt mọi emoji lên trên emote. tab và tìm kiếm trong bộ chọn giữ một thứ tự",
  "settings.tab_list.label": "tab mở danh sách",

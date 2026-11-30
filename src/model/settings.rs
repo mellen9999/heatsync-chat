@@ -251,6 +251,9 @@ pub struct Settings {
   // (renderInventoryEmotes, suggestInventoryEmotes)
   pub render_inventory: bool,
   pub suggest_inventory: bool,
+  // a typed word matches an emote whatever its case ("kekw" draws KEKW), only after nothing matched exactly.
+  // default off, like the ext (caseInsensitiveEmotes)
+  pub fold_emotes: bool,
   pub colon_list: ColonList,
   // tab opens the emote list instead of completing in place (ext tabOpensEmoteList). default off
   pub tab_list: bool,
@@ -351,6 +354,7 @@ impl Default for Settings {
       links: true,
       render_inventory: true,
       suggest_inventory: true,
+      fold_emotes: false,
       colon_list: ColonList::Emotes,
       tab_list: false,
       personal_emotes: true,
@@ -785,6 +789,7 @@ mod tests {
         links: true,
         render_inventory: true,
         suggest_inventory: true,
+        fold_emotes: false,
         colon_list: ColonList::Emotes,
         tab_list: false,
         personal_emotes: true,

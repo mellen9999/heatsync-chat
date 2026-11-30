@@ -1755,6 +1755,8 @@
  "settings.sub_flair.tip": "聊天者名字前的小订阅徽章，即其在 heatsync 选择的那个。仅 twitch 消息。会向 heatsync 查询屏幕上的名字",
  "settings.suggest_inventory.label": "建议你的 heatsync 表情",
  "settings.suggest_inventory.tip": "输入时及按 tab 时提供你的 heatsync 表情。关闭则只有频道和全局表情",
+ "settings.fold_emotes.label": "表情不区分大小写",
+ "settings.fold_emotes.tip": "不管大小写都匹配表情：kekw 会显示 KEKW。完全匹配的词总是优先",
  "settings.colon_list.label": "`:` 列表显示",
  "settings.colon_list.tip": "输入 : 打开的列表把什么放在最上面。表情优先与 tab 的顺序相同；emoji 优先把所有 emoji 放在表情上面。tab 和选择器搜索保持同一顺序",
  "settings.tab_list.label": "tab 打开候选列表",

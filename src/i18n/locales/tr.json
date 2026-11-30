@@ -1766,6 +1766,8 @@
  "settings.sub_flair.tip": "sohbetçinin adından önce küçük bir sub rozeti, heatsync'te seçtiği. yalnızca twitch satırları. ekrandaki adları heatsync'e sorar",
  "settings.suggest_inventory.label": "heatsync emote'larını öner",
  "settings.suggest_inventory.tip": "yazarken ve tab ile heatsync emote'larını sun. off yalnızca kanal ve küresel emote'ları bırakır",
+ "settings.fold_emotes.label": "büyük küçük harf ayırmayan emote'lar",
+ "settings.fold_emotes.tip": "büyük harfe bakmadan emote eşleştir: kekw, KEKW çizer. tam eşleşen kelime her zaman önce kazanır",
  "settings.colon_list.label": "`:` listesi gösterir",
  "settings.colon_list.tip": ": yazınca açılan listenin en üste koyduğu. önce emote'lar tab'ın sırasıdır; önce emojiler her emojiyi emote'ların üstüne koyar. tab ve seçicideki arama tek bir sıra tutar",
  "settings.tab_list.label": "tab bir liste açar",

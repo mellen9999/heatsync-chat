@@ -1766,6 +1766,8 @@
  "settings.sub_flair.tip": "चैटर के नाम से पहले छोटा sub बैज, जो उन्होंने heatsync पर चुना। सिर्फ़ twitch लाइनें। स्क्रीन के नामों के बारे में heatsync से पूछता है",
  "settings.suggest_inventory.label": "तुम्हारे heatsync इमोट सुझाओ",
  "settings.suggest_inventory.tip": "टाइप करते समय और tab पर तुम्हारे heatsync इमोट सुझाओ। off में सिर्फ़ चैनल और ग्लोबल इमोट रहते हैं",
+ "settings.fold_emotes.label": "बड़े-छोटे अक्षर की परवाह किए बिना emotes",
+ "settings.fold_emotes.tip": "बड़े अक्षरों की परवाह किए बिना emotes मिलाओ: kekw से KEKW दिखता है. जो शब्द ठीक मिले वह हमेशा पहले जीतता है",
  "settings.colon_list.label": "`:` सूची दिखाती है",
  "settings.colon_list.tip": ": लिखने से खुलने वाली सूची सबसे ऊपर क्या रखे। पहले इमोट वही क्रम है जो tab देता है; पहले इमोजी हर इमोजी को इमोट के ऊपर रखता है। tab और पिकर की खोज एक ही क्रम रखते हैं",
  "settings.tab_list.label": "tab से सूची खुले",

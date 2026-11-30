@@ -73,6 +73,15 @@ fn same(a: &Set, b: &Set) -> bool {
     })
 }
 
+// `word` in the sets in order: the first set that has it, or with `fold` the spelling that sorts first
+fn held<'a>(mut sets: impl Iterator<Item = &'a Set>, word: &str, fold: bool) -> Option<&'a Emote> {
+  if fold {
+    crate::law::fold_best(word, sets.flat_map(|s| s.iter().map(|(k, v)| (&**k, v))))
+  } else {
+    sets.find_map(|s| s.get(word))
+  }
+}
+
 impl Personal {
   // the switch (`personal_emotes`). off holds nothing and shows nothing
   pub fn set_on(&mut self, on: bool) {
@@ -84,7 +93,14 @@ impl Personal {
 
   // `word` as `user` owns it, for a line they sent. the owner is the only key: nobody else's line asks this.
   // a set without content (or past its time) is queued to be read (`take_wanted`)
+  #[cfg(test)]
   pub fn lookup(&mut self, user: u64, word: &str) -> Option<&Emote> {
+    self.lookup_as(user, word, false)
+  }
+
+  // `fold` = the case setting: the spelling of the word that sorts first among the user's sets, the set
+  // listed first winning a tie
+  pub fn lookup_as(&mut self, user: u64, word: &str, fold: bool) -> Option<&Emote> {
     let Self { on, users, sets, clock, wanted, .. } = self;
     if !*on {
       return None;
@@ -105,15 +121,20 @@ impl Personal {
       }
     }
     let sets: &HashMap<Box<str>, Entry> = sets;
-    u.sets.iter().find_map(|id| sets.get(id)?.emotes.as_ref()?.get(word))
+    held(u.sets.iter().filter_map(|id| sets.get(id)?.emotes.as_ref()), word, fold)
   }
 
   // the same without asking for anything or marking the owner seen (completion, the box)
   pub fn peek(&self, user: u64, word: &str) -> Option<&Emote> {
+    self.peek_as(user, word, false)
+  }
+
+  pub fn peek_as(&self, user: u64, word: &str, fold: bool) -> Option<&Emote> {
     if !self.on {
       return None;
     }
-    self.users.get(&user)?.sets.iter().find_map(|id| self.sets.get(id)?.emotes.as_ref()?.get(word))
+    let sets = self.users.get(&user)?.sets.iter().filter_map(|id| self.sets.get(id)?.emotes.as_ref());
+    held(sets, word, fold)
   }
 
   // everything `user` owns, a name once, in name order (their own completion and picker only)

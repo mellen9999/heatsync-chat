@@ -43,8 +43,6 @@ pub(super) fn provider(p: &str) -> Option<Provider> {
 // why a read case is one the app cannot say
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Cannot {
-  // the case setting (caseInsensitiveEmotes) is the site's and the extension's only
-  Fold,
   // heatsync's own global emotes are not a set the app loads
   HsGlobal,
   // one provider list holding two emotes of one name: a provider's set is name -> emote here
@@ -98,9 +96,6 @@ fn drawing(file: &Map<String, Value>, c: &Value, seed: u32) -> Res<Said> {
   let raw = obj(&file["worlds"][str_of(c, "world").ok_or("world")?], "world")?;
   let mut rng = Rng(seed);
   let w = build_world(file, raw, &mut rng)?;
-  if c.get("fold").and_then(Value::as_bool) == Some(true) {
-    return Ok(Err(Cannot::Fold));
-  }
   let expect = c["expect"].as_array().ok_or("expect")?;
   let globals = rng.shuffled(&strs(Some(&raw["globals"])));
   for d in expect {
@@ -155,6 +150,7 @@ fn drawing(file: &Map<String, Value>, c: &Value, seed: u32) -> Res<Said> {
     }
   };
 
+  let fold = c.get("fold").and_then(Value::as_bool) == Some(true);
   let text = str_of(c, "text").ok_or("text")?;
   let mut m = Message::system(TS, feed, text);
   m.kind = Kind::Chat;
@@ -210,7 +206,7 @@ fn drawing(file: &Map<String, Value>, c: &Value, seed: u32) -> Res<Said> {
   }
   m.emotes = placed.into();
 
-  let mut src = Sources { emotes: &emotes, senders: &mut senders, personal: &mut personal, inventory: true };
+  let mut src = Sources { emotes: &emotes, senders: &mut senders, personal: &mut personal, inventory: true, fold };
   let mut got = Vec::new();
   let mut at = 0;
   for word in text.split(law::is_space) {
@@ -257,9 +253,5 @@ fn the_apps_drawing_path_agrees_with_the_law_on_every_read_case_it_can_say() {
   // exact, so a quietly shrinking set fails. each reason is a gap with a name: closing one moves its
   // cases into `said`
   let n = |k| cannot.get(&k).copied().unwrap_or(0);
-  assert_eq!(
-    (said, n(Cannot::Fold), n(Cannot::HsGlobal), n(Cannot::TwoOfOneName)),
-    (24, 2, 1, 0),
-    "the drawing split moved"
-  );
+  assert_eq!((said, n(Cannot::HsGlobal), n(Cannot::TwoOfOneName)), (26, 1, 0), "the drawing split moved");
 }

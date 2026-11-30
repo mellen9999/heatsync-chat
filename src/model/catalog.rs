@@ -365,6 +365,11 @@ impl Registry {
     self.map.get(name)
   }
 
+  // the pick of a word read with the case setting: the spelling that sorts first
+  pub fn get_fold(&self, name: &str) -> Option<&Rec> {
+    crate::law::fold_best(name, self.map.iter().map(|(k, v)| (&**k, v)))
+  }
+
   pub fn is_empty(&self) -> bool {
     self.map.is_empty()
   }

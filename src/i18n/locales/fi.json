@@ -1766,6 +1766,8 @@
  "settings.sub_flair.tip": "pieni sub-badge chattaajan nimen edessä, se jonka he valitsivat heatsyncissä. vain twitch-rivit. kysyy heatsyncistä ruudulla olevat nimet",
  "settings.suggest_inventory.label": "ehdota heatsync-emotejasi",
  "settings.suggest_inventory.tip": "tarjoa heatsync-emotesi kirjoittaessa ja tabilla. off jättää vain kanavan ja globaalit emotet",
+ "settings.fold_emotes.label": "emotet isoista kirjaimista riippumatta",
+ "settings.fold_emotes.tip": "löydä emotet isoista kirjaimista välittämättä: kekw piirtää KEKW:n. täsmälleen osuva sana voittaa aina ensin",
  "settings.colon_list.label": "`:`-lista näyttää",
  "settings.colon_list.tip": "mitä :-merkin avaama lista näyttää ylimpänä. emotet ensin on tabin järjestys; emojit ensin nostaa jokaisen emojin emotejen yläpuolelle. tab ja valitsimen haku pitävät yhden järjestyksen",
  "settings.tab_list.label": "tab avaa listan",
