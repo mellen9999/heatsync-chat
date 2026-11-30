@@ -30,9 +30,11 @@ impl App {
   }
 
   // the moment the oldest send waiting on its echo runs out of time
-  pub(super) fn resend_due(&self) -> Option<Instant> {
+  // from the loop's own `now`: a time rebuilt from the clock at each ask is always a hair past it, so an overdue
+  // send never read as due and the loop woke for it forever
+  pub(super) fn resend_due(&self, now: Instant) -> Option<Instant> {
     let at = self.pending.next_due()?;
-    Some(Instant::now() + Duration::from_millis((at - now_ms()).max(0) as u64))
+    Some(now + Duration::from_millis((at - now_ms()).max(0) as u64))
   }
 
   // sends past the timeout: a notice row in each tab that carries a leg still unconfirmed

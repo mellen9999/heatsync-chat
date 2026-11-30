@@ -150,7 +150,7 @@ impl App {
     true
   }
 
-  pub(super) fn ui_state_due(&self) -> Option<Instant> {
-    self.acct.due().map(|t| Instant::now() + Duration::from_millis((t - now_ms()).max(0) as u64))
+  pub(super) fn ui_state_due(&self, now: Instant) -> Option<Instant> {
+    self.acct.due().map(|t| now + Duration::from_millis((t - now_ms()).max(0) as u64))
   }
 }

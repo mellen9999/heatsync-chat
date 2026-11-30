@@ -184,6 +184,8 @@ mod tests_session;
 #[cfg(test)]
 mod tests_sound;
 #[cfg(test)]
+mod tests_spin;
+#[cfg(test)]
 mod tests_store;
 #[cfg(test)]
 mod tests_streamer;
@@ -211,6 +213,7 @@ mod upload;
 mod usercmd;
 #[cfg(test)]
 mod ux_tests;
+mod wakes;
 mod whispers;
 #[cfg_attr(unix, path = "app/winsys_unix.rs")]
 #[cfg_attr(windows, path = "app/winsys_windows.rs")]
@@ -339,6 +342,10 @@ pub struct App {
   // when the soonest timed mute ends
   mute_due: Option<Instant>,
   next_anim: Option<Instant>,
+  // when the redraw an animation asked for was asked: it does not ask again until that frame was drawn, or a bound passed
+  anim_ask: Option<Instant>,
+  // deadlines that stayed due after their tick, reported once each
+  spun: wakes::Said,
   // the emote hover popup, and when its animated emote flips next
   tip: Option<crate::ui::tip::Tip>,
   tip_next: Option<Instant>,
@@ -647,6 +654,8 @@ impl App {
       modes_busy: false,
       mute_due,
       next_anim: None,
+      anim_ask: None,
+      spun: Default::default(),
       tip: None,
       tip_next: None,
       heat_due: None,
@@ -1086,7 +1095,9 @@ impl ApplicationHandler<NetEvent> for App {
     }
     // animations sleep while the window is hidden
     let anim = self.next_anim.filter(|_| !self.occluded);
-    if anim.is_some_and(|t| t <= now) {
+    let anim_due = anim.is_some_and(|t| t <= now);
+    if anim_due && self.anim_ask.is_none_or(|a| now >= a + wakes::FLOOR) {
+      self.anim_ask = Some(now);
       self.wake();
     }
     if self.mute_due.is_some_and(|t| t <= now) {
@@ -1116,7 +1127,7 @@ impl ApplicationHandler<NetEvent> for App {
     if self.flash_due.is_some_and(|t| t <= now) {
       self.flash_tick();
     }
-    if self.resend_due().is_some_and(|t| t <= now) {
+    if self.resend_due(now).is_some_and(|t| t <= now) {
       self.resend_tick(now_ms());
     }
     self.streamer_tick(now);
@@ -1154,39 +1165,7 @@ impl ApplicationHandler<NetEvent> for App {
     if self.feed_heat_due.is_some_and(|t| t <= now) {
       self.feed_heat_tick();
     }
-    let wake = [
-      self.flood,
-      anim,
-      self.trim_at,
-      self.mute_due,
-      self.peek_due,
-      self.tag_due(),
-      self.gifs.due(),
-      self.pick_due,
-      self.peek_due(),
-      self.upd.due,
-      self.heat_due,
-      self.feed_heat_due,
-      self.pace_due,
-      self.flash_due,
-      self.resend_due(),
-      self.streamer.due,
-      self.notify_pace.due(),
-      self.live_pace.due(),
-      self.mentions_save,
-      self.held.due(),
-      self.hold_due(),
-      self.ui_state_due(),
-      self.following_due(),
-      self.live_due(),
-      self.pushed_due(),
-      self.pred_due(now),
-      self.pred_bar.sec.filter(|_| !self.occluded),
-      self.lock_sec.filter(|_| !self.occluded),
-    ]
-    .into_iter()
-    .flatten()
-    .min();
+    let wake = self.next_wake(now, anim, anim_due);
     el.set_control_flow(wake.map_or(ControlFlow::Wait, ControlFlow::WaitUntil));
   }
 }
