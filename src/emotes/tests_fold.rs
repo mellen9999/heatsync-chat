@@ -152,8 +152,10 @@ fn the_index_and_the_law_name_the_same_winner() {
 }
 
 // 5,000 emotes in the room and 5,000 in the globals, 2,000 words of plain chat, the setting on. a walk of the
-// names per word is 20 million comparisons (seconds); the index is a lookup per set. the budget is 100 ms for
-// the whole 2,000 words in this unoptimised test build, a small fraction of one frame for a screenful of lines
+// names per word is 20 million comparisons (seconds); the index is a lookup per set. the budget is 1 s for
+// the whole 2,000 words in this unoptimised test build. the indexed path takes a few ms; the walk took 8.4 s. the
+// line is 1 s, not 100 ms, because tests run niced beside a CI runner and a loaded box can stall for seconds: a
+// tight wall-clock line would fail one day for no reason, and this one still fails the walk by a wide margin
 #[test]
 fn a_plain_word_costs_a_lookup_not_a_walk_of_the_emotes() {
   let many =
@@ -174,7 +176,7 @@ fn a_plain_word_costs_a_lookup_not_a_walk_of_the_emotes() {
     assert!(find_word(&mut src, "c", &m, 0, w.len(), w).is_none());
   }
   let spent = t.elapsed();
-  assert!(spent < std::time::Duration::from_millis(100), "{spent:?} for 2000 plain words");
+  assert!(spent < std::time::Duration::from_secs(1), "{spent:?} for 2000 plain words");
   // and a folded hit in the same big sets still answers
   assert!(find_word(&mut src, "c", &m, 0, 10, "REMOTE4999").is_some());
 }
