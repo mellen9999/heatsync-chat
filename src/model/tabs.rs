@@ -8,11 +8,13 @@ pub enum Kind {
   Feed,
   Whispers,
   Mentions,
+  // the posts the site's admins pinned (ext pinned tab)
+  Pinned,
   // every mod action seen in your channels (ext modlog)
   ModLog,
 }
 
-pub const BUILTIN: [Kind; 4] = [Kind::Feed, Kind::Whispers, Kind::Mentions, Kind::ModLog];
+pub const BUILTIN: [Kind; 5] = [Kind::Feed, Kind::Whispers, Kind::Mentions, Kind::Pinned, Kind::ModLog];
 
 impl Kind {
   pub fn name(self) -> &'static str {
@@ -21,6 +23,7 @@ impl Kind {
       Kind::Feed => "feed",
       Kind::Whispers => "whispers",
       Kind::Mentions => "mentions",
+      Kind::Pinned => "pinned",
       Kind::ModLog => "modlog",
     }
   }
@@ -32,6 +35,7 @@ impl Kind {
       Kind::Feed => t("chat2.tabs.feed"),
       Kind::Whispers => t("chat2.tabs.whispers"),
       Kind::Mentions => t("chat2.tabs.mentions"),
+      Kind::Pinned => t("chat2.tabs.pinned"),
       Kind::ModLog => t("chat2.tabs.modlog"),
     }
   }

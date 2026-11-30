@@ -32,6 +32,8 @@ pub enum Cmd {
   // page 1 = a fresh load; later pages append
   Feed { page: u32 },
   Thread { id: Box<str> },
+  // the posts the site's admins pinned (ext fetchPinned), read by anyone
+  Pinned,
   // a held post's withheld files (the viewer pressed show)
   Media { id: Box<str> },
   Vote { id: Box<str> },
@@ -88,6 +90,7 @@ pub enum Cmd {
 pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Out) {
   match cmd {
     Cmd::Feed { page } => feed(&http, token.as_deref(), page, &out).await,
+    Cmd::Pinned => pinned(&http, token.as_deref(), &out).await,
     Cmd::Thread { id } => thread(&http, token.as_deref(), id, &out).await,
     Cmd::Media { id } => media(&http, token.as_deref(), id, &out).await,
     Cmd::Vote { id } => vote(&http, token.as_deref(), id, &out).await,
@@ -267,6 +270,17 @@ async fn feed(http: &reqwest::Client, token: Option<&str>, page: u32, out: &Out)
     }
   }
   void(out.send(NetEvent::Feed(Page { page, posts, hot: false, cold: false, more })))
+}
+
+// `GET /api/messages/pinned` -> `{messages}` (or a bare list): newest pin first, replies and all
+async fn pinned(http: &reqwest::Client, token: Option<&str>, out: &Out) {
+  let (status, v) = call(read(http, token, "/api/messages/pinned")).await;
+  let res = if status == 200 {
+    Ok(posts_of(if v.is_array() { Some(&v) } else { v.get("messages") }, false, false))
+  } else {
+    Err(status)
+  };
+  void(out.send(NetEvent::Pinned(res)))
 }
 
 fn void(_: bool) {}

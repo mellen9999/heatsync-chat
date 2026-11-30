@@ -282,6 +282,8 @@ pub enum NetEvent {
   FeedFailed {
     status: u16,
   },
+  // the pinned tab's posts, or the http status (0 = no answer) that said why not
+  Pinned(Result<Vec<crate::model::post::Post>, u16>),
   Thread {
     id: Box<str>,
     res: Result<(crate::model::post::Post, Vec<crate::model::post::Post>), u16>,

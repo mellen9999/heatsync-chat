@@ -261,6 +261,7 @@ pub struct Settings {
   pub tab_feed: bool,
   pub tab_whispers: bool,
   pub tab_mentions: bool,
+  pub tab_pinned: bool,
   pub tab_modlog: bool,
   // a desktop notification for an @mention while the window is not focused. default off, like the
   // ext's hs_notifications: nothing leaves the window unless asked
@@ -356,6 +357,7 @@ impl Default for Settings {
       tab_feed: true,
       tab_whispers: true,
       tab_mentions: true,
+      tab_pinned: false,
       tab_modlog: false,
       notify: false,
       title_flash: true,
@@ -419,6 +421,7 @@ impl Settings {
       Kind::Feed => self.tab_feed,
       Kind::Whispers => self.tab_whispers,
       Kind::Mentions => self.tab_mentions,
+      Kind::Pinned => self.tab_pinned,
       Kind::ModLog => self.tab_modlog,
     }
   }
@@ -429,6 +432,7 @@ impl Settings {
       Kind::Feed => self.tab_feed = on,
       Kind::Whispers => self.tab_whispers = on,
       Kind::Mentions => self.tab_mentions = on,
+      Kind::Pinned => self.tab_pinned = on,
       Kind::ModLog => self.tab_modlog = on,
     }
   }
@@ -440,6 +444,7 @@ impl Settings {
       tab_feed: self.tab_feed,
       tab_whispers: self.tab_whispers,
       tab_mentions: self.tab_mentions,
+      tab_pinned: self.tab_pinned,
       tab_modlog: self.tab_modlog,
       ..Self::default()
     }
@@ -786,6 +791,7 @@ mod tests {
         tab_feed: true,
         tab_whispers: true,
         tab_mentions: true,
+        tab_pinned: false,
         tab_modlog: false,
         notify: false,
         title_flash: true,
@@ -842,8 +848,8 @@ mod tests {
       assert_ne!(a, b, "the test left {a} alone");
     }
     let mut want = Settings::default();
-    (want.tab_feed, want.tab_whispers, want.tab_mentions, want.tab_modlog) =
-      (s.tab_feed, s.tab_whispers, s.tab_mentions, s.tab_modlog);
+    (want.tab_feed, want.tab_whispers, want.tab_mentions, want.tab_pinned, want.tab_modlog) =
+      (s.tab_feed, s.tab_whispers, s.tab_mentions, s.tab_pinned, s.tab_modlog);
     assert_eq!(s.reset(), want);
     // and the same through the file
     assert_eq!(Settings::parse(&s.reset().render()), want);

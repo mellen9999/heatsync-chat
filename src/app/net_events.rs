@@ -559,6 +559,7 @@ impl App {
       NetEvent::DmGone(key) => self.on_dm_gone(&key),
       NetEvent::Feed(p) => self.on_feed(p),
       NetEvent::FeedFailed { status } => self.on_feed_failed(status),
+      NetEvent::Pinned(res) => self.on_pinned(res),
       NetEvent::Thread { id, res } => self.on_thread(id, res),
       NetEvent::Update(r) => self.on_update(r),
       NetEvent::Updated(res) => self.on_updated(res),

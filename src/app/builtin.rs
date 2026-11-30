@@ -1,4 +1,4 @@
-// the built-in tabs (feed, whispers, mentions, mod log): created once at boot in the ext's order, shown or
+// the built-in tabs (feed, whispers, mentions, pinned, mod log): created once at boot in the ext's order, shown or
 // hidden with /show and /hide, and the helpers that keep every tab-stepping key off hidden ones
 use super::{App, SCROLLBACK, Tab};
 use crate::i18n::t;
@@ -11,6 +11,8 @@ const POSTS: usize = 150;
 const WHISPERS: usize = 500;
 // the ext keeps 300 mod actions
 const MOD_LOG: usize = 300;
+// the pinned list is a handful the server caps
+const PINNED: usize = 50;
 
 pub(super) fn make_all() -> Vec<Tab> {
   BUILTIN.into_iter().map(make).collect()
@@ -20,6 +22,7 @@ pub(super) fn make_all() -> Vec<Tab> {
 fn empty_of(kind: Kind) -> &'static str {
   match kind {
     Kind::Mentions => t("app.builtin.empty_mentions"),
+    Kind::Pinned => t("app.builtin.empty_pinned"),
     Kind::ModLog => t("app.builtin.empty_modlog"),
     Kind::Whispers => t("app.builtin.empty_whispers"),
     Kind::Feed => t("app.builtin.empty_feed"),
@@ -47,6 +50,7 @@ fn make(kind: Kind) -> Tab {
     Kind::Feed => POSTS,
     Kind::Whispers => WHISPERS,
     Kind::Mentions => MENTIONS,
+    Kind::Pinned => PINNED,
     Kind::ModLog => MOD_LOG,
     Kind::Chat => SCROLLBACK,
   };
@@ -101,6 +105,7 @@ impl App {
     match self.kind() {
       Kind::Whispers => self.whispers_load(),
       Kind::Feed => self.feed_entered(),
+      Kind::Pinned => self.pinned_entered(),
       _ => {}
     }
   }
@@ -150,7 +155,7 @@ mod tests {
   fn builtins_are_in_the_ext_order_and_sized_like_it() {
     let tabs = make_all();
     let names: Vec<&str> = tabs.iter().map(|t| &*t.name).collect();
-    assert_eq!(names, ["feed", "whispers", "mentions", "modlog"]);
+    assert_eq!(names, ["feed", "whispers", "mentions", "pinned", "modlog"]);
     assert!(tabs[0].view.top && !tabs[1].view.top && !tabs[2].view.top);
     assert!(tabs.iter().all(|t| t.sources.is_empty() && !t.view.glow));
   }

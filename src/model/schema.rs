@@ -199,7 +199,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 78] = [
+pub static DEFS: [Def; 79] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -1123,6 +1123,18 @@ pub static DEFS: [Def; 78] = [
     ctl: pill!(tab_mentions),
     fx: Fx::Tab(Kind::Mentions),
     wire: Wire::Hidden("hiddenTabs", "mentions"),
+  },
+  Def {
+    id: "tab_pinned",
+    cmd: None,
+    cat: Cat::System,
+    section: "tabs",
+    label: "pinned tab",
+    tip: "the posts the site's admins pinned, shown in the tab bar",
+    alias: "visible tabs hiddenTabs",
+    ctl: pill!(tab_pinned),
+    fx: Fx::Tab(Kind::Pinned),
+    wire: Wire::Hidden("hiddenTabs", "pinned"),
   },
   Def {
     id: "tab_modlog",
