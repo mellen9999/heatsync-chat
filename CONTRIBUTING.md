@@ -13,6 +13,8 @@ cargo fmt
 cargo clippy --release --all-targets -- -D warnings
 ```
 
+`scripts/notify-roundtrip.sh` proves the popup click round trip against a fake notification daemon (linux; needs python-gobject): run it if you touch `src/util/notify*.rs`.
+
 `./target/release/heatsync-chat --bench` draws without a window and prints frame times and memory: run it if you touch drawing.
 
 `git config core.hooksPath .githooks` turns on the pre-commit checks (secrets scan, fmt, clippy, tests). the secrets scan needs `gitleaks`, and the commit is blocked without it.

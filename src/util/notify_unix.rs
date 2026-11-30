@@ -214,7 +214,7 @@ mod tests {
     assert_eq!(w.drain().len(), 0);
   }
 
-  // needs a notification daemon on the session bus and is run by hand:
+  // needs a notification daemon on the session bus and is run by hand; scripts/notify-roundtrip.sh runs it against a fake one:
   // HS_NOTIFY_EXPECT=click (then click the popup) or anything else (leave it) cargo test -- --ignored real_notify_send
   #[test]
   #[ignore]
