@@ -393,6 +393,7 @@ impl App {
         login: w.who.login.clone(),
         id,
         text: w.text.to_string(),
+        send: w.send_id(),
       }));
     }
     self.net.send(Cmd::Social(social::Cmd::WhisperSend {

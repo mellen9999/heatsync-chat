@@ -58,7 +58,7 @@ pub enum Cmd {
   WhisperSend { key: u64, login: Box<str>, id: Option<Box<str>>, text: String },
   // a heatsync dm. `id` is their heatsync user id when known, else it is looked up from the login
   // on `platform` (the card's lookup)
-  DmSend { key: u64, platform: Platform, login: Box<str>, id: Option<Box<str>>, text: String },
+  DmSend { key: u64, platform: Platform, login: Box<str>, id: Option<Box<str>>, text: String, send: String },
   // take back a dm of yours: `with` is their heatsync id, `id` the dm's (digits)
   DmDelete { with: Box<str>, id: Box<str> },
   // the user card's facts: who, on which platform, and the channel it was opened from
@@ -170,9 +170,9 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
       };
       void(out.send(NetEvent::NoteSaved { platform, login, text, ok }))
     }
-    Cmd::DmSend { key, platform, login, id, text } => {
+    Cmd::DmSend { key, platform, login, id, text, send } => {
       let res = match token {
-        Some(t) => send_dm(&http, &t, platform, &login, id, &text).await,
+        Some(t) => send_dm(&http, &t, platform, &login, id, &text, &send).await,
         None => Err(Fail::Auth),
       };
       // heatsync's id for it first, so the row can be taken back as soon as it shows as sent
@@ -833,6 +833,7 @@ async fn send_dm(
   login: &str,
   id: Option<Box<str>>,
   text: &str,
+  send: &str,
 ) -> Result<(Who, Option<Box<str>>), Fail> {
   let who = match id {
     Some(id) => Who { via: Via::Heatsync, id, login: login.into(), name: login.into(), color: theme::WHITE },
@@ -850,13 +851,18 @@ async fn send_dm(
       Who { via: Via::Heatsync, id, login: login.into(), name: login.into(), color }
     }
   };
-  let body = json!({ "toUserId": &*who.id, "content": text }).to_string();
+  let body = dm_body(&who.id, text, send);
   let (status, v) = call(authed(http, token, "/api/dm", body)).await;
   if (200..300).contains(&status) && v.get("error").is_none() {
     Ok((who, whisper::digits(v.get("dm").and_then(|d| d.get("id")))))
   } else {
     Err(classify_dm(status, &v, login))
   }
+}
+
+// the dm's body; `send` is the dm's one id, so a send repeated after a lost answer is stored once
+fn dm_body(to: &str, text: &str, send: &str) -> String {
+  json!({ "toUserId": to, "content": text, "sendId": send }).to_string()
 }
 
 fn fail_text(f: &Fail) -> String {
@@ -903,6 +909,14 @@ pub fn classify_dm(status: u16, v: &Value, login: &str) -> Fail {
 
 #[cfg(test)]
 mod tests {
+  #[test]
+  fn the_dm_body_carries_the_send_id() {
+    let v: serde_json::Value = serde_json::from_str(&super::dm_body("9", "hi", "hsc-dm-1-2")).unwrap();
+    assert_eq!(v["sendId"], "hsc-dm-1-2");
+    assert_eq!(v["toUserId"], "9");
+    assert_eq!(v["content"], "hi");
+  }
+
   #[test]
   fn a_follow_of_a_kick_account_carries_the_name() {
     assert_eq!(

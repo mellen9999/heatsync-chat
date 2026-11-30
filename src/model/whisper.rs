@@ -93,6 +93,12 @@ pub struct Whisper {
 }
 
 impl Whisper {
+  // the one id of this dm, for heatsync's send-once rule (^[A-Za-z0-9-]{1,64}$): fixed by the row, so every
+  // retry of the row carries it and the server stores the line once; a new dm is a new row
+  pub fn send_id(&self) -> String {
+    format!("hsc-dm-{}-{}", self.ts, self.key)
+  }
+
   // the id heatsync gave a dm of yours (digits), the one it can take back. a twitch whisper, a dm from them and
   // a send heatsync has not answered yet have none
   pub fn dm_id(&self) -> Option<&str> {
@@ -586,6 +592,32 @@ mod tests {
     assert!(t.retry(k2).is_none());
     t.settle(k2, Status::Failed(Fail::Auth), None);
     assert!(t.retry(k2).is_some());
+  }
+
+  // the server's pattern for a send id (site: SEND_ID_RE)
+  fn server_ok(s: &str) -> bool {
+    (1..=64).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+  }
+
+  #[test]
+  fn a_dm_retried_after_a_failure_keeps_its_send_id() {
+    let who = Who { via: Via::Heatsync, id: "9".into(), login: "bob".into(), name: "Bob".into(), color: 0xff0000 };
+    let mut t = Timeline::default();
+    let k = t.push_out(who, "hi").key;
+    let first = t.get(k).unwrap().send_id();
+    t.settle(k, Status::Failed(Fail::Server), None);
+    let again = t.retry(k).unwrap().send_id();
+    assert_eq!(first, again);
+    assert!(server_ok(&first));
+  }
+
+  #[test]
+  fn two_dms_get_two_send_ids() {
+    let who = Who { via: Via::Heatsync, id: "9".into(), login: "bob".into(), name: "Bob".into(), color: 0xff0000 };
+    let mut t = Timeline::default();
+    let a = t.push_out(who.clone(), "same").send_id();
+    let b = t.push_out(who, "same").send_id();
+    assert_ne!(a, b);
   }
 
   #[test]
