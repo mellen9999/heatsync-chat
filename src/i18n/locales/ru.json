@@ -1651,7 +1651,7 @@
  "settings.lists.try.not_rule": "это пока не правило",
  "settings.lists.try.some": "совпадает с {h} из последних {n} сообщений",
  "settings.live_click_watch.label": "клик по эфиру запускает стрим",
- "settings.live_click_watch.tip": "клик по строке или уведомлению о начале эфира также запускает стрим (mpv, если установлен, иначе браузер)",
+ "settings.live_click_watch.tip": "клик по строке или уведомлению о начале эфира также запускает стрим (mpv, если установлен, иначе браузер). хранится на этом компьютере",
  "settings.media.label": "медиа в чате",
  "settings.media.tip": "показывать картинки, gif и карточки ссылок в чате",
  "settings.mention_rules.label": "правила упоминаний",

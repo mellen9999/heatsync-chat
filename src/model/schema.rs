@@ -866,7 +866,7 @@ pub static DEFS: [Def; 81] = [
     cat: Cat::Notifs,
     section: "stream events",
     label: "went-live click plays the stream",
-    tip: "a click on a went-live line or popup also plays the stream (mpv when installed, else the browser)",
+    tip: "a click on a went-live line or popup also plays the stream (mpv when installed, else the browser). stays on this computer",
     alias: "mpv play watch open click popup",
     ctl: pill!(live_click_watch),
     fx: Fx::None,

@@ -1640,7 +1640,7 @@
  "settings.lists.try.not_rule": "hindi pa iyan rule",
  "settings.lists.try.some": "tumutugma sa {h} ng huling {n} mensahe",
  "settings.live_click_watch.label": "ang click sa live ay magpe-play ng stream",
- "settings.live_click_watch.tip": "ang click sa linya o popup ng live ay magpe-play din ng stream (mpv kung naka-install, kung hindi ang browser)",
+ "settings.live_click_watch.tip": "ang click sa linya o popup ng live ay magpe-play din ng stream (mpv kung naka-install, kung hindi ang browser). nananatili sa computer na ito",
  "settings.media.label": "media sa chat",
  "settings.media.tip": "ipakita ang mga larawan, gif at link card sa mismong chat",
  "settings.mention_rules.label": "mga mention rule",

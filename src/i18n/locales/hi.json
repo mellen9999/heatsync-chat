@@ -1640,7 +1640,7 @@
  "settings.lists.try.not_rule": "यह अभी कोई नियम नहीं है",
  "settings.lists.try.some": "पिछले {n} मैसेज में से {h} से मेल खाता है",
  "settings.live_click_watch.label": "लाइव क्लिक स्ट्रीम चलाता है",
- "settings.live_click_watch.tip": "लाइव लाइन या पॉपअप पर क्लिक स्ट्रीम भी चलाता है (mpv अगर इंस्टॉल हो, वरना ब्राउज़र)",
+ "settings.live_click_watch.tip": "लाइव लाइन या पॉपअप पर क्लिक स्ट्रीम भी चलाता है (mpv अगर इंस्टॉल हो, वरना ब्राउज़र)। इसी कंप्यूटर पर रहता है",
  "settings.media.label": "इनलाइन मीडिया",
  "settings.media.tip": "चैट में इमेज, gif और लिंक कार्ड इनलाइन दिखाओ",
  "settings.mention_rules.label": "मेंशन नियम",

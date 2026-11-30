@@ -1651,7 +1651,7 @@
  "settings.lists.try.not_rule": "încă nu e o regulă",
  "settings.lists.try.some": "se potrivește cu {h} din ultimele {n} mesaje",
  "settings.live_click_watch.label": "clic pe live redă stream-ul",
- "settings.live_click_watch.tip": "un clic pe o linie sau o notificare de live redă și stream-ul (mpv dacă e instalat, altfel browserul)",
+ "settings.live_click_watch.tip": "un clic pe o linie sau o notificare de live redă și stream-ul (mpv dacă e instalat, altfel browserul). rămâne pe acest calculator",
  "settings.media.label": "media inline",
  "settings.media.tip": "arată imagini, gif-uri și carduri de link direct în chat",
  "settings.mention_rules.label": "reguli de mențiune",

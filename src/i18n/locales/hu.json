@@ -1640,7 +1640,7 @@
  "settings.lists.try.not_rule": "ez még nem szabály",
  "settings.lists.try.some": "az utolsó {n} üzenetből {h}-ra illik",
  "settings.live_click_watch.label": "élő-kattintás lejátssza a streamet",
- "settings.live_click_watch.tip": "egy élő sorra vagy értesítésre kattintva a stream is elindul (mpv, ha telepítve van, különben a böngésző)",
+ "settings.live_click_watch.tip": "egy élő sorra vagy értesítésre kattintva a stream is elindul (mpv, ha telepítve van, különben a böngésző). ezen a gépen marad",
  "settings.media.label": "beágyazott média",
  "settings.media.tip": "képek, gifek és linkkártyák beágyazva a chatben",
  "settings.mention_rules.label": "említésszabályok",

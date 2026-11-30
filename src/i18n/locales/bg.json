@@ -1640,7 +1640,7 @@
  "settings.lists.try.not_rule": "това още не е правило",
  "settings.lists.try.some": "съвпада с {h} от последните {n} съобщения",
  "settings.live_click_watch.label": "клик на live пуска стрийма",
- "settings.live_click_watch.tip": "клик върху ред или известие за live пуска и стрийма (mpv, ако е инсталиран, иначе браузърът)",
+ "settings.live_click_watch.tip": "клик върху ред или известие за live пуска и стрийма (mpv, ако е инсталиран, иначе браузърът). остава на този компютър",
  "settings.media.label": "медия в чата",
  "settings.media.tip": "показва снимки, gif-ове и карти на линкове в чата",
  "settings.mention_rules.label": "правила за споменаване",

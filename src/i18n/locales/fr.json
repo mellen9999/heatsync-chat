@@ -1640,7 +1640,7 @@
  "settings.lists.try.not_rule": "ce n'est pas encore une règle",
  "settings.lists.try.some": "correspond à {h} des {n} derniers messages",
  "settings.live_click_watch.label": "un clic sur « en direct » lance le stream",
- "settings.live_click_watch.tip": "un clic sur une ligne ou une notification de passage en direct lance aussi le stream (mpv s'il est installé, sinon le navigateur)",
+ "settings.live_click_watch.tip": "un clic sur une ligne ou une notification de passage en direct lance aussi le stream (mpv s'il est installé, sinon le navigateur). reste sur cet ordinateur",
  "settings.media.label": "médias intégrés",
  "settings.media.tip": "affiche images, gifs et cartes de liens dans le chat",
  "settings.mention_rules.label": "règles de mention",

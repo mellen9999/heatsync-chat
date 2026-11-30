@@ -1651,7 +1651,7 @@
  "settings.lists.try.not_rule": "це ще не правило",
  "settings.lists.try.some": "збігається з {h} з останніх {n} повідомлень",
  "settings.live_click_watch.label": "клік по ефіру запускає стрім",
- "settings.live_click_watch.tip": "клік по рядку або сповіщенню про початок ефіру також запускає стрім (mpv, якщо встановлено, інакше браузер)",
+ "settings.live_click_watch.tip": "клік по рядку або сповіщенню про початок ефіру також запускає стрім (mpv, якщо встановлено, інакше браузер). лишається на цьому комп’ютері",
  "settings.media.label": "медіа в чаті",
  "settings.media.tip": "показувати картинки, gif і картки посилань у чаті",
  "settings.mention_rules.label": "правила згадок",

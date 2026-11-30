@@ -1640,7 +1640,7 @@
  "settings.lists.try.not_rule": "αυτό δεν είναι ακόμα κανόνας",
  "settings.lists.try.some": "ταιριάζει με {h} από τα τελευταία {n} μηνύματα",
  "settings.live_click_watch.label": "το κλικ στο live παίζει το stream",
- "settings.live_click_watch.tip": "ένα κλικ σε γραμμή ή ειδοποίηση live παίζει και το stream (mpv αν είναι εγκατεστημένο, αλλιώς ο περιηγητής)",
+ "settings.live_click_watch.tip": "ένα κλικ σε γραμμή ή ειδοποίηση live παίζει και το stream (mpv αν είναι εγκατεστημένο, αλλιώς ο περιηγητής). μένει σε αυτό τον υπολογιστή",
  "settings.media.label": "ενσωματωμένα media",
  "settings.media.tip": "δείχνει εικόνες, gifs και κάρτες συνδέσμων μέσα στο chat",
  "settings.mention_rules.label": "κανόνες αναφοράς",

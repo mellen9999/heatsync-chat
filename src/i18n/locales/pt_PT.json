@@ -1640,7 +1640,7 @@
  "settings.lists.try.not_rule": "isso ainda não é uma regra",
  "settings.lists.try.some": "corresponde a {h} das últimas {n} mensagens",
  "settings.live_click_watch.label": "clique no direto reproduz a emissão",
- "settings.live_click_watch.tip": "um clique numa linha ou aviso de direto também reproduz a emissão (mpv se instalado, senão o navegador)",
+ "settings.live_click_watch.tip": "um clique numa linha ou aviso de direto também reproduz a emissão (mpv se instalado, senão o navegador). fica neste computador",
  "settings.media.label": "media inline",
  "settings.media.tip": "mostra imagens, gifs e cartões de links inline no chat",
  "settings.mention_rules.label": "regras de menção",

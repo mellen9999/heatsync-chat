@@ -1629,7 +1629,7 @@
  "settings.lists.try.not_rule": "まだルールではありません",
  "settings.lists.try.some": "直近 {n} 件中 {h} 件に一致",
  "settings.live_click_watch.label": "配信開始クリックで再生",
- "settings.live_click_watch.tip": "配信開始の行やポップアップをクリックすると配信も再生する (mpv があれば mpv、なければブラウザ)",
+ "settings.live_click_watch.tip": "配信開始の行やポップアップをクリックすると配信も再生する (mpv があれば mpv、なければブラウザ)。このコンピューターに保存",
  "settings.media.label": "インラインメディア",
  "settings.media.tip": "画像、gif、リンクカードをチャット内に表示",
  "settings.mention_rules.label": "メンションルール",

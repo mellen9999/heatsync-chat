@@ -1640,7 +1640,7 @@
  "settings.lists.try.not_rule": "dat is nog geen regel",
  "settings.lists.try.some": "komt overeen met {h} van de laatste {n} berichten",
  "settings.live_click_watch.label": "klik op live speelt de stream",
- "settings.live_click_watch.tip": "een klik op een live-regel of popup speelt ook de stream (mpv als geïnstalleerd, anders de browser)",
+ "settings.live_click_watch.tip": "een klik op een live-regel of popup speelt ook de stream (mpv als geïnstalleerd, anders de browser). blijft op deze computer",
  "settings.media.label": "media inline",
  "settings.media.tip": "toon afbeeldingen, gifs en linkkaarten inline in chat",
  "settings.mention_rules.label": "vermeldingsregels",

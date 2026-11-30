@@ -1651,7 +1651,7 @@
  "settings.lists.try.not_rule": "זה עדיין לא כלל",
  "settings.lists.try.some": "מתאים ל-{h} מתוך {n} ההודעות האחרונות",
  "settings.live_click_watch.label": "לחיצה על לייב מנגנת את השידור",
- "settings.live_click_watch.tip": "לחיצה על שורה או התראה של עלייה ללייב מנגנת גם את השידור (mpv אם מותקן, אחרת הדפדפן)",
+ "settings.live_click_watch.tip": "לחיצה על שורה או התראה של עלייה ללייב מנגנת גם את השידור (mpv אם מותקן, אחרת הדפדפן). נשמר במחשב זה",
  "settings.media.label": "מדיה משובצת",
  "settings.media.tip": "הצג תמונות, gifs וכרטיסי קישור בתוך הצ'אט",
  "settings.mention_rules.label": "כללי אזכור",

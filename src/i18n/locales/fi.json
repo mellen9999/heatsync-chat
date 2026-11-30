@@ -1640,7 +1640,7 @@
  "settings.lists.try.not_rule": "tuo ei ole vielä sääntö",
  "settings.lists.try.some": "osuu {h}/{n} viimeisestä viestistä",
  "settings.live_click_watch.label": "live-klikkaus toistaa lähetyksen",
- "settings.live_click_watch.tip": "klikkaus live-riviin tai ilmoitukseen toistaa myös lähetyksen (mpv jos asennettu, muuten selain)",
+ "settings.live_click_watch.tip": "klikkaus live-riviin tai ilmoitukseen toistaa myös lähetyksen (mpv jos asennettu, muuten selain). pysyy tällä koneella",
  "settings.media.label": "upotettu media",
  "settings.media.tip": "näytä kuvat, gifit ja linkkikortit chatissa",
  "settings.mention_rules.label": "mainintasäännöt",

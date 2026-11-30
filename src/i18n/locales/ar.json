@@ -1684,7 +1684,7 @@
  "settings.lists.try.not_rule": "هذه ليست قاعدة بعد",
  "settings.lists.try.some": "تطابق {h} من آخر {n} رسالة",
  "settings.live_click_watch.label": "النقر على البث يشغّل البث",
- "settings.live_click_watch.tip": "النقر على سطر أو إشعار بدء البث يشغّل البث أيضًا (mpv إن كان مثبتًا، وإلا المتصفح)",
+ "settings.live_click_watch.tip": "النقر على سطر أو إشعار بدء البث يشغّل البث أيضًا (mpv إن كان مثبتًا، وإلا المتصفح). يبقى على هذا الحاسوب",
  "settings.media.label": "وسائط مضمّنة",
  "settings.media.tip": "عرض الصور وgifs وبطاقات الروابط داخل الدردشة",
  "settings.mention_rules.label": "قواعد الإشارة",

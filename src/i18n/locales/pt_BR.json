@@ -1640,7 +1640,7 @@
  "settings.lists.try.not_rule": "isso ainda não é uma regra",
  "settings.lists.try.some": "bate com {h} das últimas {n} mensagens",
  "settings.live_click_watch.label": "clique no ao vivo toca a transmissão",
- "settings.live_click_watch.tip": "um clique em uma linha ou aviso de ao vivo também toca a transmissão (mpv se instalado, senão o navegador)",
+ "settings.live_click_watch.tip": "um clique em uma linha ou aviso de ao vivo também toca a transmissão (mpv se instalado, senão o navegador). fica neste computador",
  "settings.media.label": "mídia embutida",
  "settings.media.tip": "mostra imagens, gifs e cartões de link no chat",
  "settings.mention_rules.label": "regras de menção",

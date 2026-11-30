@@ -1651,7 +1651,7 @@
  "settings.lists.try.not_rule": "to ešte nie je pravidlo",
  "settings.lists.try.some": "zodpovedá {h} z posledných {n} správ",
  "settings.live_click_watch.label": "klik na naživo prehrá stream",
- "settings.live_click_watch.tip": "klik na riadok alebo oznámenie o vysielaní naživo tiež prehrá stream (mpv, ak je nainštalovaný, inak prehliadač)",
+ "settings.live_click_watch.tip": "klik na riadok alebo oznámenie o vysielaní naživo tiež prehrá stream (mpv, ak je nainštalovaný, inak prehliadač). ostáva na tomto počítači",
  "settings.media.label": "médiá v chate",
  "settings.media.tip": "zobraziť obrázky, gify a karty odkazov priamo v chate",
  "settings.mention_rules.label": "pravidlá zmienok",

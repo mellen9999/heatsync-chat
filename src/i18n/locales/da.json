@@ -1640,7 +1640,7 @@
  "settings.lists.try.not_rule": "det er ikke en regel endnu",
  "settings.lists.try.some": "matcher {h} af de sidste {n} beskeder",
  "settings.live_click_watch.label": "klik på live afspiller streamen",
- "settings.live_click_watch.tip": "et klik på en live-linje eller popup afspiller også streamen (mpv hvis installeret, ellers browseren)",
+ "settings.live_click_watch.tip": "et klik på en live-linje eller popup afspiller også streamen (mpv hvis installeret, ellers browseren). forbliver på denne computer",
  "settings.media.label": "medier i chatten",
  "settings.media.tip": "vis billeder, gifs og linkkort direkte i chatten",
  "settings.mention_rules.label": "omtaleregler",

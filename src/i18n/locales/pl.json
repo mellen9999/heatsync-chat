@@ -1651,7 +1651,7 @@
  "settings.lists.try.not_rule": "to jeszcze nie reguła",
  "settings.lists.try.some": "pasuje do {h} z ostatnich {n} wiadomości",
  "settings.live_click_watch.label": "kliknięcie live odtwarza stream",
- "settings.live_click_watch.tip": "kliknięcie linii lub powiadomienia o starcie live odtwarza też stream (mpv, jeśli zainstalowany, inaczej przeglądarka)",
+ "settings.live_click_watch.tip": "kliknięcie linii lub powiadomienia o starcie live odtwarza też stream (mpv, jeśli zainstalowany, inaczej przeglądarka). zostaje na tym komputerze",
  "settings.media.label": "media w czacie",
  "settings.media.tip": "pokaż obrazy, gify i karty linków w czacie",
  "settings.mention_rules.label": "reguły wzmianek",

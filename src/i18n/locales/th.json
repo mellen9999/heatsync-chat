@@ -1629,7 +1629,7 @@
  "settings.lists.try.not_rule": "ยังไม่ใช่กฎ",
  "settings.lists.try.some": "ตรงกับ {h} จาก {n} ข้อความล่าสุด",
  "settings.live_click_watch.label": "คลิกไลฟ์เล่นสตรีม",
- "settings.live_click_watch.tip": "คลิกที่บรรทัดหรือป๊อปอัปเริ่มไลฟ์จะเล่นสตรีมด้วย (mpv ถ้าติดตั้งไว้ ไม่เช่นนั้นใช้เบราว์เซอร์)",
+ "settings.live_click_watch.tip": "คลิกที่บรรทัดหรือป๊อปอัปเริ่มไลฟ์จะเล่นสตรีมด้วย (mpv ถ้าติดตั้งไว้ ไม่เช่นนั้นใช้เบราว์เซอร์) เก็บไว้บนเครื่องนี้",
  "settings.media.label": "มีเดียในแชท",
  "settings.media.tip": "แสดงรูป gif และการ์ดลิงก์ในแชท",
  "settings.mention_rules.label": "กฎการกล่าวถึง",

@@ -1640,7 +1640,7 @@
  "settings.lists.try.not_rule": "det er ikke en regel ennå",
  "settings.lists.try.some": "matcher {h} av de siste {n} meldingene",
  "settings.live_click_watch.label": "klikk på live spiller strømmen",
- "settings.live_click_watch.tip": "et klikk på en live-linje eller popup spiller også strømmen (mpv hvis installert, ellers nettleseren)",
+ "settings.live_click_watch.tip": "et klikk på en live-linje eller popup spiller også strømmen (mpv hvis installert, ellers nettleseren). blir på denne datamaskinen",
  "settings.media.label": "innebygd media",
  "settings.media.tip": "vis bilder, gifs og lenkekort innebygd i chatten",
  "settings.mention_rules.label": "omtaleregler",

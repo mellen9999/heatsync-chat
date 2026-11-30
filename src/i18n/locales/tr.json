@@ -1640,7 +1640,7 @@
  "settings.lists.try.not_rule": "bu henüz bir kural değil",
  "settings.lists.try.some": "son {n} mesajdan {h} tanesiyle eşleşiyor",
  "settings.live_click_watch.label": "yayın tıklaması yayını oynatır",
- "settings.live_click_watch.tip": "yayına girdi satırına veya bildirimine tıklamak yayını da oynatır (kuruluysa mpv, değilse tarayıcı)",
+ "settings.live_click_watch.tip": "yayına girdi satırına veya bildirimine tıklamak yayını da oynatır (kuruluysa mpv, değilse tarayıcı). bu bilgisayarda kalır",
  "settings.media.label": "satır içi medya",
  "settings.media.tip": "resimleri, gif'leri ve link kartlarını sohbette satır içi göster",
  "settings.mention_rules.label": "bahsetme kuralları",

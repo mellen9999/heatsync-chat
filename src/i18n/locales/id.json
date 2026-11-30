@@ -1629,7 +1629,7 @@
  "settings.lists.try.not_rule": "itu belum jadi aturan",
  "settings.lists.try.some": "cocok dengan {h} dari {n} pesan terakhir",
  "settings.live_click_watch.label": "klik live memutar stream",
- "settings.live_click_watch.tip": "klik pada baris atau popup live juga memutar stream (mpv jika terpasang, jika tidak browser)",
+ "settings.live_click_watch.tip": "klik pada baris atau popup live juga memutar stream (mpv jika terpasang, jika tidak browser). tetap di komputer ini",
  "settings.media.label": "media inline",
  "settings.media.tip": "tampilkan gambar, gif dan kartu tautan inline di chat",
  "settings.mention_rules.label": "aturan mention",

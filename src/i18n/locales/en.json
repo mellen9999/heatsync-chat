@@ -1640,7 +1640,7 @@
  "settings.lists.try.not_rule": "that isn't a rule yet",
  "settings.lists.try.some": "matches {h} of the last {n} messages",
  "settings.live_click_watch.label": "went-live click plays the stream",
- "settings.live_click_watch.tip": "a click on a went-live line or popup also plays the stream (mpv when installed, else the browser)",
+ "settings.live_click_watch.tip": "a click on a went-live line or popup also plays the stream (mpv when installed, else the browser). stays on this computer",
  "settings.media.label": "inline media",
  "settings.media.tip": "show images, gifs and link cards inline in chat",
  "settings.mention_rules.label": "mention rules",
