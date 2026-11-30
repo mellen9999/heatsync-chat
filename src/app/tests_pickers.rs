@@ -635,6 +635,28 @@ mod catalog_search {
     assert_eq!(app.picker.as_ref().unwrap().note, "can't reach the catalogs");
   }
 
+  // part of a name finds it, from the middle too: the local tiles at once, the catalogs' by the same rule
+  // (only the exact chip narrows to the whole name)
+  #[test]
+  fn part_of_a_name_finds_the_emote_exact_is_opt_in() {
+    let (net, mut rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    let e = Emote { url: "https://cdn.7tv.app/emote/LOCAL/1x.webp".into(), w: 28, h: 28, zero_width: false };
+    app.res.emotes.set(None, Provider::SevenTv, [("zzcLocalWide".into(), e)].into());
+    app.toggle_picker();
+    assert!(!Prefs::load().exact, "whole names only when asked");
+    type_word(&mut app, "ocalw");
+    let local: Vec<String> = shown(&app).into_iter().map(|(_, n)| n).collect();
+    assert_eq!(local, ["zzcLocalWide"], "the local tile answers at once");
+    app.picker_search_tick();
+    let epoch = epoch_of(&asks(&mut rx));
+    let stv = page(vec![hit("zzcLocalWide", "a", Source::SevenTv), hit("xxlocalwave", "b", Source::SevenTv)], false);
+    answer(&mut app, epoch, [Some(stv), None, Some(page(vec![], false))]);
+    let names: Vec<String> = shown(&app).into_iter().map(|(_, n)| n).collect();
+    assert_eq!(names.len(), 2, "{names:?}");
+    assert!(names.contains(&"xxlocalwave".to_string()), "a catalog tile that holds the part is kept");
+  }
+
   // the chips: 7tv ffz hs exact. flipping one is kept on this machine, asks only the providers left on, and
   // exact narrows what is shown (local too) without a new request
   #[test]
