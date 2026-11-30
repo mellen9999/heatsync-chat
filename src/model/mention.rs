@@ -1,5 +1,5 @@
 // who counts as "you" and which lines mention you (ext mentions.js isMention): the sender is not
-// you, a reply to your line, `@name` anywhere, or `name` as a whole word, case-insensitive.
+// you, a reply to your line, or `name` as a whole word (an `@` joins nothing, so `@name` counts), case-insensitive.
 // names are your heatsync name plus the twitch / kick / youtube names linked to it
 use super::hsorigin::bare;
 use super::seen::Seen;
@@ -9,7 +9,7 @@ use crate::model::message::Message;
 const HEARD: usize = 400;
 
 pub struct Mentions {
-  // lowercase, unique, word characters only (a name with anything else could not be matched safely), any script
+  // lowercase, unique, 2 to 64 code points, any script; a space or symbol inside is kept (the name is matched as a phrase)
   names: Vec<Box<str>>,
   // source ids of shared-chat lines already taken in
   heard: Seen,
@@ -57,20 +57,12 @@ fn whole_word(text: &str, name: &str) -> bool {
   false
 }
 
-// `@name`, with no boundary after it (the ext's `includes`); text lowercased
-fn at_name(text: &str, name: &str) -> bool {
-  text.match_indices('@').any(|(i, _)| text[i + 1..].starts_with(name))
-}
-
 impl Mentions {
   pub fn set<'a>(&mut self, names: impl IntoIterator<Item = &'a str>) {
     self.names.clear();
     for n in names {
       let n = bare(n.trim()).to_lowercase();
-      if (1..=64).contains(&n.len())
-        && n.chars().all(|c| c.is_alphanumeric() || joins(c))
-        && !self.names.iter().any(|x| **x == *n)
-      {
+      if (2..=64).contains(&n.chars().count()) && !self.names.iter().any(|x| **x == *n) {
         self.names.push(n.into());
       }
     }
@@ -111,7 +103,7 @@ impl Mentions {
       return true;
     }
     let body = m.body.to_lowercase();
-    self.names.iter().any(|n| at_name(&body, n) || whole_word(&body, n))
+    self.names.iter().any(|n| whole_word(&body, n))
   }
 }
 
@@ -131,7 +123,7 @@ mod tests {
 
   fn me() -> Mentions {
     let mut m = Mentions::default();
-    m.set(["Mellen", "mellen9999", "bad name", "mellen"]);
+    m.set(["Mellen", "mellen9999", "mellen"]);
     m
   }
 
@@ -139,8 +131,38 @@ mod tests {
   fn names_are_cleaned() {
     assert_eq!(me().names.len(), 2);
     let mut m = Mentions::default();
-    m.set(["", "a-b", "x".repeat(65).as_str()]);
+    m.set(["", "w", "太", "x".repeat(65).as_str()]);
     assert!(m.names.is_empty());
+    m.set(["ab", "太郎", "x".repeat(64).as_str(), "john smith", "c++", "a-b"]);
+    assert_eq!(m.names.len(), 6, "two code points to 64, any script, spaces and symbols kept");
+  }
+
+  #[test]
+  fn a_one_character_name_pings_nothing() {
+    let mut m = Mentions::default();
+    m.set(["w", "a", "太"]);
+    assert!(!m.hit(&line("bob", "W is this a bug 太郎")) && !m.hit(&line("bob", "@w")));
+  }
+
+  #[test]
+  fn an_at_name_needs_the_same_boundary_as_a_bare_one() {
+    let m = me();
+    for t in ["@mellen,", "@mellen:", "(@mellen)", "hi @mellen", "@mellen"] {
+      assert!(m.hit(&line("bob", t)), "{t}");
+    }
+    for t in ["@mellenfoo", "@mellen_9", "@mellen9", "@mellené"] {
+      assert!(!m.hit(&line("bob", t)), "{t}");
+    }
+  }
+
+  #[test]
+  fn a_name_with_a_space_or_a_symbol_pings_as_a_phrase() {
+    let mut m = Mentions::default();
+    m.set(["John Smith", "C++", "🔥fire"]);
+    assert!(m.hit(&line("bob", "hey john smith!")) && m.hit(&line("bob", "i like c++, you?")));
+    assert!(m.hit(&line("bob", "x 🔥fire x")));
+    assert!(!m.hit(&line("bob", "john smithy")) && !m.hit(&line("bob", "john  smith")));
+    assert!(!m.hit(&line("bob", "abc++")), "a letter before joins");
   }
 
   #[test]
@@ -149,8 +171,7 @@ mod tests {
     assert!(m.hit(&line("bob", "hey MELLEN how are you")));
     assert!(m.hit(&line("bob", "mellen, hi")));
     assert!(m.hit(&line("bob", "@Mellen9999")));
-    // no boundary needed after an @: the ext uses includes
-    assert!(m.hit(&line("bob", "@mellenfan lol")));
+    assert!(!m.hit(&line("bob", "@mellenfan lol")));
     // a bare name inside a longer word is not you
     assert!(!m.hit(&line("bob", "mellens cat")));
     assert!(!m.hit(&line("bob", "nomellen")));
