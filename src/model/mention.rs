@@ -25,14 +25,22 @@ impl Default for Mentions {
 
 // a character that joins a name into a longer word: a letter, digit, mark or underscore in any script. han,
 // hiragana and katakana have no spaces, so they never join (a name inside a run of cjk is a hit). the rule
-// as data: `mention-match.vectors.json`, the site's `shared/mention-match.vectors.json` byte for byte
+// as data: `mention-match.vectors.json`, the site's `shared/mention-match.vectors.json` byte for byte. the
+// code points come from `mention_joins.rs`, read off the site's own matcher (`char::is_alphanumeric` and
+// js `\p{L}\p{N}\p{M}` disagree on thai tone marks, viramas and circled letters)
 fn joins(c: char) -> bool {
-  let mark = matches!(c as u32, 0x300..=0x36F | 0x483..=0x489 | 0x591..=0x5BD | 0x610..=0x61A | 0x64B..=0x65F | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE00..=0xFE0F | 0xFE20..=0xFE2F);
-  (c.is_alphanumeric() || c == '_' || mark) && !spaceless(c)
-}
-
-fn spaceless(c: char) -> bool {
-  matches!(c as u32, 0x3005 | 0x3007 | 0x3040..=0x30FF | 0x31F0..=0x31FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0xFF66..=0xFF9F | 0x1B000..=0x1B16F | 0x20000..=0x323AF)
+  let c = c as u32;
+  super::mention_joins::JOINS
+    .binary_search_by(|&(lo, hi)| {
+      if hi < c {
+        std::cmp::Ordering::Less
+      } else if lo > c {
+        std::cmp::Ordering::Greater
+      } else {
+        std::cmp::Ordering::Equal
+      }
+    })
+    .is_ok()
 }
 
 // `name` as a whole word of `text` (both already lowercased): every hit is walked, so a mid-word one never hides a later standalone one
@@ -60,7 +68,7 @@ impl Mentions {
     for n in names {
       let n = bare(n.trim()).to_lowercase();
       if (1..=64).contains(&n.len())
-        && n.chars().all(|c| c == '_' || c.is_alphanumeric())
+        && n.chars().all(|c| c.is_alphanumeric() || joins(c))
         && !self.names.iter().any(|x| **x == *n)
       {
         self.names.push(n.into());
@@ -212,6 +220,41 @@ mod tests {
     m.set(["Кир"]);
     assert!(m.hit(&line("bob", "привет КИР")) && m.hit(&line("bob", "@кир")));
     assert!(!m.hit(&line("bob", "кирилл")));
+  }
+
+  // the engines disagree about marks unless the table is the site's: a thai tone mark, a virama and a
+  // variation selector all join a word in js, none of them is `is_alphanumeric` here
+  #[test]
+  fn marks_join_the_way_the_site_says() {
+    for (text, name, hit) in [
+      ("สวัสดี ก\u{E48}า", "ก\u{E48}", false),
+      ("\u{E01}\u{E48}", "\u{E01}", false),
+      ("नमस्ते राम\u{94D}", "राम", false),
+      ("राम\u{94D}", "राम", false),
+      ("x\u{180B}cat", "cat", false),
+      ("cat\u{E0100}", "cat", false),
+      ("cat Ⓐ", "cat", true),
+      ("Ⓐcat", "cat", true),
+      ("cat\u{3006}", "cat", true),
+    ] {
+      assert_eq!(whole_word(text, name), hit, "{text:?} / {name:?}");
+    }
+    let mut m = Mentions::default();
+    m.set(["ก\u{E48}า"]);
+    assert!(m.hit(&line("bob", "hi ก\u{E48}า!")), "a thai name with a tone mark is kept");
+  }
+
+  #[test]
+  fn a_long_line_against_many_names_is_fast_and_never_splits_a_char() {
+    let mut m = Mentions::default();
+    let names: Vec<String> = (0..50).map(|i| format!("кир{i}ß")).collect();
+    m.set(names.iter().map(String::as_str));
+    let body = "кир1ßx 😀кир2 ".repeat(40) + &"aé́".repeat(40);
+    assert!(body.chars().count() >= 500);
+    let t = std::time::Instant::now();
+    assert!(!m.hit(&line("bob", &body)));
+    assert!(m.hit(&line("bob", &(body + " КИР7ß"))));
+    assert!(t.elapsed().as_millis() < 200, "{:?}", t.elapsed());
   }
 
   #[test]
