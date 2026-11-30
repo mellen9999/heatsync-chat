@@ -229,6 +229,8 @@ pub struct Settings {
   pub pronouns: bool,
   // stream lines: went live (on), went offline (off), game switch (on), chat-spike line (on)
   pub ev_online: bool,
+  // a click on a went-live line or popup also plays the stream. default off; a desktop thing, stays on this computer
+  pub live_click_watch: bool,
   pub ev_offline: bool,
   pub ev_game: bool,
   // the room's raids out and gift bombs (ext hermesEvents raid / sub, both on)
@@ -341,6 +343,7 @@ impl Default for Settings {
       heat_bars: true,
       pronouns: true,
       ev_online: true,
+      live_click_watch: false,
       ev_offline: false,
       ev_game: true,
       ev_raid: true,
@@ -781,6 +784,7 @@ mod tests {
         heat_bars: true,
         pronouns: true,
         ev_online: true,
+        live_click_watch: false,
         ev_offline: false,
         ev_game: true,
         ev_raid: true,

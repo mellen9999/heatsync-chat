@@ -199,7 +199,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 80] = [
+pub static DEFS: [Def; 81] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -859,6 +859,18 @@ pub static DEFS: [Def; 80] = [
     ctl: pill!(ev_online),
     fx: Fx::None,
     wire: Wire::Flag("hermesEvents", "online"),
+  },
+  Def {
+    id: "live_click_watch",
+    cmd: None,
+    cat: Cat::Notifs,
+    section: "stream events",
+    label: "went-live click plays the stream",
+    tip: "a click on a went-live line or popup also plays the stream (mpv when installed, else the browser)",
+    alias: "mpv play watch open click popup",
+    ctl: pill!(live_click_watch),
+    fx: Fx::None,
+    wire: Wire::None,
   },
   Def {
     id: "ev_offline",
