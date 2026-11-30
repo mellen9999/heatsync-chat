@@ -125,3 +125,23 @@ fn a_stretched_chip_stays_inside_the_box_and_the_caret_in_view() {
   let (r, caret) = (app.input_area(), app.ime_win.area.expect("caret"));
   assert!(caret.x >= r.x && caret.right() <= r.right(), "caret {caret:?} in {r:?}");
 }
+
+// the site's chip is `w! Kappa` / `Kappa ffzX` (hsModChipText): the box holds those very words, each modifier
+// bound to the emote the chat line will bind it to, so a modifier never lands on its neighbour
+#[test]
+fn the_words_of_a_modifier_are_the_chips_words_and_each_binds_to_its_own_emote() {
+  let (mut app, _asked) = kripp(520);
+  app.line.insert("w! ");
+  okayge(&mut app);
+  assert_eq!(app.line.text, "w! Okayge ", "betterttv's word goes before its emote, as typed");
+  let binds = app.line.mod_binds();
+  assert_eq!(binds, vec![(0..2, 3..9)], "w! changes Okayge");
+  // a second emote after it is its own
+  okayge(&mut app);
+  assert_eq!(app.line.text, "w! Okayge Okayge ");
+  assert_eq!(app.line.mod_binds(), vec![(0..2, 3..9)], "the second Okayge is untouched");
+  // frankerfacez's word follows the emote it changes
+  app.line.set_text("Okayge ffzX ".into());
+  app.line.chips.insert("Okayge".into());
+  assert_eq!(app.line.mod_binds(), vec![(7..11, 0..6)], "ffzX changes the Okayge before it");
+}
