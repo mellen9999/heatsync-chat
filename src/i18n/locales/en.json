@@ -1734,7 +1734,7 @@
  "settings.screen.export_tip": "writes your settings to the file on this row. the extension reads the same file. no login, token, list or note goes in it",
  "settings.screen.import_tip": "takes the settings from the file on this row, all or nothing. put a backup there first. your login, lists and notes are never touched",
  "settings.screen.export_done": "settings written to {path}",
- "settings.screen.import_done": "took {n} settings from the file, left out {left} this app does not have",
+ "settings.screen.import_done": "took {n} settings from the file, left out {u} this app does not have",
  "settings.screen.import_refused": "nothing changed: {why}",
  "settings.screen.why_value": "{key} holds a value that does not fit",
  "settings.screen.why_not": "that is not a heatsync settings file",

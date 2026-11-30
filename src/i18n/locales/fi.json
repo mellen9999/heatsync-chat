@@ -1734,7 +1734,7 @@
  "settings.screen.export_tip": "kirjoittaa asetuksesi tämän rivin tiedostoon. laajennus lukee saman tiedoston. kirjautumista, tokenia, listoja tai muistiinpanoja ei tule mukaan",
  "settings.screen.import_tip": "ottaa asetukset tämän rivin tiedostosta, kaikki tai ei mitään. laita varmuuskopio ensin sinne. kirjautumiseen, listoihin ja muistiinpanoihin ei koskaan kosketa",
  "settings.screen.export_done": "asetukset kirjoitettu: {path}",
- "settings.screen.import_done": "otettiin {n} asetusta tiedostosta, jätettiin pois {left}, joita tässä sovelluksessa ei ole",
+ "settings.screen.import_done": "otettiin {n} asetusta tiedostosta, jätettiin pois {u}, joita tässä sovelluksessa ei ole",
  "settings.screen.import_refused": "mikään ei muuttunut: {why}",
  "settings.screen.why_value": "{key} sisältää arvon, joka ei kelpaa",
  "settings.screen.why_not": "tämä ei ole heatsyncin asetustiedosto",

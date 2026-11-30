@@ -1734,7 +1734,7 @@
  "settings.screen.export_tip": "isinusulat ang mga setting mo sa file sa row na ito. binabasa ng extension ang parehong file. walang login, token, listahan o tala na napupunta rito",
  "settings.screen.import_tip": "kinukuha ang mga setting mula sa file sa row na ito, lahat o wala. maglagay muna ng backup doon. hindi ginagalaw ang login, mga listahan at tala mo",
  "settings.screen.export_done": "naisulat ang mga setting sa {path}",
- "settings.screen.import_done": "kumuha ng {n} setting mula sa file, nilaktawan ang {left} na wala sa app na ito",
+ "settings.screen.import_done": "kumuha ng {n} setting mula sa file, nilaktawan ang {u} na wala sa app na ito",
  "settings.screen.import_refused": "walang nagbago: {why}",
  "settings.screen.why_value": "may value ang {key} na hindi bagay",
  "settings.screen.why_not": "hindi ito heatsync settings file",

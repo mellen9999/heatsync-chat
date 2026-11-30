@@ -1745,7 +1745,7 @@
  "settings.screen.export_tip": "zapisuje twoje ustawienia do pliku z tego wiersza. rozszerzenie czyta ten sam plik. nie trafia do niego login, token, lista ani notatka",
  "settings.screen.import_tip": "bierze ustawienia z pliku z tego wiersza, wszystkie albo nic. najpierw połóż tam kopię. twój login, listy i notatki nigdy nie są ruszane",
  "settings.screen.export_done": "ustawienia zapisane w {path}",
- "settings.screen.import_done": "wzięto {n} ustawień z pliku, pominięto {left}, których ta aplikacja nie ma",
+ "settings.screen.import_done": "wzięto {n} ustawień z pliku, pominięto {u}, których ta aplikacja nie ma",
  "settings.screen.import_refused": "nic się nie zmieniło: {why}",
  "settings.screen.why_value": "{key} ma wartość, która nie pasuje",
  "settings.screen.why_not": "to nie jest plik ustawień heatsync",

@@ -1734,7 +1734,7 @@
  "settings.screen.export_tip": "écrit tes réglages dans le fichier de cette ligne. l'extension lit le même fichier. aucun login, jeton, liste ni note n'y entre",
  "settings.screen.import_tip": "prend les réglages du fichier de cette ligne, tous ou aucun. mets d'abord une sauvegarde là. ton login, tes listes et notes ne sont jamais touchés",
  "settings.screen.export_done": "réglages écrits dans {path}",
- "settings.screen.import_done": "{n} réglages pris dans le fichier, {left} laissés de côté que cette appli n'a pas",
+ "settings.screen.import_done": "{n} réglages pris dans le fichier, {u} laissés de côté que cette appli n'a pas",
  "settings.screen.import_refused": "rien n'a changé : {why}",
  "settings.screen.why_value": "{key} a une valeur qui ne convient pas",
  "settings.screen.why_not": "ce n'est pas un fichier de réglages heatsync",

@@ -1734,7 +1734,7 @@
  "settings.screen.export_tip": "तुम्हारी सेटिंग्स इस पंक्ति की फ़ाइल में लिखता है. एक्सटेंशन वही फ़ाइल पढ़ता है. लॉगिन, टोकन, सूची या नोट इसमें नहीं जाते",
  "settings.screen.import_tip": "इस पंक्ति की फ़ाइल से सेटिंग्स लेता है, सब या कुछ नहीं. पहले वहाँ बैकअप रखो. तुम्हारे लॉगिन, सूचियों और नोट्स को कभी नहीं छूता",
  "settings.screen.export_done": "सेटिंग्स {path} में लिखी गईं",
- "settings.screen.import_done": "फ़ाइल से {n} सेटिंग्स ली गईं, {left} छोड़ी गईं जो इस ऐप में नहीं हैं",
+ "settings.screen.import_done": "फ़ाइल से {n} सेटिंग्स ली गईं, {u} छोड़ी गईं जो इस ऐप में नहीं हैं",
  "settings.screen.import_refused": "कुछ नहीं बदला: {why}",
  "settings.screen.why_value": "{key} में ऐसा मान है जो फिट नहीं बैठता",
  "settings.screen.why_not": "यह heatsync सेटिंग्स की फ़ाइल नहीं है",

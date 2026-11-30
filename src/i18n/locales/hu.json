@@ -1734,7 +1734,7 @@
  "settings.screen.export_tip": "a beállításaidat az ebben a sorban látható fájlba írja. a bővítmény ugyanezt a fájlt olvassa. bejelentkezés, token, lista vagy jegyzet nem kerül bele",
  "settings.screen.import_tip": "az ebben a sorban látható fájlból veszi a beállításokat, mind vagy semmi. előbb tegyél oda mentést. a bejelentkezésedhez, listáidhoz és jegyzeteidhez soha nem nyúl",
  "settings.screen.export_done": "beállítások kiírva: {path}",
- "settings.screen.import_done": "{n} beállítás átvéve a fájlból, {left} kihagyva, ami ebben az appban nincs",
+ "settings.screen.import_done": "{n} beállítás átvéve a fájlból, {u} kihagyva, ami ebben az appban nincs",
  "settings.screen.import_refused": "semmi sem változott: {why}",
  "settings.screen.why_value": "{key} értéke nem megfelelő",
  "settings.screen.why_not": "ez nem heatsync beállításfájl",

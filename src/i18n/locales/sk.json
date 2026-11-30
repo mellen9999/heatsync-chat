@@ -1745,7 +1745,7 @@
  "settings.screen.export_tip": "zapíše tvoje nastavenia do súboru na tomto riadku. rozšírenie číta ten istý súbor. nejde do neho prihlásenie, token, zoznamy ani poznámky",
  "settings.screen.import_tip": "vezme nastavenia zo súboru na tomto riadku, všetky alebo žiadne. najprv tam daj zálohu. prihlásenia, zoznamov a poznámok sa nikdy nedotkne",
  "settings.screen.export_done": "nastavenia zapísané do {path}",
- "settings.screen.import_done": "prevzaté {n} nastavení zo súboru, vynechaných {left}, ktoré táto aplikácia nemá",
+ "settings.screen.import_done": "prevzaté {n} nastavení zo súboru, vynechaných {u}, ktoré táto aplikácia nemá",
  "settings.screen.import_refused": "nič sa nezmenilo: {why}",
  "settings.screen.why_value": "{key} má hodnotu, ktorá nesedí",
  "settings.screen.why_not": "toto nie je súbor nastavení heatsync",

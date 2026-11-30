@@ -113,12 +113,9 @@ const CHANNEL_ORDER: [Provider; 3] = [Provider::Ffz, Provider::SevenTv, Provider
 const GLOBAL_ORDER: [Provider; 3] = [Provider::SevenTv, Provider::Bttv, Provider::Ffz];
 
 #[derive(Default)]
-pub struct Emotes {
+struct Names {
   global: Scope,
   channels: HashMap<Box<str>, Scope>,
-  // twitch emotes you may send anywhere (your subs'), as heatsync reads them off your twitch account.
-  // yours only: tab, the picker, the box and your own lines, never someone else's line
-  subs: Set,
   // each joined kick channel's set, by slug. a room draws on one through `route_kick`
   kick: HashMap<Box<str>, Set>,
   // each streamer's own heatsync emotes (the site's owner route), whatever provider a picture came from.
@@ -130,8 +127,38 @@ pub struct Emotes {
   // a kick or youtube channel's own 7tv and bttv emotes, by channel (heatsync's read of them). a line reads
   // its own platform's channel only: a kick line in a twitch + kick tab never draws the twitch channel's
   third: HashMap<Leg, Scope>,
-  // the case setting's indexes, built when a word first asks and dropped when a set changes or the setting goes off
+}
+
+// every name the case setting's index is built from, and the index. the names are only reached through
+// `DerefMut`, which drops the index: a set edited in place, replaced, routed or dropped can never leave a stale
+// index behind, whatever function does it (the live 7tv patch included)
+#[derive(Default)]
+struct Held {
+  data: Names,
+  // built when a word first asks, dropped by any mutable reach into `data` and when the setting goes off
   folds: RefCell<Folds>,
+}
+
+impl std::ops::Deref for Held {
+  type Target = Names;
+  fn deref(&self) -> &Names {
+    &self.data
+  }
+}
+
+impl std::ops::DerefMut for Held {
+  fn deref_mut(&mut self) -> &mut Names {
+    *self.folds.get_mut() = Folds::default();
+    &mut self.data
+  }
+}
+
+#[derive(Default)]
+pub struct Emotes {
+  names: Held,
+  // twitch emotes you may send anywhere (your subs'), as heatsync reads them off your twitch account.
+  // yours only: tab, the picker, the box and your own lines, never someone else's line
+  subs: Set,
 }
 
 #[derive(Default)]
@@ -142,49 +169,46 @@ struct Folds {
 
 impl Emotes {
   pub fn set(&mut self, channel: Option<&str>, p: Provider, set: Set) {
-    self.changed();
     let scope = match channel {
-      Some(c) => self.channels.entry(c.into()).or_default(),
-      None => &mut self.global,
+      Some(c) => self.names.channels.entry(c.into()).or_default(),
+      None => &mut self.names.global,
     };
     scope.sets.insert(p, set);
   }
 
   pub fn drop_channel(&mut self, channel: &str) {
-    self.changed();
-    self.channels.remove(channel);
+    self.names.channels.remove(channel);
   }
 
   pub fn set_kick(&mut self, slug: &str, set: Set) {
-    self.kick.insert(slug.into(), set);
+    self.names.kick.insert(slug.into(), set);
   }
 
   pub fn drop_kick(&mut self, slug: &str) {
-    self.kick.remove(slug);
+    self.names.kick.remove(slug);
   }
 
   // which kick channel each room (a tab's chat key) draws on, rebuilt whole from the tabs, so a closed or
   // edited tab can't leave a stale set behind. a room two tabs share takes the kick channel either names
   pub fn route_kick<'a>(&mut self, rooms: impl IntoIterator<Item = (&'a str, &'a str)>) {
-    self.changed();
-    for s in self.channels.values_mut() {
+    let n = &mut *self.names;
+    for s in n.channels.values_mut() {
       s.sets.remove(&Provider::Kick);
     }
     for (room, slug) in rooms {
-      if let Some(set) = self.kick.get(slug) {
-        self.channels.entry(room.into()).or_default().sets.entry(Provider::Kick).or_insert_with(|| set.clone());
+      if let Some(set) = n.kick.get(slug) {
+        n.channels.entry(room.into()).or_default().sets.entry(Provider::Kick).or_insert_with(|| set.clone());
       }
     }
-    self.channels.retain(|_, s| !s.sets.is_empty());
+    n.channels.retain(|_, s| !s.sets.is_empty());
   }
 
   // which channels each room is, rebuilt whole from the tabs like `route_kick`: a closed tab's sets go with
   // it. answers (the channels new to the route, the ones that left it): what to ask for, what to stop
   pub fn route_owner<'a>(&mut self, rooms: impl IntoIterator<Item = (&'a str, &'a [Leg])>) -> (Vec<Leg>, Vec<Leg>) {
-    self.changed();
-    let old: Vec<Leg> = std::mem::take(&mut self.legs).into_values().flatten().collect();
+    let old: Vec<Leg> = std::mem::take(&mut self.names.legs).into_values().flatten().collect();
     for (room, legs) in rooms {
-      let seat = self.legs.entry(room.into()).or_default();
+      let seat = self.names.legs.entry(room.into()).or_default();
       for l in legs {
         if !seat.contains(l) {
           seat.push(l.clone());
@@ -192,7 +216,7 @@ impl Emotes {
       }
     }
     let mut new: Vec<Leg> = Vec::new();
-    for l in self.legs.values().flatten() {
+    for l in self.names.legs.values().flatten() {
       if !old.contains(l) && !new.contains(l) {
         new.push(l.clone());
       }
@@ -203,14 +227,15 @@ impl Emotes {
         gone.push(l);
       }
     }
-    let legs = &self.legs;
-    self.owners.retain(|l, _| legs.values().flatten().any(|x| x == l));
-    self.third.retain(|l, _| legs.values().flatten().any(|x| x == l));
+    let n = &mut *self.names;
+    let legs = &n.legs;
+    n.owners.retain(|l, _| legs.values().flatten().any(|x| x == l));
+    n.third.retain(|l, _| legs.values().flatten().any(|x| x == l));
     (new, gone)
   }
 
   fn routed(&self, leg: &Leg) -> bool {
-    self.legs.values().flatten().any(|l| l == leg)
+    self.names.legs.values().flatten().any(|l| l == leg)
   }
 
   // the channels in some tab that a heatsync account's key names (`kick:<name>`, `yt:<handle>`, `ytc:<id>`
@@ -220,7 +245,7 @@ impl Emotes {
     let at = |l: &str| p == Platform::Kick && l.contains('-') && l.replace('-', "_").eq_ignore_ascii_case(name);
     let is = |l: &&Leg| l.0 == p && (l.1.trim_start_matches('@').eq_ignore_ascii_case(name) || at(&l.1));
     let mut out: Vec<Leg> = Vec::new();
-    for l in self.legs.values().flatten().filter(is) {
+    for l in self.names.legs.values().flatten().filter(is) {
       if !out.contains(l) {
         out.push(l.clone());
       }
@@ -230,10 +255,9 @@ impl Emotes {
 
   // false = no tab is this channel any more: the answer is nobody's
   pub fn set_owner(&mut self, leg: Leg, set: Set) -> bool {
-    self.changed();
     let on = self.routed(&leg);
     if on {
-      self.owners.insert(leg, set);
+      self.names.owners.insert(leg, set);
     }
     on
   }
@@ -242,10 +266,9 @@ impl Emotes {
   // whole, an empty one included (an emote the channel dropped goes); one not given keeps what it had.
   // false = no tab is this channel any more
   pub fn set_leg(&mut self, leg: Leg, sets: Vec<(Provider, Set)>) -> bool {
-    self.changed();
     let on = leg.0 != Platform::Twitch && self.routed(&leg);
     if on {
-      self.third.entry(leg).or_default().sets.extend(sets);
+      self.names.third.entry(leg).or_default().sets.extend(sets);
     }
     on
   }
@@ -253,32 +276,32 @@ impl Emotes {
   // the kick and youtube channels whose third-party sets have been read: nothing pushes a change to those,
   // so a reconnect reads them again
   pub fn legs_read(&self) -> Vec<Leg> {
-    self.third.keys().cloned().collect()
+    self.names.third.keys().cloned().collect()
   }
 
   // the channels whose streamer's set has been read: what a reconnect reads again (one still being asked
   // for the first time is already in flight)
   pub fn owners_read(&self) -> Vec<Leg> {
-    self.owners.keys().cloned().collect()
+    self.names.owners.keys().cloned().collect()
   }
 
   // the streamer's own emote of a name on one platform's lines: the room's first answer (the law's read
   // and send order), and only that platform's streamer's
   pub fn owner_on(&self, room: &str, p: Platform, word: &str) -> Option<&Emote> {
-    self.legs.get(room)?.iter().filter(|l| l.0 == p).find_map(|l| self.owners.get(l)?.get(word))
+    self.names.legs.get(room)?.iter().filter(|l| l.0 == p).find_map(|l| self.names.owners.get(l)?.get(word))
   }
 
   // the room's emote read with the case setting (the law's fold: the spelling that sorts first, the streamer's
   // own heatsync emote of a spelling before the channel's). true = it is the streamer's own
   pub fn room_fold(&self, room: &str, p: Platform, word: &str, owners: bool) -> Option<(&Emote, bool)> {
     let idx = {
-      let mut f = self.folds.borrow_mut();
+      let mut f = self.names.folds.borrow_mut();
       let key = (Box::<str>::from(room), p, owners);
       f.rooms
         .entry(key)
         .or_insert_with(|| {
-          let legs = self.legs.get(room).into_iter().flatten().filter(|l| l.0 == p && owners);
-          let own = legs.filter_map(|l| self.owners.get(l)).flat_map(|s| s.keys().map(|k| (&**k, 1)));
+          let legs = self.names.legs.get(room).into_iter().flatten().filter(|l| l.0 == p && owners);
+          let own = legs.filter_map(|l| self.names.owners.get(l)).flat_map(|s| s.keys().map(|k| (&**k, 1)));
           let rest = self.sets_on(room, p).flat_map(|(_, s)| s.keys().map(|k| (&**k, 0)));
           Rc::new(fold::Fold::build(own.chain(rest)))
         })
@@ -294,18 +317,13 @@ impl Emotes {
 
   // the case setting went off: the indexes go, and are built again only if it comes back
   pub fn drop_fold(&mut self) {
-    *self.folds.get_mut() = Folds::default();
-  }
-
-  // a set changed: an index built from it is out of date
-  fn changed(&mut self) {
-    self.drop_fold();
+    *self.names.folds.get_mut() = Folds::default();
   }
 
   // every emote of a room's streamer on one platform
   pub fn owner_all(&self, room: &str, p: Platform) -> Vec<(&str, &Emote)> {
-    let legs = self.legs.get(room).into_iter().flatten().filter(|l| l.0 == p);
-    legs.filter_map(|l| self.owners.get(l)).flat_map(|s| s.iter().map(|(k, v)| (&**k, v))).collect()
+    let legs = self.names.legs.get(room).into_iter().flatten().filter(|l| l.0 == p);
+    legs.filter_map(|l| self.names.owners.get(l)).flat_map(|s| s.iter().map(|(k, v)| (&**k, v))).collect()
   }
 
   // `text` as kick's wire wants it: a word that is one of `slug`'s kick emotes becomes its
@@ -314,7 +332,7 @@ impl Emotes {
   // kick's limit goes as words: delivered without images beats rejected
   pub fn kickify(&self, slug: &str, text: &str, other: impl Fn(&str) -> bool) -> String {
     const KICK_MAX: usize = 500;
-    let Some(set) = self.kick.get(slug) else { return text.to_owned() };
+    let Some(set) = self.names.kick.get(slug) else { return text.to_owned() };
     let out: Vec<String> = text
       .split(' ')
       .map(|w| match set.get(w).filter(|_| !other(w)).and_then(|e| kick_id(&e.url)) {
@@ -329,18 +347,18 @@ impl Emotes {
   // within a scope, the provider order decides. callers check the channel before globals
   #[cfg(test)]
   pub fn channel(&self, channel: &str, word: &str) -> Option<&Emote> {
-    self.channels.get(channel)?.get(&CHANNEL_ORDER, word)
+    self.names.channels.get(channel)?.get(&CHANNEL_ORDER, word)
   }
 
   // a room's sets as one platform's lines walk them (the law's "a line has a room", one room per platform):
   // a twitch line its channel's ffz, 7tv, bttv, then twitch's own; a kick or youtube line that channel's own
   // third-party sets, a kick line then kick's. never another platform's channel in the same tab
   fn sets_on<'a>(&'a self, room: &str, p: Platform) -> impl Iterator<Item = (Provider, &'a Set)> + 'a {
-    let own = self.channels.get(room).map(|s| &s.sets);
+    let own = self.names.channels.get(room).map(|s| &s.sets);
     let twitch = own.filter(|_| p == Platform::Twitch).into_iter();
     let twitch = twitch.flat_map(|s| TWITCH_ROOM.iter().filter_map(move |q| Some((*q, s.get(q)?))));
-    let legs = self.legs.get(room).into_iter().flatten().filter(move |l| l.0 == p);
-    let third = legs.filter_map(|l| self.third.get(l));
+    let legs = self.names.legs.get(room).into_iter().flatten().filter(move |l| l.0 == p);
+    let third = legs.filter_map(|l| self.names.third.get(l));
     let third = third.flat_map(|s| CHANNEL_ORDER.iter().filter_map(move |q| Some((*q, s.sets.get(q)?))));
     let kick = own.filter(|_| p == Platform::Kick).and_then(|s| Some((Provider::Kick, s.get(&Provider::Kick)?)));
     twitch.chain(third).chain(kick)
@@ -357,19 +375,20 @@ impl Emotes {
   }
 
   pub fn global_all(&self) -> Vec<(&str, Provider, &Emote)> {
-    self.global.all().collect()
+    self.names.global.all().collect()
   }
 
   pub fn global(&self, word: &str) -> Option<&Emote> {
-    self.global.get(&GLOBAL_ORDER, word)
+    self.names.global.get(&GLOBAL_ORDER, word)
   }
 
   pub fn global_fold(&self, word: &str) -> Option<&Emote> {
     let idx = self
+      .names
       .folds
       .borrow_mut()
       .global
-      .get_or_insert_with(|| Rc::new(fold::Fold::build(self.global.names(&GLOBAL_ORDER))))
+      .get_or_insert_with(|| Rc::new(fold::Fold::build(self.names.global.names(&GLOBAL_ORDER))))
       .clone();
     let (name, _) = idx.get(&word.to_lowercase()).first()?;
     self.global(name)
@@ -390,7 +409,7 @@ impl Emotes {
   }
 
   pub fn twitch_global(&self, word: &str) -> Option<&Emote> {
-    self.global.sets.get(&Provider::Twitch)?.get(word)
+    self.names.global.sets.get(&Provider::Twitch)?.get(word)
   }
 
   // every emote of a room on one platform's lines, once: the set that wins a shared name first
@@ -401,7 +420,7 @@ impl Emotes {
   }
 
   pub fn global_entries(&self) -> Vec<(&str, &Emote)> {
-    self.global.entries(&GLOBAL_ORDER)
+    self.names.global.entries(&GLOBAL_ORDER)
   }
 }
 
@@ -487,7 +506,7 @@ mod tests {
     em.route_kick([]);
     assert!(em.channel("c", "peepoDJ").is_none());
     assert!(em.channel("c", "Clap").is_some(), "the twitch sets stay");
-    assert!(!em.channels.contains_key("kickonly"));
+    assert!(!em.names.channels.contains_key("kickonly"));
     em.drop_kick("k");
     em.route_kick([("c", "k")]);
     assert!(em.channel("c", "peepoDJ").is_none(), "a left kick channel routes nothing");
@@ -585,10 +604,10 @@ mod tests {
     assert!(em.legs_named(Platform::Youtube, "ninja").is_empty());
     // the kick leg came off the tab: its set goes, the twitch one stays
     assert_eq!(em.route_owner([("ninja", &both[..1])]), (vec![], vec![kick.clone()]));
-    assert!(em.owner_on("ninja", Platform::Kick, "Hi").is_none() && !em.owners.contains_key(&kick));
+    assert!(em.owner_on("ninja", Platform::Kick, "Hi").is_none() && !em.names.owners.contains_key(&kick));
     assert_eq!(&*em.owner_on("ninja", Platform::Twitch, "Hi").unwrap().url, "tw");
     assert_eq!(em.route_owner([]), (vec![], vec![tw.clone()]));
-    assert!(em.owners.is_empty());
+    assert!(em.names.owners.is_empty());
   }
 
   #[test]

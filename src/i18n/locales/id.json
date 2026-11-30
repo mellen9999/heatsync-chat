@@ -1723,7 +1723,7 @@
  "settings.screen.export_tip": "menulis pengaturanmu ke berkas di baris ini. ekstensi membaca berkas yang sama. tidak ada login, token, daftar, atau catatan yang masuk",
  "settings.screen.import_tip": "mengambil pengaturan dari berkas di baris ini, semua atau tidak sama sekali. taruh cadangan di sana dulu. login, daftar, dan catatanmu tidak pernah disentuh",
  "settings.screen.export_done": "pengaturan ditulis ke {path}",
- "settings.screen.import_done": "mengambil {n} pengaturan dari berkas, melewatkan {left} yang tidak dimiliki app ini",
+ "settings.screen.import_done": "mengambil {n} pengaturan dari berkas, melewatkan {u} yang tidak dimiliki app ini",
  "settings.screen.import_refused": "tidak ada yang berubah: {why}",
  "settings.screen.why_value": "{key} berisi nilai yang tidak cocok",
  "settings.screen.why_not": "itu bukan berkas pengaturan heatsync",

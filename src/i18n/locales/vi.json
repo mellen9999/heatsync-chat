@@ -1723,7 +1723,7 @@
  "settings.screen.export_tip": "ghi cài đặt của bạn vào tệp ở hàng này. tiện ích đọc cùng tệp đó. không có đăng nhập, token, danh sách hay ghi chú nào được ghi vào",
  "settings.screen.import_tip": "lấy cài đặt từ tệp ở hàng này, tất cả hoặc không gì cả. hãy đặt bản sao lưu ở đó trước. đăng nhập, danh sách và ghi chú của bạn không bao giờ bị động tới",
  "settings.screen.export_done": "đã ghi cài đặt vào {path}",
- "settings.screen.import_done": "đã lấy {n} cài đặt từ tệp, bỏ qua {left} mà app này không có",
+ "settings.screen.import_done": "đã lấy {n} cài đặt từ tệp, bỏ qua {u} mà app này không có",
  "settings.screen.import_refused": "không có gì đổi: {why}",
  "settings.screen.why_value": "{key} có giá trị không phù hợp",
  "settings.screen.why_not": "đây không phải tệp cài đặt heatsync",

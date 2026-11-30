@@ -203,12 +203,12 @@ pub fn notices(set: Option<&Set>, d: &Delta) -> Vec<Said> {
 impl super::Emotes {
   // the lines an edit would say, asked before `patch`
   pub fn notices(&self, channel: &str, d: &Delta) -> Vec<Said> {
-    notices(self.channels.get(channel).and_then(|s| s.sets.get(&Provider::SevenTv)), d)
+    notices(self.names.channels.get(channel).and_then(|s| s.sets.get(&Provider::SevenTv)), d)
   }
 
   // apply an edit to a channel's 7tv set. true when anything changed
   pub fn patch(&mut self, channel: &str, d: &Delta) -> bool {
-    let scope: &mut Scope = self.channels.entry(channel.into()).or_default();
+    let scope: &mut Scope = self.names.channels.entry(channel.into()).or_default();
     patch_set(scope.sets.entry(Provider::SevenTv).or_default(), d, MAX_SET)
   }
 }

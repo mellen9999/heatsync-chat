@@ -1778,7 +1778,7 @@
  "settings.screen.export_tip": "يكتب إعداداتك في الملف المذكور في هذا الصف. الإضافة تقرأ الملف نفسه. لا يدخله تسجيل دخول ولا رمز ولا قوائم ولا ملاحظات",
  "settings.screen.import_tip": "يأخذ الإعدادات من الملف المذكور في هذا الصف، كلها أو لا شيء. ضع نسخة هناك أولًا. لا يمس تسجيل دخولك ولا قوائمك ولا ملاحظاتك",
  "settings.screen.export_done": "كُتبت الإعدادات في {path}",
- "settings.screen.import_done": "أُخذت {n} إعدادات من الملف وتُرك {left} لا يملكها هذا التطبيق",
+ "settings.screen.import_done": "أُخذت {n} إعدادات من الملف وتُرك {u} لا يملكها هذا التطبيق",
  "settings.screen.import_refused": "لم يتغير شيء: {why}",
  "settings.screen.why_value": "{key} يحمل قيمة لا تناسبه",
  "settings.screen.why_not": "هذا ليس ملف إعدادات heatsync",

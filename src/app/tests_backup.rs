@@ -145,7 +145,62 @@ fn n_and_escape_change_nothing_and_y_takes_the_file_in() {
   a.ask_import();
   a.screen_key(Key::Character("y"), None);
   assert!(a.set.vi && a.set.zoom == 150 && asking(&a).is_none());
-  assert!(said(&a).starts_with("took "), "{}", said(&a));
+  let n = backup::parse(&std::fs::read_to_string(store::path_of(FILE).unwrap()).unwrap()).unwrap();
+  let took = n.apply(&Settings::default()).unwrap().1.took;
+  assert_eq!(said(&a), format!("took {took} settings from the file, left out 0 this app does not have"));
+}
+
+#[test]
+fn y_puts_the_files_values_on_the_settings_of_that_moment() {
+  let mut a = app();
+  // the file knows vi and the zoom, and says nothing of zebra
+  let f = serde_json::json!({ "kind": "heatsync-settings", "version": 1,
+    "sync": { "ui_settings": { "viMode": true } }, "desktop": { "zoom": 150 } });
+  store::write(FILE, &f.to_string()).unwrap();
+  assert!(a.set.zebra);
+  a.ask_import();
+  assert!(asking(&a).is_some());
+  // while the question is open the account pushes a row the file lacks
+  let st = vec![("zebra", serde_json::json!(false))];
+  a.acct.inbound(&st, &mut a.set, crate::util::time::now_ms());
+  assert!(!a.set.zebra, "the account's change landed");
+  a.screen_key(Key::Character("y"), None);
+  assert!(a.set.vi && a.set.zoom == 150, "the file applied");
+  assert!(!a.set.zebra, "the account's change is still there");
+  assert_eq!(said(&a), "took 2 settings from the file, left out 0 this app does not have");
+}
+
+fn refused_plain(a: &mut App) {
+  a.ask_import();
+  assert!(asking(a).is_none(), "nothing is asked");
+  assert!(said(a).contains("not a heatsync settings file"), "{}", said(a));
+}
+
+#[test]
+fn a_file_that_is_not_a_plain_file_is_refused_unread() {
+  let mut a = app();
+  let path = store::path_of(FILE).unwrap();
+  std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+  let _ = std::fs::remove_file(&path);
+  // a link to something endless: opening and reading it would never finish
+  std::os::unix::fs::symlink("/dev/zero", &path).unwrap();
+  refused_plain(&mut a);
+  std::fs::remove_file(&path).unwrap();
+  // a link to a real, good file is a link all the same
+  let good = path.with_extension("real");
+  std::fs::write(&good, backup::export(&Settings { vi: true, ..Settings::default() }, "x")).unwrap();
+  std::os::unix::fs::symlink(&good, &path).unwrap();
+  refused_plain(&mut a);
+  std::fs::remove_file(&path).unwrap();
+  std::fs::remove_file(&good).unwrap();
+  // a pipe nobody writes to: opening it for reading would wait forever
+  assert!(std::process::Command::new("mkfifo").arg(&path).status().unwrap().success());
+  refused_plain(&mut a);
+  std::fs::remove_file(&path).unwrap();
+  // a folder
+  std::fs::create_dir(&path).unwrap();
+  refused_plain(&mut a);
+  std::fs::remove_dir(&path).unwrap();
 }
 
 #[test]

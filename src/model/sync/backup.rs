@@ -144,9 +144,42 @@ fn object<'a>(v: &'a Value, key: &str) -> Result<Option<&'a Map<String, Value>>,
   }
 }
 
-// the settings the file would leave you with, built beside the ones you have: they are replaced only when
-// all of it fits
-pub fn import(text: &str, now: &Settings) -> Result<(Settings, Took), Refused> {
+// what a file says, checked and kept as values: applied onto whatever the settings are when it is applied, so
+// a change made after the file was read is not lost
+pub struct Plan {
+  // ext key, value
+  ui: Vec<(&'static str, Value)>,
+  // row id, value
+  desk: Vec<(&'static Def, Value)>,
+  // entries this app has no row for
+  left: usize,
+}
+
+impl Plan {
+  // the file's rows set onto a copy of `onto`. all of it fits or it is refused and nothing is built
+  pub fn apply(&self, onto: &Settings) -> Result<(Settings, Took), Refused> {
+    let mut out = *onto;
+    let mut took = 0;
+    for (key, v) in &self.ui {
+      took += take(key, v, &mut out)?;
+    }
+    for (d, v) in &self.desk {
+      if !take_own(d, v, &mut out) {
+        return Err(Refused::Value(d.id.to_owned()));
+      }
+      took += 1;
+    }
+    // nothing in it this app has, though it held entries: not a file for this app
+    if took == 0 && self.left > 0 {
+      return Err(Refused::NotBackup);
+    }
+    Ok((out, Took { took, left: self.left }))
+  }
+}
+
+// the file's text read into a plan. every value is checked here (against the defaults), so a plan that comes
+// back applies onto any settings
+pub fn parse(text: &str) -> Result<Plan, Refused> {
   if text.len() as u64 > MAX_BYTES {
     return Err(Refused::NotBackup);
   }
@@ -164,11 +197,11 @@ pub fn import(text: &str, now: &Settings) -> Result<(Settings, Took), Refused> {
   let desk = object(&file, "desktop")?;
   // the ext keys the file holds: its own, then the site's by the names the two share. a key the ext's part
   // already has is not read twice
-  let mut incoming: Vec<(&'static str, &Value)> = Vec::new();
+  let mut incoming: Vec<(&'static str, Value)> = Vec::new();
   let mut left = 0;
   for (k, v) in ui.into_iter().flatten() {
     match mapped().find_map(|d| d.wire.key().filter(|w| w == k)) {
-      Some(key) => incoming.push((key, v)),
+      Some(key) => incoming.push((key, v.clone())),
       None => left += 1,
     }
   }
@@ -178,27 +211,27 @@ pub fn import(text: &str, now: &Settings) -> Result<(Settings, Took), Refused> {
     let key = ext.and_then(|e| mapped().find_map(|d| d.wire.key().filter(|w| *w == e)));
     match key {
       Some(key) if incoming.iter().any(|(i, _)| *i == key) => {}
-      Some(key) => incoming.push((key, v)),
+      Some(key) => incoming.push((key, v.clone())),
       None => left += usize::from(!ext.is_some_and(|e| ui.is_some_and(|u| u.contains_key(e)))),
     }
   }
-  let mut out = *now;
-  let mut took = 0;
-  for (key, v) in incoming {
-    took += take(key, v, &mut out)?;
-  }
+  let mut own_rows = Vec::new();
   for (k, v) in desk.into_iter().flatten() {
     match own().find(|d| d.id == k) {
-      Some(d) if take_own(d, v, &mut out) => took += 1,
-      Some(_) => return Err(Refused::Value(k.clone())),
+      Some(d) => own_rows.push((d, v.clone())),
       None => left += 1,
     }
   }
-  // nothing in it this app has, though it held entries: not a file for this app
-  if took == 0 && left > 0 {
-    return Err(Refused::NotBackup);
-  }
-  Ok((out, Took { took, left }))
+  let plan = Plan { ui: incoming, desk: own_rows, left };
+  plan.apply(&Settings::default())?;
+  Ok(plan)
+}
+
+// the settings the file would leave you with, built beside the ones you have: they are replaced only when
+// all of it fits
+#[cfg(test)]
+pub fn import(text: &str, now: &Settings) -> Result<(Settings, Took), Refused> {
+  parse(text)?.apply(now)
 }
 
 #[cfg(test)]

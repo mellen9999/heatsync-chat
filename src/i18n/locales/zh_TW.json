@@ -1723,7 +1723,7 @@
  "settings.screen.export_tip": "把你的設定寫入這一行的檔案。擴充功能讀同一個檔案。登入、權杖、清單和筆記都不會寫進去",
  "settings.screen.import_tip": "從這一行的檔案取回設定，全部或一個都不取。先把備份放在那裡。你的登入、清單和筆記絕不會被動",
  "settings.screen.export_done": "設定已寫入 {path}",
- "settings.screen.import_done": "從檔案取了 {n} 項設定，略過 {left} 項本應用程式沒有的",
+ "settings.screen.import_done": "從檔案取了 {n} 項設定，略過 {u} 項本應用程式沒有的",
  "settings.screen.import_refused": "什麼都沒變：{why}",
  "settings.screen.why_value": "{key} 的值不合適",
  "settings.screen.why_not": "這不是 heatsync 設定檔",

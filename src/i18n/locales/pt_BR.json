@@ -1734,7 +1734,7 @@
  "settings.screen.export_tip": "grava suas configurações no arquivo desta linha. a extensão lê o mesmo arquivo. nenhum login, token, lista ou nota entra nele",
  "settings.screen.import_tip": "pega as configurações do arquivo desta linha, todas ou nenhuma. coloque um backup lá antes. seu login, listas e notas nunca são tocados",
  "settings.screen.export_done": "configurações gravadas em {path}",
- "settings.screen.import_done": "peguei {n} configurações do arquivo, deixei de fora {left} que este app não tem",
+ "settings.screen.import_done": "peguei {n} configurações do arquivo, deixei de fora {u} que este app não tem",
  "settings.screen.import_refused": "nada mudou: {why}",
  "settings.screen.why_value": "{key} tem um valor que não serve",
  "settings.screen.why_not": "isso não é um arquivo de configurações do heatsync",

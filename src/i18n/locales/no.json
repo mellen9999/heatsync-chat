@@ -1734,7 +1734,7 @@
  "settings.screen.export_tip": "skriver innstillingene dine til filen på denne raden. utvidelsen leser den samme filen. ingen innlogging, token, liste eller notat havner i den",
  "settings.screen.import_tip": "henter innstillingene fra filen på denne raden, alt eller ingenting. legg en sikkerhetskopi der først. innloggingen, listene og notatene dine røres aldri",
  "settings.screen.export_done": "innstillinger skrevet til {path}",
- "settings.screen.import_done": "tok {n} innstillinger fra filen, utelot {left} som denne appen ikke har",
+ "settings.screen.import_done": "tok {n} innstillinger fra filen, utelot {u} som denne appen ikke har",
  "settings.screen.import_refused": "ingenting endret: {why}",
  "settings.screen.why_value": "{key} har en verdi som ikke passer",
  "settings.screen.why_not": "det er ikke en heatsync-innstillingsfil",

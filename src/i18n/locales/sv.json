@@ -1734,7 +1734,7 @@
  "settings.screen.export_tip": "skriver dina inställningar till filen på den här raden. tillägget läser samma fil. ingen inloggning, token, lista eller anteckning kommer med",
  "settings.screen.import_tip": "hämtar inställningarna från filen på den här raden, allt eller inget. lägg en säkerhetskopia där först. din inloggning, dina listor och anteckningar rörs aldrig",
  "settings.screen.export_done": "inställningar skrivna till {path}",
- "settings.screen.import_done": "tog {n} inställningar från filen, utelämnade {left} som den här appen inte har",
+ "settings.screen.import_done": "tog {n} inställningar från filen, utelämnade {u} som den här appen inte har",
  "settings.screen.import_refused": "inget ändrades: {why}",
  "settings.screen.why_value": "{key} har ett värde som inte passar",
  "settings.screen.why_not": "det är ingen heatsync-inställningsfil",

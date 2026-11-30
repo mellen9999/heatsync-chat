@@ -113,6 +113,30 @@ fn every_key_in_the_code_has_english_text() {
   assert!(bad.is_empty(), "keys with no english text: {bad:?}");
 }
 
+// every hole of an english line is one its caller fills: a `{name}` the call does not pass would draw raw. the
+// translations are held to english's holes above, so this is the one place a call and its line meet
+#[test]
+fn every_hole_of_a_line_is_filled_by_the_call_that_asks_for_it() {
+  let call = regex::Regex::new(r#"(?s)\bf\(\s*"([a-z0-9_]+(?:\.[a-z0-9_]+)+)"\s*,\s*&\[(.*?)\]\s*\)"#).unwrap();
+  let arg = regex::Regex::new(r#"\(\s*"([a-z0-9_]+)"\s*,"#).unwrap();
+  let mut files = Vec::new();
+  sources(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
+  let (mut seen, mut bad) = (0, Vec::new());
+  for src in &files {
+    for c in call.captures_iter(src) {
+      let Some(text) = lookup_in(lang::EN, &c[1]) else { continue };
+      seen += 1;
+      let passed: BTreeSet<String> = arg.captures_iter(&c[2]).map(|a| a[1].to_owned()).collect();
+      let missing: Vec<_> = holes(text).difference(&passed).cloned().collect();
+      if !missing.is_empty() {
+        bad.push(format!("{}: never filled {missing:?}", &c[1]));
+      }
+    }
+  }
+  assert!(seen > 40, "the scan found only {seen} calls");
+  assert!(bad.is_empty(), "{bad:#?}");
+}
+
 #[test]
 fn the_setting_beats_the_os_language() {
   let (de, fr) = (lang::index("de").unwrap(), lang::index("fr").unwrap());

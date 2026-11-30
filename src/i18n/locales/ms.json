@@ -1723,7 +1723,7 @@
  "settings.screen.export_tip": "tulis tetapanmu ke fail pada baris ini. sambungan membaca fail yang sama. tiada log masuk, token, senarai atau nota masuk ke dalamnya",
  "settings.screen.import_tip": "ambil tetapan daripada fail pada baris ini, semua atau tiada. letak sandaran di sana dahulu. log masuk, senarai dan notamu tidak pernah disentuh",
  "settings.screen.export_done": "tetapan ditulis ke {path}",
- "settings.screen.import_done": "ambil {n} tetapan daripada fail, tinggalkan {left} yang tiada dalam app ini",
+ "settings.screen.import_done": "ambil {n} tetapan daripada fail, tinggalkan {u} yang tiada dalam app ini",
  "settings.screen.import_refused": "tiada apa berubah: {why}",
  "settings.screen.why_value": "{key} mempunyai nilai yang tidak sesuai",
  "settings.screen.why_not": "itu bukan fail tetapan heatsync",

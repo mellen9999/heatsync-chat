@@ -1723,7 +1723,7 @@
  "settings.screen.export_tip": "เขียนการตั้งค่าของคุณลงไฟล์ในแถวนี้ ส่วนขยายอ่านไฟล์เดียวกัน ไม่มีการล็อกอิน โทเค็น รายการ หรือโน้ตในไฟล์",
  "settings.screen.import_tip": "ดึงการตั้งค่าจากไฟล์ในแถวนี้ ทั้งหมดหรือไม่ทำเลย วางไฟล์สำรองไว้ที่นั่นก่อน การล็อกอิน รายการ และโน้ตของคุณจะไม่ถูกแตะต้อง",
  "settings.screen.export_done": "เขียนการตั้งค่าลง {path} แล้ว",
- "settings.screen.import_done": "นำเข้า {n} การตั้งค่าจากไฟล์ ข้าม {left} ที่แอปนี้ไม่มี",
+ "settings.screen.import_done": "นำเข้า {n} การตั้งค่าจากไฟล์ ข้าม {u} ที่แอปนี้ไม่มี",
  "settings.screen.import_refused": "ไม่มีอะไรเปลี่ยน: {why}",
  "settings.screen.why_value": "{key} มีค่าที่ใช้ไม่ได้",
  "settings.screen.why_not": "นี่ไม่ใช่ไฟล์ตั้งค่าของ heatsync",

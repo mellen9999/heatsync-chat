@@ -1745,7 +1745,7 @@
  "settings.screen.export_tip": "scrie setările tale în fișierul de pe acest rând. extensia citește același fișier. nu intră nicio autentificare, token, listă sau notă",
  "settings.screen.import_tip": "ia setările din fișierul de pe acest rând, toate sau niciuna. pune mai întâi acolo o copie. autentificarea, listele și notele tale nu sunt atinse niciodată",
  "settings.screen.export_done": "setări scrise în {path}",
- "settings.screen.import_done": "luate {n} setări din fișier, lăsate deoparte {left} pe care aplicația asta nu le are",
+ "settings.screen.import_done": "luate {n} setări din fișier, lăsate deoparte {u} pe care aplicația asta nu le are",
  "settings.screen.import_refused": "nu s-a schimbat nimic: {why}",
  "settings.screen.why_value": "{key} are o valoare care nu se potrivește",
  "settings.screen.why_not": "acesta nu e un fișier de setări heatsync",

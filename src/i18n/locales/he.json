@@ -1745,7 +1745,7 @@
  "settings.screen.export_tip": "כותב את ההגדרות שלך לקובץ שבשורה הזו. התוסף קורא את אותו קובץ. שום התחברות, טוקן, רשימה או הערה לא נכנסים אליו",
  "settings.screen.import_tip": "לוקח את ההגדרות מהקובץ שבשורה הזו, כולן או כלום. שים שם גיבוי קודם. ההתחברות, הרשימות וההערות שלך אף פעם לא נוגעים",
  "settings.screen.export_done": "ההגדרות נכתבו אל {path}",
- "settings.screen.import_done": "נלקחו {n} הגדרות מהקובץ, הושמטו {left} שאין לאפליקציה הזו",
+ "settings.screen.import_done": "נלקחו {n} הגדרות מהקובץ, הושמטו {u} שאין לאפליקציה הזו",
  "settings.screen.import_refused": "שום דבר לא השתנה: {why}",
  "settings.screen.why_value": "ל-{key} יש ערך שלא מתאים",
  "settings.screen.why_not": "זה לא קובץ הגדרות של heatsync",

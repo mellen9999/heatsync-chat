@@ -1734,7 +1734,7 @@
  "settings.screen.export_tip": "skriver dine indstillinger til filen på denne række. udvidelsen læser den samme fil. intet login, token, liste eller note kommer i den",
  "settings.screen.import_tip": "tager indstillingerne fra filen på denne række, alt eller intet. læg en sikkerhedskopi der først. dit login, dine lister og noter røres aldrig",
  "settings.screen.export_done": "indstillinger skrevet til {path}",
- "settings.screen.import_done": "tog {n} indstillinger fra filen, udeladte {left} som denne app ikke har",
+ "settings.screen.import_done": "tog {n} indstillinger fra filen, udeladte {u} som denne app ikke har",
  "settings.screen.import_refused": "intet ændret: {why}",
  "settings.screen.why_value": "{key} har en værdi der ikke passer",
  "settings.screen.why_not": "det er ikke en heatsync-indstillingsfil",

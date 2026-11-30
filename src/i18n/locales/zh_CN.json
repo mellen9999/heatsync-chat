@@ -1723,7 +1723,7 @@
  "settings.screen.export_tip": "把你的设置写入这一行的文件。扩展读同一个文件。登录、令牌、列表和笔记都不会写进去",
  "settings.screen.import_tip": "从这一行的文件取回设置，全部或一个都不取。先把备份放在那里。你的登录、列表和笔记绝不会被动",
  "settings.screen.export_done": "设置已写入 {path}",
- "settings.screen.import_done": "从文件取了 {n} 项设置，略过 {left} 项本应用没有的",
+ "settings.screen.import_done": "从文件取了 {n} 项设置，略过 {u} 项本应用没有的",
  "settings.screen.import_refused": "什么都没变：{why}",
  "settings.screen.why_value": "{key} 的值不合适",
  "settings.screen.why_not": "这不是 heatsync 设置文件",

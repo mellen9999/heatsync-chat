@@ -1734,7 +1734,7 @@
  "settings.screen.export_tip": "ayarlarını bu satırdaki dosyaya yazar. eklenti aynı dosyayı okur. giriş, token, liste ya da not girmez",
  "settings.screen.import_tip": "ayarları bu satırdaki dosyadan alır, hepsi ya da hiçbiri. önce oraya bir yedek koy. girişine, listelerine ve notlarına asla dokunulmaz",
  "settings.screen.export_done": "ayarlar {path} dosyasına yazıldı",
- "settings.screen.import_done": "dosyadan {n} ayar alındı, bu uygulamada olmayan {left} atlandı",
+ "settings.screen.import_done": "dosyadan {n} ayar alındı, bu uygulamada olmayan {u} atlandı",
  "settings.screen.import_refused": "hiçbir şey değişmedi: {why}",
  "settings.screen.why_value": "{key} uymayan bir değer taşıyor",
  "settings.screen.why_not": "bu bir heatsync ayar dosyası değil",

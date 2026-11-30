@@ -1723,7 +1723,7 @@
  "settings.screen.export_tip": "この行のファイルに設定を書き出す。拡張機能も同じファイルを読む。ログイン、トークン、リスト、メモは入らない",
  "settings.screen.import_tip": "この行のファイルから設定を読み込む。全部か何もしないか。先にそこへバックアップを置く。ログイン、リスト、メモには一切触れない",
  "settings.screen.export_done": "設定を {path} に書き出した",
- "settings.screen.import_done": "ファイルから {n} 件の設定を取り込み、このアプリにない {left} 件は除外した",
+ "settings.screen.import_done": "ファイルから {n} 件の設定を取り込み、このアプリにない {u} 件は除外した",
  "settings.screen.import_refused": "何も変わっていない: {why}",
  "settings.screen.why_value": "{key} に合わない値がある",
  "settings.screen.why_not": "heatsync の設定ファイルではない",

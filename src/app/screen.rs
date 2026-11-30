@@ -70,9 +70,8 @@ pub struct Screen {
 // a settings file that was read and fits, waiting for the y: what it leaves you with, the question that
 // says what it will do, and the line that says what it did
 pub(super) struct Pending {
-  pub set: Settings,
+  pub plan: crate::model::sync::backup::Plan,
   pub ask: String,
-  pub done: String,
 }
 
 // what a row stands for

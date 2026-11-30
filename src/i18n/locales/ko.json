@@ -1723,7 +1723,7 @@
  "settings.screen.export_tip": "이 줄의 파일에 설정을 씁니다. 확장 프로그램도 같은 파일을 읽습니다. 로그인, 토큰, 목록, 메모는 들어가지 않습니다",
  "settings.screen.import_tip": "이 줄의 파일에서 설정을 가져옵니다. 전부 아니면 아무것도 안 함. 먼저 그곳에 백업을 두세요. 로그인, 목록, 메모는 절대 건드리지 않습니다",
  "settings.screen.export_done": "설정을 {path}에 썼습니다",
- "settings.screen.import_done": "파일에서 설정 {n}개를 가져오고, 이 앱에 없는 {left}개는 뺐습니다",
+ "settings.screen.import_done": "파일에서 설정 {n}개를 가져오고, 이 앱에 없는 {u}개는 뺐습니다",
  "settings.screen.import_refused": "바뀐 것 없음: {why}",
  "settings.screen.why_value": "{key}에 맞지 않는 값이 있습니다",
  "settings.screen.why_not": "heatsync 설정 파일이 아닙니다",

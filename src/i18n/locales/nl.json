@@ -1734,7 +1734,7 @@
  "settings.screen.export_tip": "schrijft je instellingen naar het bestand op deze rij. de extensie leest hetzelfde bestand. geen login, token, lijst of notitie komt erin",
  "settings.screen.import_tip": "pakt de instellingen uit het bestand op deze rij, alles of niets. zet daar eerst een back-up neer. je login, lijsten en notities worden nooit aangeraakt",
  "settings.screen.export_done": "instellingen geschreven naar {path}",
- "settings.screen.import_done": "{n} instellingen uit het bestand gehaald, {left} weggelaten die deze app niet heeft",
+ "settings.screen.import_done": "{n} instellingen uit het bestand gehaald, {u} weggelaten die deze app niet heeft",
  "settings.screen.import_refused": "niets veranderd: {why}",
  "settings.screen.why_value": "{key} heeft een waarde die niet past",
  "settings.screen.why_not": "dat is geen heatsync-instellingenbestand",

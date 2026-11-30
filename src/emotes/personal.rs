@@ -109,6 +109,14 @@ impl Personal {
     self.folds.get_mut().clear();
   }
 
+  // the owners whose index is built, in id order (tests)
+  #[cfg(test)]
+  pub fn indexed(&self) -> Vec<u64> {
+    let mut ids: Vec<u64> = self.folds.borrow().keys().copied().collect();
+    ids.sort_unstable();
+    ids
+  }
+
   // the switch (`personal_emotes`). off holds nothing and shows nothing
   pub fn set_on(&mut self, on: bool) {
     self.on = on;
@@ -192,7 +200,7 @@ impl Personal {
     if !self.on {
       return Vec::new();
     }
-    self.drop_fold();
+    // only the owners a change reaches lose their index (grant/revoke/fill/edit/trim each drop their own)
     match ev {
       Ev::Grant { users, set } => self.grant(&users, &set),
       Ev::Revoke { users, set } => self.revoke(&users, &set),
@@ -212,6 +220,7 @@ impl Personal {
   fn grant(&mut self, users: &[u64], set: &str) -> Vec<u64> {
     let mut touched = Vec::new();
     for &id in users.iter().take(MAX_OWNERS) {
+      self.folds.get_mut().remove(&id);
       self.clock += 1;
       let u = self.users.entry(id).or_insert(User { sets: Vec::new(), seen: 0 });
       u.seen = self.clock;
@@ -240,6 +249,7 @@ impl Personal {
   fn revoke(&mut self, users: &[u64], set: &str) -> Vec<u64> {
     let mut touched = Vec::new();
     for &id in users.iter().take(MAX_OWNERS) {
+      self.folds.get_mut().remove(&id);
       let Some(u) = self.users.get_mut(&id) else { continue };
       let Some(at) = u.sets.iter().position(|s| &**s == set) else { continue };
       u.sets.remove(at);
@@ -262,7 +272,7 @@ impl Personal {
     let old = e.emotes.replace(emotes).map_or(0, |s| s.len());
     self.total = self.total - old + now;
     self.trim();
-    if unchanged { Vec::new() } else { self.owners(set) }
+    if unchanged { Vec::new() } else { self.reach(set) }
   }
 
   fn edit(&mut self, set: &str, d: &Delta) -> Vec<u64> {
@@ -272,7 +282,16 @@ impl Personal {
     let changed = patch_set(content, d, MAX_SET_EMOTES);
     self.total = self.total - before + content.len();
     self.trim();
-    if changed { self.owners(set) } else { Vec::new() }
+    if changed { self.reach(set) } else { Vec::new() }
+  }
+
+  // the owners of a set that changed: their lines may draw differently and their index is out of date
+  fn reach(&mut self, set: &str) -> Vec<u64> {
+    let owners = self.owners(set);
+    for id in &owners {
+      self.folds.get_mut().remove(id);
+    }
+    owners
   }
 
   fn owners(&self, set: &str) -> Vec<u64> {
@@ -292,6 +311,7 @@ impl Personal {
   fn trim(&mut self) {
     while self.users.len() > MAX_USERS || self.sets.len() > MAX_SETS || self.total > MAX_EMOTES {
       let Some(lru) = self.users.iter().min_by_key(|(_, u)| u.seen).map(|(&id, _)| id) else { break };
+      self.folds.get_mut().remove(&lru);
       if let Some(u) = self.users.remove(&lru) {
         u.sets.iter().for_each(|s| self.unref(s));
       }

@@ -230,3 +230,126 @@ fn a_senders_inventory_is_indexed_and_follows_a_refetch() {
   s.put(5, parse_set(&row("Hello")));
   assert!(s.peek_as(5, "HELLO", now, true).is_some(), "the next line sees the new name");
 }
+
+// the 7tv socket edits a room's set in place (Emotes::patch), not through `set`: the next folded word must see
+// an add, a rename and a removal at once. the index is dropped by the one door every write to the names
+// goes through (Held's DerefMut), so no write can forget to
+#[test]
+fn a_live_patch_is_seen_by_the_very_next_folded_word() {
+  use super::live::parse;
+  let pushed = |id: &str, name: &str| {
+    json!({"key": "emotes", "index": 0, "value": {"id": id, "name": name, "flags": 0,
+      "data": {"flags": 0, "host": {"files": [{"name": "1x.webp", "width": 32, "height": 28}]}}}})
+  };
+  let mut e = world(&[("Kekw", "a")], &[]);
+  // built: the index holds Kekw
+  assert_eq!(both(&e, true, "KEKW").as_deref(), Some("a"));
+  assert_eq!(both(&e, true, "sadge"), None);
+  // added by the socket
+  let add = json!({"id": "SET1", "pushed": [pushed("s", "Sadge")]});
+  assert!(e.patch("c", &parse(&add).unwrap().1));
+  assert_eq!(both(&e, true, "SADGE").as_deref(), Some("s"));
+  // renamed by the socket: the old spelling folds to nothing, the new one answers
+  let ren = json!({"id": "SET1", "updated": [{"key": "emotes", "old_value": {"id": "s", "name": "Sadge"},
+    "value": {"id": "s", "name": "Madge"}}]});
+  assert!(e.patch("c", &parse(&ren).unwrap().1));
+  assert_eq!(both(&e, true, "sadge"), None);
+  assert_eq!(both(&e, true, "MADGE").as_deref(), Some("s"));
+  // removed by the socket
+  let gone = json!({"id": "SET1", "pulled": [{"key": "emotes", "old_value": {"id": "s", "name": "Madge"}}]});
+  assert!(e.patch("c", &parse(&gone).unwrap().1));
+  assert_eq!(both(&e, true, "madge"), None);
+  assert_eq!(both(&e, true, "kekw").as_deref(), Some("a"), "what was not touched still answers");
+}
+
+// another chatter's index is not thrown away by a change to someone else's sets, and the changed one is rebuilt
+#[test]
+fn a_change_to_one_chatters_sets_drops_only_their_index() {
+  use super::personal::Ev;
+  let mut p = Personal::default();
+  p.set_on(true);
+  for (user, name, s) in [(7, "Monka", "S7"), (8, "Pepe", "S8")] {
+    p.apply(Ev::Grant { users: vec![user], set: s.into() });
+    p.apply(Ev::Set(s.into(), set(&[(name, name)])));
+  }
+  assert!(p.peek_as(7, "MONKA", true).is_some() && p.peek_as(8, "PEPE", true).is_some());
+  assert_eq!(p.indexed(), [7, 8]);
+  // 7's set is edited: 8's index stays, 7's goes and is built again from what is there now
+  p.apply(Ev::Set("S7".into(), set(&[("Monka", "m"), ("Gigi", "g")])));
+  assert_eq!(p.indexed(), [8], "only the changed owner's index went");
+  assert!(p.peek_as(7, "GIGI", true).is_some());
+  assert_eq!(p.indexed(), [7, 8]);
+  // a grant or a revoke is the same: it reaches its own user alone, even before the set has content
+  p.apply(Ev::Grant { users: vec![7], set: "S9".into() });
+  assert_eq!(p.indexed(), [8]);
+  assert!(p.peek_as(7, "GIGI", true).is_some());
+  p.apply(Ev::Revoke { users: vec![7], set: "S9".into() });
+  assert_eq!(p.indexed(), [8]);
+  // the same set read again changes nothing, so nothing is dropped
+  p.apply(Ev::Set("S8".into(), set(&[("Pepe", "Pepe")])));
+  assert_eq!(p.indexed(), [8]);
+}
+
+// the edge spellings: sharp s, the final sigma that only a word's end takes, the Kelvin sign that folds to a
+// plain k, and the dotted capital I (two code points once folded). the index and the law answer the same, and
+// the same word does not match where the law says it does not
+#[test]
+fn the_index_and_the_law_agree_on_the_unicode_edges() {
+  use super::fold::Fold;
+  let names = [
+    "Straße",
+    "STRASSE",
+    "ß",
+    "SS",
+    "ΣΊΣΥΦΟΣ",
+    "σίσυφος",
+    "σίσυφοσ",
+    "Σ",
+    "ς",
+    "σ",
+    "\u{212A}ekw",
+    "kekw",
+    "Kekw",
+    "KEKW",
+    "K",
+    "k",
+    "İstanbul",
+    "istanbul",
+    "i̇stanbul",
+    "ISTANBUL",
+  ];
+  let idx = Fold::build(names.iter().map(|n| (*n, 0)));
+  let words = [
+    "straße",
+    "STRASSE",
+    "strasse",
+    "ß",
+    "ẞ",
+    "ss",
+    "ΣΊΣΥΦΟΣ",
+    "σίσυφος",
+    "ΣΊΣΥΦΟς",
+    "Σ",
+    "ς",
+    "σ",
+    "\u{212A}EKW",
+    "KEKW",
+    "kekw",
+    "\u{212A}",
+    "K",
+    "k",
+    "İSTANBUL",
+    "i̇stanbul",
+    "istanbul",
+    "ISTANBUL",
+    "İ",
+    "i",
+    "I",
+    "ı",
+  ];
+  for w in words {
+    let want = crate::law::fold_best(w, names.iter().map(|n| (*n, *n)));
+    let got = idx.get(&w.to_lowercase()).first().map(|e| &*e.0);
+    assert_eq!(got, want, "{w:?}");
+  }
+}
