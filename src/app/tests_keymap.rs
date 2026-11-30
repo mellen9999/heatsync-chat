@@ -364,3 +364,60 @@ fn enter_in_the_picker_puts_the_pick_in_the_box_and_closes() {
   assert!(app.picker.is_none());
   assert!(app.line.text.contains("Alpha"), "{}", app.line.text);
 }
+
+// enter, esc, alt-enter and the vi mode swaps, one row per key: (vi on, mode, box text, key, mods) → (mode, box text)
+#[test]
+fn enter_esc_and_the_vi_swaps_leave_the_mode_and_the_box_as_documented() {
+  use NamedKey as N;
+  let table: &[(bool, Mode, &str, NamedKey, ModifiersState, Mode, &str)] = &[
+    // plain box: esc never leaves insert and keeps the words
+    (false, Mode::Insert, "keep me", N::Escape, NONE, Mode::Insert, "keep me"),
+    // vi box: esc leaves insert whether or not there are words
+    (true, Mode::Insert, "keep me", N::Escape, NONE, Mode::Normal, "keep me"),
+    (true, Mode::Insert, "", N::Escape, NONE, Mode::Normal, ""),
+    // vi normal: esc stays put
+    (true, Mode::Normal, "keep me", N::Escape, NONE, Mode::Normal, "keep me"),
+    // tab on an empty box types nothing; alt-enter with nothing waiting on a retry changes nothing
+    (false, Mode::Insert, "", N::Tab, NONE, Mode::Insert, ""),
+    (false, Mode::Insert, "words", N::Enter, ALT, Mode::Insert, "words"),
+    (true, Mode::Normal, "words", N::Enter, ALT, Mode::Normal, "words"),
+  ];
+  for (i, (vi, mode, text, key, mods, want_mode, want_text)) in table.iter().enumerate() {
+    let mut app = boot();
+    app.set.vi = *vi;
+    app.mode = *mode;
+    app.line.set_text((*text).to_owned());
+    nk(&mut app, *mods, *key);
+    assert_eq!((app.mode, app.line.text.as_str()), (*want_mode, *want_text), "row {i}");
+  }
+}
+
+#[test]
+fn i_a_and_enter_in_vi_normal_go_back_to_typing() {
+  for k in ["i", "a", "I", "A"] {
+    let mut app = vi_app();
+    ch(&mut app, NONE, k);
+    assert_eq!(app.mode, Mode::Insert, "{k}");
+    assert_eq!(app.line.text, "", "{k} does not type itself");
+  }
+}
+
+#[test]
+fn up_and_down_walk_the_lines_you_sent_in_both_boxes() {
+  for vi in [false, true] {
+    let mut app = boot();
+    app.set.vi = vi;
+    for l in ["one", "two"] {
+      app.line.set_text(l.to_owned());
+      app.line.take();
+    }
+    app.mode = if vi { Mode::Normal } else { Mode::Insert };
+    let (up, down) = (NamedKey::ArrowUp, NamedKey::ArrowDown);
+    nk(&mut app, NONE, up);
+    assert_eq!(app.line.text, "two", "vi {vi}");
+    nk(&mut app, NONE, up);
+    assert_eq!(app.line.text, "one", "vi {vi}");
+    nk(&mut app, NONE, down);
+    assert_eq!(app.line.text, "two", "vi {vi}");
+  }
+}
