@@ -129,6 +129,13 @@ fn take_own(d: &Def, v: &Value, s: &mut Settings) -> bool {
   }
 }
 
+// how many rows `to` would change from `from`, and how many of those ride the account (the rest are this app's)
+pub fn changes(from: &Settings, to: &Settings) -> (usize, usize) {
+  let synced = mapped().filter(|d| get_cell(d, from) != get_cell(d, to)).count();
+  let own = own().filter(|d| own_value(d, from) != own_value(d, to)).count();
+  (synced + own, synced)
+}
+
 fn object<'a>(v: &'a Value, key: &str) -> Result<Option<&'a Map<String, Value>>, Refused> {
   match v.get(key) {
     None | Some(Value::Null) => Ok(None),

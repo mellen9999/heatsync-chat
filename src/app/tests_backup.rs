@@ -1,0 +1,176 @@
+// taking a settings backup in: the file is read and checked before anything is asked, the question says what
+// will happen in numbers (and whether the account is told), and a bad or missing file asks nothing
+use super::App;
+use crate::model::settings::Settings;
+use crate::model::sync::backup::{self, FILE};
+use crate::net::Net;
+use crate::net::auth::Me;
+use crate::store;
+use winit::keyboard::{Key, NamedKey};
+
+fn app() -> App {
+  let (net, _rx) = Net::tap();
+  App::new(net, vec!["forsen".into()], false)
+}
+
+fn said(a: &App) -> String {
+  a.tabs[a.active].view.last_msg().map(|m| m.body.to_string()).unwrap_or_default()
+}
+
+fn asking(a: &App) -> Option<String> {
+  a.screen.as_ref()?.ask_import.as_ref().map(|p| p.ask.clone())
+}
+
+fn sign_in(a: &mut App) {
+  a.me = Some(Me {
+    username: "mellen".into(),
+    platform: "twitch".into(),
+    twitch: Some("mellen".into()),
+    twitch_id: Some(1),
+    names: vec!["mellen".into()],
+    kick: None,
+    youtube: None,
+    packs: vec![],
+  });
+  a.hs_authed = true;
+}
+
+// a file of these settings, in the config folder where the app looks
+fn put(s: &Settings) {
+  store::write(FILE, &backup::export(s, "2026-11-30T00:00:00Z")).unwrap();
+}
+
+#[test]
+fn a_missing_file_says_where_it_should_be_and_asks_nothing() {
+  let mut a = app();
+  a.ask_import();
+  assert!(asking(&a).is_none() && a.screen.is_none());
+  let line = said(&a);
+  assert!(line.starts_with("nothing changed: no backup file at ") && line.contains(FILE), "{line}");
+  assert!(line.contains(&store::shown(FILE)), "the path the row shows");
+}
+
+#[test]
+fn a_bad_file_says_why_and_asks_nothing() {
+  let mut a = app();
+  for (file, want) in [
+    ("vi=true", "not a heatsync settings file"),
+    (
+      "{\"kind\":\"heatsync-settings\",\"version\":1,\"sync\":{\"ui_settings\":{\"zebra\":\"x\"}}}",
+      "zebra holds a value",
+    ),
+  ] {
+    store::write(FILE, file).unwrap();
+    a.ask_import();
+    assert!(asking(&a).is_none(), "{file}");
+    assert!(said(&a).contains(want), "{}", said(&a));
+  }
+  store::write(FILE, &" ".repeat(backup::MAX_BYTES as usize + 1)).unwrap();
+  a.ask_import();
+  assert!(asking(&a).is_none() && said(&a).contains("not a heatsync settings file"));
+}
+
+#[test]
+fn a_file_equal_to_your_settings_asks_nothing() {
+  let mut a = app();
+  put(&a.set);
+  a.ask_import();
+  assert!(asking(&a).is_none());
+  assert_eq!(said(&a), "the file matches your settings, nothing to change");
+}
+
+#[test]
+fn signed_out_the_question_says_the_account_is_not_told() {
+  let mut a = app();
+  // vi rides the account; the zoom is this app's own
+  put(&Settings { vi: true, zoom: 150, ..Settings::default() });
+  a.ask_import();
+  let q = asking(&a).expect("a question");
+  assert!(q.contains(" settings in the file · 2 change here, 1 of them are account settings"), "{q}");
+  assert!(q.contains("you are not signed in, so the account is not told"), "{q}");
+  assert!(q.contains("0 not known here, skipped") && q.ends_with("y does it · any other key keeps"), "{q}");
+  assert!(!a.set.vi, "asking changes nothing");
+}
+
+#[test]
+fn signed_in_the_question_says_the_account_and_other_devices_follow() {
+  let mut a = app();
+  sign_in(&mut a);
+  put(&Settings { vi: true, zoom: 150, ..Settings::default() });
+  a.ask_import();
+  let q = asking(&a).unwrap();
+  assert!(q.contains("2 change here, 1 of them also on your account and other devices"), "{q}");
+  // and it is true: the next wake sends the synced row up
+  a.screen_key(Key::Character("y"), None);
+  assert!(a.set.vi && a.set.zoom == 150);
+  let patch = a.acct.outbound_now(&a.set, crate::util::time::now_ms(), true).expect("the account is told");
+  assert_eq!(patch["viMode"], serde_json::json!(true));
+}
+
+#[test]
+fn a_change_of_this_apps_own_rows_alone_is_here_only() {
+  let mut a = app();
+  sign_in(&mut a);
+  put(&Settings { zoom: 150, ..Settings::default() });
+  a.ask_import();
+  let q = asking(&a).unwrap();
+  assert!(q.contains("1 change here only"), "{q}");
+}
+
+#[test]
+fn unknown_entries_are_counted_in_the_question() {
+  let mut a = app();
+  let f = serde_json::json!({ "kind": "heatsync-settings", "version": 1,
+    "sync": { "ui_settings": { "viMode": true, "someNewSetting": 1, "another": 2 } } });
+  store::write(FILE, &f.to_string()).unwrap();
+  a.ask_import();
+  let q = asking(&a).unwrap();
+  assert!(q.starts_with("1 settings in the file") && q.contains("2 not known here, skipped"), "{q}");
+}
+
+#[test]
+fn n_and_escape_change_nothing_and_y_takes_the_file_in() {
+  let mut a = app();
+  put(&Settings { vi: true, zoom: 150, ..Settings::default() });
+  let mine = a.set;
+  a.ask_import();
+  a.screen_key(Key::Character("n"), None);
+  assert!(asking(&a).is_none() && a.set == mine);
+  a.ask_import();
+  a.screen_key(Key::Named(NamedKey::Escape), None);
+  assert!(asking(&a).is_none() && a.set == mine);
+  // after a no, there is nothing left to say y to
+  a.screen_key(Key::Character("y"), None);
+  assert_eq!(a.set, mine);
+  a.ask_import();
+  a.screen_key(Key::Character("y"), None);
+  assert!(a.set.vi && a.set.zoom == 150 && asking(&a).is_none());
+  assert!(said(&a).starts_with("took "), "{}", said(&a));
+}
+
+#[test]
+fn export_writes_a_private_file_and_says_where() {
+  let mut a = app();
+  a.set.vi = true;
+  a.export_settings();
+  let path = store::path_of(FILE).unwrap();
+  assert_eq!(crate::util::owner::mode(&path), 0o600, "the file is yours alone");
+  assert!(said(&a).contains(&store::shown(FILE)));
+  // wipe, then take it back through the question
+  a.set = Settings::default();
+  a.ask_import();
+  a.screen_key(Key::Character("y"), None);
+  assert!(a.set.vi);
+}
+
+#[test]
+fn the_settings_screen_has_the_two_rows_and_both_commands_reach_them() {
+  use crate::app::screen::Target;
+  use crate::model::settings::{Local, local_cmd};
+  let mut a = app();
+  a.open_screen(crate::app::screen::Page::Settings);
+  let (_, targets) = a.screen.as_ref().unwrap().lines(&a.set);
+  assert!(targets.iter().any(|t| matches!(t, Target::Export)) && targets.iter().any(|t| matches!(t, Target::Import)));
+  assert!(matches!(local_cmd("/exportsettings"), Some(Local::SettingsOut)));
+  assert!(matches!(local_cmd("/importsettings"), Some(Local::SettingsIn)));
+}

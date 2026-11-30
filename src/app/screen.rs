@@ -57,7 +57,7 @@ pub struct Screen {
   // the settings screen is asking "reset everything to defaults?": y does it, any other key keeps
   pub(super) ask_reset: bool,
   // the same for taking the settings backup in
-  pub(super) ask_import: bool,
+  pub(super) ask_import: Option<Pending>,
   pub(super) title: String,
   pub(super) shown: Vec<L>,
   // the status screen: what its rows stand for, and the stream (None = still asking, Some(None) = no answer)
@@ -65,6 +65,14 @@ pub struct Screen {
   pub(super) info: Option<Option<crate::model::status::Info>>,
   // how many characters of a row the screen holds across, as last drawn (the key map wraps to it)
   cols: usize,
+}
+
+// a settings file that was read and fits, waiting for the y: what it leaves you with, the question that
+// says what it will do, and the line that says what it did
+pub(super) struct Pending {
+  pub set: Settings,
+  pub ask: String,
+  pub done: String,
 }
 
 // what a row stands for
@@ -139,7 +147,7 @@ impl Screen {
       ls: None,
       of: "".into(),
       ask_reset: false,
-      ask_import: false,
+      ask_import: None,
       title: String::new(),
       shown: Vec::new(),
       marks: Vec::new(),
@@ -591,10 +599,9 @@ impl App {
       }
       return self.screen_changed();
     }
-    if let Some(s) = self.screen.as_mut().filter(|s| s.ask_import) {
-      s.ask_import = false;
+    if let Some(p) = self.screen.as_mut().and_then(|s| s.ask_import.take()) {
       if matches!(key, Key::Character("y")) {
-        self.import_settings();
+        self.take_import(p);
       }
       return self.screen_changed();
     }
@@ -793,7 +800,7 @@ impl App {
     s.st.settle(&lines);
     let tip = match targets.get(s.st.at) {
       _ if s.ask_reset => t(RESET_ASK),
-      _ if s.ask_import => t("settings.screen.import_ask"),
+      _ if s.ask_import.is_some() => s.ask_import.as_ref().map_or("", |p| p.ask.as_str()),
       Some(Target::Export) => t("settings.screen.export_tip"),
       Some(Target::Import) => t("settings.screen.import_tip"),
       Some(Target::Def(d)) => d.tip_t(),
