@@ -119,6 +119,9 @@ fn main() {
     let proxy = el.create_proxy();
     store::serve_wake(l, move |open| proxy.send_event(net::NetEvent::Raise(open)).is_ok());
   }
+  // a click on a desktop popup reaches the window as an event: raising it needs the loop
+  let proxy = el.create_proxy();
+  util::notify::on_click(move |c| proxy.send_event(net::NetEvent::Clicked(c)).is_ok());
   let net = net::Net::spawn(el.create_proxy());
   let mut app = app::App::new(net, channels, flood);
   let ran = el.run_app(&mut app);

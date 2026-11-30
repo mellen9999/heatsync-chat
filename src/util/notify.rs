@@ -1,6 +1,8 @@
 // desktop notifications (ext fireNotification): notify-send with an argument list, never a shell. text
 // is untrusted (chat lines, channel names), so it is escaped for the daemon's markup, stripped of
 // control bytes and capped. best effort: no notify-send is said once on stderr
+use crate::model::message::Platform;
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 // the popup itself: notify-send on unix, a tray balloon on windows
@@ -78,10 +80,48 @@ pub fn shutdown() {
   os::shutdown();
 }
 
-// show one notification. `title` is built from `name()` parts; the body is cleaned here.
+// what a click on a popup asks the app for. the target stays in this process: the daemon only ever says
+// "the popup was clicked"
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Click {
+  // bring the window up, nothing more
+  Raise,
+  // a channel that went live: open it, and play it when the setting says so
+  Live(Platform, Box<str>),
+  // a channel that switched game: open it
+  Channel(Platform, Box<str>),
+  // the room a mention came from: select its tab if there still is one
+  Room(Platform, Box<str>),
+}
+
+// where a click goes: the event loop, which owns the window. set once at start; without it popups carry no action
+static SINK: OnceLock<Box<dyn Fn(Click) -> bool + Send + Sync>> = OnceLock::new();
+
+pub fn on_click(f: impl Fn(Click) -> bool + Send + Sync + 'static) {
+  let _ = SINK.set(Box::new(f));
+}
+
+#[cfg(unix)]
+fn clickable() -> bool {
+  SINK.get().is_some()
+}
+
+fn deliver(c: Click) {
+  if let Some(f) = SINK.get() {
+    f(c);
+  }
+}
+
+// show one notification nobody can click (a second launch has no window to raise).
+// `title` is built from `name()` parts; the body is cleaned here.
 // `what` names the feature for the "missing notify-send" hint
 pub fn send(what: &str, title: &str, body: &str) {
-  os::show(what, title, &clean(body, BODY_MAX));
+  os::show(what, title, &clean(body, BODY_MAX), None);
+}
+
+// the same, and a click on the popup brings the window up at `click`
+pub fn send_click(what: &str, title: &str, body: &str, click: Click) {
+  os::show(what, title, &clean(body, BODY_MAX), Some(click));
 }
 
 // at most one notification per GAP: a raid of mentions is one popup now and one "N more" when the

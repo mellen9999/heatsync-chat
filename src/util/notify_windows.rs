@@ -6,7 +6,7 @@
 // as plain text, and never logged
 // the only unsafe here is the win32 calls; each site says why it holds
 #![allow(unsafe_code)]
-use super::{fit, unmark};
+use super::{Click, deliver, fit, unmark};
 use crate::util::win::wide;
 use std::ptr::{null, null_mut};
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
@@ -14,8 +14,8 @@ use std::sync::{Mutex, MutexGuard};
 use windows_sys::Win32::Foundation::{GetLastError, HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Shell::{
-  NIF_ICON, NIF_INFO, NIF_SHOWTIP, NIF_TIP, NIIF_USER, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
-  Shell_NotifyIconW,
+  NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIIF_USER, NIM_ADD, NIM_DELETE, NIM_MODIFY,
+  NIN_BALLOONUSERCLICK, NOTIFYICONDATAW, Shell_NotifyIconW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
   CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetMessageW, HICON, HWND_MESSAGE, IDI_APPLICATION,
@@ -23,9 +23,12 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
   WM_DESTROY, WM_TIMER, WNDCLASSW,
 };
 
-// the one tray icon's id, the message that says "a balloon is waiting", the timer that takes the icon down
+// the one tray icon's id, the message that says "a balloon is waiting", the message the shell sends for what
+// happens to the icon (its low word says what: a click on the balloon is NIN_BALLOONUSERCLICK), the timer that
+// takes the icon down
 const ICON_ID: u32 = 1;
 const SHOW: u32 = WM_APP + 1;
+const TRAY: u32 = WM_APP + 2;
 const TIMER: usize = 1;
 const LINGER_MS: u32 = 10_000;
 // the balloon's fixed buffers, in utf-16 units, less the end mark
@@ -34,7 +37,9 @@ const BODY_UNITS: usize = 255;
 const TIP: &str = "heatsync-chat";
 
 // the newest balloon waiting for the window thread (a raid is already one popup: see notify::Coalesce)
-static PENDING: Mutex<Option<(String, String)>> = Mutex::new(None);
+static PENDING: Mutex<Option<(String, String, Option<Click>)>> = Mutex::new(None);
+// what a click on the balloon on screen asks for. replaced with each balloon, gone with the icon
+static CLICK: Mutex<Option<Click>> = Mutex::new(None);
 // the window, once it exists (0 = not yet). set before the thread looks at PENDING, so a show is never lost
 static WINDOW: AtomicIsize = AtomicIsize::new(0);
 static STARTED: AtomicBool = AtomicBool::new(false);
@@ -58,6 +63,7 @@ fn data(hwnd: HWND) -> NOTIFYICONDATAW {
   d.cbSize = size_of::<NOTIFYICONDATAW>() as u32;
   d.hWnd = hwnd;
   d.uID = ICON_ID;
+  d.uCallbackMessage = TRAY;
   d
 }
 
@@ -77,7 +83,7 @@ fn balloon(hwnd: HWND, title: &str, body: &str) {
   let mut d = data(hwnd);
   d.hIcon = icon();
   d.hBalloonIcon = d.hIcon;
-  d.uFlags = NIF_ICON | NIF_TIP | NIF_SHOWTIP;
+  d.uFlags = NIF_ICON | NIF_TIP | NIF_SHOWTIP | NIF_MESSAGE;
   put(&mut d.szTip, TIP);
   // SAFETY: `d` is a filled NOTIFYICONDATAW that lives through the calls
   unsafe {
@@ -96,6 +102,7 @@ fn balloon(hwnd: HWND, title: &str, body: &str) {
 }
 
 fn unadd(hwnd: HWND, added: &mut bool) {
+  *take(&CLICK) = None;
   if std::mem::take(added) {
     // SAFETY: a filled NOTIFYICONDATAW naming our own icon
     unsafe { Shell_NotifyIconW(NIM_DELETE, &data(hwnd)) };
@@ -106,11 +113,18 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
   match msg {
     SHOW => {
       let next = take(&PENDING).take();
-      if let Some((title, body)) = next {
+      if let Some((title, body, click)) = next {
+        *take(&CLICK) = click;
         balloon(hwnd, &title, &body);
         // SAFETY: our own window and timer id; a second call restarts the countdown
         unsafe { SetTimer(hwnd, TIMER, LINGER_MS, None) };
       }
+      0
+    }
+    // the click is taken, so one balloon is acted on once
+    TRAY if (l as u32 & 0xffff) == NIN_BALLOONUSERCLICK => {
+      let click = take(&CLICK).take();
+      click.into_iter().for_each(deliver);
       0
     }
     WM_TIMER if w == TIMER => {
@@ -160,8 +174,8 @@ fn run() {
 }
 
 // `_what` names the feature for the unix hint about a missing notify-send: nothing is missing here
-pub fn show(_what: &str, title: &str, body: &str) {
-  *take(&PENDING) = Some((title.to_owned(), body.to_owned()));
+pub fn show(_what: &str, title: &str, body: &str, click: Option<Click>) {
+  *take(&PENDING) = Some((title.to_owned(), body.to_owned(), click));
   let hwnd = WINDOW.load(Ordering::SeqCst);
   if hwnd != 0 {
     // SAFETY: posting to our own window from any thread

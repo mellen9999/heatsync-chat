@@ -15,7 +15,7 @@ use crate::model::status::Info;
 use crate::model::stream_events::{Line, Tone};
 use crate::net::Cmd;
 use crate::ui::theme;
-use crate::util::notify;
+use crate::util::notify::{self, Click};
 use crate::util::time::now_ms;
 
 // how far apart a simulcast's channels may come up and still be one go-live
@@ -143,7 +143,7 @@ impl App {
   // a burst of go-lives held back by the 3s limit: one popup says how many
   pub(super) fn live_pace_tick(&mut self, now: std::time::Instant) {
     if let Some(text) = self.live_pace.tick(now) {
-      notify::send("went-live", "heatsync", &text);
+      notify::send_click("went-live", "heatsync", &text, Click::Raise);
     }
   }
 
@@ -243,7 +243,9 @@ impl App {
     if let Some((title, body)) = self.stream_alert(&l)
       && self.live_pace.offer(std::time::Instant::now())
     {
-      notify::send("went-live", &title, &body);
+      let chan: Box<str> = (*l.channel).into();
+      let click = if l.tone == Tone::Online { Click::Live(l.platform, chan) } else { Click::Channel(l.platform, chan) };
+      notify::send_click("went-live", &title, &body, click);
     }
     // in every chat tab (ext: wherever you are reading), followed channels too; only the channel's own
     // tab turns yellow

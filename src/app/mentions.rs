@@ -16,7 +16,7 @@ use crate::model::tabs::Kind;
 use crate::model::unseen::Surface;
 use crate::net::{Cmd, social};
 use crate::store;
-use crate::util::notify;
+use crate::util::notify::{self, Click};
 use crate::util::sound::Voice;
 use crate::util::time::now_ms;
 use winit::window::UserAttentionType;
@@ -64,7 +64,7 @@ impl App {
     let title = format!("{} in #{}", notify::name(&m.nick), notify::name(room));
     // a muted room's mention is in the tab, unread, but makes no sound, flash or popup
     if !muted && !pinged {
-      self.mention_alert(&title, &m.nick, &m.body);
+      self.mention_alert(&title, &m.nick, &m.body, Click::Room(p, room.into()));
     }
   }
 
@@ -99,7 +99,7 @@ impl App {
 
   // a mention while the window is away: the desktop notification (if on), the ping, the taskbar and the title
   // flash. the ping and the taskbar go together: whatever holds the sound back (streamer mode) holds the light
-  pub(super) fn mention_alert(&mut self, title: &str, nick: &str, body: &str) {
+  pub(super) fn mention_alert(&mut self, title: &str, nick: &str, body: &str, click: Click) {
     let away = !self.focused;
     // the ping can also sound while you are looking at the window (mention_sound_when); everything else needs you away
     let sounds = away || self.set.mention_sound_when == MentionWhen::Always;
@@ -107,7 +107,7 @@ impl App {
       return;
     }
     if away && self.set.notify && self.notify_pace.offer(Instant::now()) {
-      notify::send("mention", title, self.popup_body(body));
+      notify::send_click("mention", title, self.popup_body(body), click);
     }
     if !self.sound_muted() {
       crate::util::sound::mention(self.ping_voice(), self.set.mention_volume.percent(), now_ms());
@@ -132,7 +132,7 @@ impl App {
     self.notif_unread = true;
     self.unseen_note(Surface::Mentions);
     self.mentions_changed();
-    self.mention_alert(&notify::name("heatsync"), "heatsync", &it.text);
+    self.mention_alert(&notify::name("heatsync"), "heatsync", &it.text, Click::Raise);
   }
 
   // you looked at the mentions tab: the account marks its heatsync notifications read, for every device
@@ -223,7 +223,7 @@ impl App {
   // a raid's worth of mentions held back by the 3s limit: one line says how many
   pub(super) fn notify_pace_tick(&mut self, now: Instant) {
     if let Some(text) = self.notify_pace.tick(now) {
-      notify::send("mention", "heatsync", &text);
+      notify::send_click("mention", "heatsync", &text, Click::Raise);
     }
   }
 

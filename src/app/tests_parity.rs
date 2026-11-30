@@ -272,14 +272,14 @@ fn the_mention_sound_switch_defaults_to_away_and_only_always_sounds_in_front() {
   assert!(crate::model::schema::def("mention_sound_when").unwrap().matches("mentionSoundWhen"));
   // looking at the window: no title flash either way (the sound is off in tests: volume 0)
   app.set.title_flash = true;
-  app.mention_alert("t", "bob", "x");
+  app.mention_alert("t", "bob", "x", crate::util::notify::Click::Raise);
   assert!(app.flash.is_none());
   app.set.mention_sound_when = MentionWhen::Always;
-  app.mention_alert("t", "bob", "x");
+  app.mention_alert("t", "bob", "x", crate::util::notify::Click::Raise);
   assert!(app.flash.is_none(), "always changes the sound only");
   // away: the flash comes, as ever
   app.focused = false;
-  app.mention_alert("t", "bob", "x");
+  app.mention_alert("t", "bob", "x", crate::util::notify::Click::Raise);
   assert!(app.flash.is_some());
 }
 

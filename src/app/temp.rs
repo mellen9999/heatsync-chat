@@ -7,6 +7,8 @@ use super::{App, Tab};
 use crate::i18n::{f, t};
 use crate::model::chan::Spec;
 use crate::model::message::Platform;
+use crate::model::video;
+use crate::util::notify::Click;
 
 // does tab `t` hold any feed `spec` names
 pub(super) fn overlaps(t: &Tab, spec: &Spec) -> bool {
@@ -15,7 +17,8 @@ pub(super) fn overlaps(t: &Tab, spec: &Spec) -> bool {
 }
 
 impl App {
-  // a click on a went-live line (not its name: that's their card) for a channel this tab isn't
+  // a click on a went-live line (not its name: that's their card). a channel this tab isn't opens; with
+  // the watch setting on the stream plays too, also for this tab's own channel (that click is otherwise no one's)
   pub(super) fn went_live_press(&mut self) -> bool {
     let (chat, y) = (self.chat_area(), self.pointer.1);
     let res = &mut self.res;
@@ -23,12 +26,43 @@ impl App {
       return false;
     };
     let own = self.tabs[self.active].sources.iter().any(|s| s.0 == p && s.1.eq_ignore_ascii_case(&chan));
-    if own {
+    if own && !self.set.live_click_watch {
       return false;
     }
-    self.open_channel(p, &chan);
+    self.live_open(p, &chan);
     self.wake();
     true
+  }
+
+  // a went-live channel was picked (a line, or its popup): look at it, and play it when the setting is on.
+  // the stream plays even when no tab can be made for it (a youtube channel key)
+  fn live_open(&mut self, p: Platform, chan: &str) {
+    let own =
+      self.tabs.get(self.active).is_some_and(|t| t.sources.iter().any(|s| s.0 == p && s.1.eq_ignore_ascii_case(chan)));
+    if !own {
+      self.open_channel(p, chan);
+    }
+    if self.set.live_click_watch
+      && let Some(url) = video::stream(p, chan)
+    {
+      self.play(&url);
+    }
+  }
+
+  // a click on a desktop popup (the window is already up): go to what it was about. a channel or tab that is
+  // gone since the popup showed is nothing to go to, and the window just stays up
+  pub(super) fn popup_clicked(&mut self, c: Click) {
+    match c {
+      Click::Raise => {}
+      Click::Live(p, chan) => self.live_open(p, &chan),
+      Click::Channel(p, chan) => self.open_channel(p, &chan),
+      Click::Room(p, room) => {
+        if let Some(i) = self.tabs_with(p, &room).into_iter().find(|&i| self.visible(i)) {
+          self.select(i);
+        }
+      }
+    }
+    self.wake();
   }
 
   // a click on a folded run of timeouts opens or closes it
@@ -170,6 +204,96 @@ mod tests {
     // any other line is not one
     app.say("hello");
     assert!(!click_last(&mut app));
+  }
+
+  // the urls asked to play since the last look
+  fn played(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<String> {
+    std::iter::from_fn(|| rx.try_recv().ok())
+      .filter_map(|c| if let Cmd::Play(u) = c { Some(u.to_string()) } else { None })
+      .collect()
+  }
+
+  fn live_line(app: &mut App, p: Platform, chan: &str) {
+    app.on_stream(crate::model::stream_events::Line::went_live(p, chan, "just chatting"));
+  }
+
+  #[test]
+  fn with_the_setting_off_a_went_live_click_only_opens_and_its_own_channel_stays_unhandled() {
+    let (mut app, mut rx) = boot();
+    let f = forsen(&app);
+    app.select(f);
+    live_line(&mut app, Platform::Twitch, "xqc");
+    assert!(click_last(&mut app));
+    assert_eq!(&*app.tabs[app.active].name, "xqc");
+    assert!(played(&mut rx).is_empty(), "no play");
+    // the channel's own tab gets its line (a second go-live, after a sign-off)
+    app.told.clear();
+    live_line(&mut app, Platform::Twitch, "xqc");
+    assert!(!click_last(&mut app), "its own channel's line is no one's");
+    assert!(played(&mut rx).is_empty());
+  }
+
+  #[test]
+  fn with_the_setting_on_a_went_live_click_also_plays_the_stream() {
+    let (mut app, mut rx) = boot();
+    app.set.live_click_watch = true;
+    let f = forsen(&app);
+    app.select(f);
+    live_line(&mut app, Platform::Twitch, "xqc");
+    assert!(click_last(&mut app));
+    assert_eq!(&*app.tabs[app.active].name, "xqc", "it opens as well");
+    assert_eq!(played(&mut rx), ["https://www.twitch.tv/xqc"]);
+    // its own channel's line: handled now, and it plays
+    app.told.clear();
+    live_line(&mut app, Platform::Twitch, "xqc");
+    assert!(click_last(&mut app));
+    assert_eq!(played(&mut rx), ["https://www.twitch.tv/xqc"]);
+    app.select(f);
+    live_line(&mut app, Platform::Kick, "big");
+    assert!(click_last(&mut app));
+    assert_eq!(played(&mut rx), ["https://kick.com/big"]);
+    // youtube has no tab to make, the stream still plays
+    app.select(f);
+    live_line(&mut app, Platform::Youtube, "@yt");
+    let tabs = app.tabs.len();
+    assert!(click_last(&mut app));
+    assert_eq!(app.tabs.len(), tabs, "no tab");
+    assert_eq!(played(&mut rx), ["https://www.youtube.com/@yt/live"]);
+  }
+
+  #[test]
+  fn a_popup_click_opens_its_channel_and_plays_only_a_went_live_one_with_the_setting_on() {
+    let (mut app, mut rx) = boot();
+    app.popup_clicked(Click::Live(Platform::Twitch, "xqc".into()));
+    assert_eq!(&*app.tabs[app.active].name, "xqc");
+    assert!(played(&mut rx).is_empty(), "off");
+    app.set.live_click_watch = true;
+    app.popup_clicked(Click::Live(Platform::Kick, "big".into()));
+    assert_eq!(&*app.tabs[app.active].name, "kick:big");
+    assert_eq!(played(&mut rx), ["https://kick.com/big"]);
+    // a switched game opens and never plays
+    app.popup_clicked(Click::Channel(Platform::Twitch, "small".into()));
+    assert_eq!(&*app.tabs[app.active].name, "small");
+    assert!(played(&mut rx).is_empty());
+    app.popup_clicked(Click::Live(Platform::Youtube, "@yt".into()));
+    assert_eq!(played(&mut rx), ["https://www.youtube.com/@yt/live"]);
+  }
+
+  #[test]
+  fn a_popup_click_on_a_room_selects_its_tab_and_a_gone_one_is_nothing() {
+    let (mut app, mut rx) = boot();
+    look(&mut app, "xqc");
+    let f = forsen(&app);
+    app.popup_clicked(Click::Room(Platform::Twitch, "forsen".into()));
+    assert_eq!(app.active, f);
+    let n = app.tabs.len();
+    app.popup_clicked(Click::Room(Platform::Twitch, "gone".into()));
+    app.popup_clicked(Click::Room(Platform::Youtube, "@gone".into()));
+    app.popup_clicked(Click::Channel(Platform::Twitch, "not a channel!".into()));
+    app.popup_clicked(Click::Live(Platform::Kick, "".into()));
+    app.popup_clicked(Click::Raise);
+    assert_eq!((app.active, app.tabs.len()), (f, n), "nothing moved");
+    assert!(played(&mut rx).is_empty());
   }
 
   fn saved(app: &App) -> Vec<String> {

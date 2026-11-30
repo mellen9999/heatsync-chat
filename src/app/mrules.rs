@@ -14,7 +14,7 @@ use crate::model::unseen::Surface;
 use crate::net::mrules::{Fail, Got, Op, words};
 use crate::net::{Cmd, social};
 use crate::ui::theme;
-use crate::util::notify;
+use crate::util::notify::{self, Click};
 use crate::util::time::now_ms;
 
 // a rule's row and the line it matched were one ping if they came this close together
@@ -161,7 +161,7 @@ impl App {
     self.unseen_note(Surface::Mentions);
     self.mentions_changed();
     let title = f("mod.mrules.alert", &[("user", &notify::name(&h.user)), ("chan", &notify::name(&h.channel))]);
-    self.mention_alert(&title, &h.user, &h.snippet);
+    self.mention_alert(&title, &h.user, &h.snippet, Click::Raise);
     self.wake();
   }
 }

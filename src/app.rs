@@ -974,6 +974,10 @@ impl ApplicationHandler<NetEvent> for App {
   fn user_event(&mut self, el: &ActiveEventLoop, ev: NetEvent) {
     match ev {
       NetEvent::Raise(open) => self.raise(el, &open),
+      NetEvent::Clicked(c) => {
+        self.raise(el, &[]);
+        self.popup_clicked(c);
+      }
       ev => self.on_net(ev),
     }
   }

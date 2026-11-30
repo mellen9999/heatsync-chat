@@ -1044,7 +1044,7 @@ impl App {
       NetEvent::Pasted { to_picker, got } => self.on_pasted(to_picker, got),
       NetEvent::Font { asked, found } => self.font_found(asked, found),
       // user_event answers it: making a window again needs the event loop
-      NetEvent::Raise(_) => {}
+      NetEvent::Raise(_) | NetEvent::Clicked(_) => {}
       NetEvent::Inv { op, res } => self.on_inv(op, res),
       NetEvent::Status(s) => self.say(s),
     }

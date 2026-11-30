@@ -216,6 +216,8 @@ pub enum NetEvent {
   },
   // a second launch asked this window to come forward, with any channels it was given
   Raise(Vec<Box<str>>),
+  // a click on a desktop popup: bring the window up at what it was about
+  Clicked(crate::util::notify::Click),
   // a chatter's picture url (None = none found)
   Avatar(Platform, Box<str>, Option<Box<str>>),
   // a shared-chat room's channel name by its number (None = twitch knows no such room)
