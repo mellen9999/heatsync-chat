@@ -86,7 +86,11 @@ impl App {
   pub(super) fn draw_tip(&mut self) -> Option<Rect> {
     let bounds = self.chat_area();
     let t = self.tip.as_mut()?;
-    let (r, ms) = t.draw(&mut self.canvas, &mut self.res, bounds)?;
+    // a card still waiting on its pictures draws nothing and wants no frame: the time it left from last frame goes
+    let Some((r, ms)) = t.draw(&mut self.canvas, &mut self.res, bounds) else {
+      self.tip_next = None;
+      return None;
+    };
     self.tip_next = ms.map(|ms| Instant::now() + Duration::from_millis(ms.max(ANIM_MIN_MS) as u64));
     Some(r)
   }

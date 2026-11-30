@@ -17,6 +17,10 @@ fn app() -> App {
   app
 }
 
+fn ago(ms: u64) -> Instant {
+  Instant::now() - Duration::from_millis(ms)
+}
+
 #[test]
 fn a_send_past_its_timeout_reads_as_due_to_the_loop_that_asks() {
   let mut app = app();
@@ -28,4 +32,21 @@ fn a_send_past_its_timeout_reads_as_due_to_the_loop_that_asks() {
   assert!(app.resend_due(now).is_some_and(|t| t <= now), "an overdue send is due, so its tick runs and tells it once");
   app.resend_tick(now_ms());
   assert!(app.resend_due(now).is_none(), "told once, nothing left to wake for");
+}
+
+#[test]
+fn a_redraw_frees_the_animation_to_ask_again() {
+  let mut app = app();
+  app.anim_ask = Some(Instant::now());
+  app.redraw();
+  assert!(app.anim_ask.is_none());
+}
+
+#[test]
+fn a_view_with_no_tab_keeps_no_frame_time() {
+  let mut app = app();
+  app.tabs.clear();
+  app.next_anim = Some(ago(5_000));
+  app.redraw();
+  assert!(app.next_anim.is_none(), "no view, no animation to wait on");
 }

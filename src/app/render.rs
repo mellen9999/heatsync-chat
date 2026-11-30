@@ -69,6 +69,8 @@ impl App {
   }
 
   pub(super) fn redraw(&mut self) {
+    // the frame an animation asked for is being drawn
+    self.anim_ask = None;
     self.card_room_sync();
     if let Some(r) = self.over_last.take() {
       self.repaint_under(r);
@@ -348,10 +350,14 @@ impl App {
           animated = Some(r);
         }
         self.next_anim = t.view.next_anim.map(|ms| Instant::now() + Duration::from_millis(ms.max(ANIM_MIN_MS) as u64));
-      } else if dirty.is_some() {
-        canvas.fill(area, crate::ui::theme::BLACK);
-        dirty = add(dirty, area);
-        full = true;
+      } else {
+        // no tab, no view to animate: a time left from the last one would ask for a frame for ever
+        self.next_anim = None;
+        if dirty.is_some() {
+          canvas.fill(area, crate::ui::theme::BLACK);
+          dirty = add(dirty, area);
+          full = true;
+        }
       }
       if ghost > 0
         && let Some(r) = self.modbar_shifted(ghost)
