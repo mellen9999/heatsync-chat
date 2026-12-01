@@ -66,7 +66,7 @@ pub mod flag {
   pub const NEW: u16 = 1 << 5;
   // red edge: the line mentions you (the ext's mention tint, as an edge) or a send that failed
   pub const ALERT: u16 = 1 << 6;
-  // heatsync-orange edge: something you sent (whispers)
+  // white edge: something you sent (whispers), as the extension draws it
   pub const BRAND: u16 = 1 << 7;
   // with CLEARED: the grey is a deleted line (stays grey), not a ban or timeout (an unban lifts it)
   pub const DELETED: u16 = 1 << 8;

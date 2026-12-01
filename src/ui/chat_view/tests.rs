@@ -2585,3 +2585,41 @@ fn a_notice_row_is_regular_weight_like_the_sites() {
   let plain = r.px.iter().filter(|p| **p != navy).count();
   assert!(row * 100 <= plain * 105, "ink {row} against {plain} regular: the line is bold");
 }
+
+// your own whisper row has a white left edge, never orange (orange is the [H] mark's alone), and its text
+// starts where an incoming row's does
+#[test]
+fn an_outgoing_whisper_row_has_a_white_edge_and_aligns_with_an_incoming_one() {
+  use crate::model::whisper::{Status, Via, Whisper, Who};
+  let who = Who { via: Via::Twitch, id: "1".into(), login: "bob".into(), name: "Bob".into(), color: theme::GREEN };
+  let row = |out: bool| {
+    let w = Whisper {
+      key: 1,
+      ext: "".into(),
+      ts: 1,
+      out,
+      who: who.clone(),
+      text: "hello there".into(),
+      status: Status::Sent,
+    };
+    let mut res = Res::new(1.0);
+    let mut v = ChatView::new(10, "w".into());
+    v.glow = false;
+    v.resize(400);
+    v.push(crate::model::whisper::message(&w, false));
+    let area = Rect::new(0, 0, 400, 40);
+    let mut c = Canvas::new(400, 40);
+    v.draw(&mut c, &mut res, area, area);
+    c
+  };
+  let (out, inc) = (row(true), row(false));
+  let edge = |c: &Canvas, ink: u32| (0..40usize).any(|y| (0..MARK_W as usize).all(|x| c.px[y * 400 + x] == ink));
+  assert!(edge(&out, theme::WHITE), "a white edge on your own whisper");
+  assert!(!out.px.contains(&theme::HEATSYNC), "no orange anywhere on it");
+  let first_ink = |c: &Canvas| {
+    (MARK_W as usize..400usize)
+      .find(|&x| (0..40usize).any(|y| ![theme::BLACK, theme::ZEBRA, theme::FILL_TEAL].contains(&c.px[y * 400 + x])))
+  };
+  assert!(first_ink(&out).is_some(), "text is drawn past the edge column");
+  assert_eq!(first_ink(&out), first_ink(&inc), "text starts where an incoming row's does");
+}

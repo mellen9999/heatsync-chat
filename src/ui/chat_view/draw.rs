@@ -240,10 +240,10 @@ impl ChatView {
         if fill.is_some() && below_filled && !picked {
           c.fill(Rect::new(area.x, bottom - 1, area.w, 1).intersect(clip), theme::BLACK);
         }
-        // a fill is the row's signal (ext), so it takes no edge of its own; only heatsync's orange (whispers)
+        // a fill is the row's signal (ext), so it takes no edge of its own; only your own whisper's white edge
         // and the session-first glow ride on top of one
         let mark = if r.msg.has(flag::BRAND) {
-          Some(theme::HEATSYNC)
+          Some(theme::WHITE)
         } else if fill.is_some() {
           (r.msg.has(flag::NEW) && self.glow).then_some(theme::YELLOW)
         } else if r.msg.x.as_ref().is_some_and(|x| x.returning) {
