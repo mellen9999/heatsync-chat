@@ -318,7 +318,7 @@ pub fn message(p: &Post, me: Option<&str>, signed_in: bool) -> Message {
     tail.push(heat_seg(p.heat));
   }
   if signed_in && !own {
-    tail.push(Seg { text: " ▲".into(), ink: if p.voted { theme::HEATSYNC } else { theme::DIM }, bold: p.voted });
+    tail.push(Seg { text: " ▲".into(), ink: if p.voted { theme::WHITE } else { theme::DIM }, bold: p.voted });
   }
   if p.replies > 0 {
     tail.push(Seg { text: format!(" ↩{}", p.replies).into(), ink: theme::DIM, bold: false });
@@ -507,6 +507,19 @@ mod tests {
     let names: Vec<_> = p.refs.iter().map(|r| &*r.0).collect();
     assert!(names.contains(&"catJAM") && names.contains(&"obj"));
     assert!(!names.contains(&"nope") && !names.contains(&"bad"), "gated or non-https refs never become emotes");
+  }
+
+  // the voted ▲ is white and bold, as the site draws it (orange is the [H] mark's alone)
+  #[test]
+  fn a_voted_arrow_is_white_not_orange() {
+    let mut p = parse(&sample()).unwrap();
+    p.voted = true;
+    let tail = message(&p, Some("alice"), true).x.unwrap().tail;
+    let up = tail.iter().find(|s| s.text.contains('▲')).expect("the arrow");
+    assert_eq!((up.ink, up.bold), (theme::WHITE, true));
+    p.voted = false;
+    let tail = message(&p, Some("alice"), true).x.unwrap().tail;
+    assert_eq!(tail.iter().find(|s| s.text.contains('▲')).unwrap().ink, theme::DIM);
   }
 
   #[test]
