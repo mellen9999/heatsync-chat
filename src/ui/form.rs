@@ -186,6 +186,8 @@ mod tests {
     let g = geo(Rect::new(0, 20, 420, 700), t.line_px as i32, em, 0);
     for k in ["ui.form.hint_fields", "ui.form.hint_buttons"] {
       let s = t_(k);
+      // 40 letters is what a 420 wide window's panel holds at the default size
+      assert!(s.chars().count() <= 40, "{k} is {} letters, too long for a narrow panel", s.chars().count());
       assert_eq!(&*t.elide(s, g.panel.w - 2 * PAD), s, "{k} is cut short");
     }
   }
