@@ -27,3 +27,12 @@ fn a_set_aside_file_and_a_failed_save_reach_the_chat() {
   app.say_store_notes();
   assert_eq!(app.tabs[app.active].view.len(), n, "said once");
 }
+
+// the test window's made-up bans and deletes are not the user's mod log: nothing of them reaches the file
+#[test]
+fn the_test_window_leaves_the_mod_log_file_alone() {
+  let (net, _asked) = Net::tap();
+  let _app = App::new(net, vec![], true);
+  store::flush();
+  assert!(store::read("modlog").is_none_or(|t| !t.contains("flood \u{b7}")), "{:?}", store::read("modlog"));
+}

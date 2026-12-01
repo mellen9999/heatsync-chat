@@ -143,6 +143,10 @@ impl App {
 
   // the tab's rows, written soon (the store batches a burst into one write)
   fn modlog_save(&self, i: usize) {
+    // the test window's made-up actions never reach the real mod log file
+    if self.flood.is_some() {
+      return;
+    }
     let v = &self.tabs[i].view;
     let text = modlog_file::encode(v.msgs().filter(|m| !m.body.is_empty()).map(|m| (m.ts, m.platform, &*m.body)));
     if text.is_empty() {
