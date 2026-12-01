@@ -165,6 +165,15 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
       cx.c.fill(r, theme::WHITE);
     }
     st.hits.push((r, k));
+    // a value in the right-hand column never takes the label's room: it gets what is left after the whole
+    // label, cut with … and dropped when too little is left to read
+    let b = if pill.is_none() && v.col.is_none() {
+      let room = r.right() - PAD - em - (r.x + PAD + em + cx.width(a, false) + 2 * em);
+      if room < 6 * em { String::new() } else { cx.fit(b, room) }
+    } else {
+      b.clone()
+    };
+    let b = &b;
     let dim = if ink == theme::WHITE { theme::DIM } else { ink };
     let (fg, bg) = if sel { (theme::BLACK, theme::WHITE) } else { (ink, theme::BLACK) };
     // the label keeps what the right-hand part (the pill, the value, or the value's column) leaves it
@@ -284,5 +293,35 @@ mod tests {
     assert_eq!(s.hit(5, area.y + 2 * line + line / 2), Some(1));
     assert_eq!(s.hit(5, area.y + line + 2), None);
     assert_eq!(s.hit(5, area.y + 3 * line + 2), Some(2));
+  }
+
+  // a narrow window: a long value (a file path) gives way, the label (what the row does) stays whole
+  #[test]
+  fn a_long_value_leaves_the_label_whole() {
+    let mut text = Text::new(1.0);
+    let mut shot = |long: bool| {
+      let lines = [
+        L::Row { a: "first".into(), b: String::new(), pill: None },
+        L::Row {
+          a: "export settings".into(),
+          b: if long { "~/.config/heatsync-chat/heatsync-settings.json".into() } else { String::new() },
+          pill: None,
+        },
+      ];
+      let v = View { title: "settings", search: None, lines: &lines, tip: "", keys: "", col: None };
+      let area = Rect::new(0, 0, 300, 200);
+      let mut c = Canvas::new(300, 200);
+      draw(&mut c, &mut text, area, &v, &mut State { at: 0, ..Default::default() });
+      c
+    };
+    let (bare, long) = (shot(false), shot(true));
+    let lw = text.layout("export settings", &[], &[], f32::MAX).full_width().ceil() as i32;
+    let y = text.line_px as i32 * 2;
+    // the columns the label fills read the same with or without a value beside it
+    let diff = (y..y + text.line_px as i32)
+      .flat_map(|y| (PAD..PAD + lw).map(move |x| (x, y)))
+      .filter(|&(x, y)| bare.px[(y * 300 + x) as usize] != long.px[(y * 300 + x) as usize])
+      .count();
+    assert_eq!(diff, 0, "{diff} pixels of the label changed when a long value sat beside it");
   }
 }
