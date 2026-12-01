@@ -77,7 +77,7 @@ pub fn source(url: &str, owned: bool, hs: bool, blocked: bool) -> (&'static str,
   let host = url::host(url).unwrap_or("").to_ascii_lowercase();
   let by = |d: &str| host == d || host.ends_with(&format!(".{d}"));
   if hs || by("heatsync.org") {
-    ("heatsync", Chip::Border(theme::HEATSYNC))
+    ("heatsync", Chip::Border(theme::WHITE))
   } else if by("7tv.app") {
     ("7tv", Chip::Border(theme::CYAN))
   } else if by("betterttv.net") {
@@ -308,7 +308,7 @@ mod tests {
     assert_eq!(s("https://cdn.betterttv.net/emote/x/1x.webp", false, false, false).0, "bttv");
     assert_eq!(s("https://cdn.frankerfacez.com/emote/9/1", false, false, false), ("ffz", Chip::Plain));
     assert_eq!(s("https://static-cdn.jtvnw.net/emoticons/v2/1/default/dark/1.0", false, false, false).0, "twitch");
-    assert_eq!(s("https://cdn.7tv.app/emote/x/1x.webp", false, true, false).0, "heatsync");
+    assert_eq!(s("https://cdn.7tv.app/emote/x/1x.webp", false, true, false), ("heatsync", Chip::Border(theme::WHITE)));
     assert_eq!(s("https://cdn.heatsync.org/e.png", false, false, false).0, "heatsync");
     assert_eq!(s("https://cdn.7tv.app.evil.example/x", false, false, false).0, "unknown");
     // yours, and blocked, outrank the host
