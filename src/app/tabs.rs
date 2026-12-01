@@ -758,6 +758,23 @@ impl App {
       return;
     }
     let at = self.off_bar(self.bar_hits[p]);
+    self.open_tab_menu(i, at);
+  }
+
+  // alt-m (the tui's `m`, manage): the menu of the tab you are on, under its place in the bar. keys drive it
+  // from there: j k move, enter picks (edit opens the panel), esc closes
+  pub(super) fn tab_menu_key_open(&mut self) {
+    let at = self
+      .bar_map
+      .iter()
+      .position(|&t| t == self.active)
+      .and_then(|p| self.bar_hits.get(p))
+      .map_or((0, 0), |r| self.off_bar(*r));
+    self.open_tab_menu(self.active, at);
+  }
+
+  // the tab's menu: edit + remove (a temporary tab: keep + remove; a built-in: hide). none for a tab with no feed
+  fn open_tab_menu(&mut self, i: usize, at: (i32, i32)) {
     let items: Vec<(TabAct, String)> = match self.tabs[i].kind {
       Kind::Chat if self.tabs[i].sources.is_empty() => return,
       Kind::Chat if self.tabs[i].temp => {

@@ -191,6 +191,8 @@ mod tests_store;
 #[cfg(test)]
 mod tests_streamer;
 #[cfg(test)]
+mod tests_tabkeys;
+#[cfg(test)]
 mod tests_tabs;
 #[cfg(test)]
 mod tests_tour;
