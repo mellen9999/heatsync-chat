@@ -1872,7 +1872,7 @@
  "ui.form.add": "add",
  "ui.form.cancel": "cancel",
  "ui.form.hint_buttons": "tab next · hjkl on buttons · esc cancels",
- "ui.form.hint_fields": "tab next field · enter confirms · esc cancels",
+ "ui.form.hint_fields": "tab next · enter confirms · esc cancels",
  "ui.form.hold_name": "channel name, like forsen",
  "ui.form.hold_youtube": "channel name or link",
  "ui.form.save": "save",

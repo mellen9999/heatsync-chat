@@ -178,4 +178,15 @@ mod tests {
     assert_eq!(hit(&g, g.fields[1].x + 2, g.fields[1].y + 2), Some(Hit::Field(1)));
     assert_eq!(hit(&g, 0, 0), None);
   }
+
+  #[test]
+  fn the_english_hints_fit_the_panel_whole() {
+    let mut t = Text::new(1.0);
+    let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
+    let g = geo(Rect::new(0, 20, 420, 700), t.line_px as i32, em, 0);
+    for k in ["ui.form.hint_fields", "ui.form.hint_buttons"] {
+      let s = t_(k);
+      assert_eq!(&*t.elide(s, g.panel.w - 2 * PAD), s, "{k} is cut short");
+    }
+  }
 }
