@@ -342,7 +342,8 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       }
     }
     let ink = match (cleared, m.kind) {
-      (true, _) => Some(dim_ink),
+      // a cleared line's dim reads on a zebra stripe the way the reply line's does
+      (true, _) => Some(if dim_ink == theme::DIM { dim_ink | Ink::LIFT } else { dim_ink }),
       (_, Kind::Action) => Some(if fill.is_some() { theme::WHITE } else { name_ink }),
       _ => None,
     };

@@ -1105,6 +1105,40 @@ fn animate_never_holds_the_first_frame() {
   assert_eq!(still, Some((1, None)), "never: frame one, no ticks");
 }
 
+// a timed-out or deleted line is dimmed, and the dim stays readable on a zebra stripe (the reply line's does)
+#[test]
+fn a_cleared_line_on_a_stripe_dims_to_the_lifted_grey() {
+  let mut res = Res::new(1.0);
+  let mut v = ChatView::new(10, "c".into());
+  v.glow = false;
+  v.resize(400);
+  for id in ["a", "b", "c", "d"] {
+    let mut m = plain(id, "this line was cleared");
+    m.flags |= flag::CLEARED;
+    v.push(m);
+  }
+  let area = Rect::new(0, 0, 400, 120);
+  let mut c = Canvas::new(400, 120);
+  v.draw(&mut c, &mut res, area, area);
+  // the brightest grey the body paints on the stripe rows: the lifted dim is #bcbcbc, the plain dim #808080
+  let mut top = 0;
+  for y in 0..120usize {
+    if c.px[y * 400 + 390] != theme::ZEBRA {
+      continue;
+    }
+    for x in 40..380usize {
+      let p = c.px[y * 400 + x];
+      if p >> 16 == (p >> 8) & 0xff && p >> 16 == p & 0xff && p != theme::ZEBRA {
+        top = top.max(p & 0xff);
+      }
+    }
+  }
+  assert!(
+    top > 0xa0,
+    "the body of a cleared line on a stripe peaks at #{top:02x}{top:02x}{top:02x}, not the lifted grey"
+  );
+}
+
 #[test]
 fn alert_lines_get_the_mention_fill_and_copies_keep_their_room() {
   use crate::model::message::{Extra, Seg};
