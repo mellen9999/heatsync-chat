@@ -1,6 +1,7 @@
 // deterministic synthetic chat for the render gate and flood testing
 use crate::images::decode::{Decoded, Frame};
 use crate::model::message::{Kind, Message, Notice, Platform, flag};
+use crate::model::whisper::{Status, Via, Whisper, Who};
 use crate::net::irc::Chat;
 use crate::ui::theme;
 
@@ -257,6 +258,108 @@ impl Fake {
   }
 }
 
+// what the card of a chatter says, as the server tells it (parsed by model::card): old account, a following,
+// this channel's followage, a deep archive
+pub fn card_json() -> serde_json::Value {
+  serde_json::json!({
+    "profile": {"twitch_created_at": "2019-03-02T10:00:00Z", "twitch_broadcaster_type": "affiliate",
+      "stats": {"user_heat": 12400, "op_count": 31, "followers": 5200, "following": 310},
+      "relationship": {"isFollowing": true, "followedAt": "2023-05-01T10:00:00Z"}},
+    "followage": {"followedAt": "2024-01-10T10:00:00Z"},
+    "corpus": {"messages": 48210, "firstDay": "2022-02-14"}
+  })
+}
+
+// what the window shows before the first flood line: rows that need a past (a thread, a run of timeouts), and
+// the whispers and mentions tabs, whose rows the stream never makes. `viewer` is the self name the mentions use
+pub struct Scene {
+  pub chat: Vec<Chat>,
+  pub mentions: Vec<Message>,
+  pub whispers: Vec<Whisper>,
+  // whose card is known up front (a mention's author)
+  pub people: Vec<(Platform, String)>,
+}
+
+pub fn scene(ts: i64) -> Scene {
+  let tw = Platform::Twitch;
+  let sq = |name: &str| (format!("{PIC}{name}")).into_boxed_str();
+  let mut chat = Vec::new();
+  // a reply thread: a root, an answer to it, an answer to that one (open it with `t` on a picked line)
+  let mut root = said(tw, "thread-1".into(), "heatsync", theme::CYAN, "anyone know what the new patch changes");
+  root.extra().root = "thread-1".into();
+  let mut a = said(tw, "thread-2".into(), "pokimane", theme::MAGENTA, "@heatsync they nerfed the shotgun");
+  (a.reply_to, a.reply_text) = (Some("heatsync".into()), Some(root.body.clone()));
+  (a.extra().parent, a.extra().root) = ("thread-1".into(), "thread-1".into());
+  let mut b = said(tw, "thread-3".into(), "forsen", theme::BLUE, "@pokimane and the reload is slower now");
+  (b.reply_to, b.reply_text) = (Some("pokimane".into()), Some(a.body.clone()));
+  (b.extra().parent, b.extra().root) = ("thread-2".into(), "thread-1".into());
+  chat.extend([root, a, b].map(Chat::Msg));
+  // five people timed out in a row (the folded `5 people timed out` row: no line of chat between them)
+  let hits = [("bob", Some(600)), ("amy", Some(60)), ("cat", Some(10)), ("dan", None), ("eve", Some(300))];
+  for (i, (who, _)) in hits.iter().enumerate() {
+    chat.push(Chat::Msg(said(tw, format!("fake-run-{i}"), who, theme::GREEN, "a line before the timeout")));
+  }
+  chat.extend(hits.iter().map(|(who, secs)| Chat::ClearUser { login: (*who).into(), secs: *secs }));
+  // then a delete
+  chat.push(Chat::ClearMsg("fake-run-0".into(), "bob".into()));
+  // overlay emotes: one base with two stacked on it (the second wider than the first)
+  let mut z = said(tw, "fake-zw".into(), "nymn", theme::MAGENTA, "kek zwa zwb");
+  z.hs =
+    Box::new([("kek".into(), sq("green"), false), ("zwa".into(), sq("anim"), true), ("zwb".into(), sq("wide"), true)]);
+  chat.push(Chat::Msg(z));
+  // emote-only lines: five (drawn big), six (small), two emoji
+  let only = |n: usize, id: &str| {
+    let mut m = said(tw, id.into(), "xqcow", theme::RED, &["kek"; 6][..n].join(" "));
+    m.emotes = (0..n as u32).map(|i| (i * 4..i * 4 + 3, sq("green"))).collect();
+    Chat::Msg(m)
+  };
+  chat.extend([only(5, "fake-big5"), only(6, "fake-big6")]);
+  chat.push(Chat::Msg(said(tw, "fake-emoji".into(), "forsen", theme::BLUE, "\u{1f525} \u{1f525}")));
+  // a name paint on a filled row (needs HSC_PAINTS=1 or more: the first painted chatter)
+  let mut p = said(tw, "fake-paint".into(), "painted0", theme::CYAN, "paint on a filled row");
+  p.user_id = "1".into();
+  p.system = Some("\u{2605} painted0 subscribed at Tier 1".into());
+  p.extra().notice = Notice::Sub;
+  chat.push(Chat::Msg(p));
+  let mention = |plat: Platform, who: &str, body: &str| {
+    let mut m = said(plat, format!("fake-men-{who}"), who, theme::YELLOW, body);
+    m.flags |= flag::ALERT;
+    m.ts = ts;
+    m.extra().chan = "flood".into();
+    m
+  };
+  let mentions = vec![
+    mention(tw, "tyler1", "@viewer you there"),
+    mention(Platform::Kick, "bmac2525", "@viewer check the clip i sent"),
+    mention(Platform::Youtube, "tubeviewer", "@viewer great stream"),
+  ];
+  let who =
+    |via, name: &str, color| Who { via, id: "7".into(), login: name.to_lowercase().into(), name: name.into(), color };
+  let w = |key, out, via, name, text: &str| Whisper {
+    key,
+    ext: "".into(),
+    ts: ts - 60_000 * (5 - key as i64),
+    out,
+    who: who(via, name, theme::MAGENTA),
+    text: text.into(),
+    status: Status::Sent,
+  };
+  let whispers = vec![
+    w(1, false, Via::Twitch, "pokimane", "hey, are you live later?"),
+    w(2, true, Via::Twitch, "pokimane", "yes, around nine"),
+    w(
+      3,
+      false,
+      Via::Heatsync,
+      "nymn",
+      "dm: a much longer line to see how a whisper wraps across more than one row at a narrow width",
+    ),
+    w(4, true, Via::Heatsync, "nymn", "got it"),
+  ];
+  let people = mentions.iter().map(|m| (m.platform, m.login.to_string())).collect();
+  Scene { chat, mentions, whispers, people }
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -289,5 +392,26 @@ mod tests {
     assert_eq!(picture(&format!("{PIC}wide"), 28).w, 84);
     assert_eq!(picture(&format!("{PIC}anim"), 28).frames.len(), 2);
     assert_eq!(picture(&format!("{PIC}green"), 28).frames.len(), 1);
+  }
+
+  // the opening scene holds what the stream cannot: a thread, a run of five timeouts, overlay emotes, whispers
+  // each way, three mentions
+  #[test]
+  fn the_scene_holds_a_thread_a_run_whispers_and_mentions() {
+    let sc = scene(1_000_000);
+    let msgs: Vec<&Message> =
+      sc.chat.iter().filter_map(|c| if let Chat::Msg(m) = c { Some(m) } else { None }).collect();
+    let found = crate::model::chain::find(&msgs, "thread-3").expect("the thread");
+    assert_eq!(found.lines.len(), 3, "root, answer, answer to the answer");
+    let run = sc.chat.windows(5).any(|w| w.iter().all(|c| matches!(c, Chat::ClearUser { .. })));
+    assert!(run, "five people timed out, back to back");
+    let zw = msgs.iter().find(|m| m.hs.iter().filter(|h| h.2).count() == 2).expect("two overlays");
+    assert!(zw.hs.iter().any(|h| !h.2), "on a base");
+    assert!(msgs.iter().any(|m| m.emotes.len() == 5) && msgs.iter().any(|m| m.emotes.len() == 6), "5 big, 6 small");
+    assert!(msgs.iter().any(|m| m.notice() == Notice::Sub && &*m.user_id == "1"), "a painted name on a fill");
+    assert_eq!(sc.mentions.len(), 3);
+    assert!(sc.mentions.iter().all(|m| m.has(flag::ALERT) && m.body.contains("@viewer")));
+    assert!(sc.whispers.iter().any(|w| w.out) && sc.whispers.iter().any(|w| !w.out), "both ways");
+    assert!(sc.whispers.iter().any(|w| w.who.via == Via::Heatsync), "a dm too");
   }
 }

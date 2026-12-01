@@ -31,6 +31,7 @@ mod engage;
 mod feed;
 mod filters;
 mod find;
+mod floodscene;
 mod follow;
 mod following;
 mod font;
@@ -791,6 +792,9 @@ impl App {
     app.sync_plats();
     app.modlog_restore();
     app.sent_restore();
+    if flood {
+      app.flood_scene();
+    }
     app
   }
 
