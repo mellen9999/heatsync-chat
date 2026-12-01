@@ -90,10 +90,13 @@ pub fn list(
     let ty = y as f32 + (rh as f32 - text.line_px) / 2.0;
     let l = text.layout(&s, &spans, &[], f32::MAX);
     text.draw(&l, c, x, ty, cell, |_, _| {});
-    if !row.desc.is_empty() {
-      let span = [Span { range: 0..row.desc.len(), ink: Ink(fg(theme::DIM)), bold: false }];
-      let d = text.layout(row.desc, &span, &[], f32::MAX);
-      let dx = (cell.right() as f32 - theme::PAD_X - d.full_width()).max(x + l.full_width() + theme::PAD_X * 2.0);
+    // what the command does takes the room the command leaves; past it the words end in …, never run off the box
+    let room = (cell.right() as f32 - theme::PAD_X - (x + l.full_width() + theme::PAD_X * 2.0)).floor() as i32;
+    if !row.desc.is_empty() && room > 0 {
+      let desc = text.elide(row.desc, room);
+      let span = [Span { range: 0..desc.len(), ink: Ink(fg(theme::DIM)), bold: false }];
+      let d = text.layout(&desc, &span, &[], f32::MAX);
+      let dx = cell.right() as f32 - theme::PAD_X - d.full_width();
       text.draw(&d, c, dx, ty, cell, |_, _| {});
     }
     // white on black at the right end, reversed with the row when it is the pick
@@ -106,4 +109,45 @@ pub fn list(
     hits.push((k, cell));
   }
   (r, hits)
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  // a narrow window: the command's description ends in … inside the box instead of running to its edge
+  #[test]
+  fn a_long_description_stays_off_the_boxs_edge() {
+    let mut c = Canvas::new(300, 200);
+    c.fill(c.bounds(), theme::BLACK);
+    let mut t = Text::new(1.0);
+    let mut im = Images::new(1.0);
+    let rows = [
+      Row {
+        img: None,
+        name: "/dm",
+        ink: theme::WHITE,
+        bold: false,
+        args: "<user> [text]",
+        desc: "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+        mark: None,
+      },
+      Row {
+        img: None,
+        name: "/r",
+        ink: theme::WHITE,
+        bold: false,
+        args: "<text>",
+        desc: "answer the last whisper or dm",
+        mark: None,
+      },
+    ];
+    let (_, hits) = list(&mut c, &mut t, &mut im, Rect::new(0, 190, 300, 10), 0, &rows, (1, None));
+    let cell = hits[0].1;
+    for y in cell.y..cell.bottom() {
+      for x in (cell.right() - theme::PAD_X as i32 + 1)..(cell.right() - 1) {
+        assert_eq!(c.px[(y * c.w + x) as usize], theme::BLACK, "text reached the edge at {x},{y}");
+      }
+    }
+  }
 }
