@@ -66,6 +66,9 @@ impl App {
   fn find_wanted(&self) -> bool {
     matches!(self.kind(), Kind::Chat | Kind::Mentions)
       && self.screen.is_none()
+      && self.form.is_none()
+      && self.picker.is_none()
+      && self.tour.is_none()
       && self.img_view.is_none()
       && self.tabs.get(self.active).is_some_and(|t| t.under.is_none())
       && self.logs_shown().is_none()

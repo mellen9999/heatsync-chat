@@ -83,6 +83,22 @@ fn the_bar_is_drawn_on_chat_tabs_and_not_on_the_feed() {
   crate::bench::dump(&app.canvas);
 }
 
+// the add-channel form and the emote picker cover the chat too: the bar is not left floating over them
+#[test]
+fn the_bar_is_not_drawn_over_the_form_or_the_picker() {
+  let mut app = chatty();
+  assert!(app.find.h > 0);
+  app.form = Some(crate::model::chan::Form::new(None, &crate::model::chan::Spec::default()));
+  app.redraw();
+  assert_eq!(app.find.h, 0, "form");
+  app.form = None;
+  app.redraw();
+  assert!(app.find.h > 0);
+  app.toggle_picker();
+  app.redraw();
+  assert_eq!(app.find.h, 0, "picker");
+}
+
 #[test]
 fn slash_gives_the_bar_the_keys_and_clicking_it_does_too() {
   let mut app = chatty();
