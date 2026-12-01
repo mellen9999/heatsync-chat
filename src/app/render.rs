@@ -134,6 +134,8 @@ impl App {
         mode: if prompt.is_some() { Mode::Insert } else { self.mode },
         target: &tag,
         hint: &hint,
+        // the thread, mentions and whispers hints are lists of keys: they stay on one line
+        keys: prompt.is_none() && (self.chain_shown() || matches!(self.kind(), Kind::Mentions | Kind::Whispers)),
         hint_ink: locked.map_or(crate::ui::theme::WHITE, Self::lock_ink),
         over,
         count: count.as_ref().map(|(t, f)| (t.as_str(), count_ink(*f))),

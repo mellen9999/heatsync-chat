@@ -40,6 +40,8 @@ pub struct Bar<'a> {
   // the tag before the line, in pieces each with its own ink (a trailing space is not inked)
   pub target: &'a [(&'a str, u32)],
   pub hint: &'a str,
+  // the hint is a key hint (`a · b · c`): whole groups drop to keep it on one line, the first and last stay
+  pub keys: bool,
   // the hint's color: dim, or red/yellow when the room won't let you chat
   pub hint_ink: u32,
   // the first `link` bytes of the hint are a button (underlined; reversed while the pointer is on it)
@@ -173,7 +175,11 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
   let mut runs = Vec::new();
   let mut boxes = Vec::new();
   if hinting(b) {
-    s.push_str(b.hint);
+    if b.keys {
+      s.push_str(&text.elide_keys(b.hint, room as i32));
+    } else {
+      s.push_str(b.hint);
+    }
     let lead = at + link_len(b);
     if lead > at {
       spans.push(Span { range: at..lead, ink: Ink(theme::WHITE), bold: false });
@@ -494,6 +500,7 @@ mod tests {
       mode: Mode::Insert,
       target: &[],
       hint: "",
+      keys: false,
       hint_ink: theme::DIM,
       link: 0,
       link_on: false,

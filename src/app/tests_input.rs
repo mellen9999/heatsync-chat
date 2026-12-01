@@ -645,3 +645,51 @@ fn a_whole_command_that_needs_nothing_runs_on_the_first_enter() {
   app.key_insert(Key::Named(NamedKey::Enter), None);
   assert_eq!(app.line.text, "/op ");
 }
+
+// the thread, mentions and whispers hints are lists of keys: at a narrow window they drop a group and stay on
+// one line, as the bar's own hint does, instead of wrapping onto a second, mostly empty one
+#[test]
+fn the_thread_mentions_and_whisper_hints_stay_on_one_line_at_420() {
+  use crate::model::message::{Kind as MsgKind, Message};
+  let (net, _rx) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.canvas.resize(420, 700);
+  for t in &mut app.tabs {
+    t.view.resize(420);
+  }
+  let height = |app: &mut App| {
+    app.input_dirty = true;
+    app.redraw();
+    app.input_h
+  };
+  let one = height(&mut app);
+  assert!(one > 0);
+  for kind in [Kind::Mentions, Kind::Whispers] {
+    let i = app.tab_of(kind).unwrap();
+    app.select(i);
+    assert_eq!(height(&mut app), one, "{kind:?}: {}", app.hint());
+  }
+  // a whisper to someone puts "type to dm …" in front of the keys
+  let w = crate::model::whisper::parse_dm(
+    &serde_json::json!({"id": 1, "from_user_id": 101, "from_display_name": "somebody", "content": "hi"}),
+    None,
+  )
+  .unwrap();
+  app.on_whispers(vec![w], false);
+  assert_eq!(height(&mut app), one, "whispers to someone: {}", app.hint());
+  // a thread
+  let i = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  app.select(i);
+  for (id, parent) in [("a", ""), ("b", "a")] {
+    let mut m = Message::system(crate::util::time::now_ms(), Platform::Twitch, "words");
+    (m.kind, m.id, m.login, m.nick) = (MsgKind::Chat, id.into(), "zed".into(), "zed".into());
+    m.extra().parent = parent.into();
+    app.on_chat("forsen", Chat::Msg(m));
+  }
+  app.select_start();
+  app.chain_key();
+  assert!(app.chain_shown(), "the thread is open");
+  assert_eq!(height(&mut app), one, "thread: {}", app.hint());
+}
