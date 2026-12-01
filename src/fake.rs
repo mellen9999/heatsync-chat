@@ -197,7 +197,11 @@ impl Fake {
       }
       2 => one(sys(tw, "★ tico_xo subscribed at Tier 1. They've subscribed for 19 months!", Notice::Sub)),
       3 => one(typed("★ bob resubscribed at Tier 1 for 7 months", "thanks for the streams", Notice::Sub)),
-      4 => one(sys(tw, "★ 120 raiders from somechannel have joined!", Notice::Raid)),
+      // a raid and a sub straight after it: two filled rows that touch
+      4 => vec![
+        Chat::Msg(sys(tw, "★ 120 raiders from somechannel have joined!", Notice::Raid)),
+        Chat::Msg(sys(tw, "★ tico_xo subscribed at Tier 1. They've subscribed for 2 months!", Notice::Sub)),
+      ],
       5 => one(typed("announcement", "subs are on until midnight", Notice::Announce)),
       6 => {
         let mut m = said(tw, id("first"), "sodapoppin", theme::GREEN, "hi first time here");
