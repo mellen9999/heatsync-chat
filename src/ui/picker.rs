@@ -380,10 +380,10 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
   let name = text.elide(name, room);
   let name = name.as_str();
   let keys = if name.is_empty() {
-    text.elide(keys, room)
+    text.elide_keys(keys, room)
   } else {
     let used = text.layout(&format!("{name}  "), &[], &[], f32::MAX).full_width().ceil() as i32;
-    if room - used < 3 * g.foot.h { String::new() } else { text.elide(keys, room - used) }
+    if room - used < 3 * g.foot.h { String::new() } else { text.elide_keys(keys, room - used) }
   };
   let t = if name.is_empty() {
     keys

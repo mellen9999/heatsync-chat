@@ -153,7 +153,7 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
   let go = t_(if f.edit.is_some() { "ui.form.save" } else { "ui.form.add" });
   button(c, t, g.ok, go, hover == Some(Hit::Ok), line);
   button(c, t, g.cancel, t_("ui.form.cancel"), hover == Some(Hit::Cancel), line);
-  let hint = t.elide(t_(if f.acts.is_empty() { "ui.form.hint_fields" } else { "ui.form.hint_buttons" }), room);
+  let hint = t.elide_keys(t_(if f.acts.is_empty() { "ui.form.hint_fields" } else { "ui.form.hint_buttons" }), room);
   put(c, t, &hint, g.hint, theme::DIM, false, g.panel);
   (caret, g.panel)
 }

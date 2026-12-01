@@ -214,7 +214,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
   );
   cx.text.draw(&l, cx.c, (tip_r.x + PAD) as f32, tip_r.y as f32, tip_r, |_, _| {});
   let keys_r = Rect::new(area.x, area.bottom() - line, area.w, line);
-  let keys = cx.fit(v.keys, area.w - 2 * PAD);
+  let keys = cx.text.elide_keys(v.keys, area.w - 2 * PAD);
   cx.put(&keys, keys_r.x + PAD, keys_r, theme::DIM, false);
 }
 

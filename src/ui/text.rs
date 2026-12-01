@@ -199,6 +199,17 @@ impl Text {
     format!("{}…", s[..cuts[lo]].trim_end())
   }
 
+  // a key hint ("j k move · space change · esc closes") that has to fit `max` px: whole `·` groups go, the
+  // one before the last first (the first group and the closing one stay), so it never ends in half a word
+  pub fn elide_keys(&mut self, s: &str, max: i32) -> String {
+    let mut parts: Vec<&str> = s.split(" · ").collect();
+    let w = |t: &mut Self, p: &[&str]| t.layout(&p.join(" · "), &[], &[], f32::MAX).full_width().ceil() as i32;
+    while parts.len() > 2 && w(self, &parts) > max {
+      parts.remove(parts.len() - 2);
+    }
+    self.elide(&parts.join(" · "), max)
+  }
+
   // the same with each line `line` px tall (chat rows: the line-height setting)
   // `emoji` = (range, k): emoji inside the range draw k× the font size and their line grows to fit
   pub fn layout_at(
@@ -506,6 +517,18 @@ mod tests {
     let l = t.layout("hello there", &[], &[], w);
     assert_eq!(l.lines().count(), 2);
     assert_eq!(l.lines().next().map(|x| x.text_range()), Some(0..6));
+  }
+
+  #[test]
+  fn a_key_hint_drops_whole_groups_and_keeps_the_first_and_last() {
+    let mut t = Text::new(1.0);
+    let hint = "j k move · space change · / search · ? keys · esc";
+    let w = |t: &mut Text, s: &str| t.layout(s, &[], &[], f32::MAX).full_width().ceil() as i32;
+    assert_eq!(t.elide_keys(hint, 10_000), hint);
+    let max = w(&mut t, "j k move · space change · esc");
+    assert_eq!(t.elide_keys(hint, max), "j k move · space change · esc");
+    let tiny = w(&mut t, "j k move · esc");
+    assert_eq!(t.elide_keys(hint, tiny), "j k move · esc");
   }
 
   #[test]
