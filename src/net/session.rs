@@ -453,6 +453,14 @@ impl State {
     }
   }
 
+  // the login to disk; a save that fails is said (the store keeps its own once-only note too)
+  fn save(&self, token: &str) {
+    if let Err(e) = store::write_secret(TOKEN, token) {
+      eprintln!("saving the login: {e}");
+      self.out.status(crate::i18n::t("net1.session.not_saved"));
+    }
+  }
+
   // the browser came back (or gave up). true = check the new session now
   fn login_done(&mut self, res: Result<String, String>) -> bool {
     let Some(w) = self.login.take() else { return false };
@@ -461,6 +469,9 @@ impl State {
       Ok(t) => {
         // a link keeps the same account, refreshed: the re-check picks up the new link (twitch chat
         // logs in by itself)
+        // on disk before anything else is asked of heatsync: a login it issued is the newest truth, and a slow or
+        // failed check (or a window closed meanwhile) must not lose it
+        self.save(&t);
         self.token = Some(t);
         self.fresh();
         if w.link {
@@ -567,10 +578,7 @@ impl State {
           self.out.status(posting_said(can_post));
         }
         let t = renewed.unwrap_or(t);
-        if let Err(e) = store::write_secret(TOKEN, &t) {
-          eprintln!("saving the login: {e}");
-          self.out.status(crate::i18n::t("net1.session.not_saved"));
-        }
+        self.save(&t);
         self.token = Some(t);
         self.checked = Instant::now();
         // a renewal is a clean slate for twitch's refusals too
@@ -755,6 +763,7 @@ mod tests {
   type Rig = (State, std::sync::mpsc::Receiver<NetEvent>, UnboundedReceiver<irc::Cmd>);
 
   fn rig() -> Rig {
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let (itx, irx) = unbounded_channel();
     let (htx, _hrx) = unbounded_channel();
     let (otx, orx) = std::sync::mpsc::channel();
@@ -939,6 +948,22 @@ mod tests {
     assert!(!st.login_done(Err("login timed out".into())));
     assert_eq!(said(&out), ["couldn't log in: login timed out"]);
     assert!(!st.login_done(Ok("late.token.here".into())), "a stray answer with no sign-in waiting is ignored");
+  }
+
+  // the token a login just got is on disk before anything else is asked of heatsync: a check that is slow, fails,
+  // or ends with the window closed must not lose a login the server already issued
+  #[tokio::test]
+  async fn a_login_is_saved_the_moment_the_server_issues_it() {
+    let (mut st, _out, _irc) = rig();
+    store::remove(TOKEN);
+    st.login = Some(Waiting {
+      provider: Provider::Twitch,
+      pack: "base",
+      link: false,
+      task: tokio::spawn(std::future::pending::<Result<String, String>>()),
+    });
+    assert!(st.login_done(Ok("n.e.w".into())));
+    assert_eq!(store::read(TOKEN).as_deref(), Some("n.e.w"), "saved before the first check answers");
   }
 
   #[tokio::test]
