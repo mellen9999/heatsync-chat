@@ -413,11 +413,10 @@ pub fn fail_text(fail: &Fail) -> String {
 
 // `hide`: streamer mode keeps the words off the row (who and when stay)
 pub fn message(w: &Whisper, hide: bool) -> Message {
-  let (arrow, to_name, to_ink) = if w.out {
-    (theme::HEATSYNC, w.who.name.clone(), w.who.color)
-  } else {
-    (theme::CYAN, t("chat2.whisper.you").into(), theme::WHITE)
-  };
+  // the arrow is plain text in either direction, as the site draws it (orange is the [H] mark's alone)
+  let arrow = theme::WHITE;
+  let (to_name, to_ink) =
+    if w.out { (w.who.name.clone(), w.who.color) } else { (t("chat2.whisper.you").into(), theme::WHITE) };
   let mut body = if hide { super::streamer::hidden().to_string() } else { w.text.to_string() };
   let mut flags = if w.out { flag::BRAND } else { flag::HIGHLIGHTED };
   match &w.status {
@@ -630,6 +629,7 @@ mod tests {
     assert!(m.has(flag::BRAND) && !m.has(flag::ALERT));
     let x = m.x.unwrap();
     assert_eq!(&*x.tail[1].text, "Bob");
+    assert_eq!(x.tail[0].ink, theme::WHITE, "the arrow is plain text, not orange");
     w.status = Status::Failed(Fail::Relink);
     let m = message(&w, false);
     assert!(m.has(flag::ALERT) && m.body.contains("re-link"));
@@ -637,6 +637,7 @@ mod tests {
     w.status = Status::Sent;
     assert_eq!(&*message(&w, false).user_id, "42", "their name wears their paint");
     let m = message(&w, false);
+    assert_eq!(m.x.as_ref().unwrap().tail[0].ink, theme::WHITE, "and not cyan the other way");
     assert!(m.has(flag::HIGHLIGHTED));
     assert_eq!(&*m.nick, "Bob");
     assert_eq!(&*m.x.unwrap().tail[1].text, "you");
