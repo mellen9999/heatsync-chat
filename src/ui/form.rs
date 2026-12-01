@@ -191,4 +191,13 @@ mod tests {
       assert_eq!(&*t.elide(s, g.panel.w - 2 * PAD), s, "{k} is cut short");
     }
   }
+
+  // an error line is one line in the panel: at 420 wide it holds about 40 letters, and a cut error loses its advice
+  #[test]
+  fn the_english_errors_fit_a_narrow_panel() {
+    for k in ["empty", "invalid", "kick_exists", "reserved", "twitch_exists", "youtube_exists", "yt_handle"] {
+      let s = t_(&format!("chat1.chan.err.{k}"));
+      assert!(s.chars().count() <= 40, "{k} is {} letters, cut at 420 wide: {s}", s.chars().count());
+    }
+  }
 }

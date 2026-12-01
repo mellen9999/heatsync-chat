@@ -504,7 +504,7 @@
  "chat1.catalog.ffz": "catalog · ffz",
  "chat1.catalog.hs": "catalog · hs",
  "chat1.chan.err.empty": "enter at least one platform",
- "chat1.chan.err.invalid": "invalid channel name — check for typos or spaces",
+ "chat1.chan.err.invalid": "invalid name — check typos and spaces",
  "chat1.chan.err.kick_exists": "kick channel already added",
  "chat1.chan.err.reserved": "reserved name",
  "chat1.chan.err.twitch_exists": "twitch channel already added",
