@@ -315,6 +315,8 @@ pub struct App {
   // vi normal: space was pressed, the next key is a chat command
   chord: Option<char>,
   fake: Fake,
+  // lines the flood has made (every 6th is a special row)
+  flood_n: usize,
   flood: Option<Instant>,
   prof: bool,
   // twitch room id per channel, once known (roomstate repeats on every mode change)
@@ -583,6 +585,10 @@ impl App {
         stats: Default::default(),
         temp: false,
       });
+      // every line wears its platform tag, so the [K] and [Y] lines show as a merged tab's do
+      if let Some(t) = tabs.last_mut() {
+        t.view.tags = true;
+      }
     }
     // no channel to open (a first run, or nothing saved): the add-channel form greets the window
     let welcome = tabs.is_empty();
@@ -618,6 +624,7 @@ impl App {
     res.personal.set_on(set.personal_emotes);
     if flood {
       crate::fake::seed_paints(&mut res.cosmetics);
+      crate::fake::seed_badges(&mut res.badges);
       res.heats.mute();
       res.flairs.mute();
     }
@@ -638,6 +645,7 @@ impl App {
       mods: ModifiersState::empty(),
       chord: None,
       fake: Fake::new(0x5eed),
+      flood_n: 0,
       flood: flood.then(Instant::now),
       prof: std::env::var_os("HSC_PROF").is_some(),
       rooms: Vec::new(),
@@ -1087,6 +1095,13 @@ impl ApplicationHandler<NetEvent> for App {
     {
       let m = self.fake.message(now_ms());
       self.on_chat(FLOOD_TAB, Chat::Msg(m));
+      // every 6th line is one of the kinds plain chat cannot make (fake::special)
+      self.flood_n += 1;
+      if self.flood_n.is_multiple_of(6) {
+        for c in self.fake.special(now_ms(), self.flood_n / 6) {
+          self.on_chat(FLOOD_TAB, c);
+        }
+      }
       self.flood = Some(now + FLOOD_EVERY);
     }
     if self.trim_at.is_some_and(|t| t <= now) {

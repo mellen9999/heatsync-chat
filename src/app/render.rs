@@ -408,6 +408,14 @@ impl App {
       self.next_anim = Some(self.next_anim.map_or(t, |n| n.min(t)));
     }
     for (id, url, h) in self.res.images.take_wanted() {
+      // the flood's own pictures are made here, never fetched
+      if self.flood.is_some() && crate::fake::is_picture(&url) {
+        if self.res.images.loaded(id, h, Ok(crate::fake::picture(&url, h))) {
+          self.tabs.iter_mut().for_each(|t| t.views().for_each(ChatView::relayout));
+        }
+        self.wake();
+        continue;
+      }
       self.net.send(Cmd::Image(id, url, h));
     }
     for url in self.res.previews.take_wanted() {
