@@ -119,7 +119,8 @@ fn build(what: What, at: i64, post: &str, text: &str) -> Message {
   m.id = id(what, at, post).into();
   m.nick = "heatsync".into();
   m.login = "heatsync".into();
-  m.color = theme::HEATSYNC;
+  // white, the extension's brand ink: orange is the [H] mark's alone
+  m.color = theme::WHITE;
   m.body = text.into();
   m.x = Some(Box::new(Extra {
     head: Box::new([Seg { text: Mark::Heatsync.tag_sp().into(), ink: Mark::Heatsync.ink(), bold: true }]),
@@ -160,6 +161,13 @@ pub fn post_of(m: &Message) -> Option<&str> {
 mod tests {
   use super::*;
   use serde_json::json;
+
+  // the row's name is white (the extension's brand ink), not orange: orange is the [H] mark's alone
+  #[test]
+  fn a_notification_row_names_heatsync_in_white() {
+    let m = parse(&json!({"kind": "reply", "message_id": "x1", "content": "lol"}), 5).unwrap();
+    assert_eq!(message(&m).color, crate::ui::theme::WHITE);
+  }
 
   #[test]
   fn each_kind_reads_in_its_own_words() {
