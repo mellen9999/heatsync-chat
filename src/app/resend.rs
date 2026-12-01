@@ -8,6 +8,7 @@ use super::App;
 use crate::i18n::{f, t};
 use crate::model::message::{Message, Platform};
 use crate::net::Cmd;
+use crate::net::standing::{Refusal, Why};
 use crate::util::time::now_ms;
 
 // "twitch, kick"
@@ -54,6 +55,37 @@ impl App {
         self.tabs[i].chat().push(Message::system(now_ms(), missed.legs[0].0, line.clone()));
         self.touched(i);
       }
+    }
+  }
+
+  // a leg was held back before it went anywhere (no login, or one not yet checked): its tab hears why once per
+  // send, however many legs, and the timeout stays quiet. alt-enter still sends it. with no login the words
+  // come back to the box, since nothing can go until the person logs in
+  pub(super) fn held_back(&mut self, r: Refusal) {
+    let Refusal { send, platform, chan, why } = r;
+    let line = match why {
+      Why::Out => t("net1.log_in_send"),
+      Why::Checking => t("net1.checking_send"),
+    };
+    if let Some(id) = &send {
+      self.pending.posted(id, platform, &chan, false);
+      self.pending.hush(id);
+    }
+    for i in self.tabs_with(platform, &chan) {
+      if send.as_ref().is_some_and(|id| self.held_said.iter().any(|(s, t)| s == id && *t == i)) {
+        continue;
+      }
+      if let Some(id) = &send {
+        if self.held_said.len() >= 16 {
+          self.held_said.remove(0);
+        }
+        self.held_said.push((id.clone(), i));
+      }
+      self.tabs[i].chat().push(Message::system(now_ms(), platform, line));
+      self.touched(i);
+    }
+    if let (Some(id), Why::Out) = (&send, why) {
+      self.give_back(id);
     }
   }
 

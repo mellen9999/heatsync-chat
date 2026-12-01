@@ -145,6 +145,12 @@ impl Pending {
     out
   }
 
+  // a send's legs were refused for one stated reason: it is told already, so the timeout stays quiet, and alt-enter
+  // still resends it
+  pub fn hush(&mut self, id: &str) {
+    self.0.iter_mut().filter(|e| *e.id == *id).for_each(|e| e.told = true);
+  }
+
   // when the next send runs out of time
   pub fn next_due(&self) -> Option<i64> {
     self.0.iter().filter(|e| !e.told).map(|e| e.at + TIMEOUT_MS).min()

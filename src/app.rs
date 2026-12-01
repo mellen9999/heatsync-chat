@@ -330,6 +330,8 @@ pub struct App {
   lapsed: std::collections::HashSet<Platform>,
   // the (feed, room) pairs already told so, once per session
   link_said: std::collections::HashSet<(Platform, Box<str>)>,
+  // the send and tabs that already heard why it was held back (net::standing): one line per send per tab, whatever its legs
+  held_said: Vec<(Box<str>, usize)>,
   // kick slugs where our own lines wear a moderator or broadcaster badge (model::modrole)
   kick_mod: std::collections::HashSet<Box<str>>,
   // the youtube rooms (lowercase `@handle`) our own lines show we moderate
@@ -655,6 +657,7 @@ impl App {
       mod_in: Default::default(),
       lapsed: Default::default(),
       link_said: Default::default(),
+      held_said: Vec::new(),
       kick_mod: Default::default(),
       yt_mod: Default::default(),
       modes: Default::default(),

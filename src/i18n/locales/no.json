@@ -1309,6 +1309,7 @@
  "net1.auth.timed_out": "innloggingen fikk tidsavbrudd",
  "net1.auth.unreadable": "heatsync sendte tilbake noe uleselig",
  "net1.auth.wrong_window": "denne innloggingslenken hører ikke til dette vinduet. gå tilbake til heatsync chat og prøv igjen",
+ "net1.checking_send": "heatsync er treg og sjekker fortsatt innloggingen din: ikke sendt · alt-enter prøver igjen",
  "net1.decoder_gone": "bilder sluttet å laste: start heatsync-chat på nytt",
  "net1.hs.back": "heatsync er tilbake",
  "net1.hs.quiet": "heatsync ble stille, kobler til på nytt",

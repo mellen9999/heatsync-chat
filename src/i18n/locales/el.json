@@ -1309,6 +1309,7 @@
  "net1.auth.timed_out": "η σύνδεση έληξε",
  "net1.auth.unreadable": "το heatsync έστειλε κάτι δυσανάγνωστο",
  "net1.auth.wrong_window": "αυτός ο σύνδεσμος σύνδεσης δεν ανήκει σε αυτό το παράθυρο. γύρνα στο heatsync chat και δοκίμασε ξανά",
+ "net1.checking_send": "το heatsync αργεί και ελέγχει ακόμα τη σύνδεσή σου: δεν στάλθηκε · alt-enter για νέα προσπάθεια",
  "net1.decoder_gone": "οι εικόνες σταμάτησαν να φορτώνουν: επανεκκίνησε το heatsync-chat",
  "net1.hs.back": "το heatsync επέστρεψε",
  "net1.hs.quiet": "το heatsync σώπασε, επανασύνδεση",

@@ -1309,6 +1309,7 @@
  "net1.auth.timed_out": "inloggningen gick ut",
  "net1.auth.unreadable": "heatsync skickade tillbaka något oläsligt",
  "net1.auth.wrong_window": "den här inloggningslänken hör inte till det här fönstret. gå tillbaka till heatsync chat och försök igen",
+ "net1.checking_send": "heatsync är långsamt och kollar fortfarande din inloggning: inte skickat · alt-enter försöker igen",
  "net1.decoder_gone": "bilder slutade laddas: starta om heatsync-chat",
  "net1.hs.back": "heatsync är tillbaka",
  "net1.hs.quiet": "heatsync blev tyst, återansluter",

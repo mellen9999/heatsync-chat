@@ -1299,6 +1299,7 @@
  "net1.auth.timed_out": "登录超时",
  "net1.auth.unreadable": "heatsync 返回了无法读取的内容",
  "net1.auth.wrong_window": "此登录链接不属于这个窗口。请回到 heatsync chat 重试",
+ "net1.checking_send": "heatsync 响应慢，仍在检查你的登录：未发送 · alt-enter 重试",
  "net1.decoder_gone": "图片已停止加载：请重启 heatsync-chat",
  "net1.hs.back": "heatsync 已恢复",
  "net1.hs.quiet": "heatsync 没有响应，正在重连",

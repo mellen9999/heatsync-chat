@@ -1319,6 +1319,7 @@
  "net1.auth.timed_out": "час входу вичерпано",
  "net1.auth.unreadable": "heatsync надіслав щось нечитабельне",
  "net1.auth.wrong_window": "це посилання входу не для цього вікна. повернись у heatsync chat і спробуй ще",
+ "net1.checking_send": "heatsync гальмує й ще перевіряє твій вхід: не надіслано · alt-enter повторить",
  "net1.decoder_gone": "картинки перестали завантажуватись: перезапусти heatsync-chat",
  "net1.hs.back": "heatsync знову на зв’язку",
  "net1.hs.quiet": "heatsync замовк, підключаюсь знову",

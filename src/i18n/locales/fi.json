@@ -1309,6 +1309,7 @@
  "net1.auth.timed_out": "kirjautuminen aikakatkaistiin",
  "net1.auth.unreadable": "heatsync palautti jotain lukukelvotonta",
  "net1.auth.wrong_window": "tämä kirjautumislinkki ei kuulu tälle ikkunalle. palaa heatsync chattiin ja yritä uudelleen",
+ "net1.checking_send": "heatsync on hidas ja tarkistaa vielä kirjautumistasi: ei lähetetty · alt-enter yrittää uudelleen",
  "net1.decoder_gone": "kuvien lataus pysähtyi: käynnistä heatsync-chat uudelleen",
  "net1.hs.back": "heatsync on takaisin",
  "net1.hs.quiet": "heatsync vaikeni, yhdistetään uudelleen",

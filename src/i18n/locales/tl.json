@@ -1309,6 +1309,7 @@
  "net1.auth.timed_out": "nag-timeout ang login",
  "net1.auth.unreadable": "nagpadala ang heatsync ng hindi mabasa",
  "net1.auth.wrong_window": "hindi para sa window na ito ang login link na ito. bumalik sa heatsync chat at subukan ulit",
+ "net1.checking_send": "mabagal ang heatsync at tinitingnan pa ang login mo: hindi naipadala · alt-enter para subukan ulit",
  "net1.decoder_gone": "huminto ang pag-load ng mga larawan: i-restart ang heatsync-chat",
  "net1.hs.back": "bumalik na ang heatsync",
  "net1.hs.quiet": "tumahimik ang heatsync, kumokonekta ulit",

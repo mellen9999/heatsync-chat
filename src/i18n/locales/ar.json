@@ -1349,6 +1349,7 @@
  "net1.auth.timed_out": "انتهت مهلة تسجيل الدخول",
  "net1.auth.unreadable": "أعاد heatsync شيئًا غير قابل للقراءة",
  "net1.auth.wrong_window": "رابط تسجيل الدخول هذا لا يخص هذه النافذة. ارجع إلى heatsync chat وحاول مجددًا",
+ "net1.checking_send": "heatsync بطيء ولا يزال يتحقق من تسجيل دخولك: لم يُرسل · alt-enter لإعادة المحاولة",
  "net1.decoder_gone": "توقف تحميل الصور: أعد تشغيل heatsync-chat",
  "net1.hs.back": "heatsync عاد",
  "net1.hs.quiet": "heatsync صامت، جارٍ إعادة الاتصال",

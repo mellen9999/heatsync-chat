@@ -1299,6 +1299,7 @@
  "net1.auth.timed_out": "ログインがタイムアウト",
  "net1.auth.unreadable": "heatsync から読み取れない応答が返りました",
  "net1.auth.wrong_window": "このログインリンクはこのウィンドウのものではありません。heatsync chat に戻って再試行",
+ "net1.checking_send": "heatsync の応答が遅く、ログインを確認中です: 未送信 · alt-enter で再送",
  "net1.decoder_gone": "画像の読み込みが停止: heatsync-chat を再起動",
  "net1.hs.back": "heatsync が復帰",
  "net1.hs.quiet": "heatsync が無応答、再接続中",

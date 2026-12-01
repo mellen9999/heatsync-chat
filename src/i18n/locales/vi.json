@@ -1299,6 +1299,7 @@
  "net1.auth.timed_out": "đăng nhập đã hết thời gian",
  "net1.auth.unreadable": "heatsync gửi về thứ không đọc được",
  "net1.auth.wrong_window": "liên kết đăng nhập này không thuộc cửa sổ này. hãy quay lại heatsync chat và thử lại",
+ "net1.checking_send": "heatsync đang chậm và vẫn kiểm tra đăng nhập của bạn: chưa gửi · alt-enter để thử lại",
  "net1.decoder_gone": "ảnh ngừng tải: hãy khởi động lại heatsync-chat",
  "net1.hs.back": "heatsync đã trở lại",
  "net1.hs.quiet": "heatsync im lặng, đang kết nối lại",

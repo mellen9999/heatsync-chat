@@ -1319,6 +1319,7 @@
  "net1.auth.timed_out": "ההתחברות פגה",
  "net1.auth.unreadable": "heatsync החזיר משהו שלא ניתן לקרוא",
  "net1.auth.wrong_window": "קישור ההתחברות הזה לא שייך לחלון הזה. חזור ל-heatsync chat ונסה שוב",
+ "net1.checking_send": "heatsync איטי ועדיין בודק את ההתחברות שלך: לא נשלח · alt-enter לניסיון חוזר",
  "net1.decoder_gone": "התמונות הפסיקו להיטען: הפעל מחדש את heatsync-chat",
  "net1.hs.back": "heatsync חזר",
  "net1.hs.quiet": "heatsync השתתק, מתחבר מחדש",

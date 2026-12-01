@@ -1319,6 +1319,7 @@
  "net1.auth.timed_out": "prihlásenie vypršalo",
  "net1.auth.unreadable": "heatsync poslal späť niečo nečitateľné",
  "net1.auth.wrong_window": "tento odkaz na prihlásenie nepatrí k tomuto oknu. vráť sa do heatsync chat a skús znova",
+ "net1.checking_send": "heatsync je pomalý a stále overuje tvoje prihlásenie: neodoslané · alt-enter to skúsi znova",
  "net1.decoder_gone": "obrázky sa prestali načítavať: reštartuj heatsync-chat",
  "net1.hs.back": "heatsync je späť",
  "net1.hs.quiet": "heatsync stíchol, pripájam sa znova",

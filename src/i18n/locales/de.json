@@ -1309,6 +1309,7 @@
  "net1.auth.timed_out": "anmeldung abgelaufen",
  "net1.auth.unreadable": "heatsync hat etwas Unlesbares zurückgeschickt",
  "net1.auth.wrong_window": "dieser Anmelde-Link gehört nicht zu diesem Fenster. geh zurück zu heatsync chat und versuch es nochmal",
+ "net1.checking_send": "heatsync ist langsam und prüft deinen Login noch: nicht gesendet · alt-enter versucht es erneut",
  "net1.decoder_gone": "Bilder laden nicht mehr: heatsync-chat neu starten",
  "net1.hs.back": "heatsync ist wieder da",
  "net1.hs.quiet": "heatsync ist still geworden, verbinde neu",

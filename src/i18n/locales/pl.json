@@ -1319,6 +1319,7 @@
  "net1.auth.timed_out": "logowanie wygasło",
  "net1.auth.unreadable": "heatsync odesłał coś nieczytelnego",
  "net1.auth.wrong_window": "ten link logowania nie należy do tego okna. wróć do heatsync chat i spróbuj ponownie",
+ "net1.checking_send": "heatsync działa wolno i wciąż sprawdza twoje logowanie: nie wysłano · alt-enter ponowi próbę",
  "net1.decoder_gone": "obrazy przestały się ładować: uruchom ponownie heatsync-chat",
  "net1.hs.back": "heatsync wrócił",
  "net1.hs.quiet": "heatsync ucichł, łączę ponownie",

@@ -1309,6 +1309,7 @@
  "net1.auth.timed_out": "входът изтече",
  "net1.auth.unreadable": "heatsync върна нещо нечетимо",
  "net1.auth.wrong_window": "този линк за вход не е за този прозорец. върни се в heatsync chat и опитай пак",
+ "net1.checking_send": "heatsync е бавен и още проверява входа ти: не е изпратено · alt-enter за нов опит",
  "net1.decoder_gone": "снимките спряха да се зареждат: рестартирай heatsync-chat",
  "net1.hs.back": "heatsync се върна",
  "net1.hs.quiet": "heatsync млъкна, свързвам пак",

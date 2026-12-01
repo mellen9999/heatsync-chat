@@ -1319,6 +1319,7 @@
  "net1.auth.timed_out": "conectarea a expirat",
  "net1.auth.unreadable": "heatsync a trimis ceva ilizibil",
  "net1.auth.wrong_window": "acest link de conectare nu aparține acestei ferestre. întoarce-te la heatsync chat și încearcă din nou",
+ "net1.checking_send": "heatsync e lent și încă îți verifică autentificarea: netrimis · alt-enter reîncearcă",
  "net1.decoder_gone": "pozele nu se mai încarcă: repornește heatsync-chat",
  "net1.hs.back": "heatsync a revenit",
  "net1.hs.quiet": "heatsync a tăcut, se reconectează",

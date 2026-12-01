@@ -50,6 +50,7 @@ mod sendline;
 mod session;
 pub mod seventv;
 pub mod social;
+pub mod standing;
 pub mod twclip;
 pub mod update;
 pub mod upload;
@@ -135,6 +136,8 @@ pub enum NetEvent {
   Lock(Platform, Box<str>, Option<crate::model::lock::Cause>),
   // a line that provably never went out (by its send id): its words go back in the box if it is empty
   Unsent(Box<str>),
+  // a leg held back before it went anywhere: no login, or the login not checked yet (said once per send)
+  NotSent(standing::Refusal),
   // a send leg answered that the account is not linked there (or needs linking again): not a refused line
   NeedsLink(Platform, Box<str>, String),
   // a heatsync send leg (kick, youtube) finished: its POST was taken or may have been (landed), or never went out
@@ -954,7 +957,12 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
   let hs_auth = hs_tx.clone();
   let (snd_tx, snd_rx) = mpsc::unbounded_channel();
   watch("sending", senders::run(http.clone(), snd_rx, out.clone()), out.clone());
-  watch("login", session::run(http.clone(), sess_rx, irc_tx.clone(), hs_auth, out.clone()), out.clone());
+  let standing = standing::Standing::default();
+  watch(
+    "login",
+    session::run(http.clone(), sess_rx, irc_tx.clone(), hs_auth, standing.clone(), out.clone()),
+    out.clone(),
+  );
   let (cos_tx, cos_rx) = mpsc::unbounded_channel();
   watch("paints", cosmetics::run(http.clone(), cos_rx, out.clone()), out.clone());
   let (mk_tx, mk_rx) = mpsc::unbounded_channel();
@@ -1138,7 +1146,7 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
         let _ = sess_tx.send(session::Cmd::Pick);
       }
       // a line never waits on an emote add (emote rule 7): the room draws a pick from its vouch
-      c @ Cmd::Send { .. } => sendline::send_line(c, &irc_send, &sess_send),
+      c @ Cmd::Send { .. } => sendline::send_line(c, &irc_send, &sess_send, &standing, &out),
       Cmd::Sender(id, ver) => {
         let _ = snd_tx.send((id, ver));
       }

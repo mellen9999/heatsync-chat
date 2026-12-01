@@ -85,3 +85,58 @@ fn a_twitch_leg_that_never_echoed_goes_again() {
   assert_eq!(again.iter().map(|l| l.0).collect::<Vec<_>>(), vec![Twitch, Youtube]);
   assert!(again.iter().all(|l| l.1 == "hi" && l.2 == id));
 }
+
+fn held(app: &mut App, id: &str, p: Platform, chan: &str, why: crate::net::standing::Why) {
+  let r = crate::net::standing::Refusal { send: Some(id.into()), platform: p, chan: chan.into(), why };
+  app.on_net(NetEvent::NotSent(r));
+}
+
+// one send, one reason (no login at all): the three legs are held, the tab hears it once, nothing "never confirmed"
+// follows, and alt-enter sends the line again once logged in
+#[test]
+fn a_send_with_no_login_says_log_in_once_and_stays_retryable() {
+  use crate::net::standing::Why;
+  let (mut app, mut rx) = boot();
+  type_and_send(&mut app, "gg");
+  let id = out(&mut rx)[0].2.clone();
+  for (p, c) in [(Twitch, "forsen"), (Kick, "xqc"), (Youtube, "@abc")] {
+    held(&mut app, &id, p, c, Why::Out);
+  }
+  assert_eq!(notices(&app, "log in to send"), 1, "said once, not once per feed");
+  app.resend_tick(now_ms() + LATER);
+  assert_eq!(notices(&app, "never confirmed"), 0, "the refusal already said why");
+  // the next send says it again (a new send, a new answer)
+  // send ids are the clock in milliseconds: a second send in the same one would be the same send
+  std::thread::sleep(std::time::Duration::from_millis(3));
+  type_and_send(&mut app, "again");
+  let id2 = out(&mut rx)[0].2.clone();
+  held(&mut app, &id2, Twitch, "forsen", Why::Out);
+  assert_eq!(notices(&app, "log in to send"), 2);
+  // alt-enter: the latest send goes out again, every leg, under its own id
+  app.mods = ModifiersState::ALT;
+  assert!(app.global_key(Key::Named(NamedKey::Enter)));
+  let again = out(&mut rx);
+  assert!(again.iter().all(|l| l.2 == id2), "{again:?}");
+  assert!(again.iter().any(|l| l.0 == Twitch));
+}
+
+// a login in hand that heatsync has not vouched for yet: twitch's leg waits and the line says heatsync is slow,
+// never "log in"; the line stays for alt-enter
+#[test]
+fn a_send_while_the_login_is_being_checked_says_so_plainly() {
+  use crate::net::standing::Why;
+  let (mut app, mut rx) = boot();
+  type_and_send(&mut app, "gg");
+  let id = out(&mut rx)[0].2.clone();
+  held(&mut app, &id, Twitch, "forsen", Why::Checking);
+  assert_eq!(notices(&app, "still checking your login"), 1);
+  assert_eq!(notices(&app, "log in"), 0);
+  assert_eq!(notices(&app, "not sent"), 1);
+  app.on_relay(Kick, "xqc", vec![own(Kick, "gg")], false);
+  app.on_relay(Youtube, "@abc", vec![own(Youtube, "gg")], false);
+  app.resend_tick(now_ms() + LATER);
+  assert_eq!(notices(&app, "never confirmed"), 0, "it already said it, and said alt-enter");
+  app.mods = ModifiersState::ALT;
+  assert!(app.global_key(Key::Named(NamedKey::Enter)));
+  assert_eq!(out(&mut rx).iter().map(|l| (l.0, l.2.clone())).collect::<Vec<_>>(), vec![(Twitch, id)]);
+}

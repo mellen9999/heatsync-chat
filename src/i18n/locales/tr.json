@@ -1309,6 +1309,7 @@
  "net1.auth.timed_out": "giriş zaman aşımına uğradı",
  "net1.auth.unreadable": "heatsync okunamayan bir şey gönderdi",
  "net1.auth.wrong_window": "bu giriş linki bu pencereye ait değil. heatsync chat'e dön ve tekrar dene",
+ "net1.checking_send": "heatsync yavaş ve girişini hâlâ kontrol ediyor: gönderilmedi · alt-enter tekrar dener",
  "net1.decoder_gone": "resimler yüklenmeyi durdurdu: heatsync-chat'i yeniden başlat",
  "net1.hs.back": "heatsync geri geldi",
  "net1.hs.quiet": "heatsync sustu, yeniden bağlanılıyor",

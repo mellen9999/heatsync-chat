@@ -1309,6 +1309,7 @@
  "net1.auth.timed_out": "लॉगिन का समय खत्म हुआ",
  "net1.auth.unreadable": "heatsync ने कुछ ऐसा भेजा जो पढ़ा नहीं गया",
  "net1.auth.wrong_window": "यह लॉगिन लिंक इस विंडो का नहीं है। heatsync chat पर वापस जाकर फिर कोशिश करो",
+ "net1.checking_send": "heatsync धीमा है और अब भी आपका लॉगिन जाँच रहा है: भेजा नहीं गया · alt-enter से दोबारा कोशिश करें",
  "net1.decoder_gone": "तस्वीरें लोड होना बंद हो गईं: heatsync-chat फिर चालू करो",
  "net1.hs.back": "heatsync वापस आ गया",
  "net1.hs.quiet": "heatsync चुप हो गया, फिर जुड़ रहे हैं",

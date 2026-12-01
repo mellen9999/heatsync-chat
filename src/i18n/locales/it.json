@@ -1309,6 +1309,7 @@
  "net1.auth.timed_out": "accesso scaduto",
  "net1.auth.unreadable": "heatsync ha risposto con qualcosa di illeggibile",
  "net1.auth.wrong_window": "questo link di accesso non appartiene a questa finestra. torna a heatsync chat e riprova",
+ "net1.checking_send": "heatsync è lento e sta ancora controllando il tuo accesso: non inviato · alt-enter per riprovare",
  "net1.decoder_gone": "le immagini hanno smesso di caricarsi: riavvia heatsync-chat",
  "net1.hs.back": "heatsync è tornato",
  "net1.hs.quiet": "heatsync non risponde, riconnessione",

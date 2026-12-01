@@ -12,6 +12,7 @@ use super::hs_ws;
 use super::http::Refused;
 use super::irc::{self, Creds};
 use super::lanes::Lanes;
+use super::standing::{Standing, Who};
 use super::upload;
 use super::{NetEvent, Out};
 use crate::model::message::{Message, Platform};
@@ -121,6 +122,8 @@ struct State {
   probed: Option<Instant>,
   // kick + youtube sends: in order per channel, off the loop (a slow heatsync takes up to 12s)
   lanes: Lanes,
+  // what sends ask before they go (see standing.rs)
+  standing: Standing,
 }
 
 // emote ops run in the order asked, off the loop
@@ -160,6 +163,7 @@ pub async fn run(
   mut rx: UnboundedReceiver<Cmd>,
   irc: UnboundedSender<irc::Cmd>,
   hs: UnboundedSender<hs_ws::Cmd>,
+  standing: Standing,
   out: Out,
 ) {
   let token = store::read(TOKEN).map(|s| s.trim().to_owned()).filter(|t| auth::valid_token(t));
@@ -181,7 +185,9 @@ pub async fn run(
     probed: None,
     post_asked: false,
     lanes: Lanes::default(),
+    standing,
   };
+  st.standing.set(if st.token.is_some() { Who::Checking } else { Who::Out });
   let (emotes, emotes_rx) = tokio::sync::mpsc::unbounded_channel();
   super::watch("emotes", emote_worker(st.http.clone(), emotes_rx, st.out.clone()), st.out.clone());
   // mute changes leave through one task, so they reach heatsync in the order they were made
@@ -415,6 +421,7 @@ impl State {
     self.refused = None;
     self.refusals = 0;
     store::remove(TOKEN);
+    self.standing.set(Who::Out);
     if self.irc_as.take().is_some() {
       let _ = self.irc.send(irc::Cmd::Login(None));
     }
@@ -474,6 +481,10 @@ impl State {
         self.save(&t);
         self.token = Some(t);
         self.fresh();
+        // twitch chat is not in (a first login, or a refused one): sends wait as "checking", they are not refused
+        if self.irc_as.is_none() {
+          self.standing.set(Who::Checking);
+        }
         if w.link {
           // a youtube posting link says nothing yet: google's box may have been left unticked, and only the
           // account check after this knows (see `posting_said`)
@@ -530,6 +541,7 @@ impl State {
     }
     // irc reads anonymously now; the next token gets it signed in again
     self.irc_as = None;
+    self.standing.set(Who::Checking);
     self.refused = Some(bad.to_owned());
     self.refusals += 1;
     self.chat_due = true;
@@ -610,7 +622,11 @@ impl State {
   async fn link_chat(&mut self) -> Result<(), String> {
     let Some(t) = self.token.as_deref() else { return Ok(()) };
     let got = auth::chat_token(&self.http, t).await;
-    match chat_step(got, self.refused.as_deref()) {
+    self.chat_answer(chat_step(got, self.refused.as_deref()))
+  }
+
+  fn chat_answer(&mut self, step: Step) -> Result<(), String> {
+    match step {
       Step::Login(token, nick) => {
         let now = Some((token.clone(), nick.clone()));
         if self.irc_as != now {
@@ -619,6 +635,7 @@ impl State {
         }
         self.refused = None;
         self.chat_due = false;
+        self.standing.set(Who::In);
         Ok(())
       }
       Step::Unlinked => {
@@ -627,6 +644,7 @@ impl State {
           let _ = self.irc.send(irc::Cmd::Login(None));
         }
         self.chat_due = false;
+        self.standing.set(Who::In);
         Ok(())
       }
       Step::Expired => {
@@ -785,6 +803,7 @@ mod tests {
       probed: None,
       post_asked: false,
       lanes: Lanes::default(),
+      standing: Standing::default(),
     };
     (st, orx, irx)
   }
@@ -964,6 +983,39 @@ mod tests {
     });
     assert!(st.login_done(Ok("n.e.w".into())));
     assert_eq!(store::read(TOKEN).as_deref(), Some("n.e.w"), "saved before the first check answers");
+  }
+
+  // what a send is told about who you are follows the login: out with none, checking while one is in hand and not
+  // yet vouched for (never "log in"), in once twitch chat is decided one way or the other
+  #[tokio::test]
+  async fn the_standing_follows_the_login() {
+    let (mut st, _out, _irc) = rig();
+    let waiting = || Waiting {
+      provider: Provider::Twitch,
+      pack: "base",
+      link: false,
+      task: tokio::spawn(std::future::pending::<Result<String, String>>()),
+    };
+    st.login = Some(waiting());
+    assert!(st.login_done(Ok("n.e.w".into())));
+    assert_eq!(st.standing.get(), Who::Checking, "a login just made is not yet checked");
+    // heatsync answering badly changes nothing: the login is still in hand
+    assert_eq!(st.chat_answer(Step::Retry("slow".into())), Err("slow".into()));
+    assert_eq!(st.standing.get(), Who::Checking);
+    assert!(st.chat_answer(Step::Unlinked).is_ok());
+    assert_eq!(st.standing.get(), Who::In, "signed in, twitch simply not linked: today's words");
+    // twitch turning its chat token down is a login being redone, not a signed-out person
+    st.irc_as = Some(("tok".into(), "me".into()));
+    assert!(st.chat_refused("tok"));
+    assert_eq!(st.standing.get(), Who::Checking);
+    assert!(st.chat_answer(Step::Login("t2".into(), "me".into())).is_ok());
+    assert_eq!(st.standing.get(), Who::In);
+    // a renewal while twitch chat is in and working never makes sends wait
+    st.login = Some(waiting());
+    assert!(st.login_done(Ok("n.e.w2".into())));
+    assert_eq!(st.standing.get(), Who::In);
+    st.forget("bye");
+    assert_eq!(st.standing.get(), Who::Out);
   }
 
   #[tokio::test]

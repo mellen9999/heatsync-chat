@@ -1299,6 +1299,7 @@
  "net1.auth.timed_out": "로그인 시간 초과",
  "net1.auth.unreadable": "heatsync가 읽을 수 없는 응답을 보냄",
  "net1.auth.wrong_window": "이 로그인 링크는 이 창의 것이 아님. heatsync chat으로 돌아가 다시 시도",
+ "net1.checking_send": "heatsync가 느려서 로그인을 아직 확인하는 중: 보내지 않음 · alt-enter로 다시 시도",
  "net1.decoder_gone": "사진 로딩이 멈춤: heatsync-chat 재시작",
  "net1.hs.back": "heatsync 복구됨",
  "net1.hs.quiet": "heatsync 응답 없음, 재연결 중",

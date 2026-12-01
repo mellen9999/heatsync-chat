@@ -1299,6 +1299,7 @@
  "net1.auth.timed_out": "การล็อกอินหมดเวลา",
  "net1.auth.unreadable": "heatsync ส่งกลับสิ่งที่อ่านไม่ออก",
  "net1.auth.wrong_window": "ลิงก์ล็อกอินนี้ไม่ใช่ของหน้าต่างนี้ กลับไปที่ heatsync chat แล้วลองใหม่",
+ "net1.checking_send": "heatsync ช้าและยังตรวจสอบการเข้าสู่ระบบของคุณอยู่: ยังไม่ได้ส่ง · alt-enter เพื่อลองใหม่",
  "net1.decoder_gone": "รูปหยุดโหลด: รีสตาร์ต heatsync-chat",
  "net1.hs.back": "heatsync กลับมาแล้ว",
  "net1.hs.quiet": "heatsync เงียบไป กำลังเชื่อมต่อใหม่",

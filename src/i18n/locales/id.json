@@ -1299,6 +1299,7 @@
  "net1.auth.timed_out": "login kehabisan waktu",
  "net1.auth.unreadable": "heatsync mengirim balik sesuatu yang tidak terbaca",
  "net1.auth.wrong_window": "tautan login ini bukan milik jendela ini. kembali ke heatsync chat dan coba lagi",
+ "net1.checking_send": "heatsync lambat dan masih memeriksa loginmu: belum terkirim · alt-enter untuk coba lagi",
  "net1.decoder_gone": "gambar berhenti dimuat: mulai ulang heatsync-chat",
  "net1.hs.back": "heatsync kembali",
  "net1.hs.quiet": "heatsync diam, menyambung ulang",

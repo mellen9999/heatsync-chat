@@ -969,6 +969,7 @@ impl App {
       NetEvent::Lock(p, key, cause) => self.lock_told(p, &key, cause),
       NetEvent::Unsent(id) => self.give_back(&id),
       NetEvent::NeedsLink(p, key, why) => self.needs_link(p, &key, &why),
+      NetEvent::NotSent(r) => self.held_back(r),
       NetEvent::Leg { send, platform, chan, landed } => self.pending.posted(&send, platform, &chan, landed),
       NetEvent::RelayClear { platform, key, login, secs } => {
         // a removal must find every line: what is still waiting shows first

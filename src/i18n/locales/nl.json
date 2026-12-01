@@ -1309,6 +1309,7 @@
  "net1.auth.timed_out": "inloggen verlopen",
  "net1.auth.unreadable": "heatsync stuurde iets onleesbaars terug",
  "net1.auth.wrong_window": "deze inloglink hoort niet bij dit venster. ga terug naar heatsync chat en probeer opnieuw",
+ "net1.checking_send": "heatsync is traag en controleert je login nog: niet verstuurd · alt-enter probeert opnieuw",
  "net1.decoder_gone": "afbeeldingen laden niet meer: herstart heatsync-chat",
  "net1.hs.back": "heatsync is terug",
  "net1.hs.quiet": "heatsync werd stil, opnieuw verbinden",

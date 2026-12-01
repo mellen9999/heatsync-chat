@@ -1309,6 +1309,7 @@
  "net1.auth.timed_out": "connexion expirée",
  "net1.auth.unreadable": "heatsync a renvoyé une réponse illisible",
  "net1.auth.wrong_window": "ce lien de connexion n'appartient pas à cette fenêtre. retourne dans heatsync chat et réessaie",
+ "net1.checking_send": "heatsync est lent et vérifie encore ta connexion : non envoyé · alt-enter pour réessayer",
  "net1.decoder_gone": "les images ont cessé de charger : relance heatsync-chat",
  "net1.hs.back": "heatsync est de retour",
  "net1.hs.quiet": "heatsync ne répond plus, reconnexion",

@@ -1309,6 +1309,7 @@
  "net1.auth.timed_out": "a belépés időtúllépés miatt megszakadt",
  "net1.auth.unreadable": "a heatsync olvashatatlan választ küldött",
  "net1.auth.wrong_window": "ez a belépési link nem ehhez az ablakhoz tartozik. menj vissza a heatsync chatbe és próbáld újra",
+ "net1.checking_send": "a heatsync lassú, és még ellenőrzi a bejelentkezésed: nem ment el · alt-enter újrapróbálja",
  "net1.decoder_gone": "a képek már nem töltődnek: indítsd újra a heatsync-chatet",
  "net1.hs.back": "a heatsync visszatért",
  "net1.hs.quiet": "a heatsync elhallgatott, újracsatlakozás",
