@@ -432,3 +432,22 @@ fn a_muted_rooms_shared_copy_does_not_swallow_the_unmuted_rooms_ping() {
   assert!(!pings(&mut a, "xqc", line("b3", "src-2")), "the second copy stays quiet");
   assert_eq!(rows(&a), 2);
 }
+
+// the test window's made-up mentions are shown, never written: a real one beside them is kept, and a tab of
+// nothing else leaves the file alone
+#[test]
+fn the_test_windows_made_up_mentions_are_never_written() {
+  fresh();
+  let (net, _rx) = Net::tap();
+  let mut a = App::new(net, vec!["forsen".into()], true);
+  a.focused = true;
+  login(&mut a, "mellen");
+  a.mentions_changed();
+  a.mentions_flush();
+  assert!(!exists(file::FILE), "only made-up rows: no file");
+  mention(&mut a, "1");
+  a.mentions_flush();
+  let text = store::read(file::FILE).unwrap_or_default();
+  assert!(text.contains("hey @mellen 1"), "the real one is kept: {text:?}");
+  assert!(!text.contains("@viewer"), "the made-up ones are not: {text:?}");
+}

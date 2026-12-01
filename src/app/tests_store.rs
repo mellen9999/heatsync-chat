@@ -28,11 +28,31 @@ fn a_set_aside_file_and_a_failed_save_reach_the_chat() {
   assert_eq!(app.tabs[app.active].view.len(), n, "said once");
 }
 
-// the test window's made-up bans and deletes are not the user's mod log: nothing of them reaches the file
+// the test window's made-up bans and deletes are not the user's mod log: nothing of them reaches the file, while a
+// real channel opened beside it is kept as always
 #[test]
-fn the_test_window_leaves_the_mod_log_file_alone() {
+fn the_test_window_keeps_only_real_mod_actions() {
   let (net, _asked) = Net::tap();
-  let _app = App::new(net, vec![], true);
+  let mut app = App::new(net, vec!["forsen".into()], true);
+  app.on_chat(FLOOD_TAB, Chat::ClearUser { login: "bob".into(), secs: Some(600) });
+  app.on_chat("forsen", Chat::ClearUser { login: "zed".into(), secs: Some(60) });
   store::flush();
-  assert!(store::read("modlog").is_none_or(|t| !t.contains("flood \u{b7}")), "{:?}", store::read("modlog"));
+  let file = store::read("modlog").unwrap_or_default();
+  assert!(file.contains("forsen \u{b7} zed timed out"), "a real channel is kept: {file:?}");
+  assert!(!file.contains("flood \u{b7}"), "made-up rows are not: {file:?}");
+}
+
+// the test window's made-up removals (its chat lines are never logged) are not written to a chat log file, even
+// with chat logs on; a real channel's are
+#[test]
+fn the_test_window_writes_no_chat_log_for_its_made_up_channel() {
+  let (net, _asked) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into()], true);
+  app.chatlog.set(true);
+  app.on_chat(FLOOD_TAB, Chat::ClearUser { login: "bob".into(), secs: Some(600) });
+  app.on_chat("forsen", Chat::ClearUser { login: "zed".into(), secs: Some(60) });
+  app.chatlog.flush();
+  let dir = store::logs_dir().unwrap().join("twitch");
+  assert!(dir.join("forsen").exists(), "a real channel is logged");
+  assert!(!dir.join("flood").exists(), "the made-up one is not");
 }

@@ -36,13 +36,15 @@ enum Msg {
 
 pub struct ChatLog {
   tx: Option<SyncSender<Msg>>,
+  // a channel that is made up (the test window's own): never written
+  never: &'static str,
   // a line was dropped because the queue was full: said once, cleared by the writer when it catches up
   behind: Arc<AtomicBool>,
 }
 
 impl ChatLog {
   pub fn new(on: bool) -> Self {
-    let mut c = ChatLog { tx: None, behind: Arc::default() };
+    let mut c = ChatLog { tx: None, never: "", behind: Arc::default() };
     c.set(on);
     c
   }
@@ -56,9 +58,17 @@ impl ChatLog {
     }
   }
 
+  // this channel's lines are made up: they are shown, never logged
+  pub fn never(&mut self, chan: &'static str) {
+    self.never = chan;
+  }
+
   // one live line of a channel. off costs one branch
   pub fn log(&self, p: Platform, chan: &str, m: &Message) {
     let Some(tx) = &self.tx else { return };
+    if !self.never.is_empty() && chan == self.never {
+      return;
+    }
     if let Some(e) = line::entry(p, chan, m, now_ms())
       && let Err(TrySendError::Full(_)) = tx.try_send(Msg::Line(e))
       && !self.behind.swap(true, Ordering::Relaxed)
@@ -286,7 +296,7 @@ mod tests {
   fn a_full_queue_says_so_once_and_again_after_it_drains() {
     let _ = crate::store::take_notes();
     let (tx, rx) = sync_channel(2);
-    let c = ChatLog { tx: Some(tx), behind: Arc::default() };
+    let c = ChatLog { tx: Some(tx), never: "", behind: Arc::default() };
     let m = Message::system(1, Platform::Twitch, "hi");
     for _ in 0..6 {
       c.log(Platform::Twitch, "a", &m);

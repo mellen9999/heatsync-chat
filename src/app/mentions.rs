@@ -165,12 +165,17 @@ impl App {
       return;
     }
     let (Some(owner), Some(i)) = (self.mentions_owner(), self.tab_of(Kind::Mentions)) else { return };
-    let v = self.tabs[i].chat();
+    let v = &self.tabs[i].view;
     if v.len() == 0 {
       return store::remove(file::FILE);
     }
+    // made-up rows are shown, never kept; a tab of nothing else leaves the file as it is
+    let real: Vec<&Message> = v.msgs().filter(|m| !self.made_up_row(m)).collect();
+    if real.is_empty() {
+      return;
+    }
     // a failed save is said once by the store
-    let _ = store::write(file::FILE, &file::encode(&owner, now_ms(), v.msgs()));
+    let _ = store::write(file::FILE, &file::encode(&owner, now_ms(), real.into_iter()));
   }
 
   // everything that waits for its turn to be written, written now: on the way out or into a restart

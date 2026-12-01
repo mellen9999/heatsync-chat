@@ -113,7 +113,10 @@ impl App {
       Some(by) => f("mod.log.by", &[("what", &what), ("by", &by)]),
       None => what,
     };
-    self.tabs[i].chat().push(Message::system(now_ms(), p, format!("{chan} \u{b7} {what}")));
+    let mut row = Message::system(now_ms(), p, format!("{chan} \u{b7} {what}"));
+    // which channel it is of: what keeps a made-up row out of the file (a system row shows no tag for it)
+    row.extra().chan = chan.into();
+    self.tabs[i].chat().push(row);
     self.modlog_save(i);
     if i != self.active {
       self.tabs[i].unread = true;
@@ -143,12 +146,10 @@ impl App {
 
   // the tab's rows, written soon (the store batches a burst into one write)
   fn modlog_save(&self, i: usize) {
-    // the test window's made-up actions never reach the real mod log file
-    if self.flood.is_some() {
-      return;
-    }
     let v = &self.tabs[i].view;
-    let text = modlog_file::encode(v.msgs().filter(|m| !m.body.is_empty()).map(|m| (m.ts, m.platform, &*m.body)));
+    let text = modlog_file::encode(
+      v.msgs().filter(|m| !m.body.is_empty() && !self.made_up_row(m)).map(|m| (m.ts, m.platform, &*m.body)),
+    );
     if text.is_empty() {
       return;
     }
