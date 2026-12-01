@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} לא מקושר · ctrl-l לקישור",
  "app.input.reading_logs": "אתה קורא לוגי צ'אט: esc חוזר",
  "app.input.skipped": "דילגתי על {platform}: {why}",
- "app.input.thread": "שרשור תגובות · t או esc חוזר · r מגיב",
+ "app.input.thread": "שרשור תגובות · r מגיב · t או esc חוזר",
  "app.input.usage": "שימוש: {cmd} {args}",
  "app.input.usage_show": "שימוש: /{cmd} feed, whispers או mentions",
  "app.input.usage_tabcounter": "שימוש: /tabcounter unread, heat או off",

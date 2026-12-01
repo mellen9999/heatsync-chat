@@ -78,6 +78,17 @@ fn translations_are_never_empty_or_the_raw_key() {
   }
 }
 
+// the thread hint drops its middle group at a narrow width (Text::elide_keys keeps the first and the last):
+// the way back is the last group in every language, so it is never the one dropped
+#[test]
+fn the_thread_hint_ends_with_the_way_back_in_every_language() {
+  for (i, code) in lang::CODES.iter().enumerate() {
+    let Some(v) = raw(i, "app.input.thread") else { continue };
+    let groups: Vec<&str> = v.split(" \u{b7} ").collect();
+    assert!(groups.len() == 3 && groups[2].contains("esc"), "{code}: {v}");
+  }
+}
+
 fn sources(dir: &std::path::Path, out: &mut Vec<String>) {
   for e in std::fs::read_dir(dir).unwrap().flatten() {
     let p = e.path();

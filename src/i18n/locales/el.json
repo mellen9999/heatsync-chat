@@ -202,7 +202,7 @@
  "app.input.not_linked": "το {platform} δεν είναι συνδεδεμένο · ctrl-l για σύνδεση",
  "app.input.reading_logs": "διαβάζεις logs συνομιλίας: το esc γυρίζει πίσω",
  "app.input.skipped": "παραλείφθηκε το {platform}: {why}",
- "app.input.thread": "thread απάντησης · t ή esc πίσω · r απαντά",
+ "app.input.thread": "thread απάντησης · r απαντά · t ή esc πίσω",
  "app.input.usage": "χρήση: {cmd} {args}",
  "app.input.usage_show": "χρήση: /{cmd} feed, whispers ή mentions",
  "app.input.usage_tabcounter": "χρήση: /tabcounter unread, heat ή off",

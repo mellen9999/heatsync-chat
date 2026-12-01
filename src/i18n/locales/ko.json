@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} 연결 안 됨 · ctrl-l로 연결",
  "app.input.reading_logs": "채팅 로그 보는 중: esc로 돌아가기",
  "app.input.skipped": "{platform} 건너뜀: {why}",
- "app.input.thread": "답글 스레드 · t 또는 esc로 돌아가기 · r로 답글",
+ "app.input.thread": "답글 스레드 · r로 답글 · t 또는 esc로 돌아가기",
  "app.input.usage": "사용법: {cmd} {args}",
  "app.input.usage_show": "사용법: /{cmd} feed, whispers 또는 mentions",
  "app.input.usage_tabcounter": "사용법: /tabcounter unread, heat 또는 off",

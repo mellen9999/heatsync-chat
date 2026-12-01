@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} غير مرتبط · ctrl-l للربط",
  "app.input.reading_logs": "تقرأ سجلات الدردشة: esc للعودة",
  "app.input.skipped": "تم تخطي {platform}: {why}",
- "app.input.thread": "خيط الرد · t أو esc للعودة · r للرد",
+ "app.input.thread": "خيط الرد · r للرد · t أو esc للعودة",
  "app.input.usage": "الاستخدام: {cmd} {args}",
  "app.input.usage_show": "الاستخدام: /{cmd} feed أو whispers أو mentions",
  "app.input.usage_tabcounter": "الاستخدام: /tabcounter unread أو heat أو off",

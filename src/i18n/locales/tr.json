@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} bağlı değil · bağlamak için ctrl-l",
  "app.input.reading_logs": "sohbet günlüğü okuyorsun: esc geri döner",
  "app.input.skipped": "{platform} atlandı: {why}",
- "app.input.thread": "yanıt konusu · t veya esc geri döner · r yanıtlar",
+ "app.input.thread": "yanıt konusu · r yanıtlar · t veya esc geri döner",
  "app.input.usage": "kullanım: {cmd} {args}",
  "app.input.usage_show": "kullanım: /{cmd} feed, whispers veya mentions",
  "app.input.usage_tabcounter": "kullanım: /tabcounter unread, heat veya off",

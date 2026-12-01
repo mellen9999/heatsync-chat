@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} belum tertaut · ctrl-l untuk menautkan",
  "app.input.reading_logs": "kamu membaca log chat: esc untuk kembali",
  "app.input.skipped": "{platform} dilewati: {why}",
- "app.input.thread": "thread balasan · t atau esc untuk kembali · r membalas",
+ "app.input.thread": "thread balasan · r membalas · t atau esc untuk kembali",
  "app.input.usage": "pakai: {cmd} {args}",
  "app.input.usage_show": "pakai: /{cmd} feed, whispers atau mentions",
  "app.input.usage_tabcounter": "pakai: /tabcounter unread, heat atau off",

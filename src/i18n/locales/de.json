@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} ist nicht verknüpft · ctrl-l zum Verknüpfen",
  "app.input.reading_logs": "du liest Chat-Logs: esc geht zurück",
  "app.input.skipped": "{platform} übersprungen: {why}",
- "app.input.thread": "antwort-thread · t oder esc geht zurück · r antwortet",
+ "app.input.thread": "antwort-thread · r antwortet · t oder esc geht zurück",
  "app.input.usage": "nutzung: {cmd} {args}",
  "app.input.usage_show": "nutzung: /{cmd} feed, whispers oder mentions",
  "app.input.usage_tabcounter": "nutzung: /tabcounter unread, heat oder off",

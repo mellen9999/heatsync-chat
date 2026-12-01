@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} ei ole yhdistetty · ctrl-l yhdistää",
  "app.input.reading_logs": "luet chat-lokeja: esc palaa takaisin",
  "app.input.skipped": "ohitettu {platform}: {why}",
- "app.input.thread": "vastausketju · t tai esc palaa · r vastaa",
+ "app.input.thread": "vastausketju · r vastaa · t tai esc palaa",
  "app.input.usage": "käyttö: {cmd} {args}",
  "app.input.usage_show": "käyttö: /{cmd} feed, whispers tai mentions",
  "app.input.usage_tabcounter": "käyttö: /tabcounter unread, heat tai off",

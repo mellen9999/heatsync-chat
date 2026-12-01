@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} 未关联 · ctrl-l 关联",
  "app.input.reading_logs": "你正在查看聊天记录：esc 返回",
  "app.input.skipped": "已跳过 {platform}：{why}",
- "app.input.thread": "回复帖子串 · t 或 esc 返回 · r 回复",
+ "app.input.thread": "回复帖子串 · r 回复 · t 或 esc 返回",
  "app.input.usage": "用法：{cmd} {args}",
  "app.input.usage_show": "用法：/{cmd} feed、whispers 或 mentions",
  "app.input.usage_tabcounter": "用法：/tabcounter unread、heat 或 off",

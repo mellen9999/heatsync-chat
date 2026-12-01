@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} is niet gekoppeld · ctrl-l om te koppelen",
  "app.input.reading_logs": "je leest chatlogs: esc gaat terug",
  "app.input.skipped": "{platform} overgeslagen: {why}",
- "app.input.thread": "reactiethread · t of esc gaat terug · r reageert",
+ "app.input.thread": "reactiethread · r reageert · t of esc gaat terug",
  "app.input.usage": "gebruik: {cmd} {args}",
  "app.input.usage_show": "gebruik: /{cmd} feed, whispers of mentions",
  "app.input.usage_tabcounter": "gebruik: /tabcounter unread, heat of off",

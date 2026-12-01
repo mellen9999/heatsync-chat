@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} लिंक नहीं है · लिंक के लिए ctrl-l",
  "app.input.reading_logs": "तुम चैट लॉग पढ़ रहे हो: esc से वापस",
  "app.input.skipped": "{platform} छोड़ा: {why}",
- "app.input.thread": "जवाब थ्रेड · t या esc से वापस · r से जवाब",
+ "app.input.thread": "जवाब थ्रेड · r से जवाब · t या esc से वापस",
  "app.input.usage": "उपयोग: {cmd} {args}",
  "app.input.usage_show": "उपयोग: /{cmd} feed, whispers या mentions",
  "app.input.usage_tabcounter": "उपयोग: /tabcounter unread, heat या off",

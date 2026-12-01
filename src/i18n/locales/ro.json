@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} nu e conectat · ctrl-l ca să-l conectezi",
  "app.input.reading_logs": "citești loguri de chat: esc te întoarce",
  "app.input.skipped": "{platform} omis: {why}",
- "app.input.thread": "thread de răspuns · t sau esc te întoarce · r răspunde",
+ "app.input.thread": "thread de răspuns · r răspunde · t sau esc te întoarce",
  "app.input.usage": "folosire: {cmd} {args}",
  "app.input.usage_show": "folosire: /{cmd} feed, whispers sau mentions",
  "app.input.usage_tabcounter": "folosire: /tabcounter unread, heat sau off",

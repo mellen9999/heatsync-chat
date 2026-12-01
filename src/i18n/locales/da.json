@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} er ikke forbundet · ctrl-l for at forbinde",
  "app.input.reading_logs": "du læser chatlogs: esc går tilbage",
  "app.input.skipped": "sprang {platform} over: {why}",
- "app.input.thread": "svartråd · t eller esc går tilbage · r svarer",
+ "app.input.thread": "svartråd · r svarer · t eller esc går tilbage",
  "app.input.usage": "brug: {cmd} {args}",
  "app.input.usage_show": "brug: /{cmd} feed, whispers eller mentions",
  "app.input.usage_tabcounter": "brug: /tabcounter unread, heat eller off",

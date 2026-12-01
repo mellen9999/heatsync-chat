@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} niepołączony · ctrl-l, by połączyć",
  "app.input.reading_logs": "czytasz logi czatu: esc wraca",
  "app.input.skipped": "pominięto {platform}: {why}",
- "app.input.thread": "wątek odpowiedzi · t lub esc wraca · r odpowiada",
+ "app.input.thread": "wątek odpowiedzi · r odpowiada · t lub esc wraca",
  "app.input.usage": "użycie: {cmd} {args}",
  "app.input.usage_show": "użycie: /{cmd} feed, whispers lub mentions",
  "app.input.usage_tabcounter": "użycie: /tabcounter unread, heat lub off",

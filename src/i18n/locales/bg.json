@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} не е свързан · ctrl-l за свързване",
  "app.input.reading_logs": "четеш логове на чата: esc връща назад",
  "app.input.skipped": "пропуснах {platform}: {why}",
- "app.input.thread": "нишка с отговори · t или esc връща · r отговаря",
+ "app.input.thread": "нишка с отговори · r отговаря · t или esc връща",
  "app.input.usage": "употреба: {cmd} {args}",
  "app.input.usage_show": "употреба: /{cmd} feed, whispers или mentions",
  "app.input.usage_tabcounter": "употреба: /tabcounter unread, heat или off",

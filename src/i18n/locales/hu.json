@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} nincs összekötve · ctrl-l az összekötéshez",
  "app.input.reading_logs": "chat naplót olvasol: esc visszalép",
  "app.input.skipped": "{platform} kihagyva: {why}",
- "app.input.thread": "válaszszál · t vagy esc visszalép · r válaszol",
+ "app.input.thread": "válaszszál · r válaszol · t vagy esc visszalép",
  "app.input.usage": "használat: {cmd} {args}",
  "app.input.usage_show": "használat: /{cmd} feed, whispers vagy mentions",
  "app.input.usage_tabcounter": "használat: /tabcounter unread, heat vagy off",

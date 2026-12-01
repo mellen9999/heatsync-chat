@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} не привязан · ctrl-l привязать",
  "app.input.reading_logs": "вы читаете логи чата: esc — назад",
  "app.input.skipped": "пропущен {platform}: {why}",
- "app.input.thread": "тред ответов · t или esc — назад · r — ответить",
+ "app.input.thread": "тред ответов · r — ответить · t или esc — назад",
  "app.input.usage": "использование: {cmd} {args}",
  "app.input.usage_show": "использование: /{cmd} feed, whispers или mentions",
  "app.input.usage_tabcounter": "использование: /tabcounter unread, heat или off",

@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} no está vinculado · ctrl-l para vincularlo",
  "app.input.reading_logs": "estás leyendo logs del chat: esc vuelve",
  "app.input.skipped": "se omitió {platform}: {why}",
- "app.input.thread": "hilo de respuestas · t o esc vuelve · r responde",
+ "app.input.thread": "hilo de respuestas · r responde · t o esc vuelve",
  "app.input.usage": "uso: {cmd} {args}",
  "app.input.usage_show": "uso: /{cmd} feed, whispers o mentions",
  "app.input.usage_tabcounter": "uso: /tabcounter unread, heat o off",

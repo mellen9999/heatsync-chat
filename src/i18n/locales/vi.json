@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} chưa liên kết · ctrl-l để liên kết",
  "app.input.reading_logs": "bạn đang đọc nhật ký chat: esc để quay lại",
  "app.input.skipped": "đã bỏ qua {platform}: {why}",
- "app.input.thread": "chuỗi trả lời · t hoặc esc để quay lại · r để trả lời",
+ "app.input.thread": "chuỗi trả lời · r để trả lời · t hoặc esc để quay lại",
  "app.input.usage": "cách dùng: {cmd} {args}",
  "app.input.usage_show": "cách dùng: /{cmd} feed, whispers hoặc mentions",
  "app.input.usage_tabcounter": "cách dùng: /tabcounter unread, heat hoặc off",

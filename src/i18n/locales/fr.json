@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} n'est pas lié · ctrl-l pour le lier",
  "app.input.reading_logs": "tu lis des logs du chat : esc pour revenir",
  "app.input.skipped": "{platform} ignoré : {why}",
- "app.input.thread": "fil de réponses · t ou esc pour revenir · r répond",
+ "app.input.thread": "fil de réponses · r répond · t ou esc pour revenir",
  "app.input.usage": "usage : {cmd} {args}",
  "app.input.usage_show": "usage : /{cmd} feed, whispers ou mentions",
  "app.input.usage_tabcounter": "usage : /tabcounter unread, heat ou off",

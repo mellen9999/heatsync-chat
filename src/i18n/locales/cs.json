@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} není propojen · ctrl-l propojí",
  "app.input.reading_logs": "čteš logy chatu: esc vrací zpět",
  "app.input.skipped": "přeskočeno {platform}: {why}",
- "app.input.thread": "vlákno odpovědí · t nebo esc zpět · r odpovědi",
+ "app.input.thread": "vlákno odpovědí · r odpovědi · t nebo esc zpět",
  "app.input.usage": "použití: {cmd} {args}",
  "app.input.usage_show": "použití: /{cmd} feed, whispers nebo mentions",
  "app.input.usage_tabcounter": "použití: /tabcounter unread, heat nebo off",

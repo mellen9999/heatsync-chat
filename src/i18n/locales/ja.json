@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} は未連携 · ctrl-l で連携",
  "app.input.reading_logs": "チャットログを閲覧中: esc で戻る",
  "app.input.skipped": "{platform} をスキップ: {why}",
- "app.input.thread": "返信スレッド · t か esc で戻る · r で返信",
+ "app.input.thread": "返信スレッド · r で返信 · t か esc で戻る",
  "app.input.usage": "使い方: {cmd} {args}",
  "app.input.usage_show": "使い方: /{cmd} feed, whispers か mentions",
  "app.input.usage_tabcounter": "使い方: /tabcounter unread, heat か off",

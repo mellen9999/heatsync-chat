@@ -202,7 +202,7 @@
  "app.input.not_linked": "hindi naka-link ang {platform} · ctrl-l para i-link",
  "app.input.reading_logs": "nagbabasa ka ng chat log: esc para bumalik",
  "app.input.skipped": "nilaktawan ang {platform}: {why}",
- "app.input.thread": "reply thread · t o esc para bumalik · r para sumagot",
+ "app.input.thread": "reply thread · r para sumagot · t o esc para bumalik",
  "app.input.usage": "gamit: {cmd} {args}",
  "app.input.usage_show": "gamit: /{cmd} feed, whispers o mentions",
  "app.input.usage_tabcounter": "gamit: /tabcounter unread, heat o off",

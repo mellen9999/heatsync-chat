@@ -202,7 +202,7 @@
  "app.input.not_linked": "{platform} ยังไม่เชื่อม · ctrl-l เพื่อเชื่อม",
  "app.input.reading_logs": "กำลังอ่านประวัติแชท: esc เพื่อกลับ",
  "app.input.skipped": "ข้าม {platform}: {why}",
- "app.input.thread": "เธรดตอบกลับ · t หรือ esc เพื่อกลับ · r เพื่อตอบ",
+ "app.input.thread": "เธรดตอบกลับ · r เพื่อตอบ · t หรือ esc เพื่อกลับ",
  "app.input.usage": "วิธีใช้: {cmd} {args}",
  "app.input.usage_show": "วิธีใช้: /{cmd} feed, whispers หรือ mentions",
  "app.input.usage_tabcounter": "วิธีใช้: /tabcounter unread, heat หรือ off",
