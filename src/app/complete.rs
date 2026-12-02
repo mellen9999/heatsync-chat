@@ -9,6 +9,7 @@ use crate::law;
 use crate::model::catalog::{self, Cycle, Page, Rec, Registry};
 use crate::model::complete::{Complete, MAX, MIN_WORD, Pick, commands, emoji, people};
 use crate::model::message::Platform;
+use crate::model::settings::ColonList;
 use crate::model::slash;
 use crate::net::Cmd;
 use crate::net::emote_ops::EmoteCmd;
@@ -113,6 +114,7 @@ impl App {
       favorites: &w.favorites,
       // the emoji are not in this offer (`candidates` sets them in), so the law's "emoji first" has nothing to move
       emoji_first: false,
+      emoji_exact: false,
       season: self.season_at(ms),
     };
     // one name, one picture, one tile: a copy of a name the room answers with another picture is not offered
@@ -136,11 +138,12 @@ impl App {
 
   // Tab's list, and everything but the `:` list: the law's one order
   pub(super) fn candidates(&self, word: &str, slash: bool) -> Vec<Pick> {
-    self.candidates_in(word, slash, false)
+    self.candidates_in(word, slash, None)
   }
 
-  // the same, and for the `:` list alone `emoji_first` (setting colonListOrder) puts every emoji above the emotes
-  pub(super) fn candidates_in(&self, word: &str, slash: bool, emoji_first: bool) -> Vec<Pick> {
+  // the same, and for the `:` list alone (`colon` = its setting colonListOrder): emoji first puts every emoji above
+  // the emotes, and either way an emoji named exactly what was typed stands with the exact name, after nothing
+  pub(super) fn candidates_in(&self, word: &str, slash: bool, colon: Option<ColonList>) -> Vec<Pick> {
     let tab = self.tabs.get(self.active);
     let chat =
       |n: Box<str>| Pick { name: n, what: t("app.complete.chatter"), emote: false, code: None, pic: None, mark: None };
@@ -174,10 +177,19 @@ impl App {
       out.splice(exact..exact, whole.into_iter().map(chat));
     }
     if let Some(e) = word.strip_prefix(':') {
-      if emoji_first {
-        out.splice(0..0, emoji(e));
-      } else {
-        out.extend(emoji(e));
+      let mut emoji = emoji(e);
+      match colon {
+        Some(ColonList::Emoji) => {
+          out.splice(0..0, emoji);
+        }
+        Some(_) => {
+          // the search lists the exact shortcode first of the emoji
+          let low = e.trim_matches(':').to_ascii_lowercase();
+          let n = emoji.iter().take_while(|p| p.code == Some(low.as_str())).count();
+          out.splice(exact..exact, emoji.drain(..n));
+          out.extend(emoji);
+        }
+        None => out.extend(emoji),
       }
     }
     out
@@ -850,10 +862,10 @@ mod tests {
     let mut app = App::new(net, vec!["forsen".into()], false);
     let e = Emote { url: url7("CATJAM").into(), w: 28, h: 28, zero_width: false, season: None };
     app.res.emotes.set(Some("forsen"), Provider::Ffz, [("catJAM".into(), e)].into());
-    let names = |app: &App, emoji_first: bool| -> Vec<String> {
-      app.candidates_in(":cat", false, emoji_first).iter().map(|p| p.name.to_string()).collect()
+    let names = |app: &App, colon: Option<ColonList>| -> Vec<String> {
+      app.candidates_in(":cat", false, colon).iter().map(|p| p.name.to_string()).collect()
     };
-    let (emotes_first, emoji_first) = (names(&app, false), names(&app, true));
+    let (emotes_first, emoji_first) = (names(&app, None), names(&app, Some(ColonList::Emoji)));
     assert_eq!(emotes_first[0], "catJAM", "emotes first: the room's emote leads");
     assert_eq!(emoji_first[0], "🐱", "emoji first: the cat leads");
     let (j, c) =
@@ -871,6 +883,42 @@ mod tests {
     let s = app.sug.list.as_ref().expect("the `:` list is open");
     assert_eq!((s.kind, &*s.items[0].name), (Kind::Emote, "🐱"));
     assert_eq!(&*app.candidates(":cat", false)[0].name, "catJAM", "tab keeps the law's order");
+  }
+
+  // the `:` list puts an emoji named exactly what was typed with the exact name, after nothing; Tab never does
+  #[test]
+  fn the_colon_list_leads_with_the_exact_emoji_and_tab_never() {
+    use crate::emotes::{Emote, Provider};
+    use crate::model::settings::ColonList;
+    let (net, _rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    app.res.emotes.set(Some("forsen"), Provider::Ffz, [("catJAM".into(), e("CATJAM"))].into());
+    let list = |app: &App, colon: Option<ColonList>, w: &str| -> Vec<String> {
+      app.candidates_in(w, false, colon).iter().map(|p| p.name.to_string()).collect()
+    };
+    let colon = Some(ColonList::Emotes);
+    assert_eq!(list(&app, colon, ":cat")[0], "🐱", "the exact emoji leads the `:` list");
+    assert_eq!(list(&app, colon, ":cat")[1], "catJAM");
+    assert_eq!(list(&app, None, ":cat")[0], "catJAM", "tab's candidates never carry it");
+    let t = list(&app, None, ":cat");
+    assert!(
+      t.iter().position(|n| n == "catJAM") < t.iter().position(|n| n == "🐱"),
+      "the emoji stay last there: {t:?}"
+    );
+    assert_eq!(list(&app, colon, ":ca")[0], "catJAM", "no emoji of that exact name: the emoji stay last");
+    // the room's emote of that exact name keeps the lead; the emoji of the name follows it
+    app.res.emotes.set(
+      Some("forsen"),
+      Provider::Ffz,
+      [("cat".into(), e("CAT")), ("catJAM".into(), e("CATJAM"))].into(),
+    );
+    let l = list(&app, colon, ":cat");
+    assert_eq!((l[0].as_str(), l[1].as_str(), l[2].as_str()), ("cat", "🐱", "catJAM"), "{l:?}");
+    // the list itself reads it from the setting
+    app.line.insert(":cat");
+    app.sync_suggest();
+    assert_eq!(&*app.sug.list.as_ref().unwrap().items[0].name, "cat");
   }
 
   fn everywhere(app: &mut App, name: &str, own: bool) {

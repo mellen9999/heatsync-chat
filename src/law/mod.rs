@@ -1,7 +1,7 @@
 #![allow(dead_code)] // the law lands first; the routes that call it come next
 //! the emote law — the one answer to "which emote is this word".
 //!
-//! a port of the site's `shared/emote-law.ts` (LAW_VERSION 2). the contract is
+//! a port of the site's `shared/emote-law.ts` (LAW_VERSION 3). the contract is
 //! `src/law/emote-law.vectors.json`, vendored byte for byte from the site;
 //! `src/law/tests.rs` runs every case against this file.
 //!
@@ -30,7 +30,7 @@ use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-pub const LAW_VERSION: u32 = 2;
+pub const LAW_VERSION: u32 = 3;
 
 /// what the law needs to know about one emote. the picture is `provider:id`.
 pub trait Pic {
@@ -789,6 +789,8 @@ pub struct OfferCtx<'a, E> {
   pub favorites: &'a [E],
   /// the `:` list's own setting, "emoji first": every emoji ahead of every emote. Tab and the picker never set it
   pub emoji_first: bool,
+  /// the `:` list only: an emoji named exactly what was typed stands with the exact name, after nothing. Tab and the picker never set it
+  pub emoji_exact: bool,
   /// the season in force (the client reads its local month, the law never reads a clock): its emotes lead their bucket. none = no change
   pub season: Option<Season>,
 }
@@ -806,6 +808,7 @@ impl<E> Clone for OfferCtx<'_, E> {
       suggest_own: self.suggest_own,
       favorites: self.favorites,
       emoji_first: self.emoji_first,
+      emoji_exact: self.emoji_exact,
       season: self.season,
     }
   }
@@ -989,9 +992,10 @@ pub fn offer_seams<'a, E: Pic>(typed: &str, ctx: &OfferCtx<'a, E>, limit: Option
   let best_copy: HashMap<String, u8> = best_copy.into_iter().map(|(k, v)| (k.to_string(), v)).collect();
   // the exact name leads only where typing it sends it: a copy held here (the room, yours, a global).
   // a search answer or an emoji of that exact name leads its own tier, and a favorite or a name you
-  // use counts its exact name as starting with what you typed
+  // use counts its exact name as starting with what you typed. the `:` list asks for the exact emoji
+  // too (`emoji_exact`: chatterino's order)
   let group = |c: &Cand<E>| -> u8 {
-    if c.matched == BUCKET_EXACT && c.tier.local() {
+    if c.matched == BUCKET_EXACT && (c.tier.local() || (ctx.emoji_exact && c.tier == Tier::Emoji)) {
       0
     } else if c.matched == BUCKET_NONE {
       9
@@ -1089,7 +1093,7 @@ pub fn offer_seams<'a, E: Pic>(typed: &str, ctx: &OfferCtx<'a, E>, limit: Option
     by_slot.into_iter().filter(|(i, ..)| !twin.contains(i)).map(|(_, g, c)| (g, c)).collect()
   };
   // "emoji first" (the `:` list only): every emoji leads, then the emotes, each part in the order above.
-  // an emoji is never the exact name or the room's, so the seams move down by the emoji ahead of them
+  // an emoji is not the room's, and the exact name only under `emoji_exact`; the seams count the emoji ahead and the rest as they stand
   let (mut exact, mut room) = (exact, room);
   let list: Vec<Candidate<E>> = if ctx.emoji_first {
     let (emoji, rest): (Vec<_>, Vec<_>) = list.into_iter().partition(|(_, c)| c.tier == Tier::Emoji);
