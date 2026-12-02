@@ -188,8 +188,10 @@ impl App {
       self.net.send(Cmd::Send { platform: *platform, chan: chan.clone(), text, reply, send: Some(send.into()) });
     }
     self.pending.track(now_ms(), send, tracked);
+    let bare = text.strip_prefix("/me ").unwrap_or(text);
+    // the line goes to heatsync too (`tell_origin`), so its echo wears [H] at once, with no push to wait for
+    self.origins.note(now_ms(), bare.trim().into());
     if legs.len() > 1 {
-      let bare = text.strip_prefix("/me ").unwrap_or(text);
       self.sentfold.track(now_ms(), bare, reply.is_some());
     }
   }
