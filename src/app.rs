@@ -85,6 +85,7 @@ mod resume;
 mod rover;
 mod rulesound;
 mod screen;
+mod season;
 mod sendto;
 mod sent;
 mod stats;

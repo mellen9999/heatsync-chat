@@ -6,7 +6,7 @@
 //! camelCase hump, or ends the name (`pepexmas`). a word buried mid-lowercase is a miss. `witch` is
 //! start-edge only (it ends `twitch` and `switch`). a 7tv tag counts only when it IS a season word.
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Season {
   Christmas,
   Halloween,
@@ -18,6 +18,13 @@ impl Season {
       "christmas" => Some(Season::Christmas),
       "halloween" => Some(Season::Halloween),
       _ => None,
+    }
+  }
+  /// the word the site's route and the vectors call it
+  pub fn as_str(self) -> &'static str {
+    match self {
+      Season::Christmas => "christmas",
+      Season::Halloween => "halloween",
     }
   }
   fn months(self) -> &'static [u32] {

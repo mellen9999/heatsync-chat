@@ -49,6 +49,7 @@ fn offered(c: &law::Candidate<Pic>, mark: Option<char>) -> Pick {
     Src::Personal => t("app.complete.your_set"),
     Src::Sub => t("app.complete.your_sub"),
     Src::Favorite => t("app.complete.favorite"),
+    Src::Season => t("app.complete.holiday"),
   };
   let pic = Rec { url: e.url.into(), zero_width: e.zw, provider: e.p };
   Pick { name: e.name.into(), what, emote: true, code: None, pic: Some(pic), mark }
@@ -98,9 +99,14 @@ impl App {
   // `offer` at a given moment: the clock is a parameter so a test can be in december
   pub(super) fn offer_at(&self, q: &str, limit: Option<usize>, ms: i64) -> (Vec<Pick>, usize, usize) {
     let d = self.draft();
-    let w = d.world(&self.res.blocked, self.res.favorites.list());
+    let mut w = d.world(&self.res.blocked, self.res.favorites.list());
+    let season = self.season_at(ms);
+    w.season = season;
     let usage = |n: &str| self.frecency.score(n, d.now);
     let hidden = |k: &str| w.hidden.contains(k);
+    // the season's fetched pictures: the law is handed none until one is learned, so nothing changes before
+    let pics = season.filter(|&s| self.res.variants.any(s)).map(|s| self.variant_pics(s));
+    let variant = |n: &str| pics.as_ref().and_then(|m| m.get(n));
     let ctx = law::OfferCtx {
       room: w.room.as_ref(),
       own: &w.own,
@@ -115,8 +121,8 @@ impl App {
       // the emoji are not in this offer (`candidates` sets them in), so the law's "emoji first" has nothing to move
       emoji_first: false,
       emoji_exact: false,
-      season: self.season_at(ms),
-      variants: None,
+      season,
+      variants: pics.is_some().then_some(&variant),
     };
     // one name, one picture, one tile: a copy of a name the room answers with another picture is not offered
     // (law::mark), so the groups end that much sooner. asked for the whole list, so the cap counts what is left
@@ -222,12 +228,16 @@ impl App {
         return self.wake();
       }
       let cycle = remote.then(|| Cycle::new(q));
+      // a slash word is a command: no emote, nothing to offer again
+      let typed: Box<str> = if slash { "".into() } else { word.into() };
+      let near: Vec<Box<str>> = matches.iter().filter(|p| p.emote).map(|p| p.name.clone()).collect();
       self.line.checkpoint(false);
       let empty = matches.is_empty();
       self.complete = Some(Complete {
         start: r.start,
         end: r.end,
         matches,
+        typed: typed.clone(),
         at: usize::MAX,
         chipped: None,
         passed: None,
@@ -236,6 +246,8 @@ impl App {
       // the catalogs are asked on the first tab, local matches or not (ext): their picks join the end
       // of the cycle. nothing local: the first hit lands in the box when they answer
       self.ask_catalog(true);
+      // the season's own pictures of these names (holiday emotes first) join the same way, never waited for
+      self.ask_variants(&typed, near);
       if empty {
         self.input_dirty = true;
         return self.wake();

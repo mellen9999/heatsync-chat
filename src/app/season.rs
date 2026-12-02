@@ -1,0 +1,189 @@
+// holiday emotes first, the app's end of the fetched half (model/season_variants.rs): ask heatsync for the
+// season's own picture of the word typed, of the names its offer lists, and (once per room) of the room's own
+// names; keep what comes back; and when a late answer teaches something, let the open list and the open tab
+// cycle take it in. nothing here waits: tab answers at once from what is known
+use std::collections::{HashMap, HashSet};
+
+use super::App;
+use crate::emotes::draft::Pic;
+use crate::law::Season;
+use crate::model::season_variants::{BATCH, Variant, WARM, valid_name};
+use crate::net::Cmd;
+use crate::util::time::now_ms;
+
+impl App {
+  // the season's pictures kept for it, as the law's emotes: one per name. built per offer from what was learned
+  pub(super) fn variant_pics(&self, season: Season) -> HashMap<&str, Pic<'_>> {
+    self.res.variants.all(season).map(|v| (&*v.name, Pic::variant(&v.name, &v.url, v.zero_width, season))).collect()
+  }
+
+  // ask for the pictures of `word` and of the names its offer lists (`near`), then, once per room and season,
+  // of the room's own names (the ones you use first, up to WARM). only with the setting on, in a season
+  pub(super) fn ask_variants(&mut self, word: &str, near: Vec<Box<str>>) {
+    self.ask_variants_at(word, near, now_ms());
+  }
+
+  // the same at a given moment: the clock is a parameter so a test can be in december
+  fn ask_variants_at(&mut self, word: &str, near: Vec<Box<str>>, now: i64) {
+    let Some(season) = self.season_at(now) else { return };
+    let word = word.strip_prefix(':').unwrap_or(word);
+    let names = std::iter::once(word).chain(near.iter().map(|n| &**n)).take(BATCH);
+    let batches = self.res.variants.due(season, names, now);
+    for b in batches {
+      self.net.send(Cmd::Variants(season, b));
+    }
+    let room = {
+      let d = self.draft();
+      d.leg.map(|p| format!("{}:{}", p.name(), d.chan))
+    };
+    if !room.is_some_and(|r| self.res.variants.warm(season, &r)) {
+      return;
+    }
+    let mut room_names: Vec<(f64, Box<str>)> = {
+      let d = self.draft();
+      let w = d.world(&self.res.blocked, &[]);
+      let names = w.room.iter().flat_map(|r| r.names.keys());
+      names.filter(|n| valid_name(n)).map(|n| (self.frecency.score(n, d.now), n.as_str().into())).collect()
+    };
+    room_names.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    let rest = room_names.iter().take(WARM).map(|(_, n)| &**n);
+    for b in self.res.variants.due(season, rest, now) {
+      self.net.send(Cmd::Variants(season, b));
+    }
+  }
+
+  // the route answered. what it taught joins what is open: a `:` list is made again, a tab cycle takes the
+  // fresh offer after its cursor (nothing up to it moves)
+  pub(super) fn on_variants(&mut self, season: Season, found: Vec<(Box<str>, Option<Variant>)>) {
+    if !self.res.variants.learn(season, found) {
+      return;
+    }
+    self.sug.at.1 = usize::MAX;
+    self.merge_variants();
+    self.input_dirty = true;
+    self.wake();
+  }
+
+  fn merge_variants(&mut self) {
+    let Some(c) = self.complete.as_ref().filter(|c| !c.typed.is_empty()) else { return };
+    let fresh = self.candidates(&c.typed, false);
+    let Some(c) = self.complete.as_mut() else { return };
+    let kept = if c.at == usize::MAX { 0 } else { (c.at + 1).min(c.matches.len()) };
+    let key = |p: &crate::model::complete::Pick| (p.name.clone(), p.pic.as_ref().map(|r| r.url.clone()));
+    let tail = c.matches.split_off(kept);
+    let mut have: HashSet<_> = c.matches.iter().map(key).collect();
+    let local: HashSet<_> = fresh.iter().map(key).collect();
+    for p in fresh {
+      if have.insert(key(&p)) {
+        c.matches.push(p);
+      }
+    }
+    // what a catalog page added after the local offer stays at the end
+    for p in tail {
+      if !local.contains(&key(&p)) && have.insert(key(&p)) {
+        c.matches.push(p);
+      }
+    }
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use crate::emotes::{Emote, Provider};
+  use crate::model::complete::{Complete, Pick};
+  use crate::net::Net;
+  use crate::util::time::parse_iso;
+
+  const DEC: &str = "2026-12-15T12:00:00Z";
+  const JUN: &str = "2026-06-15T12:00:00Z";
+
+  fn url7(id: &str) -> String {
+    format!("https://cdn.7tv.app/emote/{id}/1x.webp")
+  }
+
+  fn app() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
+    let (net, rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    app.res.emotes.set(
+      Some("forsen"),
+      Provider::SevenTv,
+      [("KEKW".into(), e("A")), ("Pog".into(), e("B")), ("Zed".into(), e("Z"))].into(),
+    );
+    app.set.holiday_first = true;
+    (app, rx)
+  }
+
+  fn learn(app: &mut App) {
+    let v = Variant { name: "KEKW".into(), url: url7("H").into(), zero_width: false };
+    assert!(app.res.variants.learn(Season::Christmas, vec![("KEKW".into(), Some(v))]));
+  }
+
+  fn asked(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<(Season, Vec<Box<str>>)> {
+    std::iter::from_fn(|| rx.try_recv().ok())
+      .filter_map(|c| if let Cmd::Variants(s, n) = c { Some((s, n)) } else { None })
+      .collect()
+  }
+
+  #[test]
+  fn the_fetched_picture_stands_before_the_plain_copy_and_is_picked_as_its_own_url() {
+    let (mut app, _rx) = app();
+    learn(&mut app);
+    let at = |app: &App, ms: &str| app.offer_at("KEKW", None, parse_iso(ms).unwrap()).0;
+    let dec = at(&app, DEC);
+    let urls: Vec<_> = dec.iter().map(|p| p.pic.as_ref().map(|r| r.url.to_string())).collect();
+    assert_eq!(urls, [Some(url7("H")), Some(url7("A"))], "the fetched picture, then the room's");
+    assert_eq!(dec[0].mark, Some('H'), "a pin: heatsync users only");
+    assert_eq!(at(&app, JUN).len(), 1, "no season, no picture");
+    app.set.holiday_first = false;
+    assert_eq!(at(&app, DEC).len(), 1, "setting off, no picture");
+  }
+
+  #[test]
+  fn names_are_asked_for_in_season_only_once_and_the_room_warms_once() {
+    let (mut app, mut rx) = app();
+    let ms = parse_iso(DEC).unwrap();
+    app.ask_variants_at("KEKW", vec!["Pog".into()], ms);
+    let got = asked(&mut rx);
+    assert_eq!(got.len(), 2, "the word and what it offers, then the room's other names");
+    assert_eq!(got[0], (Season::Christmas, vec!["KEKW".into(), "Pog".into()]));
+    assert_eq!(got[1], (Season::Christmas, vec!["Zed".into()]));
+    app.ask_variants_at("KEKW", vec!["Pog".into()], ms + 1000);
+    assert!(asked(&mut rx).is_empty(), "nothing is asked twice in a minute, a room is warmed once");
+    app.ask_variants_at("KEKW", vec![], parse_iso(JUN).unwrap());
+    assert!(asked(&mut rx).is_empty(), "out of season nothing is asked");
+    app.set.holiday_first = false;
+    app.ask_variants_at("Pog", vec![], ms + 900_000);
+    assert!(asked(&mut rx).is_empty(), "setting off, nothing is asked");
+  }
+
+  #[test]
+  fn a_late_answer_keeps_what_the_cursor_passed_and_a_catalog_tail() {
+    let (mut app, _rx) = app();
+    let p = |n: &str, id: &str| Pick {
+      name: n.into(),
+      what: "x",
+      emote: true,
+      code: None,
+      pic: Some(crate::model::catalog::Rec { url: url7(id).into(), zero_width: false, provider: "7tv" }),
+      mark: None,
+    };
+    let (head, tail) = (p("Zed", "Z"), p("Catalog", "Q"));
+    app.complete = Some(Complete {
+      start: 0,
+      end: 4,
+      matches: vec![head.clone(), tail.clone()],
+      typed: "KEKW".into(),
+      at: 0,
+      chipped: None,
+      passed: None,
+      remote: None,
+    });
+    learn(&mut app);
+    app.merge_variants();
+    let names: Vec<_> = app.complete.as_ref().unwrap().matches.iter().map(|m| m.name.to_string()).collect();
+    assert_eq!(names[0], "Zed", "up to the cursor nothing moves");
+    assert!(names.contains(&"KEKW".to_string()) && names.contains(&"Catalog".to_string()), "{names:?}");
+  }
+}

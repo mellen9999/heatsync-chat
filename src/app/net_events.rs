@@ -606,6 +606,7 @@ impl App {
       NetEvent::Logs { epoch, res } => self.on_logs(epoch, res),
       NetEvent::Gifs { epoch, q, res } => self.on_gifs(epoch, q, res),
       NetEvent::Catalog { epoch, stv, ffz } => self.on_catalog(epoch, stv, ffz),
+      NetEvent::Variants { season, found } => self.on_variants(season, found),
       NetEvent::PickerSearch { epoch, pages } => self.on_picker_search(epoch, pages),
       NetEvent::FeedLive(p) => {
         let mine = self.my_name().is_some_and(|n| n.eq_ignore_ascii_case(&p.user));

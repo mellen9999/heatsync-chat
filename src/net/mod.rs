@@ -54,6 +54,7 @@ pub mod standing;
 pub mod twclip;
 pub mod update;
 pub mod upload;
+mod variants;
 mod youtube;
 pub(crate) mod ytdel;
 
@@ -195,6 +196,11 @@ pub enum NetEvent {
     block: bool,
     name: Box<str>,
     hashes: Vec<String>,
+  },
+  // holiday emotes first: what the route said of the names asked (a name it left out is not here)
+  Variants {
+    season: crate::law::Season,
+    found: Vec<(Box<str>, Option<crate::model::season_variants::Variant>)>,
   },
   // our own heatsync inventory changed (an add, or a removal of `removed`): refetch it
   Inventory {
@@ -666,6 +672,8 @@ pub enum Cmd {
   // the mod tools screen: load, shield, an unban request, an automod level
   Tools(Box<str>, modtools::Op),
   Emote(emote_ops::EmoteCmd),
+  // holiday emotes first: the season's own picture of these names (at most 100)
+  Variants(crate::law::Season, Vec<Box<str>>),
   // the inventory screen: list, rename, move, remove, undo, restore, sets, share, import
   Inventory(inventory::Op),
   // search the 7tv / ffz catalogs for tab-complete: the word, the ask's number, which page, from whom
@@ -1128,6 +1136,9 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       }
       Cmd::Catalog { q, epoch, page, stv, ffz } => {
         watch("emote search", catalog::run(http.clone(), q, epoch, page, (stv, ffz), out.clone()), out.clone());
+      }
+      Cmd::Variants(season, names) => {
+        watch("holiday emotes", variants::run(http.clone(), season, names, out.clone()), out.clone())
       }
       Cmd::PickerSearch { q, epoch, page, ask } => {
         watch("emote search", catalog::search(http.clone(), q, epoch, page, ask, out.clone()), out.clone());

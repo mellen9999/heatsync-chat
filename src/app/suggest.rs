@@ -40,8 +40,13 @@ impl App {
     let old = self.sug.list.take();
     let Some((kind, range)) = trigger(text, cur) else { return };
     let colon = (kind == Kind::Emote).then_some(self.set.colon_list);
-    let mut items = self.candidates_in(&text[range.clone()], kind == Kind::Command, colon);
+    let word: Box<str> = text[range.clone()].into();
+    let mut items = self.candidates_in(&word, kind == Kind::Command, colon);
     items.truncate(kind.max());
+    // the season's own pictures of what the list shows (holiday emotes first); a late one remakes the list
+    if kind == Kind::Emote {
+      self.ask_variants(&word, items.iter().filter(|p| p.emote).map(|p| p.name.clone()).collect());
+    }
     if items.is_empty() {
       return;
     }
@@ -123,6 +128,7 @@ impl App {
       start: s.range.start,
       end: s.range.end,
       matches: s.items,
+      typed: "".into(),
       at: i,
       chipped: None,
       passed: None,

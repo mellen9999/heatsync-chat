@@ -38,6 +38,8 @@ pub struct Complete {
   pub start: usize,
   pub end: usize,
   pub matches: Vec<Pick>,
+  // the word the cycle started from (a late holiday picture is offered again for it); empty = none to offer again
+  pub typed: Box<str>,
   pub at: usize,
   // the shown pick's chip, when the cycle added it (dropped again on the next step)
   pub chipped: Option<Box<str>>,
@@ -172,6 +174,7 @@ mod tests {
       start: 0,
       end: 0,
       matches: vec![p("Kappa", true), p("alice", false)],
+      typed: "".into(),
       at: 0,
       chipped: None,
       passed: None,
@@ -191,7 +194,8 @@ mod tests {
     assert_eq!(r[0].shown(), "😄 :smile:");
     assert!(r.len() <= crate::model::emoji::MAX && r.iter().all(|p| p.what == "emoji"));
     assert!(emoji("").is_empty() && emoji("zzzzzzzz").is_empty());
-    let c = Complete { start: 0, end: 0, matches: r, at: 0, chipped: None, passed: None, remote: None };
+    let c =
+      Complete { start: 0, end: 0, matches: r, typed: "".into(), at: 0, chipped: None, passed: None, remote: None };
     assert_eq!(c.tip().as_deref().map(|t| t.ends_with("😄 :smile: · emoji")), Some(true));
     assert_eq!(c.emote(), None, "an emoji is text, never a chip");
   }

@@ -118,6 +118,8 @@ pub struct Res {
   pub blocked: Blocked,
   // the emotes you pinned: the account's list, here while you are logged in
   pub favorites: crate::emotes::favorites::Favorites,
+  // holiday emotes first: the season's own picture of a name, as heatsync answered for it this session
+  pub variants: crate::model::season_variants::Variants,
   // who the names in message text mean (their color, paint)
   pub chatters: Chatters,
   pub logo: Logo,
@@ -153,6 +155,7 @@ impl Res {
       arts: NameArts::default(),
       blocked: Blocked::load(),
       favorites: Default::default(),
+      variants: Default::default(),
       chatters: Chatters::default(),
       previews: Default::default(),
       media: true,

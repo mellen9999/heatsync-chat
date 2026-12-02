@@ -93,7 +93,8 @@ impl App {
       return;
     }
     let d = self.draft();
-    let w = d.world(&self.res.blocked, self.res.favorites.list());
+    let mut w = d.world(&self.res.blocked, self.res.favorites.list());
+    w.season = self.season_at(now_ms());
     let judge = w.judge();
     let says: Vec<(u32, Verdict)> = todo
       .iter()

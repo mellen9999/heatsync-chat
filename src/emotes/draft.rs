@@ -189,7 +189,7 @@ impl<'a> Draft<'a> {
       .iter()
       .map(|&p| law::build_room(platform(p), self.chan, law::RoomLists { owner: &[], third: &[], native: &[] }, true))
       .collect();
-    World { room, legs, own, globals, favorites, hidden, fold: self.fold }
+    World { room, legs, own, globals, favorites, hidden, fold: self.fold, season: None }
   }
 }
 
@@ -218,6 +218,13 @@ impl<'a> Pic<'a> {
   }
 }
 
+impl<'a> Pic<'a> {
+  // the season's own picture of a name, as heatsync's route answered it: a 7tv emote its uploader tagged with the season
+  pub fn variant(name: &'a str, url: &'a str, zw: bool, season: law::Season) -> Self {
+    seas(Pic::new(name, url, "7tv", zw, Src::Season), Some(season))
+  }
+}
+
 fn seas(mut p: Pic<'_>, season: Option<law::Season>) -> Pic<'_> {
   p.season = season;
   p
@@ -235,6 +242,8 @@ pub enum Src {
   Sub,
   // one you pinned that nothing here holds
   Favorite,
+  // the season's own picture of a name, fetched (holiday emotes first)
+  Season,
 }
 
 impl law::Pic for Pic<'_> {
@@ -275,6 +284,8 @@ pub struct World<'a> {
   pub hidden: HashSet<String>,
   // the case setting: a tile is judged by the word it sends, read the way the box reads it
   pub fold: bool,
+  // the season in force: read by the tile mark alone
+  pub season: Option<law::Season>,
 }
 
 // what a tile says (law::mark): the room offers it, and the one corner letter for who sees it if it is sent
@@ -316,7 +327,7 @@ impl<'w, 'a> Judge<'w, 'a> {
       globals: &w.globals,
       picks: None,
       fold: w.fold,
-      season: None,
+      season: w.season,
     };
     let s = law::mark::tile_says(&ctx, e, tier);
     Says { offered: s.offered, mark: s.mark }
