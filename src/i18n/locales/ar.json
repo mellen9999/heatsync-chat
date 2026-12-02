@@ -1833,6 +1833,8 @@
  "settings.suggest_inventory.tip": "عرض إيموتات heatsync الخاصة بك أثناء الكتابة وعند tab. off يترك إيموتات القناة والعامة فقط",
  "settings.fold_emotes.label": "إيموجي غير حساسة لحالة الأحرف",
  "settings.fold_emotes.tip": "طابق الإيموجي مهما كانت الأحرف: kekw ترسم KEKW. الكلمة المطابقة تمامًا تفوز دائمًا أولًا",
+ "settings.holiday_first.label": "إيموجي المواسم أولًا",
+ "settings.holiday_first.tip": "أكتوبر وديسمبر: إيموجي الهالوين وعيد الميلاد تظهر أولًا عند الكتابة أو فتح المنتقي",
  "settings.colon_list.label": "قائمة `:` تعرض",
  "settings.colon_list.tip": "ما تضعه القائمة التي تفتحها كتابة : في الأعلى. الإيموتات أولًا هو ترتيب tab؛ الإيموجي أولًا يضع كل إيموجي فوق الإيموتات. tab وبحث المنتقي يحتفظان بترتيب واحد",
  "settings.tab_list.label": "tab يفتح قائمة",

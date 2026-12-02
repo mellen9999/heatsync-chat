@@ -248,7 +248,7 @@ fn headless_overlay_on_emoji() {
   let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
   app.select(chat);
   let url = "https://cdn.7tv.app/emote/fog/1x.webp";
-  let fog = Emote { url: url.into(), w: 28, h: 28, zero_width: true };
+  let fog = Emote { url: url.into(), w: 28, h: 28, zero_width: true, season: None };
   app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("fog0".into(), fog)].into());
   let mut m = Message::system(now_ms(), Platform::Twitch, "🏙  fog0 and 🏙 alone");
   (m.kind, m.id, m.nick, m.login) = (crate::model::message::Kind::Chat, "e1".into(), "bob".into(), "bob".into());

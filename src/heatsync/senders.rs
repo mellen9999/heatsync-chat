@@ -332,6 +332,7 @@ pub fn parse_owner(v: &Value, origin: &str) -> crate::emotes::Set {
       w: dim("width"),
       h: dim("height"),
       zero_width,
+      season: None,
     });
   }
   set

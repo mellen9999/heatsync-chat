@@ -1778,6 +1778,8 @@
  "settings.suggest_inventory.tip": "đề xuất emote heatsync của bạn khi bạn gõ và khi nhấn tab. tắt thì chỉ còn emote kênh và toàn cầu",
  "settings.fold_emotes.label": "emote không phân biệt hoa thường",
  "settings.fold_emotes.tip": "khớp emote bất kể hoa thường: kekw vẽ KEKW. từ khớp chính xác luôn thắng trước",
+ "settings.holiday_first.label": "emote lễ hội lên đầu",
+ "settings.holiday_first.tip": "tháng mười và tháng mười hai: emote halloween và giáng sinh lên đầu khi bạn gõ hoặc mở bộ chọn",
  "settings.colon_list.label": "danh sách `:` hiện",
  "settings.colon_list.tip": "danh sách mở ra khi gõ : đặt gì lên đầu. emote trước là thứ tự của tab; emoji trước đặt mọi emoji lên trên emote. tab và tìm kiếm trong bộ chọn giữ một thứ tự",
  "settings.tab_list.label": "tab mở danh sách",

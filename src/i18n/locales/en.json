@@ -1789,6 +1789,8 @@
  "settings.suggest_inventory.tip": "offer your heatsync emotes while you type and on tab. off leaves only channel and global emotes",
  "settings.fold_emotes.label": "case-insensitive emotes",
  "settings.fold_emotes.tip": "match emotes whatever the capitals: kekw draws KEKW. a word that matches exactly always wins first",
+ "settings.holiday_first.label": "holiday emotes first",
+ "settings.holiday_first.tip": "october and december: halloween and christmas emotes come up first when you type or open the picker",
  "settings.colon_list.label": "`:` list shows",
  "settings.colon_list.tip": "what the list typing : opens puts on top: emotes (emotes first, the order tab gives) or emoji (emoji first, every emoji above the emotes). tab and the picker search keep one order",
  "settings.tab_list.label": "tab opens a list",

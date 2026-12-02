@@ -1789,6 +1789,8 @@
  "settings.suggest_inventory.tip": "tilby heatsync-emotene dine mens du skriver og med tab. av lar bare kanal- og globale emotes stå",
  "settings.fold_emotes.label": "emotes uten forskjell på store og små",
  "settings.fold_emotes.tip": "finn emotes uansett store bokstaver: kekw tegner KEKW. et ord som passer nøyaktig vinner alltid først",
+ "settings.holiday_first.label": "høytidsemotes først",
+ "settings.holiday_first.tip": "oktober og desember: halloween- og juleemotes kommer først når du skriver eller åpner velgeren",
  "settings.colon_list.label": "`:`-listen viser",
  "settings.colon_list.tip": "hva listen som : åpner, setter øverst. emotes først er rekkefølgen tab gir; emoji først setter alle emoji over emotene. tab og søket i velgeren holder én rekkefølge",
  "settings.tab_list.label": "tab åpner en liste",

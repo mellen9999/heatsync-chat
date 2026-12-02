@@ -256,6 +256,8 @@ pub struct Settings {
   // a typed word matches an emote whatever its case ("kekw" draws KEKW), only after nothing matched exactly.
   // default off, like the ext (caseInsensitiveEmotes)
   pub fold_emotes: bool,
+  // halloween and christmas emotes lead the tab list and the picker in october and december. default off (holidayEmotesFirst)
+  pub holiday_first: bool,
   pub colon_list: ColonList,
   // tab opens the emote list instead of completing in place (ext tabOpensEmoteList). default off
   pub tab_list: bool,
@@ -358,6 +360,7 @@ impl Default for Settings {
       render_inventory: true,
       suggest_inventory: true,
       fold_emotes: false,
+      holiday_first: false,
       colon_list: ColonList::Emotes,
       tab_list: false,
       personal_emotes: true,
@@ -799,6 +802,7 @@ mod tests {
         render_inventory: true,
         suggest_inventory: true,
         fold_emotes: false,
+        holiday_first: false,
         colon_list: ColonList::Emotes,
         tab_list: false,
         personal_emotes: true,

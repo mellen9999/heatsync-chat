@@ -53,6 +53,7 @@ pub(super) fn emote_of(v: &Value) -> Option<(Box<str>, Box<str>, Emote)> {
     w: dim("width"),
     h: dim("height"),
     zero_width: flags_zero_width(v).unwrap_or(false),
+    season: None,
   };
   Some((id.into(), name.into(), e))
 }
@@ -263,7 +264,11 @@ mod tests {
     let d = Delta {
       add: (0..MAX_SET + 50)
         .map(|i| {
-          (format!("I{i}").into(), format!("n{i}").into(), Emote { url: "u".into(), w: 0, h: 0, zero_width: false })
+          (
+            format!("I{i}").into(),
+            format!("n{i}").into(),
+            Emote { url: "u".into(), w: 0, h: 0, zero_width: false, season: None },
+          )
         })
         .collect(),
       ..Delta::default()

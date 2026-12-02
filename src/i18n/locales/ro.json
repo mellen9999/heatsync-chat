@@ -1800,6 +1800,8 @@
  "settings.suggest_inventory.tip": "oferă emote-urile tale heatsync cât scrii și la tab. off lasă doar emote-urile de canal și globale",
  "settings.fold_emotes.label": "emote fără deosebire între litere mari și mici",
  "settings.fold_emotes.tip": "potrivește emote-uri oricâte majuscule ar fi: kekw desenează KEKW. un cuvânt care se potrivește exact câștigă mereu primul",
+ "settings.holiday_first.label": "emoturi de sărbători primele",
+ "settings.holiday_first.tip": "octombrie și decembrie: emoturile de halloween și crăciun apar primele când scrii sau deschizi selectorul",
  "settings.colon_list.label": "lista `:` arată",
  "settings.colon_list.tip": "ce pune sus lista deschisă când scrii :. întâi emote-urile este ordinea din tab; întâi emoji pune fiecare emoji deasupra emote-urilor. tab și căutarea din selector păstrează o singură ordine",
  "settings.tab_list.label": "tab deschide o listă",

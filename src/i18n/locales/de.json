@@ -1789,6 +1789,8 @@
  "settings.suggest_inventory.tip": "deine heatsync-Emotes beim Tippen und mit tab anbieten. aus lässt nur Kanal- und globale Emotes",
  "settings.fold_emotes.label": "emotes ohne groß-/kleinschreibung",
  "settings.fold_emotes.tip": "emotes unabhängig von großbuchstaben finden: kekw zeigt KEKW. ein wort, das genau passt, gewinnt immer zuerst",
+ "settings.holiday_first.label": "feiertags-emotes zuerst",
+ "settings.holiday_first.tip": "oktober und dezember: halloween- und weihnachts-emotes kommen zuerst, wenn du tippst oder die auswahl öffnest",
  "settings.colon_list.label": "`:`-liste zeigt",
  "settings.colon_list.tip": "was die liste, die : öffnet, oben zeigt. emotes zuerst ist die reihenfolge von tab; emoji zuerst stellt jedes emoji über die emotes. tab und die suche in der auswahl behalten eine reihenfolge",
  "settings.tab_list.label": "tab öffnet eine liste",

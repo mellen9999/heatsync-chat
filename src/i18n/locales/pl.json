@@ -1800,6 +1800,8 @@
  "settings.suggest_inventory.tip": "podpowiada twoje emotki heatsync podczas pisania i na tab. off zostawia tylko emotki kanału i globalne",
  "settings.fold_emotes.label": "emotki bez rozróżniania wielkości liter",
  "settings.fold_emotes.tip": "dopasuj emotki bez względu na wielkość liter: kekw rysuje KEKW. słowo pasujące dokładnie zawsze wygrywa pierwsze",
+ "settings.holiday_first.label": "świąteczne emotki pierwsze",
+ "settings.holiday_first.tip": "październik i grudzień: emotki halloween i bożego narodzenia są pierwsze, gdy piszesz lub otwierasz wybór",
  "settings.colon_list.label": "lista `:` pokazuje",
  "settings.colon_list.tip": "co lista otwierana wpisaniem : stawia na górze. najpierw emotki to kolejność tab; najpierw emoji stawia każde emoji nad emotkami. tab i wyszukiwanie w wyborze trzymają jedną kolejność",
  "settings.tab_list.label": "tab otwiera listę",

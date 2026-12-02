@@ -13,7 +13,7 @@ use crate::model::sync::Acct;
 use serde_json::json;
 
 fn pic(id: &str) -> Emote {
-  Emote { url: format!("https://cdn.7tv.app/emote/{id}/1x.webp").into(), w: 28, h: 28, zero_width: false }
+  Emote { url: format!("https://cdn.7tv.app/emote/{id}/1x.webp").into(), w: 28, h: 28, zero_width: false, season: None }
 }
 
 fn set(rows: &[(&str, &str)]) -> Set {

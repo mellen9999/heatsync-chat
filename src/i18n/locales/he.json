@@ -1800,6 +1800,8 @@
  "settings.suggest_inventory.tip": "הצע את אימוג'י heatsync שלך תוך כדי הקלדה ובמקש tab. כבוי משאיר רק אימוג'י ערוץ וגלובליים",
  "settings.fold_emotes.label": "אימוטים בלי הבדל בין גדולות לקטנות",
  "settings.fold_emotes.tip": "התאם אימוטים בלי קשר לאותיות גדולות: kekw מצייר KEKW. מילה שמתאימה בדיוק תמיד מנצחת ראשונה",
+ "settings.holiday_first.label": "אימוטים של חגים קודם",
+ "settings.holiday_first.tip": "באוקטובר ובדצמבר: אימוטים של האלווין וכריסמס מופיעים קודם כשמקלידים או פותחים את הבורר",
  "settings.colon_list.label": "רשימת `:` מציגה",
  "settings.colon_list.tip": "מה שהרשימה שנפתחת בהקלדת : שמה למעלה. אימוטים קודם הוא הסדר של tab; אימוג׳י קודם שם כל אימוג׳י מעל האימוטים. tab והחיפוש בבורר שומרים על סדר אחד",
  "settings.tab_list.label": "tab פותח רשימה",

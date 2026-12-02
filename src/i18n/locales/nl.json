@@ -1789,6 +1789,8 @@
  "settings.suggest_inventory.tip": "bied je heatsync-emotes aan terwijl je typt en bij tab. uit laat alleen kanaal- en globale emotes over",
  "settings.fold_emotes.label": "emotes zonder hoofdlettergevoeligheid",
  "settings.fold_emotes.tip": "vind emotes ongeacht hoofdletters: kekw tekent KEKW. een woord dat precies past wint altijd eerst",
+ "settings.holiday_first.label": "feestdag-emotes eerst",
+ "settings.holiday_first.tip": "oktober en december: halloween- en kerst-emotes komen eerst als je typt of de kiezer opent",
  "settings.colon_list.label": "`:`-lijst toont",
  "settings.colon_list.tip": "wat de lijst die : opent bovenaan zet. emotes eerst is de volgorde van tab; emoji eerst zet elke emoji boven de emotes. tab en het zoeken in de kiezer houden één volgorde",
  "settings.tab_list.label": "tab opent een lijst",

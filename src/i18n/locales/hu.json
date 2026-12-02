@@ -1789,6 +1789,8 @@
  "settings.suggest_inventory.tip": "gépelés közben és tabra felkínálja a heatsync emote-jaidat. off: csak a csatorna és globális emote-ok",
  "settings.fold_emotes.label": "emote kis- és nagybetű nélkül",
  "settings.fold_emotes.tip": "emote-ok egyeztetése nagybetűtől függetlenül: a kekw KEKW-t rajzol. a pontosan egyező szó mindig elsőként nyer",
+ "settings.holiday_first.label": "ünnepi emote-ok elöl",
+ "settings.holiday_first.tip": "október és december: a halloween és karácsony emote-jai előre kerülnek, ha gépelsz vagy megnyitod a választót",
  "settings.colon_list.label": "a `:` lista mutatja",
  "settings.colon_list.tip": "mit tesz felülre a : beírásával nyíló lista. előbb az emote-ok a tab sorrendje; előbb az emojik minden emojit az emote-ok fölé tesz. a tab és a választó keresése egy sorrendet tart",
  "settings.tab_list.label": "a tab listát nyit",

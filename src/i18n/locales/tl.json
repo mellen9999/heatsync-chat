@@ -1789,6 +1789,8 @@
  "settings.suggest_inventory.tip": "ialok ang mga heatsync emote mo habang nagta-type at sa tab. off para iwan ang mga emote ng channel at global lang",
  "settings.fold_emotes.label": "emotes na hindi tinitingnan ang laki ng titik",
  "settings.fold_emotes.tip": "itugma ang emotes kahit anong laki ng titik: ang kekw ay gumuguhit ng KEKW. ang salitang eksaktong tugma ang laging mauuna",
+ "settings.holiday_first.label": "holiday emotes muna",
+ "settings.holiday_first.tip": "oktubre at disyembre: lalabas muna ang halloween at pasko na emotes kapag nag-type ka o binuksan ang picker",
  "settings.colon_list.label": "ipinapakita ng listang `:`",
  "settings.colon_list.tip": "ano ang inilalagay sa itaas ng listang bumubukas sa pag-type ng :. emotes muna ang ayos na ibinibigay ng tab; emoji muna ay inilalagay ang bawat emoji sa itaas ng emotes. iisang ayos ang tab at ang paghahanap sa picker",
  "settings.tab_list.label": "tab ay nagbubukas ng listahan",

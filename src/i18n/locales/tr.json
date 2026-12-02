@@ -1789,6 +1789,8 @@
  "settings.suggest_inventory.tip": "yazarken ve tab ile heatsync emote'larını sun. off yalnızca kanal ve küresel emote'ları bırakır",
  "settings.fold_emotes.label": "büyük küçük harf ayırmayan emote'lar",
  "settings.fold_emotes.tip": "büyük harfe bakmadan emote eşleştir: kekw, KEKW çizer. tam eşleşen kelime her zaman önce kazanır",
+ "settings.holiday_first.label": "bayram emote'ları önce",
+ "settings.holiday_first.tip": "ekim ve aralık: yazarken ya da seçiciyi açarken cadılar bayramı ve noel emote'ları öne çıkar",
  "settings.colon_list.label": "`:` listesi gösterir",
  "settings.colon_list.tip": ": yazınca açılan listenin en üste koyduğu. önce emote'lar tab'ın sırasıdır; önce emojiler her emojiyi emote'ların üstüne koyar. tab ve seçicideki arama tek bir sıra tutar",
  "settings.tab_list.label": "tab bir liste açar",

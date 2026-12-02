@@ -111,7 +111,7 @@ fn headless_stack_hover() {
     t.view.resize(720);
   }
   let (base, ice) = ("https://cdn.7tv.app/emote/a/1x.webp", "https://cdn.betterttv.net/emote/b/1x.webp");
-  let e = |url: &str, zero_width| Emote { url: url.into(), w: 28, h: 28, zero_width };
+  let e = |url: &str, zero_width| Emote { url: url.into(), w: 28, h: 28, zero_width, season: None };
   app.res.emotes.set(
     None,
     Provider::SevenTv,
@@ -196,7 +196,7 @@ fn headless_input_chips() {
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);
   let (base, ice) = ("https://cdn.7tv.app/emote/a/1x.webp", "https://cdn.betterttv.net/emote/b/1x.webp");
-  let e = |url: &str, zero_width| Emote { url: url.into(), w: 28, h: 28, zero_width };
+  let e = |url: &str, zero_width| Emote { url: url.into(), w: 28, h: 28, zero_width, season: None };
   app.res.emotes.set(
     None,
     Provider::SevenTv,
@@ -404,7 +404,7 @@ fn headless_suggest() {
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);
-  let e = |url: &str| Emote { url: url.into(), w: 28, h: 28, zero_width: false };
+  let e = |url: &str| Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None };
   let set = [
     ("Kappa".into(), e("https://cdn.7tv.app/emote/a/1x.webp")),
     ("KappaPride".into(), e("https://cdn.7tv.app/emote/b/1x.webp")),
@@ -593,7 +593,7 @@ fn an_overlay_typed_after_an_emoji_stacks_on_it_in_the_box() {
   app.res.set_scale(app.scale());
   app.resized(520, 300);
   let fog = "https://cdn.7tv.app/emote/f/1x.webp";
-  let e = Emote { url: fog.into(), w: 28, h: 28, zero_width: true };
+  let e = Emote { url: fog.into(), w: 28, h: 28, zero_width: true, season: None };
   app.res.emotes.set(None, Provider::SevenTv, [("fog0".into(), e)].into());
   for t in ["🏙 ", "fog0 "] {
     app.line.insert(t);

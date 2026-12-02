@@ -56,6 +56,9 @@ struct StvData {
   host: StvHost,
   #[serde(default)]
   flags: u32,
+  // uploader-written, noisy and untrusted: only a season word in it is ever read (law::seasons)
+  #[serde(default)]
+  tags: Option<Vec<Value>>,
 }
 
 #[derive(Deserialize)]
@@ -88,7 +91,9 @@ pub fn seventv(set: &Value) -> Set {
     let base = d.host.url.strip_prefix("//").unwrap_or(&d.host.url);
     // zero-width: active-emote flag bit 0 or the emote's own flag bit 8 (ext checks flags & 257)
     let zero_width = e.flags & 1 != 0 || d.flags & 256 != 0;
-    put(&mut out, &e.name, Emote { url: format!("https://{base}/1x.webp").into(), w, h, zero_width });
+    let tags: Vec<&str> = d.tags.iter().flatten().filter_map(Value::as_str).collect();
+    let season = crate::law::seasons::season_of_tags(&tags);
+    put(&mut out, &e.name, Emote { url: format!("https://{base}/1x.webp").into(), w, h, zero_width, season });
   }
   out
 }
@@ -123,7 +128,13 @@ fn bttv_list(list: Option<&Value>, out: &mut Set) {
       continue;
     }
     let zero_width = BTTV_ZERO_WIDTH.contains(&code);
-    let e = Emote { url: format!("https://cdn.betterttv.net/emote/{id}/1x.webp").into(), w: 0, h: 0, zero_width };
+    let e = Emote {
+      url: format!("https://cdn.betterttv.net/emote/{id}/1x.webp").into(),
+      w: 0,
+      h: 0,
+      zero_width,
+      season: None,
+    };
     put(out, code, e);
   }
 }
@@ -173,7 +184,11 @@ pub fn ffz(v: &Value, only: Option<&[u64]>) -> Set {
       let Some(url) = url else { continue };
       let url = if let Some(r) = url.strip_prefix("//") { format!("https://{r}") } else { url.to_owned() };
       let dim = |k| e.get(k).and_then(Value::as_u64).unwrap_or(0).min(u16::MAX as u64) as u16;
-      put(&mut out, name, Emote { url: url.into(), w: dim("width"), h: dim("height"), zero_width: false });
+      put(
+        &mut out,
+        name,
+        Emote { url: url.into(), w: dim("width"), h: dim("height"), zero_width: false, season: None },
+      );
     }
   }
   out
@@ -193,7 +208,7 @@ pub fn twitch_global(v: &Value) -> Set {
     let url = url.strip_suffix("/3.0").map_or_else(|| url.to_owned(), |b| format!("{b}/1.0"));
     // the catalog lists the light-theme art; this window is dark
     let url = url.replace("/light/", "/dark/");
-    put(&mut out, name, Emote { url: url.into(), w: 0, h: 0, zero_width: false });
+    put(&mut out, name, Emote { url: url.into(), w: 0, h: 0, zero_width: false, season: None });
   }
   out
 }
@@ -211,7 +226,7 @@ pub fn kick(v: &Value) -> Set {
     let (Some(id), Some(name)) = (e.get("id").and_then(Value::as_u64), e.get("name").and_then(Value::as_str)) else {
       continue;
     };
-    put(&mut out, name, Emote { url: super::kick_url(id).into(), w: 0, h: 0, zero_width: false });
+    put(&mut out, name, Emote { url: super::kick_url(id).into(), w: 0, h: 0, zero_width: false, season: None });
   }
   out
 }
@@ -398,6 +413,26 @@ mod tests {
     assert!(s["RainTime"].zero_width);
     assert!(!s.contains_key("evil"));
     assert!(!s.contains_key("has space"));
+    assert!(s["catJAM"].season.is_none(), "an untagged emote has no season");
+  }
+
+  #[test]
+  fn seventv_tags_set_a_season_only_when_a_tag_is_a_season_word() {
+    use crate::law::Season;
+    let row = |name: &str, tags: Value| json!({"name": name, "flags": 0, "data": {"flags": 0, "tags": tags, "host": {"url": "//cdn.7tv.app/emote/x", "files": []}}});
+    let v = json!({"emotes": [
+      row("a", json!(["higher", "XMAS"])),
+      row("b", json!(["spooky"])),
+      row("c", json!(["higher", "better", "xmasy"])),
+      row("d", json!(null)),
+      row("e", json!([7, null, "santa"])),
+    ]});
+    let s = seventv(&v);
+    assert_eq!(s["a"].season, Some(Season::Christmas));
+    assert_eq!(s["b"].season, Some(Season::Halloween));
+    assert_eq!(s["c"].season, None);
+    assert_eq!(s["d"].season, None, "null tags still load the emote");
+    assert_eq!(s["e"].season, Some(Season::Christmas), "a non-string tag is skipped, not fatal");
   }
 
   #[test]

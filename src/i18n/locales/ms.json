@@ -1778,6 +1778,8 @@
  "settings.suggest_inventory.tip": "tawarkan emote heatsync anda semasa menaip dan pada tab. off tinggalkan hanya emote saluran dan global",
  "settings.fold_emotes.label": "emote tanpa kira huruf besar",
  "settings.fold_emotes.tip": "padankan emote walau apa pun huruf besar: kekw lukis KEKW. perkataan yang sepadan tepat sentiasa menang dahulu",
+ "settings.holiday_first.label": "emote perayaan dahulu",
+ "settings.holiday_first.tip": "oktober dan disember: emote halloween dan krismas muncul dahulu apabila kamu menaip atau membuka pemilih",
  "settings.colon_list.label": "senarai `:` menunjukkan",
  "settings.colon_list.tip": "apa yang diletakkan di atas oleh senarai yang dibuka dengan menaip :. emote dahulu ialah susunan tab; emoji dahulu meletakkan setiap emoji di atas emote. tab dan carian pemilih kekal satu susunan",
  "settings.tab_list.label": "tab membuka senarai",

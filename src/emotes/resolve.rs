@@ -193,7 +193,13 @@ mod tests {
   }
 
   fn cdn(id: &str) -> Emote {
-    Emote { url: format!("https://cdn.7tv.app/emote/{id}/1x.webp").into(), w: 28, h: 28, zero_width: false }
+    Emote {
+      url: format!("https://cdn.7tv.app/emote/{id}/1x.webp").into(),
+      w: 28,
+      h: 28,
+      zero_width: false,
+      season: None,
+    }
   }
 
   fn plain(id: &str, body: &str) -> Message {
@@ -306,7 +312,7 @@ mod tests {
     w.emotes.set(
       None,
       Provider::Twitch,
-      [("Kappa".into(), Emote { url: tw.into(), w: 28, h: 28, zero_width: false })].into(),
+      [("Kappa".into(), Emote { url: tw.into(), w: 28, h: 28, zero_width: false, season: None })].into(),
     );
     w.emotes.set(Some("c"), Provider::SevenTv, [("Kappa".into(), cdn("ROOM"))].into());
     let mut m = plain("a", "Kappa Kappa0");
@@ -324,7 +330,7 @@ mod tests {
   fn a_typed_word_is_the_channels_and_the_senders_own_draws_where_the_channel_has_none() {
     let mut w = World::new();
     let url = |id: &str| format!("https://cdn.7tv.app/emote/{id}/1x.webp");
-    let e = Emote { url: url("CHAN").into(), w: 28, h: 28, zero_width: false };
+    let e = Emote { url: url("CHAN").into(), w: 28, h: 28, zero_width: false, season: None };
     w.emotes.set(Some("c"), Provider::SevenTv, [("IDK".into(), e)].into());
     let ts = 1_793_399_211_099;
     let row = serde_json::json!({"custom_name": "IDK", "url": url("MINE"), "width": 32, "height": 32,
@@ -390,7 +396,9 @@ mod tests {
   fn sub_emotes_draw_in_our_own_lines_only() {
     let mut w = World::new();
     let url = "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_x/default/dark/1.0";
-    w.emotes.set_subs([("delloreat".into(), Emote { url: url.into(), w: 28, h: 28, zero_width: false })].into());
+    w.emotes.set_subs(
+      [("delloreat".into(), Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None })].into(),
+    );
     let mut own = plain("a", "delloreat");
     own.flags |= flag::OWN;
     assert_eq!(resolve(&mut w.sources(), "c", &own, None, "delloreat").map(|f| f.0.to_string()).as_deref(), Some(url));
@@ -413,7 +421,7 @@ mod tests {
     w.emotes.set(
       None,
       Provider::Twitch,
-      [("Kappa".into(), Emote { url: tw.into(), w: 28, h: 28, zero_width: false })].into(),
+      [("Kappa".into(), Emote { url: tw.into(), w: 28, h: 28, zero_width: false, season: None })].into(),
     );
     w.emotes.set(Some("c"), Provider::SevenTv, [("Kappa".into(), cdn("CHAN"))].into());
     let mut own = plain("a", "Kappa");
@@ -458,7 +466,7 @@ mod tests {
     assert!(on(&mut w, "7").is_none(), "another sender, plain text");
     assert!(on(&mut w, "").is_none() && on(&mut w, "x").is_none(), "no usable sender id");
     // the channel has a DonkMonk of its own: everyone else still gets that one, never the owner's
-    let chan = Emote { url: cdn("CHAN").url, w: 28, h: 28, zero_width: false };
+    let chan = Emote { url: cdn("CHAN").url, w: 28, h: 28, zero_width: false, season: None };
     w.emotes.set(Some("c"), Provider::SevenTv, [("DonkMonk".into(), chan)].into());
     assert_eq!(on(&mut w, "7").map(|f| f.0), Some(cdn("CHAN").url.to_string()));
     assert_eq!(on(&mut w, "42").map(|f| f.0), Some(cdn("DONK").url.to_string()), "the owner's beats the channel's");

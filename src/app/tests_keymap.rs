@@ -291,8 +291,13 @@ fn an_enter_while_an_input_method_composes_is_not_a_send() {
 // the picker: ctrl-; opens, typing filters, tab hands the keys to the grid (hjkl move, q closes), esc backs out in steps
 fn emotes(app: &mut App, names: &[&str]) {
   use crate::emotes::{Emote, Provider};
-  let e =
-    |n: &str| Emote { url: format!("https://cdn.7tv.app/emote/{n}/1x.webp").into(), w: 28, h: 28, zero_width: false };
+  let e = |n: &str| Emote {
+    url: format!("https://cdn.7tv.app/emote/{n}/1x.webp").into(),
+    w: 28,
+    h: 28,
+    zero_width: false,
+    season: None,
+  };
   app.res.emotes.set(None, Provider::SevenTv, names.iter().map(|n| ((*n).into(), e(n))).collect());
 }
 

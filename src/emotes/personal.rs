@@ -324,7 +324,13 @@ mod tests {
   use super::*;
 
   fn emote(id: &str) -> Emote {
-    Emote { url: format!("https://cdn.7tv.app/emote/{id}/1x.webp").into(), w: 28, h: 28, zero_width: false }
+    Emote {
+      url: format!("https://cdn.7tv.app/emote/{id}/1x.webp").into(),
+      w: 28,
+      h: 28,
+      zero_width: false,
+      season: None,
+    }
   }
 
   fn set(names: &[&str]) -> Set {

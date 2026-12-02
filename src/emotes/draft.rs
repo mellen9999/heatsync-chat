@@ -142,7 +142,7 @@ impl<'a> Draft<'a> {
       let third: Vec<Pic> = all
         .iter()
         .filter(|(_, p, _)| *p != Provider::Kick)
-        .map(|(n, p, e)| pic(n, &e.url, e.zero_width, tag(*p), Src::Channel(*p)))
+        .map(|(n, p, e)| seas(pic(n, &e.url, e.zero_width, tag(*p), Src::Channel(*p)), e.season))
         .collect();
       let kick = all.iter().filter(|(_, p, _)| *p == Provider::Kick);
       let native: Vec<Pic> = kick.map(|(n, p, e)| pic(n, &e.url, e.zero_width, tag(*p), Src::Channel(*p))).collect();
@@ -153,13 +153,14 @@ impl<'a> Draft<'a> {
       law::build_room(platform(leg), self.chan, law::RoomLists { owner: &owner, third: &third, native: &native }, true)
     });
     let all = em.global_all().into_iter();
-    let globals: Vec<Pic> = all.map(|(n, p, e)| pic(n, &e.url, e.zero_width, tag(p), Src::Global(p))).collect();
+    let globals: Vec<Pic> =
+      all.map(|(n, p, e)| seas(pic(n, &e.url, e.zero_width, tag(p), Src::Global(p)), e.season)).collect();
     // what twitch marks by itself for you: its globals and your sub emotes
     let mut twitch: Vec<Pic> = globals.iter().filter(|g| g.src == Src::Global(Provider::Twitch)).cloned().collect();
     twitch.extend(em.sub_entries().into_iter().map(|(n, e)| pic(n, &e.url, e.zero_width, "twitch", Src::Sub)));
     let personal = self.me.map_or_else(Vec::new, |id| self.personal.entries(id));
     let personal: Vec<Pic> =
-      personal.into_iter().map(|(n, e)| pic(n, &e.url, e.zero_width, "7tv", Src::Personal)).collect();
+      personal.into_iter().map(|(n, e)| seas(pic(n, &e.url, e.zero_width, "7tv", Src::Personal), e.season)).collect();
     // your own copy of a picture the room or the globals hold is that same picture: its provider is its
     // address's, so it is offered once
     let mine = self.me.filter(|_| self.inventory).map_or_else(Vec::new, |id| self.senders.entries(id, self.now));
@@ -207,12 +208,19 @@ pub struct Pic<'a> {
   pic: OnceCell<Box<str>>,
   // the server's hash of an upload of ours, where a pin holds one: the same upload met under another host
   pub hash: Option<&'a str>,
+  // a 7tv tag's season (`Emote::season`)
+  pub season: Option<law::Season>,
 }
 
 impl<'a> Pic<'a> {
   fn new(name: &'a str, url: &'a str, p: &'static str, zw: bool, src: Src) -> Self {
-    Pic { name, url, p, zw, src, key: format!("{name}\n{url}").into(), pic: OnceCell::new(), hash: None }
+    Pic { name, url, p, zw, src, key: format!("{name}\n{url}").into(), pic: OnceCell::new(), hash: None, season: None }
   }
+}
+
+fn seas(mut p: Pic<'_>, season: Option<law::Season>) -> Pic<'_> {
+  p.season = season;
+  p
 }
 
 // where a picture was found: what tab's tooltip says about it
@@ -249,6 +257,9 @@ impl law::Pic for Pic<'_> {
   }
   fn hash(&self) -> Option<&str> {
     self.hash
+  }
+  fn season(&self) -> Option<law::Season> {
+    self.season
   }
 }
 

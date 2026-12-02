@@ -251,6 +251,7 @@ fn subs(v: &Value) -> crate::emotes::Set {
       w: px("width"),
       h: px("height"),
       zero_width: false,
+      season: None,
     });
   }
   out

@@ -54,6 +54,8 @@ pub struct Emote {
   pub w: u16,
   pub h: u16,
   pub zero_width: bool,
+  // the season a 7tv uploader tagged it with (a season word in its tags), set at parse time; none = untagged
+  pub season: Option<crate::law::Season>,
 }
 
 pub type Set = HashMap<Box<str>, Emote>;
@@ -441,7 +443,7 @@ mod tests {
   use super::*;
 
   fn e(url: &str) -> Emote {
-    Emote { url: url.into(), w: 28, h: 28, zero_width: false }
+    Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None }
   }
 
   #[test]

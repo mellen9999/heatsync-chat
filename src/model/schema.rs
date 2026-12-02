@@ -199,7 +199,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 81] = [
+pub static DEFS: [Def; 82] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -559,6 +559,18 @@ pub static DEFS: [Def; 81] = [
     ctl: pill!(fold_emotes),
     fx: Fx::Look,
     wire: Wire::Bool("caseInsensitiveEmotes"),
+  },
+  Def {
+    id: "holiday_first",
+    cmd: Some("/holidayfirst"),
+    cat: Cat::Chat,
+    section: "input",
+    label: "holiday emotes first",
+    tip: "october and december: halloween and christmas emotes come up first when you type or open the picker",
+    alias: "holidayEmotesFirst halloween christmas xmas season seasonal emote order",
+    ctl: pill!(holiday_first),
+    fx: Fx::None,
+    wire: Wire::Bool("holidayEmotesFirst"),
   },
   Def {
     id: "colon_list",

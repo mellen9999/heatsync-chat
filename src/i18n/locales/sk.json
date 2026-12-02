@@ -1800,6 +1800,8 @@
  "settings.suggest_inventory.tip": "ponúkať tvoje heatsync emotky pri písaní a na tab. vyp nechá iba emotky kanála a globálne",
  "settings.fold_emotes.label": "emotky bez ohľadu na veľkosť písmen",
  "settings.fold_emotes.tip": "priradí emotky bez ohľadu na veľké písmená: kekw nakreslí KEKW. slovo, ktoré sedí presne, vyhráva vždy prvé",
+ "settings.holiday_first.label": "sviatočné emotes prvé",
+ "settings.holiday_first.tip": "október a december: emotes halloweenu a vianoc sa ponúkajú prvé, keď píšeš alebo otvoríš výber",
  "settings.colon_list.label": "zoznam `:` ukazuje",
  "settings.colon_list.tip": "čo dá zoznam otvorený napísaním : hore. najprv emoty je poradie, ktoré dáva tab; najprv emoji dá každé emoji nad emoty. tab a hľadanie vo výbere držia jedno poradie",
  "settings.tab_list.label": "tab otvorí zoznam",

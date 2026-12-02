@@ -1778,6 +1778,8 @@
  "settings.suggest_inventory.tip": "入力中と tab で heatsync エモートを提案。オフでチャンネルとグローバルのエモートのみ",
  "settings.fold_emotes.label": "大文字小文字を区別しないエモート",
  "settings.fold_emotes.tip": "大文字小文字に関係なくエモートを探す: kekw で KEKW が出る。完全に一致した語が常に先に勝つ",
+ "settings.holiday_first.label": "季節のエモートを先に",
+ "settings.holiday_first.tip": "10月と12月: 入力中やピッカーを開いたとき、ハロウィンとクリスマスのエモートが先に出る",
  "settings.colon_list.label": "`:` リストの表示",
  "settings.colon_list.tip": ": を入力して開くリストで上に来るもの。エモート優先は tab と同じ順番、絵文字優先はすべての絵文字をエモートより上に置きます。tab とピッカー検索の順番は変わりません",
  "settings.tab_list.label": "tab で候補リストを開く",

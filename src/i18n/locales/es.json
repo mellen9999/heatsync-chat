@@ -1789,6 +1789,8 @@
  "settings.suggest_inventory.tip": "ofrece tus emotes de heatsync mientras escribes y con tab. off deja solo los emotes de canal y globales",
  "settings.fold_emotes.label": "emotes sin distinguir mayúsculas",
  "settings.fold_emotes.tip": "encuentra emotes sin importar las mayúsculas: kekw dibuja KEKW. una palabra que coincide exacta gana siempre primero",
+ "settings.holiday_first.label": "emotes festivos primero",
+ "settings.holiday_first.tip": "octubre y diciembre: los emotes de halloween y navidad salen primero al escribir o abrir el selector",
  "settings.colon_list.label": "la lista `:` muestra",
  "settings.colon_list.tip": "lo que pone arriba la lista que abre escribir :. emotes primero es el orden de tab; emoji primero pone cada emoji encima de los emotes. tab y la búsqueda del selector mantienen un solo orden",
  "settings.tab_list.label": "tab abre una lista",

@@ -1789,6 +1789,8 @@
  "settings.suggest_inventory.tip": "propose tes emotes heatsync pendant la saisie et avec tab. off ne laisse que les emotes de chaîne et globales",
  "settings.fold_emotes.label": "emotes sans tenir compte des majuscules",
  "settings.fold_emotes.tip": "trouve les emotes quelles que soient les majuscules : kekw affiche KEKW. un mot qui correspond exactement gagne toujours en premier",
+ "settings.holiday_first.label": "emotes de fête en premier",
+ "settings.holiday_first.tip": "octobre et décembre : les emotes d'halloween et de noël passent en premier quand tu tapes ou ouvres le sélecteur",
  "settings.colon_list.label": "la liste `:` montre",
  "settings.colon_list.tip": "ce que la liste ouverte par : met en haut. emotes d'abord est l'ordre de tab ; emoji d'abord place chaque emoji au-dessus des emotes. tab et la recherche du sélecteur gardent un seul ordre",
  "settings.tab_list.label": "tab ouvre une liste",
