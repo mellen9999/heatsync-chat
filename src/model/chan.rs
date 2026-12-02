@@ -272,11 +272,9 @@ pub fn command(text: &str) -> Option<Cmd> {
   }
 }
 
-// a button in the edit form: every per-tab action beside edit and remove, which the right-click menu holds
+// a button in the edit form: every per-tab action beside edit, watch and remove, which the right-click menu holds
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Act {
-  // play the stream of the tab's nth channel
-  Watch(usize),
   // its twitch channel's stream and chat modes (/status)
   Status,
   Pred,

@@ -29,11 +29,13 @@ enum Button {
   Update,
 }
 
-// the right-click menu of a tab: edit + remove (settled), keep for a temp tab, hide for a built-in one.
+// the right-click menu of a tab: edit, watch (one per channel), remove; keep for a temp tab, hide for a built-in one.
 // everything else a tab can do is a button in its edit form (model::chan::Act) or a command
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum TabAct {
   Edit,
+  // play the stream of the tab's nth channel
+  Watch(usize),
   Remove,
   // the temp tab becomes a saved one
   Keep,
@@ -511,19 +513,12 @@ impl App {
     }
   }
 
-  // the buttons of the edit form: watch (one per channel when merged), status and predictions for a twitch
-  // channel, summary, then what the right-click menu does not hold: move, bell, mute, a show row per feed of a
-  // merged tab, and the broadcaster's tools
+  // the buttons of the edit form: status and predictions for a twitch channel, summary, then what the
+  // right-click menu does not hold: move, bell, mute, a show row per feed of a merged tab, and the
+  // broadcaster's tools
   fn form_acts(&self, i: usize) -> Vec<(Act, String)> {
     let src = &self.tabs[i].sources;
-    let mut v: Vec<(Act, String)> = match src.len() {
-      1 => vec![(Act::Watch(0), t("app.tabs.watch").into())],
-      _ => src
-        .iter()
-        .enumerate()
-        .map(|(n, (p, _))| (Act::Watch(n), f("app.tabs.watch_on", &[("platform", p.name())])))
-        .collect(),
-    };
+    let mut v: Vec<(Act, String)> = Vec::new();
     let twitch = src.iter().find(|s| s.0 == Platform::Twitch).map(|s| s.1.clone());
     if twitch.is_some() {
       v.push((Act::Status, t("app.tabs.status").into()));
@@ -565,7 +560,6 @@ impl App {
     let chan = self.tabs.get(tab).and_then(|t| t.sources.iter().find(|s| s.0 == Platform::Twitch)).map(|s| s.1.clone());
     self.close_form();
     match act {
-      Act::Watch(n) => self.watch(tab, n),
       Act::Summary => {
         if let Some(t) = self.tabs.get(tab) {
           let name = t.name.clone();
@@ -773,14 +767,29 @@ impl App {
     self.open_tab_menu(self.active, at);
   }
 
-  // the tab's menu: edit + remove (a temporary tab: keep + remove; a built-in: hide). none for a tab with no feed
+  // the tab's menu: edit, watch (one per channel when merged), remove (a temporary tab: keep + remove; a
+  // built-in: hide). none for a tab with no feed
   fn open_tab_menu(&mut self, i: usize, at: (i32, i32)) {
     let items: Vec<(TabAct, String)> = match self.tabs[i].kind {
       Kind::Chat if self.tabs[i].sources.is_empty() => return,
       Kind::Chat if self.tabs[i].temp => {
         vec![(TabAct::Keep, t("app.tabs.keep").into()), (TabAct::Remove, t("app.tabs.remove").into())]
       }
-      Kind::Chat => vec![(TabAct::Edit, t("app.tabs.edit").into()), (TabAct::Remove, t("app.tabs.remove").into())],
+      Kind::Chat => {
+        let src = &self.tabs[i].sources;
+        let mut v = vec![(TabAct::Edit, t("app.tabs.edit").into())];
+        match src.len() {
+          1 => v.push((TabAct::Watch(0), t("app.tabs.watch").into())),
+          _ => v.extend(
+            src
+              .iter()
+              .enumerate()
+              .map(|(n, (p, _))| (TabAct::Watch(n), f("app.tabs.watch_on", &[("platform", p.name())]))),
+          ),
+        }
+        v.push((TabAct::Remove, t("app.tabs.remove").into()));
+        v
+      }
       _ => vec![(TabAct::Hide, t("app.tabs.hide").into())],
     };
     self.overlay = Some(Overlay::Tab(TabMenu { menu: Menu::new(items, at), tab: i }));
@@ -819,6 +828,7 @@ impl App {
     self.tab_menu_changed();
     match m.menu.chosen() {
       Some(TabAct::Edit) => self.open_form(Some(m.tab)),
+      Some(TabAct::Watch(n)) => self.watch(m.tab, n),
       Some(TabAct::Remove) => self.remove_tab(m.tab),
       Some(TabAct::Keep) => self.keep_tab(m.tab),
       Some(TabAct::Hide) => {

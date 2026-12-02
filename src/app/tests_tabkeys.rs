@@ -35,7 +35,7 @@ fn alt_m_opens_the_menu_and_enter_on_edit_opens_the_panel() {
   assert!(app.tab_menu().is_none());
   alt_m(&mut app);
   let m = app.tab_menu().expect("alt-m opens the menu of the tab you are on");
-  assert_eq!(m.labels(), ["edit", "remove"]);
+  assert_eq!(m.labels(), ["edit", "watch", "remove"]);
   key(&mut app, Key::Named(NamedKey::Enter));
   let f = app.form.as_ref().expect("edit opens the panel");
   assert_eq!(f.edit, Some(app.active));
@@ -60,6 +60,7 @@ fn the_menu_removes_the_tab_at_once_and_esc_closes_it_untouched() {
   assert!(app.tab_menu().is_none());
   assert!(app.tabs.iter().any(|t| &*t.name == "forsen"), "esc changed nothing");
   alt_m(&mut app);
+  key(&mut app, Key::Character("j"));
   key(&mut app, Key::Character("j"));
   key(&mut app, Key::Named(NamedKey::Enter));
   assert!(!app.tabs.iter().any(|t| &*t.name == "forsen"), "remove is instant");

@@ -640,10 +640,10 @@ fn headless_a_senders_pick_lands_on_its_line() {
   assert_eq!(picks(&app, "o2"), [("KEKW".into(), url("DANS"))]);
 }
 
-// a channel tab's right-click menu is edit + remove, and every other action lives in the edit form
+// a channel tab's right-click menu is edit, watch, remove, and every other action lives in the edit form
 //   cargo test -j2 --release headless_tab_menu
 #[test]
-fn headless_tab_menu_is_edit_remove() {
+fn headless_tab_menu_is_edit_watch_remove() {
   let (net, _asked) = Net::tap();
   let mut app = App::new(net, vec!["forsen".into()], false);
   app.canvas.resize(720, 360);
@@ -662,14 +662,14 @@ fn headless_tab_menu_is_edit_remove() {
   app.tabs[flood].unread = false;
   assert_eq!(
     menu_of(&mut app, flood),
-    Some(["edit", "remove"].map(str::to_owned).to_vec()),
-    "the right-click menu is edit and remove, nothing else (settled 11-04)"
+    Some(["edit", "watch", "remove"].map(str::to_owned).to_vec()),
+    "the right-click menu is edit, watch and remove, nothing else"
   );
   // j then enter picks remove's neighbour: edit is first, so enter opens the form
   app.tab_menu_key(Key::Named(NamedKey::Enter));
   let f = app.form.as_ref().expect("edit opens the form");
   let names: Vec<_> = f.acts.iter().map(|a| a.1.as_str()).collect();
-  assert!(names.contains(&"summary") && names.contains(&"watch"), "{names:?}");
+  assert!(names.contains(&"summary") && !names.contains(&"watch"), "watch left the form: {names:?}");
   assert!(names.contains(&"bell: default") && names.contains(&"mute pings"), "per-tab actions live here: {names:?}");
   // tab walks past the three fields onto the buttons; hjkl move there, enter runs
   for _ in 0..3 {
@@ -688,6 +688,40 @@ fn headless_tab_menu_is_edit_remove() {
   app.form_key(Key::Named(NamedKey::Enter), None);
   assert!(app.form.is_none(), "running a button closes the form");
   assert_eq!(app.screen.as_ref().map(|s| s.page()), Some(crate::app::screen::Page::Summary));
+}
+
+// a merged tab's menu has one watch per channel, named for its platform, and picking one plays that stream
+#[test]
+fn headless_tab_menu_watches_each_channel() {
+  let (net, mut asked) = Net::tap();
+  let mut app = App::new(net, vec!["forsen kick:xqc".into()], false);
+  app.canvas.resize(720, 360);
+  let i = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let open = |app: &mut App| {
+    app.close_tab_menu();
+    app.bar_dirty = true;
+    app.redraw();
+    let p = app.bar_map.iter().position(|&t| t == i).expect("in the bar");
+    let r = app.bar_hits[p];
+    app.pointer = (r.x + r.w / 2, r.y + r.h / 2);
+    app.right_click();
+  };
+  open(&mut app);
+  let labels = app.tab_menu().map(|m| m.labels()).unwrap();
+  assert_eq!(labels, ["edit", "watch twitch", "watch kick", "remove"]);
+  assert!(!app.edit_labels(i).iter().any(|l| l.starts_with("watch")), "the form holds no watch");
+  app.close_form();
+  open(&mut app);
+  while asked.try_recv().is_ok() {}
+  // edit, then watch twitch, then watch kick
+  for _ in 0..2 {
+    app.tab_menu_key(Key::Character("j"));
+  }
+  app.tab_menu_key(Key::Named(NamedKey::Enter));
+  let played: Vec<_> = std::iter::from_fn(|| asked.try_recv().ok())
+    .filter_map(|c| if let Cmd::Play(u) = c { Some(u) } else { None })
+    .collect();
+  assert_eq!(played, vec![crate::model::video::stream(crate::model::message::Platform::Kick, "xqc").unwrap().into()]);
 }
 
 // the edit panel moves a channel one place along the channels, as tab mode's JK does: a button only where

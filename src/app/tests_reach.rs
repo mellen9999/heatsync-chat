@@ -41,7 +41,7 @@ fn pick(app: &mut App, label: &str) {
 #[test]
 fn the_edit_panel_holds_bell_and_mute_and_the_menu_only_edit_and_remove() {
   let (mut app, _rx) = boot();
-  assert_eq!(tab_menu(&mut app), ["watch", "status", "predictions", "summary", "bell: default", "mute pings"]);
+  assert_eq!(tab_menu(&mut app), ["status", "predictions", "summary", "bell: default", "mute pings"]);
 }
 
 #[test]
