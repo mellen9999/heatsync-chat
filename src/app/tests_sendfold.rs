@@ -275,71 +275,61 @@ fn want(rows: &Value) -> Vec<(String, Vec<String>, String)> {
 
 type Rows = Vec<(String, Vec<String>, String)>;
 
-// the cases this app does not meet, by what it does differently. a case that fails for any other reason fails the
-// run, and so does a listed difference that no case shows any more, so the list can only shrink
-struct Gap {
-  why: &'static str,
-  // is this failure that difference: (what the tab shows, what the case wants)
-  is: fn(&Rows, &Rows) -> bool,
+// the two ways this app may draw differently, as the contract names them (the site's docs/send-fold.md, "two ways a
+// client may draw differently"). nothing else changes the compare
+// a line you sent that no platform has answered is not in the list (this app draws no local copy): rows with no legs are left out
+const PENDING_ELSEWHERE: bool = true;
+// a live line lands where it arrived (2026-10-07), not by the platform's clock: rows compare as a set, the count still has to match
+const ARRIVAL_ORDER: bool = true;
+
+fn same(got: &Rows, want: &Rows) -> bool {
+  let mut want = want.clone();
+  if PENDING_ELSEWHERE {
+    want.retain(|r| !r.1.is_empty());
+  }
+  let mut got = got.clone();
+  if ARRIVAL_ORDER {
+    got.sort();
+    want.sort();
+  }
+  got == want
 }
 
-const GAPS: &[Gap] = &[
-  // no row until a platform's echo comes back: this app draws no local copy of a line you sent (nothing in it
-  // pretends a line is in chat before the platform says so)
-  Gap { why: "a placeholder row stands before any echo", is: |_, want| want.iter().any(|r| r.1.is_empty()) },
-  // a live line lands at the bottom in the order it arrives (a youtube poll trails by seconds; the 2026-10-07 call)
-  // and the vectors sort rows by the platform's own time
-  Gap {
-    why: "rows sit in the order they arrive, not the order the platforms said them",
-    is: |got, want| {
-      let key = |r: &Rows| {
-        let mut k = r.clone();
-        k.sort();
-        k
-      };
-      got != want && key(got) == key(want)
-    },
-  },
-];
-
-fn play(case: &Map<String, Value>) -> Result<(), (String, Rows, Rows)> {
+fn play(case: &Map<String, Value>) -> Result<(), String> {
   let mut r = Run::new(case);
   for s in case["steps"].as_array().expect("steps is a list") {
     let s = s.as_object().expect("a step is an object");
     r.step(s);
     if text(s, "in") == Some("look") {
       let (got, want) = (r.rows(), want(&s["rows"]));
-      if got != want {
-        return Err((format!("at {}ms: {got:?} not {want:?}", num(s, "at").unwrap_or(0)), got, want));
+      if !same(&got, &want) {
+        return Err(format!("at {}ms: {got:?} not {want:?}", num(s, "at").unwrap_or(0)));
       }
     }
   }
   let (got, want) = (r.rows(), want(&case["rows"]));
-  if got == want { Ok(()) } else { Err((format!("{got:?} not {want:?}"), got, want)) }
+  if same(&got, &want) { Ok(()) } else { Err(format!("{got:?} not {want:?}")) }
 }
 
-// every case: the ones that fail for a reason no gap names, and the gaps no case shows
-fn judge() -> (Vec<String>, Vec<&'static str>) {
+// every case that does not match, by name
+fn judge() -> Vec<String> {
   let file: Value = serde_json::from_str(FILE).expect("the vector file is json");
   assert_eq!(file["version"], 1, "a version this runner does not know");
-  let (mut unexpected, mut used) = (Vec::new(), vec![false; GAPS.len()]);
-  for c in file["cases"].as_array().expect("cases") {
+  let cases = file["cases"].as_array().expect("cases");
+  assert_eq!(cases.len(), 238, "the vendored file's case count");
+  let mut bad = Vec::new();
+  for c in cases {
     let c = c.as_object().expect("a case is an object");
-    if let Err((e, got, want)) = play(c) {
-      match GAPS.iter().position(|g| (g.is)(&got, &want)) {
-        Some(i) => used[i] = true,
-        None => unexpected.push(format!("{}: {e}", c["name"].as_str().expect("a name"))),
-      }
+    if let Err(e) = play(c) {
+      bad.push(format!("{}: {e}", c["name"].as_str().expect("a name")));
     }
   }
-  let healed: Vec<&str> = GAPS.iter().zip(&used).filter(|(_, u)| !**u).map(|(g, _)| g.why).collect();
-  (unexpected, healed)
+  bad
 }
 
 #[test]
 fn one_send_is_one_row_as_the_vectors_say() {
-  let (bad, healed) = judge();
-  assert!(healed.is_empty(), "no case shows these differences now, take them off the list: {healed:?}");
+  let bad = judge();
   assert!(bad.is_empty(), "{} cases fail:\n{}", bad.len(), bad.join("\n"));
 }
 
@@ -349,7 +339,7 @@ fn the_vectors_go_red_when_a_fold_is_off() {
   use crate::model::hsorigin::{BROKEN, ECHOES_OFF, SENDS_OFF};
   for (off, least) in [(SENDS_OFF, 40), (ECHOES_OFF, 10)] {
     BROKEN.set(off);
-    let red = judge().0.len();
+    let red = judge().len();
     BROKEN.set(0);
     assert!(red >= least, "with fold {off} off only {red} cases went red");
   }
