@@ -1,7 +1,7 @@
 #![allow(dead_code)] // the law lands first; the routes that call it come next
 //! the emote law — the one answer to "which emote is this word".
 //!
-//! a port of the site's `shared/emote-law.ts` (LAW_VERSION 3). the contract is
+//! a port of the site's `shared/emote-law.ts` (LAW_VERSION 4). the contract is
 //! `src/law/emote-law.vectors.json`, vendored byte for byte from the site;
 //! `src/law/tests.rs` runs every case against this file.
 //!
@@ -30,7 +30,7 @@ use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-pub const LAW_VERSION: u32 = 3;
+pub const LAW_VERSION: u32 = 4;
 
 /// what the law needs to know about one emote. the picture is `provider:id`.
 pub trait Pic {
@@ -842,6 +842,8 @@ struct Cand<'a, E> {
   pin: Option<usize>,
   /// 0 = belongs to the season in force, 1 = anything else (always 1 with no season)
   sea: u8,
+  /// the season's twin of the typed word (`pepeXmas` for `pepe`): stands in group 0 ahead of the exact name
+  twin: bool,
 }
 
 fn sorted_values<E: Pic>(idx: &Index<E>) -> Vec<&E> {
@@ -891,7 +893,11 @@ fn gather<'a, E: Pic>(ctx: &OfferCtx<'a, E>, q: Option<&str>) -> Vec<Cand<'a, E>
       }
       let pin = pins.get(&key).copied();
       let sea = u8::from(!ctx.season.is_some_and(|s| e.season() == Some(s) || seasons::is_seasonal(e.name(), s, &[])));
-      out.push(Cand { emote: e, key, tier, matched, copy, used: 0.0, pop: 0, len16: utf16_len(e.name()), pin, sea });
+      let len16 = utf16_len(e.name());
+      let twin = tier != Tier::Emoji
+        && matched != BUCKET_NONE
+        && ctx.season.is_some_and(|s| seasons::is_season_twin(e.name(), q.unwrap_or(""), s, &[]));
+      out.push(Cand { emote: e, key, tier, matched, copy, used: 0.0, pop: 0, len16, pin, sea, twin });
     }
   };
   // copy order = send order, so the copy a hand-typed word would ship is the one a name keeps first
@@ -955,6 +961,7 @@ fn total(a: f64, b: f64) -> Ordering {
 }
 
 /// tab, completion and picker search: one ranked list.
+///   the season's twin of the typed word, when `ctx.season` is set (`pepeXmas` for `pepe`): room, yours, globals, then search answers
 ///   the exact name (the spelling typed leads its case twin)
 ///   your favorites, in your order, then names you use — only when the name starts with what you typed
 ///   the room · yours · globals · not loaded yet · emoji
@@ -995,7 +1002,7 @@ pub fn offer_seams<'a, E: Pic>(typed: &str, ctx: &OfferCtx<'a, E>, limit: Option
   // use counts its exact name as starting with what you typed. the `:` list asks for the exact emoji
   // too (`emoji_exact`: chatterino's order)
   let group = |c: &Cand<E>| -> u8 {
-    if c.matched == BUCKET_EXACT && (c.tier.local() || (ctx.emoji_exact && c.tier == Tier::Emoji)) {
+    if c.twin || (c.matched == BUCKET_EXACT && (c.tier.local() || (ctx.emoji_exact && c.tier == Tier::Emoji))) {
       0
     } else if c.matched == BUCKET_NONE {
       9
@@ -1018,8 +1025,10 @@ pub fn offer_seams<'a, E: Pic>(typed: &str, ctx: &OfferCtx<'a, E>, limit: Option
       return ga.cmp(&gb);
     }
     match ga {
-      0 => (a.emote.name() != typed)
-        .cmp(&(b.emote.name() != typed))
+      0 => (!a.twin)
+        .cmp(&!b.twin)
+        .then_with(|| if a.twin { (!a.tier.local()).cmp(&!b.tier.local()) } else { Ordering::Equal })
+        .then_with(|| (a.emote.name() != typed).cmp(&(b.emote.name() != typed)))
         .then_with(|| best_copy[a.emote.name()].cmp(&best_copy[b.emote.name()]))
         .then_with(|| cmp_cp(a.emote.name(), b.emote.name()))
         .then_with(|| a.copy.cmp(&b.copy))

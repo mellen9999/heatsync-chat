@@ -69,27 +69,29 @@ fn is_lower(c: char) -> bool {
   c.to_uppercase().ne(std::iter::once(c))
 }
 
-fn has_word(name: &[char], lower: &[char], word: &str) -> bool {
+/// does the word at `pos` sit at a word edge: the start, after a non-letter, a camelCase hump, or the end (unless start-only)
+fn at_edge(name: &[char], len: usize, word: &str, pos: usize) -> bool {
+  if pos == 0 {
+    return true;
+  }
+  let prev = name[pos - 1];
+  if !is_letter(prev) || (is_upper(name[pos]) && is_lower(prev)) {
+    return true;
+  }
+  pos + word.chars().count() == len && !START_ONLY.contains(&word)
+}
+
+/// every place `word` sits in `lower`
+fn hits(lower: &[char], word: &str) -> Vec<usize> {
   let w: Vec<char> = word.chars().collect();
   if w.len() > lower.len() {
-    return false;
+    return Vec::new();
   }
-  for pos in 0..=(lower.len() - w.len()) {
-    if lower[pos..pos + w.len()] != w[..] {
-      continue;
-    }
-    if pos == 0 {
-      return true;
-    }
-    let prev = name[pos - 1];
-    if !is_letter(prev) || (is_upper(name[pos]) && is_lower(prev)) {
-      return true;
-    }
-    if pos + w.len() == lower.len() && !START_ONLY.contains(&word) {
-      return true;
-    }
-  }
-  false
+  (0..=(lower.len() - w.len())).filter(|&p| lower[p..p + w.len()] == w[..]).collect()
+}
+
+fn has_word(name: &[char], lower: &[char], word: &str) -> bool {
+  hits(lower, word).into_iter().any(|p| at_edge(name, lower.len(), word, p))
 }
 
 /// does this name, or one of its 7tv tags, belong to this season
@@ -100,6 +102,34 @@ pub fn is_seasonal(name: &str, season: Season, tags: &[&str]) -> bool {
   let chars: Vec<char> = name.chars().collect();
   let lower: Vec<char> = chars.iter().map(|&c| lower1(c)).collect();
   season.words().iter().any(|w| has_word(&chars, &lower, w))
+}
+
+/// is `name` the season's own version of the word `typed`: seasonal, and with one season word taken out at
+/// the edge the name rule matched it (and the `_`/`-` left at that seam) it spells `typed`, any case.
+/// `pepeXmas`, `XmasPepe`, `pepe_santa` are christmas twins of `pepe`; `pepeHatXmas` is not, nor `pepe`, nor a name that is only the season word
+pub fn is_season_twin(name: &str, typed: &str, season: Season, tags: &[&str]) -> bool {
+  let want = typed.to_lowercase();
+  if want.is_empty() || !is_seasonal(name, season, tags) {
+    return false;
+  }
+  let chars: Vec<char> = name.chars().collect();
+  let lower: Vec<char> = chars.iter().map(|&c| lower1(c)).collect();
+  let seam = |c: char| c == '_' || c == '-';
+  for word in season.words() {
+    let n = word.chars().count();
+    for pos in hits(&lower, word) {
+      if !at_edge(&chars, lower.len(), word, pos) {
+        continue;
+      }
+      let head = chars[..pos].iter().collect::<String>();
+      let tail = chars[pos + n..].iter().collect::<String>();
+      let rest = format!("{}{}", head.trim_end_matches(seam), tail.trim_start_matches(seam));
+      if !rest.is_empty() && rest.to_lowercase() == want {
+        return true;
+      }
+    }
+  }
+  false
 }
 
 /// the first season a name belongs to
@@ -173,6 +203,38 @@ mod tests {
     assert_eq!(season_of_tags(&["spooky", "x"]), Some(Season::Halloween));
     assert_eq!(season_of_tags(&["higher"]), None);
     assert_eq!(season_of_tags::<&str>(&[]), None);
+  }
+
+  #[test]
+  fn twins() {
+    for n in ["pepeXmas", "XmasPepe", "pepe_santa", "pepexmas", "PEPEXMAS", "Pepe-Xmas", "xmas_pepe"] {
+      assert!(is_season_twin(n, "pepe", Season::Christmas, &[]), "{n}");
+    }
+    assert!(is_season_twin("peepoChristmas", "peepo", Season::Christmas, &[]));
+    assert!(is_season_twin("pepeXmas", "PEPE", Season::Christmas, &[]));
+    for (n, t) in [
+      ("pepeHatXmas", "pepe"),
+      ("PepeSantaHat", "pepe"),
+      ("pepe", "pepe"),
+      ("peepoXmas", "pepe"),
+      ("Santa", "santa"),
+      ("Santa", ""),
+      ("pepeXmas", ""),
+      ("xmas_", ""),
+      ("pepesantahat", "pepehat"),
+    ] {
+      assert!(!is_season_twin(n, t, Season::Christmas, &[]), "{n} {t}");
+    }
+  }
+
+  #[test]
+  fn twin_witch_is_start_only() {
+    assert!(is_season_twin("witchPepe", "pepe", Season::Halloween, &[]));
+    assert!(is_season_twin("pepeWitch", "pepe", Season::Halloween, &[]));
+    assert!(is_season_twin("pepeSpooky", "pepe", Season::Halloween, &[]));
+    assert!(!is_season_twin("pepewitch", "pepe", Season::Halloween, &[]));
+    assert!(!is_season_twin("twitch", "twi", Season::Halloween, &[]));
+    assert!(!is_season_twin("pepeSpooky", "pepe", Season::Christmas, &[]));
   }
 
   #[test]

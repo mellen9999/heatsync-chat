@@ -845,10 +845,32 @@ mod tests {
     assert_eq!(names(&app, dec), ["pepeSad", "pepeXmas", "pepe"], "setting on in december: a tag and a name lead");
     assert_eq!(
       app.offer_at("pepe", None, parse_iso(dec).unwrap()).0[0].name.as_ref(),
-      "pepe",
-      "the exact name still leads"
+      "pepeXmas",
+      "the season's twin of the word leads the exact name"
     );
     assert_eq!(app.season_at(parse_iso("2026-10-15T12:00:00Z").unwrap()), Some(crate::law::Season::Halloween));
+  }
+
+  // the season's twin of the typed word stands ahead of the exact name, and the exact seam (where the `:` list
+  // splices the exact emoji, and a whole name of a person) falls after both
+  #[test]
+  fn the_season_twin_leads_and_the_exact_seam_follows_it() {
+    use crate::emotes::{Emote, Provider};
+    use crate::util::time::parse_iso;
+    let (net, _rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    app.res.emotes.set(
+      Some("forsen"),
+      Provider::SevenTv,
+      [("cat".into(), e("A")), ("catXmas".into(), e("B")), ("catJAM".into(), e("C"))].into(),
+    );
+    app.set.holiday_first = true;
+    let (list, exact, _) = app.offer_at("cat", None, parse_iso("2026-12-15T12:00:00Z").unwrap());
+    let names: Vec<&str> = list.iter().map(|p| p.name.as_ref()).collect();
+    assert_eq!((names.as_slice(), exact), (["catXmas", "cat", "catJAM"].as_slice(), 2));
+    let (list, exact, _) = app.offer_at("cat", None, parse_iso("2026-06-15T12:00:00Z").unwrap());
+    assert_eq!((list[0].name.as_ref(), exact), ("cat", 1), "out of season: no twin");
   }
 
   // colonListOrder: "emoji first" puts every emoji above the emotes in the `:` list only. Tab ignores it,
