@@ -50,6 +50,9 @@ impl Sent {
 
   // one of your lines arrived from `p`: true = a copy of a send already on screen, don't show it
   pub fn folds(&mut self, now: i64, p: Platform, body: &str) -> bool {
+    if super::hsorigin::broken(2) {
+      return false;
+    }
     self.0.retain(|e| now - e.at <= WINDOW_MS);
     for e in self.0.iter_mut() {
       // a feed that already echoed this send means the line belongs to a later send of the same words

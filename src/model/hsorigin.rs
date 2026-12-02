@@ -5,6 +5,21 @@ use std::collections::{HashMap, VecDeque};
 
 use super::message::Platform;
 
+// tests break a fold on purpose, to see the send fold vectors go red (app::tests_sendfold)
+#[cfg(test)]
+thread_local!(pub static BROKEN: std::cell::Cell<u8> = const { std::cell::Cell::new(0) });
+#[cfg(test)]
+pub const SENDS_OFF: u8 = 1;
+#[cfg(test)]
+pub const ECHOES_OFF: u8 = 2;
+
+pub fn broken(_bit: u8) -> bool {
+  #[cfg(test)]
+  return BROKEN.get() & _bit != 0;
+  #[cfg(not(test))]
+  false
+}
+
 const ROOMS: usize = 256;
 const IDS: usize = 4000;
 const SENDS: usize = 512;
@@ -69,7 +84,7 @@ const OWED: usize = 64;
 impl Sends {
   // true = show this row (first of its send, or the same platform again); false = another platform's copy
   pub fn claim(&mut self, sid: &str, p: Platform) -> bool {
-    if sid.is_empty() {
+    if sid.is_empty() || broken(1) {
       return true;
     }
     if let Some(q) = self.seen.get(sid) {

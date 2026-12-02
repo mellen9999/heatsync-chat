@@ -5,7 +5,20 @@ use std::time::{SystemTime, UNIX_EPOCH};
 #[cfg_attr(windows, path = "local_windows.rs")]
 mod local;
 
+// tests move the clock by hand (a send's legs can land hours apart); every other build reads the system's
+#[cfg(test)]
+thread_local!(static CLOCK: std::cell::Cell<Option<i64>> = const { std::cell::Cell::new(None) });
+
+#[cfg(test)]
+pub fn set_now(ms: i64) {
+  CLOCK.set(Some(ms));
+}
+
 pub fn now_ms() -> i64 {
+  #[cfg(test)]
+  if let Some(t) = CLOCK.get() {
+    return t;
+  }
   SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
 }
 
