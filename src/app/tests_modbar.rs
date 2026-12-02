@@ -72,8 +72,18 @@ fn rest(app: &mut App) {
 }
 
 // the status line a click says lands as a newest line: bob speaks again and the pointer rests on him
+thread_local!(static LAST: std::cell::Cell<usize> = const { std::cell::Cell::new(0) });
+
+// the id of the line `again` pushed last
+fn newest() -> String {
+  format!("again{}", LAST.get())
+}
+
 fn again(app: &mut App) -> crate::ui::mod_bar::Bar {
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "bob", "m1")));
+  // each time a new line of his: a feed never hands over the same one twice
+  LAST.set(LAST.get() + 1);
+  let id = newest();
+  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "bob", &id)));
   app.redraw();
   rest(app);
   bar(app).expect("on bob")
@@ -184,7 +194,7 @@ fn a_click_runs_the_line_menus_action_and_leaves_the_line_alone() {
   over(&mut app, b, "x");
   app.click();
   let got = mods(&mut rx);
-  assert_eq!((got[0].verb, got[0].msg_id.as_deref()), (Verb::Delete, Some("m1")));
+  assert_eq!((got[0].verb, got[0].msg_id.as_deref()), (Verb::Delete, Some(newest().as_str())));
   let b = again(&mut app);
   over(&mut app, b, "purge");
   app.click();
@@ -427,7 +437,7 @@ fn it_sits_beside_the_mod_buttons_and_each_clicks_alone() {
   over(&mut app, b, "\u{21aa}");
   app.click();
   assert!(mods(&mut rx).is_empty());
-  assert_eq!(replies(&app), Some(("m1".into(), "bob".into())));
+  assert_eq!(replies(&app), Some((newest().into(), "bob".into())));
   // in a room we moderate the reply shows on our own line (no mod buttons there) and alone
   app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "mellen", "m2")));
   app.redraw();

@@ -538,6 +538,8 @@ pub struct App {
   origins: crate::model::origin::Origins,
   // the lines heatsync says it sent, by message id (seed + `chat:origin`)
   heat: crate::model::hsorigin::Heat,
+  // the live lines already shown, so a feed that hands one over again adds no row
+  delivered: crate::model::delivered::Delivered,
   // the picture of a gif-keyboard line named before the line came (`chat:gif`)
   gif_lines: crate::model::chatgif::Ledger,
   // sends to several feeds, so their echoes fold into one line
@@ -777,6 +779,7 @@ impl App {
       chatlog: crate::chatlog::ChatLog::new(set.chat_logs),
       origins: Default::default(),
       heat: Default::default(),
+      delivered: Default::default(),
       gif_lines: Default::default(),
       sentfold: Default::default(),
       solo: None,

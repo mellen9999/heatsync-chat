@@ -68,6 +68,10 @@ impl App {
     if p == Platform::Youtube && !history {
       self.yt_role_seen(key, &msgs);
     }
+    // a line the feed hands over again is not a new row
+    if !history {
+      msgs.retain(|m| !m.kind.said() || self.delivered.first(p, &m.id));
+    }
     // your own line sent to several feeds comes back from each: one shows, the other feeds' copies fold into it
     if !history {
       let (sent, mine) = (&mut self.sentfold, &self.mentions);
@@ -351,6 +355,9 @@ impl App {
         Chat::Msg(m)
       }
       Chat::Msg(mut m) if ch != FLOOD_TAB => {
+        if m.kind.said() && !self.delivered.first(Platform::Twitch, &m.id) {
+          return;
+        }
         self.leg_echo(Platform::Twitch, ch, &m);
         // before a fold can drop it: the copy that folds is the one that knows your badges
         self.note_own(ch, &m);
