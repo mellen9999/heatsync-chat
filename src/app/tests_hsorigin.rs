@@ -190,7 +190,7 @@ fn orders(evs: &[Ev]) -> Vec<Vec<Ev>> {
 fn play(order: &[Ev], tw_login: &str, kick_login: &str, me: bool) -> usize {
   let _ = std::fs::remove_dir_all(store::folder());
   let (net, _rx) = Net::tap();
-  let mut a = App::new(net, vec!["forsen kick:xqc yt:lofi".into()], false);
+  let mut a = App::new(net, vec!["forsen kick:xqc yt:@lofi".into()], false);
   a.resized(720, 400);
   if me {
     a.mentions.set(["mellen"]);
@@ -200,10 +200,10 @@ fn play(order: &[Ev], tw_login: &str, kick_login: &str, me: bool) -> usize {
       Ev::Notice => a.on_net(NetEvent::Origin("gfm".into())),
       Ev::Tw => a.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "t1", tw_login, "gfm"))),
       Ev::Kick => a.on_relay(Platform::Kick, "xqc", vec![said(Platform::Kick, "k1", kick_login, "gfm")], false),
-      Ev::Yt => a.on_relay(Platform::Youtube, "lofi", vec![said(Platform::Youtube, "y1", "@mellenpvp", "gfm")], false),
+      Ev::Yt => a.on_relay(Platform::Youtube, "@lofi", vec![said(Platform::Youtube, "y1", "@mellenpvp", "gfm")], false),
       Ev::PushTw => push(&mut a, Platform::Twitch, "forsen", "t1", "S"),
       Ev::PushKick => push(&mut a, Platform::Kick, "xqc", "k1", "S"),
-      Ev::PushYt => push(&mut a, Platform::Youtube, "lofi", "y1", "S"),
+      Ev::PushYt => push(&mut a, Platform::Youtube, "@lofi", "y1", "S"),
     }
   }
   shown(&a)
@@ -302,4 +302,74 @@ fn a_twitch_ban_leaves_a_kick_chatter_of_the_same_name_alone() {
   kick(&mut a, "k1", "on kick");
   a.on_chat("forsen", Chat::ClearUser { login: "amy".into(), secs: Some(60) });
   assert_eq!(greyed(&a), [("on twitch".into(), true), ("on kick".into(), false)]);
+}
+
+// the server tags youtube's line of a heatsync send with its send id 2-6s after the send (70s when youtube is slow),
+// and the `chat:origin` push can lag or never reach a viewer. the tagged line itself says which send it is, so the
+// send is one row for a logged-out viewer, a signed-in one and the sender, in every order
+fn yt_tagged(a: &mut App, behind_ms: i64, who: &str) {
+  let v =
+    serde_json::json!({"user": who, "text": "gfm", "id": "y1", "_sendId": "S", "timestamp": now_ms() + behind_ms});
+  a.on_relay(Platform::Youtube, "@lofi", vec![crate::net::relay::youtube(&v).unwrap()], false);
+}
+
+fn fresh(sender: bool) -> App {
+  let _ = std::fs::remove_dir_all(store::folder());
+  let (net, _rx) = Net::tap();
+  let mut a = App::new(net, vec!["forsen kick:xqc yt:@lofi".into()], false);
+  a.resized(720, 400);
+  if sender {
+    a.mentions.set(["mellen"]);
+  }
+  a
+}
+
+#[test]
+fn a_tagged_youtube_line_joins_the_send_in_every_order_and_for_every_viewer() {
+  use Ev::*;
+  let mut bad = Vec::new();
+  for behind in [2_000, 6_000, 70_000] {
+    // a stranger or a signed-in viewer: no notice, and no push for youtube at all
+    for order in orders(&[Tw, Kick, Yt, PushTw, PushKick]) {
+      let mut a = fresh(false);
+      for e in &order {
+        match e {
+          Tw => a.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "t1", "amy", "gfm"))),
+          Kick => a.on_relay(Platform::Kick, "xqc", vec![said(Platform::Kick, "k1", "amy", "gfm")], false),
+          Yt => yt_tagged(&mut a, behind, "@amy"),
+          PushTw => push(&mut a, Platform::Twitch, "forsen", "t1", "S"),
+          _ => push(&mut a, Platform::Kick, "xqc", "k1", "S"),
+        }
+      }
+      if shown(&a) != 1 {
+        bad.push(format!("viewer {behind}ms {order:?} -> {} rows", shown(&a)));
+      }
+    }
+    // the sender's own device: the notice, echoes under other logins
+    for order in orders(&[Notice, Tw, Kick, Yt, PushTw, PushKick]).iter().step_by(7) {
+      let mut a = fresh(true);
+      for e in order {
+        match e {
+          Notice => a.on_net(NetEvent::Origin("gfm".into())),
+          Tw => a.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "t1", "mellen", "gfm"))),
+          Kick => a.on_relay(Platform::Kick, "xqc", vec![said(Platform::Kick, "k1", "mellen2", "gfm")], false),
+          Yt => yt_tagged(&mut a, behind, "@mellenpvp"),
+          PushTw => push(&mut a, Platform::Twitch, "forsen", "t1", "S"),
+          _ => push(&mut a, Platform::Kick, "xqc", "k1", "S"),
+        }
+      }
+      if shown(&a) != 1 {
+        bad.push(format!("sender {behind}ms {order:?} -> {} rows", shown(&a)));
+      }
+    }
+  }
+  assert!(bad.is_empty(), "{} orders drew the send twice:\n{}", bad.len(), bad.join("\n"));
+}
+
+#[test]
+fn a_tagged_youtube_row_is_drawn_when_nothing_joins_it() {
+  let mut a = fresh(false);
+  tw(&mut a, "t1", "gfm");
+  a.on_relay(Platform::Youtube, "@lofi", vec![said(Platform::Youtube, "y1", "@amy", "other")], false);
+  assert_eq!(shown(&a), 2, "the test's youtube feed is on this tab: a row that does not show would prove nothing");
 }

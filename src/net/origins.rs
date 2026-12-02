@@ -25,7 +25,7 @@ fn id_ok(s: &str) -> bool {
   (1..=128).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_graphic())
 }
 
-fn sid_of(s: Option<&Value>) -> Box<str> {
+pub(super) fn sid_of(s: Option<&Value>) -> Box<str> {
   s.and_then(Value::as_str).filter(|s| s.len() <= 128 && s.bytes().all(|b| b.is_ascii_graphic())).unwrap_or("").into()
 }
 

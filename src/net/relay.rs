@@ -241,6 +241,14 @@ pub fn youtube(v: &Value) -> Option<Message> {
   }
   m.user_id = str_of(v, "authorChannelId").map(|c| clamp(c, 64).into()).unwrap_or_default();
   m.hs = hs_emotes(v.get("hsEmotes"));
+  // the server tags a heatsync send's youtube line with its send id: the line is [H] and joins the send's row, whether
+  // or not the `chat:origin` push beats it (the site's `_sendId`)
+  let sid = super::origins::sid_of(v.get("_sendId"));
+  if !sid.is_empty() {
+    let x = m.extra();
+    x.origin = true;
+    x.send = sid;
+  }
   m.badges = crate::badges::relay::youtube(v.get("badges"));
   let mut emotes: Vec<(std::ops::Range<u32>, Box<str>)> = Vec::new();
   let mut seen: Vec<&str> = Vec::new();
@@ -489,6 +497,19 @@ mod tests {
     assert_eq!(got, [("@alpha_one", face), ("@delta", "https://yt3.ggpht.com/dddd=s64-c-k")]);
     assert_eq!(got[0].0, &*youtube(&list[0]).unwrap().login, "the line finds its picture by its own login");
     assert!(youtube_faces(None).is_empty());
+  }
+
+  #[test]
+  fn a_youtube_line_the_server_tagged_with_a_send_id_is_h_under_it() {
+    let v = json!({"user": "@Zed", "text": "gg", "id": "y1", "_sendId": "hsc-1"});
+    let m = youtube(&v).unwrap();
+    let x = m.x.as_deref().unwrap();
+    assert!(x.origin && &*x.send == "hsc-1");
+    for bad in [json!(""), json!("a b"), json!(7), json!("x".repeat(200))] {
+      let mut w = v.clone();
+      w["_sendId"] = bad;
+      assert!(youtube(&w).unwrap().x.is_none(), "an untagged or junk id leaves the line plain");
+    }
   }
 
   // a real superchat (names redacted): the amount and the sender's line were one chat line with "[$4.99] " in
