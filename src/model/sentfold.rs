@@ -1,5 +1,5 @@
 // one send to several feeds comes back once per feed, and should read as one line (ext isSentEcho). a send is
-// remembered for ten seconds; the first echo of it shows, and every other feed's copy of that same send is
+// remembered for thirty seconds (the send fold law: youtube's poll can trail by that); the first echo of it shows, and every other feed's copy of that same send is
 // dropped. an echo is claimed by the oldest send that hasn't taken one from its platform yet, so two sends of
 // the same words stay two lines. what arrives is counted, not what was expected: an echo nobody predicted still
 // folds instead of showing a second time
@@ -7,8 +7,8 @@ use std::collections::VecDeque;
 
 use super::message::Platform;
 
-// the ext's SENT_DEDUP_WINDOW
-pub const WINDOW_MS: i64 = 10_000;
+// shared/send-fold.vectors.json: an own copy with no send id folds inside 30s
+pub const WINDOW_MS: i64 = 30_000;
 const MAX: usize = 16;
 
 struct Entry {
@@ -41,7 +41,7 @@ impl Sent {
   // a send that went to several feeds (one feed has nothing to fold). `text` as the echo will read: a /me
   // without its `/me `
   pub fn track(&mut self, now: i64, text: &str, reply: bool) {
-    self.0.retain(|e| now - e.at < WINDOW_MS);
+    self.0.retain(|e| now - e.at <= WINDOW_MS);
     if self.0.len() == MAX {
       self.0.pop_front();
     }
@@ -50,7 +50,7 @@ impl Sent {
 
   // one of your lines arrived from `p`: true = a copy of a send already on screen, don't show it
   pub fn folds(&mut self, now: i64, p: Platform, body: &str) -> bool {
-    self.0.retain(|e| now - e.at < WINDOW_MS);
+    self.0.retain(|e| now - e.at <= WINDOW_MS);
     for e in self.0.iter_mut() {
       // a feed that already echoed this send means the line belongs to a later send of the same words
       if !e.matches(body) || e.seen.contains(&p) {
@@ -103,11 +103,12 @@ mod tests {
   }
 
   #[test]
-  fn timing_is_ten_seconds_then_it_is_a_new_line() {
+  fn timing_is_thirty_seconds_then_it_is_a_new_line() {
     let mut s = Sent::default();
     s.track(0, "x", false);
     assert!(!s.folds(WINDOW_MS - 1, Twitch, "x"));
-    assert!(!s.folds(WINDOW_MS, Kick, "x"), "ten seconds on it is someone repeating you");
+    assert!(s.folds(WINDOW_MS, Kick, "x"), "thirty seconds on is still the send");
+    assert!(!s.folds(WINDOW_MS + 1, Youtube, "x"), "past it, it is someone repeating you");
     // nothing sent, nothing folded
     assert!(!Sent::default().folds(0, Twitch, "x"));
   }
