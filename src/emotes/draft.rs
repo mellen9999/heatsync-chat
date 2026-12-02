@@ -316,6 +316,7 @@ impl<'w, 'a> Judge<'w, 'a> {
       globals: &w.globals,
       picks: None,
       fold: w.fold,
+      season: None,
     };
     let s = law::mark::tile_says(&ctx, e, tier);
     Says { offered: s.offered, mark: s.mark }

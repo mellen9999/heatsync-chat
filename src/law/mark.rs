@@ -1,7 +1,7 @@
 //! who sees a picker tile's picture if you send it from this room — the one answer behind a tile's corner
 //! mark and whether the tile is offered at all.
 //!
-//! a port of the site's `shared/emote-mark.ts` (MARK_VERSION 1). the contract is
+//! a port of the site's `shared/emote-mark.ts` (MARK_VERSION 2). the contract is
 //! `src/law/emote-mark.vectors.json`, vendored byte for byte; `src/law/tests/mark.rs` runs every case.
 //!
 //!   mark   none = everyone · T K Y = that platform's viewers · 7 B F = that addon's users · H = heatsync users
@@ -11,10 +11,10 @@
 //! the tile's own picture, so your copy of the room's own 7tv picture goes out as the room's (7) and a
 //! different picture under the room's name is no tile at all. pure: it reads the law's own send context.
 
-use super::{Pic, Platform, SendCtx, SendFrom, key_of, send_word};
+use super::{Pic, Platform, SendCtx, SendFrom, key_of, seasonal_copy, send_word};
 use std::borrow::Cow;
 
-pub const MARK_VERSION: u32 = 1;
+pub const MARK_VERSION: u32 = 2;
 
 /// everyone: a platform's own emote, emoji, chatters · ext: an addon's users · heatsync: heatsync users only
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -136,7 +136,8 @@ fn sits(from: SendFrom, tier: &str) -> &str {
 /// your sets, the globals; picks are never read: a tile is judged by what its word sends). `tier` is where the
 /// law's offer found the tile. `e` may be another type than the sets (a picker tile met by name and
 /// address): only its provider, name and picture are read.
-///   offered   no room, or the room's answer for the word is this very picture (or the word has no answer)
+///   offered   no room, or the room's answer for the word is this very picture (or the word has no answer), or
+///             (with `ctx.season`) the tile is that season's own copy of its word: a pin, and a pin is heatsync-only (H)
 ///   mark      that answer's class, never the copy the tile happens to be: your copy of the room's own picture
 ///             is the room's; an answer from your own set ships as yours (H)
 ///   a platform's own emote is drawn only on that platform: where the send reaches none of its legs it travels
@@ -154,6 +155,11 @@ pub fn tile_says<'a, E: Pic, T: Pic>(ctx: &SendCtx<'a, E>, e: &'a T, tier: &'a s
     None
   };
   let same = hit.as_ref().is_some_and(|h| same_picture(h.emote, e));
+  // the season's own picture of a word (a santa-hat KEKW) is a tile even where the room answers the word with
+  // another: it is picked as a pin, so heatsync users see it and everyone else sees the room's own
+  if hit.is_some() && !same && seasonal_copy(e, ctx.season) {
+    return says(true, tier, audience(e.provider(), Some("catalog")));
+  }
   let (at, mut said) = match &hit {
     Some(h) if same => {
       let at = sits(h.from, tier);

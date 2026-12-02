@@ -280,9 +280,10 @@ struct Surroundings {
   emoji_first: bool,
   emoji_exact: bool,
   season: Option<law::Season>,
+  variants: HashMap<String, Em>,
 }
 
-const OFFER_PART: [&str; 11] = [
+const OFFER_PART: [&str; 12] = [
   "room",
   "catalog",
   "emoji",
@@ -294,6 +295,7 @@ const OFFER_PART: [&str; 11] = [
   "emojiFirst",
   "emojiExact",
   "season",
+  "variants",
 ];
 
 impl Surroundings {
@@ -320,10 +322,18 @@ impl Surroundings {
         None => None,
         Some(x) => Some(law::Season::parse(x).ok_or_else(|| format!("unknown season {x}"))?),
       },
+      variants: match part.get("variants").and_then(Value::as_object) {
+        None => HashMap::new(),
+        Some(m) => m
+          .iter()
+          .map(|(name, a)| Ok((name.clone(), w.emote(a.as_str().unwrap_or(""))?.clone())))
+          .collect::<Res<_>>()?,
+      },
     })
   }
 }
 
+#[allow(clippy::too_many_arguments)] // the law's own lookups, each one a closure over the case
 fn offer_ctx<'a>(
   w: &'a World,
   who: Option<&str>,
@@ -332,6 +342,7 @@ fn offer_ctx<'a>(
   usage: &'a dyn Fn(&str) -> f64,
   pop: &'a dyn Fn(&str) -> Option<f64>,
   blocked: &'a dyn Fn(&str) -> bool,
+  variants: &'a law::VariantFn<'a, Em>,
 ) -> Res<OfferCtx<'a, Em>> {
   let own = w.person(who)?.ok_or("an offer needs a person")?;
   Ok(OfferCtx {
@@ -348,6 +359,7 @@ fn offer_ctx<'a>(
     emoji_first: s.emoji_first,
     emoji_exact: s.emoji_exact,
     season: s.season,
+    variants: Some(variants),
   })
 }
 
@@ -391,6 +403,7 @@ const KNOWN_KIND: [(&str, &[&str]); 5] = [
       "emojiFirst",
       "emojiExact",
       "season",
+      "variants",
       "limit",
       "expect",
     ],
@@ -410,6 +423,7 @@ const KNOWN_KIND: [(&str, &[&str]); 5] = [
       "suggestOwn",
       "favorites",
       "season",
+      "variants",
       "expect",
     ],
   ),
@@ -483,6 +497,7 @@ fn run(file: &Map<String, Value>, c: &Value, seed: u32) -> Res<Value> {
           globals: &w.globals,
           picks: picks.as_ref(),
           fold: s.get("fold").and_then(Value::as_bool).unwrap_or(false),
+          season: None,
         };
         let stored = refs_in(&w, s.get("stored"))?;
         let shipped = if s.get("stored").is_some_and(|v| !v.is_null()) {
@@ -531,7 +546,8 @@ fn run(file: &Map<String, Value>, c: &Value, seed: u32) -> Res<Value> {
         |l: &str| s.pop.as_ref().and_then(|p| p.get(l).copied()),
         |k: &str| s.blocked.contains(k),
       );
-      let ctx = offer_ctx(&w, str_of(c, "who"), str_of(c, "room"), &s, &usage, &pop, &blocked)?;
+      let variants = |n: &str| s.variants.get(n);
+      let ctx = offer_ctx(&w, str_of(c, "who"), str_of(c, "room"), &s, &usage, &pop, &blocked, &variants)?;
       let limit = c.get("limit").and_then(Value::as_u64).map(|n| n as usize);
       Ok(offered(&w, &law::offer(str_of(c, "typed").ok_or("offer without typed")?, &ctx, limit)))
     }
@@ -542,18 +558,20 @@ fn run(file: &Map<String, Value>, c: &Value, seed: u32) -> Res<Value> {
       known(prev_part, &OFFER_PART, &format!("{name} prev"))?;
       known(next_part, &OFFER_PART, &format!("{name} next"))?;
       let (ps, ns) = (Surroundings::of(&w, prev_part)?, Surroundings::of(&w, next_part)?);
-      let (pu, pp, pb) = (
+      let (pu, pp, pb, pv) = (
         |n: &str| ps.usage.get(n).copied().unwrap_or(0.0),
         |l: &str| ps.pop.as_ref().and_then(|p| p.get(l).copied()),
         |k: &str| ps.blocked.contains(k),
+        |n: &str| ps.variants.get(n),
       );
-      let (nu, np, nb) = (
+      let (nu, np, nb, nv) = (
         |n: &str| ns.usage.get(n).copied().unwrap_or(0.0),
         |l: &str| ns.pop.as_ref().and_then(|p| p.get(l).copied()),
         |k: &str| ns.blocked.contains(k),
+        |n: &str| ns.variants.get(n),
       );
-      let prev = law::offer(typed, &offer_ctx(&w, who, str_of(prev_part, "room"), &ps, &pu, &pp, &pb)?, None);
-      let next = offer_ctx(&w, who, str_of(next_part, "room"), &ns, &nu, &np, &nb)?;
+      let prev = law::offer(typed, &offer_ctx(&w, who, str_of(prev_part, "room"), &ps, &pu, &pp, &pb, &pv)?, None);
+      let next = offer_ctx(&w, who, str_of(next_part, "room"), &ns, &nu, &np, &nb, &nv)?;
       let limit = c.get("limit").and_then(Value::as_u64).map(|n| n as usize);
       Ok(offered(
         &w,
@@ -567,7 +585,8 @@ fn run(file: &Map<String, Value>, c: &Value, seed: u32) -> Res<Value> {
         |l: &str| s.pop.as_ref().and_then(|p| p.get(l).copied()),
         |k: &str| s.blocked.contains(k),
       );
-      let ctx = offer_ctx(&w, str_of(c, "who"), str_of(c, "room"), &s, &usage, &pop, &blocked)?;
+      let variants = |n: &str| s.variants.get(n);
+      let ctx = offer_ctx(&w, str_of(c, "who"), str_of(c, "room"), &s, &usage, &pop, &blocked, &variants)?;
       let recents: Vec<String> =
         strs(c.get("recents")).iter().map(|a| w.emote(a).map(law::key_of)).collect::<Res<_>>()?;
       let b = law::browse(&ctx, &recents);

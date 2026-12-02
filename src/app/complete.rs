@@ -116,6 +116,7 @@ impl App {
       emoji_first: false,
       emoji_exact: false,
       season: self.season_at(ms),
+      variants: None,
     };
     // one name, one picture, one tile: a copy of a name the room answers with another picture is not offered
     // (law::mark), so the groups end that much sooner. asked for the whole list, so the cap counts what is left

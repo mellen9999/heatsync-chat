@@ -9,7 +9,7 @@ use super::*;
 use crate::law::mark::{self, tile_says};
 
 const MARKS: &str = include_str!("../emote-mark.vectors.json");
-const CASE: [&str; 10] = ["kind", "name", "world", "room", "legs", "who", "tile", "tier", "fold", "expect"];
+const CASE: [&str; 11] = ["kind", "name", "world", "room", "legs", "who", "tile", "tier", "fold", "season", "expect"];
 const SAYS: [&str; 5] = ["offered", "mark", "kind", "as", "tier"];
 
 fn marks() -> Map<String, Value> {
@@ -41,6 +41,10 @@ fn run(file: &Map<String, Value>, c: &Value, seed: u32) -> Res<Value> {
     globals: &w.globals,
     picks: None,
     fold: c.get("fold").and_then(Value::as_bool).unwrap_or(false),
+    season: match str_of(c, "season") {
+      None => None,
+      Some(x) => Some(law::Season::parse(x).ok_or_else(|| format!("unknown season {x}"))?),
+    },
   };
   let tile = w.emote(str_of(c, "tile").ok_or("a tile case without a tile")?)?;
   let says = tile_says(&ctx, tile, str_of(c, "tier").ok_or("a tile case without a tier")?);
