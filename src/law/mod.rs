@@ -1,7 +1,7 @@
 #![allow(dead_code)] // the law lands first; the routes that call it come next
 //! the emote law — the one answer to "which emote is this word".
 //!
-//! a port of the site's `shared/emote-law.ts` (LAW_VERSION 1). the contract is
+//! a port of the site's `shared/emote-law.ts` (LAW_VERSION 2). the contract is
 //! `src/law/emote-law.vectors.json`, vendored byte for byte from the site;
 //! `src/law/tests.rs` runs every case against this file.
 //!
@@ -22,12 +22,15 @@
 //! because that is the unit the law counts in.
 
 pub mod mark;
+pub mod seasons;
+
+pub use seasons::Season;
 
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-pub const LAW_VERSION: u32 = 1;
+pub const LAW_VERSION: u32 = 2;
 
 /// what the law needs to know about one emote. the picture is `provider:id`.
 pub trait Pic {
@@ -48,6 +51,10 @@ pub trait Pic {
   }
   /// a content hash that makes two uploads one picture
   fn hash(&self) -> Option<&str> {
+    None
+  }
+  /// the season a 7tv uploader tagged it with (a season word in its tags); none = untagged, the name rule still applies
+  fn season(&self) -> Option<Season> {
     None
   }
 }
@@ -782,6 +789,8 @@ pub struct OfferCtx<'a, E> {
   pub favorites: &'a [E],
   /// the `:` list's own setting, "emoji first": every emoji ahead of every emote. Tab and the picker never set it
   pub emoji_first: bool,
+  /// the season in force (the client reads its local month, the law never reads a clock): its emotes lead their bucket. none = no change
+  pub season: Option<Season>,
 }
 impl<E> Clone for OfferCtx<'_, E> {
   fn clone(&self) -> Self {
@@ -797,6 +806,7 @@ impl<E> Clone for OfferCtx<'_, E> {
       suggest_own: self.suggest_own,
       favorites: self.favorites,
       emoji_first: self.emoji_first,
+      season: self.season,
     }
   }
 }
@@ -827,6 +837,8 @@ struct Cand<'a, E> {
   len16: usize,
   /// place in the person's favorites
   pin: Option<usize>,
+  /// 0 = belongs to the season in force, 1 = anything else (always 1 with no season)
+  sea: u8,
 }
 
 fn sorted_values<E: Pic>(idx: &Index<E>) -> Vec<&E> {
@@ -875,7 +887,8 @@ fn gather<'a, E: Pic>(ctx: &OfferCtx<'a, E>, q: Option<&str>) -> Vec<Cand<'a, E>
         continue;
       }
       let pin = pins.get(&key).copied();
-      out.push(Cand { emote: e, key, tier, matched, copy, used: 0.0, pop: 0, len16: utf16_len(e.name()), pin });
+      let sea = u8::from(!ctx.season.is_some_and(|s| e.season() == Some(s) || seasons::is_seasonal(e.name(), s, &[])));
+      out.push(Cand { emote: e, key, tier, matched, copy, used: 0.0, pop: 0, len16: utf16_len(e.name()), pin, sea });
     }
   };
   // copy order = send order, so the copy a hand-typed word would ship is the one a name keeps first
@@ -942,7 +955,7 @@ fn total(a: f64, b: f64) -> Ordering {
 ///   the exact name (the spelling typed leads its case twin)
 ///   your favorites, in your order, then names you use — only when the name starts with what you typed
 ///   the room · yours · globals · not loaded yet · emoji
-/// inside a tier: starts-with, word-start, inside; then ones you use, more carried, shorter, a-z.
+/// inside a tier: starts-with, word-start, inside; then the season's emotes (when `ctx.season` is set); then ones you use, more carried, shorter, a-z.
 /// copies of one name always sit in send order wherever they land.
 pub fn offer<'a, E: Pic>(typed: &str, ctx: &OfferCtx<'a, E>, limit: Option<usize>) -> Vec<Candidate<'a, E>> {
   offer_seams(typed, ctx, limit).list
@@ -1020,6 +1033,7 @@ pub fn offer_seams<'a, E: Pic>(typed: &str, ctx: &OfferCtx<'a, E>, limit: Option
       _ => a
         .matched
         .cmp(&b.matched)
+        .then_with(|| a.sea.cmp(&b.sea))
         .then_with(|| (a.emote.name() != typed).cmp(&(b.emote.name() != typed)))
         .then_with(|| total(b.used, a.used))
         .then_with(|| b.pop.cmp(&a.pop))
@@ -1148,7 +1162,9 @@ pub fn browse<'a, E: Pic>(ctx: &OfferCtx<'a, E>, recents: &[String]) -> Browse<'
   let all = gather(&ctx, None);
   let used = |c: &Cand<E>| ctx.usage.map_or(0.0, |f| f(c.emote.name()));
   let order = |a: &Cand<E>, b: &Cand<E>| {
-    total(used(b), used(a))
+    a.sea
+      .cmp(&b.sea)
+      .then_with(|| total(used(b), used(a)))
       .then_with(|| cmp_cp(&a.emote.name().to_lowercase(), &b.emote.name().to_lowercase()))
       .then_with(|| cmp_cp(a.emote.name(), b.emote.name()))
       .then_with(|| cmp_cp(&a.key, &b.key))

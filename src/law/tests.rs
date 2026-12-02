@@ -54,6 +54,7 @@ struct Em {
   pop: u64,
   pic: Option<String>,
   hash: Option<String>,
+  season: Option<law::Season>,
 }
 impl Pic for Em {
   fn provider(&self) -> &str {
@@ -76,6 +77,9 @@ impl Pic for Em {
   }
   fn hash(&self) -> Option<&str> {
     self.hash.as_deref()
+  }
+  fn season(&self) -> Option<law::Season> {
+    self.season
   }
 }
 
@@ -143,7 +147,7 @@ fn build_world(file: &Map<String, Value>, raw: &Map<String, Value>, rng: &mut Rn
   let mut alias_of: HashMap<String, String> = HashMap::new();
   for (alias, r) in obj(&file["emotes"], "emotes")? {
     let r = obj(r, alias)?;
-    known(r, &["p", "id", "name", "zw", "pop", "pic", "hash"], alias)?;
+    known(r, &["p", "id", "name", "zw", "pop", "pic", "hash", "season"], alias)?;
     let e = Em {
       p: r["p"].as_str().ok_or("emote without p")?.to_string(),
       id: r["id"].as_str().ok_or("emote without id")?.to_string(),
@@ -152,6 +156,10 @@ fn build_world(file: &Map<String, Value>, raw: &Map<String, Value>, rng: &mut Rn
       pop: r.get("pop").and_then(Value::as_u64).unwrap_or(0),
       pic: r.get("pic").and_then(Value::as_str).map(String::from),
       hash: r.get("hash").and_then(Value::as_str).map(String::from),
+      season: match r.get("season").and_then(Value::as_str) {
+        None => None,
+        Some(x) => Some(law::Season::parse(x).ok_or_else(|| format!("{alias}: unknown season {x}"))?),
+      },
     };
     if let Some(other) = alias_of.insert(law::key_of(&e), alias.clone()) {
       return Err(format!("two aliases for one picture: {other} and {alias}"));
@@ -270,10 +278,11 @@ struct Surroundings {
   suggest_own: bool,
   favorites: Vec<Em>,
   emoji_first: bool,
+  season: Option<law::Season>,
 }
 
-const OFFER_PART: [&str; 9] =
-  ["room", "catalog", "emoji", "usage", "pop", "blocked", "suggestOwn", "favorites", "emojiFirst"];
+const OFFER_PART: [&str; 10] =
+  ["room", "catalog", "emoji", "usage", "pop", "blocked", "suggestOwn", "favorites", "emojiFirst", "season"];
 
 impl Surroundings {
   fn of(w: &World, part: &Map<String, Value>) -> Res<Surroundings> {
@@ -294,6 +303,10 @@ impl Surroundings {
       suggest_own: part.get("suggestOwn").and_then(Value::as_bool).unwrap_or(true),
       favorites: list("favorites")?,
       emoji_first: part.get("emojiFirst").and_then(Value::as_bool).unwrap_or(false),
+      season: match part.get("season").and_then(Value::as_str) {
+        None => None,
+        Some(x) => Some(law::Season::parse(x).ok_or_else(|| format!("unknown season {x}"))?),
+      },
     })
   }
 }
@@ -320,6 +333,7 @@ fn offer_ctx<'a>(
     suggest_own: s.suggest_own,
     favorites: &s.favorites,
     emoji_first: s.emoji_first,
+    season: s.season,
   })
 }
 
@@ -361,6 +375,7 @@ const KNOWN_KIND: [(&str, &[&str]); 5] = [
       "suggestOwn",
       "favorites",
       "emojiFirst",
+      "season",
       "limit",
       "expect",
     ],
@@ -368,7 +383,20 @@ const KNOWN_KIND: [(&str, &[&str]); 5] = [
   ("extend", &["kind", "name", "world", "who", "typed", "cursor", "prev", "next", "limit", "expect"]),
   (
     "browse",
-    &["kind", "name", "world", "room", "who", "recents", "usage", "blocked", "suggestOwn", "favorites", "expect"],
+    &[
+      "kind",
+      "name",
+      "world",
+      "room",
+      "who",
+      "recents",
+      "usage",
+      "blocked",
+      "suggestOwn",
+      "favorites",
+      "season",
+      "expect",
+    ],
   ),
 ];
 const STEP: [&str; 8] = ["room", "legs", "picks", "stored", "fold", "text", "textRepeat", "expect"];
