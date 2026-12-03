@@ -226,6 +226,7 @@ impl App {
       t.event = false;
       t.view.invalidate();
     }
+    self.warm_variants();
     self.bar_dirty = true;
     self.input_dirty = true;
     self.wake();

@@ -73,6 +73,8 @@ pub enum Fx {
   Font,
   // the language changed: every word is looked up again and all text is laid out again
   Lang,
+  // holiday emotes first flipped on: the open room's season copies are asked for now
+  Holiday,
   // chat logs flipped: the writer starts or lets go
   ChatLogs,
   // remember sent messages flipped: off removes the saved copy, on starts a fresh list
@@ -569,7 +571,7 @@ pub static DEFS: [Def; 82] = [
     tip: "october and december: halloween and christmas emotes come up first when you type or open the picker",
     alias: "holidayEmotesFirst halloween christmas xmas season seasonal emote order",
     ctl: pill!(holiday_first),
-    fx: Fx::None,
+    fx: Fx::Holiday,
     wire: Wire::Bool("holidayEmotesFirst"),
   },
   Def {

@@ -32,21 +32,36 @@ impl App {
     for b in batches {
       self.net.send(Cmd::Variants(season, b));
     }
-    let room = {
-      let d = self.draft();
-      d.leg.map(|p| format!("{}:{}", p.name(), d.chan))
-    };
-    if !room.is_some_and(|r| self.res.variants.warm(season, &r)) {
-      return;
+    self.warm_room_at(season, now);
+  }
+
+  // the open room's own names are asked for as soon as its set is here, before any offer: the first tab then
+  // already knows the season's copies. the same once-per-room warm the first offer does (a room with no names
+  // yet is not counted as warmed). only with the setting on, in a season
+  pub(super) fn warm_variants(&mut self) {
+    self.warm_variants_at(now_ms());
+  }
+
+  fn warm_variants_at(&mut self, now: i64) {
+    if let Some(season) = self.season_at(now) {
+      self.warm_room_at(season, now);
     }
-    let mut room_names: Vec<(f64, Box<str>)> = {
+  }
+
+  // the open room's names, the ones you use first, up to WARM, asked once per room and season
+  fn warm_room_at(&mut self, season: Season, now: i64) {
+    let (room, mut names): (Option<String>, Vec<(f64, Box<str>)>) = {
       let d = self.draft();
       let w = d.world(&self.res.blocked, &[]);
       let names = w.room.iter().flat_map(|r| r.names.keys());
-      names.filter(|n| valid_name(n)).map(|n| (self.frecency.score(n, d.now), n.as_str().into())).collect()
+      let names = names.filter(|n| valid_name(n)).map(|n| (self.frecency.score(n, d.now), n.as_str().into()));
+      (d.leg.map(|p| format!("{}:{}", p.name(), d.chan)), names.collect())
     };
-    room_names.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-    let rest = room_names.iter().take(WARM).map(|(_, n)| &**n);
+    if names.is_empty() || !room.is_some_and(|r| self.res.variants.warm(season, &r)) {
+      return;
+    }
+    names.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    let rest = names.iter().take(WARM).map(|(_, n)| &**n);
     for b in self.res.variants.due(season, rest, now) {
       self.net.send(Cmd::Variants(season, b));
     }
@@ -156,6 +171,51 @@ mod tests {
     app.set.holiday_first = false;
     app.ask_variants_at("Pog", vec![], ms + 900_000);
     assert!(asked(&mut rx).is_empty(), "setting off, nothing is asked");
+  }
+
+  #[test]
+  fn the_room_is_asked_for_as_its_set_lands_before_any_offer_and_only_once() {
+    let (mut app, mut rx) = app();
+    let ms = parse_iso(DEC).unwrap();
+    app.warm_variants_at(ms);
+    let got: Vec<_> = asked(&mut rx).into_iter().flat_map(|(_, n)| n).collect();
+    assert_eq!(got.len(), 3, "every name of the room, before anything was typed: {got:?}");
+    assert!(got.iter().any(|n| &**n == "KEKW"));
+    app.warm_variants_at(ms + 1000);
+    assert!(asked(&mut rx).is_empty(), "a room is warmed once");
+  }
+
+  #[test]
+  fn a_room_with_no_names_yet_is_not_counted_as_warmed() {
+    let (mut app, mut rx) = app();
+    let ms = parse_iso(DEC).unwrap();
+    app.res.emotes.drop_channel("forsen");
+    app.warm_variants_at(ms);
+    assert!(asked(&mut rx).is_empty());
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("KEKW".into(), e("A"))].into());
+    app.warm_variants_at(ms + 1000);
+    assert_eq!(asked(&mut rx).len(), 1, "its names arrived: now it is asked");
+  }
+
+  #[test]
+  fn setting_off_or_out_of_season_the_room_is_not_asked() {
+    let (mut app, mut rx) = app();
+    app.warm_variants_at(parse_iso(JUN).unwrap());
+    assert!(asked(&mut rx).is_empty(), "out of season");
+    app.set.holiday_first = false;
+    app.warm_variants_at(parse_iso(DEC).unwrap());
+    assert!(asked(&mut rx).is_empty(), "setting off");
+  }
+
+  #[test]
+  fn the_first_offer_after_a_warm_answer_leads_with_the_santa_copy() {
+    let (mut app, _rx) = app();
+    let ms = parse_iso(DEC).unwrap();
+    app.warm_variants_at(ms);
+    learn(&mut app);
+    let offer = app.offer_at("KEKW", None, ms).0;
+    assert_eq!(offer[0].pic.as_ref().map(|r| r.url.to_string()), Some(url7("H")));
   }
 
   #[test]

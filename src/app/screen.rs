@@ -389,6 +389,7 @@ impl App {
         self.relayout_where(None);
       }
       Fx::Streamer => self.streamer_follow(),
+      Fx::Holiday => self.warm_variants(),
       Fx::ChatLogs => {
         self.chatlog.set(self.set.chat_logs);
         // where they go is said once, as it starts, and never while streamer mode is up

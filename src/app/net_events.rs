@@ -641,6 +641,7 @@ impl App {
         self.res.emotes.set(ch.as_deref(), p, set);
         self.trim_soon();
         self.relayout_where(ch.as_deref());
+        self.warm_variants();
       }
       NetEvent::Preview(url, p) => {
         if self.res.previews.answered(&url, p) {
