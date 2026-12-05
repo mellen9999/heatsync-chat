@@ -57,8 +57,8 @@ impl Side {
 // messages, or nothing
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Counter {
-  Off,
   #[default]
+  Off,
   Unread,
   Heat,
 }
@@ -317,7 +317,7 @@ impl Default for Settings {
     Settings {
       zoom: 100,
       tab_side: Side::Top,
-      tab_counter: Counter::Unread,
+      tab_counter: Counter::Off,
       vi: false,
       auto_hide: false,
       timestamps: false,
@@ -464,6 +464,7 @@ impl Settings {
     let mut out = Self::default();
     // the three badge switches from before the one: on if any of them was
     let (mut old_badges, mut one_badges) = (None, false);
+    let mut counter_flipped = false;
     for l in s.lines() {
       let Some((k, v)) = l.split_once('=') else { continue };
       // a switch is `true` or `false`; anything else is no word at all and leaves the default
@@ -502,6 +503,14 @@ impl Settings {
       {
         out.tab_counter = d;
       }
+      if k == "tab_counter_off" {
+        counter_flipped = true;
+      }
+    }
+    // the default moved unread -> off. Every file written before that holds an 'unread' nobody typed,
+    // so it is cleared once; the marker is written from now on, and a later pick of unread stays
+    if !counter_flipped && out.tab_counter == Counter::Unread {
+      out.tab_counter = Counter::Off;
     }
     // the one switch written by an earlier run of this version wins over the old three
     if let (false, Some(any)) = (one_badges, old_badges) {
@@ -524,7 +533,7 @@ impl Settings {
       }
     }
     out.push_str(&format!(
-      "zoom={}\ntab_side={}\ntab_counter={}\n",
+      "zoom={}\ntab_side={}\ntab_counter={}\ntab_counter_off=1\n",
       self.scale(),
       self.tab_side.name(),
       self.tab_counter.name()
@@ -753,13 +762,21 @@ mod tests {
   use super::*;
 
   #[test]
+  fn a_seeded_unread_tab_number_is_cleared_once() {
+    assert_eq!(Settings::parse("tab_counter=unread\n").tab_counter, Counter::Off);
+    assert_eq!(Settings::parse("tab_counter=unread\ntab_counter_off=1\n").tab_counter, Counter::Unread);
+    assert_eq!(Settings::parse("tab_counter=heat\n").tab_counter, Counter::Heat);
+    assert!(Settings::default().render().contains("tab_counter_off=1"));
+  }
+
+  #[test]
   fn defaults() {
     assert_eq!(
       Settings::default(),
       Settings {
         zoom: 100,
         tab_side: Side::Top,
-        tab_counter: Counter::Unread,
+        tab_counter: Counter::Off,
         vi: false,
         auto_hide: false,
         timestamps: false,
@@ -863,6 +880,10 @@ mod tests {
     // the test really moved every line the file keeps
     let (was, now) = (Settings::default().render(), s.render());
     for (a, b) in was.lines().zip(now.lines()) {
+      // the one-time marker for the off default is not a setting: it is written the same every time
+      if a == "tab_counter_off=1" {
+        continue;
+      }
       assert_ne!(a, b, "the test left {a} alone");
     }
     let mut want = Settings::default();
@@ -1029,9 +1050,9 @@ mod tests {
     assert_eq!(local_cmd("/tabs Right"), Some(Local::Side(Some(Side::Right))));
     assert_eq!(local_cmd("/tabs"), Some(Local::Side(None)));
     assert_eq!(Settings::parse("tab_counter=heat").tab_counter, Counter::Heat);
-    assert_eq!(Settings::default().tab_counter, Counter::Unread);
-    let s = Settings { tab_counter: Counter::Off, ..Settings::default() };
-    assert_eq!(Settings::parse(&s.render()).tab_counter, Counter::Off);
+    assert_eq!(Settings::default().tab_counter, Counter::Off);
+    let s = Settings { tab_counter: Counter::Unread, ..Settings::default() };
+    assert_eq!(Settings::parse(&s.render()).tab_counter, Counter::Unread);
     assert_eq!(Counter::Off.step(false), Counter::Heat);
     assert_eq!(local_cmd("/tabcounter heat"), Some(Local::Counter(Some(Counter::Heat))));
     assert_eq!(local_cmd("/tabsy"), None);
