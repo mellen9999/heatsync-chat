@@ -21,6 +21,9 @@ pub struct Line {
   pub chips: HashSet<Box<str>>,
   // the chips that are overlays (zero-width): one right after another chip stacks onto it
   pub overlays: HashSet<Box<str>>,
+  // vi normal mode: the block caret sits ON a character, it is not finishing a word, so no word reads as
+  // still being typed (esc steps the caret back onto the end of `p!` and must not turn it back to text)
+  pub settled: bool,
   // the pictures picked on purpose in this draft, by name (tab, the picker, a clicked emote). the draft's
   // own: gone when the line is sent, swapped out or loaded over
   pub picks: super::catalog::Registry,
@@ -155,7 +158,7 @@ impl Line {
     for w in self.text.split(' ') {
       let r = at..at + w.len();
       at = r.end + 1;
-      let open = r.start < self.cursor && self.cursor <= r.end;
+      let open = !self.settled && r.start < self.cursor && self.cursor <= r.end;
       let kind = match (w.is_empty(), mods::is(w) && !open, self.chips.contains(w)) {
         (true, ..) => Word::Gap,
         (_, true, chip) => Word::Mod { emote: chip },
@@ -570,6 +573,25 @@ mod tests {
     assert_eq!(u.len(), 5);
     assert_eq!(u[2], (2..15, true));
     assert_eq!(u[4], (16..l.text.len(), false));
+  }
+
+  #[test]
+  fn a_modifier_stays_folded_when_vi_normal_mode_puts_the_caret_on_its_end() {
+    let mut l = Line::default();
+    l.insert("Kappa BIGSOMBRERO p! ");
+    for w in ["Kappa", "BIGSOMBRERO"] {
+      l.chips.insert(w.into());
+    }
+    l.overlays.insert("BIGSOMBRERO".into());
+    // insert mode, a space typed after `p!`: it is finished, so it folds
+    assert!(!l.mod_binds().is_empty(), "folded while the caret is past it");
+    // esc steps the caret back onto the space, which touches the end of `p!`: still finished
+    l.cursor = l.text.len() - 1;
+    l.settled = true;
+    assert!(!l.mod_binds().is_empty(), "normal mode never reads a word as still being typed");
+    // insert mode with the caret in the word: left as typed until it is finished
+    l.settled = false;
+    assert!(l.mod_binds().is_empty());
   }
 
   #[test]

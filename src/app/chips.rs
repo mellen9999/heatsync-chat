@@ -150,6 +150,7 @@ impl App {
   // the line's emote stacks as boxes: a base and the overlays on it, one box, with the modifier words folded
   // into it drawn as the change they make (`Okayge p!` is a partying Okayge, as the line will read)
   pub(super) fn input_chips(&mut self) -> Vec<Chip> {
+    self.line.settled = self.set.vi && self.mode == super::Mode::Normal;
     self.sync_overlays();
     let h = self.res.images.px(EMOTE_PX);
     let binds = self.line.mod_binds();
