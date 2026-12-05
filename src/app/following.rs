@@ -187,14 +187,15 @@ impl App {
   // the people live now with none of their channels live at the last answer: one went-live line each, on
   // the channel the list names them by (ext pollFollowedLive keys on the card). a channel joining a stream
   // already live (a youtube simulcast folded into a twitch card) is the same stream, not news. someone with
-  // a tab open is left to its room's own frames (ext: the follow path skips config.channels)
+  // a tab open is told here too: the room's own frames can miss (a socket that was down when they came live),
+  // and `told` keeps it to one line whichever of the two says it first
   fn went_live(&mut self, rows: &[Live]) -> Vec<Line> {
     let now: HashSet<(Platform, Box<str>)> = rows.iter().flat_map(|l| l.legs.iter().cloned()).collect();
     let Some(prev) = self.following.seen.replace(now.clone()) else { return Vec::new() };
     self.youtube_sign_offs(&prev, &now, crate::util::clock::now());
     rows
       .iter()
-      .filter(|l| !l.legs.iter().any(|g| prev.contains(g) || !self.tabs_with(g.0, &g.1).is_empty()))
+      .filter(|l| !l.legs.iter().any(|g| prev.contains(g)))
       .map(|l| Line::went_live(l.primary().0, &l.primary().1, &l.game))
       .collect()
   }
@@ -545,7 +546,8 @@ mod tests {
     // the first answer is the baseline: nobody already live is announced
     app.on_net(NetEvent::Following(Ok(streams())));
     assert!(told(&app).is_empty(), "{:?}", told(&app));
-    // a kick channel comes live (no push for kick: the poll is the only word), and forsen, who has a tab
+    // a kick channel comes live (no push for kick: the poll is the only word), and forsen, who has a tab: the
+    // poll tells his too, in case his room's own frames never came
     let more = following::parse(Some(&json!([
       {"platform": "kick", "username": "newk", "displayName": "NewK", "category": "Slots", "viewerCount": 5},
       {"platform": "twitch", "username": "forsen", "category": "Chess", "viewerCount": 9000},
@@ -554,25 +556,27 @@ mod tests {
     rows.extend(more.clone());
     app.on_net(NetEvent::Following(Ok(rows.clone())));
     let t = told(&app);
-    assert_eq!(t.len(), 1, "newk only; forsen's own room says his: {t:?}");
-    assert_eq!(t[0], "newk");
+    assert_eq!(t.len(), 2, "newk and forsen, whose room may have missed it: {t:?}");
+    assert!(t.iter().any(|n| n == "newk") && t.iter().any(|n| n == "forsen"));
     // still live at the next answer: nothing more
     app.on_net(NetEvent::Following(Ok(rows.clone())));
-    assert_eq!(told(&app).len(), 1);
+    assert_eq!(told(&app).len(), 2);
     // the socket says it too (twitch push after the poll for a twitch leg): one line per go-live
     app.on_net(NetEvent::Following(Ok(streams())));
     let mut back = streams();
     back.extend(more);
     app.on_net(NetEvent::Following(Ok(back)));
-    assert_eq!(told(&app).len(), 1, "newk dropped and came back without signing off: still one");
+    assert_eq!(told(&app).len(), 2, "newk dropped and came back without signing off: still one");
     app.on_stream(Line::went_live(Platform::Kick, "newk", ""));
-    assert_eq!(told(&app).len(), 1, "the push after the poll: no double");
+    assert_eq!(told(&app).len(), 2, "the push after the poll: no double");
+    app.on_stream(Line::went_live(Platform::Twitch, "forsen", ""));
+    assert_eq!(told(&app).len(), 2, "forsen's own room after the poll: no double either");
     // after a sign-off the next go-live is news again
     let mut off = Line::went_live(Platform::Kick, "newk", "");
     off.tone = crate::model::stream_events::Tone::Offline;
     app.on_stream(off);
     app.on_stream(Line::went_live(Platform::Kick, "newk", ""));
-    assert_eq!(told(&app).len(), 2);
+    assert_eq!(told(&app).len(), 3);
   }
 
   #[test]
