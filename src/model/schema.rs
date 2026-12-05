@@ -201,7 +201,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 82] = [
+pub static DEFS: [Def; 84] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -537,6 +537,30 @@ pub static DEFS: [Def; 82] = [
     ctl: pill!(auto_hide),
     fx: Fx::None,
     wire: Wire::Bool("autoHideEmpty"),
+  },
+  Def {
+    id: "type_start",
+    cmd: Some("/typestart"),
+    cat: Cat::Chat,
+    section: "input",
+    label: "type to start",
+    tip: "with the input hidden, any key starts typing, no i first; space still opens the chat keys",
+    alias: "typestart insert hidden",
+    ctl: pill!(type_start),
+    fx: Fx::None,
+    wire: Wire::None,
+  },
+  Def {
+    id: "hjkl_tabs",
+    cmd: Some("/hjkltabs"),
+    cat: Cat::Chat,
+    section: "input",
+    label: "hjkl switches tabs",
+    tip: "vi normal mode, empty box: j and l next tab, k and h previous, like the terminal app; arrows keep the history",
+    alias: "hjkltabs jk tabs history",
+    ctl: pill!(hjkl_tabs),
+    fx: Fx::None,
+    wire: Wire::None,
   },
   Def {
     id: "suggest_inventory",

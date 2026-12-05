@@ -181,6 +181,10 @@ pub struct Settings {
   pub vi: bool,
   // the input bar takes no room while empty and unused
   pub auto_hide: bool,
+  // with the bar hidden, a printable key opens the box with that key typed (no `i` first)
+  pub type_start: bool,
+  // vi normal mode, empty box: j l next tab, k h previous, like the terminal app (arrows keep the history)
+  pub hjkl_tabs: bool,
   // a time before each chat line, and its clock. default off, like the ext
   pub timestamps: bool,
   pub time_fmt: TimeFmt,
@@ -320,6 +324,8 @@ impl Default for Settings {
       tab_counter: Counter::Off,
       vi: false,
       auto_hide: false,
+      type_start: false,
+      hjkl_tabs: false,
       timestamps: false,
       time_fmt: TimeFmt::H24,
       language: Language::Auto,
@@ -779,6 +785,8 @@ mod tests {
         tab_counter: Counter::Off,
         vi: false,
         auto_hide: false,
+        type_start: false,
+        hjkl_tabs: false,
         timestamps: false,
         time_fmt: TimeFmt::H24,
         language: Language::Auto,

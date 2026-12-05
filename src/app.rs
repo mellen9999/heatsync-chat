@@ -200,6 +200,8 @@ mod tests_tabs;
 #[cfg(test)]
 mod tests_tour;
 #[cfg(test)]
+mod tests_typestart;
+#[cfg(test)]
 mod tests_ulog;
 #[cfg(test)]
 mod tests_usercmd;

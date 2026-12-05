@@ -231,7 +231,38 @@ impl App {
     }
     match self.mode {
       Mode::Insert => self.key_insert(k, t),
+      // type to start: the key that opens the box is the first one typed in it
+      Mode::Normal if self.types_to_start(&k) => {
+        self.enter_insert();
+        self.key_insert(k, t)
+      }
       Mode::Normal => self.key_normal(k),
+    }
+  }
+
+  // vi normal mode with the bar hidden and `type_start` on: a printable key starts the message. space stays the
+  // chat leader (a message never opens with one), hjkl stay the tabs' when `hjkl_tabs` lends them, ctrl/alt chords
+  // and a picked line or half-typed leader are the chat's
+  fn types_to_start(&self, k: &Key<&str>) -> bool {
+    let Key::Character(c) = k else { return false };
+    self.set.type_start
+      && self.hidden()
+      && self.chord.is_none()
+      && !self.selecting()
+      && !self.mods.control_key()
+      && !self.mods.alt_key()
+      && self.hjkl_tab_key(c).is_none()
+  }
+
+  // `hjkl_tabs`: which way a key steps the tabs (false = next, true = previous), only while the box is empty
+  fn hjkl_tab_key(&self, c: &str) -> Option<bool> {
+    if !self.set.hjkl_tabs || !self.line.text.is_empty() {
+      return None;
+    }
+    match c {
+      "j" | "l" => Some(false),
+      "k" | "h" => Some(true),
+      _ => None,
     }
   }
 
@@ -258,6 +289,9 @@ impl App {
       Key::Character("t" | "T") if self.vi.g_pending() => {
         self.vi.abort();
         return self.select(self.step_tab(self.active, key == Key::Character("T")));
+      }
+      Key::Character(c @ ("h" | "j" | "k" | "l")) if idle && !ctrl && !alt && self.hjkl_tab_key(c).is_some() => {
+        return self.select(self.step_tab(self.active, self.hjkl_tab_key(c) == Some(true)));
       }
       Key::Character("v") if idle && !ctrl => return self.select_start(),
       Key::Character("?") if idle => return self.open_screen(screen::Page::Keys),
