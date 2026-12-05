@@ -39,6 +39,8 @@ impl App {
     }
     // the box and tab-complete read the store for your own set
     self.input_dirty = true;
+    // and with holiday emotes first, its names are asked for their season copies as the set lands
+    self.warm_variants();
   }
 }
 

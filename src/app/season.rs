@@ -45,6 +45,26 @@ impl App {
   fn warm_variants_at(&mut self, now: i64) {
     if let Some(season) = self.season_at(now) {
       self.warm_room_at(season, now);
+      self.warm_own_at(season, now);
+    }
+  }
+
+  // your own 7tv set, asked once per season as it lands: its names are in no room, so the room's warm never
+  // covers them, and a name of yours (`okayga`) must lead with its santa copy on the first tab, not the second
+  fn warm_own_at(&mut self, season: Season, now: i64) {
+    let Some(id) = self.own_id() else { return };
+    let mut names: Vec<(f64, Box<str>)> = {
+      let d = self.draft();
+      let names = self.res.personal.entries(id).into_iter().map(|(n, _)| n.to_string());
+      names.filter(|n| valid_name(n)).map(|n| (self.frecency.score(&n, d.now), n.into())).collect()
+    };
+    if names.is_empty() || !self.res.variants.warm(season, &format!("own:{id}")) {
+      return;
+    }
+    names.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    let rest = names.iter().take(WARM).map(|(_, n)| &**n);
+    for b in self.res.variants.due(season, rest, now) {
+      self.net.send(Cmd::Variants(season, b));
     }
   }
 
@@ -245,5 +265,34 @@ mod tests {
     let names: Vec<_> = app.complete.as_ref().unwrap().matches.iter().map(|m| m.name.to_string()).collect();
     assert_eq!(names[0], "Zed", "up to the cursor nothing moves");
     assert!(names.contains(&"KEKW".to_string()) && names.contains(&"Catalog".to_string()), "{names:?}");
+  }
+
+  #[test]
+  fn your_own_set_is_asked_for_as_it_lands_and_only_once() {
+    use crate::emotes::personal::Ev;
+    use crate::net::NetEvent;
+    let (mut app, mut rx) = app();
+    app.on_net(NetEvent::Me(Some(crate::net::auth::Me {
+      username: "mellen".into(),
+      platform: "twitch".into(),
+      twitch: Some("mellen".into()),
+      twitch_id: Some(42),
+      names: vec!["mellen".into()],
+      kick: None,
+      youtube: None,
+      packs: vec![],
+    })));
+    let ms = parse_iso(DEC).unwrap();
+    app.warm_variants_at(ms);
+    asked(&mut rx);
+    let own: crate::emotes::Set =
+      [("Okayga".into(), Emote { url: url7("O").into(), w: 28, h: 28, zero_width: false, season: None })].into();
+    app.on_net(NetEvent::Personal(Ev::Grant { users: vec![42], set: "s".into() }));
+    app.on_net(NetEvent::Personal(Ev::Set("s".into(), own)));
+    app.warm_variants_at(ms + 1000);
+    let got: Vec<_> = asked(&mut rx).into_iter().flat_map(|(_, n)| n).collect();
+    assert!(got.iter().any(|n| &**n == "Okayga"), "a name of yours is asked before you type it: {got:?}");
+    app.warm_variants_at(ms + 2000);
+    assert!(asked(&mut rx).is_empty(), "once per season");
   }
 }
