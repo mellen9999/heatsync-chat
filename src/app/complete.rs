@@ -102,10 +102,13 @@ impl App {
     let mut w = d.world(&self.res.blocked, self.res.favorites.list());
     let season = self.season_at(ms);
     w.season = season;
-    let usage = |n: &str| self.frecency.score(n, d.now);
-    let hidden = |k: &str| w.hidden.contains(k);
     // the season's fetched pictures: the law is handed none until one is learned, so nothing changes before
     let pics = season.filter(|&s| self.res.variants.any(s)).map(|s| self.variant_pics(s));
+    if let Some((s, pics)) = season.zip(pics.as_ref()) {
+      w.tag_season(s, pics);
+    }
+    let usage = |n: &str| self.frecency.score(n, d.now);
+    let hidden = |k: &str| w.hidden.contains(k);
     let variant = |n: &str| pics.as_ref().and_then(|m| m.get(n));
     let ctx = law::OfferCtx {
       room: w.room.as_ref(),

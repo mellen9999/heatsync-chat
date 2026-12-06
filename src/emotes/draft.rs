@@ -3,7 +3,7 @@
 // that comes back are this one answer. `resolve.rs` is its reading twin, and `law::tests` runs the site's
 // send cases through `Draft::word`
 use std::cell::OnceCell;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use super::block::{Blocked, picture_of};
 use super::favorites::Fav;
@@ -286,6 +286,28 @@ pub struct World<'a> {
   pub fold: bool,
   // the season in force: read by the tile mark alone
   pub season: Option<law::Season>,
+}
+
+impl<'a> World<'a> {
+  // a held copy of the very picture the season fetched for its name is that season's copy, tag or no tag: a santa
+  // copy saved to your inventory (a pick you sent) carries no 7tv tag, and without this the plain copy of its name
+  // led it, or the law shadowed it as another picture of a name the room answers
+  pub fn tag_season(&mut self, season: law::Season, fetched: &HashMap<&str, Pic<'_>>) {
+    let mut tag = |idx: &mut law::Index<Pic<'a>>| {
+      for e in idx.values_mut().filter(|e| e.season.is_none()) {
+        if fetched.get(e.name).is_some_and(|v| law::mark::same_picture(&*e, v)) {
+          e.season = Some(season);
+        }
+      }
+    };
+    if let Some(r) = self.room.as_mut() {
+      tag(&mut r.names);
+    }
+    tag(&mut self.own.inventory);
+    tag(&mut self.own.personal);
+    self.own.native.values_mut().for_each(&mut tag);
+    tag(&mut self.globals);
+  }
 }
 
 // what a tile says (law::mark): the room offers it, and the one corner letter for who sees it if it is sent

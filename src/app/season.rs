@@ -528,4 +528,29 @@ mod tests {
     let list = app.sug.list.as_ref().expect("the list is made again");
     assert!(list.items.iter().any(|p| &*p.name == "Okayga"));
   }
+
+  // a santa copy you saved to your own inventory (a pick you sent) carries no 7tv tag, and the plain copy of its
+  // name in your own 7tv set or the room's sent first: the picture the season fetched is the season's, held or not
+  #[test]
+  fn a_held_copy_of_the_fetched_picture_leads_the_plain_copies_of_its_name() {
+    let (mut app, _rx) = app();
+    app.me = Some(crate::net::auth::Me {
+      username: "mellen".into(),
+      platform: "twitch".into(),
+      twitch: Some("mellen".into()),
+      twitch_id: Some(1),
+      names: vec!["mellen".into()],
+      kick: None,
+      youtube: None,
+      packs: vec![],
+    });
+    let row = serde_json::json!({"custom_name": "KEKW", "url": url7("H"), "width": 32, "height": 32,
+      "added_at": "2026-10-30T22:26:51.099Z"});
+    app.res.senders.lookup(1, "KEKW", 0);
+    app.res.senders.put(1, crate::heatsync::senders::parse_set(&serde_json::json!([row])));
+    learn(&mut app);
+    let dec = app.offer_at("kekw", None, parse_iso(DEC).unwrap()).0;
+    let urls: Vec<_> = dec.iter().map(|p| p.pic.as_ref().map(|r| r.url.to_string())).collect();
+    assert_eq!(urls.first(), Some(&Some(url7("H"))), "the season's picture leads, held or not: {urls:?}");
+  }
 }
