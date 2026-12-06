@@ -125,8 +125,16 @@ impl App {
     let Some(c) = self.complete.as_ref().filter(|c| !c.typed.is_empty()) else { return };
     let fresh = self.candidates(&c.typed, false);
     let Some(c) = self.complete.as_mut() else { return };
-    let kept = if c.at == usize::MAX { 0 } else { (c.at + 1).min(c.matches.len()) };
     let key = |p: &crate::model::complete::Pick| (p.name.clone(), p.pic.as_ref().map(|r| r.url.clone()));
+    // still on the first pick, and the season's copy of that very name now leads the offer: it takes the first
+    // slot, so the name in the box stays and only its picture changes (the ext's lawSwapFirstPick). anything else
+    // keeps the rule below: nothing up to the cursor moves
+    let swap = c.at == 0
+      && match (c.matches.first(), fresh.first()) {
+        (Some(a), Some(b)) => a.name == b.name && key(a) != key(b) && fresh.iter().any(|p| key(p) == key(a)),
+        _ => false,
+      };
+    let kept = if swap || c.at == usize::MAX { 0 } else { (c.at + 1).min(c.matches.len()) };
     let tail = c.matches.split_off(kept);
     let mut have: HashSet<_> = c.matches.iter().map(key).collect();
     let local: HashSet<_> = fresh.iter().map(key).collect();
@@ -140,6 +148,9 @@ impl App {
       if !local.contains(&key(&p)) && have.insert(key(&p)) {
         c.matches.push(p);
       }
+    }
+    if swap {
+      self.show_pick();
     }
   }
 }
@@ -378,5 +389,34 @@ mod tests {
     assert!(asked(&mut rx).iter().all(|(_, n)| n.iter().all(|x| &**x != "Okayga")), "nothing asked twice");
     app.prewarm_word_at(parse_iso(JUN).unwrap());
     assert!(asked(&mut rx).is_empty(), "out of season nothing is asked");
+  }
+  #[test]
+  fn tab_on_a_lowercase_word_puts_the_santa_copy_of_the_rooms_name_in_the_box_whichever_answer_lands_first() {
+    for answer_before_tab in [true, false] {
+      let (mut app, _rx) = app();
+      let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+      app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("Okayga".into(), e("P"))].into());
+      let v = |n: &str| Variant { name: n.into(), url: url7("S").into(), zero_width: false };
+      let found = vec![("okayga".into(), Some(v("okayga"))), ("Okayga".into(), Some(v("Okayga")))];
+      if app.season_at(now_ms()).is_none() {
+        return;
+      }
+      app.line.insert("okayga");
+      if answer_before_tab {
+        app.on_variants(Season::Christmas, found.clone());
+      }
+      app.tab_complete(false);
+      if !answer_before_tab {
+        app.on_variants(Season::Christmas, found);
+      }
+      assert_eq!(app.line.text, "Okayga ");
+      assert_eq!(
+        app.box_url("Okayga").as_deref(),
+        Some(&*url7("S")),
+        "the santa copy is in the box (answer before the tab: {answer_before_tab})"
+      );
+      let n = app.complete.as_ref().unwrap().matches.len();
+      assert_eq!(n, 2, "the plain copy is still one tab away");
+    }
   }
 }
