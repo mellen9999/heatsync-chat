@@ -62,6 +62,7 @@ mod mrules;
 mod net_events;
 mod notes;
 mod overlay;
+mod own_wait;
 mod peek;
 mod personal;
 mod picker;
@@ -151,6 +152,8 @@ mod tests_onelook;
 mod tests_owner;
 #[cfg(test)]
 mod tests_ownlook;
+#[cfg(test)]
+mod tests_ownwait;
 #[cfg(test)]
 mod tests_parity;
 #[cfg(test)]
@@ -378,6 +381,8 @@ pub struct App {
   // youtube lines waiting their turn, and when the next one is due
   pacer: crate::model::pace::Pacer,
   pace_due: Option<Instant>,
+  // lines of yours from another device, waiting for heatsync's word on them (own_wait.rs)
+  own_wait: own_wait::OwnWait,
   // heatsync refs that beat their twitch line here
   late_refs: crate::heatsync::late_refs::LateRefs,
   // picks told to a room before their line got here (heatsync::vouches)
@@ -688,6 +693,7 @@ impl App {
       peek_at: None,
       pacer: Default::default(),
       pace_due: None,
+      own_wait: Default::default(),
       late_refs: Default::default(),
       vouches: Default::default(),
       input_next: None,
@@ -1155,6 +1161,9 @@ impl ApplicationHandler<NetEvent> for App {
     }
     if self.pace_due.is_some_and(|t| t <= now) {
       self.pace_tick();
+    }
+    if self.own_wait.due().is_some_and(|t| t <= now) {
+      self.own_wait_tick();
     }
     if self.flash_due.is_some_and(|t| t <= now) {
       self.flash_tick();

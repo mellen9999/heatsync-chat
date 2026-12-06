@@ -18,6 +18,7 @@ fn app_with(tabs: Vec<Box<str>>) -> App {
   let (net, _rx) = Net::tap();
   let mut a = App::new(net, tabs, false);
   a.dpi = 1.0;
+  a.own_wait.off();
   a.res.set_scale(a.scale());
   a.resized(900, 400);
   a.on_net(NetEvent::Me(Some(Me {

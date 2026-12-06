@@ -17,6 +17,7 @@ type Rx = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 fn boot() -> (App, Rx) {
   let (net, mut rx) = Net::tap();
   let mut app = App::new(net, vec!["forsen kick:xqc".into()], false);
+  app.own_wait.off();
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(560, 300);

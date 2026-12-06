@@ -68,6 +68,18 @@ impl App {
     if p == Platform::Youtube && !history {
       self.yt_role_seen(key, &msgs);
     }
+    // a line of yours from another device waits a moment for heatsync's word on it (own_wait.rs). before anything
+    // that counts a line (delivered, the fold) so it is counted once, when it is let go
+    if !history {
+      let (wait, rest): (Vec<_>, Vec<_>) = msgs.into_iter().partition(|m| self.waits_for_origin(p, key, m));
+      msgs = rest;
+      for m in wait {
+        self.park_own(p, key, m);
+      }
+      if msgs.is_empty() {
+        return;
+      }
+    }
     // a line the feed hands over again is not a new row
     if !history {
       msgs.retain(|m| !m.kind.said() || self.delivered.first(p, &m.id));
@@ -207,10 +219,12 @@ impl App {
       }
       set.insert(id, sid);
     }
+    let named: Vec<(Box<str>, Box<str>)> = set.iter().map(|(i, s)| (i.clone(), s.clone())).collect();
     let mut any = false;
     for v in self.tabs.iter_mut().flat_map(Tab::views) {
       any |= v.flip_origin(p, &set);
     }
+    self.own_wait_ids(p, key, &named);
     if any {
       self.wake();
     }
@@ -240,7 +254,8 @@ impl App {
     if let Some(p) = landed.get() {
       self.sentfold.folds(now, p, &text);
     }
-    self.origins.note(now, text);
+    self.origins.note(now, text.clone());
+    self.own_wait_words(&text);
     if any {
       self.wake();
     }
@@ -370,6 +385,10 @@ impl App {
           self.tabs[i].chat().lift_ban(Platform::Twitch, &login);
         }
         Chat::Msg(m)
+      }
+      Chat::Msg(m) if ch != FLOOD_TAB && self.waits_for_origin(Platform::Twitch, ch, &m) => {
+        self.park_own(Platform::Twitch, ch, m);
+        return;
       }
       Chat::Msg(mut m) if ch != FLOOD_TAB => {
         if m.kind.said() && !self.delivered.first(Platform::Twitch, &m.id) {

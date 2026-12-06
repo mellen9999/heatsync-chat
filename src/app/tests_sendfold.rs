@@ -222,6 +222,12 @@ impl Run {
     }
   }
 
+  // a line of yours from another device waits a moment for heatsync's word (own_wait.rs): the contract's rows are
+  // what is on screen once that wait is over, so a look is taken after it
+  fn wait_over(&mut self) {
+    self.a.own_wait_over();
+  }
+
   // the rows the tab shows, top to bottom: (mark, legs it stands for, whose name)
   fn rows(&self) -> Vec<(String, Vec<String>, String)> {
     let t = &self.a.tabs[self.tab];
@@ -275,8 +281,9 @@ fn want(rows: &Value) -> Vec<(String, Vec<String>, String)> {
 
 type Rows = Vec<(String, Vec<String>, String)>;
 
-// the two ways this app may draw differently, as the contract names them (the site's docs/send-fold.md, "two ways a
-// client may draw differently"). nothing else changes the compare
+// the ways this app may draw differently, as the contract names them (the site's docs/send-fold.md, "ways a client
+// may draw differently"). nothing else changes the compare. the third is the wait of own_wait.rs: a look is taken once
+// a line of yours from another device has waited for heatsync's word (`Run::wait_over`), as the extension's does
 // a line you sent that no platform has answered is not in the list (this app draws no local copy): rows with no legs are left out
 const PENDING_ELSEWHERE: bool = true;
 // a live line lands where it arrived (2026-10-07), not by the platform's clock: rows compare as a set, the count still has to match
@@ -301,12 +308,14 @@ fn play(case: &Map<String, Value>) -> Result<(), String> {
     let s = s.as_object().expect("a step is an object");
     r.step(s);
     if text(s, "in") == Some("look") {
+      r.wait_over();
       let (got, want) = (r.rows(), want(&s["rows"]));
       if !same(&got, &want) {
         return Err(format!("at {}ms: {got:?} not {want:?}", num(s, "at").unwrap_or(0)));
       }
     }
   }
+  r.wait_over();
   let (got, want) = (r.rows(), want(&case["rows"]));
   if same(&got, &want) { Ok(()) } else { Err(format!("{got:?} not {want:?}")) }
 }
