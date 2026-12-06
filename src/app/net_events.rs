@@ -793,6 +793,8 @@ impl App {
           self.net.send(Cmd::Emote(crate::net::emote_ops::EmoteCmd::Subs));
           self.ui_state_fetch();
           self.tab_sync_ready();
+          // your own 7tv set may have landed before the login did: its season copies are asked now
+          self.warm_variants();
           if self.screen_is(super::screen::Page::Following) {
             self.following_ask();
           }

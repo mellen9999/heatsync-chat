@@ -295,4 +295,31 @@ mod tests {
     app.warm_variants_at(ms + 2000);
     assert!(asked(&mut rx).is_empty(), "once per season");
   }
+  #[test]
+  fn your_set_landing_before_your_login_is_asked_for_when_the_login_lands() {
+    use crate::emotes::personal::Ev;
+    use crate::net::NetEvent;
+    let (mut app, mut rx) = app();
+    // the login's own warm reads the real clock: out of season there is nothing to ask for
+    if app.season_at(now_ms()).is_none() {
+      return;
+    }
+    let own: crate::emotes::Set =
+      [("Okayga".into(), Emote { url: url7("O").into(), w: 28, h: 28, zero_width: false, season: None })].into();
+    app.on_net(NetEvent::Personal(Ev::Grant { users: vec![42], set: "s".into() }));
+    app.on_net(NetEvent::Personal(Ev::Set("s".into(), own)));
+    asked(&mut rx);
+    app.on_net(NetEvent::Me(Some(crate::net::auth::Me {
+      username: "mellen".into(),
+      platform: "twitch".into(),
+      twitch: Some("mellen".into()),
+      twitch_id: Some(42),
+      names: vec!["mellen".into()],
+      kick: None,
+      youtube: None,
+      packs: vec![],
+    })));
+    let got: Vec<_> = asked(&mut rx).into_iter().flat_map(|(_, n)| n).collect();
+    assert!(got.iter().any(|n| &**n == "Okayga"), "the login finds the set already here: {got:?}");
+  }
 }
