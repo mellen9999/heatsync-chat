@@ -190,7 +190,7 @@ impl App {
     self.pending.track(now_ms(), send, tracked);
     let bare = text.strip_prefix("/me ").unwrap_or(text);
     // the line goes to heatsync too (`tell_origin`), so its echo wears [H] at once, with no push to wait for
-    self.origins.note(now_ms(), bare.trim().into());
+    self.origins.note_send(now_ms(), bare.trim().into(), send.into());
     if legs.len() > 1 {
       self.sentfold.track(now_ms(), bare, reply.is_some());
     }

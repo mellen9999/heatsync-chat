@@ -4,6 +4,7 @@
 // sender must own an hs emote, ids must fit their provider, names must be words of the text).
 // the server's own bounds are ws-handlers.ts handleChatOriginTag + lib/pending-origins.ts + lib/message-emote-refs.ts
 use serde_json::{Map, Value, json};
+use std::time::Duration;
 
 use super::hs_ws::Vouch;
 
@@ -74,6 +75,31 @@ pub fn frame(chan: &str, text: &str, send_id: &str, picks: &[Vouch]) -> Option<V
   Some(f)
 }
 
+// the twitch half of a send, filed under its send id once our own echo shows its real message id: the server's
+// own witness of the tag (`chat:origin_tag`) can miss it, and the site and the extension file it the same way
+// (POST /api/chat/origins). best effort: one more go after a pause when heatsync could not be reached
+pub async fn file(http: reqwest::Client, token: String, chan: Box<str>, id: Box<str>, send: Box<str>) {
+  let body = file_body(&chan, &id, &send).to_string();
+  for wait in [Duration::ZERO, Duration::from_millis(1500)] {
+    tokio::time::sleep(wait).await;
+    let sent = http
+      .post(format!("{}/api/chat/origins", super::ORIGIN))
+      .bearer_auth(&token)
+      .header("content-type", "application/json")
+      .body(body.clone())
+      .send()
+      .await;
+    match sent {
+      Ok(r) if r.status().is_success() || r.status().is_client_error() => return,
+      _ => {}
+    }
+  }
+}
+
+fn file_body(chan: &str, id: &str, send: &str) -> Value {
+  json!({"platform": "twitch", "channel": chan.to_ascii_lowercase(), "message_id": id, "origin": "heatsync", "send_id": send})
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -103,6 +129,14 @@ mod tests {
       over["refs"],
       json!({"catJAM": {"p": "7tv", "id": ID7}}),
       "an overlay ships under the name without the 0"
+    );
+  }
+
+  #[test]
+  fn a_filed_twitch_line_has_the_posts_shape() {
+    assert_eq!(
+      file_body("Forsen", "abc-123", "hsc-9"),
+      json!({"platform": "twitch", "channel": "forsen", "message_id": "abc-123", "origin": "heatsync", "send_id": "hsc-9"})
     );
   }
 

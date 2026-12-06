@@ -462,3 +462,52 @@ fn an_unlinked_feed_is_said_once_then_skipped_and_logging_in_brings_it_back() {
   }
   assert!(app.legs().iter().any(|(p, _)| *p == Platform::Kick));
 }
+
+// every Cmd::Filed the app asked for: (room, message id, send id)
+fn filed(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<(String, String, String)> {
+  std::iter::from_fn(|| rx.try_recv().ok())
+    .filter_map(|c| match c {
+      Cmd::Filed(ch, id, send) => Some((ch.to_string(), id.to_string(), send.to_string())),
+      _ => None,
+    })
+    .collect()
+}
+
+fn twitch_echo(id: &str, who: &str, body: &str) -> Message {
+  let mut m = Message::system(now_ms(), Platform::Twitch, "x");
+  (m.kind, m.id, m.login, m.nick, m.body) = (MsgKind::Chat, id.into(), who.into(), who.into(), body.into());
+  m
+}
+
+// the server's witness of the tag missed every send from this app (12-06: one [T] row beside the kick leg's [H] on
+// the extension): the app files its own twitch echo under the send's id itself, once, as the site and extension do
+#[test]
+fn your_twitch_echo_is_filed_under_its_send_id_once_and_only_yours() {
+  let (mut app, mut rx) = boot();
+  type_and_send(&mut app, "dankhug");
+  let tag = std::iter::from_fn(|| rx.try_recv().ok())
+    .find_map(|c| match c {
+      Cmd::Hs(crate::net::hs_ws::Cmd::Origin(_, _, id, _)) => Some(id.to_string()),
+      _ => None,
+    })
+    .expect("the send is told to heatsync");
+  // somebody else saying the same words, and a line that is not a send of this app, are not filed
+  app.on_chat("forsen", Chat::Msg(twitch_echo("t0", "amy", "dankhug")));
+  app.on_chat("forsen", Chat::Msg(twitch_echo("t9", "mellen", "something else")));
+  assert!(filed(&mut rx).is_empty());
+  app.on_chat("forsen", Chat::Msg(twitch_echo("t1", "mellen", "dankhug")));
+  assert_eq!(filed(&mut rx), [("forsen".to_owned(), "t1".to_owned(), tag)]);
+  // the same line handed over again is not filed twice
+  app.on_chat("forsen", Chat::Msg(twitch_echo("t1", "mellen", "dankhug")));
+  assert!(filed(&mut rx).is_empty());
+}
+
+// a line another device told us of (no send id of its own here) has nothing to file
+#[test]
+fn a_line_another_device_sent_is_not_filed_by_this_app() {
+  let (mut app, mut rx) = boot();
+  app.on_net(NetEvent::HsOrigin { platform: Platform::Twitch, key: "forsen".into(), ids: vec![] });
+  app.origins.note(now_ms(), "from the phone".into());
+  app.on_chat("forsen", Chat::Msg(twitch_echo("t1", "mellen", "from the phone")));
+  assert!(filed(&mut rx).is_empty());
+}

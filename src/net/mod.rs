@@ -623,6 +623,7 @@ pub enum Cmd {
   Image(ImgId, Box<str>, u32),
   // heatsync relay rooms
   Hs(hs_ws::Cmd),
+  Filed(Box<str>, Box<str>, Box<str>), // your twitch echo's real id, filed under its send: (room, message id, send id)
   // read a room's heatsync-origin ids again
   Seed(Platform, Box<str>),
   // recent history for a relayed source: (platform, routing key, archive key)
@@ -1030,6 +1031,7 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
         }
         let _ = hs_tx.send(c);
       }
+      Cmd::Filed(chan, id, send) => drop(sess_tx.send(session::Cmd::Filed { chan, id, send })),
       Cmd::Seed(p, key) => watch("origins", origins::seed(http.clone(), p, key, out.clone()), out.clone()),
       Cmd::Backfill(p, key, archive) => {
         watch("history", links::backfill(http.clone(), p, key, archive, out.clone()), out.clone());

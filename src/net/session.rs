@@ -72,6 +72,7 @@ pub enum Cmd {
   Pick,
   Kick { chan: Box<str>, text: String, reply: Option<Box<str>>, send: Option<Box<str>> },
   Youtube { chan: Box<str>, text: String, send: Option<Box<str>> },
+  Filed { chan: Box<str>, id: Box<str>, send: Box<str> },
   Social(super::social::Cmd),
   Mod(super::modact::Req),
   Pin(super::pinact::Op),
@@ -256,6 +257,7 @@ pub async fn run(
         Some(Cmd::Pick) => st.pick(),
         Some(Cmd::Kick { chan, text, reply, send }) => st.kick(chan, text, reply, send),
         Some(Cmd::Youtube { chan, text, send }) => st.youtube(chan, text, send),
+        Some(Cmd::Filed { chan, id, send }) => st.filed(chan, id, send),
         Some(Cmd::Mute(op)) => {
           let _ = mutes.send((st.token.clone(), op));
         }
@@ -663,6 +665,13 @@ impl State {
   fn youtube(&mut self, chan: Box<str>, text: String, send: Option<Box<str>>) {
     let job = youtube_job(self.http.clone(), self.token.clone(), chan.clone(), text, send, self.out.clone());
     self.lanes.run(&format!("youtube/{chan}"), job);
+  }
+
+  // a twitch line of ours seen with its real id: heatsync is told which send it was, so every device folds it
+  fn filed(&mut self, chan: Box<str>, id: Box<str>, send: Box<str>) {
+    if let Some(token) = self.token.clone() {
+      tokio::spawn(super::origin::file(self.http.clone(), token, chan, id, send));
+    }
   }
 
   fn kick(&mut self, chan: Box<str>, text: String, reply: Option<Box<str>>, send: Option<Box<str>>) {

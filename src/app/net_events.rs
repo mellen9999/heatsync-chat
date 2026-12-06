@@ -122,6 +122,18 @@ impl App {
     }
   }
 
+  // your own twitch line came back with its real id: heatsync is told which send it was (the server's witness of
+  // our tag can miss, and every other device folds this line with its kick leg only by that id). before a fold can
+  // drop it: the copy that folds is still the one whose id this is
+  fn file_own_twitch(&mut self, ch: &str, m: &Message) {
+    if !m.kind.said() || m.id.is_empty() || !self.mentions.mine(m) {
+      return;
+    }
+    if let Some(send) = self.origins.send_of(m.ts, &m.body, m.reply_to.is_some()) {
+      self.net.send(Cmd::Filed(ch.into(), m.id.clone(), send.into()));
+    }
+  }
+
   // one of your twitch lines in a room: the look (badges, colour) your kick and youtube lines there wear. lines
   // already drawn are laid out again when it changed
   fn note_own(&mut self, room: &str, m: &Message) {
@@ -361,6 +373,7 @@ impl App {
         self.leg_echo(Platform::Twitch, ch, &m);
         // before a fold can drop it: the copy that folds is the one that knows your badges
         self.note_own(ch, &m);
+        self.file_own_twitch(ch, &m);
         if self.echo_folded(Platform::Twitch, &m) {
           self.lend_twitch_room(ch, &m);
           return;

@@ -13,7 +13,7 @@ const MAX: usize = 64;
 const MAX_TEXT: usize = 500;
 
 #[derive(Default)]
-pub struct Origins(VecDeque<(Box<str>, i64)>);
+pub struct Origins(VecDeque<(Box<str>, i64, Box<str>)>);
 
 // the frame's text, as the echo will read (a kick send's `[emote:id:name]` tokens are their names, ext
 // _unkickEmotes); None = junk
@@ -33,11 +33,16 @@ pub fn unreply(body: &str) -> Option<&str> {
 
 impl Origins {
   pub fn note(&mut self, now: i64, text: Box<str>) {
-    self.0.retain(|(_, at)| now - at < WINDOW_MS);
+    self.note_send(now, text, "".into());
+  }
+
+  // a send of this app: its id too, to file its twitch echo under it (`send_of`)
+  pub fn note_send(&mut self, now: i64, text: Box<str>, send: Box<str>) {
+    self.0.retain(|(_, at, _)| now - at < WINDOW_MS);
     if self.0.len() == MAX {
       self.0.pop_front();
     }
-    self.0.push_back((text, now));
+    self.0.push_back((text, now, send));
   }
 
   // `ts`: when the line was said. an echo lands seconds after the send; the same words said natively
@@ -46,7 +51,20 @@ impl Origins {
   pub fn sent(&self, ts: i64, body: &str, reply: bool) -> bool {
     let body = body.trim();
     let typed = if reply { unreply(body) } else { None };
-    !body.is_empty() && self.0.iter().any(|(t, at)| (ts - at).abs() < ECHO_MS && (**t == *body || typed == Some(&**t)))
+    !body.is_empty()
+      && self.0.iter().any(|(t, at, _)| (ts - at).abs() < ECHO_MS && (**t == *body || typed == Some(&**t)))
+  }
+
+  // the send id of the send of this app that `sent` finds for this echo; None for a line another device told us of
+  pub fn send_of(&self, ts: i64, body: &str, reply: bool) -> Option<&str> {
+    let body = body.trim();
+    let typed = if reply { unreply(body) } else { None };
+    self
+      .0
+      .iter()
+      .rev()
+      .find(|(t, at, s)| !s.is_empty() && (ts - at).abs() < ECHO_MS && (**t == *body || typed == Some(&**t)))
+      .map(|(_, _, s)| &**s)
   }
 }
 
