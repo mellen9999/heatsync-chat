@@ -1,4 +1,4 @@
-// `chat:origin_tag` frames the socket must not lose. a tag sent before the socket is signed in (the app just
+// `chat:origin_tag` frames (and the `emotes:used` vouches of the same send) the socket must not lose. a tag sent before the socket is signed in (the app just
 // started, a socket just came back) or refused because it was not (`auth_required`, `session_expired`) used to
 // vanish: the server dropped it without a word and this app never read the refusal, so that one send showed
 // twice on every other device. held here until the socket says it is signed in, then sent once
@@ -7,7 +7,8 @@ use std::collections::VecDeque;
 use std::time::Duration;
 use tokio::time::Instant;
 
-const MAX_HELD: usize = 5;
+// a send holds its tag and one vouch per room it went to: a few sends' worth
+const MAX_HELD: usize = 12;
 // a tag older than this describes a send nobody is still waiting on
 const MAX_AGE: Duration = Duration::from_secs(30);
 // a refusal answers the tag sent just before it
@@ -87,12 +88,12 @@ mod tests {
   #[test]
   fn only_the_newest_few_are_held() {
     let (mut t, now) = (Tags::default(), Instant::now());
-    for i in 0..8 {
+    for i in 0..(MAX_HELD + 3) {
       t.hold(tag(&i.to_string()), now);
     }
     let got = t.due(true, now);
     assert_eq!(got.len(), MAX_HELD);
-    assert_eq!(got[0], tag("3"));
+    assert_eq!(got[0], tag("3"), "the oldest three went");
   }
 
   #[test]

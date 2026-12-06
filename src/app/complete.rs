@@ -1111,6 +1111,47 @@ mod tests {
   // rule 7: a pick you don't own is added and the message goes out in the same breath (no hold, the room is
   // vouched for it); a pick on top of a different W you own swaps on purpose; a W you own and did not pick
   // again is never touched
+  fn echo_of(body: &str) -> crate::model::message::Message {
+    use crate::model::message::{Kind as MsgKind, Message, Platform};
+    let mut m = Message::system(crate::util::time::now_ms(), Platform::Twitch, "x");
+    (m.kind, m.login, m.nick, m.body) = (MsgKind::Chat, "mellen".into(), "mellen".into(), body.into());
+    m
+  }
+
+  fn picked(m: &crate::model::message::Message) -> Vec<String> {
+    m.x.iter().flat_map(|x| x.picks.iter()).map(|p| format!("{}={}", p.0, p.1)).collect()
+  }
+
+  // 12-06: an xmas gachiW picked in the box came back as the room's plain one. a line you send draws what you
+  // picked in it from its first frame, off the send itself; the same words typed by hand later are the room's
+  #[test]
+  fn the_echo_of_your_line_wears_the_pick_you_made_in_it() {
+    use crate::model::message::Platform;
+    let (net, mut rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    signed_in(&mut app);
+    app.mentions.set(["mellen"]);
+    app.line.picks.track(&hit("W", "PICK"));
+    app.line.insert("W");
+    app.send();
+    let _ = asked(&mut rx);
+    let mut echo = echo_of("W");
+    app.hs_origin(Platform::Twitch, "forsen", &mut echo);
+    assert_eq!(picked(&echo), ["W=https://cdn.7tv.app/emote/PICK/1x.webp"]);
+    // the same word typed by hand next (no pick this time): its echo is the room's
+    app.line.insert("W");
+    app.send();
+    let _ = asked(&mut rx);
+    let mut plain = echo_of("W");
+    app.hs_origin(Platform::Twitch, "forsen", &mut plain);
+    assert!(picked(&plain).is_empty(), "a hand-typed word is the room's");
+    // somebody else saying W has no send of ours behind it
+    let mut other = echo_of("W");
+    (other.login, other.nick) = ("amy".into(), "amy".into());
+    app.hs_origin(Platform::Twitch, "forsen", &mut other);
+    assert!(picked(&other).is_empty());
+  }
+
   #[test]
   fn rule_7_a_pick_joins_the_inventory_without_holding_the_message() {
     let (net, mut rx) = Net::tap();
@@ -1132,7 +1173,7 @@ mod tests {
         _ => "other",
       })
       .collect();
-    assert_eq!(kinds, ["add", "origin", "send", "vouch"]);
+    assert_eq!(kinds, ["add", "origin", "vouch", "send"], "the room hears the pick before either leg goes");
     // a different W of mine: the pick replaces it on purpose, in one swap
     w_everywhere(&mut app, true);
     app.line.picks.track(&hit("W", "PICK"));

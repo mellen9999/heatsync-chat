@@ -216,6 +216,21 @@ impl App {
     self.net.send(Cmd::Hs(crate::net::hs_ws::Cmd::Origin(chan, bare.into(), send.into(), each.collect())));
   }
 
+  // the picks of a line you just sent that went out as vouches, as a row draws a pick: (name, picture, overlay)
+  pub(super) fn own_picks(
+    &self,
+    text: &str,
+    picked: &crate::model::catalog::Registry,
+    vouched: &[crate::net::hs_ws::Vouch],
+  ) -> Box<[crate::model::message::HsEmote]> {
+    picked
+      .sent(text)
+      .into_iter()
+      .filter(|(name, _)| vouched.iter().any(|v| v.name == *name))
+      .map(|(name, rec)| (name, rec.url, rec.zero_width))
+      .collect()
+  }
+
   // the picks in a line you just sent, told to each room it went to
   pub(super) fn vouch(&mut self, legs: &[(Platform, Box<str>)], picks: Vec<crate::net::hs_ws::Vouch>) {
     if picks.is_empty() {

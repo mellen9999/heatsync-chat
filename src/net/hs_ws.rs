@@ -229,8 +229,17 @@ fn apply(st: &mut State, c: Cmd) -> Vec<Value> {
     Cmd::UiSync(patch) => vec![json!({"type": "ui-state:sync", "patch": patch})],
     Cmd::TabSync(channels) => vec![json!({"type": "multichat:sync", "channels": channels})],
     Cmd::TabPull => vec![json!({"type": "multichat:pull"})],
-    // only a room we are in (the server refuses the rest)
-    Cmd::Used(p, ch, v) if st.rooms.contains(&(plat(p), ch.clone())) => vouch_frame(p, &ch, &v).into_iter().collect(),
+    // the server reads it only from a signed-in socket that has joined the room: a send right after the app
+    // starts, or a socket just back, holds its vouches until it is (tags.rs), like the tag
+    Cmd::Used(p, ch, v) if st.rooms.contains(&(plat(p), ch.clone())) => {
+      let Some(f) = vouch_frame(p, &ch, &v) else { return Vec::new() };
+      if st.socket_authed {
+        vec![f]
+      } else {
+        st.tags.hold(f, Instant::now());
+        Vec::new()
+      }
+    }
     // the server only reads it from a signed-in socket
     Cmd::Origin(ch, text, sid, v) if st.token.is_some() => {
       let Some(f) = super::origin::frame(&ch, &text, &sid, &v) else { return Vec::new() };

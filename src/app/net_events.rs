@@ -105,6 +105,11 @@ impl App {
     }
     if self.mentions.mine(m) && self.origins.sent(m.ts, &m.body, m.reply_to.is_some()) {
       m.extra().origin = true;
+      // what you picked in a line you sent from here is on its echo from the first frame
+      let picks = self.origins.picks_of(m.ts, &m.body, m.reply_to.is_some());
+      if !picks.is_empty() {
+        crate::heatsync::vouches::merge(&mut m.extra().picks, picks.to_vec());
+      }
     }
     if !m.id.is_empty()
       && let Some(sid) = self.heat.get(p, key, &m.id)
@@ -897,7 +902,9 @@ impl App {
           }
           if hit {
             self.wake();
-          } else {
+          } else if !self.mentions.is_me(&login) {
+            // not our own: the lines we send wear their picks already (origins.picks_of), and a held copy of
+            // our own vouch would dress the next hand-typed word of ours as the pick
             self.vouches.hold(&login, pick);
           }
         }

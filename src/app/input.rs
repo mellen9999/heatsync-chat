@@ -300,8 +300,12 @@ impl App {
       // the tag first: heatsync tells your other devices the line is yours, and registers it for its own witness,
       // before either platform's echo can come back
       self.tell_origin(&open, &text, &send, &picks);
-      self.fan_out(&open, &text, reply, &send, &picked);
+      // the room is told the picks before either leg goes, and the echo of this line wears them: your own row
+      // draws what you picked from the send itself, not from a round trip through the room
+      let own = self.own_picks(&text, &picked, &picks);
       self.vouch(&open, picks);
+      self.fan_out(&open, &text, reply, &send, &picked);
+      self.origins.picks_for(&send, own);
       if let Some(v) = self.view() {
         v.scroll_to_bottom();
       }
