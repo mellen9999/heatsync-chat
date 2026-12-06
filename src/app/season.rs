@@ -116,28 +116,35 @@ impl App {
       return;
     }
     self.sug.at.1 = usize::MAX;
-    self.merge_variants();
+    self.merge_offer();
     self.input_dirty = true;
     self.wake();
   }
 
-  fn merge_variants(&mut self) {
+  // the offer was made again (a late season answer, an emote set that landed after the tab) and what the open tab
+  // cycle holds takes it in. nothing up to the cursor moves, except the first pick while the cycle is still on it:
+  //  - the season's copy of that very name now leads the offer: it takes the first slot, so the name in the box
+  //    stays and only its picture changes (the ext's lawSwapFirstPick)
+  //  - the pick is one the local offer does not hold (a catalog look-alike shown because nothing local was here
+  //    yet): the local offer takes the slot, the catalogs' picks follow it
+  //  - the first tab found nothing to show and the local offer is here now: the tab lands on its first
+  pub(super) fn merge_offer(&mut self) {
     let Some(c) = self.complete.as_ref().filter(|c| !c.typed.is_empty()) else { return };
     let fresh = self.candidates(&c.typed, false);
     let Some(c) = self.complete.as_mut() else { return };
     let key = |p: &crate::model::complete::Pick| (p.name.clone(), p.pic.as_ref().map(|r| r.url.clone()));
-    // still on the first pick, and the season's copy of that very name now leads the offer: it takes the first
-    // slot, so the name in the box stays and only its picture changes (the ext's lawSwapFirstPick). anything else
-    // keeps the rule below: nothing up to the cursor moves
+    let local: HashSet<_> = fresh.iter().map(key).collect();
+    let pending = c.at == usize::MAX && c.matches.is_empty();
     let swap = c.at == 0
       && match (c.matches.first(), fresh.first()) {
-        (Some(a), Some(b)) => a.name == b.name && key(a) != key(b) && fresh.iter().any(|p| key(p) == key(a)),
+        (Some(a), Some(b)) => {
+          key(a) != key(b) && (a.name == b.name && local.contains(&key(a)) || a.emote && !local.contains(&key(a)))
+        }
         _ => false,
       };
     let kept = if swap || c.at == usize::MAX { 0 } else { (c.at + 1).min(c.matches.len()) };
     let tail = c.matches.split_off(kept);
     let mut have: HashSet<_> = c.matches.iter().map(key).collect();
-    let local: HashSet<_> = fresh.iter().map(key).collect();
     for p in fresh {
       if have.insert(key(&p)) {
         c.matches.push(p);
@@ -149,9 +156,26 @@ impl App {
         c.matches.push(p);
       }
     }
-    if swap {
+    let land = pending && !c.matches.is_empty();
+    if land {
+      c.at = 0;
+    }
+    if swap || land {
       self.show_pick();
     }
+  }
+
+  // an emote set landed (a room's, yours, the globals): a tab cycle still on its first pick, or still waiting on the
+  // catalogs because the first tab found nothing, asks for the season's copies of what the offer now holds and
+  // takes the offer in. a tab pressed in the first seconds of a launch is the case: the room's set is not here yet
+  pub(super) fn sets_landed(&mut self) {
+    let Some(c) = self.complete.as_ref().filter(|c| !c.typed.is_empty() && matches!(c.at, 0 | usize::MAX)) else {
+      return;
+    };
+    let typed = c.typed.clone();
+    let near = self.candidates(&typed, false).into_iter().filter(|p| p.emote).map(|p| p.name).take(BATCH).collect();
+    self.ask_variants(&typed, near);
+    self.merge_offer();
   }
 }
 
@@ -282,21 +306,21 @@ mod tests {
       pic: Some(crate::model::catalog::Rec { url: url7(id).into(), zero_width: false, provider: "7tv" }),
       mark: None,
     };
-    let (head, tail) = (p("Zed", "Z"), p("Catalog", "Q"));
+    let (head, step, tail) = (p("Zed", "Z"), p("Pog", "B"), p("Catalog", "Q"));
     app.complete = Some(Complete {
       start: 0,
       end: 4,
-      matches: vec![head.clone(), tail.clone()],
+      matches: vec![head.clone(), step.clone(), tail.clone()],
       typed: "KEKW".into(),
-      at: 0,
+      at: 1,
       chipped: None,
       passed: None,
       remote: None,
     });
     learn(&mut app);
-    app.merge_variants();
+    app.merge_offer();
     let names: Vec<_> = app.complete.as_ref().unwrap().matches.iter().map(|m| m.name.to_string()).collect();
-    assert_eq!(names[0], "Zed", "up to the cursor nothing moves");
+    assert_eq!(names[..2], ["Zed", "Pog"], "up to the cursor nothing moves");
     assert!(names.contains(&"KEKW".to_string()) && names.contains(&"Catalog".to_string()), "{names:?}");
   }
 
@@ -418,5 +442,71 @@ mod tests {
       let n = app.complete.as_ref().unwrap().matches.len();
       assert_eq!(n, 2, "the plain copy is still one tab away");
     }
+  }
+
+  // a launch: the room's set is not here when the first tab is pressed, so the tab found nothing local and went to
+  // the catalogs; the set lands a moment later. the tab must end on the room's own emote, santa copy first
+  #[test]
+  fn a_tab_pressed_before_the_rooms_set_lands_takes_the_offer_when_it_does() {
+    use crate::net::NetEvent;
+    let (mut app, _rx) = app();
+    app.res.emotes.drop_channel("forsen");
+    app.line.insert("okayga");
+    app.tab_complete(false);
+    assert_eq!(app.line.text, "okayga", "nothing local to put in the box yet");
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, [("Okayga".into(), e("P"))].into()));
+    assert_eq!(app.line.text, "Okayga ", "the tab lands on the set's emote the moment it is here");
+    assert_eq!(app.complete.as_ref().map(|c| c.at), Some(0));
+    if app.season_at(now_ms()).is_none() {
+      return;
+    }
+    let v = |n: &str| Variant { name: n.into(), url: url7("S").into(), zero_width: false };
+    app.on_variants(Season::Christmas, vec![("Okayga".into(), Some(v("Okayga")))]);
+    assert_eq!(app.box_url("Okayga").as_deref(), Some(&*url7("S")), "and its santa copy takes the picture");
+  }
+
+  // the catalogs answered first (their look-alike is in the box), then the room's set lands: the room's emote
+  // takes the first slot and the look-alike is one tab away
+  #[test]
+  fn a_catalog_pick_in_the_box_gives_way_to_the_rooms_emote_when_its_set_lands() {
+    use crate::net::NetEvent;
+    let (mut app, _rx) = app();
+    app.res.emotes.drop_channel("forsen");
+    let rec = |id: &str| crate::model::catalog::Rec { url: url7(id).into(), zero_width: false, provider: "7tv" };
+    let catalog = Pick { name: "okayga".into(), what: "x", emote: true, code: None, pic: Some(rec("Q")), mark: None };
+    app.line.insert("okayga");
+    app.complete = Some(Complete {
+      start: 0,
+      end: 6,
+      matches: vec![catalog],
+      typed: "okayga".into(),
+      at: 0,
+      chipped: None,
+      passed: None,
+      remote: None,
+    });
+    app.show_pick();
+    assert_eq!(app.line.text, "okayga ");
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, [("Okayga".into(), e("P"))].into()));
+    assert_eq!(app.line.text, "Okayga ", "the room's emote is in the box");
+    let c = app.complete.as_ref().unwrap();
+    assert_eq!((c.at, &*c.matches[0].name), (0, "Okayga"));
+    assert!(c.matches.iter().any(|m| &*m.name == "okayga"), "the catalog's pick is still one tab away");
+  }
+
+  // past the first pick nothing moves: a set landing under a cycle the user has stepped on leaves it alone
+  #[test]
+  fn a_set_landing_leaves_a_cycle_the_user_stepped_on_alone() {
+    use crate::net::NetEvent;
+    let (mut app, _rx) = app();
+    app.line.insert("ze");
+    app.tab_complete(false);
+    app.tab_complete(false);
+    let before = app.complete.as_ref().map(|c| (c.at, c.matches.len()));
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, [("Zebra".into(), e("ZB"))].into()));
+    assert_eq!(app.complete.as_ref().map(|c| c.at), before.map(|b| b.0));
   }
 }

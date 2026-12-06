@@ -465,6 +465,26 @@ impl App {
 
   // every net event lands here; the window handler and the headless live probe share it
   pub(super) fn on_net(&mut self, ev: NetEvent) {
+    // what an emote set brings is what an open tab cycle could have offered
+    let sets = matches!(
+      ev,
+      NetEvent::Emotes(..)
+        | NetEvent::LegEmotes(..)
+        | NetEvent::OwnerEmotes(..)
+        | NetEvent::KickEmotes(..)
+        | NetEvent::SubEmotes(..)
+        | NetEvent::Senders(..)
+        | NetEvent::Personal(..)
+        | NetEvent::Favorites(..)
+        | NetEvent::Inventory { .. }
+    );
+    self.on_net_event(ev);
+    if sets {
+      self.sets_landed();
+    }
+  }
+
+  fn on_net_event(&mut self, ev: NetEvent) {
     match ev {
       NetEvent::Chat(ch, c) => self.on_chat(&ch, c),
       NetEvent::Backfill(ch, events) => {
