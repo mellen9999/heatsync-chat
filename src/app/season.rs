@@ -169,6 +169,9 @@ impl App {
   // catalogs because the first tab found nothing, asks for the season's copies of what the offer now holds and
   // takes the offer in. a tab pressed in the first seconds of a launch is the case: the room's set is not here yet
   pub(super) fn sets_landed(&mut self) {
+    // the `:` list of the text as it stands is made again with what landed
+    self.sug.at.1 = usize::MAX;
+    self.input_dirty |= !self.line.text.is_empty();
     let Some(c) = self.complete.as_ref().filter(|c| !c.typed.is_empty() && matches!(c.at, 0 | usize::MAX)) else {
       return;
     };
@@ -508,5 +511,21 @@ mod tests {
     let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
     app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, [("Zebra".into(), e("ZB"))].into()));
     assert_eq!(app.complete.as_ref().map(|c| c.at), before.map(|b| b.0));
+  }
+
+  // the `:` list opened on a word before the room's set was here is made again when the set lands
+  #[test]
+  fn a_colon_list_with_nothing_to_show_fills_when_the_rooms_set_lands() {
+    use crate::net::NetEvent;
+    let (mut app, _rx) = app();
+    app.res.emotes.drop_channel("forsen");
+    app.line.insert(":okayg");
+    app.sync_suggest();
+    assert!(app.sug.list.is_none(), "nothing to list yet");
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, [("Okayga".into(), e("P"))].into()));
+    app.sync_suggest();
+    let list = app.sug.list.as_ref().expect("the list is made again");
+    assert!(list.items.iter().any(|p| &*p.name == "Okayga"));
   }
 }
