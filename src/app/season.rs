@@ -35,6 +35,28 @@ impl App {
     self.warm_room_at(season, now);
   }
 
+  // a bare word being typed: the season copies of the emotes it could finish to are asked while you type, so the
+  // first tab already has them (asked on the tab itself, the answer lands after the cursor and the plain copy
+  // leads). only the names it offers, never the half-typed word, so a keystroke asks nothing it asked before
+  pub(super) fn prewarm_word(&mut self) {
+    self.prewarm_word_at(now_ms());
+  }
+
+  fn prewarm_word_at(&mut self, now: i64) {
+    if self.season_at(now).is_none() {
+      return;
+    }
+    let (text, cur) = (&self.line.text, self.line.cursor.min(self.line.text.len()));
+    let run = text.as_bytes()[..cur].iter().rev().take_while(|b| crate::model::ident::name_byte(**b)).count();
+    if run < 3 || !text.is_char_boundary(cur - run) {
+      return;
+    }
+    let word = text[cur - run..cur].to_string();
+    let near: Vec<Box<str>> =
+      self.candidates_in(&word, false, None).into_iter().filter(|p| p.emote).map(|p| p.name).take(BATCH).collect();
+    self.ask_variants_at("", near, now);
+  }
+
   // the open room's own names are asked for as soon as its set is here, before any offer: the first tab then
   // already knows the season's copies. the same once-per-room warm the first offer does (a room with no names
   // yet is not counted as warmed). only with the setting on, in a season
@@ -321,5 +343,40 @@ mod tests {
     })));
     let got: Vec<_> = asked(&mut rx).into_iter().flat_map(|(_, n)| n).collect();
     assert!(got.iter().any(|n| &**n == "Okayga"), "the login finds the set already here: {got:?}");
+  }
+  #[test]
+  fn a_lowercase_word_finds_the_santa_copy_of_the_rooms_capitalised_name() {
+    let (mut app, _rx) = app();
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("Okayga".into(), e("P"))].into());
+    let v = |n: &str| Variant { name: n.into(), url: url7("S").into(), zero_width: false };
+    app
+      .res
+      .variants
+      .learn(Season::Christmas, vec![("okayga".into(), Some(v("okayga"))), ("Okayga".into(), Some(v("Okayga")))]);
+    let ms = parse_iso(DEC).unwrap();
+    let offer = app.offer_at("okayga", None, ms).0;
+    let urls: Vec<_> = offer.iter().map(|p| p.pic.as_ref().map(|r| r.url.to_string())).collect();
+    assert_eq!(urls.first(), Some(&Some(url7("S"))), "the santa copy leads: {urls:?}");
+  }
+  #[test]
+  fn typing_a_word_asks_for_the_copies_of_what_it_could_finish_to_before_any_tab() {
+    let (mut app, mut rx) = app();
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("Okayga".into(), e("P"))].into());
+    let ms = parse_iso(DEC).unwrap();
+    app.line.insert("ok");
+    app.prewarm_word_at(ms);
+    assert!(asked(&mut rx).into_iter().flat_map(|(_, n)| n).all(|n| &*n != "Okayga"), "two letters are too few");
+    app.line.insert("ay");
+    app.prewarm_word_at(ms);
+    let got: Vec<_> = asked(&mut rx).into_iter().flat_map(|(_, n)| n).collect();
+    assert!(got.iter().any(|n| &**n == "Okayga"), "the name it could finish to is asked: {got:?}");
+    assert!(got.iter().all(|n| &**n != "okay"), "never the half-typed word itself: {got:?}");
+    app.line.insert("g");
+    app.prewarm_word_at(ms + 1000);
+    assert!(asked(&mut rx).iter().all(|(_, n)| n.iter().all(|x| &**x != "Okayga")), "nothing asked twice");
+    app.prewarm_word_at(parse_iso(JUN).unwrap());
+    assert!(asked(&mut rx).is_empty(), "out of season nothing is asked");
   }
 }
