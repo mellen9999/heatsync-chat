@@ -94,7 +94,8 @@ impl Mark {
     match self {
       Mark::Twitch => theme::TWITCH,
       Mark::Kick => theme::GREEN,
-      Mark::Youtube => theme::RED,
+      // youtube's red is trade dress we may not borrow: its letter is plain white like any neutral label (the site's PLATFORM_MARK_COLORS)
+      Mark::Youtube => theme::WHITE,
       Mark::Heatsync => theme::HEATSYNC,
       Mark::Unknown => theme::YELLOW,
     }
@@ -115,6 +116,12 @@ mod tests {
     assert_eq!(Mark::named("yt"), Mark::Unknown, "an alias is not a platform here");
     assert_eq!(Mark::Unknown.tag(), "[?]");
     assert_eq!(Mark::Youtube.tag_sp(), "[Y] ");
+  }
+
+  // youtube's red is trade dress we may not borrow: the site draws its mark white, so does the box's tag
+  #[test]
+  fn youtubes_mark_is_drawn_white_never_its_red() {
+    assert_eq!(Mark::Youtube.ink(), theme::WHITE);
   }
 
   // a status line is the app's own voice: no platform said it, heatsync did not carry it, so no mark
