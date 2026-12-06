@@ -96,6 +96,19 @@ pub(super) fn more(ty: &str, v: &Value, st: &mut State, out: &Out) -> Option<End
     }
     // read on purpose and dropped: the answer to our keepalive, and the site's viewer count
     "pong" | "presence:count" => None,
+    // the server refused a frame because this socket is not signed in: the tag it answers is kept for the next
+    // sign-in (tags.rs) and the socket starts fresh, which signs in again as it opens. refusals of anything
+    // else (a rate limit, a ban) say nothing about the sign-in and are left alone
+    "error" if v.get("code").and_then(Value::as_str) == Some("auth_required") => {
+      st.socket_authed = false;
+      st.tags.refused(tokio::time::Instant::now());
+      Some(End::Reconnect)
+    }
+    // the sign-in is too old: the server closes the socket (4001) right after this frame
+    "session_expired" => {
+      st.tags.refused(tokio::time::Instant::now());
+      None
+    }
     _ => {
       unknown(st, ty);
       None

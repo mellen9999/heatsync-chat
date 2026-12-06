@@ -756,3 +756,46 @@ fn a_gif_frame_for_a_room_we_are_in_becomes_one_event() {
   }
   assert!(rx.try_recv().is_err(), "none of those");
 }
+
+fn origin(sid: &str) -> Cmd {
+  Cmd::Origin("forsen".into(), "gg".into(), sid.into(), Vec::new())
+}
+
+// a tag sent while the socket is not signed in used to vanish (the server drops it without a word): the first
+// line after the app starts showed twice on every other device. now it waits for the sign-in and goes once
+#[test]
+fn a_tag_waits_for_the_socket_to_be_signed_in() {
+  let mut st = State { token: Some("t".into()), ..State::default() };
+  assert!(apply(&mut st, origin("hsc-1")).is_empty());
+  assert!(st.tags.due(false, Instant::now()).is_empty());
+  let (tx, _rx) = std::sync::mpsc::channel();
+  assert!(dispatch(&json!({"type": "authenticated", "userId": "7"}), &mut st, &Out::Pipe(tx)).is_none());
+  let due = st.tags.due(st.socket_authed, Instant::now());
+  assert_eq!(due.len(), 1);
+  assert_eq!(due[0]["sendId"], "hsc-1");
+  // signed in: a tag goes at once
+  assert_eq!(apply(&mut st, origin("hsc-2")).len(), 1);
+}
+
+// the server said this socket is not signed in: the tag it was answering comes back after the next sign-in
+#[test]
+fn a_refused_tag_is_sent_again_after_the_sign_in() {
+  let mut st = State { token: Some("t".into()), socket_authed: true, ..State::default() };
+  assert_eq!(apply(&mut st, origin("hsc-3")).len(), 1);
+  let (tx, _rx) = std::sync::mpsc::channel();
+  let end = dispatch(&json!({"type": "error", "code": "auth_required", "message": "x"}), &mut st, &Out::Pipe(tx));
+  assert!(matches!(end, Some(End::Reconnect)));
+  assert!(!st.socket_authed);
+  st.socket_authed = true;
+  let due = st.tags.due(true, Instant::now());
+  assert_eq!(due.iter().map(|f| f["sendId"].as_str()).collect::<Vec<_>>(), [Some("hsc-3")]);
+}
+
+// a refusal that is not about the sign-in (a rate limit) says nothing about it: the socket stays
+#[test]
+fn another_refusal_leaves_the_socket_alone() {
+  let mut st = State { token: Some("t".into()), socket_authed: true, ..State::default() };
+  let (tx, _rx) = std::sync::mpsc::channel();
+  let end = dispatch(&json!({"type": "error", "message": "too many requests"}), &mut st, &Out::Pipe(tx));
+  assert!(end.is_none() && st.socket_authed);
+}

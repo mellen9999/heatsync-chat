@@ -511,3 +511,20 @@ fn a_line_another_device_sent_is_not_filed_by_this_app() {
   app.on_chat("forsen", Chat::Msg(twitch_echo("t1", "mellen", "from the phone")));
   assert!(filed(&mut rx).is_empty());
 }
+
+// the tag leaves before either feed's line: heatsync tells your other devices, and registers the line for its
+// own witness, before any echo can come back (12-06: the ext drew [T] and [K] rows and folded them a second later)
+#[test]
+fn the_tag_leaves_before_the_lines() {
+  let (mut app, mut rx) = boot();
+  type_and_send(&mut app, "dankhug");
+  let order: Vec<&str> = std::iter::from_fn(|| rx.try_recv().ok())
+    .filter_map(|c| match c {
+      Cmd::Hs(crate::net::hs_ws::Cmd::Origin(..)) => Some("tag"),
+      Cmd::Send { .. } => Some("line"),
+      _ => None,
+    })
+    .collect();
+  assert_eq!(order.first(), Some(&"tag"), "{order:?}");
+  assert_eq!(order.iter().filter(|o| **o == "tag").count(), 1);
+}

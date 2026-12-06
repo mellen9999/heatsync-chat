@@ -1132,7 +1132,7 @@ mod tests {
         _ => "other",
       })
       .collect();
-    assert_eq!(kinds, ["add", "send", "origin", "vouch"]);
+    assert_eq!(kinds, ["add", "origin", "send", "vouch"]);
     // a different W of mine: the pick replaces it on purpose, in one swap
     w_everywhere(&mut app, true);
     app.line.picks.track(&hit("W", "PICK"));

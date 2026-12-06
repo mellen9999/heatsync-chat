@@ -110,6 +110,11 @@ mod tests {
     (app, rx)
   }
 
+  // the line went out (the tag that leaves ahead of it is not the line)
+  fn sent_a_line(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> bool {
+    std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Cmd::Send { .. }))
+  }
+
   fn twitch(app: &mut App, ch: &str, c: Chat) {
     app.on_chat(ch, c);
     app.redraw();
@@ -147,7 +152,7 @@ mod tests {
     assert!(app.hint().starts_with("type to chat"));
     app.line.set_text("hello".into());
     app.send();
-    assert!(matches!(rx.try_recv(), Ok(Cmd::Send { .. })));
+    assert!(sent_a_line(&mut rx));
   }
 
   #[test]
@@ -158,7 +163,7 @@ mod tests {
     assert!(app.canvas.inked(theme::RED) > 0);
     app.line.set_text("hi".into());
     app.send();
-    assert!(matches!(rx.try_recv(), Ok(Cmd::Send { .. })), "unbans never tell us, so twitch decides");
+    assert!(sent_a_line(&mut rx), "unbans never tell us, so twitch decides");
     // a line getting through proves we are in
     twitch(&mut app, "forsen", Chat::Sent);
     assert!(app.lock_here().is_none());

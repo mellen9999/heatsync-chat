@@ -297,8 +297,10 @@ impl App {
         }
         _ => None,
       };
-      self.fan_out(&open, &text, reply, &send, &picked);
+      // the tag first: heatsync tells your other devices the line is yours, and registers it for its own witness,
+      // before either platform's echo can come back
       self.tell_origin(&open, &text, &send, &picks);
+      self.fan_out(&open, &text, reply, &send, &picked);
       self.vouch(&open, picks);
       if let Some(v) = self.view() {
         v.scroll_to_bottom();

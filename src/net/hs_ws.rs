@@ -13,6 +13,7 @@ use tokio::time::{Instant, interval, sleep, timeout};
 use tokio_tungstenite::tungstenite::Message as Ws;
 
 mod more;
+mod tags;
 
 use super::http::ws_connect;
 use super::{NetEvent, Out, backoff, retrying, session};
@@ -105,6 +106,8 @@ struct State {
   // signed in on some socket before / on this one: a later socket's sign-in re-reads the account
   authed: bool,
   socket_authed: bool,
+  // chat:origin_tag frames waiting for a signed-in socket (tags.rs)
+  tags: tags::Tags,
   // youtube feeds this socket re-subscribed after a drop: their replayed backlog fills the gap
   // (lowercase). a first subscribe's replay is the room's history instead
   catching: BTreeSet<Box<str>>,
@@ -230,7 +233,14 @@ fn apply(st: &mut State, c: Cmd) -> Vec<Value> {
     Cmd::Used(p, ch, v) if st.rooms.contains(&(plat(p), ch.clone())) => vouch_frame(p, &ch, &v).into_iter().collect(),
     // the server only reads it from a signed-in socket
     Cmd::Origin(ch, text, sid, v) if st.token.is_some() => {
-      super::origin::frame(&ch, &text, &sid, &v).into_iter().collect()
+      let Some(f) = super::origin::frame(&ch, &text, &sid, &v) else { return Vec::new() };
+      if st.socket_authed {
+        st.tags.sent(&f, Instant::now());
+        vec![f]
+      } else {
+        st.tags.hold(f, Instant::now());
+        Vec::new()
+      }
     }
     Cmd::Thread(id) => {
       let id: Option<Box<str>> = id
@@ -373,6 +383,11 @@ async fn session(
           }
         } else if let Some(e) = dispatch(&v, st, out) {
           return e;
+        }
+        for f in st.tags.due(st.socket_authed, Instant::now()) {
+          if tx.send(Ws::text(f.to_string())).await.is_err() {
+            return End::Reconnect;
+          }
         }
       }
       c = rx.recv() => {
