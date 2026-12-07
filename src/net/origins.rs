@@ -12,7 +12,7 @@ use crate::model::message::Platform;
 const MAX_BODY: usize = 1 << 20;
 const MAX_IDS: usize = 500;
 
-fn wire(p: &str) -> Option<Platform> {
+pub(super) fn wire(p: &str) -> Option<Platform> {
   match p {
     "twitch" => Some(Platform::Twitch),
     "kick" => Some(Platform::Kick),
@@ -21,7 +21,7 @@ fn wire(p: &str) -> Option<Platform> {
   }
 }
 
-fn id_ok(s: &str) -> bool {
+pub(super) fn id_ok(s: &str) -> bool {
   (1..=128).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_graphic())
 }
 

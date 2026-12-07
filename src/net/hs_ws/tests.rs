@@ -757,6 +757,32 @@ fn a_gif_frame_for_a_room_we_are_in_becomes_one_event() {
   assert!(rx.try_recv().is_err(), "none of those");
 }
 
+// a sender's pick, told to the room: any platform's room we hold a tab for is judged app-side, the frame itself
+// must name a platform, a room, a message id and a picture this app can draw
+#[test]
+fn a_chat_refs_frame_becomes_picks_and_junk_is_nothing() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  let refs = |p: &str, id: &str| {
+    json!({"type": "chat:refs", "platform": p, "channel": "forsen", "messageId": id,
+      "refs": {"YEPPERS": {"p": "7tv", "id": "01FNXTBTSR0001BCZZ99DVHQN2"}}})
+  };
+  assert!(dispatch(&refs("twitch", "m1"), &mut st, &out).is_none());
+  let Ok(NetEvent::Picks(f)) = rx.try_recv() else { panic!("no event") };
+  assert_eq!((&*f.key, &*f.id, &*f.picks[0].0), ("forsen", "m1", "YEPPERS"));
+  assert!(rx.try_recv().is_err(), "one");
+  for bad in [
+    refs("mixer", "m2"),
+    refs("twitch", ""),
+    json!({"type": "chat:refs", "platform": "twitch", "channel": "forsen", "messageId": "m2", "refs": {}}),
+    json!({"type": "chat:refs", "platform": "twitch", "channel": "forsen", "messageId": "m2"}),
+  ] {
+    assert!(dispatch(&bad, &mut st, &out).is_none());
+  }
+  assert!(rx.try_recv().is_err(), "none of those");
+}
+
 fn origin(sid: &str) -> Cmd {
   Cmd::Origin("forsen".into(), "gg".into(), sid.into(), Vec::new())
 }

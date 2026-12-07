@@ -49,6 +49,7 @@ mod layout;
 mod link;
 mod lists;
 mod live_dots;
+mod livepicks;
 mod lock;
 mod logs;
 mod media_peek;
@@ -552,6 +553,7 @@ pub struct App {
   delivered: crate::model::delivered::Delivered,
   // the picture of a gif-keyboard line named before the line came (`chat:gif`)
   gif_lines: crate::model::chatgif::Ledger,
+  live_picks: crate::net::livepicks::Ledger,
   // sends to several feeds, so their echoes fold into one line
   sentfold: crate::model::sentfold::Sent,
   // the last line sent to one feed alone, to give back if that feed refuses it
@@ -792,6 +794,7 @@ impl App {
       heat: Default::default(),
       delivered: Default::default(),
       gif_lines: Default::default(),
+      live_picks: Default::default(),
       sentfold: Default::default(),
       solo: None,
       pending: Default::default(),

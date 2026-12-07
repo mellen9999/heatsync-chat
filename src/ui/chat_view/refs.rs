@@ -32,6 +32,22 @@ impl ChatView {
     hit
   }
 
+  // heatsync told the room what this line was sent with (`chat:refs`, by platform and message id, never by words):
+  // the line takes the picks for the words it holds (a word that already has a pick keeps it), and alone lays out
+  // again. false = no such line here, or nothing new
+  pub fn late_live_pick(&mut self, p: Platform, id: &str, picks: &[crate::model::message::HsEmote]) -> bool {
+    let Some(r) = self.rows.iter_mut().rev().take(500).find(|r| r.msg.platform == p && &*r.msg.id == id) else {
+      return false;
+    };
+    let add: Vec<_> = picks.iter().filter(|h| crate::heatsync::vouches::names(&r.msg.body, &h.0)).cloned().collect();
+    if !crate::heatsync::vouches::merge(&mut r.msg.extra().picks, add) {
+      return false;
+    }
+    Self::touch(r);
+    self.stale = true;
+    true
+  }
+
   // a sender's pick landed after their line: it goes on the newest line of theirs (no older than `since`)
   // that names the word and has no pick for it yet, which alone lays out again. false = no such line here
   pub fn late_pick(&mut self, login: &str, pick: &crate::model::message::HsEmote, since: i64) -> bool {

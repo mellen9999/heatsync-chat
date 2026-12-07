@@ -146,6 +146,7 @@ impl App {
     {
       m.extra().gif = Some(pic.clone().into());
     }
+    self.born_with_picks(p, key, m);
   }
 
   // your own twitch line came back with its real id: heatsync is told which send it was (the server's witness of
@@ -707,6 +708,7 @@ impl App {
       }
       NetEvent::HsOrigin { platform, key, ids } => self.on_hs_origin(platform, &key, ids),
       NetEvent::Gif(f) => self.on_gif(*f),
+      NetEvent::Picks(f) => self.on_picks(*f),
       NetEvent::FollowColors(c) => self.on_follow_colors(c),
       NetEvent::Moment { platform, key, text } => self.on_moment(platform, &key, &text),
       NetEvent::Emotes(ch, p, set) => {

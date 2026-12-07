@@ -26,6 +26,7 @@ mod kicksend;
 mod lanes;
 mod links;
 mod live_dots;
+pub mod livepicks;
 pub mod marks;
 pub mod modact;
 pub mod modes;
@@ -262,6 +263,8 @@ pub enum NetEvent {
   Origin(Box<str>),
   // the picture of a twitch gif-keyboard line, by message id (`chat:gif`, model::chatgif)
   Gif(Box<crate::model::chatgif::Frame>),
+  // a sender's picked emotes for a line, by message id (`chat:refs`, net::livepicks)
+  Picks(Box<livepicks::Frame>),
   // lines heatsync says went through heatsync, by message id with their send ids (the room's seed, or one push)
   // a heatsync socket came back after a drop: what it missed is re-read
   HsUp,

@@ -682,6 +682,8 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       }
       send(NetEvent::Gif(Box::new(f)))
     }
+    // a sender's pick for a line in a room (any platform), told the moment heatsync files it: the line draws it live
+    "chat:refs" => super::livepicks::frame(v).and_then(|f| send(NetEvent::Picks(Box::new(f)))),
     // once after sign-in: who you follow is live, from the server's cache (nothing when it is cold)
     "follow:live:snapshot" => {
       let rows = crate::model::following::parse(v.get("streams"));
