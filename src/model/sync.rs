@@ -904,6 +904,24 @@ mod tests {
     assert!(a.inbound(&st, &mut s, NOW + 1).is_empty());
   }
 
+  // a default nobody chose (hover copy + reply is on by default; a stored false is the only thing on the account
+  // for it) never rides along: not at start, not at a sign-in, not with another row's change
+  #[test]
+  fn a_default_you_never_touched_is_never_pushed() {
+    let mut s = Settings::default();
+    let mut a = Acct::new(&s);
+    assert!(a.outbound(&s, NOW + 9999, true).is_none(), "start: nothing");
+    a.reset(&s);
+    assert!(a.outbound(&s, NOW + 9999, true).is_none(), "sign-in: nothing");
+    s.zebra = !s.zebra;
+    assert!(a.outbound(&s, NOW + 20_000, true).is_none(), "the burst is waited out");
+    let p = a.outbound(&s, NOW + 20_000 + DEBOUNCE_MS, true).unwrap();
+    assert_eq!(p, json!({"zebra": s.zebra}), "another row's change carries only that row");
+    s.hover_reply = !s.hover_reply;
+    assert!(a.outbound(&s, NOW + 30_000, true).is_none());
+    assert_eq!(a.outbound(&s, NOW + 30_000 + DEBOUNCE_MS, true).unwrap(), json!({"hoverReply": s.hover_reply}));
+  }
+
   #[test]
   fn your_change_goes_once_debounced_and_its_echo_changes_nothing() {
     let mut s = Settings::default();

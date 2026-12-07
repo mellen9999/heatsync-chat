@@ -1,18 +1,21 @@
 // the mod toolbar (ext .hs-mod-toolbar): a small square strip of buttons at the top right of the line under
 // the pointer. black with a thin edge and thin dividers, white text; the button under the pointer turns
-// white with black text. the picked buttons that suit the line, in the catalog's order. the reply button
-// (hoverReply) is the strip's first cell when it is on: beside the mod buttons, never over them
+// white with black text. the picked buttons that suit the line, in the catalog's order. the copy and reply
+// buttons (hoverReply) close the strip when it is on: copy, then reply at the far right, beside the mod
+// buttons, never over them
 use super::canvas::{Canvas, Rect};
 use super::text::{Ink, Span, Text};
 use super::theme;
 use crate::model::modbar::CATALOG;
 
 const PAD_X: i32 = 5;
-// the reply cell's place in `idx` (not a catalog button) and its glyph
+// the reply and copy cells' marks in `idx` (not catalog buttons) and their glyphs
 pub const REPLY: u8 = u8::MAX;
+pub const COPY: u8 = u8::MAX - 1;
 const REPLY_GLYPH: &str = "\u{21aa}";
-// the most cells a strip holds: every catalog button and the reply
-const CELLS: usize = CATALOG.len() + 1;
+const COPY_GLYPH: &str = "\u{29c9}";
+// the most cells a strip holds: every catalog button, the copy and the reply
+const CELLS: usize = CATALOG.len() + 2;
 // the ext's right gap: clear of the edge
 const GAP: i32 = 4;
 
@@ -20,7 +23,7 @@ const GAP: i32 = 4;
 pub struct Bar {
   pub rect: Rect,
   pub n: usize,
-  // which catalog button each cell is (REPLY for the reply cell), and where
+  // which catalog button each cell is (COPY, REPLY for those cells), and where
   pub idx: [u8; CELLS],
   pub cell: [Rect; CELLS],
 }
@@ -30,6 +33,7 @@ impl Bar {
   pub fn label(&self, i: usize) -> &'static str {
     match self.idx[i] {
       REPLY => REPLY_GLYPH,
+      COPY => COPY_GLYPH,
       k => CATALOG[k as usize].label,
     }
   }
@@ -44,21 +48,23 @@ fn width(text: &mut Text, label: &str) -> i32 {
   text.layout(label, &[], &[], f32::MAX).width().ceil() as i32
 }
 
-// where the buttons of `mask` (and the reply, when `reply`) sit for a line whose top is `top`, in the chat
-// `area`; None when nothing is picked or the area is too small to hold them
-pub fn place(text: &mut Text, area: Rect, top: i32, mask: u16, reply: bool) -> Option<Bar> {
+// where the buttons of `mask` (then the copy, when `copy`, then the reply, when `reply`) sit for a line whose
+// top is `top`, in the chat `area`; None when nothing is picked or the area is too small to hold them
+pub fn place(text: &mut Text, area: Rect, top: i32, mask: u16, copy: bool, reply: bool) -> Option<Bar> {
   let h = text.line_px as i32 - 2;
   let mut bar = Bar { rect: Rect::default(), n: 0, idx: [0; CELLS], cell: [Rect::default(); CELLS] };
   let mut ws = [0i32; CELLS];
-  if reply {
-    ws[0] = width(text, REPLY_GLYPH) + 2 * PAD_X;
-    bar.idx[0] = REPLY;
-    bar.n = 1;
-  }
   for (i, c) in CATALOG.iter().enumerate().filter(|(i, _)| mask >> i & 1 == 1) {
     ws[bar.n] = width(text, c.label) + 2 * PAD_X;
     bar.idx[bar.n] = i as u8;
     bar.n += 1;
+  }
+  for (on, mark, glyph) in [(copy, COPY, COPY_GLYPH), (reply, REPLY, REPLY_GLYPH)] {
+    if on {
+      ws[bar.n] = width(text, glyph) + 2 * PAD_X;
+      bar.idx[bar.n] = mark;
+      bar.n += 1;
+    }
   }
   if bar.n == 0 {
     return None;
@@ -107,7 +113,7 @@ mod tests {
   fn cells_sit_in_order_at_the_top_right_inside_the_row() {
     let mut t = Text::new(1.0);
     let area = Rect::new(0, 100, 400, 200);
-    let bar = place(&mut t, area, 140, 0b1_0000_0011, false).expect("three buttons fit");
+    let bar = place(&mut t, area, 140, 0b1_0000_0011, false, false).expect("three buttons fit");
     assert_eq!((bar.n, &bar.idx[..3]), (3, &[0u8, 1, 8][..]));
     assert_eq!(bar.rect.right(), area.right() - GAP);
     assert_eq!(bar.rect.y, 141);
@@ -116,36 +122,41 @@ mod tests {
     assert_eq!(bar.at(bar.cell[1].x + 1, bar.cell[1].y + 1), Some(1));
     assert_eq!(bar.at(bar.rect.x - 3, bar.rect.y), None);
     // a row scrolled half off the top keeps the strip on screen
-    assert_eq!(place(&mut t, area, 90, 1, false).map(|b| b.rect.y), Some(101));
+    assert_eq!(place(&mut t, area, 90, 1, false, false).map(|b| b.rect.y), Some(101));
     assert!(
-      place(&mut t, area, 140, 0, false).is_none() && place(&mut t, Rect::new(0, 0, 30, 60), 0, 0b11, false).is_none()
+      place(&mut t, area, 140, 0, false, false).is_none()
+        && place(&mut t, Rect::new(0, 0, 30, 60), 0, 0b11, false, false).is_none()
     );
   }
 
   #[test]
-  fn the_reply_leads_the_strip_and_never_overlaps_a_mod_button() {
+  fn copy_and_reply_close_the_strip_and_never_overlap_a_mod_button() {
     let mut t = Text::new(1.0);
     let area = Rect::new(0, 100, 400, 200);
-    let alone = place(&mut t, area, 140, 0, true).expect("the reply fits alone");
+    let alone = place(&mut t, area, 140, 0, false, true).expect("the reply fits alone");
     assert_eq!((alone.n, alone.idx[0], alone.label(0)), (1, REPLY, "\u{21aa}"));
     assert_eq!(alone.rect.right(), area.right() - GAP);
-    let with = place(&mut t, area, 140, 0b11, true).expect("and with two buttons");
-    assert_eq!((with.n, with.idx[0], with.idx[1], with.idx[2]), (3, REPLY, 0, 1));
-    assert!(with.cell[0].right() < with.cell[1].x && with.cell[1].right() < with.cell[2].x);
-    // the mod buttons keep the place they have without it: the reply only grows the strip to the left
-    let bare = place(&mut t, area, 140, 0b11, false).unwrap();
-    assert_eq!((bare.cell[0].x, bare.cell[1].x), (with.cell[1].x, with.cell[2].x));
-    assert_eq!(bare.rect.right(), with.rect.right());
-    assert_eq!(with.at(with.cell[0].x + 1, with.cell[0].y + 1), Some(0));
-    // every button and the reply at once still fit the array
-    assert!(place(&mut t, area, 140, 0x1ff, true).is_some_and(|b| b.n == 10));
+    let copy = place(&mut t, area, 140, 0, true, false).expect("the copy fits alone");
+    assert_eq!((copy.n, copy.idx[0], copy.label(0)), (1, COPY, "\u{29c9}"));
+    assert_eq!(copy.rect.right(), area.right() - GAP, "alone it takes the far right");
+    let pair = place(&mut t, area, 140, 0, true, true).unwrap();
+    assert_eq!((pair.n, pair.idx[0], pair.idx[1]), (2, COPY, REPLY), "reply keeps the far right");
+    let with = place(&mut t, area, 140, 0b11, true, true).expect("and with two buttons");
+    assert_eq!((with.n, &with.idx[..4]), (4, &[0u8, 1, COPY, REPLY][..]));
+    assert!(with.cell.windows(2).take(3).all(|w| w[0].right() < w[1].x));
+    // the strip grows to the left: the pair keeps its place with or without mod buttons
+    assert_eq!((pair.cell[0].x, pair.cell[1].x), (with.cell[2].x, with.cell[3].x));
+    assert_eq!(pair.rect.right(), with.rect.right());
+    assert_eq!(with.at(with.cell[2].x + 1, with.cell[2].y + 1), Some(2));
+    // every button, the copy and the reply at once still fit the array
+    assert!(place(&mut t, area, 140, 0x1ff, true, true).is_some_and(|b| b.n == 11));
   }
 
   #[test]
   fn white_on_black_and_the_hovered_button_inverts() {
     let mut t = Text::new(1.0);
     let mut c = Canvas::new(300, 60);
-    let bar = place(&mut t, Rect::new(0, 0, 300, 60), 0, 0b11, false).unwrap();
+    let bar = place(&mut t, Rect::new(0, 0, 300, 60), 0, 0b11, false, false).unwrap();
     draw(&mut c, &mut t, &bar, None);
     let plain = c.inked(theme::WHITE);
     assert!(plain > 0 && c.px.contains(&theme::DIM));

@@ -41,11 +41,23 @@ impl App {
     }
   }
 
-  // ctrl-c on a selected chat line
+  // ctrl-c on a selected chat line: the line menu's copy message
   pub(super) fn copy_selected(&mut self) {
     let Some(m) = self.tabs.get(self.active).and_then(|t| t.view.selected()) else { return };
     let s = line_text(m);
-    self.copy(&s, t("app.clip.message_copied"));
+    self.copy_message(&s);
+  }
+
+  // the hover copy button: the same copy for the line `seq`, picked or not
+  pub(super) fn copy_line_at(&mut self, seq: i64) {
+    let Some(m) = self.tabs.get(self.active).and_then(|t| t.view.message(seq)) else { return };
+    let s = line_text(m);
+    self.copy_message(&s);
+  }
+
+  // the one way a line's text goes to the clipboard, menu and hover button alike
+  fn copy_message(&mut self, s: &str) {
+    self.copy(s, t("app.clip.message_copied"));
   }
 
   // a line's public heatsync log permalink (ext buildRowPermalink): its room, its id, its own utc day.

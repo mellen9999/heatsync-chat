@@ -47,11 +47,13 @@ impl App {
     if !m.kind.said() {
       return None;
     }
+    // the copy button: any line with words, id or not (the menu's copy message needs only the words)
+    let copy = self.set.hover_reply && !m.body.is_empty();
     // the reply button: the line menu's own test for a reply (a line with an id, in a channel tab)
     let reply = self.set.hover_reply && t.kind == Kind::Chat && !m.id.is_empty();
     // the mod buttons: someone's line, not ours (the ext skips own lines), in a room we moderate
     let mask = self.modbar_mask(m);
-    let bar = mod_bar::place(&mut self.res.text, area, top, mask, reply)?;
+    let bar = mod_bar::place(&mut self.res.text, area, top, mask, copy, reply)?;
     Some(((bar, bar.at(x, y)), seq))
   }
 
@@ -140,10 +142,18 @@ impl App {
     if cur != bar {
       return true;
     }
-    if bar.idx[cell] == mod_bar::REPLY {
-      self.reply_to(Some(seq));
-      self.wake();
-      return true;
+    match bar.idx[cell] {
+      mod_bar::REPLY => {
+        self.reply_to(Some(seq));
+        self.wake();
+        return true;
+      }
+      mod_bar::COPY => {
+        self.copy_line_at(seq);
+        self.wake();
+        return true;
+      }
+      _ => {}
     }
     let verb = CATALOG[bar.idx[cell] as usize].verb;
     let who = self.tabs.get(self.active).and_then(|t| t.view.message(seq)).and_then(|m| self.subject_of(m));

@@ -306,7 +306,7 @@ pub struct Settings {
   pub confirm_ban: bool,
   // the hover toolbar's picked buttons, a mask over model::modbar::CATALOG (ext hs_mod_toolbar_buttons). none by default
   pub mod_buttons: u16,
-  // a reply button on the line under the pointer (ext/site hoverReply). off by default
+  // copy and reply buttons on the line under the pointer (ext/site hoverReply, one switch for both). on by default
   pub hover_reply: bool,
   // flagged pictures and emotes shown, by category (ext viewer_show_*): all off by default
   pub show_nsfw: bool,

@@ -17,7 +17,7 @@ type Rx = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 fn boot() -> (App, Rx) {
   let (net, mut rx) = Net::tap();
   let mut app = App::new(net, vec!["forsen kick:xqc".into()], false);
-  // the strip tests are about the mod buttons: the reply cell (on by default) has its own tests below
+  // the strip tests are about the mod buttons: the copy and reply cells (on by default) have their own tests below
   app.set.hover_reply = false;
   app.own_wait.off();
   app.dpi = 1.0;
@@ -300,20 +300,22 @@ fn the_reply_button_is_on_unless_turned_off_and_wants_a_line_it_can_answer() {
   app.redraw();
   rest(&mut app);
   assert!(bar(&app).is_none());
-  // on: one cell, the hook arrow, though we moderate nothing here
+  // on: the copy and the hook arrow, though we moderate nothing here
   app.set.hover_reply = true;
   rest(&mut app);
-  assert_eq!(labels(&app), ["\u{21aa}"]);
+  assert_eq!(labels(&app), ["\u{29c9}", "\u{21aa}"]);
   // our own line can be answered too (the line menu offers it)
   app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "mellen", "m2")));
   app.redraw();
   rest(&mut app);
-  assert_eq!(labels(&app), ["\u{21aa}"]);
-  // a line with no platform id has nothing to reply to; an event line is nobody's
+  assert_eq!(labels(&app), ["\u{29c9}", "\u{21aa}"]);
+  // a line with no platform id has nothing to reply to but its words can be copied; an event line is nobody's
   app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "amy", "")));
   app.redraw();
   rest(&mut app);
-  assert!(bar(&app).is_none());
+  assert_eq!(labels(&app), ["\u{29c9}"], "copy alone");
+  let b = bar(&app).unwrap();
+  assert_eq!(b.rect.right(), app.chat_area().right() - 4, "alone it sits at the far right");
   app.on_chat("forsen", Chat::Msg(Message::system(now_ms(), Platform::Twitch, "bob was timed out")));
   app.redraw();
   rest(&mut app);
@@ -351,8 +353,8 @@ fn the_button_is_drawn_over_the_row_without_moving_anything_else() {
   let lines = h(&mut app);
   // the pointer on the newest line
   rest(&mut app);
-  let b = bar(&app).expect("the button shows on hover");
-  assert_eq!(b.n, 1);
+  let b = bar(&app).expect("the buttons show on hover");
+  assert_eq!(b.n, 2);
   assert_eq!(h(&mut app), lines, "every line keeps its top, bottom and place: nothing re-wrapped");
   let (w, mut outside, mut inside) = (app.canvas.w, 0, 0);
   for (i, (&was, &now)) in before.iter().zip(&app.canvas.px).enumerate() {
@@ -380,7 +382,7 @@ fn the_button_is_drawn_over_the_row_without_moving_anything_else() {
 fn white_on_black_and_the_hovered_arrow_inverts() {
   let (mut app, _rx) = on_bob_replying();
   let b = bar(&app).expect("on bob");
-  let r = b.cell[0];
+  let r = b.cell[b.n - 1];
   let at = |app: &App, x: i32, y: i32| app.canvas.px[y as usize * app.canvas.w as usize + x as usize] & 0xffffff;
   // resting: black ground, white arrow, a thin edge
   assert_eq!(at(&app, r.x + 1, r.y + 1), theme::BLACK);
@@ -424,11 +426,12 @@ fn it_sits_beside_the_mod_buttons_and_each_clicks_alone() {
   let (mut app, mut rx) = on_bob("x 10m");
   app.set.hover_reply = true;
   let b = again(&mut app);
-  assert_eq!(labels(&app), ["\u{21aa}", "x", "10m"]);
+  assert_eq!(labels(&app), ["x", "10m", "\u{29c9}", "\u{21aa}"]);
   for i in 1..b.n {
     assert!(b.cell[i - 1].right() < b.cell[i].x, "cells apart: nothing overlaps");
   }
-  assert_eq!(b.rect.right(), app.chat_area().right() - 4, "the mod buttons keep their place at the right");
+  assert_eq!(b.rect.right(), app.chat_area().right() - 4, "the strip ends at the right, reply on the far edge");
+  assert_eq!(b.idx[b.n - 1], crate::ui::mod_bar::REPLY);
   // the mod button still does its job and starts no reply
   over(&mut app, b, "10m");
   app.click();
@@ -441,11 +444,11 @@ fn it_sits_beside_the_mod_buttons_and_each_clicks_alone() {
   app.click();
   assert!(mods(&mut rx).is_empty());
   assert_eq!(replies(&app), Some((newest().into(), "bob".into())));
-  // in a room we moderate the reply shows on our own line (no mod buttons there) and alone
+  // in a room we moderate the pair shows on our own line (no mod buttons there) and alone
   app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "mellen", "m2")));
   app.redraw();
   rest(&mut app);
-  assert_eq!(labels(&app), ["\u{21aa}"]);
+  assert_eq!(labels(&app), ["\u{29c9}", "\u{21aa}"]);
 }
 
 #[test]
@@ -460,4 +463,76 @@ fn the_switch_is_kept_in_the_file_and_flipped_with_its_command() {
   assert!(app.set.hover_reply);
   app.local(crate::model::settings::local_cmd("/hoverreply").unwrap());
   assert!(!app.set.hover_reply);
+}
+
+fn copies(rx: &mut Rx) -> Vec<(String, String)> {
+  std::iter::from_fn(|| rx.try_recv().ok())
+    .filter_map(|c| match c {
+      Cmd::Copy { text, done } => Some((text, done)),
+      _ => None,
+    })
+    .collect()
+}
+
+// a line as the wire brings it: a signed-out sender's ticket and the dup-bypass char on its end
+fn ticketed(id: &str) -> Message {
+  let raw =
+    format!("@id={id};display-name=bob :bob!bob@bob PRIVMSG #forsen :okayga \u{E0100}\u{E0133}\u{E0169} \u{E0000}");
+  match crate::net::irc::to_chat(&crate::net::irc::parse(&raw).unwrap()).unwrap().1 {
+    Chat::Msg(m) => m,
+    _ => panic!("a message"),
+  }
+}
+
+#[test]
+fn the_copy_button_copies_what_the_menus_copy_message_does_clean_and_says_so() {
+  let (mut app, mut rx) = on_bob_replying();
+  // heatsync has no picks for the ticket: the line draws plain at once instead of waiting
+  app.on_net(NetEvent::Ticket(12345, crate::net::tickets::Answer::Missing));
+  app.on_chat("forsen", Chat::Msg(ticketed("t1")));
+  app.redraw();
+  rest(&mut app);
+  let b = bar(&app).expect("on the ticketed line");
+  assert_eq!(labels(&app), ["\u{29c9}", "\u{21aa}"]);
+  over(&mut app, b, "\u{29c9}");
+  while rx.try_recv().is_ok() {}
+  app.click();
+  let hover = copies(&mut rx);
+  assert_eq!(hover, [("bob: okayga".to_owned(), "message copied".to_owned())], "no ticket, no dup char");
+  assert!(app.reply.is_none() && app.card().is_none() && app.pop().is_none(), "nothing else starts");
+  // the menu's copy message on the same line gives the same
+  let a = app.chat_area();
+  assert!(app.tabs[app.active].view.select_at(a, a.bottom() - 5, &mut app.res));
+  app.copy_selected();
+  assert_eq!(copies(&mut rx), hover);
+}
+
+#[test]
+fn copy_stays_on_a_line_without_an_id_and_the_switch_takes_both_away() {
+  let (mut app, mut rx) = on_bob_replying();
+  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "amy", "")));
+  app.redraw();
+  rest(&mut app);
+  let b = bar(&app).expect("copy alone");
+  assert_eq!((b.n, b.idx[0]), (1, crate::ui::mod_bar::COPY));
+  over(&mut app, b, "\u{29c9}");
+  while rx.try_recv().is_ok() {}
+  app.click();
+  assert_eq!(copies(&mut rx), [("amy: hello there".to_owned(), "message copied".to_owned())]);
+  assert!(app.reply.is_none());
+  // an empty line has nothing to copy
+  let mut empty = said(Platform::Twitch, "amy", "");
+  empty.body = "".into();
+  app.on_chat("forsen", Chat::Msg(empty));
+  app.redraw();
+  rest(&mut app);
+  assert!(bar(&app).is_none());
+  // the one switch takes both away, mod buttons or not
+  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "bob", "m9")));
+  app.redraw();
+  rest(&mut app);
+  assert_eq!(labels(&app), ["\u{29c9}", "\u{21aa}"]);
+  app.set.hover_reply = false;
+  rest(&mut app);
+  assert!(bar(&app).is_none());
 }
