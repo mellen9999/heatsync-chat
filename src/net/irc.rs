@@ -186,7 +186,8 @@ fn user_message(l: &Line, body: &str, kind: Kind) -> Message {
   let nick: Box<str> = l.tag("display-name").map_or_else(|| login.clone(), |n| clamp(&n, MAX_NAME).into());
   // as sent: the view lifts it (or not) at draw time, so the setting works on lines already shown
   let color = l.tag("color").and_then(|c| color::parse_hex(&c)).unwrap_or_else(|| color::default_for(&login));
-  let body = clamp(super::dupe::strip(body), MAX_BODY);
+  let (body, ticket) = super::dupe::strip(body);
+  let body = clamp(body, MAX_BODY);
   let mut flags = 0;
   if l.tag("first-msg").as_deref() == Some("1") {
     flags |= flag::FIRST;
@@ -197,7 +198,7 @@ fn user_message(l: &Line, body: &str, kind: Kind) -> Message {
   if l.tag("historical").is_some() || l.tag("rm-received-ts").is_some() {
     flags |= flag::HISTORY;
   }
-  Message {
+  let mut m = Message {
     id: clamp(&l.tag("id").unwrap_or_default(), MAX_ID).into(),
     ts: ts_of(l),
     platform: Platform::Twitch,
@@ -212,10 +213,14 @@ fn user_message(l: &Line, body: &str, kind: Kind) -> Message {
     hs: Box::new([]),
     body: body.into(),
     reply_to: l.tag("reply-parent-display-name").map(|n| clamp(&n, MAX_NAME).into()),
-    reply_text: l.tag("reply-parent-msg-body").map(|t| clamp(super::dupe::strip(&t), REPLY_TEXT).into()),
+    reply_text: l.tag("reply-parent-msg-body").map(|t| clamp(super::dupe::strip(&t).0, REPLY_TEXT).into()),
     system: None,
     x: reply_ids(l.tag("reply-parent-msg-id").as_deref(), l.tag("reply-thread-parent-msg-id").as_deref()),
+  };
+  if ticket.is_some() {
+    m.extra().ticket = ticket;
   }
+  m
 }
 
 // the ids that tie a reply into its chain (model::chain): the line it answers and the chain's first line
@@ -1108,6 +1113,27 @@ mod tests {
     };
     assert_eq!((&*m.body, m.kind), ("waves", Kind::Action));
     assert_eq!(privmsg("c", "hi", None, &mut d).as_deref(), Some("PRIVMSG #c :hi"));
+  }
+
+  // a signed-out sender's picks ride the line as a ticket (net::ticket): the row never shows it, copies and
+  // searches never see it, and the number stays on the row for the lookup
+  #[test]
+  fn a_ticketed_line_reads_clean_and_keeps_its_ticket() {
+    let tk = "\u{E0100}\u{E0133}\u{E0169}";
+    let go = |raw: &str| match to_chat(&parse(raw).unwrap()).unwrap().1 {
+      Chat::Msg(m) => m,
+      _ => panic!("msg"),
+    };
+    let m = go(&format!("@id=1 :a!a@a PRIVMSG #c :okayga {tk} \u{E0000}"));
+    assert_eq!((&*m.body, m.x.as_ref().and_then(|x| x.ticket)), ("okayga", Some(12345)));
+    let m = go(&format!("@id=2 :a!a@a PRIVMSG #c :\u{1}ACTION waves {tk} \u{E0000}\u{1}"));
+    assert_eq!((&*m.body, m.kind, m.x.as_ref().and_then(|x| x.ticket)), ("waves", Kind::Action, Some(12345)));
+    let m = go(&format!("@id=3;reply-parent-msg-id=p;reply-parent-msg-body=hey\\s{tk} :a!a@a PRIVMSG #c :@b yo"));
+    assert_eq!(m.reply_text.as_deref(), Some("hey"), "a quoted ticketed line is quoted clean");
+    for m in [m, go("@id=4 :a!a@a PRIVMSG #c :plain words")] {
+      assert!(!m.body.chars().any(|c| ('\u{E0000}'..='\u{E01EF}').contains(&c)), "nothing invisible reaches the ui");
+    }
+    assert_eq!(go("@id=5 :a!a@a PRIVMSG #c :plain words").x.map(|x| x.ticket), None);
   }
 }
 

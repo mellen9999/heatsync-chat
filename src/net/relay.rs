@@ -126,17 +126,24 @@ pub fn unkick(raw: &str) -> String {
 pub fn kick(v: &Value) -> Option<Message> {
   let login = str_of(v, "username").or_else(|| str_of(v, "sender"))?;
   let nick = str_of(v, "displayName").or_else(|| str_of(v, "display_name")).unwrap_or(login);
-  let raw = str_of(v, "content").or_else(|| str_of(v, "text")).unwrap_or("");
+  // the ticket and the dup-bypass char come off before anything reads the words (net::dupe::ticket)
+  let (raw, ticket) = super::dupe::strip(str_of(v, "content").or_else(|| str_of(v, "text")).unwrap_or(""));
   let (body, emotes) = kick_text(raw);
   let mut m = base(Platform::Kick, str_of(v, "id").unwrap_or(""), login, nick, str_of(v, "color"), body, ts(v));
   m.emotes = emotes.into();
+  if ticket.is_some() {
+    m.extra().ticket = ticket;
+  }
   // the sender's kick id (frames from before it was sent carry none: plain name)
   m.user_id =
     v.get("senderId").and_then(Value::as_u64).filter(|n| *n > 0).map(|n| n.to_string().into()).unwrap_or_default();
   m.hs = hs_emotes(v.get("hsEmotes"));
   m.badges = crate::badges::relay::kick(v.get("badges"));
   m.reply_to = v.get("replyTo").and_then(|r| str_of(r, "username")).map(|u| clamp(u, MAX_NAME).into());
-  m.reply_text = v.get("replyTo").and_then(|r| str_of(r, "content")).map(|t| clamp(&unkick(t), REPLY_TEXT).into());
+  m.reply_text = v
+    .get("replyTo")
+    .and_then(|r| str_of(r, "content"))
+    .map(|t| clamp(&unkick(super::dupe::strip(t).0), REPLY_TEXT).into());
   if let Some(r) = v.get("replyTo") {
     // ids come as strings (the ext's relay) or bare numbers. the relay names the line a reply answers `messageId`;
     // `id` is what older frames carried
@@ -233,8 +240,12 @@ fn apart(body: &str, emotes: &mut [(std::ops::Range<u32>, Box<str>)]) -> String 
 // live `youtube:chat.messages[]` / `/api/recent/youtube` rows
 pub fn youtube(v: &Value) -> Option<Message> {
   let nick = str_of(v, "user").or_else(|| str_of(v, "display_name")).or_else(|| str_of(v, "sender"))?;
-  let body = clamp(str_of(v, "text").or_else(|| str_of(v, "message")).unwrap_or(""), MAX_TEXT).to_owned();
+  let (text, ticket) = super::dupe::strip(str_of(v, "text").or_else(|| str_of(v, "message")).unwrap_or(""));
+  let body = clamp(text, MAX_TEXT).to_owned();
   let mut m = base(Platform::Youtube, str_of(v, "id").unwrap_or(""), nick, nick, str_of(v, "color"), body, ts(v));
+  if ticket.is_some() {
+    m.extra().ticket = ticket;
+  }
   // youtube has no name colour of its own: a chatter with none wears heatsync's palette, as in the ext and the site
   if str_of(v, "color").and_then(color::parse_hex).is_none() {
     m.color = color::heatsync_for(&m.login);
@@ -355,6 +366,28 @@ pub fn batch(list: Option<&Value>, parse: fn(&Value) -> Option<Message>) -> Vec<
 mod tests {
   use super::*;
   use serde_json::json;
+
+  // a ticketed kick or youtube line (net::dupe::ticket) reads clean, in its reply quote too, and keeps the number
+  #[test]
+  fn a_ticketed_kick_or_youtube_line_reads_clean() {
+    let tk = "\u{E0100}\u{E0133}\u{E0169}";
+    let k = kick(&json!({"id": "k1", "username": "bob", "content": format!("[emote:1:KEKW] gg {tk} \u{E0000}"),
+      "replyTo": {"username": "amy", "content": format!("hi {tk}"), "messageId": "m1"}}))
+    .unwrap();
+    assert_eq!(
+      (&*k.body, k.reply_text.as_deref(), k.x.as_ref().and_then(|x| x.ticket)),
+      ("KEKW gg", Some("hi"), Some(12345))
+    );
+    let y = youtube(&json!({"id": "y1", "user": "Bob", "text": format!("gg {tk}")})).unwrap();
+    assert_eq!((&*y.body, y.x.as_ref().and_then(|x| x.ticket)), ("gg", Some(12345)));
+    for m in [k, y] {
+      assert!(!m.body.chars().any(|c| ('\u{E0000}'..='\u{E01EF}').contains(&c)));
+    }
+    assert!(
+      youtube(&json!({"id": "y2", "user": "Bob", "text": "gg"})).unwrap().x.is_none(),
+      "a plain line stays plain"
+    );
+  }
 
   // kick's subs and KICKs gifts as the ext words them; never a person's chat line; hostile fields dropped
   #[test]

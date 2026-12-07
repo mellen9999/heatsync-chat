@@ -132,6 +132,8 @@ pub struct Extra {
   // what the sender's own app said a word of this line is (their pick: tab, the picker). it draws over the
   // room's emote of that name. an empty url is a pick that was taken down: the word stays a word
   pub picks: Box<[HsEmote]>,
+  // the emote ticket the line carried (net::dupe::ticket): its sender's picks wait behind it at heatsync until looked up
+  pub ticket: Option<u32>,
   // your own line sent through heatsync.org (model::origin): tagged [H] in heatsync orange
   pub origin: bool,
   // the send id heatsync gave the line (`chat:origin`): rows of one send on several feeds share it
