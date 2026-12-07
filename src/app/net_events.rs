@@ -71,6 +71,12 @@ impl App {
     // a line of yours from another device waits a moment for heatsync's word on it (own_wait.rs). before anything
     // that counts a line (delivered, the fold) so it is counted once, when it is let go
     if !history {
+      // a ticketed line waits a moment for its pictures (tickets.rs)
+      let (wait, rest): (Vec<_>, Vec<_>) = msgs.into_iter().partition(|m| self.ticket_wait(m));
+      for m in wait {
+        self.park_ticket(p, key, m);
+      }
+      msgs = rest;
       let (wait, rest): (Vec<_>, Vec<_>) = msgs.into_iter().partition(|m| self.waits_for_origin(p, key, m));
       msgs = rest;
       for m in wait {
@@ -95,8 +101,11 @@ impl App {
         m.flags |= flag::HISTORY;
       }
       self.res.chatters.heard(m);
-      if !history {
+      if history {
+        self.ticket_cold(m);
+      } else {
         self.take_picks(m);
+        self.ticket_picks(m);
       }
       self.scan_mention(p, key, m);
       self.hs_origin(p, key, m);
@@ -386,6 +395,10 @@ impl App {
         }
         Chat::Msg(m)
       }
+      Chat::Msg(m) if ch != FLOOD_TAB && self.ticket_wait(&m) => {
+        self.park_ticket(Platform::Twitch, ch, m);
+        return;
+      }
       Chat::Msg(m) if ch != FLOOD_TAB && self.waits_for_origin(Platform::Twitch, ch, &m) => {
         self.park_own(Platform::Twitch, ch, m);
         return;
@@ -411,6 +424,7 @@ impl App {
           crate::net::relay::merge_hs(&mut m.hs, &refs);
         }
         self.take_picks(&mut m);
+        self.ticket_picks(&mut m);
         self.scan_mention(Platform::Twitch, ch, &mut m);
         self.hs_origin(Platform::Twitch, ch, &mut m);
         self.logs_live(Platform::Twitch, ch, &m);
@@ -550,6 +564,7 @@ impl App {
           }
           self.scan_mention(Platform::Twitch, &ch, m);
           self.hs_origin(Platform::Twitch, &ch, m);
+          self.ticket_cold(m);
         }
         self.tabs[i].chat().prepend(history);
         self.ask_went_live(&ch);
@@ -872,6 +887,7 @@ impl App {
         self.input_dirty = true;
         self.wake();
       }
+      NetEvent::Ticket(n, answer) => self.on_ticket(n, answer),
       NetEvent::HsRefs { chan, id, refs } => {
         let mut hit = false;
         for v in self.tabs.iter_mut().flat_map(Tab::views) {

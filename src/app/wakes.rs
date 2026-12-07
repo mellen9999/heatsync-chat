@@ -32,6 +32,7 @@ impl App {
         ("feed heat", self.feed_heat_due),
         ("pace", self.pace_due),
         ("own wait", self.own_wait.due()),
+        ("ticket wait", self.tickets.due()),
         ("flash", self.flash_due),
         ("resend", self.resend_due(now)),
         ("streamer", self.streamer.due),

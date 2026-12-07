@@ -56,8 +56,7 @@ fn strip_wire(wire: &str) -> (Cow<'_, str>, Option<u32>) {
 }
 
 // a ticket as the url and the store name it: base 36, lower case
-#[cfg(test)]
-fn id(n: u32) -> String {
+pub fn id(n: u32) -> String {
   let mut n = n;
   if n == 0 {
     return "0".into();

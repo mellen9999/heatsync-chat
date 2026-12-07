@@ -216,6 +216,7 @@ mod tests_ytgone;
 mod tests_ytmod;
 #[cfg(test)]
 mod tests_ytstill;
+mod tickets;
 mod tip;
 mod tour;
 mod unseen;
@@ -383,6 +384,7 @@ pub struct App {
   pace_due: Option<Instant>,
   // lines of yours from another device, waiting for heatsync's word on them (own_wait.rs)
   own_wait: own_wait::OwnWait,
+  tickets: tickets::Tickets, // lines waiting on their emote ticket's answer, and the answers
   // heatsync refs that beat their twitch line here
   late_refs: crate::heatsync::late_refs::LateRefs,
   // picks told to a room before their line got here (heatsync::vouches)
@@ -695,6 +697,7 @@ impl App {
       pace_due: None,
       own_wait: Default::default(),
       late_refs: Default::default(),
+      tickets: Default::default(),
       vouches: Default::default(),
       input_next: None,
       input_hit: None,
@@ -1164,6 +1167,9 @@ impl ApplicationHandler<NetEvent> for App {
     }
     if self.own_wait.due().is_some_and(|t| t <= now) {
       self.own_wait_tick();
+    }
+    if self.tickets.due().is_some_and(|t| t <= now) {
+      self.ticket_tick();
     }
     if self.flash_due.is_some_and(|t| t <= now) {
       self.flash_tick();

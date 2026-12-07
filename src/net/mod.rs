@@ -51,6 +51,7 @@ mod session;
 pub mod seventv;
 pub mod social;
 pub mod standing;
+pub mod tickets;
 pub mod twclip;
 pub mod update;
 pub mod upload;
@@ -161,6 +162,8 @@ pub enum NetEvent {
   UserBadges(Source, UserBadges),
   // heatsync inventories for twitch user ids
   Senders(Vec<(u64, SenderSet)>),
+  // what heatsync answered for a ticket
+  Ticket(u32, tickets::Answer),
   // heatsync's refs for a twitch line (by its id), from the server's own copy of it
   HsRefs {
     chan: Box<str>,
@@ -630,6 +633,8 @@ pub enum Cmd {
   Backfill(Platform, Box<str>, Box<str>),
   // twitch user id → their heatsync inventory (version set after a ws invalidation)
   Sender(u64, Option<Box<str>>),
+  // an emote ticket a line carried (net::dupe::ticket): its pictures are asked of heatsync, no login
+  Ticket(u32),
   // read (true) or stop reading (false) a channel's streamer's own heatsync emotes
   Owner(Leg, bool),
   // read (true) or stop reading (false) a kick or youtube channel's 7tv and bttv emotes
@@ -1160,6 +1165,7 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       }
       // a line never waits on an emote add (emote rule 7): the room draws a pick from its vouch
       c @ Cmd::Send { .. } => sendline::send_line(c, &irc_send, &sess_send, &standing, &out),
+      Cmd::Ticket(n) => watch("emote ticket", tickets::fetch(http.clone(), n, out.clone()), out.clone()),
       Cmd::Sender(id, ver) => {
         let _ = snd_tx.send((id, ver));
       }

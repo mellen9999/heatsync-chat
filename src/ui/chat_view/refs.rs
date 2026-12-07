@@ -17,6 +17,21 @@ impl ChatView {
     hit
   }
 
+  // a ticket's pictures landed after the lines that carry it were drawn: each such line takes them for the words it
+  // holds (a word that already has a pick keeps it), and alone lays out again. false = no such line here
+  pub fn late_ticket(&mut self, n: u32, picks: &[crate::model::message::HsEmote]) -> bool {
+    let mut hit = false;
+    for r in self.rows.iter_mut().filter(|r| r.msg.x.as_ref().is_some_and(|x| x.ticket == Some(n))) {
+      let add: Vec<_> = picks.iter().filter(|p| crate::heatsync::vouches::names(&r.msg.body, &p.0)).cloned().collect();
+      if crate::heatsync::vouches::merge(&mut r.msg.extra().picks, add) {
+        Self::touch(r);
+        self.stale = true;
+        hit = true;
+      }
+    }
+    hit
+  }
+
   // a sender's pick landed after their line: it goes on the newest line of theirs (no older than `since`)
   // that names the word and has no pick for it yet, which alone lays out again. false = no such line here
   pub fn late_pick(&mut self, login: &str, pick: &crate::model::message::HsEmote, since: i64) -> bool {

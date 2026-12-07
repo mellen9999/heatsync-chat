@@ -64,7 +64,7 @@ fn pick(word: &str, r: &Value) -> Option<HsEmote> {
   allowed(&url).then(|| (word.into(), url.into(), r.get("z").and_then(Value::as_bool) == Some(true)))
 }
 
-fn picks(refs: &Value) -> Box<[HsEmote]> {
+pub(super) fn picks(refs: &Value) -> Box<[HsEmote]> {
   let words = refs.as_object().into_iter().flatten();
   words.filter_map(|(w, r)| pick(w, r)).take(MAX_PICKS).collect()
 }
@@ -157,7 +157,9 @@ fn events(raw: &[String], ch: &str, refs: &Value) -> Vec<Chat> {
         // what the sender's app shipped with this line: a scrolled-back line draws what it drew live
         let shipped = refs.get(&*m.id).map(picks).unwrap_or_default();
         if !shipped.is_empty() {
-          m.extra().picks = shipped;
+          // the server's own record of this line's pictures: its ticket has nothing to add
+          let x = m.extra();
+          (x.picks, x.ticket) = (shipped, None);
         }
       }
     }
