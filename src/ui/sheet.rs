@@ -79,6 +79,8 @@ impl State {
 
 pub struct View<'a> {
   pub title: &'a str,
+  // a word drawn reversed right after the title (white bg, black text): `beta` beside the version. empty = none
+  pub badge: &'a str,
   // the search box: typed text, whether it has the keys, what it says when empty, and the mark before
   // typed text (`/ `). None = no box
   pub search: Option<(&'a str, bool, &'a str, &'a str)>,
@@ -123,7 +125,14 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
   let top = Rect::new(area.x, area.y, area.w, line);
   let mut x = area.x + PAD;
   let title = cx.fit(v.title, area.w * 2 / 3 - PAD);
-  x += cx.put(&title, x, top, theme::WHITE, true) + 2 * em;
+  x += cx.put(&title, x, top, theme::WHITE, true);
+  if !v.badge.is_empty() {
+    x += em;
+    let w = cx.width(v.badge, false);
+    cx.c.fill(Rect::new(x - em / 2, top.y, w + em, top.h), theme::WHITE);
+    x += cx.put(v.badge, x, top, theme::BLACK, false) + em / 2;
+  }
+  x += 2 * em;
   if let Some((q, typing, hint, mark)) = v.search {
     if q.is_empty() && !typing {
       let hint = cx.fit(hint, area.right() - x - PAD);
@@ -280,6 +289,7 @@ mod tests {
     s.settle(&l);
     let v = View {
       title: "settings",
+      badge: "",
       search: Some(("", false, "/ search", "/ ")),
       lines: &l,
       tip: "a tip",
@@ -295,6 +305,28 @@ mod tests {
     assert_eq!(s.hit(5, area.y + 3 * line + 2), Some(2));
   }
 
+  // the version says beta: a badge right after the title, reversed (a white block with black letters in it)
+  #[test]
+  fn a_badge_is_a_reversed_block_after_the_title() {
+    let mut text = Text::new(1.0);
+    let shot = |text: &mut Text, badge: &'static str| {
+      let v = View { title: "keys", badge, search: None, lines: &[], tip: "", keys: "", col: None };
+      let mut c = Canvas::new(300, 100);
+      draw(&mut c, text, Rect::new(0, 0, 300, 100), &v, &mut State::default());
+      c
+    };
+    let (bare, tagged) = (shot(&mut text, ""), shot(&mut text, "beta"));
+    let line = text.line_px as i32;
+    let on = |c: &Canvas, ink: u32| {
+      (0..line)
+        .flat_map(|y| (0..300).map(move |x| (x, y)))
+        .filter(|&(x, y)| c.px[(y * 300 + x) as usize] == ink)
+        .count()
+    };
+    assert!(on(&tagged, theme::WHITE) > on(&bare, theme::WHITE) + 4 * line as usize, "a white block was drawn");
+    assert!(on(&tagged, theme::BLACK) > 0 && on(&bare, theme::WHITE) > 0);
+  }
+
   // a narrow window: a long value (a file path) gives way, the label (what the row does) stays whole
   #[test]
   fn a_long_value_leaves_the_label_whole() {
@@ -308,7 +340,7 @@ mod tests {
           pill: None,
         },
       ];
-      let v = View { title: "settings", search: None, lines: &lines, tip: "", keys: "", col: None };
+      let v = View { title: "settings", badge: "", search: None, lines: &lines, tip: "", keys: "", col: None };
       let area = Rect::new(0, 0, 300, 200);
       let mut c = Canvas::new(300, 200);
       draw(&mut c, &mut text, area, &v, &mut State { at: 0, ..Default::default() });

@@ -898,7 +898,15 @@ impl App {
       _ if s.page == Page::List => s.ls.as_deref().map_or("", |l| l.tip()),
       _ => tip,
     };
-    let v = sheet::View { title, search, lines: &lines, tip, keys, col: None };
+    let v = sheet::View {
+      title,
+      badge: if s.page == Page::Keys { "beta" } else { "" },
+      search,
+      lines: &lines,
+      tip,
+      keys,
+      col: None,
+    };
     sheet::draw(&mut self.canvas, &mut self.res.text, area, &v, &mut s.st);
     Some(area)
   }
