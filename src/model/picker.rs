@@ -478,7 +478,9 @@ impl Picker {
         // a word typed: the law's list leads, so the first tile is the emote typing the word sends. a
         // favorite or a recent is one of those tiles already; a local match the law left out keeps its
         // place after them
-        let seen = |i: &Item| i.verdict != Verdict::Hidden;
+        // a chip that is off hides its provider's tiles, local or remote (nothing typed is browse: no chips)
+        let chips = !q.is_empty();
+        let seen = |i: &Item| i.verdict != Verdict::Hidden && (!chips || self.prefs.shows(&i.url));
         let ranked: Vec<u32> = self
           .rank
           .iter()
@@ -837,6 +839,9 @@ impl Picker {
     b.row(r).find(|&i| x >= l.cells[i].0 && x < l.cells[i].0 + l.cells[i].1)
   }
 }
+
+#[cfg(test)]
+mod chips;
 
 #[cfg(test)]
 mod tests {

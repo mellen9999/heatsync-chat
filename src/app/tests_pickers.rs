@@ -660,6 +660,87 @@ mod catalog_search {
     assert!(names.contains(&"xxlocalwave".to_string()), "a catalog tile that holds the part is kept");
   }
 
+  // every chip against the tiles on screen: your emote, the room's, and each catalog's hits. an off chip hides its
+  // provider's tiles whatever section they are in (hs off still showed an H emote you hold); twitch's own has no chip
+  #[test]
+  fn each_chip_hides_its_providers_tiles_local_and_remote() {
+    let (net, mut rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    let e = |url: &str| Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None };
+    app.res.emotes.set(
+      None,
+      Provider::SevenTv,
+      [
+        ("zzkLocal7".into(), e("https://cdn.7tv.app/emote/L7/1x.webp")),
+        ("zzkLocalHs".into(), e("https://cdn.heatsync.org/uploads/l.webp")),
+      ]
+      .into(),
+    );
+    app.res.emotes.set(
+      None,
+      Provider::Ffz,
+      [("zzkLocalFfz".into(), e("https://cdn.frankerfacez.com/emote/9/1"))].into(),
+    );
+    app.res.emotes.set(
+      None,
+      Provider::Twitch,
+      [("zzkNative".into(), e("https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0"))].into(),
+    );
+    app.toggle_picker();
+    type_word(&mut app, "zzk");
+    // each catalog answers a word with one hit, only when it was asked (a flipped chip asks afresh)
+    let settle = |app: &mut App, rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>| {
+      app.picker_search_tick();
+      let c = asks(rx);
+      let [Cmd::PickerSearch { epoch, ask, .. }] = &c[..] else { return };
+      let ffz = Hit {
+        name: "zzkRemFfz".into(),
+        url: "https://cdn.frankerfacez.com/emote/8/1".into(),
+        source: Source::Ffz,
+        zero_width: false,
+      };
+      let pages = [
+        ask[0].then(|| page(vec![hit("zzkRem7", "r7", Source::SevenTv)], false)),
+        ask[1].then(|| page(vec![ffz], false)),
+        ask[2].then(|| page(vec![hit("zzkRemHs", "rh", Source::Heatsync)], false)),
+      ];
+      app.on_net(NetEvent::PickerSearch { epoch: *epoch, pages });
+    };
+    settle(&mut app, &mut rx);
+    let names = |app: &App| {
+      let mut n: Vec<String> = shown(app).into_iter().map(|(_, n)| n).collect();
+      n.sort();
+      n
+    };
+    let all = ["zzkLocal7", "zzkLocalFfz", "zzkLocalHs", "zzkNative", "zzkRem7", "zzkRemFfz", "zzkRemHs"];
+    assert_eq!(names(&app), all);
+    // chip 0 = 7tv, 1 = ffz, 2 = hs: one off at a time, then back on; each hides exactly its own
+    for (chip, gone) in
+      [(0, ["zzkLocal7", "zzkRem7"]), (1, ["zzkLocalFfz", "zzkRemFfz"]), (2, ["zzkLocalHs", "zzkRemHs"])]
+    {
+      app.picker_chip(chip);
+      settle(&mut app, &mut rx);
+      let want: Vec<&str> = all.iter().copied().filter(|n| !gone.contains(n)).collect();
+      assert_eq!(names(&app), want, "chip {chip} off");
+      app.picker_chip(chip);
+      settle(&mut app, &mut rx);
+      assert_eq!(names(&app), all, "chip {chip} back on");
+    }
+    // all three off: only the tile that has no chip
+    for i in 0..3 {
+      app.picker_chip(i);
+    }
+    settle(&mut app, &mut rx);
+    assert_eq!(names(&app), ["zzkNative"]);
+    // exact is the whole name only, and it still honours the chips
+    app.picker_chip(3);
+    assert!(names(&app).is_empty(), "exact: no tile is named zzk");
+    app.picker_chip(3);
+    for i in 0..3 {
+      app.picker_chip(i);
+    }
+  }
+
   // the chips: 7tv ffz hs exact. flipping one is kept on this machine, asks only the providers left on, and
   // exact narrows what is shown (local too) without a new request
   #[test]

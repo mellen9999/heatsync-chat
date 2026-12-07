@@ -69,6 +69,23 @@ impl Prefs {
   pub fn is_on(&self, i: usize) -> bool {
     if i < 3 { self.on[i] } else { self.exact }
   }
+
+  // whether a picture may show in a search: the chip of the provider whose files it is (7tv, ffz, heatsync's own
+  // `hs`) is on, or it has none (twitch, kick, bttv: no chip here). the room's, yours and the catalogs' tiles alike
+  pub fn shows(&self, url: &str) -> bool {
+    let Some(host) = crate::images::url::host(url) else { return true };
+    let of = |d: &str| host.strip_suffix(d).is_some_and(|r| r.is_empty() || r.ends_with('.'));
+    let chip = if of("7tv.app") || of("7tv.io") {
+      0
+    } else if of("frankerfacez.com") {
+      1
+    } else if of("heatsync.org") {
+      2
+    } else {
+      return true;
+    };
+    self.on[chip]
+  }
 }
 
 #[derive(Debug, PartialEq)]
