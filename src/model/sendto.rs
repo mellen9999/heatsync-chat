@@ -1,6 +1,9 @@
-// which of a merged tab's feeds a line goes to (the ext's send-targets.js): every feed the tab has, unless the
-// tab says otherwise. the choice lives in the tab's synced entry as `sendTargets {twitch?, kick?, youtube?}`,
-// a missing key meaning on, so both clients read the same thing
+// which of a merged tab's feeds a line goes to: one rule for every app (shared/send-targets.vectors.json, vendored as
+// send-targets.vectors.json). a tab joined to more than one platform sends to ONE of them until you choose more
+// (mellen 12-06: "all the multisends off by default"). the choice lives in the tab's synced entry as
+// `sendTargets {twitch?, kick?, youtube?}`; a leg is on only when it is `true` there. nothing chosen = the first
+// joined of twitch, kick, youtube you can send on. a reply also goes where the line it answers came from. a line
+// never goes nowhere
 use serde_json::{Map, Value};
 
 use super::message::Platform;
@@ -12,7 +15,7 @@ fn slot(p: Platform) -> usize {
   ALL.iter().position(|a| *a == p).unwrap_or(0)
 }
 
-// what a tab says about each platform: Some(false) = off, Some(true) = on, None = never touched (on)
+// what a tab says about each platform: Some(true) = chosen; Some(false) and None are the same (not chosen)
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Targets([Option<bool>; 3]);
 
@@ -43,42 +46,57 @@ impl Targets {
     entry.insert("sendTargets".into(), Value::Object(o));
   }
 
-  // the feeds a send reaches (resolveSendTargets). a config that turns every linked one off sends to all of
-  // them rather than nowhere
-  pub fn resolve(&self, linked: &[Platform]) -> Vec<Platform> {
-    let on: Vec<Platform> = linked.iter().copied().filter(|p| self.0[slot(*p)] != Some(false)).collect();
-    if on.is_empty() { linked.to_vec() } else { on }
+  // the feeds a send reaches (resolveSendTargets), in twitch, kick, youtube order. `skip` = feeds known not to take
+  // a send from this account; `reply` = the platform of the line being answered
+  pub fn resolve(&self, linked: &[Platform], skip: &[Platform], reply: Option<Platform>) -> Vec<Platform> {
+    let joined: Vec<Platform> = ALL.into_iter().filter(|p| linked.contains(p)).collect();
+    let Some(first) = joined.first().copied() else { return Vec::new() };
+    let mut on: Vec<Platform> = joined.iter().copied().filter(|p| self.0[slot(*p)] == Some(true)).collect();
+    // a chosen leg you can't send on sits out while another chosen one carries the line
+    let able: Vec<Platform> = on.iter().copied().filter(|p| !skip.contains(p)).collect();
+    if !able.is_empty() {
+      on = able;
+    }
+    let reply = joined.iter().copied().find(|p| Some(*p) == reply);
+    if on.is_empty() {
+      on.push(reply.or_else(|| joined.iter().copied().find(|p| !skip.contains(p))).unwrap_or(first));
+    } else if let Some(r) = reply
+      && !on.contains(&r)
+    {
+      on.push(r);
+    }
+    ALL.into_iter().filter(|p| on.contains(p)).collect()
   }
 
-  // one platform flipped (nextSendTargets): everything linked is pinned on first, so a feed linked later never
-  // goes off by itself. None = that would leave nowhere to send
-  pub fn toggled(&self, linked: &[Platform], p: Platform) -> Option<Targets> {
+  // one platform switched (toggleSendTarget): every joined leg is written out from what the tab resolves to now, or
+  // from its own choice when it has one, so what you saw is what is kept. None = refused: not joined, or it would
+  // switch the last leg off
+  pub fn toggled(&self, linked: &[Platform], skip: &[Platform], p: Platform, on: bool) -> Option<Targets> {
     if !linked.contains(&p) {
       return None;
     }
+    let chosen = linked.iter().any(|l| self.0[slot(*l)] == Some(true));
+    let now = (!chosen).then(|| self.resolve(linked, skip, None));
     let mut t = *self;
-    if t.0.iter().all(Option::is_none) {
-      for l in linked {
-        t.0[slot(*l)] = Some(true);
-      }
+    for l in linked {
+      t.0[slot(*l)] =
+        Some(if *l == p { on } else { now.as_ref().map_or(self.0[slot(*l)] == Some(true), |n| n.contains(l)) });
     }
-    let now = self.resolve(linked).contains(&p);
-    t.0[slot(p)] = Some(!now);
-    let any = linked.iter().any(|l| t.0[slot(*l)] != Some(false));
-    any.then_some(t)
+    linked.iter().any(|l| t.0[slot(*l)] == Some(true)).then_some(t)
   }
 
-  // ctrl-n: all feeds, then each alone in turn, then all again
-  pub fn cycled(&self, linked: &[Platform]) -> Targets {
-    let on = self.resolve(linked);
+  // ctrl-n: each leg alone in turn, then all, then the first alone again (a pair someone picked elsewhere steps to all)
+  pub fn cycled(&self, linked: &[Platform], skip: &[Platform]) -> Targets {
+    let on = self.resolve(linked, skip, None);
     let mut t = *self;
-    let next = match on.as_slice() {
-      [one] => linked.iter().position(|l| l == one).and_then(|i| linked.get(i + 1)),
-      all if all.len() == linked.len() => linked.first(),
+    // the leg to be alone next; None = all of them
+    let pick = match on.as_slice() {
+      [one] => linked.iter().position(|l| l == one).and_then(|i| linked.get(i + 1)).copied(),
+      all if all.len() == linked.len() => linked.first().copied(),
       _ => None,
     };
     for l in linked {
-      t.0[slot(*l)] = Some(next.is_none_or(|n| n == l));
+      t.0[slot(*l)] = Some(pick.is_none_or(|n| n == *l));
     }
     t
   }
@@ -152,50 +170,100 @@ mod tests {
     assert_eq!(count(&"😂".repeat(300), 500), None, "1200 bytes, 300 characters");
   }
 
+  const FILE: &str = include_str!("send-targets.vectors.json");
+
+  fn plat(v: &serde_json::Value) -> Platform {
+    match v.as_str().unwrap() {
+      "twitch" => Twitch,
+      "kick" => Kick,
+      "youtube" => Youtube,
+      p => panic!("a platform this runner does not know: {p}"),
+    }
+  }
+
+  fn plats(v: Option<&serde_json::Value>) -> Vec<Platform> {
+    v.and_then(|v| v.as_array()).map(|a| a.iter().map(plat).collect()).unwrap_or_default()
+  }
+
   #[test]
-  fn nothing_said_means_every_linked_feed() {
-    assert_eq!(Targets::default().resolve(&TKY), TKY);
-    assert_eq!(Targets::from_value(Some(&json!({"kick": false}))).resolve(&TKY), [Twitch, Youtube]);
+  fn every_resolve_vector_picks_the_same_legs() {
+    let all: serde_json::Value = serde_json::from_str(FILE).unwrap();
+    let cases = all["resolve"].as_array().unwrap();
+    assert!(cases.len() >= 15);
+    for c in cases {
+      let t = Targets::from_value(c.get("targets"));
+      let reply = c.get("replyTo").filter(|v| !v.is_null()).map(plat);
+      let got = t.resolve(&plats(c.get("linked")), &plats(c.get("skip")), reply);
+      assert_eq!(got, plats(c.get("want")), "{}", c["name"]);
+    }
+  }
+
+  #[test]
+  fn every_toggle_vector_writes_the_same_choice() {
+    let all: serde_json::Value = serde_json::from_str(FILE).unwrap();
+    let cases = all["toggle"].as_array().unwrap();
+    assert!(cases.len() >= 7);
+    for c in cases {
+      let t = Targets::from_value(c.get("targets"));
+      let got =
+        t.toggled(&plats(c.get("linked")), &plats(c.get("skip")), plat(&c["platform"]), c["on"].as_bool().unwrap());
+      let want = c["want"].as_object().map(|o| {
+        let mut w = Targets::default();
+        for (i, k) in KEYS.iter().enumerate() {
+          w.0[i] = o.get(*k).and_then(serde_json::Value::as_bool);
+        }
+        w
+      });
+      assert_eq!(got, want, "{}", c["name"]);
+    }
+  }
+
+  #[test]
+  fn the_vendored_send_targets_vectors_are_the_ones_synced() {
+    let sum = ring::digest::digest(&ring::digest::SHA256, FILE.as_bytes());
+    let hex: String = sum.as_ref().iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(hex, include_str!("send-targets.vectors.sha256").trim(), "run scripts/sync-emote-vectors.sh");
+  }
+
+  #[test]
+  fn nothing_said_means_one_feed() {
+    assert_eq!(Targets::default().resolve(&TKY, &[], None), [Twitch]);
+    assert_eq!(Targets::from_value(Some(&json!({"kick": true}))).resolve(&TKY, &[], None), [Kick]);
+    assert_eq!(Targets::from_value(Some(&json!({"kick": false}))).resolve(&TKY, &[], None), [Twitch]);
     // a key for a feed the tab doesn't have changes nothing; junk is untouched
-    assert_eq!(Targets::from_value(Some(&json!({"youtube": false}))).resolve(&TK), TK);
+    assert_eq!(Targets::from_value(Some(&json!({"youtube": true}))).resolve(&TK, &[], None), [Twitch]);
     assert_eq!(Targets::from_value(Some(&json!("kick"))), Targets::default());
     assert_eq!(Targets::from_value(Some(&json!({"kick": "no"}))), Targets::default());
   }
 
   #[test]
-  fn a_config_that_turns_everything_off_still_sends_somewhere() {
-    let t = Targets::from_value(Some(&json!({"twitch": false, "kick": false})));
-    assert_eq!(t.resolve(&TK), TK);
-  }
-
-  #[test]
-  fn toggling_pins_the_rest_on_and_never_leaves_nowhere() {
-    let t = Targets::default().toggled(&TKY, Kick).unwrap();
-    assert_eq!(t.resolve(&TKY), [Twitch, Youtube]);
+  fn toggling_writes_every_joined_leg_and_never_leaves_nowhere() {
+    let t = Targets::default().toggled(&TKY, &[], Kick, true).unwrap();
+    assert_eq!(t.resolve(&TKY, &[], None), [Twitch, Kick]);
     let mut o = Map::new();
     t.write(&mut o);
-    assert_eq!(o["sendTargets"], json!({"twitch": true, "kick": false, "youtube": true}));
-    let t = t.toggled(&TKY, Twitch).unwrap();
-    assert_eq!(t.resolve(&TKY), [Youtube]);
-    assert!(t.toggled(&TKY, Youtube).is_none(), "the last one stays on");
-    assert!(t.toggled(&TK, Youtube).is_none(), "a feed the tab doesn't have");
-    assert_eq!(t.toggled(&TKY, Kick).unwrap().resolve(&TKY), [Kick, Youtube]);
+    assert_eq!(o["sendTargets"], json!({"twitch": true, "kick": true, "youtube": false}));
+    let t = t.toggled(&TKY, &[], Twitch, false).unwrap();
+    assert_eq!(t.resolve(&TKY, &[], None), [Kick]);
+    assert!(t.toggled(&TKY, &[], Kick, false).is_none(), "the last one stays on");
+    assert!(t.toggled(&TK, &[], Youtube, true).is_none(), "a feed the tab doesn't have");
+    assert_eq!(t.toggled(&TKY, &[], Youtube, true).unwrap().resolve(&TKY, &[], None), [Kick, Youtube]);
   }
 
   #[test]
-  fn ctrl_n_goes_all_then_each_then_all() {
+  fn ctrl_n_goes_each_alone_then_all() {
     let mut t = Targets::default();
     let mut seen = Vec::new();
     for _ in 0..5 {
-      t = t.cycled(&TKY);
-      seen.push(t.resolve(&TKY));
+      t = t.cycled(&TKY, &[]);
+      seen.push(t.resolve(&TKY, &[], None));
     }
-    assert_eq!(seen, [vec![Twitch], vec![Kick], vec![Youtube], TKY.to_vec(), vec![Twitch]]);
-    // a pair someone picked on the ext steps back to all
+    assert_eq!(seen, [vec![Kick], vec![Youtube], TKY.to_vec(), vec![Twitch], vec![Kick]]);
+    // a pair someone picked on the ext steps on to all
     let pair = Targets::from_value(Some(&json!({"twitch": true, "kick": true, "youtube": false})));
-    assert_eq!(pair.cycled(&TKY).resolve(&TKY), TKY);
+    assert_eq!(pair.cycled(&TKY, &[]).resolve(&TKY, &[], None), TKY);
     // one feed has nothing to cycle
-    assert_eq!(Targets::default().cycled(&[Kick]).resolve(&[Kick]), [Kick]);
+    assert_eq!(Targets::default().cycled(&[Kick], &[]).resolve(&[Kick], &[], None), [Kick]);
   }
 
   #[test]

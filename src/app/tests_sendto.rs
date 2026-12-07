@@ -22,7 +22,7 @@ fn me() -> Me {
   }
 }
 
-// a tab on all three platforms, signed in
+// a tab on all three platforms, signed in, sending to the first (nothing chosen yet)
 pub(super) fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
   let mut app = App::new(net, vec!["forsen kick:xqc yt:@abc".into()], false);
@@ -33,6 +33,14 @@ pub(super) fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   // the youtube relay is connected: that feed is live and takes lines
   app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "connected".into() });
   app.redraw();
+  while rx.try_recv().is_ok() {}
+  (app, rx)
+}
+
+// the same tab with all three feeds chosen, as a person who switched them on has it
+pub(super) fn boot_all() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
+  let (mut app, mut rx) = boot();
+  assert!(app.toggle_send(Platform::Kick) && app.toggle_send(Platform::Youtube));
   while rx.try_recv().is_ok() {}
   (app, rx)
 }
@@ -64,9 +72,18 @@ fn rows(app: &App, body: &str) -> usize {
   app.tabs[app.active].view.bodies().iter().filter(|b| *b == body).count()
 }
 
+// multisends are off until you switch them on (mellen 12-06): an untouched tab sends to its first feed
 #[test]
-fn a_line_goes_to_every_feed_of_the_tab() {
+fn a_line_goes_to_one_feed_until_you_choose_more() {
   let (mut app, mut rx) = boot();
+  type_and_send(&mut app, "hello");
+  assert_eq!(sent(&mut rx), [(Platform::Twitch, "forsen".to_owned(), "hello".to_owned(), false)]);
+  assert_eq!(app.send_tag().iter().map(|p| p.0).collect::<String>(), "[T] ");
+}
+
+#[test]
+fn a_line_goes_to_every_feed_you_chose() {
+  let (mut app, mut rx) = boot_all();
   type_and_send(&mut app, "hello");
   let got = sent(&mut rx);
   let want = [(Platform::Twitch, "forsen"), (Platform::Kick, "xqc"), (Platform::Youtube, "@abc")];
@@ -89,12 +106,11 @@ fn a_line_stays_in_the_box_when_the_network_is_gone() {
 }
 
 #[test]
-fn ctrl_n_steps_all_then_each_and_alt_keys_pick_a_pair() {
+fn ctrl_n_steps_each_then_all_and_alt_keys_pick_a_pair() {
   let (mut app, mut rx) = boot();
   let who = |rx: &mut _| sent(rx).into_iter().map(|s| s.0).collect::<Vec<_>>();
-  app.cycle_send();
   type_and_send(&mut app, "a");
-  assert_eq!(who(&mut rx), [Platform::Twitch]);
+  assert_eq!(who(&mut rx), [Platform::Twitch], "an untouched tab sends to its first");
   app.cycle_send();
   type_and_send(&mut app, "b");
   assert_eq!(who(&mut rx), [Platform::Kick]);
@@ -120,7 +136,7 @@ fn ctrl_n_steps_all_then_each_and_alt_keys_pick_a_pair() {
 
 #[test]
 fn the_box_tag_and_limit_follow_the_feeds() {
-  let (mut app, _rx) = boot();
+  let (mut app, _rx) = boot_all();
   let tag = |app: &App| app.send_tag().iter().map(|p| p.0).collect::<String>();
   assert_eq!(tag(&app), "[TKY] ");
   let legs = |app: &App| app.legs().into_iter().map(|l| l.0).collect::<Vec<_>>();
@@ -145,7 +161,7 @@ fn the_box_tag_and_limit_follow_the_feeds() {
 
 #[test]
 fn a_timed_out_feed_is_skipped_by_name_and_the_others_still_get_it() {
-  let (mut app, mut rx) = boot();
+  let (mut app, mut rx) = boot_all();
   let n = now_ms();
   app.locks.put(Platform::Kick, "xqc", Lock { cause: Cause::Timeout(60), until: Some(n + 60_000) }, n);
   type_and_send(&mut app, "hi");
@@ -163,7 +179,7 @@ fn a_timed_out_feed_is_skipped_by_name_and_the_others_still_get_it() {
 
 #[test]
 fn the_echoes_of_one_send_show_once() {
-  let (mut app, mut rx) = boot();
+  let (mut app, mut rx) = boot_all();
   type_and_send(&mut app, "gg wp");
   let _ = sent(&mut rx);
   // twitch comes back first, then kick and youtube through the relay
@@ -204,10 +220,8 @@ fn the_echoes_of_one_send_show_once() {
   assert_eq!(rows(&app, "solo"), 1);
 }
 
-// a reply threads on its own platform; youtube gets the @name; the rest send plain
-#[test]
-fn a_reply_reaches_each_feed_in_its_own_way() {
-  let (mut app, mut rx) = boot();
+// a kick line from bob, selected and answered
+fn reply_to_bob_on_kick(app: &mut App) {
   let mut m = own(Platform::Kick, "hey");
   m.login = "bob".into();
   m.nick = "bob".into();
@@ -215,6 +229,40 @@ fn a_reply_reaches_each_feed_in_its_own_way() {
   app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "xqc".into(), msgs: vec![m], history: false });
   app.tabs[app.active].view.select_start(&mut app.res, 300);
   app.reply_selected();
+}
+
+// a reply on a tab nothing was chosen on goes where the line it answers came from, instead of the default
+#[test]
+fn a_reply_to_a_kick_row_on_an_untouched_tab_sends_kick_only() {
+  let (mut app, mut rx) = boot();
+  reply_to_bob_on_kick(&mut app);
+  assert_eq!(app.send_tag().iter().map(|p| p.0).collect::<String>(), "[K] ", "the box says so before you send");
+  type_and_send(&mut app, "yes");
+  assert_eq!(sent(&mut rx), [(Platform::Kick, "xqc".to_owned(), "yes".to_owned(), true)]);
+  // the next line is no longer a reply: back to the default
+  type_and_send(&mut app, "after");
+  assert_eq!(sent(&mut rx).iter().map(|s| s.0).collect::<Vec<_>>(), [Platform::Twitch]);
+}
+
+// a reply on a chosen set adds the answered line's platform to it
+#[test]
+fn a_reply_adds_its_platform_to_a_chosen_set() {
+  let (mut app, mut rx) = boot();
+  assert!(app.toggle_send(Platform::Youtube));
+  while rx.try_recv().is_ok() {}
+  reply_to_bob_on_kick(&mut app);
+  type_and_send(&mut app, "yes");
+  assert_eq!(
+    sent(&mut rx).iter().map(|s| s.0).collect::<Vec<_>>(),
+    [Platform::Twitch, Platform::Kick, Platform::Youtube]
+  );
+}
+
+// a reply threads on its own platform; youtube gets the @name; the rest send plain
+#[test]
+fn a_reply_reaches_each_feed_in_its_own_way() {
+  let (mut app, mut rx) = boot_all();
+  reply_to_bob_on_kick(&mut app);
   type_and_send(&mut app, "yes");
   let got = sent(&mut rx);
   assert_eq!(got.len(), 3);
@@ -268,7 +316,7 @@ fn headless_send_targets_sync() {
 
 #[test]
 fn a_youtube_feed_that_isnt_live_is_left_out_of_a_merged_send_quietly() {
-  let (mut app, mut rx) = boot();
+  let (mut app, mut rx) = boot_all();
   app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "not-live".into() });
   let before = app.tabs[app.active].view.bodies().len();
   type_and_send(&mut app, "hi");
@@ -297,7 +345,7 @@ fn origins(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<(String, S
 // the site tells heatsync once per send, not once per feed; the twitch room is the one named, else kick, else youtube
 #[test]
 fn a_send_is_told_to_heatsync_once_whatever_the_feeds() {
-  let (mut app, mut rx) = boot();
+  let (mut app, mut rx) = boot_all();
   type_and_send(&mut app, "hello");
   let got = origins(&mut rx);
   assert_eq!(got.len(), 1, "{got:?}");
@@ -319,7 +367,7 @@ fn a_send_is_told_to_heatsync_once_whatever_the_feeds() {
 // twitch line is the word everyone on twitch sees; and it goes with the tab's kick leg
 #[test]
 fn a_kick_emote_is_a_token_on_kick_a_word_elsewhere_and_drawn_on_kick_lines_only() {
-  let (mut app, mut rx) = boot();
+  let (mut app, mut rx) = boot_all();
   let set = crate::emotes::providers::kick(&serde_json::json!([
     {"name": "Global", "emotes": [{"id": 37245, "name": "peepoDJ", "subscribers_only": false}]}
   ]));
@@ -345,7 +393,7 @@ fn a_kick_emote_is_a_token_on_kick_a_word_elsewhere_and_drawn_on_kick_lines_only
 // carries it to the server) to the twitch one, and the site folds them into one row
 #[test]
 fn every_leg_of_a_line_carries_its_one_send_id() {
-  let (mut app, mut rx) = boot();
+  let (mut app, mut rx) = boot_all();
   type_and_send(&mut app, "hello");
   let cmds: Vec<Cmd> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
   let legs: Vec<Option<Box<str>>> = cmds
@@ -383,7 +431,7 @@ fn enter_while_an_ime_composes_does_not_send() {
   assert_eq!(app.line.text, "hello");
   app.ime.clear();
   app.key_insert(Key::Named(NamedKey::Enter), None);
-  assert_eq!(sent(&mut rx).len(), 3);
+  assert_eq!(sent(&mut rx).len(), 1);
 }
 
 // the id the last send left with
@@ -401,7 +449,6 @@ fn last_send(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Box<str> {
 #[test]
 fn a_refused_line_comes_back_into_an_empty_box_and_never_over_newer_text() {
   let (mut app, mut rx) = boot();
-  app.cycle_send();
   app.cycle_send();
   type_and_send(&mut app, "first words");
   assert!(app.line.text.is_empty());
@@ -434,7 +481,7 @@ fn a_refused_line_comes_back_into_an_empty_box_and_never_over_newer_text() {
 // kick says its link is missing: a known state, said once, then the feed sits out merged sends quietly
 #[test]
 fn an_unlinked_feed_is_said_once_then_skipped_and_logging_in_brings_it_back() {
-  let (mut app, mut rx) = boot();
+  let (mut app, mut rx) = boot_all();
   let why = "link kick on heatsync.org first";
   let line = format!("not sent to kick: {why}");
   let kicked =

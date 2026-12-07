@@ -55,7 +55,7 @@ heatsync-chat "forsen kick:forsen"   # quoted together: one tab with both chats 
 - `ctrl-f` searches the tab, `tab` completes emotes and names (7tv, bttv and ffz too: `nyan` or `:nyan`)
 - `/vi` turns on vim keys (`v` picks a line, `j`/`k` move it, `space g`/`space G` oldest and newest, `gt`/`gT` tabs)
 - `ctrl-b` shows who you follow that's live, `ctrl-p` your heatsync emotes (rename, reorder, remove, share)
-- `ctrl-n` picks which feeds a merged tab sends to (all of them by default)
+- `ctrl-n` picks which feeds a merged tab sends to (the first one by default; each in turn, then all)
 - `alt-m` is the right-click menu of the tab you're on: edit (the panel: `tab` walks its fields and buttons, `enter` saves, `esc` backs out) or remove
 - `/import` adds the channels you follow on twitch, live ones first
 - click the ↳ line of a reply to open its thread (with vim keys, `t` on a picked line does too)

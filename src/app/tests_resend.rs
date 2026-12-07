@@ -1,6 +1,6 @@
 // a send that never confirms: told in its tab after the timeout, and alt-enter sends again only the legs that
 // never confirmed, under the same send id (ext 7b9a530a)
-use super::tests_sendto::{boot, own, type_and_send};
+use super::tests_sendto::{boot_all as boot, own, type_and_send};
 use super::*;
 use crate::model::message::Platform::{Kick, Twitch, Youtube};
 use crate::model::pending::TIMEOUT_MS;

@@ -558,6 +558,7 @@ fn the_counter_wakes_near_the_cap_yellow_then_red() {
   // a merged tab that sends to youtube too counts against its 200
   let merged = app.tabs.iter().position(|t| t.name.as_ref() != "forsen" && !t.sources.is_empty()).unwrap();
   app.active = merged;
+  assert!(app.toggle_send(crate::model::message::Platform::Youtube), "youtube switched on beside kick");
   typed(&mut app, "a".repeat(190));
   assert!(inked(&app, YELLOW) > 20, "190 of youtube's 200");
   // the path prompt and an empty box are no place for it

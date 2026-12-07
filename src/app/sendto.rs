@@ -1,5 +1,5 @@
-// a line typed in a merged tab goes to every feed the tab sends to, like the ext's composer: ctrl-n steps all
-// feeds, then each alone; alt-t, alt-k, alt-y flip one. the choice rides in the tab's synced entry
+// a line typed in a merged tab goes to the feeds the tab sends to (one until you choose more, model::sendto): ctrl-n
+// steps each feed alone, then all; alt-t, alt-k, alt-y flip one. the choice rides in the tab's synced entry
 // (model::sendto). this file picks the feeds, builds each feed's copy of the line and folds the echoes back
 // into one row
 use super::{App, Tab};
@@ -53,15 +53,16 @@ impl Tab {
     self.sources.iter().map(|s| s.0).collect()
   }
 
-  // the sources a send reaches, in the tab's order
-  pub(super) fn legs(&self) -> Vec<usize> {
-    let on = self.send.resolve(&self.linked());
+  // the sources a send reaches, in the tab's order. `skip` = feeds this account is known not to send on; `reply` =
+  // the platform of the line being answered
+  pub(super) fn legs(&self, skip: &[Platform], reply: Option<Platform>) -> Vec<usize> {
+    let on = self.send.resolve(&self.linked(), skip, reply);
     (0..self.sources.len()).filter(|i| on.contains(&self.sources[*i].0)).collect()
   }
 
   // the source the box speaks as: the one last picked while it still gets the send, else the first that does
   pub(super) fn focus(&self) -> usize {
-    let legs = self.legs();
+    let legs = self.legs(&[], None);
     if legs.contains(&self.target) { self.target } else { legs.first().copied().unwrap_or(0) }
   }
 }
@@ -84,12 +85,20 @@ pub(super) fn leg_line(p: Platform, text: &str, reply: Option<&Reply>) -> (Strin
 }
 
 impl App {
-  // the feeds the box sends to: a feed a send found unlinked sits out while another can carry the line
+  // the feeds you are known not to send on: one a send found unlinked, or one your account is not on. none when
+  // signed out (nothing sends then, and every feed reads alike)
+  fn unable(&self) -> Vec<Platform> {
+    [Platform::Twitch, Platform::Kick, Platform::Youtube]
+      .into_iter()
+      .filter(|p| self.lapsed.contains(p) || self.me.as_ref().is_some_and(|me| me.name_on(*p).is_none()))
+      .collect()
+  }
+
+  // the feeds the box sends to: one of the tab's, or the ones you chose, plus the line being answered's own
   pub(super) fn legs(&self) -> Vec<(Platform, &str)> {
     let Some(t) = self.tabs.get(self.active) else { return Vec::new() };
-    let all: Vec<(Platform, &str)> = t.legs().into_iter().map(|i| (t.sources[i].0, &*t.sources[i].1)).collect();
-    let kept: Vec<(Platform, &str)> = all.iter().copied().filter(|(p, _)| !self.lapsed.contains(p)).collect();
-    if kept.is_empty() { all } else { kept }
+    let reply = self.reply.as_ref().map(|r| r.platform);
+    t.legs(&self.unable(), reply).into_iter().map(|i| (t.sources[i].0, &*t.sources[i].1)).collect()
   }
 
   // a send answered that the account is not linked on `p` (or needs linking again). said once per room per
@@ -97,11 +106,12 @@ impl App {
   // a room that has no other feed to carry the line still says why, as ever
   pub(super) fn needs_link(&mut self, p: Platform, chan: &str, why: &str) {
     self.lapsed.insert(p);
+    let unable = self.unable();
     let first = self.link_said.insert((p, chan.into()));
     let alone = !self
       .tabs_with(p, chan)
       .into_iter()
-      .any(|i| self.tabs[i].legs().iter().any(|&l| !self.lapsed.contains(&self.tabs[i].sources[l].0)));
+      .any(|i| self.tabs[i].legs(&unable, None).iter().any(|&l| !self.lapsed.contains(&self.tabs[i].sources[l].0)));
     if first || alone {
       let key = if p == Platform::Youtube { "net1.session.not_sent_youtube" } else { "net1.session.not_sent_kick" };
       let m = Message::system(now_ms(), p, f(key, &[("why", why)]));
@@ -132,10 +142,10 @@ impl App {
     }
   }
 
-  // ctrl-n: all feeds, then each alone, then all again
+  // ctrl-n: each feed alone in turn, then all, then the first alone again
   pub(super) fn cycle_send(&mut self) {
     let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.sources.len() > 1) else { return };
-    let next = t.send.cycled(&t.linked());
+    let next = t.send.cycled(&t.linked(), &self.unable());
     self.set_send(next);
   }
 
@@ -148,7 +158,9 @@ impl App {
     if !linked.contains(&p) {
       return false;
     }
-    match t.send.toggled(&linked, p) {
+    let unable = self.unable();
+    let on = !t.send.resolve(&linked, &unable, None).contains(&p);
+    match t.send.toggled(&linked, &unable, p, on) {
       Some(next) => self.set_send(next),
       None => self.say(f("app.sendto.last", &[("platform", p.name())])),
     }
@@ -158,7 +170,7 @@ impl App {
   fn set_send(&mut self, next: Targets) {
     let Some(t) = self.tabs.get_mut(self.active) else { return };
     t.send = next;
-    t.target = t.legs().first().copied().unwrap_or(0);
+    t.target = t.legs(&[], None).first().copied().unwrap_or(0);
     self.send_targets_up();
     self.input_dirty = true;
     self.wake();

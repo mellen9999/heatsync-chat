@@ -970,7 +970,7 @@
  "keys.typing.05": "older, newer sent lines (with the list open: move in it)",
  "keys.typing.06": "undo, redo",
  "keys.typing.07": "put the cursor there",
- "keys.typing.08": "merged tab sends to: all feeds, then each alone",
+ "keys.typing.08": "merged tab sends to: each feed, then all",
  "keys.typing.09": "merged tab: send to twitch, kick, youtube on or off",
  "keys.typing.10": "start, end of line",
  "keys.typing.11": "jump a word",

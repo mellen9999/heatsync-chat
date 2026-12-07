@@ -472,19 +472,19 @@ mod tests {
     s.inbound("me", fr(list, None));
     let (f, x) = (sp("forsen", "forsen", ""), sp("xqc", "", ""));
     let both = [Platform::Twitch, Platform::Kick];
-    assert_eq!(s.targets_of(&f).resolve(&both), [Platform::Twitch]);
+    assert_eq!(s.targets_of(&f).resolve(&both, &[], None), [Platform::Twitch], "false is not chosen");
     assert_eq!(s.targets_of(&x), Targets::default());
     // flipping it here writes the ext's keys, keeps the rest, and goes up once
-    let t = s.targets_of(&f).toggled(&both, Platform::Kick).unwrap();
+    let t = s.targets_of(&f).toggled(&both, &[], Platform::Kick, true).unwrap();
     let out = s.apply_targets(&[(f.clone(), t), (x.clone(), Targets::default())]).unwrap();
-    assert_eq!(out[0]["sendTargets"], json!({"kick": true}));
+    assert_eq!(out[0]["sendTargets"], json!({"twitch": true, "kick": true}), "every joined leg written out");
     assert_eq!(out[0]["preview"], json!(true));
     assert_eq!(out[1], json!({"id": "xqc", "twitch": "xqc"}), "an untouched tab writes nothing");
     assert_eq!(s.apply_targets(&[(f.clone(), t)]), None, "nothing new, nothing sent");
     // our own echo of it changes nothing; reordering carries the choice with its entry
     assert!(s.inbound("me", fr(Value::Array(out), None)).is_none());
     let out = s.outbound(&[x, f], 0).unwrap();
-    assert_eq!(out[1]["sendTargets"], json!({"kick": true}));
+    assert_eq!(out[1]["sendTargets"], json!({"twitch": true, "kick": true}));
   }
 
   #[test]

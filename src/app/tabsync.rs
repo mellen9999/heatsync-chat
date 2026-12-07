@@ -99,7 +99,7 @@ impl App {
       let got = sync.targets_of(&spec_of(t));
       if got != t.send {
         t.send = got;
-        t.target = t.legs().first().copied().unwrap_or(0);
+        t.target = t.legs(&[], None).first().copied().unwrap_or(0);
       }
     }
   }

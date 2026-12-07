@@ -187,12 +187,10 @@ mod tests {
     let (mut app, _rx) = boot(&["forsen kick:xqc"]);
     app.on_net(NetEvent::Lock(Platform::Kick, "xqc".into(), Some(Cause::Banned)));
     app.redraw();
-    // the box sends to both legs: twitch is open, so it doesn't speak of kick's ban
+    // the box sends to twitch (nothing chosen: the first leg), which is open, so it doesn't speak of kick's ban
     assert_eq!(app.target().map(|t| t.0), Some(Platform::Twitch));
     assert!(app.lock_here().is_none());
-    // twitch alone: not locked. kick alone: the box says why
-    app.cycle_send();
-    assert!(app.lock_here().is_none());
+    // kick alone (ctrl-n steps twitch, then kick): the box says why
     app.cycle_send();
     assert_eq!(app.target().map(|t| t.0), Some(Platform::Kick));
     assert_eq!(app.lock_here().map(|l| l.cause), Some(Cause::Banned));
