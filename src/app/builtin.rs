@@ -62,20 +62,7 @@ fn make(kind: Kind) -> Tab {
   view.timestamps = kind != Kind::Feed;
   view.tags = kind == Kind::Mentions;
   view.set_empty(empty_of(kind));
-  Tab {
-    name: name.into(),
-    kind,
-    view,
-    unread: false,
-    event: false,
-    sources: Vec::new(),
-    target: 0,
-    send: Default::default(),
-    under: None,
-    count: Default::default(),
-    stats: Default::default(),
-    temp: false,
-  }
+  Tab::new(name.into(), kind, view, Vec::new())
 }
 
 impl App {

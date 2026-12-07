@@ -134,19 +134,28 @@ pub(super) fn make_tab(net: &crate::net::Net, spec: &Spec) -> Tab {
   let mut view = ChatView::new(SCROLLBACK, first);
   view.tags = tags(&sources);
   view.filtered = true;
-  Tab {
-    name: spec.name().into(),
-    kind: Kind::Chat,
-    view,
-    unread: false,
-    event: false,
-    sources,
-    target: 0,
-    send: Default::default(),
-    under: None,
-    count: Default::default(),
-    stats: Default::default(),
-    temp: false,
+  Tab::new(spec.name().into(), Kind::Chat, view, sources)
+}
+
+impl Tab {
+  // the one place a tab is made: a fresh uid, nothing unread, no thread over it
+  pub(super) fn new(name: Box<str>, kind: Kind, view: ChatView, sources: Vec<(Platform, Box<str>)>) -> Tab {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    Tab {
+      uid: NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+      name,
+      kind,
+      view,
+      unread: false,
+      event: false,
+      sources,
+      target: 0,
+      send: Default::default(),
+      under: None,
+      count: Default::default(),
+      stats: Default::default(),
+      temp: false,
+    }
   }
 }
 
@@ -268,6 +277,10 @@ impl App {
       self.logs_room_sync();
     }
     let t = self.tabs.remove(i);
+    // an edit form open on this tab goes with it (one open on another follows by uid)
+    if self.form.as_ref().is_some_and(|f| f.edit == Some(t.uid)) {
+      self.close_form();
+    }
     let saved = !t.temp;
     for (p, key) in t.sources {
       self.leave(p, key);
@@ -458,9 +471,9 @@ impl App {
     self.close_prompt();
     self.close_menu();
     self.close_tab_menu();
-    let mut form = Form::new(edit, &spec);
-    if edit.is_some_and(|i| i < self.tabs.len()) {
-      form.acts = self.form_acts(edit.unwrap_or_default());
+    let mut form = Form::new(edit.and_then(|i| self.tabs.get(i)).map(|t| t.uid), &spec);
+    if let Some(i) = edit.filter(|&i| i < self.tabs.len()) {
+      form.acts = self.form_acts(i);
     }
     self.form = Some(form);
     self.form_hover = None;
@@ -490,18 +503,29 @@ impl App {
     self.wake();
   }
 
+  // where the tab an open edit form holds sits now; None for an add form, or when its tab is gone
+  pub(super) fn form_tab(&self) -> Option<usize> {
+    let uid = self.form.as_ref()?.edit?;
+    self.tabs.iter().position(|t| t.uid == uid)
+  }
+
   fn submit_form(&mut self) {
     let Some(f) = &self.form else { return };
-    let (edit, welcome, res) = (f.edit, f.welcome, f.submit(&self.other_specs(f.edit)));
+    let (editing, welcome, at) = (f.edit.is_some(), f.welcome, self.form_tab());
+    // an edit whose tab is gone has nothing to save into: it closes, and never turns into an add
+    if editing && at.is_none() {
+      return self.close_form();
+    }
+    let res = f.submit(&self.other_specs(at));
     match res {
       Ok(spec) => {
         self.close_form();
-        match edit {
-          Some(i) if i < self.tabs.len() => self.edit_tab(i, &spec),
-          _ => self.add_tab(&spec),
+        match at {
+          Some(i) => self.edit_tab(i, &spec),
+          None => self.add_tab(&spec),
         }
         // the first channel of a new install: the tour comes next
-        if welcome && edit.is_none() {
+        if welcome && !editing {
           self.tour_first();
         }
       }
@@ -557,7 +581,7 @@ impl App {
   // run the focused button on the tab being edited; the form closes first, nothing is saved
   fn form_act(&mut self) {
     let Some(f) = &self.form else { return };
-    let (Some(act), Some(tab)) = (f.act(), f.edit) else { return };
+    let (Some(act), Some(tab)) = (f.act(), self.form_tab()) else { return };
     let chan = self.tabs.get(tab).and_then(|t| t.sources.iter().find(|s| s.0 == Platform::Twitch)).map(|s| s.1.clone());
     self.close_form();
     match act {
@@ -662,7 +686,7 @@ impl App {
   pub(super) fn draw_form(&mut self) -> Option<Rect> {
     let area = self.chat_area();
     let f = self.form.as_ref()?;
-    let title = match f.edit.and_then(|i| self.tabs.get(i)) {
+    let title = match self.form_tab().and_then(|i| self.tabs.get(i)) {
       Some(t) => crate::i18n::f("app.tabs.edit_title", &[("name", &t.name)]),
       None if f.welcome => t("app.tabs.add_first").to_owned(),
       None => t("app.tabs.add_channel").to_owned(),

@@ -123,7 +123,6 @@ impl App {
     }
     let active = self.tabs.get(self.active).map(key);
     let rover = self.rover.as_ref().and_then(|r| self.tabs.get(r.at)).map(key);
-    let editing = self.form.as_ref().and_then(|f| f.edit).and_then(|i| self.tabs.get(i)).map(key);
     self.close_tab_menu();
     let mut pool = Vec::new();
     let mut i = 0;
@@ -166,10 +165,10 @@ impl App {
     if let Some(r) = self.rover.as_mut() {
       r.at = at;
     }
-    match (self.form.as_ref().map(|f| (f.edit.is_some(), f.welcome)), find(self, editing)) {
-      (Some((true, _)), Some(i)) => self.form.as_mut().into_iter().for_each(|f| f.edit = Some(i)),
-      (Some((true, _)), None) => self.close_form(),
-      (Some((false, true)), _) if !want.is_empty() => self.close_form(),
+    // an edit form follows its tab by uid; one whose tab the list dropped closes
+    match self.form.as_ref().map(|f| (f.edit.is_some(), f.welcome)) {
+      Some((true, _)) if self.form_tab().is_none() => self.close_form(),
+      Some((false, true)) if !want.is_empty() => self.close_form(),
       _ => {}
     }
     // the account had channels: the first window no longer asks for one

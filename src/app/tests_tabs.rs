@@ -1033,3 +1033,28 @@ fn a_kick_only_tab_wears_its_channels_sub_art() {
   app.remove_tab(i);
   assert_eq!(app.res.badges.kick_sub(&room, 3), None, "the art goes with the tab");
 }
+
+// the edit form holds its tab, not a place in the list: another tab leaving while it is open
+// must not move the save onto a different tab, or add a new one
+//   cargo test -j2 --release headless_edit_form_follows_its_tab
+#[test]
+fn headless_edit_form_follows_its_tab() {
+  let (net, _asked) = Net::tap();
+  let mut app = App::new(net, vec!["xqc".into(), "forsen".into(), "shroud".into()], false);
+  app.canvas.resize(720, 360);
+  let at = |app: &App, n: &str| app.tabs.iter().position(|t| &*t.name == n);
+  let legs = |app: &App, n: &str| at(app, n).map(|i| app.tabs[i].sources.len());
+  // forsen open in the form, then the tab before it is closed: forsen moved down one place
+  app.open_form(Some(at(&app, "forsen").unwrap()));
+  app.remove_tab(at(&app, "xqc").unwrap());
+  app.form.as_mut().unwrap().fields[1].set_text("forsen".into());
+  app.form_key(Key::Named(NamedKey::Enter), None);
+  assert!(app.form.is_none(), "saving closes the form");
+  assert_eq!(legs(&app, "forsen"), Some(2), "forsen is the tab that took the kick leg");
+  assert_eq!(legs(&app, "shroud"), Some(1), "no other tab was touched");
+  assert_eq!(app.tabs.iter().filter(|t| &*t.name == "forsen").count(), 1, "nothing was added");
+  // the tab being edited is closed while the form is open: the form goes with it
+  app.open_form(Some(at(&app, "shroud").unwrap()));
+  app.remove_tab(at(&app, "shroud").unwrap());
+  assert!(app.form.is_none(), "a form for a gone tab closes");
+}

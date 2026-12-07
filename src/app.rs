@@ -279,6 +279,8 @@ struct Gfx {
 }
 
 struct Tab {
+  // never reused while the app runs: what an open form holds its tab by (places in the list move)
+  uid: u64,
   name: Box<str>,
   kind: Kind,
   view: ChatView,
@@ -590,20 +592,7 @@ impl App {
       specs.push(spec);
     }
     if flood {
-      tabs.push(Tab {
-        name: FLOOD_TAB.into(),
-        kind: Kind::Chat,
-        view: ChatView::new(SCROLLBACK, FLOOD_TAB.into()),
-        unread: false,
-        event: false,
-        sources: Vec::new(),
-        target: 0,
-        send: Default::default(),
-        under: None,
-        count: Default::default(),
-        stats: Default::default(),
-        temp: false,
-      });
+      tabs.push(Tab::new(FLOOD_TAB.into(), Kind::Chat, ChatView::new(SCROLLBACK, FLOOD_TAB.into()), Vec::new()));
       // every line wears its platform tag, so the [K] and [Y] lines show as a merged tab's do
       if let Some(t) = tabs.last_mut() {
         t.view.tags = true;

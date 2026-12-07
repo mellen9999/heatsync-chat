@@ -300,14 +300,14 @@ pub struct Form {
   pub err: Option<&'static str>,
   // the first window of a run with no channels: a title and a line that say what to do
   pub welcome: bool,
-  // Some(tab index) while editing
-  pub edit: Option<usize>,
+  // Some(the tab's uid) while editing: a place in the list moves under an open form, a uid does not
+  pub edit: Option<u64>,
   // edit only: the buttons under the fields. focus 3.. lands on them (vim keys move there)
   pub acts: Vec<(Act, String)>,
 }
 
 impl Form {
-  pub fn new(edit: Option<usize>, spec: &Spec) -> Self {
+  pub fn new(edit: Option<u64>, spec: &Spec) -> Self {
     let mut fields: [Line; 3] = Default::default();
     for (f, v) in fields.iter_mut().zip([&spec.twitch, &spec.kick, &spec.youtube]) {
       f.set_text(v.clone());
