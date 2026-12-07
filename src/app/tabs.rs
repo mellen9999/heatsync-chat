@@ -384,7 +384,7 @@ impl App {
       }
       ChanCmd::Part => self.say(t("app.tabs.no_channel_to_leave")),
       ChanCmd::Watch => match self.tabs.get(self.active).filter(|t| !t.sources.is_empty()) {
-        Some(t) => self.watch(self.active, t.focus()),
+        Some(t) => self.watch(self.active, t.focus(&self.live)),
         None => self.say(t("app.no_channel_to_watch")),
       },
     }

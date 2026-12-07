@@ -59,7 +59,7 @@ impl App {
   // the feed the box speaks as (a send may reach more: `legs`)
   pub(super) fn target(&self) -> Option<(Platform, &str)> {
     let t = self.tabs.get(self.active)?;
-    let (p, key) = t.sources.get(t.focus())?;
+    let (p, key) = t.sources.get(t.focus(&self.live))?;
     Some((*p, key))
   }
 

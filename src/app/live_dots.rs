@@ -55,6 +55,7 @@ impl App {
     }
     if changed {
       self.bar_dirty = true;
+      self.input_dirty = true;
       self.wake();
     }
   }
@@ -63,6 +64,7 @@ impl App {
   pub(super) fn live_mark(&mut self, p: Platform, key: &str, on: bool) {
     if self.live.set(p, key, on) {
       self.bar_dirty = true;
+      self.input_dirty = true;
       self.wake();
     }
   }

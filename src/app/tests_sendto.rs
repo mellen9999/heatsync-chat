@@ -22,7 +22,7 @@ fn me() -> Me {
   }
 }
 
-// a tab on all three platforms, signed in, sending to the first (nothing chosen yet)
+// a tab on all three platforms, signed in, twitch and youtube live, sending to the first live (nothing chosen yet)
 pub(super) fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
   let mut app = App::new(net, vec!["forsen kick:xqc yt:@abc".into()], false);
@@ -32,6 +32,8 @@ pub(super) fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   app.on_net(NetEvent::Me(Some(me())));
   // the youtube relay is connected: that feed is live and takes lines
   app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "connected".into() });
+  // twitch is live too, and the first live feed in order takes an untouched tab's line (kick is not live)
+  app.live_mark(Platform::Twitch, "forsen", true);
   app.redraw();
   while rx.try_recv().is_ok() {}
   (app, rx)
@@ -574,4 +576,38 @@ fn the_tag_leaves_before_the_lines() {
     .collect();
   assert_eq!(order.first(), Some(&"tag"), "{order:?}");
   assert_eq!(order.iter().filter(|o| **o == "tag").count(), 1);
+}
+
+// an untouched tab sends to the first live feed it can send on (the site's rule): a kick stream opened beside its
+// offline twitch namesake talks to kick, and the box's tag says so. live never overrides a choice
+#[test]
+fn an_untouched_tab_follows_the_live_feed_and_a_choice_ignores_it() {
+  let (net, mut rx) = Net::tap();
+  let mut app = App::new(net, vec!["forsen kick:xqc".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(520, 300);
+  app.on_net(NetEvent::Me(Some(me())));
+  let tag = |app: &App| app.send_tag().iter().map(|p| p.0).collect::<String>();
+  let who = |rx: &mut _| sent(rx).into_iter().map(|s| s.0).collect::<Vec<_>>();
+  while rx.try_recv().is_ok() {}
+  assert_eq!(tag(&app), "[T] ", "nothing live: the first");
+  app.live_mark(Platform::Kick, "xqc", true);
+  assert_eq!(tag(&app), "[K] ", "only kick is live");
+  type_and_send(&mut app, "a");
+  assert_eq!(who(&mut rx), [Platform::Kick]);
+  app.live_mark(Platform::Twitch, "forsen", true);
+  assert_eq!(tag(&app), "[T] ", "both live: the order");
+  type_and_send(&mut app, "b");
+  assert_eq!(who(&mut rx), [Platform::Twitch]);
+  // twitch offline, kick live: switching twitch on keeps the live kick the tab was sending to
+  app.live_mark(Platform::Twitch, "forsen", false);
+  assert!(app.toggle_send(Platform::Twitch));
+  assert_eq!(tag(&app), "[TK] ");
+  // then kick off: twitch is chosen, and a live kick does not change that
+  assert!(app.toggle_send(Platform::Kick));
+  assert_eq!(tag(&app), "[T] ");
+  while rx.try_recv().is_ok() {}
+  type_and_send(&mut app, "c");
+  assert_eq!(who(&mut rx), [Platform::Twitch], "kick is live, twitch was chosen");
 }

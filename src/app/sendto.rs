@@ -4,6 +4,7 @@
 // into one row
 use super::{App, Tab};
 use crate::i18n::f;
+use crate::model::live_dots::Live;
 use crate::model::mark::Mark;
 use crate::model::message::{Message, Platform};
 use crate::model::pending::Leg;
@@ -53,16 +54,22 @@ impl Tab {
     self.sources.iter().map(|s| s.0).collect()
   }
 
+  // the feeds of this tab whose stream is live now (the tab's red dot: twitch and kick by the status poll and the
+  // socket, youtube while its relay is connected)
+  pub(super) fn live_legs(&self, live: &Live) -> Vec<Platform> {
+    self.sources.iter().filter(|s| live.has(s.0, &s.1)).map(|s| s.0).collect()
+  }
+
   // the sources a send reaches, in the tab's order. `skip` = feeds this account is known not to send on; `reply` =
   // the platform of the line being answered
-  pub(super) fn legs(&self, skip: &[Platform], reply: Option<Platform>) -> Vec<usize> {
-    let on = self.send.resolve(&self.linked(), skip, reply);
+  pub(super) fn legs(&self, skip: &[Platform], live: &Live, reply: Option<Platform>) -> Vec<usize> {
+    let on = self.send.resolve(&self.linked(), skip, &self.live_legs(live), reply);
     (0..self.sources.len()).filter(|i| on.contains(&self.sources[*i].0)).collect()
   }
 
   // the source the box speaks as: the one last picked while it still gets the send, else the first that does
-  pub(super) fn focus(&self) -> usize {
-    let legs = self.legs(&[], None);
+  pub(super) fn focus(&self, live: &Live) -> usize {
+    let legs = self.legs(&[], live, None);
     if legs.contains(&self.target) { self.target } else { legs.first().copied().unwrap_or(0) }
   }
 }
@@ -98,7 +105,7 @@ impl App {
   pub(super) fn legs(&self) -> Vec<(Platform, &str)> {
     let Some(t) = self.tabs.get(self.active) else { return Vec::new() };
     let reply = self.reply.as_ref().map(|r| r.platform);
-    t.legs(&self.unable(), reply).into_iter().map(|i| (t.sources[i].0, &*t.sources[i].1)).collect()
+    t.legs(&self.unable(), &self.live, reply).into_iter().map(|i| (t.sources[i].0, &*t.sources[i].1)).collect()
   }
 
   // a send answered that the account is not linked on `p` (or needs linking again). said once per room per
@@ -108,10 +115,9 @@ impl App {
     self.lapsed.insert(p);
     let unable = self.unable();
     let first = self.link_said.insert((p, chan.into()));
-    let alone = !self
-      .tabs_with(p, chan)
-      .into_iter()
-      .any(|i| self.tabs[i].legs(&unable, None).iter().any(|&l| !self.lapsed.contains(&self.tabs[i].sources[l].0)));
+    let alone = !self.tabs_with(p, chan).into_iter().any(|i| {
+      self.tabs[i].legs(&unable, &self.live, None).iter().any(|&l| !self.lapsed.contains(&self.tabs[i].sources[l].0))
+    });
     if first || alone {
       let key = if p == Platform::Youtube { "net1.session.not_sent_youtube" } else { "net1.session.not_sent_kick" };
       let m = Message::system(now_ms(), p, f(key, &[("why", why)]));
@@ -145,7 +151,7 @@ impl App {
   // ctrl-n: each feed alone in turn, then all, then the first alone again
   pub(super) fn cycle_send(&mut self) {
     let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.sources.len() > 1) else { return };
-    let next = t.send.cycled(&t.linked(), &self.unable());
+    let next = t.send.cycled(&t.linked(), &self.unable(), &t.live_legs(&self.live));
     self.set_send(next);
   }
 
@@ -159,8 +165,9 @@ impl App {
       return false;
     }
     let unable = self.unable();
-    let on = !t.send.resolve(&linked, &unable, None).contains(&p);
-    match t.send.toggled(&linked, &unable, p, on) {
+    let live = t.live_legs(&self.live);
+    let on = !t.send.resolve(&linked, &unable, &live, None).contains(&p);
+    match t.send.toggled(&linked, &unable, &live, p, on) {
       Some(next) => self.set_send(next),
       None => self.say(f("app.sendto.last", &[("platform", p.name())])),
     }
@@ -170,7 +177,7 @@ impl App {
   fn set_send(&mut self, next: Targets) {
     let Some(t) = self.tabs.get_mut(self.active) else { return };
     t.send = next;
-    t.target = t.legs(&[], None).first().copied().unwrap_or(0);
+    t.target = t.legs(&[], &self.live, None).first().copied().unwrap_or(0);
     self.send_targets_up();
     self.input_dirty = true;
     self.wake();

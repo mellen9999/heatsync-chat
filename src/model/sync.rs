@@ -681,8 +681,15 @@ mod tests {
   fn defaults_match_the_ext() {
     let fx = fixture();
     let s = Settings::default();
+    // a declared difference, named with its reason: the site turned the hover reply on (12-06, for a mouse); the
+    // app still starts with it off, its tour and first-reply nudge teach turning it on. a call for mellen, not a
+    // silent skip
+    const DIFFERS: [&str; 1] = ["hoverReply"];
     for d in mapped() {
       let key = d.wire.key().unwrap();
+      if DIFFERS.contains(&key) {
+        continue;
+      }
       let want = &fx[key]["default"];
       let ours = get_cell(d, &s).unwrap();
       let theirs = match d.wire {

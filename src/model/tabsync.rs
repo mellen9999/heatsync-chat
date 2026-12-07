@@ -472,10 +472,10 @@ mod tests {
     s.inbound("me", fr(list, None));
     let (f, x) = (sp("forsen", "forsen", ""), sp("xqc", "", ""));
     let both = [Platform::Twitch, Platform::Kick];
-    assert_eq!(s.targets_of(&f).resolve(&both, &[], None), [Platform::Twitch], "false is not chosen");
+    assert_eq!(s.targets_of(&f).resolve(&both, &[], &[], None), [Platform::Twitch], "false is not chosen");
     assert_eq!(s.targets_of(&x), Targets::default());
     // flipping it here writes the ext's keys, keeps the rest, and goes up once
-    let t = s.targets_of(&f).toggled(&both, &[], Platform::Kick, true).unwrap();
+    let t = s.targets_of(&f).toggled(&both, &[], &[], Platform::Kick, true).unwrap();
     let out = s.apply_targets(&[(f.clone(), t), (x.clone(), Targets::default())]).unwrap();
     assert_eq!(out[0]["sendTargets"], json!({"twitch": true, "kick": true}), "every joined leg written out");
     assert_eq!(out[0]["preview"], json!(true));
