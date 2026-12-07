@@ -51,26 +51,3 @@ fn every_permission_line_ends_the_same_way() {
   );
   assert!(super::feed::needs_twitch("clipping").ends_with(super::feed::ALLOW_IT));
 }
-
-// the hover button is off by default: the first reply of a run says it can be turned on, once
-#[test]
-fn the_first_reply_mentions_the_hover_button_once() {
-  use crate::model::message::{Kind as MsgKind, Message, Platform};
-  use crate::net::irc::Chat;
-  let mut a = app();
-  assert!(!a.set.hover_reply);
-  let mut m = Message::system(crate::util::time::now_ms(), Platform::Twitch, "hey");
-  m.kind = MsgKind::Chat;
-  m.login = "bob".into();
-  m.nick = "bob".into();
-  m.id = "m1".into();
-  a.on_chat("forsen", Chat::Msg(m));
-  a.tabs[a.active].view.select_start(&mut a.res, 300);
-  a.reply_selected();
-  assert!(a.reply.is_some());
-  assert!(said(&a).contains("/hoverreply"), "{}", said(&a));
-  // not again
-  a.say("later");
-  a.reply_selected();
-  assert_eq!(said(&a), "later");
-}

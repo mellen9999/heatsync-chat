@@ -681,15 +681,8 @@ mod tests {
   fn defaults_match_the_ext() {
     let fx = fixture();
     let s = Settings::default();
-    // a declared difference, named with its reason: the site turned the hover reply on (12-06, for a mouse); the
-    // app still starts with it off, its tour and first-reply nudge teach turning it on. a call for mellen, not a
-    // silent skip
-    const DIFFERS: [&str; 1] = ["hoverReply"];
     for d in mapped() {
       let key = d.wire.key().unwrap();
-      if DIFFERS.contains(&key) {
-        continue;
-      }
       let want = &fx[key]["default"];
       let ours = get_cell(d, &s).unwrap();
       let theirs = match d.wire {
@@ -1108,25 +1101,25 @@ mod tests {
     }
   }
 
-  // the reply button rides under the key the site and the ext use, off until the account says on
+  // the reply button rides under the key the site and the ext use, on until the account says off
   #[test]
   fn hover_reply_rides_under_its_own_key() {
     assert!(keys().contains(&"hoverReply"));
     let mut s = Settings::default();
     let mut a = Acct::new(&s);
-    assert!(!s.hover_reply, "off by default");
-    // the account turns it on: we follow, and write nothing back
-    assert_eq!(a.inbound(&one("hoverReply", json!(true)), &mut s, NOW).len(), 1);
-    assert!(s.hover_reply);
+    assert!(s.hover_reply, "on by default");
+    // the account turns it off: we follow, and write nothing back
+    assert_eq!(a.inbound(&one("hoverReply", json!(false)), &mut s, NOW).len(), 1);
+    assert!(!s.hover_reply);
     assert!(a.outbound(&s, NOW + 1000, true).is_none());
-    // we turn it off here: it goes up once under that key, as a plain boolean
-    s.hover_reply = false;
+    // we turn it on here: it goes up once under that key, as a plain boolean
+    s.hover_reply = true;
     assert!(a.outbound(&s, NOW + 2000, true).is_none(), "wait out the burst");
     let sent = a.outbound(&s, NOW + 2000 + DEBOUNCE_MS, true).expect("the change goes up");
-    assert_eq!(sent, json!({"hoverReply": false}));
+    assert_eq!(sent, json!({"hoverReply": true}));
     // junk for the key changes nothing
     for bad in [json!(null), json!("yes"), json!(1), json!([true])] {
-      assert!(a.inbound(&one("hoverReply", bad), &mut s, NOW + 9000).is_empty() && !s.hover_reply);
+      assert!(a.inbound(&one("hoverReply", bad), &mut s, NOW + 9000).is_empty() && s.hover_reply);
     }
   }
 

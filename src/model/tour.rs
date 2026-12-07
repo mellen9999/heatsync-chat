@@ -31,7 +31,7 @@ pub const CARDS: [Card; 6] = [
 pub const LAST: usize = CARDS.len() - 1;
 
 // the switches on the last card: settings rows by id. the same rows settings shows, so the two can't disagree
-pub const SWITCHES: [&str; 3] = ["timestamps", "vi", "hover_reply"];
+pub const SWITCHES: [&str; 2] = ["timestamps", "vi"];
 
 #[derive(Default)]
 pub struct Tour {

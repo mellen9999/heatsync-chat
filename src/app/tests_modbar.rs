@@ -17,6 +17,8 @@ type Rx = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 fn boot() -> (App, Rx) {
   let (net, mut rx) = Net::tap();
   let mut app = App::new(net, vec!["forsen kick:xqc".into()], false);
+  // the strip tests are about the mod buttons: the reply cell (on by default) has its own tests below
+  app.set.hover_reply = false;
   app.own_wait.off();
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
@@ -290,8 +292,8 @@ fn replies(app: &App) -> Option<(Box<str>, Box<str>)> {
 }
 
 #[test]
-fn the_reply_button_is_off_unless_asked_for_and_wants_a_line_it_can_answer() {
-  assert!(!Settings::default().hover_reply, "off by default, like the site");
+fn the_reply_button_is_on_unless_turned_off_and_wants_a_line_it_can_answer() {
+  assert!(Settings::default().hover_reply, "on by default, like the site");
   // off: nothing on the line, mod room or not
   let (mut app, _rx) = boot();
   app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "bob", "m1")));
@@ -448,10 +450,11 @@ fn it_sits_beside_the_mod_buttons_and_each_clicks_alone() {
 
 #[test]
 fn the_switch_is_kept_in_the_file_and_flipped_with_its_command() {
-  let s = Settings::parse("hover_reply=true\n");
-  assert!(s.hover_reply);
-  assert!(Settings::parse(&s.render()).hover_reply);
-  assert!(!Settings::parse("hover_reply=false\n").hover_reply);
+  let s = Settings::parse("hover_reply=false\n");
+  assert!(!s.hover_reply);
+  assert!(!Settings::parse(&s.render()).hover_reply);
+  assert!(Settings::parse("hover_reply=true\n").hover_reply);
+  assert!(Settings::parse("").hover_reply, "a file that never said keeps the default");
   let (mut app, _rx) = boot();
   app.local(crate::model::settings::local_cmd("/hoverreply").unwrap());
   assert!(app.set.hover_reply);

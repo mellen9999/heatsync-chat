@@ -22,7 +22,7 @@ pub struct Geo {
   pub panel: Rect,
   pub title: (i32, i32),
   pub lines: (i32, i32),
-  pub rows: [Rect; 3],
+  pub rows: [Rect; SWITCHES.len()],
   pub back: Rect,
   pub next: Rect,
   pub skip: Rect,
@@ -42,7 +42,7 @@ pub fn geo(area: Rect, line: i32, em: i32, tour: &Tour) -> Geo {
   cy += line + 2 * PAD;
   let lines = (x + PAD, cy);
   cy += n * line + PAD;
-  let mut rows = [Rect::new(0, 0, 0, 0); 3];
+  let mut rows = [Rect::new(0, 0, 0, 0); SWITCHES.len()];
   if tour.last() {
     for r in rows.iter_mut() {
       *r = Rect::new(x + PAD, cy, w - 2 * PAD, row);

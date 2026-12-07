@@ -112,21 +112,20 @@ fn the_last_card_flips_the_real_settings() {
   for _ in 0..LAST {
     named(&mut app, NamedKey::ArrowRight);
   }
-  let before = (app.set.timestamps, app.set.vi, app.set.hover_reply);
-  assert_eq!(before, (false, false, false), "they start off");
-  // timestamps, then j to vi, then j to the hover reply
+  let before = (app.set.timestamps, app.set.vi);
+  assert_eq!(before, (false, false), "they start off");
+  // timestamps, then j to vi
   typed(&mut app, " ");
   named(&mut app, NamedKey::Space);
   assert!(app.set.timestamps);
   typed(&mut app, "j");
   named(&mut app, NamedKey::Space);
   assert!(app.set.vi);
-  named(&mut app, NamedKey::ArrowDown);
-  named(&mut app, NamedKey::Space);
-  assert!(app.set.hover_reply);
   // a second press turns it back off: it is a switch
   named(&mut app, NamedKey::Space);
-  assert!(!app.set.hover_reply);
+  assert!(!app.set.vi);
+  named(&mut app, NamedKey::Space);
+  assert!(app.set.vi);
   // the same row settings shows: one switch, two doors
   let d = crate::model::schema::def("timestamps").unwrap();
   assert_eq!(d.on(&app.set), Some(true));
