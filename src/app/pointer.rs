@@ -109,7 +109,7 @@ impl App {
       if let Some(i) = self.input_hit.as_ref().map(|h| h.byte_at(x, y)) {
         self.complete = None;
         self.line.seal();
-        self.line.cursor = i.min(self.line.text.len());
+        self.line.cursor = self.line.snap(i);
         self.input_dirty = true;
       }
       return self.enter_insert();

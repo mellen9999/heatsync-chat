@@ -26,10 +26,20 @@ impl Line {
     Some(lo..hi)
   }
 
+  // the nearest place between letters at or before byte `i`, never past the end: a spot read off a paint of an
+  // older line (the box's hit map is the last frame's) may fall inside a letter of this one
+  pub fn snap(&self, i: usize) -> usize {
+    let mut i = i.min(self.text.len());
+    while !self.text.is_char_boundary(i) {
+      i -= 1;
+    }
+    i
+  }
+
   // pick from `anchor` to `head`; the caret goes to `head`
   pub fn select(&mut self, anchor: usize, head: usize) {
     let n = self.text.len();
-    let (anchor, head) = (anchor.min(n), head.min(n));
+    let (anchor, head) = (self.snap(anchor), self.snap(head));
     self.cursor = head;
     self.sel = Some((anchor, head, n));
   }

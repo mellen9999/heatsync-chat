@@ -169,7 +169,8 @@ fn a_storm_of_input_never_panics() {
     };
     for step in 0..400 {
       let (w, h) = (app.canvas.w.max(1), app.canvas.h.max(1));
-      match next(14) {
+      let op = next(18);
+      match op {
         0 => {
           let mut m = Message::system(100 + step, Platform::Twitch, "");
           let who = ["ann", "bob", "cy"][next(3) as usize];
@@ -223,10 +224,56 @@ fn a_storm_of_input_never_panics() {
           app.on_key(Key::Character(k), Some(k));
           app.mods = ModifiersState::empty();
         }
-        _ => {
+        13 => {
           let a = app.active;
           app.tabs[a].view.invalidate();
           app.redraw();
+        }
+        14 => {
+          app.on_net(crate::net::NetEvent::Me(Some(crate::net::auth::Me {
+            username: "mellen".into(),
+            platform: "twitch".into(),
+            twitch: Some("mellen".into()),
+            twitch_id: None,
+            names: vec!["mellen".into()],
+            kick: None,
+            youtube: None,
+            packs: vec![],
+          })));
+        }
+        15 => {
+          let posts = (0..next(6))
+            .filter_map(|k| {
+              let id = format!("{:06x}", next(1 << 20));
+              let text = words[next(words.len() as u64) as usize];
+              crate::model::post::parse(&serde_json::json!({"base36_id": id, "username": "bob", "user_id": "9", "content": text, "reply_to": if k % 2 == 0 { serde_json::Value::Null } else { serde_json::json!("00004a") }}))
+            })
+            .collect();
+          app.on_net(crate::net::NetEvent::Feed(crate::net::social::Page {
+            page: 1,
+            posts,
+            hot: false,
+            cold: false,
+            more: next(2) == 0,
+          }));
+        }
+        16 => {
+          let text = words[next(words.len() as u64) as usize];
+          let v = serde_json::json!({"external_message_id": format!("w{step}"), "from_twitch_id": "42", "from_twitch_login": "Bob", "from_twitch_display": "Bob",
+            "to_twitch_id": "1", "to_twitch_login": "me", "from_color": "#ff0000", "content": text, "created_at": "2026-12-07T10:00:00.000Z"});
+          if let Some(w) = crate::model::whisper::parse(&v, 0, None) {
+            app.on_net(crate::net::NetEvent::Whispers { items: vec![w], live: true, epoch: None });
+          }
+        }
+        _ => {
+          let text =
+            ["hi", "/w bob hello", "/r again", ":Kappa ", "@ann ", "/he", "héllo wörld ", "שלום "][next(8) as usize];
+          app.line.set_text(text.into());
+          app.line.cursor = app.line.text.len();
+          app.input_dirty = true;
+          if next(2) == 0 {
+            app.on_key(Key::Named(NamedKey::Enter), None);
+          }
         }
       }
     }
@@ -279,4 +326,83 @@ fn the_letters_leave_with_the_tab_they_were_made_on() {
   assert!(app.hints_at().is_empty());
   app.redraw();
   assert!(app.hints.is_none(), "the next frame puts them away");
+}
+
+// a click in the box lands the caret between letters, never inside one (typing there would split it)
+#[test]
+fn a_click_in_the_box_never_lands_inside_a_letter() {
+  let (net, _rx) = Net::tap();
+  let mut app = App::new(net, Vec::new(), true);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(520, 300);
+  let mut looked = 0;
+  for w in [520, 300, 200, 120, 80] {
+    app.resized(w, 300);
+    for text in
+      ["héllo wörld r", "שלום עולם", "日本語のテキスト", "😀 a 😀", "e\u{301}x", "héllo wörld héllo wörld héllo wörld"]
+    {
+      app.line.set_text(text.into());
+      app.line.cursor = text.len();
+      app.input_dirty = true;
+      app.redraw();
+      let r = app.input_area();
+      for y in (r.y..r.bottom()).step_by(3) {
+        for x in r.x..r.right() {
+          if let Some(i) = app.input_hit.as_ref().map(|h| h.byte_at(x, y)) {
+            looked += 1;
+            assert!(text.is_char_boundary(i), "{text:?} at width {w}: a click at ({x},{y}) gave byte {i}");
+          }
+        }
+      }
+    }
+  }
+  assert!(looked > 1000, "the box was really asked: {looked}");
+}
+
+// the box's hit map is the last paint's: an edit in the same frame (before the next paint) leaves it describing the
+// old text, so what it says is a byte of the OLD line. the caret must still land between letters of the new one
+#[test]
+fn a_click_before_the_box_repaints_still_lands_the_caret_between_letters() {
+  let (net, _rx) = Net::tap();
+  let mut app = App::new(net, Vec::new(), true);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(520, 300);
+  app.line.set_text("abcdefghij".into());
+  app.line.cursor = 10;
+  app.input_dirty = true;
+  app.redraw();
+  app.line.set_text("éééééé".into());
+  let r = app.input_area();
+  for x in r.x..r.x + 120 {
+    app.pointer = (x, r.y + 4);
+    app.click();
+    assert!(app.line.text.is_char_boundary(app.line.cursor), "x={x}: caret at byte {}", app.line.cursor);
+    // and a drag from there
+    let a = app.line.cursor;
+    app.picking.drag = Some(super::select::Drag::test_box(a));
+    app.pointer_to(x + 40, r.y + 4);
+    app.release();
+    assert!(app.line.text.is_char_boundary(app.line.cursor), "drag x={x}: caret at byte {}", app.line.cursor);
+  }
+}
+
+// a tab cycle holds the word's place in the line it began on: a different line put in the box mid-cycle (a post
+// to edit, a command's text) must end it, not cut at places that are not there
+#[test]
+fn a_tab_cycle_ends_when_another_line_is_put_in_the_box() {
+  let (net, _rx) = Net::tap();
+  let mut app = App::new(net, Vec::new(), true);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(520, 300);
+  app.line.set_text("/he".into());
+  app.line.cursor = 3;
+  app.on_key(Key::Named(winit::keyboard::NamedKey::Tab), None);
+  assert!(app.complete.is_some(), "the cycle began");
+  app.line.set_text("שלום ".into());
+  app.line.cursor = app.line.text.len();
+  app.on_key(Key::Named(winit::keyboard::NamedKey::Tab), None);
+  assert_eq!(app.line.text, "שלום ", "nothing was cut");
 }

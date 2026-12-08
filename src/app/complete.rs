@@ -396,6 +396,13 @@ impl App {
   pub(super) fn show_pick(&mut self) {
     let Some(c) = &mut self.complete else { return };
     let Some((pick, pic)) = c.matches.get(c.at).map(|m| (m.name.clone(), m.pic.clone())) else { return };
+    // the cycle holds the word's place in the line it began on: a line put in the box since (a history line, a
+    // post to edit, a command's text) leaves that place meaningless, so the cycle is over
+    let t = &self.line.text;
+    if c.end > t.len() || c.start > c.end || !t.is_char_boundary(c.start) || !t.is_char_boundary(c.end) {
+      self.complete = None;
+      return;
+    }
     if let Some(old) = c.chipped.take() {
       self.line.chips.remove(&old);
     }

@@ -30,6 +30,14 @@ pub(super) struct Drag {
   anchor: usize,
 }
 
+#[cfg(test)]
+impl Drag {
+  // a press in the box that has not moved yet, at byte `anchor`
+  pub(super) fn test_box(anchor: usize) -> Self {
+    Drag { to: Where::Input, press: (0, 0), live: false, anchor }
+  }
+}
+
 #[derive(Default)]
 pub(super) struct Picking {
   pub(super) drag: Option<Drag>,
@@ -315,7 +323,7 @@ impl App {
       self.line.drop_selection();
       if let Some(i) = at {
         self.line.seal();
-        self.line.cursor = i.min(self.line.text.len());
+        self.line.cursor = self.line.snap(i);
       }
     }
     self.drop_pick();
