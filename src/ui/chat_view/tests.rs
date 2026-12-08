@@ -2266,6 +2266,23 @@ fn jumping_to_the_last_read_line_shows_it() {
   assert!(!v.jump_read(&mut res));
 }
 
+// the read line near the top of the scrollback: the jump stops at the oldest line, it never leaves blank space above it
+#[test]
+fn jumping_to_a_last_read_line_at_the_top_does_not_scroll_out_above_the_chat() {
+  let (mut v, mut res, mut c, area) = read_view(1);
+  v.take_paint(&mut res, 200);
+  v.mark_read();
+  for i in 0..20 {
+    v.push(said("eve", &format!("m{i}")));
+  }
+  v.take_paint(&mut res, 200);
+  assert!(v.jump_read(&mut res));
+  c.px.fill(theme::BLACK);
+  v.draw(&mut c, &mut res, area, area);
+  let top_ink = (0..400 * 20).any(|i| c.px[i] != theme::BLACK);
+  assert!(top_ink, "the oldest line is at the top of the view");
+}
+
 // ---- twitch tags a row wears: shared chat, power-ups, first / intro / returning ----
 
 fn tagged(f: impl FnOnce(&mut crate::model::message::Extra)) -> Message {

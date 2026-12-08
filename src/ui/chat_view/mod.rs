@@ -970,7 +970,8 @@ impl ChatView {
       below += self.height_at(i, res);
     }
     let max = self.content_height(res);
-    self.scroll = (below - self.view_h * 3 / 4).clamp(0, max);
+    // never past the oldest line held: from the very top the view cannot scroll out above it
+    self.scroll = (below - self.view_h * 3 / 4).clamp(0, (max - self.view_h).max(0));
     self.stale = true;
     true
   }
