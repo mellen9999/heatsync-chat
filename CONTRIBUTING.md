@@ -15,7 +15,7 @@ cargo clippy --release --all-targets -- -D warnings
 
 `scripts/notify-roundtrip.sh` proves the popup click round trip against a fake notification daemon (linux; needs python-gobject): run it if you touch `src/util/notify*.rs`.
 
-`./target/release/heatsync-chat --bench` draws without a window and prints frame times and memory: run it if you touch drawing.
+`./target/release/heatsync-chat --bench` draws without a window and prints frame times and memory, and exits 1 if one is over its budget (the numbers, and how they were measured, are at the top of `src/bench.rs`): run it if you touch drawing. it takes about a second. it is not in the test run on purpose: timings on a loaded box are noise.
 
 one test compares the brand tokens with the heatsync site checkout and fails if it can't find one. without the site, run tests with `HSC_PARITY_SKIP_OK=1` (the vendored-copy test still runs).
 

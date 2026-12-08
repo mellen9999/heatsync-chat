@@ -72,7 +72,10 @@ fn main() {
   }
   if args.first().map(String::as_str) == Some("--bench") {
     let n = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(10_000);
-    return bench::run(n);
+    if !bench::run(n) {
+      std::process::exit(1);
+    }
+    return;
   }
   let flood = args.iter().any(|a| a == "--flood");
   let given: Vec<Box<str>> = args

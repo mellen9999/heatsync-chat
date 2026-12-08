@@ -110,7 +110,7 @@ cargo build --release
 ```
 
 - `cargo test --release`: the test suite
-- `--bench`: draws without a window and prints frame times and memory
+- `--bench`: draws without a window, prints frame times and memory, and exits 1 if one is over its budget
 - `--flood`: a window of fake busy chat
 - `git config core.hooksPath .githooks`: the pre-commit checks (secrets scan, fmt, clippy, tests)
 
