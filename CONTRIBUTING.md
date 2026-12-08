@@ -17,6 +17,8 @@ cargo clippy --release --all-targets -- -D warnings
 
 `./target/release/heatsync-chat --bench` draws without a window and prints frame times and memory: run it if you touch drawing.
 
+one test compares the brand tokens with the heatsync site checkout and fails if it can't find one. without the site, run tests with `HSC_PARITY_SKIP_OK=1` (the vendored-copy test still runs).
+
 `git config core.hooksPath .githooks` turns on the pre-commit checks (secrets scan, fmt, clippy, tests). the secrets scan needs `gitleaks`, and the commit is blocked without it.
 
 ## house rules

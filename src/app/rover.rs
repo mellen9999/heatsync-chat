@@ -47,7 +47,7 @@ impl App {
   }
 
   fn rover_take_count(&mut self) -> usize {
-    let r = self.rover.as_mut().expect("rover open");
+    let Some(r) = self.rover.as_mut() else { return 1 };
     let n = r.count.parse::<usize>().unwrap_or(1).clamp(1, 999);
     r.count.clear();
     n
@@ -125,7 +125,7 @@ impl App {
     match k {
       Key::Named(NamedKey::Escape) | Key::Character("q" | "t") => return self.rover_close(),
       Key::Character(d) if d.len() == 1 && d.as_bytes()[0].is_ascii_digit() => {
-        let r = self.rover.as_mut().expect("rover open");
+        let Some(r) = self.rover.as_mut() else { return };
         if d != "0" || !r.count.is_empty() {
           r.count.push_str(d);
         }

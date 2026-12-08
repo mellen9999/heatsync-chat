@@ -51,7 +51,7 @@ impl Pacer {
       }
       c.q.push_back(m);
       while c.q.len() as i64 * MIN_MS > BURST_MS {
-        let m = c.q.pop_front().expect("over the cap");
+        let Some(m) = c.q.pop_front() else { break };
         c.out(m, now, &mut now_out);
       }
     }

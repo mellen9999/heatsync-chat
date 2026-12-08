@@ -76,7 +76,8 @@ mod tests {
   }
 
   // when the site checkout is here (HSC_TOKENS, next to this repo, or under $HOME/projects) the vendored copy must equal it.
-  // absent = skipped out loud: ci and the laptop never have it, the vendored test above is what gates them
+  // absent = a failure, never a silent pass. a box without the site (a contributor's, ci) sets HSC_PARITY_SKIP_OK=1;
+  // the vendored test above still gates it
   #[test]
   fn the_vendored_brand_tokens_equal_the_site_checkout_when_present() {
     let rel = "heatsync/shared/brand/tokens.json";
@@ -89,7 +90,12 @@ mod tests {
     }
     match tries.iter().find_map(|p| std::fs::read_to_string(p).ok()) {
       Some(site) => assert_eq!(site, TOKENS, "the site's tokens.json moved: run scripts/sync-emote-vectors.sh"),
-      None => eprintln!("skipped: no site checkout (set HSC_TOKENS to its tokens.json); tried {tries:?}"),
+      None if std::env::var("HSC_PARITY_SKIP_OK").as_deref() == Ok("1") => {
+        eprintln!("skipped on request (HSC_PARITY_SKIP_OK=1): no site checkout; tried {tries:?}")
+      }
+      None => panic!(
+        "no site checkout to compare the brand tokens against. set HSC_TOKENS to its tokens.json, or HSC_PARITY_SKIP_OK=1 to skip this one check; tried {tries:?}"
+      ),
     }
   }
 
