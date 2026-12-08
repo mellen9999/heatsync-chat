@@ -189,7 +189,11 @@ impl App {
       dirty = Some(dirty.map_or(r, |d| union(d, r)));
     }
     let area = self.chat_area();
-    if (self.overlay.is_some() || self.tip.is_some() || self.media_peek.is_some() || self.over_input)
+    if (self.overlay.is_some()
+      || self.hints.is_some()
+      || self.tip.is_some()
+      || self.media_peek.is_some()
+      || self.over_input)
       && let Some(t) = self.tabs.get_mut(self.active)
     {
       // the menu floats over the chat: repaint under it so blits and scrolls leave no ghosts
@@ -401,6 +405,9 @@ impl App {
       over = Some(over.map_or(r, |o| union(o, r)));
     }
     if let Some(r) = self.draw_tip() {
+      over = Some(over.map_or(r, |o| union(o, r)));
+    }
+    if let Some(r) = self.draw_hints() {
       over = Some(over.map_or(r, |o| union(o, r)));
     }
     if let Some(r) = over {

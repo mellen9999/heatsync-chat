@@ -38,6 +38,7 @@ mod font;
 mod fontpick;
 mod gifs;
 mod held;
+mod hints;
 mod hold;
 mod ime;
 mod img_view;
@@ -130,6 +131,8 @@ mod tests_fontpick;
 mod tests_ghost;
 #[cfg(test)]
 mod tests_gif;
+#[cfg(test)]
+mod tests_hints;
 #[cfg(test)]
 mod tests_hsorigin;
 #[cfg(test)]
@@ -430,6 +433,8 @@ pub struct App {
   import: import::Import,
   // the saved posts screen (saved.rs)
   saved: saved::Saved,
+  // hint mode: the letters over what can be pressed
+  hints: Option<hints::Hints>,
   notes: crate::model::notes::Notes,
   // per-channel go-live bell and muted pings (model::pings)
   pings: crate::model::pings::Pings,
@@ -719,6 +724,7 @@ impl App {
       following: Default::default(),
       import: Default::default(),
       saved: Default::default(),
+      hints: None,
       notes: crate::model::notes::Notes::load(),
       pings: crate::model::pings::Pings::load(),
       plats: crate::model::platfilter::PlatFilter::load(),

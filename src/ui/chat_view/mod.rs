@@ -318,6 +318,7 @@ mod layout;
 pub(crate) fn layouts() -> u32 {
   layout::LAYOUTS.with(|n| n.get())
 }
+mod hints;
 mod marks;
 mod modify;
 mod react;

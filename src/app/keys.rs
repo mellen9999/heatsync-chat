@@ -453,6 +453,9 @@ impl App {
 
   // a picked line's keys: j/k move it, r replies, esc lets go. false = not one of them (vi gets it)
   pub(super) fn pick_key(&mut self, key: Key<&str>) -> bool {
+    if self.hints.is_some() && self.hints_key(&key) {
+      return true;
+    }
     if self.view().is_some_and(|v| v.visual_on()) && self.visual_key(&key) {
       return true;
     }
@@ -481,6 +484,7 @@ impl App {
       Key::Character("c") if !ctrl => self.card_selected(),
       Key::Character("o") if !ctrl && !alt => self.open_selected_link(),
       Key::Character("c") if ctrl => self.copy_selected(),
+      Key::Character("f") if !ctrl && !alt && self.hints_begin() => {}
       Key::Character("v") if !ctrl && !alt && self.visual_begin() => {}
       Key::Named(NamedKey::Escape) | Key::Character("v") if !ctrl => {
         if let Some(v) = self.view() {

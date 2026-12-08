@@ -1,0 +1,103 @@
+// hint mode (ext row-vim.js `f`), inside the picked-line keys: a letter over every name, link and emote on the
+// screen; type one and it is pressed, as if clicked. any other key puts them away. the places are the view's
+// (`chat_view/hints.rs`); this is the letters, the plates and the press
+use super::App;
+use crate::i18n::t;
+use crate::ui::canvas::Rect;
+use crate::ui::text::{Ink, Span};
+use crate::ui::theme;
+use winit::keyboard::Key;
+
+// the ext's home-row first alphabet: the easy keys go to the nearest places
+const KEYS: &[u8] = b"fjdkslaghrueiwoqptyvncmxzb";
+
+pub(super) struct Hints {
+  pub(super) spots: Vec<(String, i32, i32)>,
+  pub(super) typed: String,
+}
+
+// every label the same length, so none is the start of another: one letter up to 26 places, then two
+pub(super) fn labels(n: usize) -> Vec<String> {
+  let two = n > KEYS.len();
+  (0..n)
+    .map(|i| {
+      let (a, b) = (KEYS[i / KEYS.len() % KEYS.len()] as char, KEYS[i % KEYS.len()] as char);
+      if two { format!("{a}{b}") } else { b.to_string() }
+    })
+    .collect()
+}
+
+impl App {
+  // `f` on a picked line: label what can be pressed. false when nothing can
+  pub(super) fn hints_begin(&mut self) -> bool {
+    let area = self.chat_area();
+    let res = &mut self.res;
+    let Some(v) = self.tabs.get_mut(self.active).map(|t| &mut t.view) else { return false };
+    let spots = v.hint_spots(area, res);
+    if spots.is_empty() {
+      self.say(t("app.hints.none"));
+      self.wake();
+      return true;
+    }
+    let spots = labels(spots.len()).into_iter().zip(spots).map(|(l, (x, y))| (l, x, y)).collect();
+    self.hints = Some(Hints { spots, typed: String::new() });
+    self.wake();
+    true
+  }
+
+  // a key while the letters are up: a letter narrows or presses, anything else puts them away. always ours
+  pub(super) fn hints_key(&mut self, key: &Key<&str>) -> bool {
+    let Some(h) = &mut self.hints else { return false };
+    let Key::Character(c) = key else { return self.hints_end() };
+    if self.mods.control_key() || self.mods.alt_key() || c.len() != 1 {
+      return self.hints_end();
+    }
+    h.typed.push_str(c);
+    if let Some(i) = h.spots.iter().position(|(l, ..)| *l == h.typed) {
+      let (_, x, y) = h.spots[i].clone();
+      self.hints_end();
+      let was = self.pointer;
+      self.pointer = (x, y);
+      self.click();
+      self.pointer = was;
+      return true;
+    }
+    if !h.spots.iter().any(|(l, ..)| l.starts_with(&h.typed)) {
+      return self.hints_end();
+    }
+    self.wake();
+    true
+  }
+
+  // put the letters away and repaint the chat under them
+  pub(super) fn hints_end(&mut self) -> bool {
+    if self.hints.take().is_some()
+      && let Some(t) = self.tabs.get_mut(self.active)
+    {
+      t.view.invalidate();
+    }
+    self.wake();
+    true
+  }
+
+  // black bold letters on a white plate, at the place each one presses
+  pub(super) fn draw_hints(&mut self) -> Option<Rect> {
+    let h = self.hints.as_ref()?;
+    let (canvas, text) = (&mut self.canvas, &mut self.res.text);
+    let mut all: Option<Rect> = None;
+    for (label, x, y) in h.spots.iter().filter(|(l, ..)| l.starts_with(&h.typed)) {
+      let shown = &label[h.typed.len()..];
+      let spans = [Span { range: 0..shown.len(), ink: Ink(theme::BLACK), bold: true }];
+      let l = text.layout(shown, &spans, &[], 200.0);
+      let (w, ht) = (l.full_width().ceil() as i32 + 4, text.line_px as i32);
+      let r = Rect::new(*x - w / 2, *y - ht / 2, w, ht).intersect(Rect::new(0, 0, canvas.w, canvas.h));
+      // a black rim, so a plate on a white (picked) line still reads as a plate
+      let rim = Rect::new(r.x - 1, r.y - 1, r.w + 2, r.h + 2);
+      canvas.fill(rim, theme::BLACK);
+      canvas.fill(r, theme::WHITE);
+      text.draw(&l, canvas, (r.x + 2) as f32, r.y as f32, r, |_, _| {});
+      all = Some(all.map_or(rim, |a| crate::ui::union(a, rim)));
+    }
+    all
+  }
+}

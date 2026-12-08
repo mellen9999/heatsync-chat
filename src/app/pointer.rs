@@ -50,6 +50,7 @@ impl App {
   // click a line to select it; click the input to type
   pub(super) fn click(&mut self) {
     self.hide_tip();
+    self.hints_end();
     if self.tour.is_some() {
       return self.tour_click();
     }
