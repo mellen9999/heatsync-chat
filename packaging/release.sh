@@ -19,6 +19,8 @@ key="$HOME/.config/heatsync-chat-release/sign.pem"
 v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 tag="v$v"
 git ls-remote --exit-code --tags origin "$tag" >/dev/null 2>&1 && { echo "$tag is already out: bump the version"; exit 1; }
+# the changelog says what this version changes: one "## <version> · <date>" section per release
+grep -q "^## $v " CHANGELOG.md || { echo "CHANGELOG.md has no \"## $v · <date>\" section: write what changed, land it, then release"; exit 1; }
 
 # a key the app doesn't trust would publish a release nobody can install: check before building anything.
 # the app's keys are the 32-byte arrays in src/net/update.rs, the signing key's public half is the last 32 bytes of its DER

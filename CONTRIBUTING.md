@@ -34,6 +34,10 @@ one test compares the brand tokens with the heatsync site checkout and fails if 
 - one change per pull request. a behaviour change comes with a test
 - run the four commands above before you open it
 
+## releases
+
+`CHANGELOG.md` has one section per tag, newest first. a release needs its `## <version> · <date>` section landed first: `packaging/release.sh` refuses without it.
+
 ## licence
 
 MIT. by contributing you agree your work is released under the repo's [LICENSE](LICENSE).
