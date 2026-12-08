@@ -31,6 +31,7 @@ pub fn merge(set: &mut Set, more: Set) {
 
 pub async fn fetch(http: &reqwest::Client, url: &str) -> Result<Value, String> {
   let r = http.get(url).send().await.map_err(|e| e.to_string())?;
+  http::slowed(&r);
   if r.status() == reqwest::StatusCode::NOT_FOUND {
     // channel simply doesn't use this provider
     return Ok(Value::Null);

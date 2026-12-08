@@ -2,6 +2,8 @@
 // nothing reads `.bytes()` / `.json()` / `.text()` unbounded, nothing opens a ws on tungstenite's 64MiB default
 use crate::i18n::t;
 use serde_json::Value;
+use std::sync::atomic::{AtomicI64, Ordering};
+use std::time::Duration;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 
 // a line heatsync did not take: what to tell, and whether it provably never went out (so its words can go
@@ -86,6 +88,34 @@ pub fn server_words(raw: &str) -> String {
   }
 }
 
+// a server answered 429: nothing that retries asks again before its Retry-After (a second when it names none,
+// never more than five minutes). one clock for every host: a rationed server is told no louder by a crowd
+static COOL_UNTIL: AtomicI64 = AtomicI64::new(0);
+const COOL_MAX_S: u64 = 300;
+
+// call on every answer from a fetch that may be retried
+pub fn slowed(r: &reqwest::Response) {
+  slowed_in(&COOL_UNTIL, r, crate::util::time::now_ms());
+}
+
+fn slowed_in(clock: &AtomicI64, r: &reqwest::Response, now: i64) {
+  if r.status() != reqwest::StatusCode::TOO_MANY_REQUESTS {
+    return;
+  }
+  let secs =
+    r.headers().get(reqwest::header::RETRY_AFTER).and_then(|v| v.to_str().ok()).and_then(|v| v.trim().parse().ok());
+  clock.fetch_max(now.saturating_add(secs.unwrap_or(1).clamp(1, COOL_MAX_S) as i64 * 1000), Ordering::Relaxed);
+}
+
+// how much longer a retry waits for the server's sake
+pub fn cool_left() -> Duration {
+  left(&COOL_UNTIL, crate::util::time::now_ms())
+}
+
+fn left(clock: &AtomicI64, now: i64) -> Duration {
+  Duration::from_millis((clock.load(Ordering::Relaxed) - now).max(0) as u64)
+}
+
 // the body whatever its status (callers that read an error body), abandoned as soon as it passes `max`
 pub async fn read(mut r: reqwest::Response, max: usize) -> Result<Vec<u8>, String> {
   if r.content_length().is_some_and(|n| n > max as u64) {
@@ -109,6 +139,7 @@ pub async fn read_json(r: reqwest::Response, max: usize) -> Result<Value, String
 // a successful body, abandoned as soon as it passes `max` (a hostile host can't make us buffer it all)
 pub async fn capped(res: Result<reqwest::Response, reqwest::Error>, max: usize) -> Result<Vec<u8>, String> {
   let r = res.map_err(|e| e.to_string())?;
+  slowed(&r);
   if !r.status().is_success() {
     return Err(format!("http {}", r.status().as_u16()));
   }
@@ -165,6 +196,39 @@ fn tls() -> Option<std::sync::Arc<rustls::ClientConfig>> {
 #[cfg(test)]
 mod tests {
   // only a heatsync 401 asks for the login check (the one test that sets the process-wide sink)
+
+  // a 429 holds every retry for as long as the server's Retry-After said, and no longer than five minutes
+  #[tokio::test]
+  async fn a_429s_retry_after_holds_the_retries() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = l.local_addr().unwrap();
+    tokio::spawn(async move {
+      for after in ["7", "99999", "soon", ""] {
+        let (mut s, _) = l.accept().await.unwrap();
+        let mut buf = [0u8; 1024];
+        let _ = s.read(&mut buf).await;
+        let hdr = if after.is_empty() { String::new() } else { format!("Retry-After: {after}\r\n") };
+        let _ = s
+          .write_all(
+            format!("HTTP/1.1 429 Too Many Requests\r\n{hdr}Content-Length: 0\r\nConnection: close\r\n\r\n").as_bytes(),
+          )
+          .await;
+      }
+    });
+    let c = reqwest::Client::new();
+    let ask = || async { c.get(format!("http://{addr}/")).send().await.unwrap() };
+    let held = |r| {
+      let clock = AtomicI64::new(0);
+      slowed_in(&clock, &r, 1_000);
+      left(&clock, 1_000).as_secs()
+    };
+    assert_eq!(held(ask().await), 7);
+    assert_eq!(held(ask().await), COOL_MAX_S, "a huge ask is cut");
+    assert_eq!(held(ask().await), 1, "unreadable: a second");
+    assert_eq!(held(ask().await), 1, "none named: a second");
+  }
   #[test]
   fn a_heatsync_401_asks_for_the_login_check_and_nothing_else_does() {
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();

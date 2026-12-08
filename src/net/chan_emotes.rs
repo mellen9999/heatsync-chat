@@ -14,6 +14,9 @@ const KICK: [Provider; 1] = [Provider::SevenTv];
 const YOUTUBE: [Provider; 2] = [Provider::SevenTv, Provider::Bttv];
 // a handle's channel id is asked for this many times: the feed connecting asks again
 const RESOLVE_TRIES: u32 = 3;
+// heatsync's resolve is rationed (ten calls, one more every six seconds, per address) and every tab of a
+// youtube handle asks at start: they take turns, six at once and then one in six seconds
+static RESOLVE_LINE: retry::Pace = retry::Pace::new(6, std::time::Duration::from_secs(6));
 
 // the `Open` key of a channel's read: no twitch login and no `owner:` read can spell it
 fn leg_key(leg: &Leg) -> String {
@@ -72,10 +75,19 @@ pub(super) fn leg(http: &reqwest::Client, open: &retry::Open, out: &Out, leg: Le
       (Some(d), _) => Some(d),
       // not live (heatsync answers 404, read as nothing) or no id in the answer: nothing to ask by. the
       // app asks again when the feed connects, which is when there are lines to draw
-      (None, Some(u)) => retry::until_n(&to, &what, RESOLVE_TRIES, || tab.alive(), || providers::fetch(&http, &u))
-        .await
-        .and_then(|v| live_id(&v))
-        .and_then(|uc| leg_url(ORIGIN, &(Platform::Youtube, uc))),
+      (None, Some(u)) => retry::until_n(
+        &to,
+        &what,
+        RESOLVE_TRIES,
+        || tab.alive(),
+        || async {
+          RESOLVE_LINE.turn().await;
+          providers::fetch(&http, &u).await
+        },
+      )
+      .await
+      .and_then(|v| live_id(&v))
+      .and_then(|uc| leg_url(ORIGIN, &(Platform::Youtube, uc))),
       (None, None) => None,
     };
     let Some((url, asked)) = found else { return };

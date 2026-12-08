@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use tokio::time::sleep;
 
-use super::{Out, backoff, secs};
+use super::{Out, secs};
 use crate::util::time::now_ms;
 
 // at most one "can't load" line per this long, across every retrying fetch
@@ -66,13 +66,18 @@ impl Watch {
   }
 }
 
+// the wait after the `attempt`th failure: the backoff, or longer when a server said "slow down" (429 + Retry-After)
+fn polite(attempt: u32) -> Duration {
+  super::backoff(attempt).max(super::http::cool_left())
+}
+
 // `f` until it gives Ok, waiting longer after each failure (`backoff`), for as long as `alive`. `what` is
 // the plain name of the thing ("7tv emotes"); the technical reason goes to stderr. None = gave up
 pub async fn until<T, Fut>(out: &Out, what: &str, alive: impl Fn() -> bool, f: impl FnMut() -> Fut) -> Option<T>
 where
   Fut: Future<Output = Result<T, String>>,
 {
-  until_with(out, &LAST_SAID, what, u32::MAX, alive, backoff, || async {}, f).await
+  until_with(out, &LAST_SAID, what, u32::MAX, alive, polite, || async {}, f).await
 }
 
 // the same, with a stand-in: `stand_in` runs once, when the first try fails, before the wait. it is where
@@ -88,7 +93,7 @@ where
   Fut: Future<Output = Result<T, String>>,
   S: Future<Output = ()>,
 {
-  until_with(out, &LAST_SAID, what, u32::MAX, alive, backoff, stand_in, f).await
+  until_with(out, &LAST_SAID, what, u32::MAX, alive, polite, stand_in, f).await
 }
 
 // the same, but gives up (and says so) after `max` failures
@@ -102,7 +107,34 @@ pub async fn until_n<T, Fut>(
 where
   Fut: Future<Output = Result<T, String>>,
 {
-  until_with(out, &LAST_SAID, what, max, alive, backoff, || async {}, f).await
+  until_with(out, &LAST_SAID, what, max, alive, polite, || async {}, f).await
+}
+
+// how often a rationed endpoint may be called: `burst` calls at once, then one every `every`. each caller takes
+// the next free turn and waits for it, so a crowd of tabs asks in a line instead of together
+pub struct Pace {
+  every: Duration,
+  burst: u32,
+  // when the line is next empty
+  free: Mutex<Option<std::time::Instant>>,
+}
+
+impl Pace {
+  pub const fn new(burst: u32, every: Duration) -> Pace {
+    Pace { every, burst, free: Mutex::new(None) }
+  }
+
+  // how long a call made at `now` waits for its turn (and takes that turn)
+  fn take(&self, now: std::time::Instant) -> Duration {
+    let mut free = self.free.lock().unwrap_or_else(PoisonError::into_inner);
+    let next = free.map_or(now, |f| f.max(now)) + self.every;
+    *free = Some(next);
+    (next - now).saturating_sub(self.every * self.burst)
+  }
+
+  pub async fn turn(&self) {
+    sleep(self.take(std::time::Instant::now())).await;
+  }
 }
 
 // a failure that will come back the same: the server said no (4xx, but not "slow down" or "timed out"), a
@@ -364,6 +396,16 @@ mod tests {
     )
     .await;
     assert_eq!((got, &**log.borrow()), (None, &["copy"][..]));
+  }
+
+  #[test]
+  fn a_pace_lets_a_burst_through_then_one_per_turn() {
+    let p = Pace::new(3, Duration::from_secs(6));
+    let t = std::time::Instant::now();
+    let waits: Vec<u64> = (0..6).map(|_| p.take(t).as_secs()).collect();
+    assert_eq!(waits, [0, 0, 0, 6, 12, 18], "three at once, then the line");
+    // the line empties by itself with time
+    assert_eq!(p.take(t + Duration::from_secs(600)).as_secs(), 0);
   }
 
   #[tokio::test]

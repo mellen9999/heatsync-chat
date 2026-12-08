@@ -749,6 +749,8 @@ pub enum Cmd {
 }
 
 const IMAGE_FETCHES: usize = 6;
+const POOL_IDLE: usize = 4;
+const POOL_IDLE_FOR: Duration = Duration::from_secs(30);
 const MAX_PREVIEW: usize = 64 << 10;
 // the proxy's answer for one id is a few dozen bytes
 const MAX_PRONOUNS: usize = 4 << 10;
@@ -947,10 +949,13 @@ impl Net {
   }
 }
 
-// the one client for every api and json fetch
+// the one client for every api and json fetch. https answers on http/2 where the server speaks it: one
+// connection per host carries every request at once. an http/1 host keeps a few idle ones, a short while
 fn main_client() -> Result<reqwest::Client, reqwest::Error> {
   reqwest::Client::builder()
     .user_agent(USER_AGENT)
+    .pool_max_idle_per_host(POOL_IDLE)
+    .pool_idle_timeout(POOL_IDLE_FOR)
     .connect_timeout(Duration::from_secs(8))
     .timeout(Duration::from_secs(12))
     .https_only(true)

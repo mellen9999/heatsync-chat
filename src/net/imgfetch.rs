@@ -95,6 +95,8 @@ pub(super) fn image_client() -> Option<reqwest::Client> {
   use reqwest::redirect::Policy;
   reqwest::Client::builder()
     .user_agent(USER_AGENT)
+    .pool_max_idle_per_host(super::POOL_IDLE)
+    .pool_idle_timeout(super::POOL_IDLE_FOR)
     .connect_timeout(Duration::from_secs(8))
     .timeout(Duration::from_secs(12))
     .redirect(Policy::custom(|a| {
