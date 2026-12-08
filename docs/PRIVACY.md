@@ -15,7 +15,7 @@ every host heatsync-chat talks to, what it gets, and why. no analytics, no telem
 | host | what for | what leaves your machine | when |
 |---|---|---|---|
 | `irc-ws.chat.twitch.tv` (wss) | twitch chat | the channels you open. logged out: a random guest name (`justinfan…`). logged in: your twitch name, the twitch chat token, and the lines you type | while the app runs |
-| `gql.twitch.tv` | twitch's public web api, with twitch's own public web client id. no cookies, no login | badge lists (global, and each channel you open: its name); a person's name color + picture (their name, when you open their card); prediction banner (the channel's name, every 15s while one runs, slowly otherwise); the stream half of `/status` (channel name); whether a channel is live and since when, once as its history loads, so a stream already under way gets its went-live line in the history (channel name; `/online` off stops it); pfps (names on screen, off by default) | as listed. `/predbanner` off stops the banner checks, `/avatars` is off until you turn it on |
+| `gql.twitch.tv` | twitch's public web api, with twitch's own public web client id. no cookies, no login | badge lists (global, and each channel you open: its name); a person's name color + picture (their name, when you open their card); prediction banner (the channel's name, every 15s while one runs, slowly otherwise); the stream half of `/status` (channel name); whether a channel is live and since when, once as its history loads, so a stream already under way gets its went-live line in the history (channel name; `/online` off stops it); pfps (names on screen, off by default) | as listed. `/predbanner` off stops the banner checks, `/avatars` is off until you turn it on. if twitch breaks it, see [when twitch's public web api breaks](#when-twitchs-public-web-api-breaks) |
 | `static-cdn.jtvnw.net` | twitch emote, badge and picture files | the file request | when a line shows one |
 | `heatsync.org` (https + wss) | the heatsync side of everything, see below | see below | while the app runs |
 | `cdn.heatsync.org` | heatsync emote and upload pictures | the file request | when a line shows one |
@@ -34,6 +34,16 @@ every host heatsync-chat talks to, what it gets, and why. no analytics, no telem
 images are only ever fetched from the hosts above (an allowlist; anything else, or a link that sneaks credentials into the address, is refused). pictures from any other site that show under a chat line go through heatsync's picture proxy, so that site never sees you.
 
 clicking a link or a video ▶ hands it to your own browser or `mpv`. those talk to that site themselves, outside this app.
+
+## when twitch's public web api breaks
+
+`gql.twitch.tv` is twitch's own website api, not a published one: twitch can change it, rotate its client id or put a check in front of it any time. the app reads it anonymously, in one place (`src/badges/gql.rs`), and treats every answer as untrusted: a 401/403, an `errors` body on a 200, an integrity check, a missing field or no answer in time all count as a failure.
+
+- 3 failures in a row shut that door for 5 minutes, then 10, 20, 40, 60 at most, with one probe each time. while it is shut nothing is sent to twitch. one good answer opens it.
+- you get one plain line in the chat the first time, and nothing after.
+- what pauses: a person's name color and picture on their card, chatter pictures (`/avatars`), the prediction banner, shared-chat channel names (the chip keeps its number).
+- what falls back to heatsync's server (the same data, asked of twitch's published api there): a channel's badges, and the live/viewers/title/game rows of `/status` (no start time, shown as `?`, and no language).
+- what never depends on it: chat, sending, emotes, whispers, moderation, the feed. nothing is lost or retried later from a queue.
 
 ## what heatsync sees
 
