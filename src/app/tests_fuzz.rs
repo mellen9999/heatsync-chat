@@ -91,7 +91,7 @@ fn random_input_at_random_sizes_never_panics() {
             ([40, 120, 200, 320, 420, 640, 1000, 1600][rng.below(8)], [60, 140, 300, 600, 900][rng.below(5)]);
           app.resized(w, h);
         }
-        1 | 2 | 3 => key(&mut rng, &mut app),
+        1..=3 => key(&mut rng, &mut app),
         4 => app.scroll(rng.below(600) as i32 - 300),
         5 => {
           let (w, h) = (app.canvas.w.max(1) as usize, app.canvas.h.max(1) as usize);
