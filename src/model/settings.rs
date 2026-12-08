@@ -191,7 +191,7 @@ pub struct Settings {
   pub language: Language,
   // seconds on that clock: 16:05:09 for 16:05. default off, like the ext (it has none)
   pub timestamp_seconds: bool,
-  // the #444444 stripe on every other row. default on
+  // the #444444 stripe on every other row. default off, like twitch, 7tv and ffz
   pub zebra: bool,
   // lift dim name colors until they read on black (ext hs_readable_names). default on
   pub readable: bool,
@@ -335,7 +335,7 @@ impl Default for Settings {
       time_fmt: TimeFmt::H24,
       language: Language::Auto,
       timestamp_seconds: false,
-      zebra: true,
+      zebra: false,
       readable: true,
       platform_tags: true,
       avatars: false,
@@ -477,7 +477,7 @@ impl Settings {
     let mut out = Self::default();
     // the three badge switches from before the one: on if any of them was
     let (mut old_badges, mut one_badges) = (None, false);
-    let mut counter_flipped = false;
+    let (mut counter_flipped, mut zebra_flipped) = (false, false);
     for l in s.lines() {
       let Some((k, v)) = l.split_once('=') else { continue };
       // a switch is `true` or `false`; anything else is no word at all and leaves the default
@@ -519,11 +519,19 @@ impl Settings {
       if k == "tab_counter_off" {
         counter_flipped = true;
       }
+      if k == "zebra_off" {
+        zebra_flipped = true;
+      }
     }
     // the default moved unread -> off. Every file written before that holds an 'unread' nobody typed,
     // so it is cleared once; the marker is written from now on, and a later pick of unread stays
     if !counter_flipped && out.tab_counter == Counter::Unread {
       out.tab_counter = Counter::Off;
+    }
+    // the stripe's default moved on -> off: a file from before lists every switch, so its `zebra=true` is
+    // nobody's word. cleared once; the marker is written from now on, and a stripe turned on after stays
+    if !zebra_flipped {
+      out.zebra = false;
     }
     // the one switch written by an earlier run of this version wins over the old three
     if let (false, Some(any)) = (one_badges, old_badges) {
@@ -546,7 +554,7 @@ impl Settings {
       }
     }
     out.push_str(&format!(
-      "zoom={}\ntab_side={}\ntab_counter={}\ntab_counter_off=1\n",
+      "zoom={}\ntab_side={}\ntab_counter={}\ntab_counter_off=1\nzebra_off=1\n",
       self.scale(),
       self.tab_side.name(),
       self.tab_counter.name()
@@ -786,6 +794,14 @@ mod tests {
   }
 
   #[test]
+  fn a_seeded_stripe_is_cleared_once() {
+    assert!(!Settings::parse("zebra=true\n").zebra && !Settings::parse("zebra=false\n").zebra);
+    assert!(Settings::parse("zebra=true\nzebra_off=1\n").zebra);
+    let on = Settings { zebra: true, ..Settings::default() };
+    assert!(Settings::parse(&on.render()).zebra && !Settings::parse(&Settings::default().render()).zebra);
+  }
+
+  #[test]
   fn defaults() {
     assert_eq!(
       Settings::default(),
@@ -801,7 +817,7 @@ mod tests {
         time_fmt: TimeFmt::H24,
         language: Language::Auto,
         timestamp_seconds: false,
-        zebra: true,
+        zebra: false,
         readable: true,
         platform_tags: true,
         avatars: false,
@@ -901,7 +917,7 @@ mod tests {
     let (was, now) = (Settings::default().render(), s.render());
     for (a, b) in was.lines().zip(now.lines()) {
       // the one-time marker for the off default is not a setting: it is written the same every time
-      if a == "tab_counter_off=1" {
+      if a == "tab_counter_off=1" || a == "zebra_off=1" {
         continue;
       }
       assert_ne!(a, b, "the test left {a} alone");
@@ -1081,17 +1097,17 @@ mod tests {
   #[test]
   fn chat_look_defaults_follow_the_ext() {
     let d = Settings::default();
-    assert!(!d.timestamps && d.zebra && d.readable && d.platform_tags && d.dim_timeouts);
+    assert!(!d.timestamps && !d.zebra && d.readable && d.platform_tags && d.dim_timeouts);
     assert_eq!((d.time_fmt, d.line_height, d.animate_emotes), (TimeFmt::H24, LineHeight::L20, Animate::Always));
   }
 
   #[test]
   fn chat_look_switches_parse_and_save() {
     let s = Settings::parse(
-      "timestamps=true\nzebra=false\nreadable=false\nplatform_tags=false\ndim_timeouts=false\n\
+      "timestamps=true\nzebra=true\nzebra_off=1\nreadable=false\nplatform_tags=false\ndim_timeouts=false\n\
        time_fmt=12h\nline_height=26\nanimate_emotes=never\n",
     );
-    assert!(s.timestamps && !s.zebra && !s.readable && !s.platform_tags && !s.dim_timeouts);
+    assert!(s.timestamps && s.zebra && !s.readable && !s.platform_tags && !s.dim_timeouts);
     assert_eq!((s.time_fmt, s.line_height, s.animate_emotes), (TimeFmt::H12, LineHeight::L26, Animate::Never));
     assert_eq!(Settings::parse(&s.render()), s);
     // a value that isn't one of the names leaves the default
@@ -1165,11 +1181,11 @@ mod tests {
   #[test]
   fn a_switch_with_a_junk_word_keeps_its_default() {
     let d = Settings::default();
-    assert!(d.zebra && !d.vi);
+    assert!(!d.zebra && !d.vi);
     let got = Settings::parse("zebra=maybe\nvi=1\ntimestamps=\n");
-    assert!(got.zebra && !got.vi && !got.timestamps);
-    let got = Settings::parse("zebra=false\nvi=true\n");
-    assert!(!got.zebra && got.vi);
+    assert!(!got.zebra && !got.vi && !got.timestamps);
+    let got = Settings::parse("zebra=true\nzebra_off=1\nvi=true\n");
+    assert!(got.zebra && got.vi);
   }
 
   #[test]

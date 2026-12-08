@@ -201,8 +201,8 @@ fn headless_chat_look() {
   m.login = "bob".into();
   app.on_chat("aaa", Chat::Msg(m));
   app.redraw();
-  // the ext's defaults: no clock, stripes on
-  assert!(!app.res.look.timestamps && app.res.look.zebra);
+  // the ext's defaults: no clock, no stripes
+  assert!(!app.res.look.timestamps && !app.res.look.zebra);
   app.local(Local::Toggle("timestamps"));
   app.local(Local::Pick("time_fmt", Some(1)));
   app.local(Local::Pick("line_height", Some(2)));

@@ -157,16 +157,16 @@ fn y_puts_the_files_values_on_the_settings_of_that_moment() {
   let f = serde_json::json!({ "kind": "heatsync-settings", "version": 1,
     "sync": { "ui_settings": { "viMode": true } }, "desktop": { "zoom": 150 } });
   store::write(FILE, &f.to_string()).unwrap();
-  assert!(a.set.zebra);
+  assert!(!a.set.zebra);
   a.ask_import();
   assert!(asking(&a).is_some());
   // while the question is open the account pushes a row the file lacks
-  let st = vec![("zebra", serde_json::json!(false))];
+  let st = vec![("zebra", serde_json::json!(true))];
   a.acct.inbound(&st, &mut a.set, crate::util::time::now_ms());
-  assert!(!a.set.zebra, "the account's change landed");
+  assert!(a.set.zebra, "the account's change landed");
   a.screen_key(Key::Character("y"), None);
   assert!(a.set.vi && a.set.zoom == 150, "the file applied");
-  assert!(!a.set.zebra, "the account's change is still there");
+  assert!(a.set.zebra, "the account's change is still there");
   assert_eq!(said(&a), "took 2 settings from the file, left out 0 this app does not have");
 }
 

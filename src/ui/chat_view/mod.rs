@@ -359,7 +359,7 @@ impl ChatView {
       anims: Vec::new(),
       name_anims: Vec::new(),
       next_anim: None,
-      zebra: true,
+      zebra: false,
       timestamps: true,
       tags: false,
       selected: None,

@@ -1109,8 +1109,10 @@ fn animate_never_holds_the_first_frame() {
 #[test]
 fn a_cleared_line_on_a_stripe_dims_to_the_lifted_grey() {
   let mut res = Res::new(1.0);
+  res.look.zebra = true;
   let mut v = ChatView::new(10, "c".into());
   v.glow = false;
+  v.zebra = true;
   v.resize(400);
   for id in ["a", "b", "c", "d"] {
     let mut m = plain(id, "this line was cleared");
@@ -1161,6 +1163,7 @@ fn alert_lines_get_the_mention_fill_and_copies_keep_their_room() {
   assert_eq!(edge(50), theme::BLACK);
   // a filled row skips the zebra: the mention stays the one dark red, the plain row above still stripes
   v.zebra = true;
+  res.look.zebra = true;
   v.draw(&mut c, &mut res, area, area);
   let (ping, plain_row) = (c.px[70 * 400 + 200], c.px[50 * 400 + 200]);
   assert_eq!(ping, theme::MENTION_BG);

@@ -753,7 +753,7 @@ mod tests {
     for i in 0..10_000 {
       o.insert(format!("junk{i}"), json!({"deep": [i]}));
     }
-    o.insert("zebra".into(), json!(false));
+    o.insert("zebra".into(), json!(true));
     o.insert("platformFilters".into(), json!({"x": 1}));
     o.insert("hs_emote_size".into(), json!("4x"));
     o.insert("textBadges".into(), json!(true));
@@ -764,7 +764,7 @@ mod tests {
     let mut s = Settings::default();
     let mut a = Acct::new(&s);
     assert_eq!(a.inbound(&inb, &mut s, NOW).len(), 1);
-    assert!(!s.zebra && !s.show_nsfw);
+    assert!(s.zebra && !s.show_nsfw);
   }
 
   #[test]
@@ -879,11 +879,11 @@ mod tests {
 
   #[test]
   fn the_server_wins_for_keys_it_has_and_keys_it_lacks_stay_and_are_not_pushed() {
-    let mut s = Settings { zebra: true, vi: true, ..Settings::default() };
+    let mut s = Settings { zebra: false, vi: true, ..Settings::default() };
     let mut a = Acct::new(&s);
-    let moved = a.inbound(&one("zebra", json!(false)), &mut s, NOW);
+    let moved = a.inbound(&one("zebra", json!(true)), &mut s, NOW);
     assert_eq!(moved.iter().map(|d| d.id).collect::<Vec<_>>(), ["zebra"]);
-    assert!(!s.zebra && s.vi, "vi is not on the server: stays");
+    assert!(s.zebra && s.vi, "vi is not on the server: stays");
     assert!(a.outbound(&s, NOW, true).is_none() && a.outbound(&s, NOW + 5000, true).is_none(), "nothing to push");
   }
 
@@ -892,7 +892,7 @@ mod tests {
     let mut s = Settings::default();
     let mut a = Acct::new(&s);
     let st = vec![
-      ("zebra", json!(false)),
+      ("zebra", json!(true)),
       ("viMode", json!(true)),
       ("tabPosition", json!("left")),
       ("mentionSoundVolume", json!(0.7)),
@@ -926,15 +926,15 @@ mod tests {
   fn your_change_goes_once_debounced_and_its_echo_changes_nothing() {
     let mut s = Settings::default();
     let mut a = Acct::new(&s);
-    s.zebra = false;
+    s.zebra = true;
     s.timestamps = true;
     assert!(a.outbound(&s, NOW, true).is_none(), "wait out the burst");
     assert!(a.outbound(&s, NOW + 50, true).is_none());
     let p = a.outbound(&s, NOW + DEBOUNCE_MS, true).unwrap();
-    assert_eq!(p, json!({"zebra": false, "timestamps": true}));
+    assert_eq!(p, json!({"zebra": true, "timestamps": true}));
     assert!(a.outbound(&s, NOW + 1000, true).is_none(), "sent once");
     // the server's merged state comes back to us
-    let echo = vec![("zebra", json!(false)), ("timestamps", json!(true))];
+    let echo = vec![("zebra", json!(true)), ("timestamps", json!(true))];
     assert!(a.inbound(&echo, &mut s, NOW + 200).is_empty());
     assert!(a.outbound(&s, NOW + 5000, true).is_none());
     assert!(!a.stale(NOW + 5000), "echoed: nothing to ask again");

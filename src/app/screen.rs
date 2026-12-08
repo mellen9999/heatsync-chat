@@ -1078,7 +1078,7 @@ mod tests {
     let mut app = App::new(net, vec!["forsen".into()], false);
     crate::model::filter::edit(|f| _ = f.block("troll"));
     app.set = Settings::default();
-    app.set.zebra = false;
+    app.set.zebra = true;
     app.set.platform_tags = false;
     app.set.hs_paints = false;
     app.set.dim_timeouts = false;
@@ -1088,10 +1088,10 @@ mod tests {
     assert!(app.screen.as_ref().unwrap().ask_reset);
     // anything but y keeps what you have
     app.screen_key(Key::Character("n"), None);
-    assert!(!app.screen.as_ref().unwrap().ask_reset && !app.set.zebra);
+    assert!(!app.screen.as_ref().unwrap().ask_reset && app.set.zebra);
     app.ask_reset();
     app.screen_key(Key::Character("y"), None);
-    assert!(app.set.zebra && app.set.platform_tags && app.set.hs_paints && app.set.dim_timeouts);
+    assert!(!app.set.zebra && app.set.platform_tags && app.set.hs_paints && app.set.dim_timeouts);
     assert!(!app.set.tab_feed, "the tabs on the bar stay as they were");
     assert!(crate::model::filter::with(|f| f.blocked("troll")));
   }
