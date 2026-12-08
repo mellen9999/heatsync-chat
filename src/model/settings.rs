@@ -235,6 +235,8 @@ pub struct Settings {
   pub ev_online: bool,
   // a click on a went-live line or popup also plays the stream. default off; a desktop thing, stays on this computer
   pub live_click_watch: bool,
+  // a stream event lights the channel's tab (ext streamEventTabHighlight, on)
+  pub tab_light: bool,
   pub ev_offline: bool,
   pub ev_game: bool,
   // the room's raids out and gift bombs (ext hermesEvents raid / sub, both on)
@@ -352,6 +354,7 @@ impl Default for Settings {
       pronouns: true,
       ev_online: true,
       live_click_watch: false,
+      tab_light: true,
       ev_offline: false,
       ev_game: true,
       ev_raid: true,
@@ -813,6 +816,7 @@ mod tests {
         pronouns: true,
         ev_online: true,
         live_click_watch: false,
+        tab_light: true,
         ev_offline: false,
         ev_game: true,
         ev_raid: true,

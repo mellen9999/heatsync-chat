@@ -201,7 +201,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 84] = [
+pub static DEFS: [Def; 85] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -909,6 +909,18 @@ pub static DEFS: [Def; 84] = [
     ctl: pill!(live_click_watch),
     fx: Fx::None,
     wire: Wire::None,
+  },
+  Def {
+    id: "tab_light",
+    cmd: Some("/tablight"),
+    cat: Cat::Notifs,
+    section: "stream events",
+    label: "tab highlight on events",
+    tip: "a raid, going live, going offline, a game switch or a hype train start lights that channel's tab until you look at it",
+    alias: "streamEventTabHighlight yellow tab light event",
+    ctl: pill!(tab_light),
+    fx: Fx::None,
+    wire: Wire::Bool("streamEventTabHighlight"),
   },
   Def {
     id: "ev_offline",

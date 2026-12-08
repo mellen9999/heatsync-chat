@@ -1800,6 +1800,8 @@
  "settings.tab_counter.tip": "số sau tên kênh: unread từ lần bạn xem, heat (tin trong phút vừa rồi), hoặc off. /tabcounter heat",
  "settings.tab_feed.label": "tab bảng tin",
  "settings.tab_feed.tip": "bảng tin xã hội của heatsync, hiện trong thanh tab",
+ "settings.tab_light.label": "làm nổi tab khi có sự kiện",
+ "settings.tab_light.tip": "một cuộc raid, lên sóng hoặc tắt sóng, đổi game hay bắt đầu hype train làm sáng tab của kênh cho đến khi bạn xem",
  "settings.tab_mentions.label": "tab nhắc tên",
  "settings.tab_mentions.tip": "mọi @nhắc tên bạn, hiện trong thanh tab",
  "settings.tab_modlog.label": "tab nhật ký mod",

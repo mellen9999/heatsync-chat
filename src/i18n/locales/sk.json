@@ -1822,6 +1822,8 @@
  "settings.tab_counter.tip": "číslo za názvom kanála: neprečítané od posledného pohľadu, heat (správy za poslednú minútu), alebo off. /tabcounter heat",
  "settings.tab_feed.label": "karta feedu",
  "settings.tab_feed.tip": "heatsync sociálny feed, zobrazený v lište kariet",
+ "settings.tab_light.label": "zvýraznenie karty pri udalostiach",
+ "settings.tab_light.tip": "nájazd, začiatok alebo koniec streamu, zmena hry alebo štart hype trainu rozsvieti kartu kanála, kým sa naň nepozriete",
  "settings.tab_mentions.label": "karta zmienok",
  "settings.tab_mentions.tip": "každá @zmienka o tebe, zobrazená v lište kariet",
  "settings.tab_modlog.label": "karta záznamu modov",

@@ -1800,6 +1800,8 @@
  "settings.tab_counter.tip": "频道名后的数字：unread 为你上次查看后的未读数，heat 为最近一分钟的消息数，或 off。/tabcounter heat",
  "settings.tab_feed.label": "动态标签页",
  "settings.tab_feed.tip": "heatsync 社交动态，显示在标签栏",
+ "settings.tab_light.label": "事件时高亮标签页",
+ "settings.tab_light.tip": "突袭、开播或下播、更换游戏、热度列车开始时，该频道的标签会亮起，直到你查看它",
  "settings.tab_mentions.label": "提及标签页",
  "settings.tab_mentions.tip": "所有 @提及你的消息，显示在标签栏",
  "settings.tab_modlog.label": "管理日志标签页",

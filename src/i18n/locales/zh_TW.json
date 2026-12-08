@@ -1800,6 +1800,8 @@
  "settings.tab_counter.tip": "頻道名稱後的數字：unread 為你看過之後未讀的數量，heat 為最近一分鐘的訊息數，或 off。/tabcounter heat",
  "settings.tab_feed.label": "動態分頁",
  "settings.tab_feed.tip": "heatsync 社群動態，顯示在分頁列",
+ "settings.tab_light.label": "事件時標示分頁",
+ "settings.tab_light.tip": "突襲、開播或下播、更換遊戲、熱度列車開始時，該頻道的分頁會亮起，直到你查看它",
  "settings.tab_mentions.label": "提及分頁",
  "settings.tab_mentions.tip": "所有 @ 你的提及，顯示在分頁列",
  "settings.tab_modlog.label": "mod 日誌分頁",

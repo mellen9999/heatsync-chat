@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "o número depois do nome de um canal: unread desde que olhaste, heat (mensagens no último minuto), ou off. /tabcounter heat",
  "settings.tab_feed.label": "separador feed",
  "settings.tab_feed.tip": "o feed social do heatsync, mostrado na barra de separadores",
+ "settings.tab_light.label": "destacar separador em eventos",
+ "settings.tab_light.tip": "uma raid, entrar em direto ou ficar offline, mudança de jogo ou início de hype train acende o separador do canal até o veres",
  "settings.tab_mentions.label": "separador de menções",
  "settings.tab_mentions.tip": "todas as @menções a ti, mostradas na barra de separadores",
  "settings.tab_modlog.label": "separador log de mod",

@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "siffran efter en kanals namn: olästa sedan du tittade, heat (meddelanden senaste minuten), eller off. /tabcounter heat",
  "settings.tab_feed.label": "flödesflik",
  "settings.tab_feed.tip": "heatsyncs sociala flöde, visas i flikraden",
+ "settings.tab_light.label": "markera flik vid events",
+ "settings.tab_light.tip": "en raid, att gå live eller offline, ett spelbyte eller en hype train lyser upp kanalens flik tills du tittar på den",
  "settings.tab_mentions.label": "omnämnandeflik",
  "settings.tab_mentions.tip": "varje @omnämnande av dig, visas i flikraden",
  "settings.tab_modlog.label": "modloggflik",

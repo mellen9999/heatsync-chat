@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "चैनल के नाम के बाद की संख्या: unread (देखने के बाद अनपढ़े), heat (पिछले मिनट के मैसेज), या off। /tabcounter heat",
  "settings.tab_feed.label": "फ़ीड टैब",
  "settings.tab_feed.tip": "heatsync सोशल फ़ीड, टैब बार में दिखता है",
+ "settings.tab_light.label": "इवेंट पर टैब हाइलाइट",
+ "settings.tab_light.tip": "रेड, लाइव या ऑफ़लाइन होना, गेम बदलना या हाइप ट्रेन शुरू होना चैनल के टैब को तब तक रोशन रखता है जब तक आप उसे देख न लें",
  "settings.tab_mentions.label": "मेंशन टैब",
  "settings.tab_mentions.tip": "तुम्हारा हर @मेंशन, टैब बार में दिखता है",
  "settings.tab_modlog.label": "मॉड लॉग टैब",

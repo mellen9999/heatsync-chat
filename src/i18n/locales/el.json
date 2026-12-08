@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "ο αριθμός μετά το όνομα καναλιού: unread από τότε που κοίταξες, heat (μηνύματα το τελευταίο λεπτό), ή off. /tabcounter heat",
  "settings.tab_feed.label": "καρτέλα feed",
  "settings.tab_feed.tip": "το κοινωνικό feed του heatsync, στη μπάρα καρτελών",
+ "settings.tab_light.label": "επισήμανση καρτέλας σε events",
+ "settings.tab_light.tip": "ένα raid, η έναρξη ή λήξη μετάδοσης, η αλλαγή παιχνιδιού ή η έναρξη hype train φωτίζει την καρτέλα του καναλιού μέχρι να την δεις",
  "settings.tab_mentions.label": "καρτέλα mentions",
  "settings.tab_mentions.tip": "κάθε @mention σου, στη μπάρα καρτελών",
  "settings.tab_modlog.label": "καρτέλα mod log",

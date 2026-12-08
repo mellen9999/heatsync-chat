@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "tallet etter en kanals navn: uleste siden du så, heat (meldinger siste minutt), eller off. /tabcounter heat",
  "settings.tab_feed.label": "feed-fane",
  "settings.tab_feed.tip": "heatsync sosial feed, vist i fanelinjen",
+ "settings.tab_light.label": "fremhev fane ved events",
+ "settings.tab_light.tip": "en raid, å gå live eller offline, et spillbytte eller en hype train lyser opp kanalens fane til du ser på den",
  "settings.tab_mentions.label": "omtaler-fane",
  "settings.tab_mentions.tip": "hver @-omtale av deg, vist i fanelinjen",
  "settings.tab_modlog.label": "modlogg-fane",

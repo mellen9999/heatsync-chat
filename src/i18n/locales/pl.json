@@ -1822,6 +1822,8 @@
  "settings.tab_counter.tip": "liczba po nazwie kanału: unread od ostatniego spojrzenia, heat (wiadomości z ostatniej minuty) lub off. /tabcounter heat",
  "settings.tab_feed.label": "karta feed",
  "settings.tab_feed.tip": "społecznościowy feed heatsync, pokazany na pasku kart",
+ "settings.tab_light.label": "podświetlanie karty przy zdarzeniach",
+ "settings.tab_light.tip": "rajd, start lub koniec transmisji, zmiana gry albo początek hype traina podświetla kartę kanału, dopóki na nią nie spojrzysz",
  "settings.tab_mentions.label": "karta wzmianek",
  "settings.tab_mentions.tip": "każda @wzmianka o tobie, pokazana na pasku kart",
  "settings.tab_modlog.label": "karta logu moda",

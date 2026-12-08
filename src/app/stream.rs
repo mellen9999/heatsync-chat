@@ -116,7 +116,11 @@ impl App {
     self.tabs[tab].chat().push(m);
     self.touched(tab);
     // the channel's own news (not the chat-spike line, a gift bomb or a redeem) turns an unwatched tab yellow
-    if !matches!(tone, Tone::Moment | Tone::Gift | Tone::Redeem) && tab != self.active && !self.tabs[tab].event {
+    if self.set.tab_light
+      && !matches!(tone, Tone::Moment | Tone::Gift | Tone::Redeem)
+      && tab != self.active
+      && !self.tabs[tab].event
+    {
       self.tabs[tab].event = true;
       self.bar_dirty = true;
     }
@@ -365,6 +369,18 @@ mod tests {
       user_id: None,
       verb: "".into(),
       game: game.into(),
+    }
+  }
+
+  #[test]
+  fn a_stream_event_lights_the_other_tab_unless_the_switch_is_off() {
+    for on in [true, false] {
+      let mut app = App::new(Net::tap().0, vec!["forsen".into(), "xqc".into()], false);
+      app.set.tab_light = on;
+      app.active = 0;
+      app.on_stream(line(Tone::Switch, "chess"));
+      let tab = app.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
+      assert_eq!(app.tabs[tab].event, on, "tab_light {on}");
     }
   }
 

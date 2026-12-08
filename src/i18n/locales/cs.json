@@ -1822,6 +1822,8 @@
  "settings.tab_counter.tip": "číslo za názvem kanálu: unread od posledního pohledu, heat (zprávy za poslední minutu), nebo off. /tabcounter heat",
  "settings.tab_feed.label": "tab feedu",
  "settings.tab_feed.tip": "heatsync sociální feed, zobrazený v liště tabů",
+ "settings.tab_light.label": "zvýraznění tabu při událostech",
+ "settings.tab_light.tip": "nájezd, začátek či konec streamu, změna hry nebo start hype trainu rozsvítí kartu kanálu, dokud se na ni nepodíváte",
  "settings.tab_mentions.label": "tab zmínek",
  "settings.tab_mentions.tip": "každá @zmínka o tobě, zobrazená v liště tabů",
  "settings.tab_modlog.label": "tab mod záznamů",

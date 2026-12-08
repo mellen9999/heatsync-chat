@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "het getal na de naam van een kanaal: unread sinds je keek, heat (berichten in de laatste minuut), of off. /tabcounter heat",
  "settings.tab_feed.label": "feedtab",
  "settings.tab_feed.tip": "de heatsync-socialfeed, getoond in de tabbalk",
+ "settings.tab_light.label": "tabblad markeren bij events",
+ "settings.tab_light.tip": "een raid, live of offline gaan, een spelwissel of de start van een hype train laat het tabblad van het kanaal oplichten tot je kijkt",
  "settings.tab_mentions.label": "vermeldingentab",
  "settings.tab_mentions.tip": "elke @vermelding van jou, getoond in de tabbalk",
  "settings.tab_modlog.label": "modlog-tab",

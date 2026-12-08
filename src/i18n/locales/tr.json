@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "kanal adından sonraki sayı: baktığından beri okunmamış, heat (son dakikadaki mesajlar) veya off. /tabcounter heat",
  "settings.tab_feed.label": "akış sekmesi",
  "settings.tab_feed.tip": "heatsync sosyal akışı, sekme çubuğunda gösterilir",
+ "settings.tab_light.label": "olaylarda sekmeyi vurgula",
+ "settings.tab_light.tip": "bir raid, yayının başlaması veya bitmesi, oyun değişikliği ya da hype train başlangıcı, sen bakana kadar kanalın sekmesini yakar",
  "settings.tab_mentions.label": "bahsetmeler sekmesi",
  "settings.tab_mentions.tip": "seni anan her @bahsetme, sekme çubuğunda gösterilir",
  "settings.tab_modlog.label": "mod günlüğü sekmesi",

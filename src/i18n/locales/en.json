@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "the number after a channel's name: unread since you looked, heat (messages in the last minute), or off. /tabcounter heat",
  "settings.tab_feed.label": "feed tab",
  "settings.tab_feed.tip": "the heatsync social feed, shown in the tab bar",
+ "settings.tab_light.label": "tab highlight on events",
+ "settings.tab_light.tip": "a raid, going live, going offline, a game switch or a hype train start lights that channel's tab until you look at it",
  "settings.tab_mentions.label": "mentions tab",
  "settings.tab_mentions.tip": "every @mention of you, shown in the tab bar",
  "settings.tab_modlog.label": "mod log tab",

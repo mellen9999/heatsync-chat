@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "ang numero pagkatapos ng pangalan ng channel: unread mula nang tumingin ka, heat (mga mensahe sa huling minuto), o off. /tabcounter heat",
  "settings.tab_feed.label": "feed tab",
  "settings.tab_feed.tip": "ang heatsync social feed, ipinapakita sa tab bar",
+ "settings.tab_light.label": "i-highlight ang tab sa events",
+ "settings.tab_light.tip": "ang raid, pag-live o pag-offline, pagpalit ng laro o simula ng hype train ay nagpapailaw sa tab ng channel hanggang tingnan mo ito",
  "settings.tab_mentions.label": "mentions tab",
  "settings.tab_mentions.tip": "bawat @mention sa iyo, ipinapakita sa tab bar",
  "settings.tab_modlog.label": "mod log tab",

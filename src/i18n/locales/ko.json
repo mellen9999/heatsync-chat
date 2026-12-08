@@ -1800,6 +1800,8 @@
  "settings.tab_counter.tip": "채널 이름 뒤의 숫자: 마지막으로 본 뒤 안 읽은 수 (unread), heat (최근 1분의 메시지 수), 또는 off. /tabcounter heat",
  "settings.tab_feed.label": "피드 탭",
  "settings.tab_feed.tip": "탭 바에 표시되는 heatsync 소셜 피드",
+ "settings.tab_light.label": "이벤트 시 탭 강조",
+ "settings.tab_light.tip": "레이드, 방송 시작·종료, 게임 변경, 하이프 트레인 시작이 있으면 확인할 때까지 해당 채널 탭이 켜집니다",
  "settings.tab_mentions.label": "멘션 탭",
  "settings.tab_mentions.tip": "나를 향한 모든 @멘션, 탭 바에 표시",
  "settings.tab_modlog.label": "mod 로그 탭",

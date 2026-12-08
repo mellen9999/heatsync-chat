@@ -1800,6 +1800,8 @@
  "settings.tab_counter.tip": "nombor selepas nama saluran: unread sejak anda melihat, heat (mesej dalam seminit lepas), atau off. /tabcounter heat",
  "settings.tab_feed.label": "tab suapan",
  "settings.tab_feed.tip": "suapan sosial heatsync, dipapar dalam bar tab",
+ "settings.tab_light.label": "serlah tab pada event",
+ "settings.tab_light.tip": "serbuan, mula atau tamat siaran, tukar permainan atau permulaan hype train menyalakan tab saluran itu sehingga anda melihatnya",
  "settings.tab_mentions.label": "tab sebutan",
  "settings.tab_mentions.tip": "setiap @sebutan tentang anda, dipapar dalam bar tab",
  "settings.tab_modlog.label": "tab log mod",

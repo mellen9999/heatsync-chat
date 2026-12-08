@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "le nombre après le nom d'une chaîne : non lus depuis ton dernier passage, heat (messages de la dernière minute), ou off. /tabcounter heat",
  "settings.tab_feed.label": "onglet feed",
  "settings.tab_feed.tip": "le flux social heatsync, affiché dans la barre d'onglets",
+ "settings.tab_light.label": "surbrillance d'onglet sur événements",
+ "settings.tab_light.tip": "un raid, un passage en direct ou hors ligne, un changement de jeu ou un début de hype train allume l'onglet de la chaîne jusqu'à ce que tu le regardes",
  "settings.tab_mentions.label": "onglet mentions",
  "settings.tab_mentions.tip": "chaque @mention de toi, affichée dans la barre d'onglets",
  "settings.tab_modlog.label": "onglet journal de mod",

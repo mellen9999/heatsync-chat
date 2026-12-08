@@ -1822,6 +1822,8 @@
  "settings.tab_counter.tip": "המספר אחרי שם הערוץ: unread מאז שהסתכלת, heat (הודעות בדקה האחרונה), או off. /tabcounter heat",
  "settings.tab_feed.label": "לשונית פיד",
  "settings.tab_feed.tip": "הפיד החברתי של heatsync, מוצג בסרגל הלשוניות",
+ "settings.tab_light.label": "הדגשת לשונית באירועים",
+ "settings.tab_light.tip": "רייד, עלייה או ירידה מהאוויר, החלפת משחק או תחילת הייפ טריין מדליקים את לשונית הערוץ עד שתסתכל עליה",
  "settings.tab_mentions.label": "לשונית אזכורים",
  "settings.tab_mentions.tip": "כל @אזכור שלך, מוצג בסרגל הלשוניות",
  "settings.tab_modlog.label": "לשונית לוג mod",

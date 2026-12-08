@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "числото след името на канал: unread от последния поглед, heat (съобщения за последната минута), или off. /tabcounter heat",
  "settings.tab_feed.label": "таб feed",
  "settings.tab_feed.tip": "социалният feed на heatsync, показан в лентата с табове",
+ "settings.tab_light.label": "подчертаване на таб при събития",
+ "settings.tab_light.tip": "рейд, започване или край на стрийм, смяна на играта или старт на хайп трейн осветяват таба на канала, докато не го погледнете",
  "settings.tab_mentions.label": "таб mentions",
  "settings.tab_mentions.tip": "всяко @споменаване на теб, показано в лентата с табове",
  "settings.tab_modlog.label": "таб mod лог",

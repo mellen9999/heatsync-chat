@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "il numero dopo il nome di un canale: unread dall'ultima volta che hai guardato, heat (messaggi nell'ultimo minuto), o off. /tabcounter heat",
  "settings.tab_feed.label": "tab feed",
  "settings.tab_feed.tip": "il feed social di heatsync, mostrato nella barra dei tab",
+ "settings.tab_light.label": "evidenzia scheda sugli eventi",
+ "settings.tab_light.tip": "un raid, andare in diretta o offline, un cambio di gioco o l'inizio di un hype train accende la scheda del canale finché non la guardi",
  "settings.tab_mentions.label": "tab menzioni",
  "settings.tab_mentions.tip": "ogni @menzione di te, mostrata nella barra dei tab",
  "settings.tab_modlog.label": "tab log mod",

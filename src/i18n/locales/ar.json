@@ -1855,6 +1855,8 @@
  "settings.tab_counter.tip": "الرقم بعد اسم القناة: unread غير المقروء منذ نظرت، heat (رسائل آخر دقيقة)، أو off. /tabcounter heat",
  "settings.tab_feed.label": "تبويب feed",
  "settings.tab_feed.tip": "feed heatsync الاجتماعي، يظهر في شريط التبويبات",
+ "settings.tab_light.label": "تمييز التبويب عند الأحداث",
+ "settings.tab_light.tip": "الغارة أو بدء البث أو انتهاؤه أو تغيير اللعبة أو بدء قطار الهايب تضيء تبويب القناة حتى تنظر إليه",
  "settings.tab_mentions.label": "تبويب الإشارات",
  "settings.tab_mentions.tip": "كل إشارة @ إليك، تظهر في شريط التبويبات",
  "settings.tab_modlog.label": "تبويب سجل mod",

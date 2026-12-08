@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "el número tras el nombre de un canal: unread (sin leer desde que miraste), heat (mensajes del último minuto), u off. /tabcounter heat",
  "settings.tab_feed.label": "pestaña feed",
  "settings.tab_feed.tip": "el feed social de heatsync, mostrado en la barra de pestañas",
+ "settings.tab_light.label": "resaltar pestaña en eventos",
+ "settings.tab_light.tip": "una incursión, salir en directo o desconectarse, un cambio de juego o el inicio de un hype train ilumina la pestaña del canal hasta que la mires",
  "settings.tab_mentions.label": "pestaña menciones",
  "settings.tab_mentions.tip": "cada @mención tuya, mostrada en la barra de pestañas",
  "settings.tab_modlog.label": "pestaña registro de mod",

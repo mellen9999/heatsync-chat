@@ -1822,6 +1822,8 @@
  "settings.tab_counter.tip": "numărul de după numele unui canal: necitite de când te-ai uitat, heat (mesaje în ultimul minut), sau off. /tabcounter heat",
  "settings.tab_feed.label": "tab flux",
  "settings.tab_feed.tip": "fluxul social heatsync, afișat în bara de taburi",
+ "settings.tab_light.label": "evidențiază tabul la evenimente",
+ "settings.tab_light.tip": "un raid, începerea sau încheierea transmisiei, schimbarea jocului sau începutul unui hype train aprinde fila canalului până o privești",
  "settings.tab_mentions.label": "tab mențiuni",
  "settings.tab_mentions.tip": "fiecare @mențiune a ta, afișată în bara de taburi",
  "settings.tab_modlog.label": "tab log mod",

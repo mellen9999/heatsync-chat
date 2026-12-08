@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "a csatorna neve utáni szám: olvasatlan a legutóbbi nézésed óta, heat (üzenetek az utolsó percben), vagy off. /tabcounter heat",
  "settings.tab_feed.label": "feed tab",
  "settings.tab_feed.tip": "a heatsync közösségi hírfolyam, a tabsávban",
+ "settings.tab_light.label": "lap kiemelése eseményeknél",
+ "settings.tab_light.tip": "egy raid, az élő adás kezdete vagy vége, játékváltás vagy hype train indulása kigyújtja a csatorna lapját, amíg rá nem nézel",
  "settings.tab_mentions.label": "említések tab",
  "settings.tab_mentions.tip": "minden rád vonatkozó @említés, a tabsávban",
  "settings.tab_modlog.label": "modnapló tab",

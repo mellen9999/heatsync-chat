@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "numero kanavan nimen perässä: unread = lukemattomat viime katsomisesta, heat (viestit viimeisen minuutin aikana) tai off. /tabcounter heat",
  "settings.tab_feed.label": "feed-välilehti",
  "settings.tab_feed.tip": "heatsyncin sosiaalinen feed, näkyy välilehtipalkissa",
+ "settings.tab_light.label": "välilehden korostus tapahtumissa",
+ "settings.tab_light.tip": "raid, lähetyksen alku tai loppu, pelin vaihto tai hype trainin alku valaisee kanavan välilehden, kunnes katsot sitä",
  "settings.tab_mentions.label": "mainintavälilehti",
  "settings.tab_mentions.tip": "jokainen sinut @mainitseva viesti, näkyy välilehtipalkissa",
  "settings.tab_modlog.label": "mod-lokivälilehti",

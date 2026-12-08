@@ -1800,6 +1800,8 @@
  "settings.tab_counter.tip": "angka setelah nama channel: belum dibaca sejak kamu melihat, heat (pesan dalam semenit terakhir), atau off. /tabcounter heat",
  "settings.tab_feed.label": "tab feed",
  "settings.tab_feed.tip": "feed sosial heatsync, tampil di bar tab",
+ "settings.tab_light.label": "sorot tab saat ada event",
+ "settings.tab_light.tip": "raid, mulai atau selesai siaran, ganti game, atau awal hype train menyalakan tab kanal itu sampai kamu melihatnya",
  "settings.tab_mentions.label": "tab mentions",
  "settings.tab_mentions.tip": "setiap @mention untukmu, tampil di bar tab",
  "settings.tab_modlog.label": "tab log mod",

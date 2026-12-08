@@ -1822,6 +1822,8 @@
  "settings.tab_counter.tip": "число після назви каналу: непрочитані з твого останнього погляду, heat (повідомлень за останню хвилину) або off. /tabcounter heat",
  "settings.tab_feed.label": "вкладка feed",
  "settings.tab_feed.tip": "соціальна стрічка heatsync, показана в смузі вкладок",
+ "settings.tab_light.label": "підсвітка вкладки при подіях",
+ "settings.tab_light.tip": "рейд, початок або кінець трансляції, зміна гри чи старт хайп-трейну підсвічують вкладку каналу, доки ви її не відкриєте",
  "settings.tab_mentions.label": "вкладка згадок",
  "settings.tab_mentions.tip": "кожна @згадка тебе, показана в смузі вкладок",
  "settings.tab_modlog.label": "вкладка журналу mod",

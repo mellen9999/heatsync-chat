@@ -1800,6 +1800,8 @@
  "settings.tab_counter.tip": "チャンネル名の後の数字: unread (見てからの未読)、heat (直近1分のメッセージ数)、または off。/tabcounter heat",
  "settings.tab_feed.label": "フィードタブ",
  "settings.tab_feed.tip": "heatsync ソーシャルフィードをタブバーに表示",
+ "settings.tab_light.label": "イベント時にタブを強調",
+ "settings.tab_light.tip": "レイド、配信開始・終了、ゲーム変更、ハイプトレイン開始で、そのチャンネルのタブが見るまで点灯します",
  "settings.tab_mentions.label": "メンションタブ",
  "settings.tab_mentions.tip": "あなたへの @メンションすべてをタブバーに表示",
  "settings.tab_modlog.label": "mod ログタブ",

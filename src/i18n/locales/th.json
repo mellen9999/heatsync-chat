@@ -1800,6 +1800,8 @@
  "settings.tab_counter.tip": "ตัวเลขหลังชื่อช่อง: unread ที่ยังไม่อ่านตั้งแต่คุณดูล่าสุด heat (ข้อความในนาทีล่าสุด) หรือ off /tabcounter heat",
  "settings.tab_feed.label": "แท็บฟีด",
  "settings.tab_feed.tip": "ฟีดโซเชียลของ heatsync แสดงในแถบแท็บ",
+ "settings.tab_light.label": "เน้นแท็บเมื่อมีอีเวนต์",
+ "settings.tab_light.tip": "เรด การเริ่มหรือจบสตรีม การเปลี่ยนเกม หรือการเริ่มไฮป์เทรน จะทำให้แท็บของช่องสว่างจนกว่าคุณจะดู",
  "settings.tab_mentions.label": "แท็บการกล่าวถึง",
  "settings.tab_mentions.tip": "ทุกครั้งที่คุณถูก @ กล่าวถึง แสดงในแถบแท็บ",
  "settings.tab_modlog.label": "แท็บบันทึก mod",

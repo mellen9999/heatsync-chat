@@ -1811,6 +1811,8 @@
  "settings.tab_counter.tip": "die Zahl nach dem Kanalnamen: unread seit du zuletzt geschaut hast, heat (Nachrichten der letzten Minute) oder off. /tabcounter heat",
  "settings.tab_feed.label": "feed-Tab",
  "settings.tab_feed.tip": "der heatsync-Social-Feed, in der Tab-Leiste gezeigt",
+ "settings.tab_light.label": "Tab-Hervorhebung bei Events",
+ "settings.tab_light.tip": "ein Raid, Live- oder Offline-Gehen, ein Spielwechsel oder ein Hype-Train-Start leuchtet den Tab des Kanals, bis du ihn ansiehst",
  "settings.tab_mentions.label": "erwähnungen-Tab",
  "settings.tab_mentions.tip": "jede @Erwähnung von dir, in der Tab-Leiste gezeigt",
  "settings.tab_modlog.label": "mod-log-Tab",
