@@ -56,6 +56,9 @@ pub static KEYS: [Group; 19] = [
       k("ctrl-wheel", "keys.anywhere.16"),
       k("pageup pagedown", "keys.anywhere.17"),
       k("home end", "keys.anywhere.19"),
+      k("ctrl-a  shift-left shift-right", "keys.anywhere.20"),
+      k("ctrl-c  ctrl-x", "keys.anywhere.21"),
+      k("right-click", "keys.anywhere.22"),
       v("?", "keys.anywhere.18"),
     ],
   },
@@ -64,6 +67,7 @@ pub static KEYS: [Group; 19] = [
     rows: &[
       k("click", "keys.chat.01"),
       k("right-click", "keys.chat.02"),
+      k("drag  double-click  triple-click", "keys.chat.17"),
       k("click  ctrl-f", "keys.chat.03"),
       k("ctrl-g", "keys.chat.04"),
       v("ctrl-d ctrl-u", "keys.chat.05"),
@@ -122,7 +126,7 @@ pub static KEYS: [Group; 19] = [
       k("click", "keys.typing.07"),
       k("ctrl-n", "keys.typing.08"),
       k("alt-t alt-k alt-y", "keys.typing.09"),
-      k("ctrl-a ctrl-e", "keys.typing.10"),
+      k("ctrl-e", "keys.typing.10"),
       k("ctrl-left ctrl-right", "keys.typing.11"),
       k("ctrl-w  ctrl-backspace", "keys.typing.12"),
       k("backspace  delete", "keys.typing.13"),
@@ -328,8 +332,11 @@ mod tests {
   use std::path::Path;
 
   // the mouse, the buttons and the typed triggers are not keys: no handler to find, and they may repeat
-  const NOT_KEYS: [&str; 14] = [
+  const NOT_KEYS: [&str; 17] = [
     "click",
+    "drag",
+    "double-click",
+    "triple-click",
     "right-click",
     "wheel",
     "ctrl-wheel",
@@ -394,6 +401,7 @@ mod tests {
         "model/vi.rs",
         "app/zoom.rs",
         "app/clip.rs",
+        "app/select.rs",
         "app/find.rs",
         "app/suggest.rs",
         "app/complete.rs",
