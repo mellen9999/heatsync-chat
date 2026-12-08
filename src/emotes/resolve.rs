@@ -303,6 +303,25 @@ mod tests {
     assert_eq!(got(&mut w, &p, "IDK0"), None, "a gone pick of the word itself is not its overlay reading");
   }
 
+  // "icecreamsogood waga0" (nl_kripp, 2026-12-08): the base has a pick, the overlay has none and means nothing
+  // here. each word reads alone: the base still draws as its pick and the overlay stays text. with a pick of
+  // its own the overlay reads as an overlay of it
+  #[test]
+  fn a_base_with_a_pick_draws_beside_an_overlay_with_none() {
+    let mut w = World::new();
+    let mut m = plain("a", "icecreamsogood waga0");
+    m.extra().picks = vec![("icecreamsogood".into(), cdn("ICE").url, false)].into();
+    let got = |w: &mut World, m: &Message, word: &str| {
+      resolve(&mut w.sources(), "c", m, None, word).map(|f| (f.0.to_string(), f.2))
+    };
+    assert_eq!(got(&mut w, &m, "icecreamsogood"), Some((cdn("ICE").url.into(), false)));
+    assert_eq!(got(&mut w, &m, "waga0"), None, "nothing answers the overlay: text");
+    m.extra().picks =
+      vec![("icecreamsogood".into(), cdn("ICE").url, false), ("waga".into(), cdn("WAGA").url, false)].into();
+    assert_eq!(got(&mut w, &m, "waga0"), Some((cdn("WAGA").url.into(), true)), "its own pick, as an overlay");
+    assert_eq!(got(&mut w, &m, "icecreamsogood"), Some((cdn("ICE").url.into(), false)));
+  }
+
   // on our own echoed twitch line twitch's Kappa is by name; `Kappa0` is never twitch's (it marks the exact
   // word), so it is the room's or our own Kappa as an overlay
   #[test]
