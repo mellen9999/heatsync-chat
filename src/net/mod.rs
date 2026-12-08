@@ -820,7 +820,7 @@ fn provider_name(p: Provider) -> &'static str {
 async fn global_badges(http: reqwest::Client, out: Out) {
   let (h, o) = (http.clone(), out.clone());
   tokio::spawn(async move {
-    if let Some(s) = retry::until(&o, "twitch badges", || true, || badges::fetch::twitch_global(&h)).await {
+    if let Some(s) = retry::until(&o, "twitch badges", || true, || badges::fetch::twitch_global(&h, &o)).await {
       o.send(NetEvent::TwitchBadges(None, s));
     }
   });
@@ -843,7 +843,7 @@ async fn global_badges(http: reqwest::Client, out: Out) {
 // a channel's own twitch badges, until they arrive or the tab closes
 async fn channel_badges(http: reqwest::Client, ch: Box<str>, tab: retry::Watch, out: Out) {
   let what = format!("{ch}'s badges");
-  if let Some(s) = retry::until(&out, &what, || tab.alive(), || badges::fetch::twitch_channel(&http, &ch)).await {
+  if let Some(s) = retry::until(&out, &what, || tab.alive(), || badges::fetch::twitch_channel(&http, &ch, &out)).await {
     out.send(NetEvent::TwitchBadges(Some(ch), s));
   }
 }

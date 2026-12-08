@@ -435,7 +435,7 @@ async fn card(
     && (info.twitch_name.is_some() || info.avatar.is_none())
   {
     let name = info.twitch_name.clone().unwrap_or_else(|| login.clone());
-    let (c, pic) = twitch_user(http, &name).await;
+    let (c, pic) = twitch_user(http, &name, out).await;
     if info.twitch_name.is_some() && c.is_some() {
       info.color = c;
     }
@@ -445,20 +445,14 @@ async fn card(
 }
 
 // twitch's own chat color and picture for a login: the public web gql, no auth (ext hsResolveUserColor)
-async fn twitch_user(http: &reqwest::Client, login: &str) -> (Option<u32>, Option<Box<str>>) {
+// no equivalent on heatsync's server: with the gql shut the card keeps heatsync's color and picture (or none)
+async fn twitch_user(http: &reqwest::Client, login: &str, out: &Out) -> (Option<u32>, Option<Box<str>>) {
   let body = json!({
     "query": "query($login:String!){user(login:$login){chatColor profileImageURL(width:70)}}",
     "variables": { "login": login },
   });
-  let req = http
-    .post(crate::badges::fetch::GQL)
-    .header("Client-Id", crate::badges::fetch::GQL_CLIENT_ID)
-    .timeout(std::time::Duration::from_secs(3))
-    .body(body.to_string());
-  let (status, v) = call(req).await;
-  if status != 200 {
-    return (None, None);
-  }
+  let asked = crate::badges::gql::ask(http, body.to_string(), std::time::Duration::from_secs(3), 256 << 10, out);
+  let Ok(v) = asked.await else { return (None, None) };
   (crate::model::card::chat_color(&v), crate::model::card::twitch_avatar(&v))
 }
 

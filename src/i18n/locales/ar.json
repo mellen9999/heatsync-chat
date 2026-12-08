@@ -1467,6 +1467,7 @@
  "net2.emote.too_much": "أعاد heatsync أكثر من اللازم",
  "net2.emote.type_name": "اكتب اسمًا",
  "net2.emote.unblock_failed": "تعذّر رفع الحظر عن {name} — حاول مرة أخرى",
+ "net2.gql.paused": "توقفت عمليات بحث تويتش العامة عن الرد: بعض الشارات والصور واللافتات متوقفة مؤقتًا. الدردشة تعمل",
  "net2.http.bad_input": "لا يبدو هذا صحيحًا، تحقق وحاول مجددًا",
  "net2.http.failed": "لم ينجح، حاول مجددًا",
  "net2.http.link_first": "اربط ذلك الحساب على heatsync.org أولًا",

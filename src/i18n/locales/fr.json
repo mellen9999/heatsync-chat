@@ -1427,6 +1427,7 @@
  "net2.emote.too_much": "heatsync a renvoyé trop de données",
  "net2.emote.type_name": "tape un nom",
  "net2.emote.unblock_failed": "impossible de débloquer {name} — réessaie",
+ "net2.gql.paused": "les requêtes publiques de twitch ne répondent plus : certains badges, images et bannières sont en pause. le chat marche",
  "net2.http.bad_input": "ça n'a pas l'air correct, vérifie et réessaie",
  "net2.http.failed": "ça n'a pas marché, réessaie",
  "net2.http.link_first": "lie d'abord ce compte sur heatsync.org",

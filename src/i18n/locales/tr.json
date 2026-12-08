@@ -1427,6 +1427,7 @@
  "net2.emote.too_much": "heatsync çok fazla veri gönderdi",
  "net2.emote.type_name": "bir ad yaz",
  "net2.emote.unblock_failed": "{name} engeli kaldırılamadı — tekrar dene",
+ "net2.gql.paused": "twitch'in herkese açık sorguları yanıt vermiyor: bazı rozetler, resimler ve bannerlar duraklatıldı. sohbet çalışıyor",
  "net2.http.bad_input": "bu doğru görünmüyor, kontrol edip tekrar dene",
  "net2.http.failed": "olmadı, tekrar dene",
  "net2.http.link_first": "önce o hesabı heatsync.org'da bağla",

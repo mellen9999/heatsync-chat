@@ -9,6 +9,7 @@ use tokio::sync::mpsc::UnboundedReceiver;
 
 use super::http::capped;
 use super::{NetEvent, Out};
+use crate::badges::gql;
 use crate::model::message::Platform;
 
 // the ext's MAX_AVATAR_FETCHES
@@ -23,7 +24,7 @@ pub async fn run(http: reqwest::Client, mut rx: UnboundedReceiver<(Platform, Box
     let (http, out, gate) = (http.clone(), out.clone(), gate.clone());
     tokio::spawn(async move {
       let Ok(_slot) = gate.acquire().await else { return };
-      let url = resolve(&http, p, &login).await;
+      let url = resolve(&http, p, &login, &out).await;
       out.send(NetEvent::Avatar(p, login, url));
     });
   }
@@ -43,7 +44,9 @@ fn kick_slugs(login: &str) -> Vec<String> {
   if login.contains('_') { vec![login.replace('_', "-"), login.into()] } else { vec![login.into()] }
 }
 
-async fn resolve(http: &reqwest::Client, p: Platform, login: &str) -> Option<Box<str>> {
+// twitch: no equivalent on heatsync's server, so with the gql shut a name keeps its letter (no picture, the
+// default, and `/avatars` is off until turned on anyway); kick and youtube do not touch the gql
+async fn resolve(http: &reqwest::Client, p: Platform, login: &str, out: &Out) -> Option<Box<str>> {
   if !crate::avatars::valid(login) {
     return None;
   }
@@ -53,12 +56,8 @@ async fn resolve(http: &reqwest::Client, p: Platform, login: &str) -> Option<Box
         "query": "query($login:String!){user(login:$login){profileImageURL(width:70)}}",
         "variables": { "login": login },
       });
-      let req = http
-        .post(crate::badges::fetch::GQL)
-        .header("Client-Id", crate::badges::fetch::GQL_CLIENT_ID)
-        .timeout(TIMEOUT)
-        .body(body.to_string());
-      crate::model::card::twitch_avatar(&json_of(req.send().await).await)
+      let v = gql::ask(http, body.to_string(), TIMEOUT, MAX_BODY, out).await.ok()?;
+      crate::model::card::twitch_avatar(&v)
     }
     Platform::Kick => {
       for slug in kick_slugs(login) {

@@ -1,6 +1,7 @@
 // chat badges: twitch (global + per channel, keyed set/version) and third-party per-user sets
 // (ffz, chatterino; 7tv lands with its event api). all images go through the url allowlist
 pub mod fetch;
+pub mod gql;
 pub mod relay;
 
 use std::collections::HashMap;

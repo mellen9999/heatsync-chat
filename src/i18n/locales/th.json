@@ -1417,6 +1417,7 @@
  "net2.emote.too_much": "heatsync ส่งกลับมามากเกินไป",
  "net2.emote.type_name": "พิมพ์ชื่อ",
  "net2.emote.unblock_failed": "เลิกบล็อก {name} ไม่สำเร็จ — ลองอีกครั้ง",
+ "net2.gql.paused": "การค้นหาสาธารณะของ twitch ไม่ตอบสนอง: แบดจ์ รูป และแบนเนอร์บางส่วนหยุดชั่วคราว แชตยังใช้ได้",
  "net2.http.bad_input": "ดูไม่ถูกต้อง ตรวจสอบแล้วลองใหม่",
  "net2.http.failed": "ไม่สำเร็จ ลองใหม่",
  "net2.http.link_first": "เชื่อมบัญชีนั้นที่ heatsync.org ก่อน",

@@ -1427,6 +1427,7 @@
  "net2.emote.too_much": "o heatsync devolveu coisa demais",
  "net2.emote.type_name": "digite um nome",
  "net2.emote.unblock_failed": "não foi possível desbloquear {name} — tente de novo",
+ "net2.gql.paused": "as consultas públicas da twitch não respondem: algumas insígnias, imagens e banners ficam em pausa. o chat segue normal",
  "net2.http.bad_input": "isso não parece certo, confira e tente de novo",
  "net2.http.failed": "não funcionou, tente de novo",
  "net2.http.link_first": "vincule essa conta em heatsync.org primeiro",

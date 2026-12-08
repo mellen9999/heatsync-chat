@@ -51,7 +51,9 @@ fn rows(chan: &str, info: Option<&Option<Info>>, modes: Option<&Modes>, can: boo
       put(
         row(match i.live {
           Some((n, at)) => {
-            f("app.status.live", &[("span", &stats::span(now_ms() - at)), ("viewers", &stats::group(n))])
+            // the start time is unknown (heatsync's lookup has none): a `?`, not 56 years
+            let span = if at > 0 { stats::span(now_ms() - at) } else { "?".into() };
+            f("app.status.live", &[("span", &span), ("viewers", &stats::group(n))])
           }
           None => t("app.status.offline").into(),
         }),

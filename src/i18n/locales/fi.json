@@ -1427,6 +1427,7 @@
  "net2.emote.too_much": "heatsync palautti liikaa",
  "net2.emote.type_name": "kirjoita nimi",
  "net2.emote.unblock_failed": "käyttäjän {name} eston poisto ei onnistunut — yritä uudelleen",
+ "net2.gql.paused": "twitchin julkiset haut eivät vastaa: jotkin merkit, kuvat ja bannerit odottavat. chat toimii",
  "net2.http.bad_input": "tuo ei näyttänyt oikealta, tarkista ja yritä uudelleen",
  "net2.http.failed": "se ei toiminut, yritä uudelleen",
  "net2.http.link_first": "yhdistä ensin tuo tili osoitteessa heatsync.org",

@@ -1417,6 +1417,7 @@
  "net2.emote.too_much": "heatsync가 너무 많이 보냄",
  "net2.emote.type_name": "이름 입력",
  "net2.emote.unblock_failed": "{name} 차단 해제 실패 — 다시 시도해",
+ "net2.gql.paused": "twitch 공개 조회가 응답하지 않음: 일부 배지, 사진, 배너가 멈춤. 채팅은 정상",
  "net2.http.bad_input": "올바르지 않아 보임, 확인 후 다시 시도",
  "net2.http.failed": "실패했어요, 다시 시도",
  "net2.http.link_first": "먼저 heatsync.org에서 그 계정 연결",

@@ -1437,6 +1437,7 @@
  "net2.emote.too_much": "heatsync a trimis prea mult",
  "net2.emote.type_name": "scrie un nume",
  "net2.emote.unblock_failed": "nu s-a putut debloca {name} — încearcă din nou",
+ "net2.gql.paused": "interogările publice twitch nu răspund: unele insigne, imagini și bannere sunt în pauză. chatul merge",
  "net2.http.bad_input": "nu arăta bine, verifică și încearcă din nou",
  "net2.http.failed": "nu a mers, încearcă din nou",
  "net2.http.link_first": "conectează mai întâi contul acela pe heatsync.org",

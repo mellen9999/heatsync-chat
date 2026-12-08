@@ -1427,6 +1427,7 @@
  "net2.emote.too_much": "a heatsync túl sokat küldött vissza",
  "net2.emote.type_name": "írj be egy nevet",
  "net2.emote.unblock_failed": "nem sikerült feloldani: {name} — próbáld újra",
+ "net2.gql.paused": "a twitch nyilvános lekérései nem válaszolnak: néhány jelvény, kép és banner szünetel. a chat működik",
  "net2.http.bad_input": "ez nem tűnt jónak, ellenőrizd és próbáld újra",
  "net2.http.failed": "ez nem sikerült, próbáld újra",
  "net2.http.link_first": "előbb kösd össze azt a fiókot a heatsync.org-on",

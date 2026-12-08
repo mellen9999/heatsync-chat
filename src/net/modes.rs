@@ -4,6 +4,7 @@
 use crate::i18n::t;
 use crate::model::ident;
 use serde_json::json;
+use std::time::Duration;
 
 use super::modact::{Fail, classify};
 use super::{NetEvent, ORIGIN, Out};
@@ -30,14 +31,21 @@ async fn ask(http: &reqwest::Client, token: &str, chan: &str, set: Set) -> Resul
   classify(status, &v)
 }
 
-// /status's stream half: twitch's public web gql, no auth, 3s at most
+// /status's stream half: twitch's public web gql (3s at most), else heatsync's own live lookup (no start time,
+// no language: the page says what it has). None = no channel by that name, or neither answered
 pub async fn info(http: reqwest::Client, chan: Box<str>, out: Out) {
-  let req = http
-    .post(crate::badges::fetch::GQL)
-    .header("Client-Id", crate::badges::fetch::GQL_CLIENT_ID)
-    .timeout(std::time::Duration::from_secs(3))
-    .body(crate::model::status::query(&chan).to_string());
-  let (status, v) = super::social::call(req).await;
-  let info = if status == 200 { crate::model::status::parse(&v) } else { None };
+  let body = crate::model::status::query(&chan).to_string();
+  let info = match crate::badges::gql::ask(&http, body, Duration::from_secs(3), 256 << 10, &out).await {
+    Ok(v) => crate::model::status::parse(&v),
+    Err(_) => from_server(&http, &chan).await,
+  };
   out.send(NetEvent::StreamInfo { chan, info });
+}
+
+async fn from_server(http: &reqwest::Client, chan: &str) -> Option<crate::model::status::Info> {
+  let req = http
+    .get(format!("{ORIGIN}/api/live/info?platform=twitch&channel={}", crate::util::path_seg(chan)))
+    .timeout(Duration::from_secs(4));
+  let v = super::http::capped_json(req.send().await, 64 << 10).await.ok()?;
+  crate::model::status::parse_server(&v)
 }

@@ -1427,6 +1427,7 @@
  "net2.emote.too_much": "το heatsync έστειλε πάρα πολλά",
  "net2.emote.type_name": "γράψε όνομα",
  "net2.emote.unblock_failed": "δεν έγινε άρση αποκλεισμού του {name} — δοκίμασε ξανά",
+ "net2.gql.paused": "οι δημόσιες αναζητήσεις του twitch δεν απαντούν: κάποια σήματα, εικόνες και banner είναι σε παύση. το chat λειτουργεί",
  "net2.http.bad_input": "δεν φαινόταν σωστό, έλεγξέ το και δοκίμασε ξανά",
  "net2.http.failed": "δεν δούλεψε, δοκίμασε ξανά",
  "net2.http.link_first": "σύνδεσε πρώτα αυτό τον λογαριασμό στο heatsync.org",

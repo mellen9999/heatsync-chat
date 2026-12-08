@@ -4,13 +4,11 @@ use serde_json::{Value, json};
 use super::{Badge, TwitchSet, UserBadges, key};
 use crate::images::url::allowed;
 use crate::model::color::parse_hex;
-use crate::net::http;
+use crate::net::{Out, http};
 
-// twitch's own public web client id; anonymous reads only
-pub(crate) const GQL_CLIENT_ID: &str = "kimne78kx3ncx6brgo4mv6wki5h1ko";
-pub(crate) const GQL: &str = "https://gql.twitch.tv/gql";
 // the twitch badge gql answer
 const MAX_GQL: usize = 1 << 20;
+const GQL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 const MAX_USERS: usize = 100_000;
 const MAX_BADGES: usize = 2000;
 const MAX_KICK: usize = 1 << 20;
@@ -35,28 +33,67 @@ fn twitch_set(list: Option<&Value>) -> TwitchSet {
   out
 }
 
-async fn gql(http: &reqwest::Client, query: &str) -> Result<Value, String> {
-  let r = http
-    .post(GQL)
-    .header("Client-Id", GQL_CLIENT_ID)
-    .body(json!({ "query": query }).to_string())
-    .send()
-    .await
-    .map_err(|e| e.to_string())?;
-  let v = http::capped_json(Ok(r), MAX_GQL).await?;
+// the `data` of an answer, or why twitch's gql is not giving one (badges/gql.rs)
+async fn gql(http: &reqwest::Client, query: &str, out: &Out) -> Result<Value, String> {
+  let body = json!({ "query": query }).to_string();
+  let v = super::gql::ask(http, body, GQL_TIMEOUT, MAX_GQL, out).await.map_err(|e| e.to_string())?;
   Ok(v.get("data").cloned().unwrap_or(Value::Null))
 }
 
-pub async fn twitch_global(http: &reqwest::Client) -> Result<TwitchSet, String> {
-  let d = gql(http, "{ badges { imageURL(size: NORMAL) setID version } }").await?;
-  Ok(twitch_set(d.get("badges")))
+// the global set. a missing `badges` list is twitch having changed the query, not "no badges": an error,
+// so it is asked again later and not shown as an empty set
+pub async fn twitch_global(http: &reqwest::Client, out: &Out) -> Result<TwitchSet, String> {
+  global_set(&gql(http, "{ badges { imageURL(size: NORMAL) setID version } }", out).await?)
 }
 
-pub async fn twitch_channel(http: &reqwest::Client, login: &str) -> Result<TwitchSet, String> {
+fn global_set(d: &Value) -> Result<TwitchSet, String> {
+  match d.get("badges") {
+    Some(l) if l.is_array() => Ok(twitch_set(Some(l))),
+    _ => Err(super::gql::Fail::Shape.to_string()),
+  }
+}
+
+// a channel's own set. when twitch's gql has stopped answering, heatsync's server has the same art (it asks
+// helix): the channel's set is read from there, merged with the global one
+pub async fn twitch_channel(http: &reqwest::Client, login: &str, out: &Out) -> Result<TwitchSet, String> {
+  match from_gql(http, login, out).await {
+    Ok(s) => Ok(s),
+    Err(e) => from_server(http, login).await.map_err(|why| format!("{e}; heatsync: {why}")),
+  }
+}
+
+async fn from_gql(http: &reqwest::Client, login: &str, out: &Out) -> Result<TwitchSet, String> {
   // login is validated by the caller ([a-z0-9_]); never interpolate anything else
   let q = format!("{{ user(login: \"{login}\") {{ broadcastBadges {{ imageURL(size: NORMAL) setID version }} }} }}");
-  let d = gql(http, &q).await?;
-  Ok(twitch_set(d.get("user").and_then(|u| u.get("broadcastBadges"))))
+  channel_set(&gql(http, &q, out).await?)
+}
+
+fn channel_set(d: &Value) -> Result<TwitchSet, String> {
+  match d.get("user") {
+    // no such channel: nothing to show, and nothing wrong
+    Some(Value::Null) => Ok(TwitchSet::new()),
+    Some(u) if u.get("broadcastBadges").is_some() => Ok(twitch_set(u.get("broadcastBadges"))),
+    _ => Err(super::gql::Fail::Shape.to_string()),
+  }
+}
+
+// heatsync's `/api/badges/twitch/{login}`: `{"badges": {"set/version": url}}`, the global and the channel's
+async fn from_server(http: &reqwest::Client, login: &str) -> Result<TwitchSet, String> {
+  let req = http.get(format!("{}/api/badges/twitch/{login}", crate::net::ORIGIN)).timeout(GQL_TIMEOUT);
+  let v = http::capped_json(req.send().await, MAX_GQL).await?;
+  server_set(&v).ok_or_else(|| "answer changed shape".to_owned())
+}
+
+fn server_set(v: &Value) -> Option<TwitchSet> {
+  let map = v.get("badges")?.as_object()?;
+  let mut out = TwitchSet::new();
+  for (k, url) in map.iter().take(MAX_BADGES) {
+    let (Some((set, ver)), Some(url)) = (k.split_once('/'), url.as_str()) else { continue };
+    if allowed(url) {
+      out.insert(key(set, ver), Badge { url: url.into(), bg: None });
+    }
+  }
+  Some(out)
 }
 
 // a channel's own ffz mod and vip art (`/v1/room/id/{id}`), standing in for twitch's moderator/1 and
@@ -193,6 +230,39 @@ pub const CHATTERINO: &str = "https://heatsync.org/api/chatterino-badges";
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  // heatsync's `/api/badges/twitch/{login}`, the stand-in for a channel's set when the gql is shut
+  // twitch changed the query: a field gone is an error that is asked again later, never a quiet empty set
+  #[test]
+  fn a_changed_badge_answer_is_an_error_but_an_unknown_channel_is_just_empty() {
+    let art = "https://static-cdn.jtvnw.net/badges/v1/a/1";
+    let one = json!([{"imageURL": art, "setID": "moderator", "version": "1"}]);
+    assert_eq!(global_set(&json!({"badges": one})).unwrap().len(), 1);
+    assert_eq!(global_set(&json!({"badges": []})).unwrap().len(), 0);
+    for moved in [json!({}), json!({"badges": null}), json!({"allBadges": one}), json!({"badges": {"a": 1}})] {
+      assert!(global_set(&moved).is_err(), "{moved}");
+    }
+    assert_eq!(channel_set(&json!({"user": {"broadcastBadges": one}})).unwrap().len(), 1);
+    assert_eq!(channel_set(&json!({"user": {"broadcastBadges": null}})).unwrap().len(), 0);
+    assert_eq!(channel_set(&json!({"user": null})).unwrap().len(), 0, "no such channel is not a fault");
+    for moved in [json!({}), json!({"user": {}}), json!({"user": {"badges": one}}), json!({"user": 4})] {
+      assert!(channel_set(&moved).is_err(), "{moved}");
+    }
+  }
+
+  #[test]
+  fn the_server_fallback_reads_set_version_keys_and_only_allowlisted_art() {
+    let v = json!({"badges": {
+      "moderator/1": "https://static-cdn.jtvnw.net/badges/v1/a/2",
+      "subscriber/12": "https://static-cdn.jtvnw.net/badges/v1/b/2",
+      "evil/1": "https://evil.example/x", "nokey": "https://static-cdn.jtvnw.net/badges/v1/c/2", "n/1": 7}});
+    let s = server_set(&v).unwrap();
+    assert_eq!(s.len(), 2);
+    assert!(s.contains_key(&key("moderator", "1")) && s.contains_key(&key("subscriber", "12")));
+    for bad in [json!({}), json!({"badges": []}), json!({"badges": null}), json!(3)] {
+      assert!(server_set(&bad).is_none(), "{bad}");
+    }
+  }
 
   #[test]
   fn parses_ffz_and_chatterino() {

@@ -1437,6 +1437,7 @@
  "net2.emote.too_much": "heatsync החזיר יותר מדי",
  "net2.emote.type_name": "הקלד שם",
  "net2.emote.unblock_failed": "לא הצלחתי לבטל חסימה של {name} — נסה שוב",
+ "net2.gql.paused": "השאילתות הציבוריות של twitch לא מגיבות: חלק מהתגים, התמונות והבאנרים מושהים. הצ'אט תקין",
  "net2.http.bad_input": "זה לא נראה נכון, בדוק ונסה שוב",
  "net2.http.failed": "זה לא עבד, נסה שוב",
  "net2.http.link_first": "קשר את החשבון הזה ב-heatsync.org תחילה",

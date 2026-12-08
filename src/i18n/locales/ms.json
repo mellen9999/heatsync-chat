@@ -1417,6 +1417,7 @@
  "net2.emote.too_much": "heatsync menghantar terlalu banyak",
  "net2.emote.type_name": "taip nama",
  "net2.emote.unblock_failed": "tak dapat nyahsekat {name} — cuba lagi",
+ "net2.gql.paused": "carian awam twitch tidak menjawab: sesetengah lencana, gambar dan sepanduk dijeda. sembang berfungsi",
  "net2.http.bad_input": "itu nampak tak betul, semak dan cuba lagi",
  "net2.http.failed": "tak berjaya, cuba lagi",
  "net2.http.link_first": "pautkan akaun itu di heatsync.org dahulu",

@@ -1427,6 +1427,7 @@
  "net2.emote.too_much": "heatsync sendte for meget tilbage",
  "net2.emote.type_name": "skriv et navn",
  "net2.emote.unblock_failed": "kunne ikke fjerne blokering af {name} — prøv igen",
+ "net2.gql.paused": "twitchs offentlige opslag svarer ikke: nogle badges, billeder og bannere holder pause. chatten virker",
  "net2.http.bad_input": "det så ikke rigtigt ud, tjek det og prøv igen",
  "net2.http.failed": "det virkede ikke, prøv igen",
  "net2.http.link_first": "forbind først den konto på heatsync.org",

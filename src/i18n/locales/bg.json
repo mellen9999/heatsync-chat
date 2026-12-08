@@ -1427,6 +1427,7 @@
  "net2.emote.too_much": "heatsync върна твърде много",
  "net2.emote.type_name": "напиши име",
  "net2.emote.unblock_failed": "не можах да отблокирам {name} — опитай пак",
+ "net2.gql.paused": "публичните справки на twitch не отговарят: някои значки, снимки и банери са на пауза. чатът работи",
  "net2.http.bad_input": "това не изглежда правилно, провери и опитай пак",
  "net2.http.failed": "не стана, опитай пак",
  "net2.http.link_first": "първо свържи този акаунт в heatsync.org",

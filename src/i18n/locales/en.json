@@ -1427,6 +1427,7 @@
  "net2.emote.too_much": "heatsync sent back too much",
  "net2.emote.type_name": "type a name",
  "net2.emote.unblock_failed": "couldn't unblock {name} — try again",
+ "net2.gql.paused": "twitch's public lookups stopped answering: some badges, pictures and banners pause. chat is fine",
  "net2.http.bad_input": "that didn't look right, check it and try again",
  "net2.http.failed": "that didn't work, try again",
  "net2.http.link_first": "link that account on heatsync.org first",

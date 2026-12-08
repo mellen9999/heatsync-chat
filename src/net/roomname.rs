@@ -7,8 +7,8 @@ use serde_json::{Value, json};
 use tokio::sync::Semaphore;
 use tokio::sync::mpsc::UnboundedReceiver;
 
-use super::http::capped_json;
 use super::{NetEvent, Out};
+use crate::badges::gql;
 
 const IN_FLIGHT: usize = 2;
 const TIMEOUT: Duration = Duration::from_secs(3);
@@ -25,20 +25,17 @@ pub async fn run(http: reqwest::Client, mut rx: UnboundedReceiver<Box<str>>, out
     let (http, out, gate) = (http.clone(), out.clone(), gate.clone());
     tokio::spawn(async move {
       let Ok(_slot) = gate.acquire().await else { return };
-      let login = resolve(&http, &id).await;
+      let login = resolve(&http, &id, &out).await;
       out.send(NetEvent::RoomLogin(id, login));
     });
   }
 }
 
-async fn resolve(http: &reqwest::Client, id: &str) -> Option<Box<str>> {
+// no equivalent on heatsync's server: with the gql shut the chip keeps its number (an ask that failed is not
+// repeated this session, rooms.rs)
+async fn resolve(http: &reqwest::Client, id: &str, out: &Out) -> Option<Box<str>> {
   let body = json!({ "query": "query($id:ID!){user(id:$id){login}}", "variables": { "id": id } });
-  let req = http
-    .post(crate::badges::fetch::GQL)
-    .header("Client-Id", crate::badges::fetch::GQL_CLIENT_ID)
-    .timeout(TIMEOUT)
-    .body(body.to_string());
-  let v = capped_json(req.send().await, MAX_BODY).await.ok()?;
+  let v = gql::ask(http, body.to_string(), TIMEOUT, MAX_BODY, out).await.ok()?;
   login_of(&v)
 }
 

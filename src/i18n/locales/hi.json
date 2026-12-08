@@ -1427,6 +1427,7 @@
  "net2.emote.too_much": "heatsync ने बहुत ज़्यादा भेज दिया",
  "net2.emote.type_name": "नाम लिखो",
  "net2.emote.unblock_failed": "{name} अनब्लॉक नहीं हो पाया — फिर कोशिश करो",
+ "net2.gql.paused": "twitch की सार्वजनिक खोजें जवाब नहीं दे रहीं: कुछ बैज, तस्वीरें और बैनर रुके हैं। चैट ठीक है",
  "net2.http.bad_input": "यह ठीक नहीं लगा, जाँचकर फिर कोशिश करो",
  "net2.http.failed": "नहीं हुआ, फिर कोशिश करो",
  "net2.http.link_first": "पहले heatsync.org पर वो अकाउंट लिंक करो",

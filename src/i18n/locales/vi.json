@@ -1417,6 +1417,7 @@
  "net2.emote.too_much": "heatsync gửi về quá nhiều",
  "net2.emote.type_name": "gõ một tên",
  "net2.emote.unblock_failed": "không bỏ chặn được {name} — thử lại nhé",
+ "net2.gql.paused": "truy vấn công khai của twitch không phản hồi: một số huy hiệu, ảnh và banner tạm dừng. chat vẫn hoạt động",
  "net2.http.bad_input": "có vẻ chưa đúng, hãy kiểm tra và thử lại",
  "net2.http.failed": "không được, thử lại",
  "net2.http.link_first": "hãy liên kết tài khoản đó trên heatsync.org trước",

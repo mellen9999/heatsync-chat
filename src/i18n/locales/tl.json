@@ -1427,6 +1427,7 @@
  "net2.emote.too_much": "masyadong marami ang ipinadala ng heatsync",
  "net2.emote.type_name": "mag-type ng pangalan",
  "net2.emote.unblock_failed": "hindi na-unblock si {name} — subukan ulit",
+ "net2.gql.paused": "hindi sumasagot ang mga pampublikong tanong ng twitch: may mga badge, larawan at banner na naka-pause. gumagana ang chat",
  "net2.http.bad_input": "mukhang mali iyon, tingnan at subukan ulit",
  "net2.http.failed": "hindi gumana, subukan ulit",
  "net2.http.link_first": "i-link muna ang account na iyon sa heatsync.org",

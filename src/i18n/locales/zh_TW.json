@@ -1417,6 +1417,7 @@
  "net2.emote.too_much": "heatsync 回傳的內容太多",
  "net2.emote.type_name": "請輸入名稱",
  "net2.emote.unblock_failed": "無法解除封鎖 {name} — 請重試",
+ "net2.gql.paused": "twitch 的公開查詢沒有回應：部分徽章、頭像和橫幅已暫停。聊天不受影響",
  "net2.http.bad_input": "看起來不對，請檢查後重試",
  "net2.http.failed": "沒成功，請重試",
  "net2.http.link_first": "請先到 heatsync.org 綁定該帳號",

@@ -1427,6 +1427,7 @@
  "net2.emote.too_much": "heatsync hat zu viel zurückgeschickt",
  "net2.emote.type_name": "gib einen Namen ein",
  "net2.emote.unblock_failed": "{name} konnte nicht entsperrt werden — versuch's nochmal",
+ "net2.gql.paused": "twitchs öffentliche Abfragen antworten nicht mehr: manche Abzeichen, Bilder und Banner pausieren. der Chat läuft",
  "net2.http.bad_input": "das sah nicht richtig aus, prüfe es und versuch es nochmal",
  "net2.http.failed": "das hat nicht geklappt, nochmal versuchen",
  "net2.http.link_first": "verknüpfe dieses Konto zuerst auf heatsync.org",

@@ -1437,6 +1437,7 @@
  "net2.emote.too_much": "heatsync poslal příliš mnoho",
  "net2.emote.type_name": "napiš název",
  "net2.emote.unblock_failed": "nepodařilo se odblokovat {name} — zkus to znovu",
+ "net2.gql.paused": "veřejné dotazy twitche neodpovídají: některé odznaky, obrázky a bannery čekají. chat funguje",
  "net2.http.bad_input": "to nevypadá správně, zkontroluj to a zkus znovu",
  "net2.http.failed": "nepovedlo se, zkus to znovu",
  "net2.http.link_first": "nejdřív propoj ten účet na heatsync.org",

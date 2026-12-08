@@ -1417,6 +1417,7 @@
  "net2.emote.too_much": "heatsync から大きすぎる応答が返りました",
  "net2.emote.type_name": "名前を入力",
  "net2.emote.unblock_failed": "{name} のブロックを解除できなかった — もう一度試して",
+ "net2.gql.paused": "twitch の公開データの取得が応答しません: 一部のバッジ・画像・バナーを停止中。チャットは通常どおり",
  "net2.http.bad_input": "内容が正しくありません。確認して再試行",
  "net2.http.failed": "失敗しました、再試行",
  "net2.http.link_first": "先に heatsync.org でそのアカウントを連携",

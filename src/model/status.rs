@@ -43,6 +43,23 @@ pub fn parse(v: &Value) -> Option<Info> {
   })
 }
 
+// heatsync's `/api/live/info` for the same channel, for when twitch's gql is not answering: live or not, viewers,
+// title, game. it has no start time (0 = unknown, shown as `?`) and no language. a channel it cannot find is None
+pub fn parse_server(v: &Value) -> Option<Info> {
+  if v.get("exists").and_then(Value::as_bool) == Some(false) {
+    return None;
+  }
+  let live = (v.get("isLive").and_then(Value::as_bool) == Some(true))
+    .then(|| (v.get("viewerCount").and_then(Value::as_u64).unwrap_or(0), 0));
+  Some(Info {
+    name: text(v.get("displayName"), 40),
+    live,
+    title: text(v.get("title"), 200),
+    game: text(v.get("gameName"), 80),
+    lang: "".into(),
+  })
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -60,5 +77,15 @@ mod tests {
     assert_eq!(parse(&off).unwrap().live, None);
     assert!(parse(&json!({"data": {"user": null}})).is_none());
     assert!(parse(&json!("junk")).is_none());
+  }
+
+  #[test]
+  fn heatsyncs_live_lookup_stands_in_when_twitchs_gql_is_gone() {
+    let live = parse_server(&json!({"isLive": true, "exists": true, "viewerCount": 1234, "title": "a title", "gameName": "chess", "displayName": "Forsen"})).unwrap();
+    assert_eq!((live.live, &*live.name, &*live.game, &*live.lang), (Some((1234, 0)), "Forsen", "chess", ""));
+    assert_eq!(parse_server(&json!({"isLive": false})).unwrap().live, None);
+    // no such channel, and junk
+    assert!(parse_server(&json!({"isLive": false, "exists": false})).is_none());
+    assert_eq!(parse_server(&json!([1, 2])).unwrap().live, None);
   }
 }

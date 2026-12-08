@@ -1427,6 +1427,7 @@
  "net2.emote.too_much": "heatsync stuurde te veel terug",
  "net2.emote.type_name": "typ een naam",
  "net2.emote.unblock_failed": "kon {name} niet deblokkeren — probeer opnieuw",
+ "net2.gql.paused": "twitch's openbare opvragingen antwoorden niet meer: sommige badges, plaatjes en banners pauzeren. de chat werkt",
  "net2.http.bad_input": "dat zag er niet goed uit, controleer en probeer opnieuw",
  "net2.http.failed": "dat werkte niet, probeer opnieuw",
  "net2.http.link_first": "koppel dat account eerst op heatsync.org",
