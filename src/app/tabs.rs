@@ -630,10 +630,10 @@ impl App {
       Key::Named(NamedKey::Tab) => f.cycle(shift),
       Key::Named(NamedKey::ArrowDown) => f.cycle(false),
       Key::Named(NamedKey::ArrowUp) => f.cycle(true),
-      _ if edit_line(&mut f.fields[f.focus], &key, ctrl) => {}
+      _ if f.field_mut().is_some_and(|l| edit_line(l, &key, ctrl)) => {}
       Key::Character(_) | Key::Named(NamedKey::Space) if !ctrl && !alt => {
-        if let Some(t) = text.filter(|_| self.ime.accepts_key_text()) {
-          f.fields[f.focus].insert(t);
+        if let (Some(t), Some(l)) = (text.filter(|_| self.ime.accepts_key_text()), f.field_mut()) {
+          l.insert(t);
         }
       }
       _ => return,

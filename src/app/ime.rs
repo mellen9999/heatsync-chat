@@ -68,8 +68,10 @@ impl App {
         let text = self.ime.commit(&text);
         if self.wants_text() && !text.is_empty() {
           if let Some(f) = &mut self.form {
-            f.fields[f.focus].insert(&text);
-            f.err = None;
+            if let Some(l) = f.field_mut() {
+              l.insert(&text);
+              f.err = None;
+            }
           } else if let Some(sc) = self.screen.as_mut().filter(|s| s.typing()) {
             sc.query_mut().insert(&text);
             self.peek_sync();

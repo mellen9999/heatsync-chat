@@ -743,3 +743,46 @@ fn the_box_grows_to_four_lines_as_you_type_and_shrinks_back() {
   app.line.set_text(String::new());
   assert_eq!(height(&mut app), one, "back to one line once it is sent or cleared");
 }
+
+// the tab form with focus on one of its buttons: text keys, paste and ime have no field to land in
+fn on_button() -> App {
+  let mut app = App::new(Net::tap().0, vec!["forsen".into()], false);
+  app.resized(700, 300);
+  app.redraw();
+  let mut f = crate::model::chan::Form::new(None, &crate::model::chan::Spec::default());
+  f.acts.push((crate::model::chan::Act::Mute, "mute".into()));
+  f.focus = 3;
+  app.form = Some(f);
+  app
+}
+
+#[test]
+fn editing_keys_on_a_form_button_change_nothing_and_do_not_panic() {
+  let mut app = on_button();
+  for key in [
+    Key::Named(NamedKey::Backspace),
+    Key::Named(NamedKey::Delete),
+    Key::Named(NamedKey::ArrowLeft),
+    Key::Named(NamedKey::ArrowRight),
+    Key::Named(NamedKey::Home),
+    Key::Named(NamedKey::End),
+  ] {
+    app.on_key(key, None);
+  }
+  app.mods = winit::keyboard::ModifiersState::CONTROL;
+  for c in ["a", "e", "u", "w", "k", "v"] {
+    app.on_key(Key::Character(c), Some(c));
+  }
+  let f = app.form.as_ref().expect("form stays open");
+  assert_eq!(f.focus, 3);
+  assert!(f.fields.iter().all(|l| l.text.is_empty()));
+}
+
+#[test]
+fn paste_and_ime_on_a_form_button_land_nowhere_and_do_not_panic() {
+  let mut app = on_button();
+  app.on_pasted(false, Ok(crate::util::clip::Paste::Text("forsen".into())));
+  app.on_ime(winit::event::Ime::Commit("forsen".into()));
+  let f = app.form.as_ref().expect("form stays open");
+  assert!(f.fields.iter().all(|l| l.text.is_empty()));
+}

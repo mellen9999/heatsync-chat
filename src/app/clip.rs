@@ -152,8 +152,10 @@ impl App {
     }
     if let Some(f) = &mut self.form {
       // one line per field
-      f.fields[f.focus].insert(t);
-      f.err = None;
+      if let Some(l) = f.field_mut() {
+        l.insert(t);
+        f.err = None;
+      }
       return self.wake();
     }
     match self.prompt.as_mut() {

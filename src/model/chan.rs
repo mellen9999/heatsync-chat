@@ -330,6 +330,11 @@ impl Form {
     self.focus = (self.focus + if back { n - 1 } else { 1 }) % n;
   }
 
+  // the focused text field; none while focus is on a button
+  pub fn field_mut(&mut self) -> Option<&mut Line> {
+    self.fields.get_mut(self.focus)
+  }
+
   // the focused button, if focus is on one
   pub fn act(&self) -> Option<Act> {
     self.focus.checked_sub(3).and_then(|i| self.acts.get(i)).map(|a| a.0)
