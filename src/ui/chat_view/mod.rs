@@ -91,6 +91,10 @@ struct Laid {
   layout: TextLayout,
   // px of black plate either side of the name on a filled row (0 = none): the name stays readable on any fill
   cut: i32,
+  // the laid-out text as it was set (a pick of it is read back from here), and where each emote box sits in
+  // it: its byte and its box
+  text: Box<str>,
+  at: Vec<(usize, u64)>,
   // where the name sits in the laid-out text (empty for notices)
   nick: std::ops::Range<usize>,
   // the feed's ▲ and the post's own >>id (empty on every other line)
@@ -237,6 +241,8 @@ pub struct ChatView {
   pub tags: bool,
   // the line picked with `v` / a click (by seq), outlined; replies and actions act on it
   selected: Option<i64>,
+  // text picked by dragging across lines (select.rs): copied with ctrl-c
+  pick: Option<select::Pick>,
   // the inline button the pointer is on (its line's seq and where its words start): drawn reversed
   hot: Option<(i64, usize)>,
   // yellow edge (magenta = twitch first message ever) on a person's first line this session (setting first_glow)
@@ -314,6 +320,7 @@ mod marks;
 mod modify;
 mod react;
 mod refs;
+mod select;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -324,6 +331,8 @@ mod tests_gif;
 mod tests_mods;
 #[cfg(test)]
 mod tests_own;
+#[cfg(test)]
+mod tests_select;
 mod words;
 
 pub use draw::{blit_fx, blit_layer, emoji_glyph};
@@ -350,6 +359,7 @@ impl ChatView {
       timestamps: true,
       tags: false,
       selected: None,
+      pick: None,
       hot: None,
       glow: true,
       seen: Seen::default(),
@@ -755,6 +765,7 @@ impl ChatView {
     self.anims.clear();
     self.name_anims.clear();
     self.selected = None;
+    self.pick = None;
     self.scroll = 0;
     self.pending = 0;
     self.unread = 0;
@@ -1114,6 +1125,12 @@ impl ChatView {
     let room = (max - self.view_h).max(0);
     self.scroll = if self.top { (self.scroll - px).clamp(0, room) } else { (self.scroll + px).clamp(0, room) };
     self.stale = true;
+  }
+
+  // px scrolled up from the newest line (tests read it)
+  #[cfg(test)]
+  pub fn scroll_px(&self) -> i32 {
+    self.scroll
   }
 
   pub fn scroll_to_bottom(&mut self) {

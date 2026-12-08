@@ -55,6 +55,12 @@ pub enum Act {
   Why(u8),
   No,
   Reply,
+  // the message box's right-click menu, and a drag-picked stretch of chat copied
+  BoxCut,
+  BoxCopy,
+  BoxPaste,
+  BoxSelectAll,
+  PickCopy,
   CopyName,
   CopyMessage,
   // the whole reply chain, oldest first
@@ -151,6 +157,11 @@ impl Pop {
     }
     rows.push((Act::No, t("app.cancel").to_owned()));
     Pop { menu: Menu::new(rows, at).titled(head), subject: None, todo: Some(todo) }
+  }
+
+  // rows with no title: the message box's menu
+  pub fn plain(rows: Vec<(Act, String)>, at: (i32, i32)) -> Self {
+    Pop { menu: Menu::new(rows, at), subject: None, todo: None }
   }
 
   // a question with its own rows (delete post?)
@@ -378,6 +389,7 @@ impl App {
       (Act::DmAsk, ..) => self.dm_delete_ask(),
       (Act::DeleteDm, ..) => self.dm_delete_go(),
       (Act::OpToFeed, ..) => self.op_to_feed(),
+      (Act::BoxCut | Act::BoxCopy | Act::BoxPaste | Act::BoxSelectAll | Act::PickCopy, ..) => self.input_act(act),
       (Act::CopyName, ..) => self.copy_name(),
       (Act::CopyMessage, ..) => self.copy_selected(),
       (Act::CopyThread, ..) => self.copy_thread(),
@@ -571,6 +583,9 @@ impl App {
     let (x, y) = self.pointer;
     let chat = self.chat_area();
     if !chat.contains(x, y) {
+      return;
+    }
+    if self.pick_menu() {
       return;
     }
     let res = &mut self.res;

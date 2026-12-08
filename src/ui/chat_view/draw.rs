@@ -202,6 +202,8 @@ impl ChatView {
     // the row just below is filled too: a 1px black gap splits the two (ext `.hs-filled + .hs-filled`)
     let mut below_filled = false;
     let hot = self.hot;
+    // text picked by dragging: first and last line and the bytes in them
+    let span = self.span();
     // the last-read line goes on the seam above the oldest line read; none set = this stays a no-op
     let mut seam = self.last_read;
     let mut newer = false;
@@ -314,6 +316,13 @@ impl ChatView {
           text.stripe = stripe;
           text.reverse = picked;
           text.lit = lit_range;
+          text.sel = match span {
+            Some((lo, hi)) if !picked && (lo.0..=hi.0).contains(&i) => {
+              let (a, z) = (if i == lo.0 { lo.1 } else { 0 }, if i == hi.0 { hi.1 } else { laid.text.len() });
+              if a < z { super::select::boxes(laid, a..z) } else { Vec::new() }
+            }
+            _ => Vec::new(),
+          };
           let mut stills = Vec::new();
           let mut stand_ins = Vec::new();
           let mut on_emoji = Vec::new();
@@ -354,6 +363,8 @@ impl ChatView {
               anims.push(Anim { rect: rect.intersect(area), bg, imgs, glyph: None, fx: eb.fx.clone() });
             }
           });
+          // the pick's boxes are this row's alone: the emoji and art passes below must not fill them again
+          let picks = std::mem::take(&mut text.sel);
           // a feed post's underlined runs: the line under the words (black on a picked row's white)
           let rule = if picked { theme::BLACK } else { theme::WHITE };
           for u in &laid.unders {
@@ -375,7 +386,11 @@ impl ChatView {
             stand_in(c, text, r, ch, ink, clip);
           }
           // a picked row is reversed: its names are drawn black by the text pass, not as colored art
-          for n in laid.names.iter().filter(|_| !picked) {
+          // a name inside a pick is plain black on white: its art is not drawn over the pick
+          let in_pick = |n: &super::PaintedName| {
+            picks.iter().any(|q| n.x < q[2] && q[0] < n.x + n.w && q[1] < n.baseline && n.baseline <= q[3] + 1.0)
+          };
+          for n in laid.names.iter().filter(|n| !picked && !in_pick(n)) {
             let key = ArtKey {
               uid: n.uid.clone(),
               text: name_art::text_key(&n.nick),

@@ -93,6 +93,9 @@ pub struct Text {
   pub reverse: bool,
   // a span of the text being drawn that is reversed (an inline button under the pointer)
   pub lit: Option<Range<usize>>,
+  // a picked stretch of the text being drawn, as boxes in layout coordinates (x0, y0, x1, y1): white behind,
+  // the glyphs inside black. any glyph, not whole runs: a pick starts and ends between letters
+  pub sel: Vec<[f32; 4]>,
   // the family all text is set in. None = the system monospace, today's font
   family: Option<Box<str>>,
   // the families to set text in (see `chain`), kept so a layout allocates nothing for it
@@ -115,6 +118,7 @@ impl Text {
       stripe: false,
       reverse: false,
       lit: None,
+      sel: Vec::new(),
       family: None,
       families: chain(None, symbols::han("en")),
       locale: None,
@@ -280,9 +284,16 @@ impl Text {
     clip: Rect,
     mut on_box: impl FnMut(&mut Canvas, &PositionedInlineBox),
   ) {
-    let Self { glyphs, scale, stripe: self_stripe, reverse: self_reverse, lit, .. } = self;
+    let Self { glyphs, scale, stripe: self_stripe, reverse: self_reverse, lit, sel, .. } = self;
     let (self_stripe, self_reverse) = (*self_stripe, *self_reverse);
     let lit = lit.clone();
+    // a picked glyph: its middle inside a box of the pick, on the box's line
+    let picked = |gx: f32, gy: f32| sel.iter().any(|r| gx >= r[0] && gx < r[2] && gy > r[1] && gy <= r[3] + 1.0);
+    for r in sel.iter() {
+      let (x, y) = ((ox + r[0]).floor() as i32, (oy + r[1]).floor() as i32);
+      let (w, h) = ((ox + r[2]).ceil() as i32 - x, (oy + r[3]).ceil() as i32 - y);
+      c.fill(Rect::new(x, y, w, h).intersect(clip), theme::WHITE);
+    }
     if glyphs.len() > GLYPH_CACHE_MAX {
       glyphs.clear();
     }
@@ -309,7 +320,9 @@ impl Text {
         let size = run.font_size();
         let bold = run.synthesis().embolden();
         let ink = gr.style().brush.0;
-        if ink & Ink::PAINTED != 0 && !self_reverse {
+        // a painted name is the row's art, not this pass's: unless part of it is picked
+        let painted = ink & Ink::PAINTED != 0 && !self_reverse;
+        if painted && sel.is_empty() {
           continue;
         }
         if ink & Ink::REVERSE != 0 && !self_reverse {
@@ -359,6 +372,11 @@ impl Text {
           }
         }
         for g in gr.positioned_glyphs() {
+          let hit = !sel.is_empty() && picked(g.x + g.advance / 2.0, g.y);
+          if painted && !hit {
+            continue;
+          }
+          let ink = if hit { theme::BLACK } else { ink };
           let fx = (ox + g.x).floor();
           let glyph = glyphs.get(&key(&g)).and_then(Option::as_ref);
           let Some(gl) = glyph else { continue };

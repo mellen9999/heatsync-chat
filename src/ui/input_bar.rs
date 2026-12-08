@@ -71,6 +71,8 @@ pub struct Bar<'a> {
   pub over: usize,
   // the n/limit counter near the cap: its words and ink (yellow close to it, red past it)
   pub count: Option<(&'a str, u32)>,
+  // the picked bytes of the line (model::linesel): drawn reversed
+  pub sel: Option<Range<usize>>,
 }
 
 // the left gutter: wide enough for the widest short label, so the typed text never moves
@@ -224,6 +226,28 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
     }
   }
   Laid { l: text.layout(&s, &spans, &boxes, room), at, pre, runs }
+}
+
+// the boxes of a picked stretch of the line, in layout coordinates: the text between, and each emote inside it
+fn sel_boxes(b: &Bar, g: &Laid) -> Vec<[f32; 4]> {
+  let Some(r) = b.sel.as_ref().filter(|r| !r.is_empty() && !hinting(b)) else { return Vec::new() };
+  let at =
+    |byte: usize| g.runs.iter().find(|(r, _)| (r.start..=r.end).contains(&byte)).map(|(r, o)| o + byte - r.start);
+  let (Some(a), Some(z)) = (at(r.start), at(r.end)) else { return Vec::new() };
+  let sel = Selection::new(
+    Cursor::from_byte_index(&g.l, a, Affinity::Downstream),
+    Cursor::from_byte_index(&g.l, z, Affinity::Upstream),
+  );
+  let mut out: Vec<[f32; 4]> =
+    sel.geometry(&g.l).iter().map(|(q, _)| [q.x0 as f32, q.y0 as f32, q.x1 as f32, q.y1 as f32]).collect();
+  // an emote at the very end has no letter after it for the text's boxes to carry it
+  for (k, _) in b.chips.iter().enumerate().filter(|(_, c)| r.start <= c.range.start && c.range.end <= r.end) {
+    if let Some((x, y, w, h)) = chip_box(&g.l, k) {
+      let (top, bot) = line_span(&g.l, y + h / 2.0);
+      out.push([x, top, x + w, bot]);
+    }
+  }
+  out
 }
 
 // where the text was drawn, to turn a click into a cursor
@@ -388,6 +412,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   };
   // a stack on an emoji needs the text drawer, busy inside its own walk: drawn right after
   let mut on_emoji = Vec::new();
+  text.sel = sel_boxes(b, &g);
   text.draw(l, c, ox, oy, area, |c, pb| {
     let Some(chip) = b.chips.get(pb.id as usize) else { return };
     let rect = Rect::new(pb.x.round() as i32, pb.y.round() as i32, pb.width.round() as i32, pb.height.round() as i32);
@@ -397,6 +422,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
     }
     layers(c, chip, rect);
   });
+  text.sel.clear();
   for (chip, rect) in on_emoji {
     if let Some(g) = &chip.glyph {
       emoji_glyph(c, text, rect, g, area);
@@ -515,6 +541,7 @@ mod tests {
       label: &[],
       showcmd: "",
       chips: &[],
+      sel: None,
       over: usize::MAX,
       count,
     }

@@ -197,8 +197,13 @@ impl App {
       self.close_menu();
       return self.menu_changed();
     }
-    if !self.emote_press(true) {
-      self.line_right_click();
+    if self.emote_press(true) {
+      return;
     }
+    let (x, y) = self.pointer;
+    if self.input_h > 0 && self.input_area().contains(x, y) && !self.over_button() && !self.over_upload() {
+      return self.input_menu();
+    }
+    self.line_right_click();
   }
 }

@@ -60,7 +60,8 @@ fn the_plain_box_keys_each_do_their_one_documented_thing() {
   }
   // (key, mods, caret before, text after, caret after)
   let table: &[(K, ModifiersState, usize, &str, usize)] = &[
-    (K::C("a"), CTRL, 11, "hello world", 0),
+    // ctrl+a picks the whole line (the caret ends at its end); ctrl+e still jumps there
+    (K::C("a"), CTRL, 0, "hello world", 11),
     (K::C("e"), CTRL, 0, "hello world", 11),
     (K::N(N::Home), NONE, 6, "hello world", 0),
     (K::N(N::End), NONE, 2, "hello world", 11),

@@ -63,6 +63,14 @@ pub fn copy(text: &str) -> Result<(), Fail> {
   os::copy(text)
 }
 
+// put text on the primary selection (unix; a no-op on windows, which has none)
+pub fn primary(text: &str) -> Result<(), Fail> {
+  if text.len() > MAX_TEXT {
+    return Err(Fail::TooBig(MAX_TEXT));
+  }
+  os::primary(text)
+}
+
 // what is on the clipboard: text if there is some, else a picture
 pub fn paste() -> Result<Paste, Fail> {
   os::paste()

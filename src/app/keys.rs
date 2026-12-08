@@ -88,7 +88,6 @@ impl App {
       Key::Named(NamedKey::End) => l.end(),
       Key::Named(NamedKey::ArrowUp) => l.older(),
       Key::Named(NamedKey::ArrowDown) => l.newer(),
-      Key::Character("a") if ctrl => l.home(),
       Key::Character("e") if ctrl => l.end(),
       Key::Character("w") if ctrl => l.delete_word_back(),
       Key::Character("u") if ctrl => l.clear_to_start(),
@@ -222,6 +221,9 @@ impl App {
     }
     if self.menu().is_some() {
       return self.menu_key(k);
+    }
+    if self.select_key(&k) {
+      return;
     }
     if self.logs_key(k.clone()) {
       return;

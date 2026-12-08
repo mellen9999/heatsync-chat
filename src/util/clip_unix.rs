@@ -71,6 +71,14 @@ impl Backend {
     }
   }
 
+  // the same text on the primary selection (middle-click paste), where the desktop has one
+  fn primary(self) -> Tool {
+    match self {
+      Backend::Wayland => Tool::new("wl-copy", &["--primary", "--type", "text/plain;charset=utf-8"]),
+      Backend::X11 => Tool::new("xclip", &["-selection", "primary", "-target", "UTF8_STRING", "-in"]),
+    }
+  }
+
   // what the clipboard offers, one name per line
   fn offered(self) -> Tool {
     match self {
@@ -103,6 +111,14 @@ fn empty(err: &str) -> bool {
 pub fn copy(text: &str) -> Result<(), Fail> {
   let b = Backend::detect()?;
   let t = b.copy();
+  let ran = run(&t, Some(text.as_bytes()), None, COPY_WAIT, b.pkg())?;
+  if ran.ok { Ok(()) } else { Err(Fail::Tool(t.prog)) }
+}
+
+// put text on the primary selection (what a mouse selection leaves for middle-click)
+pub fn primary(text: &str) -> Result<(), Fail> {
+  let b = Backend::detect()?;
+  let t = b.primary();
   let ran = run(&t, Some(text.as_bytes()), None, COPY_WAIT, b.pkg())?;
   if ran.ok { Ok(()) } else { Err(Fail::Tool(t.prog)) }
 }

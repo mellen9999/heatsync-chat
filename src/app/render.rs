@@ -156,6 +156,7 @@ impl App {
         label: if hidden { &[] } else { &label },
         showcmd: &showcmd,
         chips: &chips,
+        sel: prompt.unwrap_or(&self.line).selection(),
       };
       let w = self.body().w;
       let h = if hidden { 0 } else { input_bar::height(&mut self.res.text, &bar, w) };

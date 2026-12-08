@@ -21,6 +21,7 @@ impl App {
         ("flood", self.flood),
         ("anim", anim_at),
         ("trim", self.trim_at),
+        ("pick scroll", self.picking.due),
         ("mute", self.mute_due),
         ("peek", self.peek_due),
         ("tag", self.tag_due()),

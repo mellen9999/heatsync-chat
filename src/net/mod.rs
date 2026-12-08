@@ -697,6 +697,8 @@ pub enum Cmd {
   Picture(Vec<u8>),
   // copy this to the clipboard and say `done` (empty = nothing); paste: read it, and say where for
   Copy { text: String, done: String },
+  // the same text on the primary selection (a mouse selection), with no status line
+  Primary(String),
   Paste { to_picker: bool },
   // which installed font a family name means (fc-match, off the ui thread)
   Font(Box<str>),
@@ -1161,6 +1163,7 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
         let _ = sess_tx.send(session::Cmd::Picture(bytes));
       }
       Cmd::Copy { text, done } => clip::copy(text, done, out.clone()),
+      Cmd::Primary(text) => clip::primary(text),
       Cmd::Paste { to_picker } => clip::paste(to_picker, out.clone()),
       Cmd::Font(name) => font::find(name, out.clone()),
       Cmd::Pick => {

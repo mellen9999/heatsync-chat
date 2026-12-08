@@ -24,6 +24,10 @@ pub struct Line {
   // vi normal mode: the block caret sits ON a character, it is not finishing a word, so no word reads as
   // still being typed (esc steps the caret back onto the end of `p!` and must not turn it back to text)
   pub settled: bool,
+  // a picked stretch of the text (linesel.rs): where it started, where the caret was when it was made, and the
+  // text's length then. it only counts while the caret and the length are still those, so any other move or
+  // edit drops it without anyone having to remember to
+  pub(super) sel: Option<(usize, usize, usize)>,
   // the pictures picked on purpose in this draft, by name (tab, the picker, a clicked emote). the draft's
   // own: gone when the line is sent, swapped out or loaded over
   pub picks: super::catalog::Registry,
@@ -45,6 +49,8 @@ pub struct Line {
 
 impl Line {
   pub fn insert(&mut self, s: &str) {
+    // typing over a picked stretch replaces it
+    self.delete_selection();
     let room = MAX_CHARS.saturating_sub(self.text.chars().count());
     // newlines and control bytes never reach a chat line
     let clean: String = crate::util::blank(s).take(room).collect();
@@ -121,6 +127,7 @@ impl Line {
     // the box as it was, picks and all: text entered after a delete ended the deleted word's pick, and
     // the undone word used to come back as the room's emote
     let Some((text, cursor, picks)) = from.pop() else { return };
+    self.sel = None;
     let was = std::mem::replace(&mut self.picks, picks);
     to.push((std::mem::replace(&mut self.text, text), self.cursor, was));
     self.cursor = cursor.min(self.text.len());
@@ -239,6 +246,7 @@ impl Line {
 
   // swap the whole text (vi edits); drops out of history browsing
   pub fn set_text(&mut self, text: String) {
+    self.sel = None;
     self.text = text;
     self.browsing = None;
   }
@@ -246,6 +254,7 @@ impl Line {
   // swap in a whole text with the cursor at its end and a fresh undo history, never into the sent history
   // (a post being edited, or the draft that was set aside for it)
   pub fn load(&mut self, text: String) {
+    self.sel = None;
     self.cursor = text.len();
     self.text = text;
     self.chips.clear();
@@ -253,6 +262,11 @@ impl Line {
     self.picks = Default::default();
     self.undo.clear();
     self.redo.clear();
+    self.browsing = None;
+  }
+
+  // a pick that ends with the history walk or an edit that swaps the box under it
+  pub(super) fn browsing_ends(&mut self) {
     self.browsing = None;
   }
 
@@ -265,10 +279,21 @@ impl Line {
   }
 
   pub fn left(&mut self) {
+    // with a stretch picked, left is its start
+    if let Some(r) = self.selection() {
+      self.cursor = r.start;
+      self.sel = None;
+      return;
+    }
     self.cursor = self.chip_touching(true).map_or_else(|| self.prev(self.cursor), |r| r.start);
   }
 
   pub fn right(&mut self) {
+    if let Some(r) = self.selection() {
+      self.cursor = r.end;
+      self.sel = None;
+      return;
+    }
     self.cursor = self.chip_touching(false).map_or_else(|| self.next(self.cursor), |r| r.end);
   }
 
@@ -281,12 +306,18 @@ impl Line {
   }
 
   pub fn backspace(&mut self) {
+    if self.delete_selection() {
+      return;
+    }
     let r = self.chip_touching(true).unwrap_or_else(|| self.prev(self.cursor)..self.cursor);
     self.text.replace_range(r.clone(), "");
     self.cursor = r.start;
   }
 
   pub fn delete(&mut self) {
+    if self.delete_selection() {
+      return;
+    }
     let r = self.chip_touching(false).unwrap_or_else(|| self.cursor..self.next(self.cursor));
     self.text.replace_range(r.clone(), "");
     self.cursor = r.start;
@@ -336,6 +367,7 @@ impl Line {
   }
 
   pub fn replace(&mut self, range: std::ops::Range<usize>, with: &str) {
+    self.sel = None;
     self.text.replace_range(range.clone(), with);
     self.cursor = range.start + with.len();
   }
@@ -343,6 +375,7 @@ impl Line {
   // Enter: hand back the trimmed message and remember it. None = nothing to send
   pub fn take(&mut self) -> Option<String> {
     let msg = self.text.trim().to_string();
+    self.sel = None;
     self.text.clear();
     self.chips.clear();
     self.overlays.clear();
@@ -378,6 +411,7 @@ impl Line {
 
   // the sent line being looked at, as it went out: its words and the copies picked in it
   fn show(&mut self, i: usize) {
+    self.sel = None;
     self.browsing = Some(i);
     self.text = self.history[i].clone();
     self.picks = self.kept.get(&self.text).cloned().unwrap_or_default();
@@ -416,6 +450,7 @@ impl Line {
 
   // up: older sent message; down: newer, then back to the draft
   pub fn older(&mut self) {
+    self.sel = None;
     let i = match self.browsing {
       None if self.history.is_empty() => return,
       None => {
@@ -434,6 +469,7 @@ impl Line {
     if i + 1 < self.history.len() {
       return self.show(i + 1);
     }
+    self.sel = None;
     self.browsing = None;
     self.text = std::mem::take(&mut self.draft);
     self.picks = std::mem::take(&mut self.draft_picks);

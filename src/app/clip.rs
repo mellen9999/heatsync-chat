@@ -17,7 +17,7 @@ pub fn flat(s: &str) -> String {
 
 // what ctrl-c on a selected chat line copies
 pub fn line_text(m: &Message) -> String {
-  format!("{}: {}", m.nick, m.body)
+  crate::model::textsel::line_text(m)
 }
 
 // what copy → input puts in the box: the words, one line, and a space to keep typing after (ext mcQuoteToInput)
@@ -115,6 +115,13 @@ impl App {
       None => return self.picker.is_some() || self.menu().is_some() || self.mode == Mode::Insert,
     }
     true
+  }
+
+  // the box's menu: paste into the message line
+  pub(super) fn paste_here(&mut self) {
+    if self.paste_dest() == Some(false) {
+      self.net.send(Cmd::Paste { to_picker: false });
+    }
   }
 
   // what the clipboard held. dropped if the box it was for has gone since (esc, another screen)

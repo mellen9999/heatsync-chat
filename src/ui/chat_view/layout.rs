@@ -484,8 +484,11 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       names.push(PaintedName { uid: uid.clone(), nick: text, color: n.color, paint: paint.clone(), x, w, baseline });
     }
   }
+  let at = ib.iter().filter(|b| b.id != u64::MAX).map(|b| (b.index, b.id)).collect();
   Laid {
     layout,
+    text: s.into(),
+    at,
     cut,
     nick,
     vote,

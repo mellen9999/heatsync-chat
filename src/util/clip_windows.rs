@@ -94,6 +94,11 @@ fn with_bytes<T>(format: u32, f: impl FnOnce(&[u8]) -> T) -> Option<T> {
   }
 }
 
+// windows has no primary selection: nothing to do
+pub fn primary(_: &str) -> Result<(), Fail> {
+  Ok(())
+}
+
 // put text on the clipboard (the size was checked by the caller)
 pub fn copy(text: &str) -> Result<(), Fail> {
   let units: Vec<u16> = to_crlf(text).encode_utf16().chain(Some(0)).collect();

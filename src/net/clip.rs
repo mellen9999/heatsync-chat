@@ -12,6 +12,13 @@ pub fn copy(text: String, done: String, out: Out) {
   });
 }
 
+// a mouse selection on the primary selection: quiet, a desktop without one is not an error to the person
+pub fn primary(text: String) {
+  tokio::task::spawn_blocking(move || {
+    let _ = clip::primary(&text);
+  });
+}
+
 pub fn paste(to_picker: bool, out: Out) {
   tokio::task::spawn_blocking(move || {
     let got = clip::paste().map_err(|e| e.said(Act::Paste));

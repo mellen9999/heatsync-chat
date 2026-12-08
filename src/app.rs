@@ -89,6 +89,7 @@ mod rover;
 mod rulesound;
 mod screen;
 mod season;
+mod select;
 mod sendto;
 mod sent;
 mod stats;
@@ -186,6 +187,8 @@ mod tests_rowmode;
 mod tests_runs;
 #[cfg(test)]
 mod tests_screens;
+#[cfg(test)]
+mod tests_select;
 #[cfg(test)]
 mod tests_sendfold;
 #[cfg(test)]
@@ -445,6 +448,8 @@ pub struct App {
   reply: Option<Reply>,
   // last pointer position (window px), for clicks
   pointer: (i32, i32),
+  // a button held in the chat or the box: a click, or a pick by drag (select.rs)
+  picking: select::Picking,
   // the pointer moved since the hover work last ran (run once per event batch, or before the next event)
   hover_dirty: bool,
   input_h: i32,
@@ -722,6 +727,7 @@ impl App {
       complete: None,
       reply: None,
       pointer: (0, 0),
+      picking: select::Picking::default(),
       hover_dirty: false,
       input_h: 0,
       input_dirty: true,
@@ -967,6 +973,7 @@ impl App {
   fn pointer_to(&mut self, x: i32, y: i32) {
     self.pointer = (x, y);
     self.hover_dirty = true;
+    self.drag_move();
   }
 
   fn hover_flush(&mut self) {
@@ -1055,7 +1062,8 @@ impl ApplicationHandler<NetEvent> for App {
       WindowEvent::CursorMoved { position, .. } => {
         self.pointer_to(position.x as i32, position.y as i32);
       }
-      WindowEvent::MouseInput { state: ElementState::Pressed, button: MouseButton::Left, .. } => self.click(),
+      WindowEvent::MouseInput { state: ElementState::Pressed, button: MouseButton::Left, .. } => self.press(),
+      WindowEvent::MouseInput { state: ElementState::Released, button: MouseButton::Left, .. } => self.release(),
       WindowEvent::MouseInput { state: ElementState::Pressed, button: MouseButton::Right, .. } => self.right_click(),
       WindowEvent::Ime(ev) => self.on_ime(ev),
       WindowEvent::DroppedFile(p) => self.upload_file(p),
@@ -1132,6 +1140,9 @@ impl ApplicationHandler<NetEvent> for App {
     if anim_due && self.anim_ask.is_none_or(|a| now >= a + wakes::FLOOR) {
       self.anim_ask = Some(now);
       self.wake();
+    }
+    if self.picking.due.is_some_and(|t| t <= now) {
+      self.pick_tick(now);
     }
     if self.mute_due.is_some_and(|t| t <= now) {
       self.mute_tick();
