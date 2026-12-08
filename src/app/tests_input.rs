@@ -195,6 +195,84 @@ fn headless_stack_hover() {
   }
 }
 
+// the press that lands on a stack takes the whole stack into the box, and a base with a pick still draws when
+// the overlay after it means nothing here (nl_kripp, 2026-12-08):
+//   cargo test -j2 --release headless_stack_click
+#[test]
+fn headless_stack_click() {
+  use crate::emotes::{Emote, Provider};
+  let (net, _asked) = Net::tap();
+  let mut app = App::new(net, Vec::new(), true);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.canvas.resize(720, 360);
+  for t in &mut app.tabs {
+    t.view.resize(720);
+  }
+  let (kappa, ice) = ("https://cdn.7tv.app/emote/a/1x.webp", "https://cdn.betterttv.net/emote/b/1x.webp");
+  let (cream, waga) = ("https://cdn.7tv.app/emote/c/1x.webp", "https://cdn.7tv.app/emote/d/1x.webp");
+  let e = |url: &str, zero_width| Emote { url: url.into(), w: 28, h: 28, zero_width, season: None };
+  app.res.emotes.set(
+    None,
+    Provider::SevenTv,
+    [("Kappa".into(), e(kappa, false)), ("frozen0".into(), e(ice, true))].into(),
+  );
+  let say = |app: &mut App, id: &str, body: &str, picks: &[(&str, &str)]| {
+    let mut m = Message::system(now_ms(), Platform::Twitch, "x");
+    m.kind = crate::model::message::Kind::Chat;
+    m.id = id.into();
+    m.login = "alice".into();
+    m.nick = "alice".into();
+    m.body = body.into();
+    m.extra().picks = picks.iter().map(|(n, u)| ((*n).into(), (*u).into(), false)).collect();
+    app.on_net(NetEvent::Chat(FLOOD_TAB.into(), Chat::Msg(m)));
+    app.redraw();
+  };
+  // under the pointer: the emote the press would take, by its name
+  let press = |app: &mut App, name: &str| {
+    let area = app.chat_area();
+    let spot = (area.x..area.right()).step_by(2).find_map(|x| {
+      (area.y..area.bottom()).find_map(|y| {
+        let h = app.tabs[app.active].view.emote_at(area, x, y, &mut app.res)?;
+        (&*h.name == name).then_some((x, y))
+      })
+    });
+    app.pointer = spot.unwrap_or_else(|| panic!("{name} is drawn"));
+    assert!(app.emote_press(false));
+  };
+  // a stack of two emotes: the box gets both words, in order
+  say(&mut app, "1", "so cold Kappa frozen0 brr", &[]);
+  press(&mut app, "Kappa");
+  assert_eq!(app.line.text.trim_end(), "Kappa frozen0");
+  assert!(app.line.chips.contains("frozen0"), "the overlay goes in as its picture too");
+  // a base with a pick beside an overlay nothing answers: the base is drawn, and its click is the base alone
+  app.line.text.clear();
+  app.line.cursor = 0;
+  say(&mut app, "2", "icecreamsogood waga0", &[("icecreamsogood", cream)]);
+  press(&mut app, "icecreamsogood");
+  assert_eq!(app.line.text.trim_end(), "icecreamsogood");
+  // the overlay has a pick of its own (filed under its base name): the stack is both words, and the line
+  // ships the overlay's picture under `waga`
+  app.line.text.clear();
+  app.line.cursor = 0;
+  say(&mut app, "3", "cone waga0", &[("cone", cream), ("waga", waga)]);
+  press(&mut app, "cone");
+  assert_eq!(app.line.text.trim_end(), "cone waga0");
+  assert_eq!(app.line.picks.get("waga").map(|r| &*r.url), Some(waga), "the overlay is waga's pick");
+  // copy takes the same words
+  let area = app.chat_area();
+  let hit = (area.x..area.right())
+    .step_by(2)
+    .find_map(|x| {
+      (area.y..area.bottom()).find_map(|y| {
+        let h = app.tabs[app.active].view.emote_at(area, x, y, &mut app.res)?;
+        (&*h.name == "cone").then_some(h)
+      })
+    })
+    .expect("the stack is drawn");
+  assert_eq!(super::emote::stack_words(&hit), "cone waga0");
+}
+
 // tab-completed emotes draw as pictures in the box, an overlay typed after one stacks on it, a hand-typed
 // channel emote stays a word, and backspace takes a picture whole:
 //   cargo test -j2 --release headless_input_chips

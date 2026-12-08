@@ -99,13 +99,13 @@ impl App {
     Some(hit)
   }
 
-  // an emote here under this name with this picture, as a pick: tab's, a picker tile's, one clicked in chat
-  pub(super) fn pick_of(&self, name: &str, url: &str) -> Rec {
+  // whether an emote here holds this name with this picture, and if so whether it is zero-width
+  fn zw_of(&self, name: &str, url: &str) -> Option<bool> {
     let (res, chan, me) = (&self.res, self.tabs.get(self.active).map_or("", |t| &*t.view.channel), self.own_id());
     let e = |e: &crate::emotes::Emote| (&*e.url == url).then_some(e.zero_width);
     let owner = self.leg().map_or_else(Vec::new, |p| res.emotes.owner_all(chan, p));
     let room = self.leg().map_or_else(Vec::new, |p| res.emotes.channel_all(chan, p));
-    let zw = (room.iter())
+    (room.iter())
       .chain(&res.emotes.global_all())
       .find_map(|(n, _, x)| (*n == name).then(|| e(x)).flatten())
       .or_else(|| owner.iter().find_map(|(n, x)| (*n == name).then(|| e(x)).flatten()))
@@ -115,17 +115,44 @@ impl App {
         me.and_then(|id| res.senders.peek(id, name, now_ms())).filter(|x| &*x.url == url).map(|x| x.zero_width)
       })
       // a favorite nothing here holds is picked from its record
-      .or_else(|| res.favorites.zero_width(name, url));
-    Rec { url: url.into(), zero_width: zw.unwrap_or(false), provider: crate::emotes::draft::host(url) }
+      .or_else(|| res.favorites.zero_width(name, url))
+  }
+
+  // an emote here under this name with this picture, as a pick: tab's, a picker tile's, one clicked in chat
+  pub(super) fn pick_of(&self, name: &str, url: &str) -> Rec {
+    Rec {
+      url: url.into(),
+      zero_width: self.zw_of(name, url).unwrap_or(false),
+      provider: crate::emotes::draft::host(url),
+    }
   }
 
   // an emote of this name went into the box on purpose (the picker, a click in chat): it is this draft's
   // pick, shown as its picture
   pub(super) fn insert_pick(&mut self, name: &str, rec: Rec) {
+    self.insert_pick_as(name, name, rec)
+  }
+
+  // the same for a word typed as `word` whose pick is filed under `key`: an overlay `name0` is the pick of
+  // `name` (the law reads the 0 off), so the line ships the picture of `name`
+  fn insert_pick_as(&mut self, word: &str, key: &str, rec: Rec) {
     let url = rec.url.clone();
-    self.line.picks.put(name, Some(rec));
-    self.line.insert_chip(name);
-    self.used_emote(name, &url);
+    self.line.picks.put(key, Some(rec));
+    self.line.insert_chip(word);
+    self.used_emote(word, &url);
+  }
+
+  // a stack clicked in chat goes into the box whole: the base, then each overlay as the word it was drawn from
+  // (`waga0`), in order. an overlay no emote is literally named is the pick of its base name
+  pub(super) fn insert_stack(&mut self, hit: &crate::ui::chat_view::EmoteHit) {
+    let rec = self.pick_of(&hit.name, &hit.url);
+    self.insert_pick(&hit.name, rec);
+    for l in &hit.over {
+      let base = crate::emotes::overlay_base(&l.name).filter(|_| self.zw_of(&l.name, &l.url).is_none());
+      let key = base.unwrap_or(&l.name);
+      let rec = self.pick_of(key, &l.url);
+      self.insert_pick_as(&l.name, key, rec);
+    }
   }
 
   // an emote went into the box: the picker's recents (the picture) and tab's ranking (the name) learn it

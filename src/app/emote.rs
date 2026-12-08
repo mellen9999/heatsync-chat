@@ -56,6 +56,11 @@ fn label(a: Act) -> &'static str {
   }
 }
 
+// the words of a clicked stack as they are typed: the base, then each overlay as it was drawn (`Kappa frozen0`)
+pub(super) fn stack_words(hit: &EmoteHit) -> String {
+  std::iter::once(&*hit.name).chain(hit.over.iter().map(|l| &*l.name)).collect::<Vec<_>>().join(" ")
+}
+
 // what a plain right-click does to this exact emote (rule 10)
 fn primary(owned: bool, blocked: bool) -> Act {
   match right_click(owned, blocked) {
@@ -119,8 +124,7 @@ impl App {
         self.run_act(Act::Unblock, &hit, owned);
       } else {
         // the emote clicked is the picture meant: this draft's pick for its name
-        let rec = self.pick_of(&hit.name, &hit.url);
-        self.insert_pick(&hit.name, rec);
+        self.insert_stack(&hit);
         self.complete = None;
         self.enter_insert();
         self.input_dirty = true;
@@ -149,7 +153,10 @@ impl App {
     let hash = emote_hash(&hit.url, scope);
     let name = &hit.name;
     match act {
-      Act::Copy => self.copy(name, f("app.emote.copied", &[("name", name)])),
+      Act::Copy => {
+        let words = stack_words(hit);
+        self.copy(&words, f("app.emote.copied", &[("name", &words)]))
+      }
       Act::OpenOn(_) => {
         if let Some((_, page)) = page::page(&hit.url) {
           self.open_link(&page);
