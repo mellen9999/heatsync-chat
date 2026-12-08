@@ -1239,6 +1239,24 @@ fn a_chat_read_at_its_top_never_scrolls_out_above_it_as_the_ring_trims() {
   assert!(v.jump().is_some_and(|n| n <= v.len()), "no more unread than lines held: {:?}", v.jump());
 }
 
+// end of a list is a place held as "as far as it goes" until the next paint: a wheel turn before that paint must
+// stay at the end, not wrap round to the top (it overflowed)
+#[test]
+fn a_wheel_turn_right_after_the_end_key_stays_at_the_end_of_a_list() {
+  let mut res = Res::new(1.0);
+  let mut v = ChatView::new(50, "feed".into());
+  v.top = true;
+  v.resize(400);
+  for i in 0..30 {
+    v.push(plain(&format!("p{i}"), &format!("post {i}")));
+  }
+  v.take_paint(&mut res, 100);
+  v.scroll_to_bottom();
+  v.scroll_by(-40, &mut res);
+  v.scroll_by(40, &mut res);
+  assert!(v.scroll_px() > 0, "still down the list, not back at its first row");
+}
+
 #[test]
 fn a_top_list_reads_from_the_first_row_and_scrolls_down() {
   let mut res = Res::new(1.0);

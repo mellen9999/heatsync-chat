@@ -508,6 +508,18 @@ fn emoji_runs(text: &str) -> Vec<Range<usize>> {
 
 #[cfg(test)]
 mod tests {
+  // a string whose last letter is wider than the mark: it does not fit whole but fits with the last letter swapped
+  // for the mark, so the search reaches its far end (it indexed one past the last letter and panicked)
+  #[test]
+  fn eliding_a_line_that_fits_but_for_its_wide_last_letter_does_not_overrun() {
+    let mut t = super::Text::new(1.0);
+    let w = |t: &mut super::Text, s: &str| t.layout(s, &[], &[], f32::MAX).full_width().ceil() as i32;
+    let s = "aaaa\u{6f22}";
+    let max = w(&mut t, "aaaa\u{2026}");
+    assert!(w(&mut t, s) > max, "the wide letter makes it too long");
+    assert_eq!(t.elide(s, max), "aaaa\u{2026}");
+  }
+
   #[test]
   fn text_is_set_in_the_family_then_the_monospace_then_the_symbol_fonts() {
     use super::{Cow, FontFamilyName, GenericFamily, chain, symbols};

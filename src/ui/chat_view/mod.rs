@@ -1134,7 +1134,8 @@ impl ChatView {
     let max = self.content_height(res);
     // a list that fits on screen has nothing above the view to read: it never leaves the tail
     let room = (max - self.view_h).max(0);
-    self.scroll = if self.top { (self.scroll - px).clamp(0, room) } else { (self.scroll + px).clamp(0, room) };
+    let to = self.scroll.saturating_add(if self.top { px.saturating_neg() } else { px });
+    self.scroll = to.clamp(0, room);
     self.stale = true;
   }
 
