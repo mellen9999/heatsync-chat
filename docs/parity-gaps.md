@@ -12,12 +12,11 @@ no italic (a vt320 has none: `model/markup.rs`).
 
 ## doable now (no login, no server change), in build order
 
-| # | gap | ext | desktop today | size |
-|---|---|---|---|---|
-| 11 | dm typing indicator (receive side) | `whispers.js:handleDmTyping` | none (`D09`) | M |
+nothing left: every gap that needs no login and no server change has landed (below). what remains is named in the next two sections.
 
 ## needs a platform login or a server change to test (skipped, named)
 
+- dm typing indicator (`dm:typing`, receive side): the frame names a thread id + a user id, and the desktop's dms ride the 1:1 `dm:new` path with no thread table to map it to a row. wants the threads model first (a server-shaped change to how the desktop lists dms), for a one-word `name …` row · checked 12-07 and already matching: the `dot` prose link rule, the picker's off-chip hides held tiles, all 11 shared vector files byte-identical to the site
 - `/vote` `/bet` (twitch channel-points polls / predictions as a viewer), `/highlight` `/hl` (spends bits), `/kickmod` and the kick halves of chat modes / blocked terms / mod suite (kick session), auto-claim channel points (V13), cross-platform follow mirroring + its prompt (P08, N09: needs twitch + kick logins), feedback board post (O10), `anonChat` toggle while signed in (C22), cheermote pictures (R38: needs a bits line + the cheermote art feed), other people's linked accounts joined across platforms (R48: server join), emote rename (needs your own emote), own-line-held-by-automod mark (C28: needs a live automod hold), age-verify prompt on adult categories (P24: server-held consent).
 
 ## not applicable on a native window (named so nobody re-audits them)
