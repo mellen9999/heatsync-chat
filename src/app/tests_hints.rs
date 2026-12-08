@@ -266,8 +266,24 @@ fn a_storm_of_input_never_panics() {
           }
         }
         _ => {
-          let text =
-            ["hi", "/w bob hello", "/r again", ":Kappa ", "@ann ", "/he", "héllo wörld ", "שלום "][next(8) as usize];
+          let text = [
+            "hi",
+            "/w bob hello",
+            "/r again",
+            ":Kappa ",
+            "@ann ",
+            "/he",
+            "héllo wörld ",
+            "שלום ",
+            "/saved",
+            "/font",
+            "/vi",
+            "/settings",
+            "/emotes",
+            "/user bob",
+            "/status",
+            "/tablight",
+          ][next(16) as usize];
           app.line.set_text(text.into());
           app.line.cursor = app.line.text.len();
           app.input_dirty = true;
