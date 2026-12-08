@@ -373,7 +373,7 @@ fn a_set_that_changes_under_a_word_in_the_box_redraws_the_box() {
   let mine = serde_json::json!([{"custom_name": "Mine", "url": url7("MINE"), "width": 28, "height": 28,
     "added_at": "2026-10-30T22:26:51.099Z"}]);
   app.res.senders.lookup(1, "Mine", 0);
-  app.on_net(NetEvent::Senders(vec![(1, crate::heatsync::senders::parse_set(&mine))]));
+  app.on_net(NetEvent::Senders(vec![(1, crate::heatsync::senders::parse_set(&mine), false)]));
   assert!(app.input_dirty, "your own emotes landed: the box is drawn again");
   app.redraw();
 

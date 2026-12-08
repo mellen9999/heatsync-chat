@@ -59,7 +59,7 @@ pub async fn run(http: reqwest::Client, mut rx: UnboundedReceiver<Ask>, out: Out
 }
 
 // None on failure: the ui's in-flight timer retries later; an error is not "owns nothing"
-async fn batch(http: &reqwest::Client, asks: &[Ask]) -> Option<Vec<(u64, Set)>> {
+async fn batch(http: &reqwest::Client, asks: &[Ask]) -> Option<Vec<(u64, Set, bool)>> {
   let ids: Vec<String> = asks.iter().map(|(id, _)| format!("twitch:{id}")).collect();
   let mut url = format!("{ORIGIN}/api/users/emotes/batch?ids={}", ids.join(","));
   if let Some(v) = asks.iter().rev().find_map(|a| a.1.as_deref()) {
@@ -68,7 +68,19 @@ async fn batch(http: &reqwest::Client, asks: &[Ask]) -> Option<Vec<(u64, Set)>> 
   }
   let v = fetch(http, &url).await.ok()?;
   let sets = v.get("sets")?;
-  Some(asks.iter().zip(&ids).map(|((id, _), key)| (*id, sets.get(key).map_or_else(Set::new, parse_set))).collect())
+  let present = v.get("present");
+  Some(
+    asks
+      .iter()
+      .zip(&ids)
+      .map(|((id, _), key)| (*id, sets.get(key).map_or_else(Set::new, parse_set), is_present(present, key)))
+      .collect(),
+  )
+}
+
+// `present: {"twitch:<id>": true}`: heatsync knows them though no set came (omitted when none)
+fn is_present(present: Option<&Value>, key: &str) -> bool {
+  present.and_then(|p| p.get(key)).and_then(Value::as_bool) == Some(true)
 }
 
 // another user's inventory changed (`emote:added|removed` with a `username`):
@@ -93,6 +105,17 @@ pub fn stale(v: &Value) -> (Vec<u64>, Option<Box<str>>) {
 mod tests {
   use super::*;
   use serde_json::json;
+
+  #[test]
+  fn present_is_read_by_the_key_as_sent_and_only_when_true() {
+    let v = json!({"twitch:5": true, "twitch:6": false, "twitch:7": "yes"});
+    assert!(is_present(Some(&v), "twitch:5"));
+    assert!(
+      !is_present(Some(&v), "twitch:6") && !is_present(Some(&v), "twitch:7") && !is_present(Some(&v), "twitch:8")
+    );
+    assert!(!is_present(None, "twitch:5"), "omitted when none");
+    assert!(!is_present(Some(&json!([true])), "twitch:5"));
+  }
 
   #[test]
   fn stale_keys() {

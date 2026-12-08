@@ -186,3 +186,45 @@ fn lines_waiting_are_bounded_and_a_plain_line_is_never_held() {
   let m: Message = Message::system(now_ms(), Platform::Twitch, "x");
   assert!(!a.ticket_wait(&m), "a system line has no ticket");
 }
+
+#[test]
+fn a_hello_ticket_with_no_refs_makes_its_sender_known_and_is_asked_once() {
+  let (mut a, mut rx) = boot();
+  twitch(&mut a, "1", &format!("hi{TK}"));
+  assert_eq!(asked(&mut rx), [12345]);
+  assert!(!a.res.senders.known(7));
+  a.on_net(NetEvent::Ticket(12345, Answer::Empty));
+  assert!(a.res.senders.known(7), "a 200 even with empty refs: they use heatsync");
+  assert_eq!(rows(&a).len(), 1, "the held line draws");
+  twitch(&mut a, "2", &format!("again{TK}"));
+  assert!(asked(&mut rx).is_empty(), "cached, not a miss: never asked again");
+}
+
+#[test]
+fn a_hello_answer_marks_a_sender_whose_line_was_already_drawn() {
+  let (mut a, _rx) = boot();
+  a.tickets.down = Some(std::time::Instant::now());
+  twitch(&mut a, "1", &format!("hi{TK}"));
+  assert_eq!(rows(&a).len(), 1, "drawn plain, no wait");
+  assert!(!a.res.senders.known(7));
+  a.on_net(NetEvent::Ticket(12345, Answer::Empty));
+  assert!(a.res.senders.known(7));
+}
+
+#[test]
+fn a_missing_or_failed_ticket_marks_nobody() {
+  let (mut a, _rx) = boot();
+  twitch(&mut a, "1", &format!("hi{TK}"));
+  a.on_net(NetEvent::Ticket(12345, Answer::Missing));
+  assert!(!a.res.senders.known(7));
+}
+
+#[test]
+fn a_batch_present_makes_a_sender_known_and_a_later_bare_answer_keeps_them() {
+  let (mut a, _rx) = boot();
+  a.on_net(NetEvent::Senders(vec![(7, Default::default(), true)]));
+  assert!(a.res.senders.known(7));
+  a.on_net(NetEvent::Senders(vec![(7, Default::default(), false), (8, Default::default(), false)]));
+  assert!(a.res.senders.known(7), "never un-known on a later answer");
+  assert!(!a.res.senders.known(8));
+}

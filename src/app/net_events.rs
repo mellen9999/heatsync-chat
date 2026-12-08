@@ -794,10 +794,12 @@ impl App {
       }
       NetEvent::Senders(sets) => {
         if self.prof {
-          eprintln!("senders {} owning {}", sets.len(), sets.iter().filter(|(_, s)| !s.is_empty()).count());
+          eprintln!("senders {} owning {}", sets.len(), sets.iter().filter(|(_, s, _)| !s.is_empty()).count());
         }
-        for (id, set) in sets {
-          if self.res.senders.put(id, set) {
+        for (id, set, present) in sets {
+          // `present` is the whole answer for a sender with no set (a signed-out ext user): known for the session
+          let news = present && self.res.senders.vouch(id);
+          if self.res.senders.put(id, set) || news {
             self.touch_sender(id);
           }
         }

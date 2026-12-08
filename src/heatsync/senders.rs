@@ -87,6 +87,8 @@ struct Entry {
   set: Set,
   fetched: Option<Instant>,
   asked: Option<Instant>,
+  // heatsync said they use it (the batch's `present`, or a 200 ticket): kept for the session, never taken back
+  present: bool,
 }
 
 #[derive(Default)]
@@ -135,7 +137,7 @@ impl Senders {
     if !self.map.contains_key(&id) && self.map.len() >= MAX_SENDERS {
       self.evict();
     }
-    let e = self.map.entry(id).or_insert(Entry { set: Set::new(), fetched: None, asked: None });
+    let e = self.map.entry(id).or_insert(Entry { set: Set::new(), fetched: None, asked: None, present: false });
     let ttl = if e.set.is_empty() { TTL_MISS } else { TTL_HIT };
     let stale = e.fetched.is_none_or(|f| now - f > ttl);
     if stale && e.asked.is_none_or(|a| now - a > INFLIGHT) {
@@ -165,7 +167,17 @@ impl Senders {
   // we have seen heatsync content from `id` (a set with a row in it): a heatsync user. never asks, so a
   // silent chatter costs no request
   pub fn known(&self, id: u64) -> bool {
-    self.map.get(&id).is_some_and(|e| !e.set.is_empty())
+    self.map.get(&id).is_some_and(|e| e.present || !e.set.is_empty())
+  }
+
+  // heatsync says `id` uses it though no set came (a signed-out ext user: the batch's `present`, or a ticket that
+  // answered 200). kept for the session. true when that is news
+  pub fn vouch(&mut self, id: u64) -> bool {
+    if !self.map.contains_key(&id) && self.map.len() >= MAX_SENDERS {
+      self.evict();
+    }
+    let e = self.map.entry(id).or_insert(Entry { set: Set::new(), fetched: None, asked: None, present: false });
+    !std::mem::replace(&mut e.present, true)
   }
 
   // the viewer's own twitch id
@@ -221,7 +233,7 @@ impl Senders {
   }
 
   fn evict(&mut self) {
-    let oldest = self.map.iter().min_by_key(|(_, e)| e.fetched.or(e.asked)).map(|(&k, _)| k);
+    let oldest = self.map.iter().min_by_key(|(_, e)| (e.present, e.fetched.or(e.asked))).map(|(&k, _)| k);
     if let Some(k) = oldest {
       self.map.remove(&k);
       self.folds.get_mut().remove(&k);
@@ -403,6 +415,21 @@ mod tests {
     assert!(s.known(1));
     s.set_me(Some(1));
     assert!(s.is_me(1) && !s.is_me(2));
+  }
+
+  #[test]
+  fn a_vouch_makes_them_known_and_no_later_answer_takes_it_back() {
+    let mut s = Senders::default();
+    assert!(s.vouch(7), "first word is news");
+    assert!(!s.vouch(7), "the second is not");
+    assert!(s.known(7) && !s.known(8));
+    assert!(s.take_wanted().is_empty(), "vouching does not ask");
+    s.lookup(7, "ok", T);
+    s.put(7, parse_set(&json!([])));
+    assert!(s.known(7), "a later answer with no set and no present does not un-know them");
+    s.put(7, parse_set(&json!([row("ok")])));
+    s.put(7, parse_set(&json!([])));
+    assert!(s.known(7));
   }
 
   #[test]

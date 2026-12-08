@@ -17,6 +17,8 @@ const MAX_BODY: usize = 64 << 10;
 pub enum Answer {
   // the pictures the sender picked, as this app draws a pick
   Found(Box<[HsEmote]>),
+  // heatsync answered 200 with nothing to draw (a hello ticket): the sender uses heatsync, the line stays plain
+  Empty,
   // heatsync has no such ticket (never filed, or it expired): the line is plain, and will stay so
   Missing,
   // no answer (offline, a server error): the line is plain for now, and a later one asks again
@@ -43,8 +45,13 @@ async fn ask(client: &reqwest::Client, n: u32) -> Answer {
 
 // `{ refs: { word: { p, id, url?, z?, a? } } }`
 fn read(v: &Value) -> Answer {
-  let picks = recent::picks(v.get("refs").unwrap_or(&Value::Null));
-  if picks.is_empty() { Answer::Missing } else { Answer::Found(picks) }
+  let refs = v.get("refs");
+  let picks = recent::picks(refs.unwrap_or(&Value::Null));
+  match (picks.is_empty(), refs.is_some_and(Value::is_object)) {
+    (false, _) => Answer::Found(picks),
+    (true, true) => Answer::Empty,
+    (true, false) => Answer::Missing,
+  }
 }
 
 #[cfg(test)]
@@ -65,7 +72,8 @@ mod tests {
     assert_eq!(names.len(), 2, "{names:?}");
     assert!(names.contains(&"KEKW") && names.contains(&"santa"));
     assert!(p.iter().find(|x| &*x.0 == "santa").unwrap().2, "zero width carried");
-    assert!(matches!(read(&json!({"refs": {}})), Answer::Missing));
+    assert!(matches!(read(&json!({"refs": {}})), Answer::Empty), "a hello ticket: 200, no refs");
+    assert!(matches!(read(&json!({"refs": {"bad name": {"p": "7tv", "id": "1"}}})), Answer::Empty));
     assert!(matches!(read(&json!({"error": "not_found"})), Answer::Missing));
     assert!(matches!(read(&json!("junk")), Answer::Missing));
   }

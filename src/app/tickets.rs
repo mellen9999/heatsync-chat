@@ -24,6 +24,8 @@ const DOWN: Duration = Duration::from_secs(30);
 enum State {
   Asked,
   Got(Box<[HsEmote]>),
+  // a 200 with no pictures (a hello ticket): nothing to draw, but the sender uses heatsync
+  Hello,
   Missing,
 }
 
@@ -79,7 +81,7 @@ impl App {
       return false;
     }
     match t.state.get(&n) {
-      Some(State::Got(_) | State::Missing) => false,
+      Some(State::Got(_) | State::Hello | State::Missing) => false,
       Some(State::Asked) => true,
       None => {
         t.remember(n, State::Asked);
@@ -96,6 +98,14 @@ impl App {
   // a line about to be drawn: its ticket's pictures, when they are known
   pub(super) fn ticket_picks(&mut self, m: &mut Message) {
     let Some(n) = ticket_of(m) else { return };
+    // a 200 answer, with pictures or without, means the sender uses heatsync: they wear the flame
+    if matches!(self.tickets.state.get(&n), Some(State::Got(_) | State::Hello))
+      && m.platform == Platform::Twitch
+      && let Ok(id) = m.user_id.parse::<u64>()
+      && self.res.senders.vouch(id)
+    {
+      self.touch_sender(id);
+    }
     let picks = self.tickets.picks_for(n, &m.body);
     if !picks.is_empty() {
       vouches::merge(&mut m.extra().picks, picks);
@@ -139,6 +149,10 @@ impl App {
         self.tickets.remember(n, State::Got(p.clone()));
         Some(p)
       }
+      Answer::Empty => {
+        self.tickets.remember(n, State::Hello);
+        None
+      }
       Answer::Missing => {
         self.tickets.remember(n, State::Missing);
         None
@@ -150,6 +164,15 @@ impl App {
         None
       }
     };
+    // the sender of a line already drawn is a heatsync user now: their flame is laid out
+    if matches!(self.tickets.state.get(&n), Some(State::Got(_) | State::Hello)) {
+      let ids: Vec<u64> = self.tabs.iter_mut().flat_map(Tab::views).flat_map(|v| v.ticket_senders(n)).collect();
+      for id in ids {
+        if self.res.senders.vouch(id) {
+          self.touch_sender(id);
+        }
+      }
+    }
     // the lines that waited draw now (with the pictures, or plain)
     self.ticket_let_go(|_, m| ticket_of(m) == Some(n));
     // the rows already drawn without them are laid out again

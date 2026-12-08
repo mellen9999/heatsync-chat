@@ -17,6 +17,19 @@ impl ChatView {
     hit
   }
 
+  // the twitch ids that sent the lines carrying ticket `n`
+  pub fn ticket_senders(&self, n: u32) -> Vec<u64> {
+    let mut ids: Vec<u64> = self
+      .rows
+      .iter()
+      .filter(|r| r.msg.platform == Platform::Twitch && r.msg.x.as_ref().is_some_and(|x| x.ticket == Some(n)))
+      .filter_map(|r| r.msg.user_id.parse().ok())
+      .collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids
+  }
+
   // a ticket's pictures landed after the lines that carry it were drawn: each such line takes them for the words it
   // holds (a word that already has a pick keeps it), and alone lays out again. false = no such line here
   pub fn late_ticket(&mut self, n: u32, picks: &[crate::model::message::HsEmote]) -> bool {

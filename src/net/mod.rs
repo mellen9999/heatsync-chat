@@ -162,7 +162,7 @@ pub enum NetEvent {
   },
   UserBadges(Source, UserBadges),
   // heatsync inventories for twitch user ids
-  Senders(Vec<(u64, SenderSet)>),
+  Senders(Vec<(u64, SenderSet, bool)>),
   // what heatsync answered for a ticket
   Ticket(u32, tickets::Answer),
   // heatsync's refs for a twitch line (by its id), from the server's own copy of it
