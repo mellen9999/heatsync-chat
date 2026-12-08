@@ -150,6 +150,7 @@ impl App {
       Local::Pred => self.pred_here(),
       Local::ModTools => self.tools_here(),
       Local::Lclear => self.lclear(),
+      Local::Saved => self.toggle_saved(),
       Local::ClearSent => self.sent_clear(),
       Local::User(name) => self.user_cmd(&name),
       Local::Goto(q) => self.goto_tab(&q),

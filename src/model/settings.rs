@@ -669,6 +669,8 @@ pub enum Local {
   ClearSent,
   // /lclear: empty this tab's lines (here only)
   Lclear,
+  // /saved: the posts you saved
+  Saved,
   // /user <name>: their card
   User(String),
   // /tab <name>: go to a tab
@@ -756,6 +758,7 @@ pub fn local_cmd(text: &str) -> Option<Local> {
     "/import" => Some(Local::Import),
     "/emotes" => Some(Local::Emotes),
     "/lclear" | "/lc" => Some(Local::Lclear),
+    "/saved" => Some(Local::Saved),
     "/clearsent" => Some(Local::ClearSent),
     "/blocked" => Some(Local::Blocked),
     "/summary" => Some(Local::Summary),

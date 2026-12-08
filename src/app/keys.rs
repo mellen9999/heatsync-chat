@@ -507,6 +507,7 @@ impl App {
       "p" => self.pred_here(),
       "t" => self.rover_open(),
       "w" => self.watch_here(),
+      "b" => self.toggle_saved(),
       "g" => {
         let res = &mut self.res;
         if let Some(t) = self.tabs.get_mut(self.active) {

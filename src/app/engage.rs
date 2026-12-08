@@ -130,6 +130,7 @@ impl App {
 
   pub(super) fn on_bookmarked(&mut self, id: Box<str>, on: bool, res: Result<(), u16>) {
     self.feed.marks.end(&id, on, res.is_ok());
+    self.saved_settled(&id, on, res.is_ok());
     match res {
       Ok(()) => self.say(if on { t("app.engage.bookmarked") } else { t("app.engage.bookmark_removed") }),
       Err(401) => {

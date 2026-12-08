@@ -301,6 +301,8 @@ pub enum NetEvent {
   },
   // the pinned tab's posts, or the http status (0 = no answer) that said why not
   Pinned(Result<Vec<crate::model::post::Post>, u16>),
+  // your saved posts: was it a later page (a cursor was handed back), and the page or the http status
+  Saved(bool, Result<crate::model::saved::Page, u16>),
   Thread {
     id: Box<str>,
     res: Result<(crate::model::post::Post, Vec<crate::model::post::Post>), u16>,

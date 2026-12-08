@@ -75,6 +75,7 @@ pub mod report;
 pub mod rooms;
 pub mod rules;
 pub mod runs;
+pub mod saved;
 pub mod schema;
 pub mod season_variants;
 pub mod seen;

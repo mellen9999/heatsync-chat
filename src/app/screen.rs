@@ -35,6 +35,8 @@ pub enum Page {
   Following,
   // your twitch follows, picked into tabs (app::import)
   Import,
+  // the posts you saved (app::saved)
+  Saved,
   // your heatsync emotes: slots, removed, saved sets (app::inventory)
   Inventory,
   // a list you keep: muted & blocked people, highlight words, filter rules… (app::lists)
@@ -106,6 +108,8 @@ pub(super) enum Target {
   Live(usize),
   // the import screen: a follow, a button, a way in
   Imp(super::import::Step),
+  // the saved posts: a row (its place in the list)
+  Saved(usize),
   // your emotes: a row of the current tab (its place in that tab's full list)
   Inv(usize),
   // the fonts screen: a family (its place in the full list), the system monospace
@@ -190,7 +194,7 @@ impl Screen {
       Page::Status => (self.shown.clone(), self.marks.clone()),
       Page::Pred => (self.shown.clone(), vec![Target::None; self.shown.len()]),
       Page::ModTools => self.mt.as_ref().map_or_else(|| (Vec::new(), Vec::new()), |m| m.lines(&self.q.text)),
-      Page::Account | Page::Following | Page::Import => (self.shown.clone(), self.marks.clone()),
+      Page::Account | Page::Following | Page::Import | Page::Saved => (self.shown.clone(), self.marks.clone()),
       Page::Inventory => self.inv.as_ref().map_or_else(|| (Vec::new(), Vec::new()), |v| v.lines(&self.q.text)),
       Page::List => self.ls.as_ref().map_or_else(|| (Vec::new(), Vec::new()), |l| l.lines()),
       Page::Fonts => super::fontpick::rows(&self.fonts, &self.q.text, set.font_family.as_str()),
@@ -623,6 +627,7 @@ impl App {
       Some(Page::Pred) => self.pred_key(&key),
       Some(Page::Following) => self.following_key(&key),
       Some(Page::Import) => self.import_key(&key),
+      Some(Page::Saved) => self.saved_key(&key),
       Some(Page::Inventory) => self.inv_key(&key, text),
       Some(Page::List) => self.list_key(&key, text),
       _ => false,
@@ -763,6 +768,7 @@ impl App {
       (Some(Target::Live(i)), None) => self.following_pick(i),
       (Some(t @ (Target::Item(_) | Target::AddItem)), None) if s.page == Page::List => self.list_pick(t),
       (Some(Target::Imp(step)), None) => self.import_pick(step),
+      (Some(Target::Saved(i)), None) => self.saved_pick(i),
       (Some(t @ (Target::Allow | Target::Retry | Target::Shield | Target::Level(_) | Target::Unban(_))), _)
         if s.page == Page::ModTools =>
       {
@@ -810,6 +816,7 @@ impl App {
     self.account_refresh();
     self.following_refresh();
     self.import_refresh();
+    self.saved_refresh();
     self.summary_refresh();
     self.status_refresh();
     let area = self.chat_area();
@@ -835,6 +842,7 @@ impl App {
     };
     let shown = s.marks.iter().filter(|t| matches!(t, Target::Live(_))).count();
     let imp_title = self.import.title();
+    let sv_title = self.saved.title();
     let fol_title = self.following.title(self.me.is_some(), !s.q.text.trim().is_empty(), shown);
     let bt_title = s.bt.as_ref().map(|b| b.title(&s.q.text)).unwrap_or_default();
     let mt_title = s.mt.as_ref().map(|m| f("settings.screen.mt_title", &[("chan", &m.chan)])).unwrap_or_default();
@@ -897,6 +905,7 @@ impl App {
         Some((s.q.text.as_str(), s.typing, t("settings.screen.prompt_filter"), "/ ")),
         if s.typing { t("settings.screen.hint_filter") } else { t("settings.screen.hint_import") },
       ),
+      (Page::Saved, _) => (sv_title.as_str(), None, t("settings.screen.hint_saved")),
       (Page::Summary, _) => (s.title.as_str(), None, t("settings.screen.hint_summary")),
       (Page::ModTools, _) => (
         mt_title.as_str(),
@@ -921,6 +930,7 @@ impl App {
       _ if s.page == Page::Keys => keys_tip(self.set.vi),
       _ if s.page == Page::Inventory => s.inv.as_deref().map_or("", |v| v.tip()),
       _ if s.page == Page::Import => self.import.msg.as_str(),
+      _ if s.page == Page::Saved => self.saved.tip(self.me.is_some()),
       _ if s.page == Page::List => s.ls.as_deref().map_or("", |l| l.tip()),
       _ => tip,
     };

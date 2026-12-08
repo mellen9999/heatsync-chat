@@ -34,6 +34,8 @@ pub enum Cmd {
   Thread { id: Box<str> },
   // the posts the site's admins pinned (ext fetchPinned), read by anyone
   Pinned,
+  // your saved posts, newest first: the first page, or the one after `cursor` (handed back unchanged)
+  Saved { cursor: Option<Box<str>> },
   // a held post's withheld files (the viewer pressed show)
   Media { id: Box<str> },
   Vote { id: Box<str> },
@@ -91,6 +93,7 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
   match cmd {
     Cmd::Feed { page } => feed(&http, token.as_deref(), page, &out).await,
     Cmd::Pinned => pinned(&http, &out).await,
+    Cmd::Saved { cursor } => saved(&http, token.as_deref(), cursor, &out).await,
     Cmd::Thread { id } => thread(&http, token.as_deref(), id, &out).await,
     Cmd::Media { id } => media(&http, token.as_deref(), id, &out).await,
     Cmd::Vote { id } => vote(&http, token.as_deref(), id, &out).await,
@@ -282,6 +285,23 @@ async fn pinned(http: &reqwest::Client, out: &Out) {
     Err(status)
   };
   void(out.send(NetEvent::Pinned(res)))
+}
+
+// `GET /api/bookmarks?limit=50[&cursor=]`: a page of the posts you saved (the cursor goes back as it came)
+async fn saved(http: &reqwest::Client, token: Option<&str>, cursor: Option<Box<str>>, out: &Out) {
+  let later = cursor.is_some();
+  let Some(t) = token else { return void(out.send(NetEvent::Saved(later, Err(401)))) };
+  let mut path = format!("/api/bookmarks?limit={}", crate::model::saved::PAGE);
+  if let Some(c) = &cursor {
+    path.push_str("&cursor=");
+    path.push_str(&crate::util::path_seg(c));
+  }
+  let (status, v) = call(get(http, t, &path)).await;
+  let res = match crate::model::saved::parse(&v) {
+    Some(p) if status == 200 => Ok(p),
+    _ => Err(if status == 200 { 500 } else { status }),
+  };
+  void(out.send(NetEvent::Saved(later, res)))
 }
 
 fn void(_: bool) {}

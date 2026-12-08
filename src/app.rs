@@ -87,6 +87,7 @@ mod resend;
 mod resume;
 mod rover;
 mod rulesound;
+mod saved;
 mod screen;
 mod season;
 mod select;
@@ -427,6 +428,8 @@ pub struct App {
   following: following::Following,
   // your twitch follows being picked into tabs (import.rs)
   import: import::Import,
+  // the saved posts screen (saved.rs)
+  saved: saved::Saved,
   notes: crate::model::notes::Notes,
   // per-channel go-live bell and muted pings (model::pings)
   pings: crate::model::pings::Pings,
@@ -715,6 +718,7 @@ impl App {
       held: Default::default(),
       following: Default::default(),
       import: Default::default(),
+      saved: Default::default(),
       notes: crate::model::notes::Notes::load(),
       pings: crate::model::pings::Pings::load(),
       plats: crate::model::platfilter::PlatFilter::load(),
