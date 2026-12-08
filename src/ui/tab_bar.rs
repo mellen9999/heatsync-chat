@@ -1,5 +1,5 @@
-// one row of tabs: white on black, the active one and the one under the pointer reversed (black on white), unread
-// bold in its call color, each ended by a 1px white line. no grey anywhere in the bar.
+// one row of tabs: fully-read ones #808080 on black, the active one and the one under the pointer reversed (black
+// on white), unread bold in its call color, each ended by a 1px white line. the bar has no grey fill anywhere.
 // a `+` after the last tab adds one; hover reverses it like the active tab
 use super::canvas::{Canvas, Rect};
 use super::mode_label::{self, Seg};
@@ -189,8 +189,8 @@ pub fn draw(
   };
   for (i, (t, (r, label))) in tabs.iter().zip(&p.tabs).enumerate() {
     let (r, rev) = (*r, t.active || hot.tab == Some(i));
-    // white on black unless something is waiting: grey on black read as hard to see
-    let ink = if t.unread { t.hot } else { theme::WHITE };
+    // a fully-read tab is #808080 text on pure black; something waiting is its call colour. never a grey fill
+    let ink = if t.unread { t.hot } else { theme::DIM };
     cell(c, text, r, label, ink, t.unread || t.active, rev);
     if t.live {
       dot(c, Rect::new(r.right() - d - 2, r.y + (r.h - d) / 2, d, d).intersect(inner), d, theme::RED);
@@ -346,34 +346,40 @@ mod tests {
     }
   }
 
-  // "black on dark grey is hard to see": a read tab is white on black (its letters reach full white, not the old
-  // #808080), the active and the hovered tab are reversed
+  // "black on dark grey is hard to see": no tab state ever draws dark text on a grey fill. a read tab is #808080 text on
+  // pure black, an unread one its call colour on black, the active and the hovered one black on white; the only
+  // fills in the bar are black and white
   #[test]
-  fn a_read_tab_is_white_on_black_and_the_active_and_hovered_are_reversed() {
+  fn no_tab_state_draws_dark_text_on_a_grey_fill() {
     let mut text = Text::new(1.0);
     let line = text.line_px as i32;
     let (w, h) = (700, height(line, 1));
     let mut c = Canvas::new(w, h);
     let mut on = tab("active", "", false);
     on.active = true;
-    let mut hot = tab("unread", "3", false);
-    (hot.unread, hot.hot) = (true, theme::RED);
-    let tabs = [tab("read", "", false), on, hot, tab("hover", "", true), tab("temp", "", false)];
-    let h_ = Hot { tab: Some(3), plus: false, gear: false, keys: false, update: None, mark: None };
-    let hits = draw(&mut c, &mut text, Rect::new(0, 0, w, h), false, &tabs, (&[], ""), h_);
-    // the read tab's text is white, the pixels at its brightest are white
+    let mut unread = tab("unread", "3", false);
+    (unread.unread, unread.hot) = (true, theme::RED);
+    let mut cursor = tab("cursor", "", false);
+    cursor.cursor = true;
+    let mut temp = tab("temp", "", false);
+    temp.temp = true;
+    let tabs = [tab("read", "", false), on, unread, tab("hover", "", true), cursor, temp];
+    let hot = Hot { tab: Some(3), plus: false, gear: false, keys: false, update: None, mark: None };
+    let hits = draw(&mut c, &mut text, Rect::new(0, 0, w, h), false, &tabs, (&[], ""), hot);
+    // every cell's corner, where no letter reaches, is the ground: black, or white when reversed
+    for (i, r) in hits[..tabs.len()].iter().enumerate() {
+      let ground = c.px[(r.y * w + r.x) as usize] & 0xffffff;
+      assert!(ground == theme::BLACK || ground == theme::WHITE, "tab {i} sits on {ground:06x}");
+      assert_eq!(ground == theme::WHITE, i == 1 || i == 3, "only the active and the hovered tab are reversed");
+    }
+    // a read tab's letters are #808080 at their brightest, never white, on black
     let r = hits[0];
     let max = (r.y..r.bottom())
       .flat_map(|y| (r.x..r.right()).map(move |x| (x, y)))
       .map(|(x, y)| c.px[(y * w + x) as usize] & 0xff)
       .max()
       .unwrap();
-    assert!(max >= 0xf0, "a read tab's letters reach white, not #808080 (brightest {max:#x})");
-    // the active and the hovered tab are reversed: a white ground
-    for i in [1, 3] {
-      let r = hits[i];
-      assert_eq!(c.px[(r.y * w + r.x) as usize] & 0xffffff, theme::WHITE, "tab {i} is reversed");
-    }
+    assert!((0x78..=0x88).contains(&max), "a read tab's letters are #808080 (brightest {max:#x})");
   }
 
   // a column already puts each tab on its own row: no line between them
