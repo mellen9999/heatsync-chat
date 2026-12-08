@@ -6,3 +6,4 @@
 /packaging/arch/.SRCINFO
 CLAUDE.md
 /.claude/
+/scripts/wayland-stall/vp/target
