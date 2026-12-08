@@ -158,6 +158,18 @@ fn headless_stack_hover() {
       scope: crate::emotes::block::Scope::Global
     }]
   ));
+  // the chat's own pictures are in, the big rungs still out: the popup is already up, on the chat copy
+  app.redraw();
+  while let Ok(c) = asked.try_recv() {
+    let Cmd::Image(id, url, h) = c else { continue };
+    if h & 0xffff > 28 {
+      continue;
+    }
+    let img = if url.contains("betterttv") { art(14, [0, 255, 255]) } else { art(28, [255, 0, 0]) };
+    app.on_net(NetEvent::Image(id, h, Ok(img)));
+  }
+  app.redraw();
+  assert!(app.draw_tip().is_some(), "the popup opens on the chat copy, not after the big rung loads");
   // the chat's own pictures first, then the popup's big rungs
   // (the wanted height packs the max width above bit 16)
   let mut drawn = None;

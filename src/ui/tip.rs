@@ -185,8 +185,8 @@ impl Tip {
     }
   }
 
-  // paints the popup inside `bounds`. None = not yet (the picture is still on its way: nothing
-  // paints, so there is no small-then-big swap). Some((rect, ms until the next animated frame))
+  // paints the popup inside `bounds`. None = not yet (not even the chat copy of the picture is in).
+  // Some((rect, ms until the next animated frame))
   pub fn draw(&mut self, c: &mut Canvas, res: &mut Res, bounds: Rect) -> Option<(Rect, Option<u32>)> {
     let Res { text, images, .. } = res;
     let line = text.line_px as i32;
@@ -217,15 +217,18 @@ impl Tip {
       _ => p.big,
     };
     // each piece is as big as chat draws it, times one whole number shared by the stack, so
-    // overlays keep their place and proportion on the base
+    // overlays keep their place and proportion on the base. the chat's own copy is already on screen
+    // (the pointer is on it), so the popup opens on the frame the pointer lands, that copy blown up
+    // until the big rung arrives and sharpens it in place
     let (mut ready, mut cw_max) = (true, 1);
     for pr in &self.pics {
       let (big, chat) = (pick(images, pr), pr.chat);
-      let (b, k) = (images.frame(big).map(|f| f.1), images.frame(chat).map(|f| f.1));
-      match (b, k) {
-        (Some(_), Some(w)) => cw_max = cw_max.max(w as i32),
-        _ => ready &= images.failed(big) || images.failed(chat),
+      match images.frame(chat).map(|f| f.1) {
+        Some(w) => cw_max = cw_max.max(w as i32),
+        None => ready &= images.failed(chat),
       }
+      // asked for now so it is on its way while the blown-up copy shows
+      images.frame(big);
     }
     // every piece is asked for before giving up, so they load together
     if !ready {
@@ -275,7 +278,11 @@ impl Tip {
       let pic = Rect::new(x + 1 + (w - 2 - pw) / 2, ty, pw, ph);
       for pr in &self.pics {
         let Some((_, cw, ch, _)) = images.frame(pr.chat) else { continue };
-        let Some((f, w, h, m)) = images.frame(pick(images, pr)) else { continue };
+        let big = pick(images, pr);
+        let Some((f, w, h, m)) = (if images.frame(big).is_some() { images.frame(big) } else { images.frame(pr.chat) })
+        else {
+          continue;
+        };
         blit_layer(c, &f.rgba, (w, h), (cw as i32 * n, ch as i32 * n), pic, r);
         ms = ms.into_iter().chain(m).min();
       }
