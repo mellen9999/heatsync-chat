@@ -12,7 +12,9 @@ use std::collections::HashSet;
 
 use super::catalog::{Hit, picker_query};
 use super::gifs::Gif;
+mod memory;
 mod verdict;
+pub use memory::Kept;
 pub use verdict::Verdict;
 
 use super::picker_search::{Prefs, Search};
@@ -300,6 +302,10 @@ pub struct Picker {
   // position within `shown`
   pub sel: usize,
   pub scroll: i32,
+  // the box's text is picked (a reopened picker): the next thing typed replaces it
+  pub sel_all: bool,
+  // the place to go back to once the list it was in is here (a reopened picker)
+  resume: Option<Place>,
 }
 
 impl Picker {
@@ -354,6 +360,8 @@ impl Picker {
       up: None,
       sel: 0,
       scroll: 0,
+      sel_all: false,
+      resume: None,
     };
     p.refilter();
     p
@@ -524,6 +532,7 @@ impl Picker {
 
   // the filter text changed: emotes narrow now, gifs wait for the search to answer
   fn edited(&mut self) {
+    self.resume = None;
     match self.tab {
       Tab::Emotes | Tab::Emoji => self.refilter(),
       Tab::Gifs => self.rev += 1,
@@ -647,6 +656,8 @@ impl Picker {
     if to == self.tab {
       return;
     }
+    self.resume = None;
+    self.sel_all = false;
     self.away[self.tab.at()] = (std::mem::take(&mut self.query), self.sel, self.scroll);
     let (query, sel, scroll) = std::mem::take(&mut self.away[to.at()]);
     self.query = query;
@@ -706,18 +717,27 @@ impl Picker {
 
   // typed or committed text goes to the filter (control bytes dropped, bounded)
   pub fn type_str(&mut self, s: &str) {
+    if std::mem::take(&mut self.sel_all) {
+      self.query.clear();
+      self.rev += 1;
+    }
     let room = MAX_QUERY.saturating_sub(self.query.chars().count());
     self.query.extend(crate::util::strip(s).take(room));
     self.edited();
   }
 
   pub fn backspace(&mut self) {
+    if std::mem::take(&mut self.sel_all) {
+      self.query.clear();
+      return self.edited();
+    }
     if self.query.pop().is_some() {
       self.edited();
     }
   }
 
   pub fn clear_query(&mut self) {
+    self.sel_all = false;
     if !self.query.is_empty() {
       self.query.clear();
       self.edited();

@@ -51,13 +51,23 @@ impl App {
     p.prefs = crate::model::picker_search::Prefs::load();
     p.prefs.here = self.set.picker_room_only;
     p.set_favs(self.res.favorites.list());
+    // back where it was left: the tab, the text (picked), the pick and the scroll
+    let gifs = self.picker_kept.as_ref().is_some_and(|k| {
+      p.resume(k);
+      p.tab == Tab::Gifs
+    });
     self.picker = Some(p);
+    if gifs {
+      self.gifs_enter();
+    }
     self.picker_changed();
   }
 
   pub fn close_picker(&mut self) {
     self.hide_tip();
-    self.picker = None;
+    if let Some(p) = self.picker.take() {
+      self.picker_kept = Some(p.keep());
+    }
     self.pick_due = None;
     self.gifs_leave();
     self.ime.clear();
@@ -112,10 +122,20 @@ impl App {
   pub(super) fn picker_changed(&mut self) {
     self.picker_judge();
     self.picker_rank();
+    self.picker_settle();
     self.gifs_sync();
     self.picker_search_sync();
     self.input_dirty = true;
     self.wake();
+  }
+
+  // a reopened picker's pick and scroll go back once the list is here, clamped to what the list holds
+  fn picker_settle(&mut self) {
+    let g = self.picker_geo();
+    if let Some(p) = &mut self.picker {
+      p.settle();
+      p.scroll_by(0, g.m, g.grid.h);
+    }
   }
 
   pub(super) fn picker_geo(&self) -> Geo {

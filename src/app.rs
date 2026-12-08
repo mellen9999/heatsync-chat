@@ -171,6 +171,8 @@ mod tests_parity;
 #[cfg(test)]
 mod tests_path;
 #[cfg(test)]
+mod tests_picker_memory;
+#[cfg(test)]
 mod tests_pickers;
 #[cfg(test)]
 mod tests_pin;
@@ -537,6 +539,8 @@ pub struct App {
   dpi: f32,
   zoom_acc: f32,
   picker: Option<Picker>,
+  // where the picker was left, for the next open (memory only)
+  picker_kept: Option<crate::model::picker::Kept>,
   // when the picker's typed word has rested long enough to be searched in the catalogs
   pick_due: Option<std::time::Instant>,
   gifs: gifs::State,
@@ -784,6 +788,7 @@ impl App {
       dpi: 1.0,
       zoom_acc: 0.0,
       picker: None,
+      picker_kept: None,
       pick_due: None,
       gifs: Default::default(),
       recents: Recents::load(),

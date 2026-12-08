@@ -237,6 +237,9 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
   } else if s.is_empty() {
     let hint = t(if p.tab == Tab::Gifs { "ui.picker.hint_gifs" } else { "ui.picker.hint_filter" });
     (hint.to_owned(), vec![Span { range: 0..hint.len(), ink: Ink(theme::DIM), bold: false }])
+  } else if p.sel_all {
+    // the box's text is picked (a reopened picker): reversed, and the next key replaces it
+    (s.clone(), vec![Span { range: 0..s.len(), ink: Ink(theme::BLACK), bold: false }])
   } else {
     (s.clone(), Vec::new())
   };
@@ -245,6 +248,9 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
   // the tab names sit at the right end of the filter row; the text gives way to them
   let tabs = tab_rects(text, g.search);
   let room = Rect::new(g.search.x, g.search.y, (tabs[0].x - g.search.x - 4).max(0), g.search.h);
+  if p.sel_all && ask.is_empty() && !s.is_empty() {
+    c.fill(Rect::new(ox as i32, g.search.y, l.full_width().ceil() as i32, g.search.h).intersect(room), theme::WHITE);
+  }
   text.draw(&l, c, ox, oy, room, |_, _| {});
   if !preedit.is_empty() {
     underline(c, &l, pre, ox, oy, room);
