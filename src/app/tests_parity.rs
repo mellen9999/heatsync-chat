@@ -426,3 +426,11 @@ fn a_hostile_sent_file_is_cut_down_to_clean_lines() {
   assert_eq!(app.line.sent().count(), 0);
   assert!(store::read("sent").is_none());
 }
+
+#[test]
+fn the_exts_one_word_shorthands_mean_the_same_command() {
+  use crate::model::settings::{Local, local_cmd};
+  assert_eq!(local_cmd("/?"), Some(Local::Keys));
+  assert_eq!(local_cmd("/lc"), Some(Local::Lclear));
+  assert_eq!(local_cmd("/u Bob"), Some(Local::User("Bob".into())));
+}

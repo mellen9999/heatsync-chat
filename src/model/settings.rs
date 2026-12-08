@@ -729,7 +729,7 @@ pub fn local_cmd(text: &str) -> Option<Local> {
   let (head, tail) = text.trim().split_once(char::is_whitespace).unwrap_or((text.trim(), ""));
   let tail = tail.trim();
   match head.to_ascii_lowercase().as_str() {
-    "/user" => return Some(Local::User(tail.to_owned())),
+    "/user" | "/u" => return Some(Local::User(tail.to_owned())),
     "/follow" => return Some(Local::Follow(tail.to_owned(), true)),
     "/unfollow" => return Some(Local::Follow(tail.to_owned(), false)),
     "/tab" => return Some(Local::Goto(tail.to_owned())),
@@ -745,14 +745,14 @@ pub fn local_cmd(text: &str) -> Option<Local> {
     "/reset" => Some(Local::Reset),
     "/exportsettings" => Some(Local::SettingsOut),
     "/importsettings" => Some(Local::SettingsIn),
-    "/keys" | "/help" => Some(Local::Keys),
+    "/keys" | "/help" | "/?" => Some(Local::Keys),
     "/tour" => Some(Local::Tour),
     "/logout" => Some(Local::Logout),
     "/account" => Some(Local::Account),
     "/following" | "/live" => Some(Local::Following),
     "/import" => Some(Local::Import),
     "/emotes" => Some(Local::Emotes),
-    "/lclear" => Some(Local::Lclear),
+    "/lclear" | "/lc" => Some(Local::Lclear),
     "/clearsent" => Some(Local::ClearSent),
     "/blocked" => Some(Local::Blocked),
     "/summary" => Some(Local::Summary),
