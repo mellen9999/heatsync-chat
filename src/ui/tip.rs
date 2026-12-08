@@ -248,7 +248,7 @@ impl Tip {
       let (t, spans) = self.compose();
       self.nl = Some((name_w.to_bits(), text.layout(&t, &spans, &[], name_w)));
     }
-    let Some((_, nl)) = self.nl.as_ref() else { return None };
+    let (_, nl) = self.nl.as_ref()?;
     let (nw, nh) = (nl.full_width().ceil() as i32, nl.height().ceil() as i32);
     let chip_ink = match self.chip {
       Chip::Plain => theme::BLACK,
