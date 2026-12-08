@@ -2,6 +2,14 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.55 · 2026-12-08
+
+- feat(settings): the stripe is off by default, like twitch, 7tv and ffz; a file from before holds a seeded true, cleared once (zebra_off marker)
+- fix(emote): a click on a drawn stack puts the whole stack in the box (base, then each overlay word, in order); copy takes the same words
+- test(emotes): a base word with a pick draws beside an overlay that has none
+- feat(picker): a here chip shows only emotes that work in this room, no catalog search (pickerRoomOnly, alt+h), synced with the site and extension
+- fix(tip): the emote popup opens the frame the pointer lands, on the chat copy, and sharpens when the big rung arrives
+
 ## 0.4.54 · 2026-12-08
 
 - fix(input): a drag ends when the window loses focus (its release may never come), and hint letters leave with the tab they were made on
