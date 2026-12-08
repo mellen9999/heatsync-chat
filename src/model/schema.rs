@@ -404,7 +404,7 @@ pub static DEFS: [Def; 84] = [
     alias: "personal emote set seventv 7tv subscriber",
     ctl: pill!(personal_emotes),
     fx: Fx::Personal,
-    wire: Wire::None,
+    wire: Wire::Bool("personalEmotes"),
   },
   Def {
     id: "third_party_badges",

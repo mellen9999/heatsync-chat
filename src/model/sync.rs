@@ -1141,6 +1141,23 @@ mod tests {
     }
   }
 
+  #[test]
+  fn the_7tv_personal_emotes_switch_follows_the_account() {
+    assert!(keys().contains(&"personalEmotes"));
+    let mut s = Settings::default();
+    let mut a = Acct::new(&s);
+    assert!(s.personal_emotes, "on by default, like the ext");
+    // the account turned it off on another device: we follow and write nothing back
+    assert_eq!(a.inbound(&one("personalEmotes", json!(false)), &mut s, NOW).len(), 1);
+    assert!(!s.personal_emotes);
+    assert!(a.outbound(&s, NOW + 1000, true).is_none());
+    // we turn it on here: it goes up once as a plain boolean
+    s.personal_emotes = true;
+    assert!(a.outbound(&s, NOW + 2000, true).is_none(), "wait out the burst");
+    let sent = a.outbound(&s, NOW + 2000 + DEBOUNCE_MS, true).expect("the change goes up");
+    assert_eq!(sent, json!({"personalEmotes": true}));
+  }
+
   // the server rejects a whole patch that carries platformFilters (it is device-local): a push never does,
   // even when the account's state holds one and settings here have moved
   #[test]
