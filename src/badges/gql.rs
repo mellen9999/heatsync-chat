@@ -19,6 +19,10 @@ pub(crate) const URL: &str = "https://gql.twitch.tv/gql";
 
 // bad answers in a row before the door shuts
 const TRIP_AT: u32 = 3;
+// timeouts in a row before it shuts. a bad answer is twitch's doing; a timeout is as likely a slow line, a
+// sleeping laptop or a busy router as twitch, so it takes twice the evidence, and any answer at all (good or
+// bad) breaks the run: only a twitch that keeps going quiet while the net is otherwise fine shuts the door
+const SLOW_AT: u32 = 6;
 const FIRST_PAUSE_MS: i64 = 300_000;
 const LAST_PAUSE_MS: i64 = 3_600_000;
 
@@ -59,6 +63,7 @@ impl std::fmt::Display for Fail {
 #[derive(Default)]
 struct State {
   fails: u32,
+  slow: u32,
   // times the door has shut since the last good answer (0 = open)
   trips: u32,
   until: i64,
@@ -74,7 +79,7 @@ fn pause(trips: u32) -> i64 {
 
 impl Breaker {
   pub const fn new() -> Self {
-    Self(Mutex::new(State { fails: 0, trips: 0, until: 0, probing: false, said: false }))
+    Self(Mutex::new(State { fails: 0, slow: 0, trips: 0, until: 0, probing: false, said: false }))
   }
 
   fn s(&self) -> std::sync::MutexGuard<'_, State> {
@@ -82,26 +87,47 @@ impl Breaker {
   }
 
   // may a request go out? a shut door lets one probe through once its pause is over
+  #[cfg(test)]
   fn permit(&self, now: i64) -> bool {
+    self.enter(now).is_some()
+  }
+
+  // None = no. Some(true) = this request is the probe: it owes the door an answer or a `unclear`
+  fn enter(&self, now: i64) -> Option<bool> {
     let mut s = self.s();
     if s.trips == 0 {
-      return true;
+      return Some(false);
     }
     if now < s.until || s.probing {
-      return false;
+      return None;
     }
     s.probing = true;
-    true
+    Some(true)
   }
 
   fn good(&self) {
     let mut s = self.s();
-    (s.fails, s.trips, s.until, s.probing) = (0, 0, 0, false);
+    (s.fails, s.slow, s.trips, s.until, s.probing) = (0, 0, 0, 0, false);
+  }
+
+  // no answer in time. a probe that timed out asks again later (the door stays shut, no longer pause); an
+  // open door counts it toward SLOW_AT
+  fn slow(&self, now: i64) {
+    let mut s = self.s();
+    if s.trips > 0 {
+      s.probing = false;
+      return;
+    }
+    s.slow += 1;
+    if s.slow >= SLOW_AT {
+      (s.slow, s.trips, s.until) = (0, 1, now + pause(1));
+    }
   }
 
   // a bad answer. the probe failing shuts the door for longer; a straggler sent before it shut changes nothing
   fn bad(&self, now: i64) {
     let mut s = self.s();
+    s.slow = 0;
     if s.trips > 0 {
       if s.probing {
         s.probing = false;
@@ -179,19 +205,37 @@ async fn ask_at(
   timeout: Duration,
   max: usize,
 ) -> Result<Value, Fail> {
-  if !door.permit(now_ms()) {
-    return Err(Fail::Paused);
-  }
+  let Some(probe) = door.enter(now_ms()) else { return Err(Fail::Paused) };
+  // this ask may be the one probe; if the caller drops it mid-flight (a closed tab, a timeout around it) the
+  // door must not wait for an answer that will never come
+  let mut owed = Owed(probe.then_some(door));
   let res = once(http, url, body, timeout, max).await;
+  owed.0 = None;
   match &res {
     Ok(_) => door.good(),
     Err(Fail::Net) => door.unclear(),
+    Err(Fail::Slow) => {
+      eprintln!("twitch gql: {}", Fail::Slow);
+      door.slow(now_ms());
+    }
     Err(e) => {
       eprintln!("twitch gql: {e}");
       door.bad(now_ms());
     }
   }
   res
+}
+
+// the probe's promise to the door, kept by dropping it disarmed; dropped armed (the future was cancelled), the
+// door lets the next ask probe
+struct Owed<'a>(Option<&'a Breaker>);
+
+impl Drop for Owed<'_> {
+  fn drop(&mut self) {
+    if let Some(d) = self.0 {
+      d.unclear();
+    }
+  }
 }
 
 async fn once(http: &reqwest::Client, url: &str, body: String, timeout: Duration, max: usize) -> Result<Value, Fail> {
@@ -388,6 +432,56 @@ mod tests {
     assert!(door.permit(FIRST_PAUSE_MS + 2 + 2 * FIRST_PAUSE_MS));
     door.good();
     assert!(!door.shut() && door.permit(0));
+  }
+
+  // a probe cancelled mid-flight (its caller dropped the future) leaves the door able to probe again
+  #[tokio::test]
+  async fn a_probe_dropped_mid_flight_does_not_leave_the_door_waiting_for_it() {
+    let (url, hits) = twitch(None).await;
+    let door = Breaker::new();
+    {
+      let mut s = door.s();
+      (s.trips, s.until) = (1, 0);
+    }
+    let cut = tokio::time::timeout(Duration::from_millis(100), go(&door, &url)).await;
+    assert!(cut.is_err(), "the tarpit never answered; the ask was dropped");
+    assert_eq!(hits.load(Ordering::SeqCst), 1, "it was the probe");
+    assert!(door.permit(now_ms()), "the next ask may probe");
+  }
+
+  // a slow line is not twitch saying no: a run of timeouts shuts the door only once it is long, and any answer
+  // breaks the run
+  #[tokio::test]
+  async fn timeouts_shut_the_door_only_in_a_long_run_and_an_answer_breaks_it() {
+    let (tar, _) = twitch(None).await;
+    let (good, _) = twitch(ok()).await;
+    let door = Breaker::new();
+    for _ in 0..TRIP_AT {
+      assert_eq!(go(&door, &tar).await, Err(Fail::Slow));
+    }
+    assert!(!door.shut(), "as many timeouts as would shut it for bad answers change nothing");
+    for _ in 0..SLOW_AT - TRIP_AT - 1 {
+      assert_eq!(go(&door, &tar).await, Err(Fail::Slow));
+    }
+    assert!(go(&door, &good).await.is_ok());
+    for _ in 0..SLOW_AT - 1 {
+      door.slow(0);
+    }
+    assert!(!door.shut(), "the run started over after the answer");
+    door.slow(0);
+    assert!(door.shut());
+    assert!(!door.permit(FIRST_PAUSE_MS - 1) && door.permit(FIRST_PAUSE_MS));
+    // a probe that timed out leaves the pause as it was and lets the next ask probe
+    door.slow(FIRST_PAUSE_MS);
+    assert!(door.permit(FIRST_PAUSE_MS + 1));
+    // a bad answer in the run breaks it too
+    let fresh = Breaker::new();
+    for _ in 0..SLOW_AT - 1 {
+      fresh.slow(0);
+    }
+    fresh.bad(0);
+    fresh.slow(0);
+    assert!(!fresh.shut());
   }
 
   #[test]
