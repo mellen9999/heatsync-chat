@@ -1484,7 +1484,7 @@ mod tests {
     for d in DEFS.iter().filter(|d| matches!(d.ctl, Ctl::Pick(..))) {
       assert!(d.picked(&s).is_some_and(|n| n == n.to_lowercase()), "{}", d.id);
     }
-    assert_eq!(def("mention_volume").unwrap().picked(&Settings::default()), Some("30"), "the ext's 0.3");
+    assert_eq!(def("mention_volume").unwrap().picked(&Settings::default()), Some("0"), "silent");
   }
 
   #[test]

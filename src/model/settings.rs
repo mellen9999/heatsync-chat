@@ -122,7 +122,7 @@ choice! {
   LineHeight { L20 = "20", L22 = "22", L26 = "26" }
 }
 choice! {
-  // the mention ping's volume, percent (ext mentionSoundVolume, 0.3 by default); 0 is silent
+  // the mention ping's volume, percent (ext mentionSoundVolume, 0 by default: silent until turned up)
   Volume { V0 = "0", V10 = "10", V20 = "20", V30 = "30", V50 = "50", V70 = "70", V100 = "100" }
 }
 choice! {
@@ -385,7 +385,7 @@ impl Default for Settings {
       notify: false,
       title_flash: true,
       taskbar_flash: true,
-      mention_volume: Volume::V30,
+      mention_volume: Volume::V0,
       mention_sound_when: MentionWhen::Away,
       remember_sent: true,
       ping_sound: PingSound::Ping,
@@ -477,7 +477,7 @@ impl Settings {
     let mut out = Self::default();
     // the three badge switches from before the one: on if any of them was
     let (mut old_badges, mut one_badges) = (None, false);
-    let (mut counter_flipped, mut zebra_flipped) = (false, false);
+    let (mut counter_flipped, mut zebra_flipped, mut mention_flipped) = (false, false, false);
     for l in s.lines() {
       let Some((k, v)) = l.split_once('=') else { continue };
       // a switch is `true` or `false`; anything else is no word at all and leaves the default
@@ -522,6 +522,9 @@ impl Settings {
       if k == "zebra_off" {
         zebra_flipped = true;
       }
+      if k == "mention_off" {
+        mention_flipped = true;
+      }
     }
     // the default moved unread -> off. Every file written before that holds an 'unread' nobody typed,
     // so it is cleared once; the marker is written from now on, and a later pick of unread stays
@@ -532,6 +535,12 @@ impl Settings {
     // nobody's word. cleared once; the marker is written from now on, and a stripe turned on after stays
     if !zebra_flipped {
       out.zebra = false;
+    }
+    // the mention ping's default moved 30 -> 0 (silent, like twitch, 7tv and ffz): a file from before lists
+    // every switch, so its `mention_volume=30` is nobody's word. cleared once; the marker is written from now on,
+    // and a volume turned up after stays
+    if !mention_flipped {
+      out.mention_volume = Volume::V0;
     }
     // the one switch written by an earlier run of this version wins over the old three
     if let (false, Some(any)) = (one_badges, old_badges) {
@@ -554,7 +563,7 @@ impl Settings {
       }
     }
     out.push_str(&format!(
-      "zoom={}\ntab_side={}\ntab_counter={}\ntab_counter_off=1\nzebra_off=1\n",
+      "zoom={}\ntab_side={}\ntab_counter={}\ntab_counter_off=1\nzebra_off=1\nmention_off=1\n",
       self.scale(),
       self.tab_side.name(),
       self.tab_counter.name()
@@ -802,6 +811,16 @@ mod tests {
   }
 
   #[test]
+  fn a_seeded_mention_volume_is_cleared_once() {
+    assert_eq!(Settings::default().mention_volume, Volume::V0);
+    assert_eq!(Settings::parse("mention_volume=30\n").mention_volume, Volume::V0);
+    assert_eq!(Settings::parse("mention_volume=30\nmention_off=1\n").mention_volume, Volume::V30);
+    let up = Settings { mention_volume: Volume::V50, ..Settings::default() };
+    assert_eq!(Settings::parse(&up.render()).mention_volume, Volume::V50);
+    assert_eq!(Settings::parse(&Settings::default().render()).mention_volume, Volume::V0);
+  }
+
+  #[test]
   fn defaults() {
     assert_eq!(
       Settings::default(),
@@ -867,7 +886,7 @@ mod tests {
         notify: false,
         title_flash: true,
         taskbar_flash: true,
-        mention_volume: Volume::V30,
+        mention_volume: Volume::V0,
         mention_sound_when: MentionWhen::Away,
         remember_sent: true,
         ping_sound: PingSound::Ping,
@@ -917,7 +936,7 @@ mod tests {
     let (was, now) = (Settings::default().render(), s.render());
     for (a, b) in was.lines().zip(now.lines()) {
       // the one-time marker for the off default is not a setting: it is written the same every time
-      if a == "tab_counter_off=1" || a == "zebra_off=1" {
+      if a == "tab_counter_off=1" || a == "zebra_off=1" || a == "mention_off=1" {
         continue;
       }
       assert_ne!(a, b, "the test left {a} alone");
