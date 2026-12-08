@@ -647,6 +647,24 @@ fn a_whole_command_that_needs_nothing_runs_on_the_first_enter() {
   assert_eq!(app.line.text, "/op ");
 }
 
+// "/vi" is a command and the start of "/vip": typed whole it leads the list, so the first Enter flips vi mode
+// instead of filling in "/vip "
+#[test]
+fn a_command_that_starts_longer_ones_still_runs_on_enter() {
+  let (net, _asked) = Net::tap();
+  let mut app = App::new(net, Vec::new(), true);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(520, 300);
+  let was = app.set.vi;
+  app.line.set_text("/vi".into());
+  app.line.cursor = app.line.text.len();
+  app.sync_suggest();
+  app.key_insert(Key::Named(NamedKey::Enter), None);
+  assert!(app.line.text.is_empty(), "ran: {:?}", app.line.text);
+  assert_ne!(app.set.vi, was);
+}
+
 // the thread, mentions and whispers hints are lists of keys: at a narrow window they drop a group and stay on
 // one line, as the bar's own hint does, instead of wrapping onto a second, mostly empty one
 #[test]

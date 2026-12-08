@@ -141,6 +141,10 @@ pub fn commands(query: &str, groups: impl IntoIterator<Item = Vec<&'static str>>
       });
     }
   }
+  // the command typed whole leads (`/vi` before `/vip`): Enter on it runs it, it does not fill in a longer one
+  if let Some(i) = out.iter().position(|o| *o.name == *low) {
+    out[..=i].rotate_right(1);
+  }
   out
 }
 
@@ -203,5 +207,9 @@ mod tests {
   #[test]
   fn commands_by_prefix() {
     assert_eq!(names(&commands("/vi", [vec!["/vip", "/ban"], vec!["/vip", "/view"]])), ["/vip", "/view"]);
+    // typed whole, a command leads the longer ones that share its start
+    assert_eq!(names(&commands("/vi", [vec!["/vip", "/ban", "/vi", "/violence"]])), ["/vi", "/vip", "/violence"]);
+    assert_eq!(names(&commands("/VI", [vec!["/vip", "/vi"]])), ["/vi", "/vip"]);
+    assert_eq!(names(&commands("/vi", [vec!["/vip", "/view"]])), ["/vip", "/view"]);
   }
 }
