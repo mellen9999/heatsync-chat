@@ -177,6 +177,22 @@ fn the_empty_box_offers_log_in_as_a_button_while_logged_out() {
 }
 
 #[test]
+fn the_whispers_box_is_a_log_in_button_while_logged_out() {
+  let (mut app, _rx) = boot(&["forsen"], 420, 800);
+  app.me = None;
+  let w = app.tabs.iter().position(|t| t.kind == Kind::Whispers).expect("a whispers tab");
+  app.activate(w);
+  app.input_dirty = true;
+  app.redraw();
+  assert_eq!(app.hint(), "ctrl-l log in", "not /w usage nobody can use yet");
+  let r = app.login_link.expect("a button to click, not only a key to know");
+  dump(&app, "whispers_login");
+  app.pointer = mid(r);
+  app.click();
+  assert!(app.pop().is_some(), "the log in chooser");
+}
+
+#[test]
 fn a_first_run_opens_the_add_channel_form_once() {
   let (mut app, _rx) = boot(&[], 420, 800);
   assert!(app.form.is_none(), "the window itself opens nothing");

@@ -26,6 +26,10 @@ impl App {
       return self.feed_hint();
     }
     if self.kind() == Kind::Whispers {
+      // signed out there is no one to whisper: the box is the way in (a click on it asks which platform)
+      if self.me.is_none() {
+        return login_hint().into();
+      }
       return match self.whisper_label() {
         Some(to) => f("app.input.whisper_to", &[("to", &to)]),
         None => t("app.input.whisper").into(),
