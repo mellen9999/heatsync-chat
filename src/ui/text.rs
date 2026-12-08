@@ -584,6 +584,29 @@ mod tests {
     }
   }
 
+  // every width from nothing to the whole, over latin, wide, right-to-left and mixed labels: never a panic, and
+  // what comes back fits (or is the bare mark when not even that does)
+  #[test]
+  fn elide_at_every_width_never_panics_and_always_fits() {
+    let mut t = Text::new(1.0);
+    let w = |t: &mut Text, s: &str| t.layout(s, &[], &[], f32::MAX).full_width().ceil() as i32;
+    for s in [
+      "x",
+      "ab",
+      "a long label",
+      "日本語のラベル",
+      "שלום עולם",
+      "a日b本c語",
+      "emoji 😀 mix 👍🏽 end",
+      "e\u{301}e\u{301}e\u{301}",
+    ] {
+      for max in 0..=w(&mut t, s) + 2 {
+        let e = t.elide(s, max);
+        assert!(w(&mut t, &e) <= max || e == "…", "{s:?} at {max}: {e:?} is {}", w(&mut t, &e));
+      }
+    }
+  }
+
   fn scaled(s: &str) -> Vec<&str> {
     emoji_runs(s).into_iter().map(|r| &s[r]).collect()
   }
