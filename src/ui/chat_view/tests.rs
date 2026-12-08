@@ -1214,6 +1214,32 @@ fn home_in_a_chat_puts_the_oldest_line_at_the_top_of_the_view_not_above_it() {
 }
 
 #[test]
+fn a_chat_read_at_its_top_never_scrolls_out_above_it_as_the_ring_trims() {
+  let mut res = Res::new(1.0);
+  let mut v = ChatView::new(40, "forsen".into());
+  v.zebra = false;
+  v.resize(400);
+  for i in 0..40 {
+    v.push(plain(&format!("p{i}"), &format!("post {i}")));
+  }
+  let area = Rect::new(0, 0, 400, 100);
+  let mut c = Canvas::new(400, 100);
+  let ink = |c: &Canvas, y0: usize, y1: usize| (y0 * 400..y1 * 400).any(|i| c.px[i] != theme::BLACK);
+  v.take_paint(&mut res, 100);
+  v.scroll_to_top(&mut res);
+  v.take_paint(&mut res, 100);
+  // a busy room: far more lines arrive than the ring holds, each one the reader's place is kept under
+  for i in 40..400 {
+    v.push(plain(&format!("p{i}"), &format!("post {i}")));
+    v.take_paint(&mut res, 100);
+  }
+  c.px.fill(theme::BLACK);
+  v.draw(&mut c, &mut res, area, area);
+  assert!(ink(&c, 0, 20) && ink(&c, 80, 100), "the view still shows the oldest held lines, not blank space");
+  assert!(v.jump().is_some_and(|n| n <= v.len()), "no more unread than lines held: {:?}", v.jump());
+}
+
+#[test]
 fn a_top_list_reads_from_the_first_row_and_scrolls_down() {
   let mut res = Res::new(1.0);
   let mut v = ChatView::new(50, "feed".into());

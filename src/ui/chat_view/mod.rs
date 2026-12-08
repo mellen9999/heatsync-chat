@@ -981,7 +981,8 @@ impl ChatView {
   // the jump-to-bottom bar (ext #hs-mc-new-msgs): Some(lines that arrived below) while scrolled up in a
   // chat that follows its newest line. a list read from the top never shows it
   pub fn jump(&self) -> Option<usize> {
-    (!self.top && self.scroll > 0 && !self.hold.held()).then_some(self.unread)
+    // never more than the lines still held: the ring trims the oldest while you read
+    (!self.top && self.scroll > 0 && !self.hold.held()).then_some(self.unread.min(self.rows.len()))
   }
 
   fn height_at(&mut self, i: usize, res: &mut Res) -> i32 {
@@ -1090,6 +1091,12 @@ impl ChatView {
   // the y of the last row's bottom edge as drawn
   fn edge(&mut self, area: Rect, res: &mut Res) -> i32 {
     if !self.top {
+      // reading the oldest lines while the ring trims them off the top: the place held is past what is left,
+      // so it stays on the oldest line still held (the view never scrolls out above its first row)
+      if self.scroll > 0 {
+        let room = (self.content_height(res) - area.h).max(0);
+        self.scroll = self.scroll.min(room);
+      }
       return area.bottom() + self.scroll;
     }
     let h = self.content_height(res);
