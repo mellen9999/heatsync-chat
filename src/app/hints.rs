@@ -11,8 +11,10 @@ use winit::keyboard::Key;
 // the ext's home-row first alphabet: the easy keys go to the nearest places
 const KEYS: &[u8] = b"fjdkslaghrueiwoqptyvncmxzb";
 
+// a letter belongs to a place in a line (its seq and which place), not to a spot on the screen: the lines slide
+// as chat arrives, and the letter goes with its place
 pub(super) struct Hints {
-  pub(super) spots: Vec<(String, i32, i32)>,
+  pub(super) spots: Vec<(String, i64, usize)>,
   pub(super) typed: String,
 }
 
@@ -39,10 +41,21 @@ impl App {
       self.wake();
       return true;
     }
-    let spots = labels(spots.len()).into_iter().zip(spots).map(|(l, (x, y))| (l, x, y)).collect();
+    let spots = labels(spots.len()).into_iter().zip(spots).map(|(l, (seq, k, ..))| (l, seq, k)).collect();
     self.hints = Some(Hints { spots, typed: String::new() });
     self.wake();
     true
+  }
+
+  // each letter with where its place is right now (the lines slide as chat arrives); a place that scrolled out of
+  // view, or was trimmed off the top, has no spot and no letter
+  pub(super) fn hints_at(&mut self) -> Vec<(String, i32, i32)> {
+    let area = self.chat_area();
+    let res = &mut self.res;
+    let (Some(h), Some(t)) = (&self.hints, self.tabs.get_mut(self.active)) else { return Vec::new() };
+    let now = t.view.hint_spots(area, res);
+    let at = |seq: i64, k: usize| now.iter().find(|n| n.0 == seq && n.1 == k).map(|n| (n.2, n.3));
+    h.spots.iter().filter_map(|(l, seq, k)| at(*seq, *k).map(|(x, y)| (l.clone(), x, y))).collect()
   }
 
   // a key while the letters are up: a letter narrows or presses, anything else puts them away. always ours
@@ -53,16 +66,20 @@ impl App {
       return self.hints_end();
     }
     h.typed.push_str(c);
-    if let Some(i) = h.spots.iter().position(|(l, ..)| *l == h.typed) {
-      let (_, x, y) = h.spots[i].clone();
+    let typed = h.typed.clone();
+    if h.spots.iter().any(|(l, ..)| *l == typed) {
+      let spot = self.hints_at().into_iter().find(|(l, ..)| *l == typed);
       self.hints_end();
-      let was = self.pointer;
-      self.pointer = (x, y);
-      self.click();
-      self.pointer = was;
+      // a place that has gone from the screen is not pressed
+      if let Some((_, x, y)) = spot {
+        let was = self.pointer;
+        self.pointer = (x, y);
+        self.click();
+        self.pointer = was;
+      }
       return true;
     }
-    if !h.spots.iter().any(|(l, ..)| l.starts_with(&h.typed)) {
+    if !h.spots.iter().any(|(l, ..)| l.starts_with(&typed)) {
       return self.hints_end();
     }
     self.wake();
@@ -82,11 +99,16 @@ impl App {
 
   // black bold letters on a white plate, at the place each one presses
   pub(super) fn draw_hints(&mut self) -> Option<Rect> {
-    let h = self.hints.as_ref()?;
+    let typed = self.hints.as_ref()?.typed.clone();
+    let spots = self.hints_at();
+    if spots.is_empty() {
+      self.hints_end();
+      return None;
+    }
     let (canvas, text) = (&mut self.canvas, &mut self.res.text);
     let mut all: Option<Rect> = None;
-    for (label, x, y) in h.spots.iter().filter(|(l, ..)| l.starts_with(&h.typed)) {
-      let shown = &label[h.typed.len()..];
+    for (label, x, y) in spots.iter().filter(|(l, ..)| l.starts_with(&typed)) {
+      let shown = &label[typed.len()..];
       let spans = [Span { range: 0..shown.len(), ink: Ink(theme::BLACK), bold: true }];
       let l = text.layout(shown, &spans, &[], 200.0);
       let (w, ht) = (l.full_width().ceil() as i32 + 4, text.line_px as i32);

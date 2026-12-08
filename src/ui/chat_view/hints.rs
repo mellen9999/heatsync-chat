@@ -14,8 +14,9 @@ use std::ops::Range;
 pub const MAX: usize = 26 * 26;
 
 impl ChatView {
-  // the shown lines' pressable places, newest first, left to right on a line
-  pub fn hint_spots(&mut self, area: Rect, res: &mut Res) -> Vec<(i32, i32)> {
+  // the shown lines' pressable places, newest first, top to bottom on a line: (line seq, place in the line, x, y).
+  // a place keeps its (seq, place) while the lines move, so the letters can follow it
+  pub fn hint_spots(&mut self, area: Rect, res: &mut Res) -> Vec<(i64, usize, i32, i32)> {
     let mut out = Vec::new();
     let mut bottom = self.edge(area, res);
     for i in (0..self.rows.len()).rev() {
@@ -63,11 +64,13 @@ impl ChatView {
       }
       here.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.total_cmp(&b.0)));
       here.dedup_by(|a, b| (a.0 - b.0).abs() < 2.0 && (a.1 - b.1).abs() < 2.0);
+      let seq = self.rows[i].seq;
       out.extend(
         here
           .into_iter()
-          .map(|(x, y)| (x as i32, y as i32))
-          .filter(|&(x, y)| x >= area.x && x < area.right() && y >= area.y && y < area.bottom()),
+          .enumerate()
+          .map(|(k, (x, y))| (seq, k, x as i32, y as i32))
+          .filter(|&(.., x, y)| x >= area.x && x < area.right() && y >= area.y && y < area.bottom()),
       );
     }
     out.truncate(MAX);

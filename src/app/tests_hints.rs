@@ -54,10 +54,13 @@ fn f_labels_every_name_link_and_person_newest_first() {
   // 3 names + 1 link + 1 @ann
   assert_eq!(labels(&app), ["f", "j", "d", "k", "s"]);
   let spots = &app.hints.as_ref().unwrap().spots;
-  assert!(spots[0].2 > spots[4].2, "newest line first, so lowest on screen");
-  // every spot is inside the chat area
+  assert_eq!(spots[0].1, 3, "newest line first");
+  // every place is inside the chat area, and newest is lowest on screen
   let area = app.chat_area();
-  assert!(spots.iter().all(|(_, x, y)| area.contains(*x, *y)));
+  let at = app.hints_at();
+  assert_eq!(at.len(), 5);
+  assert!(at.iter().all(|(_, x, y)| area.contains(*x, *y)));
+  assert!(at[0].2 > at[4].2);
 }
 
 #[test]
@@ -71,8 +74,7 @@ fn a_letter_presses_its_place_and_any_other_key_leaves() {
   app.overlay = None;
   // the link on bob's line: a video plays
   press(&mut app, "f");
-  let link = app.hints.as_ref().unwrap().spots[3].clone();
-  assert_eq!(link.0, "k");
+  assert_eq!(app.hints.as_ref().unwrap().spots[3].0, "k");
   press(&mut app, "k");
   assert!(app.hints.is_none());
   let sent: Vec<Cmd> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
@@ -111,4 +113,31 @@ fn hints_are_drawn() {
   crate::bench::dump(&app.canvas);
   let r = app.over_last.expect("the plates are the overlay");
   assert!(r.w > 0 && r.h > 0);
+}
+
+// chat keeps arriving while the letters are up: each letter goes with its place, and a press lands on it
+#[test]
+fn a_letter_follows_its_place_when_a_new_line_slides_the_chat() {
+  let (mut app, mut rx) = boot();
+  press(&mut app, "f");
+  let before = app.hints_at();
+  let link = before.iter().find(|(l, ..)| l == "k").cloned().unwrap();
+  let f = app.active;
+  let mut m = Message::system(9, Platform::Twitch, "");
+  (m.kind, m.login, m.nick, m.body) = (MsgKind::Chat, "dan".into(), "dan".into(), "newer".into());
+  (m.id, m.ts) = ("m9".into(), now_ms());
+  app.tabs[f].view.push(m);
+  app.redraw();
+  let after = app.hints_at();
+  let moved = after.iter().find(|(l, ..)| l == "k").cloned().expect("the link's letter is still up");
+  assert_eq!(moved.1, link.1);
+  assert!(moved.2 < link.2, "the link slid up with its line");
+  // the new line's name has no letter (it was not there when they went up)
+  assert_eq!(after.len(), before.len());
+  press(&mut app, "k");
+  let sent: Vec<Cmd> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+  assert!(
+    sent.iter().any(|c| matches!(c, Cmd::Play(u) if u.contains("dQw4w9WgXcQ"))),
+    "the link opened, not what slid under it"
+  );
 }
