@@ -86,7 +86,9 @@ impl App {
     let area = self.chat_area();
     let line = self.res.text.line_px as i32;
     let em = self.res.text.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-    Some(view::geo(area, line, em, self.tour.as_ref()?))
+    let tour = self.tour.as_ref()?;
+    let lines = view::body(&mut self.res.text, area, em, tour).len();
+    Some(view::geo(area, line, em, lines, tour))
   }
 
   pub(super) fn tour_click(&mut self) {

@@ -46,6 +46,8 @@ pub enum Err {
   Empty,
   Invalid,
   YtHandle,
+  // a link to one video: a youtube tab follows a channel, not a video
+  YtVideo,
   Reserved,
   TwitchExists,
   KickExists,
@@ -59,6 +61,7 @@ impl Err {
       Err::Empty => t("chat1.chan.err.empty"),
       Err::Invalid => t("chat1.chan.err.invalid"),
       Err::YtHandle => t("chat1.chan.err.yt_handle"),
+      Err::YtVideo => t("chat1.chan.err.yt_video"),
       Err::Reserved => t("chat1.chan.err.reserved"),
       Err::TwitchExists => t("chat1.chan.err.twitch_exists"),
       Err::KickExists => t("chat1.chan.err.kick_exists"),
@@ -126,11 +129,17 @@ pub fn yt_key(raw: &str) -> Result<String, Err> {
   if v.is_empty() {
     return Ok(String::new());
   }
+  if after(v, "youtu.be/").is_some() {
+    return Err(Err::YtVideo);
+  }
   let v = match after(v, "youtube.com/") {
     Some(rest) => {
       let mut segs = rest.split(['/', '?', '#']);
       match (segs.next().unwrap_or(""), segs.next()) {
         (seg, _) if seg.starts_with('@') => seg,
+        (kind, _) if ["watch", "live", "shorts", "embed"].iter().any(|k| kind.eq_ignore_ascii_case(k)) => {
+          return Err(Err::YtVideo);
+        }
         (kind, Some(id)) if kind.eq_ignore_ascii_case("channel") && ident::yt_channel_id(id) => return Ok(id.into()),
         _ => return Err(Err::YtHandle),
       }
@@ -355,6 +364,21 @@ mod tests {
     assert_eq!(yt_key("https://www.youtube.com/@Handle/live"), Ok("@handle".into()));
     assert_eq!(yt_key("handle"), Ok("@handle".into()));
     assert_eq!(yt_key(""), Ok(String::new()));
+  }
+
+  // a video link is the likeliest thing a newcomer pastes: it is told so, not "needs the @handle or its url"
+  #[test]
+  fn a_video_link_is_told_it_is_one() {
+    for v in [
+      "https://www.youtube.com/watch?v=jfKfPfyJRdk",
+      "youtube.com/live/jfKfPfyJRdk",
+      "https://youtu.be/jfKfPfyJRdk",
+      "https://www.youtube.com/shorts/abc",
+    ] {
+      assert_eq!(yt_key(v), Err(Err::YtVideo), "{v}");
+    }
+    assert_eq!(yt_key("https://www.youtube.com/c/oldname"), Err(Err::YtHandle), "other links keep their message");
+    assert!(Err::YtVideo.msg().contains("video") && !Err::YtVideo.msg().contains("chat1."));
   }
 
   #[test]

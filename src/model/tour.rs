@@ -20,7 +20,10 @@ pub const CARDS: [Card; 6] = [
   },
   Card { title: "settings.tour.slash.title", lines: &["settings.tour.slash.line1", "settings.tour.slash.line2"] },
   Card { title: "settings.tour.find.title", lines: &["settings.tour.find.line1", "settings.tour.find.line2"] },
-  Card { title: "settings.tour.channel.title", lines: &["settings.tour.channel.line1", "settings.tour.channel.line2"] },
+  Card {
+    title: "settings.tour.channel.title",
+    lines: &["settings.tour.channel.line1", "settings.tour.channel.line2", "settings.tour.channel.line3"],
+  },
   Card {
     title: "settings.tour.settings.title",
     lines: &["settings.tour.settings.line1", "settings.tour.settings.line2", "settings.tour.settings.line3"],

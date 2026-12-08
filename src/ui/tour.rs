@@ -32,10 +32,35 @@ pub struct Geo {
   pub hint: (i32, i32),
 }
 
-pub fn geo(area: Rect, line: i32, em: i32, tour: &Tour) -> Geo {
+fn card_w(area: Rect, em: i32) -> i32 {
+  (em * 48).min(area.w - 2 * PAD).max(em * 24)
+}
+
+// the card's words as lines that fit it: a translation runs longer than the english the card was drawn for, and
+// the card cuts anything wider than itself at its edge, so a long line wraps onto the next instead
+pub fn body(t: &mut Text, area: Rect, em: i32, tour: &Tour) -> Vec<String> {
+  let width = (card_w(area, em) - 2 * PAD) as f32;
+  wrap(t, CARDS[tour.at].lines.iter().map(|k| tr(k)), width)
+}
+
+fn wrap<'a>(t: &mut Text, lines: impl Iterator<Item = &'a str>, width: f32) -> Vec<String> {
+  let mut out = Vec::new();
+  for s in lines {
+    let l = t.layout(s, &[], &[], width);
+    let before = out.len();
+    out.extend(l.lines().map(|x| s[x.text_range()].trim().to_owned()).filter(|x| !x.is_empty()));
+    if out.len() == before {
+      out.push(s.to_owned());
+    }
+  }
+  out
+}
+
+// `lines`: how many text lines the card holds as wrapped (`body`)
+pub fn geo(area: Rect, line: i32, em: i32, lines: usize, tour: &Tour) -> Geo {
   let row = line + 2 * PAD;
-  let w = (em * 48).min(area.w - 2 * PAD).max(em * 24);
-  let n = CARDS[tour.at].lines.len() as i32;
+  let w = card_w(area, em);
+  let n = lines as i32;
   let sw = if tour.last() { SWITCHES.len() as i32 * (row + PAD) + TIP_LINES * line + PAD } else { 0 };
   // counter + title, the lines, switches and what the picked one does, buttons, hint
   let h = PAD + line + 2 * PAD + n * line + PAD + sw + row + PAD + line + PAD;
@@ -98,7 +123,8 @@ pub fn draw(
 ) {
   let line = t.line_px as i32;
   let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-  let g = geo(area, line, em, tour);
+  let words = body(t, area, em, tour);
+  let g = geo(area, line, em, words.len(), tour);
   let under = hit(&g, tour, pointer.0, pointer.1);
   let card = &CARDS[tour.at];
   c.fill(area, theme::BLACK);
@@ -108,8 +134,8 @@ pub fn draw(
     &[("n", &(tour.at + 1).to_string()), ("total", &CARDS.len().to_string()), ("title", tr(card.title))],
   );
   put(c, t, &head, g.title, theme::WHITE, true, g.panel);
-  for (i, l) in card.lines.iter().enumerate() {
-    put(c, t, tr(l), (g.lines.0, g.lines.1 + i as i32 * line), theme::WHITE, false, g.panel);
+  for (i, l) in words.iter().enumerate() {
+    put(c, t, l, (g.lines.0, g.lines.1 + i as i32 * line), theme::WHITE, false, g.panel);
   }
   if tour.last() {
     for (i, (label, on)) in sw.rows.iter().enumerate() {
@@ -145,13 +171,38 @@ pub fn draw(
 mod tests {
   use super::*;
 
+  // every card line in every language, at the default window: none runs past the card's edge, none loses a word
+  #[test]
+  fn no_card_line_in_any_language_is_wider_than_the_card() {
+    let mut t = Text::new(1.0);
+    let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
+    let width = (card_w(Rect::new(0, 0, 420, 700), em) - 2 * PAD) as f32;
+    let mut wrapped = 0;
+    for i in 0..crate::i18n::lang::CODES.len() {
+      for card in CARDS.iter() {
+        let texts: Vec<&str> = card.lines.iter().map(|k| crate::i18n::raw(i, k).unwrap()).collect();
+        let out = wrap(&mut t, texts.iter().copied(), width);
+        let words = |v: &[&str]| v.iter().flat_map(|s| s.split_whitespace()).map(str::to_owned).collect::<Vec<_>>();
+        let got: Vec<&str> = out.iter().map(String::as_str).collect();
+        assert_eq!(words(&got), words(&texts), "{} loses words", crate::i18n::lang::CODES[i]);
+        wrapped += out.len() - texts.len();
+        for l in &out {
+          let w = t.layout(l, &[], &[], f32::MAX).full_width();
+          // (one long word can't wrap; none of ours is that long)
+          assert!(w <= width + 1.0, "{} {l:?} is {w}px of {width}", crate::i18n::lang::CODES[i]);
+        }
+      }
+    }
+    assert!(wrapped > 20, "longer translations did wrap ({wrapped} extra lines)");
+  }
+
   #[test]
   fn the_card_fits_a_phone_wide_window_and_its_buttons_are_reachable() {
     let area = Rect::new(0, 0, 420, 700);
     let mut tour = Tour::default();
     for at in 0..CARDS.len() {
       tour.at = at;
-      let g = geo(area, 16, 8, &tour);
+      let g = geo(area, 16, 8, CARDS[tour.at].lines.len(), &tour);
       assert!(g.panel.x >= 0 && g.panel.right() <= area.w && g.panel.bottom() <= area.h, "card {at}");
       for r in [g.back, g.next, g.skip] {
         assert!(r.x >= g.panel.x && r.right() <= g.panel.right() && r.bottom() <= g.panel.bottom());
@@ -171,7 +222,7 @@ mod tests {
     let tour = Tour { at: CARDS.len() - 1, row: 1 };
     let line = text.line_px as i32;
     let em = text.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-    let g = geo(area, line, em, &tour);
+    let g = geo(area, line, em, CARDS[tour.at].lines.len(), &tour);
     assert!(g.tip.y >= g.rows[1].bottom() && g.tip.bottom() <= g.hint.1 && g.tip.right() <= g.panel.right());
     let mut ink_in_tip = |tip: &str| {
       let mut c = Canvas::new(420, 700);
@@ -189,10 +240,10 @@ mod tests {
   fn switch_rows_exist_only_on_the_last_card() {
     let area = Rect::new(0, 0, 420, 700);
     let mut tour = Tour { at: CARDS.len() - 1, row: 0 };
-    let g = geo(area, 16, 8, &tour);
+    let g = geo(area, 16, 8, CARDS[tour.at].lines.len(), &tour);
     assert_eq!(hit(&g, &tour, g.rows[1].x + 2, g.rows[1].y + 2), Some(Hit::Row(1)));
     tour.at = 0;
-    let g = geo(area, 16, 8, &tour);
+    let g = geo(area, 16, 8, CARDS[tour.at].lines.len(), &tour);
     assert_eq!(hit(&g, &tour, g.rows[1].x + 2, g.rows[1].y + 2), None);
   }
 }

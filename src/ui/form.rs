@@ -21,6 +21,9 @@ pub enum Hit {
   Cancel,
 }
 
+// lines the error (or the welcome hint) may take: a translation runs longer than the english one-liner
+const ERR_LINES: i32 = 2;
+
 pub struct Geo {
   pub panel: Rect,
   pub title: (i32, i32),
@@ -38,8 +41,9 @@ pub fn geo(area: Rect, line: i32, em: i32, n_acts: usize) -> Geo {
   let w = (em * 46).min(area.w - 2 * PAD).max(em * 20);
   let (abw, per) = (em * 14, ((w - 2 * PAD) / (em * 14 + PAD)).max(1) as usize);
   let act_rows = n_acts.div_ceil(per) as i32;
-  // title, 3 rows, error line, action rows, buttons, hint
-  let h = PAD + line + 2 * PAD + 3 * (row + PAD) + line + PAD + act_rows * (row + PAD) + row + PAD + line + PAD;
+  // title, 3 rows, error lines, action rows, buttons, hint
+  let h =
+    PAD + line + 2 * PAD + 3 * (row + PAD) + ERR_LINES * line + PAD + act_rows * (row + PAD) + row + PAD + line + PAD;
   let x = area.x + ((area.w - w) / 2).max(0);
   let y = area.y + ((area.h - h) / 3).max(0);
   let panel = Rect::new(x, y, w, h);
@@ -55,7 +59,7 @@ pub fn geo(area: Rect, line: i32, em: i32, n_acts: usize) -> Geo {
     cy += row + PAD;
   }
   let err = (x + PAD, cy);
-  cy += line + PAD;
+  cy += ERR_LINES * line + PAD;
   let acts = (0..n_acts)
     .map(|i| Rect::new(x + PAD + (i % per) as i32 * (abw + PAD), cy + (i / per) as i32 * (row + PAD), abw, row))
     .collect();
@@ -134,18 +138,21 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
       c.fill(caret.intersect(inner), theme::WHITE);
     }
   }
-  // one line each in a panel of fixed width: elide what runs past it
+  // the error or the welcome hint wraps onto its second line; past that it is elided
   let room = g.panel.w - 2 * PAD;
-  match (f.err, f.welcome) {
-    (Some(e), _) => {
-      let e = t.elide(e, room);
-      put(c, t, &e, g.err, theme::RED, false, g.panel)
+  let (words, ink) = match (f.err, f.welcome) {
+    (Some(e), _) => (e, theme::RED),
+    (None, true) => (t_("ui.form.welcome"), theme::DIM),
+    _ => ("", theme::DIM),
+  };
+  if !words.is_empty() {
+    let l = t.layout(words, &[], &[], room as f32);
+    let rows: Vec<&str> = l.lines().map(|x| words[x.text_range()].trim()).collect();
+    for (i, w) in rows.iter().take(ERR_LINES as usize).enumerate() {
+      let last = i + 1 == ERR_LINES as usize && rows.len() > ERR_LINES as usize;
+      let shown = if last { t.elide(&rows[i..].join(" "), room) } else { (*w).to_owned() };
+      put(c, t, &shown, (g.err.0, g.err.1 + i as i32 * line), ink, false, g.panel);
     }
-    (None, true) => {
-      let w = t.elide(t_("ui.form.welcome"), room);
-      put(c, t, &w, g.err, theme::DIM, false, g.panel)
-    }
-    _ => {}
   }
   for (i, (_, label)) in f.acts.iter().enumerate() {
     button(c, t, g.acts[i], label, f.focus == 3 + i || hover == Some(Hit::Act(i)), line);
@@ -162,6 +169,32 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
 mod tests {
   use super::*;
   use crate::model::chan::Spec;
+
+  // every error and the welcome line, in every language, is read whole in the default window: two lines hold it
+  #[test]
+  fn no_form_message_in_any_language_is_cut() {
+    let mut t = Text::new(1.0);
+    let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
+    let g = geo(Rect::new(0, 20, 420, 760), t.line_px as i32, em, 0);
+    let room = (g.panel.w - 2 * PAD) as f32;
+    for i in 0..crate::i18n::lang::CODES.len() {
+      for k in [
+        "chat1.chan.err.empty",
+        "chat1.chan.err.invalid",
+        "chat1.chan.err.yt_handle",
+        "chat1.chan.err.yt_video",
+        "chat1.chan.err.reserved",
+        "chat1.chan.err.twitch_exists",
+        "chat1.chan.err.kick_exists",
+        "chat1.chan.err.youtube_exists",
+        "ui.form.welcome",
+      ] {
+        let v = crate::i18n::raw(i, k).unwrap();
+        let n = t.layout(v, &[], &[], room).lines().count();
+        assert!(n <= ERR_LINES as usize, "{} {k} takes {n} lines: {v}", crate::i18n::lang::CODES[i]);
+      }
+    }
+  }
 
   #[test]
   fn draws_inside_the_area_and_hits_map() {
