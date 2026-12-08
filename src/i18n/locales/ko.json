@@ -460,7 +460,6 @@
  "app.whispers.need_login": "whisper와 dm을 보내려면 heatsync.org에 로그인 (ctrl-l)",
  "app.whispers.need_twitch": "whisper는 twitch가 필요함. 브라우저에서 twitch 로그인을 마치세요…",
  "app.whispers.relink": "브라우저에서 다시 연결을 마치세요…",
- "app.whispers.sent_to": "{name}에게 보냄",
  "app.whispers.toast": "{name}님의 whisper: {text}{more}",
  "app.whispers.toast_from": "{name}님의 whisper{more}",
  "app.whispers.type_dm": "입력하여 {name}에게 dm",

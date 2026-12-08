@@ -460,7 +460,6 @@
  "app.whispers.need_login": "登录 heatsync.org 后可发送悄悄话和私信 (ctrl-l)",
  "app.whispers.need_twitch": "悄悄话需要 twitch。请在浏览器中完成 twitch 登录…",
  "app.whispers.relink": "请在浏览器中完成重新关联…",
- "app.whispers.sent_to": "已发送给 {name}",
  "app.whispers.toast": "{name} 悄悄话：{text}{more}",
  "app.whispers.toast_from": "来自 {name} 的悄悄话{more}",
  "app.whispers.type_dm": "输入以私信 {name}",

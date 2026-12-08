@@ -468,7 +468,6 @@
  "app.whispers.need_login": "войдите на heatsync.org, чтобы слать шёпоты и лс (ctrl-l)",
  "app.whispers.need_twitch": "шёпоты требуют twitch. завершите вход через twitch в браузере…",
  "app.whispers.relink": "завершите повторную привязку в браузере…",
- "app.whispers.sent_to": "отправлено {name}",
  "app.whispers.toast": "{name} шепчет: {text}{more}",
  "app.whispers.toast_from": "шёпот от {name}{more}",
  "app.whispers.type_dm": "пишите лс для {name}",

@@ -460,7 +460,6 @@
  "app.whispers.need_login": "登入 heatsync.org 後才能傳送私語和私訊（ctrl-l）",
  "app.whispers.need_twitch": "私語需要 twitch。請在瀏覽器中完成 twitch 登入…",
  "app.whispers.relink": "請在瀏覽器中完成重新綁定…",
- "app.whispers.sent_to": "已傳送給 {name}",
  "app.whispers.toast": "{name} 私語：{text}{more}",
  "app.whispers.toast_from": "來自 {name} 的私語{more}",
  "app.whispers.type_dm": "輸入內容私訊 {name}",

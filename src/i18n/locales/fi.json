@@ -464,7 +464,6 @@
  "app.whispers.need_login": "kirjaudu osoitteessa heatsync.org lähettääksesi whisperit ja DM:t (ctrl-l)",
  "app.whispers.need_twitch": "whisperit vaativat twitchin. viimeistele twitch-kirjautuminen selaimessa…",
  "app.whispers.relink": "viimeistele uudelleenyhdistys selaimessa…",
- "app.whispers.sent_to": "lähetetty käyttäjälle {name}",
  "app.whispers.toast": "{name} kuiskasi: {text}{more}",
  "app.whispers.toast_from": "whisper käyttäjältä {name}{more}",
  "app.whispers.type_dm": "kirjoita DM käyttäjälle {name}",

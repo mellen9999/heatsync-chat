@@ -464,7 +464,6 @@
  "app.whispers.need_login": "jelentkezz be a heatsync.org-on whisperek és dm-ek küldéséhez (ctrl-l)",
  "app.whispers.need_twitch": "a whisperekhez twitch kell. fejezd be a twitch belépést a böngészőben…",
  "app.whispers.relink": "fejezd be az újraösszekötést a böngészőben…",
- "app.whispers.sent_to": "elküldve neki: {name}",
  "app.whispers.toast": "{name} whisperelt: {text}{more}",
  "app.whispers.toast_from": "whisper tőle: {name}{more}",
  "app.whispers.type_dm": "írj dm-et neki: {name}",

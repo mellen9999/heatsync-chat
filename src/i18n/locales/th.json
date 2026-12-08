@@ -460,7 +460,6 @@
  "app.whispers.need_login": "ล็อกอินที่ heatsync.org เพื่อส่งกระซิบและ dm (ctrl-l)",
  "app.whispers.need_twitch": "กระซิบต้องมี twitch ล็อกอินด้วย twitch ให้เสร็จในเบราว์เซอร์…",
  "app.whispers.relink": "เชื่อมใหม่ให้เสร็จในเบราว์เซอร์…",
- "app.whispers.sent_to": "ส่งถึง {name} แล้ว",
  "app.whispers.toast": "{name} กระซิบ: {text}{more}",
  "app.whispers.toast_from": "กระซิบจาก {name}{more}",
  "app.whispers.type_dm": "พิมพ์เพื่อ dm {name}",

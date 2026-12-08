@@ -464,7 +464,6 @@
  "app.whispers.need_login": "log in to heatsync.org to send whispers and dms (ctrl-l)",
  "app.whispers.need_twitch": "whispers need twitch. finish logging in with twitch in your browser…",
  "app.whispers.relink": "finish re-linking in your browser…",
- "app.whispers.sent_to": "sent to {name}",
  "app.whispers.toast": "{name} whispered: {text}{more}",
  "app.whispers.toast_from": "whisper from {name}{more}",
  "app.whispers.type_dm": "type to dm {name}",

@@ -468,7 +468,6 @@
  "app.whispers.need_login": "přihlas se na heatsync.org pro odesílání whisperů a dm (ctrl-l)",
  "app.whispers.need_twitch": "whispery vyžadují twitch. dokonči přihlášení přes twitch v prohlížeči…",
  "app.whispers.relink": "dokonči nové propojení v prohlížeči…",
- "app.whispers.sent_to": "odesláno uživateli {name}",
  "app.whispers.toast": "{name} šeptá: {text}{more}",
  "app.whispers.toast_from": "whisper od {name}{more}",
  "app.whispers.type_dm": "piš dm pro {name}",

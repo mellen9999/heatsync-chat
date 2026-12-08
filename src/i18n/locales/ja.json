@@ -460,7 +460,6 @@
  "app.whispers.need_login": "whisper と dm の送信には heatsync.org にログイン (ctrl-l)",
  "app.whispers.need_twitch": "whisper には twitch が必要。ブラウザで twitch のログインを完了…",
  "app.whispers.relink": "ブラウザで再連携を完了…",
- "app.whispers.sent_to": "{name} に送信した",
  "app.whispers.toast": "{name} から whisper: {text}{more}",
  "app.whispers.toast_from": "{name} からの whisper{more}",
  "app.whispers.type_dm": "入力して {name} に dm",

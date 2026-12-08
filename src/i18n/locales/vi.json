@@ -460,7 +460,6 @@
  "app.whispers.need_login": "đăng nhập heatsync.org để gửi whisper và dm (ctrl-l)",
  "app.whispers.need_twitch": "whisper cần twitch. hoàn tất đăng nhập twitch trong trình duyệt…",
  "app.whispers.relink": "hoàn tất liên kết lại trong trình duyệt…",
- "app.whispers.sent_to": "đã gửi tới {name}",
  "app.whispers.toast": "{name} đã whisper: {text}{more}",
  "app.whispers.toast_from": "whisper từ {name}{more}",
  "app.whispers.type_dm": "gõ để dm {name}",

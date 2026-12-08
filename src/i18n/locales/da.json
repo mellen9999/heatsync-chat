@@ -464,7 +464,6 @@
  "app.whispers.need_login": "log ind på heatsync.org for at sende whispers og dm'er (ctrl-l)",
  "app.whispers.need_twitch": "whispers kræver twitch. afslut login med twitch i din browser…",
  "app.whispers.relink": "afslut gen-forbindelsen i din browser…",
- "app.whispers.sent_to": "sendt til {name}",
  "app.whispers.toast": "{name} whisperede: {text}{more}",
  "app.whispers.toast_from": "whisper fra {name}{more}",
  "app.whispers.type_dm": "skriv for at dm'e {name}",

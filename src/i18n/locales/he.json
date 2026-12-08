@@ -468,7 +468,6 @@
  "app.whispers.need_login": "התחבר ל-heatsync.org כדי לשלוח whispers ו-DM (ctrl-l)",
  "app.whispers.need_twitch": "whispers דורשים twitch. סיים את ההתחברות עם twitch בדפדפן…",
  "app.whispers.relink": "סיים את הקישור מחדש בדפדפן…",
- "app.whispers.sent_to": "נשלח אל {name}",
  "app.whispers.toast": "{name} שלח whisper: {text}{more}",
  "app.whispers.toast_from": "whisper מאת {name}{more}",
  "app.whispers.type_dm": "הקלד לשליחת DM ל-{name}",

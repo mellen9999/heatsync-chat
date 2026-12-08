@@ -464,7 +464,6 @@
  "app.whispers.need_login": "entre em heatsync.org para enviar sussurros e dms (ctrl-l)",
  "app.whispers.need_twitch": "sussurros precisam da twitch. termine de entrar com a twitch no navegador…",
  "app.whispers.relink": "termine de vincular de novo no navegador…",
- "app.whispers.sent_to": "enviado para {name}",
  "app.whispers.toast": "{name} sussurrou: {text}{more}",
  "app.whispers.toast_from": "sussurro de {name}{more}",
  "app.whispers.type_dm": "digite para dm a {name}",

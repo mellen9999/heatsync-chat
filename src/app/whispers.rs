@@ -39,13 +39,17 @@ struct ToastLine {
   name: Box<str>,
   snippet: Box<str>,
   n: u32,
+  // your own send, told back in the tab you sent it from: `→ name: text`
+  out: bool,
 }
 
 impl ToastLine {
   fn message(&self, hide: bool) -> Message {
     let more = if self.n > 1 { format!(" ×{}", self.n) } else { String::new() };
     // streamer mode: who, never what
-    let line = if hide {
+    let line = if self.out {
+      if hide { format!("→ {}", self.name) } else { format!("→ {}: {}", self.name, self.snippet) }
+    } else if hide {
       f("app.whispers.toast_from", &[("name", &self.name), ("more", &more)])
     } else {
       f("app.whispers.toast", &[("name", &self.name), ("text", &self.snippet), ("more", &more)])
@@ -237,7 +241,7 @@ impl App {
     let Some(tab) = self.tabs.get_mut(self.active) else { return };
     let v = tab.chat();
     let snippet: Box<str> = w.text.chars().take(TOAST_CHARS).collect::<String>().into();
-    let mut line = ToastLine { id: fresh.clone(), ts: now, name: w.who.name.clone(), snippet, n };
+    let mut line = ToastLine { id: fresh.clone(), ts: now, name: w.who.name.clone(), snippet, n, out: false };
     // the toast still last in the chat counts up in place; one with lines after it starts a new line
     if *old != *fresh && v.msgs().next_back().is_some_and(|l| *l.id == *old) {
       line.id = old.clone();
@@ -253,6 +257,24 @@ impl App {
       }
       ws.lines.push(line);
     }
+  }
+
+  // your own whisper, in cyan where you sent it from, the way a received one toasts: `→ name: text`
+  // (the ext's outgoing inline row). the whispers tab shows the real row, so it gets no echo
+  fn whisper_echo(&mut self, w: &Whisper) {
+    let hide = self.streamer_hot();
+    self.whisper.toast_seq += 1;
+    let id: Box<str> = format!("whisper-sent-{}", self.whisper.toast_seq).into();
+    let line =
+      ToastLine { id, ts: now_ms(), name: w.who.name.clone(), snippet: w.text.as_ref().into(), n: 1, out: true };
+    let Some(tab) = self.tabs.get_mut(self.active) else { return };
+    tab.chat().push(line.message(hide));
+    let ws = &mut self.whisper;
+    if ws.lines.len() >= LINES_MAX {
+      ws.lines.remove(0);
+    }
+    ws.lines.push(line);
+    self.wake();
   }
 
   // streamer mode flipped: every toast line in every tab says (or stops hiding) its words
@@ -290,7 +312,7 @@ impl App {
         let key = if w.who.via == Via::Heatsync { "app.whispers.dm_failed" } else { "app.whispers.whisper_failed" };
         self.say(f(key, &[("why", &why.to_string())]));
       }
-      None if self.kind() != Kind::Whispers => self.say(f("app.whispers.sent_to", &[("name", &w.who.name)])),
+      None if self.kind() != Kind::Whispers => self.whisper_echo(&w),
       None => self.wake(),
     }
     self.input_dirty = true;
@@ -603,5 +625,55 @@ mod tests {
     typed(&mut app, "/w bob yo");
     typed(&mut app, "/r again");
     assert_eq!(dms(&mut rx), ["whisper bob yo", "whisper bob again"]);
+  }
+
+  fn last_line(app: &App) -> (String, u32) {
+    let m = app.tabs[app.active].view.last_msg().expect("a line");
+    (m.body.to_string(), m.color)
+  }
+
+  // a whisper sent from a chat tab is told back there as a cyan row (`→ name: text`), the way a received one
+  // toasts: not just "sent to name". the whispers tab shows its own row, so it gets no echo
+  #[test]
+  fn a_whisper_sent_from_another_tab_comes_back_as_a_cyan_row_with_its_words() {
+    use crate::net::NetEvent;
+    let (net, mut rx) = crate::net::Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    let typed = |app: &mut App, s: &str| {
+      app.line.set_text(s.into());
+      app.send();
+    };
+    signed_in(&mut app, true);
+    dms(&mut rx);
+    let (chat, tab) = (app.active, app.tab_of(Kind::Whispers).unwrap());
+    let before = app.tabs[chat].view.len();
+    typed(&mut app, "/w wollip hey there");
+    let key = app.whisper.timeline.iter().last().unwrap().key;
+    assert_eq!(app.tabs[chat].view.len(), before, "nothing claims a send before the answer");
+    let wollip =
+      Who { via: Via::Twitch, id: "9".into(), login: "wollip".into(), name: "Wollip".into(), color: 0xffffff };
+    app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip.clone()) });
+    assert_eq!(last_line(&app), ("→ Wollip: hey there".into(), theme::CYAN));
+    assert_eq!(app.tabs[chat].view.len(), before + 1, "the bare notice is gone: one row");
+    // /r goes the same way
+    typed(&mut app, "/r and again");
+    let key = app.whisper.timeline.iter().last().unwrap().key;
+    app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip.clone()) });
+    assert_eq!(last_line(&app), ("→ Wollip: and again".into(), theme::CYAN));
+    // streamer mode: who, never what, and the line is redone when it flips
+    app.streamer.on = true;
+    app.toasts_rebuild();
+    assert_eq!(last_line(&app).0, "→ Wollip");
+    app.streamer.on = false;
+    app.toasts_rebuild();
+    assert_eq!(last_line(&app).0, "→ Wollip: and again");
+    // the whispers tab has the real row: no echo there
+    app.select(tab);
+    typed(&mut app, "/r from the tab");
+    let key = app.whisper.timeline.iter().last().unwrap().key;
+    let rows = app.tabs[tab].view.len();
+    app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip) });
+    assert_eq!(app.tabs[tab].view.len(), rows);
+    assert_ne!(last_line(&app).1, theme::CYAN);
   }
 }

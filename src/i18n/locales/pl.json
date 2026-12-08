@@ -468,7 +468,6 @@
  "app.whispers.need_login": "zaloguj się na heatsync.org, by wysyłać whispery i dm (ctrl-l)",
  "app.whispers.need_twitch": "whispery wymagają twitch. dokończ logowanie przez twitch w przeglądarce…",
  "app.whispers.relink": "dokończ ponowne łączenie w przeglądarce…",
- "app.whispers.sent_to": "wysłano do {name}",
  "app.whispers.toast": "{name} szepnął: {text}{more}",
  "app.whispers.toast_from": "whisper od {name}{more}",
  "app.whispers.type_dm": "pisz dm do {name}",

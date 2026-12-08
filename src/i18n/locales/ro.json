@@ -468,7 +468,6 @@
  "app.whispers.need_login": "conectează-te pe heatsync.org ca să trimiți whisper-uri și dm-uri (ctrl-l)",
  "app.whispers.need_twitch": "whisper-urile cer twitch. termină conectarea cu twitch în browser…",
  "app.whispers.relink": "termină reconectarea în browser…",
- "app.whispers.sent_to": "trimis către {name}",
  "app.whispers.toast": "{name} a trimis whisper: {text}{more}",
  "app.whispers.toast_from": "whisper de la {name}{more}",
  "app.whispers.type_dm": "scrie ca să trimiți dm lui {name}",

@@ -464,7 +464,6 @@
  "app.whispers.need_login": "melde dich auf heatsync.org an, um Flüsternachrichten und DMs zu senden (ctrl-l)",
  "app.whispers.need_twitch": "flüstern braucht twitch. schließe die Anmeldung mit twitch im Browser ab…",
  "app.whispers.relink": "schließe das erneute Verknüpfen im Browser ab…",
- "app.whispers.sent_to": "an {name} gesendet",
  "app.whispers.toast": "{name} flüstert: {text}{more}",
  "app.whispers.toast_from": "flüstern von {name}{more}",
  "app.whispers.type_dm": "tippen für DM an {name}",

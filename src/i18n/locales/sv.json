@@ -464,7 +464,6 @@
  "app.whispers.need_login": "logga in på heatsync.org för att skicka viskningar och dm (ctrl-l)",
  "app.whispers.need_twitch": "viskningar kräver twitch. slutför inloggningen med twitch i webbläsaren…",
  "app.whispers.relink": "slutför omlänkningen i webbläsaren…",
- "app.whispers.sent_to": "skickat till {name}",
  "app.whispers.toast": "{name} viskade: {text}{more}",
  "app.whispers.toast_from": "viskning från {name}{more}",
  "app.whispers.type_dm": "skriv för att dm:a {name}",

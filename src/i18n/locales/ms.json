@@ -460,7 +460,6 @@
  "app.whispers.need_login": "log masuk ke heatsync.org untuk hantar whisper dan dm (ctrl-l)",
  "app.whispers.need_twitch": "whisper perlukan twitch. siapkan log masuk dengan twitch dalam pelayar anda…",
  "app.whispers.relink": "siapkan pemautan semula dalam pelayar anda…",
- "app.whispers.sent_to": "dihantar kepada {name}",
  "app.whispers.toast": "{name} whisper: {text}{more}",
  "app.whispers.toast_from": "whisper daripada {name}{more}",
  "app.whispers.type_dm": "taip untuk dm {name}",

@@ -464,7 +464,6 @@
  "app.whispers.need_login": "whisper और dm भेजने के लिए heatsync.org पर लॉग इन करो (ctrl-l)",
  "app.whispers.need_twitch": "whisper के लिए twitch चाहिए। ब्राउज़र में twitch से लॉग इन पूरा करो…",
  "app.whispers.relink": "ब्राउज़र में फिर लिंक करना पूरा करो…",
- "app.whispers.sent_to": "{name} को भेजा",
  "app.whispers.toast": "{name} ने whisper किया: {text}{more}",
  "app.whispers.toast_from": "{name} का whisper{more}",
  "app.whispers.type_dm": "{name} को dm के लिए टाइप करो",

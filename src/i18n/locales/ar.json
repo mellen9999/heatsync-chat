@@ -480,7 +480,6 @@
  "app.whispers.need_login": "سجّل الدخول إلى heatsync.org لإرسال الهمسات والرسائل الخاصة (ctrl-l)",
  "app.whispers.need_twitch": "الهمسات تحتاج twitch. أكمل تسجيل الدخول عبر twitch في متصفحك…",
  "app.whispers.relink": "أكمل إعادة الربط في متصفحك…",
- "app.whispers.sent_to": "أُرسلت إلى {name}",
  "app.whispers.toast": "{name} همس: {text}{more}",
  "app.whispers.toast_from": "همسة من {name}{more}",
  "app.whispers.type_dm": "اكتب لإرسال رسالة خاصة إلى {name}",

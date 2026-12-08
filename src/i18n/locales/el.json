@@ -464,7 +464,6 @@
  "app.whispers.need_login": "συνδέσου στο heatsync.org για να στέλνεις whispers και dm (ctrl-l)",
  "app.whispers.need_twitch": "τα whispers θέλουν twitch. ολοκλήρωσε τη σύνδεση με twitch στον browser…",
  "app.whispers.relink": "ολοκλήρωσε την επανασύνδεση στον browser…",
- "app.whispers.sent_to": "στάλθηκε στον {name}",
  "app.whispers.toast": "ο {name} έκανε whisper: {text}{more}",
  "app.whispers.toast_from": "whisper από {name}{more}",
  "app.whispers.type_dm": "γράψε για dm στον {name}",

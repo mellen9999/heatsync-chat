@@ -464,7 +464,6 @@
  "app.whispers.need_login": "влез в heatsync.org, за да пращаш whispers и dm (ctrl-l)",
  "app.whispers.need_twitch": "whispers искат twitch. довърши влизането с twitch в браузъра…",
  "app.whispers.relink": "довърши повторното свързване в браузъра…",
- "app.whispers.sent_to": "изпратено до {name}",
  "app.whispers.toast": "{name} шепна: {text}{more}",
  "app.whispers.toast_from": "whisper от {name}{more}",
  "app.whispers.type_dm": "пиши, за да пратиш dm на {name}",

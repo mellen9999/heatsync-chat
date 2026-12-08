@@ -468,7 +468,6 @@
  "app.whispers.need_login": "увійди в heatsync.org, щоб слати шепіт і dm (ctrl-l)",
  "app.whispers.need_twitch": "шепіт потребує twitch. заверши вхід через twitch у браузері…",
  "app.whispers.relink": "заверши повторну прив’язку в браузері…",
- "app.whispers.sent_to": "надіслано {name}",
  "app.whispers.toast": "{name} шепоче: {text}{more}",
  "app.whispers.toast_from": "шепіт від {name}{more}",
  "app.whispers.type_dm": "пиши dm для {name}",
