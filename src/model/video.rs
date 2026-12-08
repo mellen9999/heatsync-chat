@@ -68,9 +68,35 @@ pub fn stream(platform: Platform, key: &str) -> Option<String> {
   }
 }
 
+// the page where you subscribe to a channel (ext panel-actions.js channelSubLinks): twitch's own sub page, kick's
+// channel page (its sub button is there), youtube's channel with the subscribe prompt up
+pub fn sub_page(platform: Platform, key: &str) -> Option<String> {
+  let live = stream(platform, key)?;
+  Some(match platform {
+    Platform::Twitch => format!("https://www.twitch.tv/subs/{key}"),
+    Platform::Kick => live,
+    Platform::Youtube => format!("{}?sub_confirmation=1", live.strip_suffix("/live")?),
+  })
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn sub_pages() {
+    assert_eq!(sub_page(Platform::Twitch, "forsen").as_deref(), Some("https://www.twitch.tv/subs/forsen"));
+    assert_eq!(sub_page(Platform::Kick, "xqc").as_deref(), Some("https://kick.com/xqc"));
+    assert_eq!(
+      sub_page(Platform::Youtube, "@lofi").as_deref(),
+      Some("https://www.youtube.com/@lofi?sub_confirmation=1")
+    );
+    assert_eq!(
+      sub_page(Platform::Youtube, "UC123").as_deref(),
+      Some("https://www.youtube.com/channel/UC123?sub_confirmation=1")
+    );
+    assert!(sub_page(Platform::Twitch, "bad/name").is_none() && sub_page(Platform::Kick, "").is_none());
+  }
 
   #[test]
   fn youtube_ids() {

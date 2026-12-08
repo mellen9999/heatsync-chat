@@ -32,6 +32,20 @@ impl App {
     self.net.send(Cmd::Play(url.into()));
   }
 
+  // space $: the page to subscribe to this tab's channel (the focused leg of a merged tab, like watch)
+  pub(super) fn sub_here(&mut self) {
+    let url = self
+      .tabs
+      .get(self.active)
+      .filter(|t| !t.sources.is_empty())
+      .and_then(|t| t.sources.get(t.focus(&self.live)))
+      .and_then(|(p, k)| video::sub_page(*p, k));
+    match url {
+      Some(u) => self.open_link(&u),
+      None => self.say(t("app.no_channel_to_sub")),
+    }
+  }
+
   // the stream of tab `tab`'s nth channel
   pub(super) fn watch(&mut self, tab: usize, n: usize) {
     let url = self.tabs.get(tab).and_then(|t| t.sources.get(n)).and_then(|(p, k)| video::stream(*p, k));

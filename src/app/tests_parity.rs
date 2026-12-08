@@ -434,3 +434,13 @@ fn the_exts_one_word_shorthands_mean_the_same_command() {
   assert_eq!(local_cmd("/lc"), Some(Local::Lclear));
   assert_eq!(local_cmd("/u Bob"), Some(Local::User("Bob".into())));
 }
+
+#[test]
+fn ctrl_slash_opens_the_key_screen_like_f1_and_again_closes_it() {
+  let mut app = boot();
+  app.mods = winit::keyboard::ModifiersState::CONTROL;
+  press(&mut app, "/");
+  assert_eq!(app.screen.as_ref().map(|s| s.page()), Some(crate::app::screen::Page::Keys));
+  press(&mut app, "/");
+  assert!(app.screen.is_none());
+}

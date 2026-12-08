@@ -186,7 +186,7 @@ impl App {
     if self.mods.control_key() && k == Key::Character("b") {
       return self.toggle_following();
     }
-    if k == Key::Named(NamedKey::F1) {
+    if k == Key::Named(NamedKey::F1) || (self.mods.control_key() && k == Key::Character("/")) {
       return self.toggle_screen(screen::Page::Keys);
     }
     if self.screen.is_some() {
@@ -512,6 +512,7 @@ impl App {
       "p" => self.pred_here(),
       "t" => self.rover_open(),
       "w" => self.watch_here(),
+      "$" => self.sub_here(),
       "b" => self.toggle_saved(),
       "g" => {
         let res = &mut self.res;

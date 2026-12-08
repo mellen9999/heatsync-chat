@@ -82,6 +82,7 @@ pub static KEYS: [Group; 19] = [
       v("space w", "keys.chat.14"),
       v("space s", "keys.chat.15"),
       v("space b", "keys.chat.18"),
+      v("space $", "keys.chat.19"),
       v("ctrl-w", "keys.chat.16"),
     ],
   },

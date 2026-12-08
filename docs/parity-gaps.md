@@ -28,6 +28,7 @@ screen-reader announce (`srAnnounce`: no accessibility tree on a cpu-blitted sur
 
 ## landed (newest first)
 
+- `space $` opens the channel's subscribe page (twitch sub page, kick channel, youtube prompt; the channel you send to on a merged tab) · `ctrl+/` opens the key screen like f1. **left out: the tab-bar `$` button** (tab bar stays as it is; the key + `?` screen teach it)
 - share a post's link (`tests_share.rs`): `s` on a picked feed post and `copy link` in its row menu copy `heatsync.org/thread/<id>` (storage zeros off), the same link the visual `a` gives posts
 - hint mode (`tests_hints.rs`): `f` on a picked line puts a letter over every name, @person, link and emote on screen (home-row alphabet, 2 letters past 26); type one to press it like a click, anything else leaves. **left out: `F`** (open in a new tab: a window has none) · other buttons (they are pressed by their own keys here)
 - visual mode (`tests_visual.rs`): `v` on a picked line, `j k g G` + counts stretch it, `o` swaps ends, `y` copy, `a` permalinks, `m` mute authors, `b` bookmark posts, esc / `v` leave. **left out on purpose: `q` quote** (the ext's quote starts a feed quote post from a log permalink; the desktop's `op to feed` row is its nearest, not the same thing)
