@@ -1185,6 +1185,35 @@ fn alert_lines_get_the_mention_fill_and_copies_keep_their_room() {
 }
 
 #[test]
+fn home_in_a_chat_puts_the_oldest_line_at_the_top_of_the_view_not_above_it() {
+  let mut res = Res::new(1.0);
+  let mut v = ChatView::new(200, "forsen".into());
+  v.zebra = false;
+  v.resize(400);
+  for i in 0..60 {
+    v.push(plain(&format!("p{i}"), &format!("post {i}")));
+  }
+  let area = Rect::new(0, 0, 400, 100);
+  let mut c = Canvas::new(400, 100);
+  let ink = |c: &Canvas, y0: usize, y1: usize| (y0 * 400..y1 * 400).any(|i| c.px[i] != theme::BLACK);
+  v.take_paint(&mut res, 100);
+  v.scroll_to_top(&mut res);
+  v.take_paint(&mut res, 100);
+  c.px.fill(theme::BLACK);
+  v.draw(&mut c, &mut res, area, area);
+  assert!(ink(&c, 0, 20), "the oldest line is the first thing drawn, the view is not blank");
+  assert!(ink(&c, 80, 100), "and the view is full below it");
+  assert!(v.at_oldest(&mut res, 100), "the top asks for older lines");
+  // a short list never leaves the tail
+  let mut short = ChatView::new(200, "forsen".into());
+  short.resize(400);
+  short.push(plain("a", "one"));
+  short.take_paint(&mut res, 100);
+  short.scroll_to_top(&mut res);
+  assert_eq!(short.scroll_px(), 0);
+}
+
+#[test]
 fn a_top_list_reads_from_the_first_row_and_scrolls_down() {
   let mut res = Res::new(1.0);
   let mut v = ChatView::new(50, "feed".into());

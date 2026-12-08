@@ -1141,7 +1141,8 @@ impl ChatView {
 
   pub fn scroll_to_top(&mut self, res: &mut Res) {
     self.hold_cancel();
-    self.scroll = if self.top { 0 } else { self.content_height(res) };
+    // a chat holds the oldest line at the view's top edge, not above it: past the room there is nothing to draw
+    self.scroll = if self.top { 0 } else { (self.content_height(res) - self.view_h).max(0) };
     self.stale = true;
   }
 
