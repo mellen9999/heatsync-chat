@@ -17,13 +17,13 @@ pub struct Anchors {
   pub gear: Option<Rect>,
 }
 
-// card `step`'s subject. the last card (the switches) points at nothing, its rows are the card itself
+// card `step`'s subject. the cards of switches (the look, the last) point at nothing, their rows are the card itself
 pub fn target(step: usize, a: &Anchors) -> Option<Rect> {
   match step {
-    0 | 2 => a.row,
-    1 => Some(a.input),
-    3 => a.plus,
-    4 => a.gear,
+    1 | 3 => a.row,
+    2 => Some(a.input),
+    4 => a.plus,
+    5 => a.gear,
     _ => None,
   }
   .filter(|r| !r.is_empty())
@@ -183,7 +183,7 @@ mod tests {
   }
 
   #[test]
-  fn every_card_but_the_last_has_a_target() {
+  fn every_card_but_the_look_and_the_last_has_a_target() {
     let a = Anchors {
       row: Some(Rect::new(0, 500, 400, 20)),
       input: Rect::new(0, 560, 400, 40),
@@ -191,12 +191,13 @@ mod tests {
       gear: Some(Rect::new(70, 0, 20, 20)),
     };
     let n = crate::model::tour::CARDS.len();
-    for step in 0..n - 1 {
+    assert_eq!(target(0, &a), None, "the look card is about the chat itself");
+    for step in 1..n - 1 {
       assert!(target(step, &a).is_some(), "card {step}");
     }
     assert_eq!(target(n - 1, &a), None);
     let none = Anchors { row: None, plus: None, gear: None, ..a };
-    assert_eq!(target(0, &none), None);
-    assert!(target(1, &none).is_some());
+    assert_eq!(target(1, &none), None);
+    assert!(target(2, &none).is_some());
   }
 }

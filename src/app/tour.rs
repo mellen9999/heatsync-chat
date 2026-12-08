@@ -1,11 +1,12 @@
-// the first-run tour (model::tour): six cards over the chat after the first channel is added, once per install,
-// /tour brings it back. enter or → next, ← back, esc skips; the last card turns on timestamps, vi and the hover
-// reply. a switch goes through `flip`, the very path settings and the slash commands use
+// the first-run tour (model::tour): seven cards over the chat after the first channel is added, once per install,
+// /tour brings it back. enter or → next, ← back, esc skips. the first card is your look: stripes and text size, with
+// the chat showing behind it, changing as you try them (space or enter turn the picked one). the last card turns on
+// timestamps and vi. a switch goes through `flip` (the text size through `zoom_to`), the very paths settings and the
+// slash commands use
 use winit::keyboard::{Key, NamedKey};
 
 use super::App;
-use crate::model::schema::def;
-use crate::model::tour::{Go, SWITCHES, Tour, seen};
+use crate::model::tour::{Go, Row, Tour, seen};
 use crate::ui::canvas::Rect;
 use crate::ui::tour::{self as view, Hit};
 use crate::ui::tour_arrow::{Anchors, target};
@@ -47,13 +48,19 @@ impl App {
     self.wake();
   }
 
-  // the focused switch, flipped
+  // switch `i` of this card, flipped
   fn tour_switch(&mut self, i: usize) {
+    let Some(row) = self.tour.as_ref().and_then(|t| t.rows().get(i).copied()) else { return };
     if let Some(t) = &mut self.tour {
       t.row = i;
     }
-    if let Some(d) = SWITCHES.get(i).and_then(|id| def(id)) {
-      self.flip(d);
+    match row {
+      Row::Switch(id) => {
+        if let Some(d) = crate::model::schema::def(id) {
+          self.flip(d);
+        }
+      }
+      Row::Small => self.zoom_to(Row::small_next(&self.set)),
     }
     self.wake();
   }
@@ -61,14 +68,20 @@ impl App {
   pub(super) fn tour_key(&mut self, key: Key<&str>) {
     let (ctrl, alt) = (self.mods.control_key(), self.mods.alt_key());
     let Some(t) = self.tour.as_mut() else { return };
-    let on_last = t.last();
+    let has_rows = !t.rows().is_empty();
+    // the look card turns its picked switch with enter too: its next is → (the card is for trying things)
+    let look = t.see_through();
     match key {
       Key::Named(NamedKey::Escape) => return self.tour_close(),
+      Key::Named(NamedKey::Enter) if look => {
+        let i = t.row;
+        return self.tour_switch(i);
+      }
       Key::Named(NamedKey::Enter | NamedKey::ArrowRight) => return self.tour_go(),
       Key::Named(NamedKey::ArrowLeft) => t.back(),
       Key::Named(NamedKey::ArrowDown) => t.step(1),
       Key::Named(NamedKey::ArrowUp) => t.step(-1),
-      Key::Named(NamedKey::Space) if on_last => {
+      Key::Named(NamedKey::Space) if has_rows => {
         let i = t.row;
         return self.tour_switch(i);
       }
@@ -133,9 +146,8 @@ impl App {
     let area = self.chat_area();
     let target = self.tour_target();
     let t = self.tour.as_ref()?;
-    let rows: Vec<(&str, bool)> =
-      SWITCHES.iter().filter_map(|id| def(id)).map(|d| (d.label_t(), d.on(&self.set).unwrap_or(false))).collect();
-    let tip = SWITCHES.get(t.row).and_then(|id| def(id)).map_or("", |d| d.tip_t());
+    let rows: Vec<(&str, bool)> = t.rows().iter().map(|r| (r.label(), r.on(&self.set))).collect();
+    let tip = t.rows().get(t.row).map_or("", |r| r.tip());
     view::draw(
       &mut self.canvas,
       &mut self.res.text,

@@ -5,7 +5,7 @@ use super::form::{boxed, button, put};
 use super::text::{Ink, Span, Text};
 use super::theme;
 use crate::i18n::{f, t as tr};
-use crate::model::tour::{CARDS, SWITCHES, Tour};
+use crate::model::tour::{CARDS, MAX_ROWS, Tour};
 
 const PAD: i32 = 6;
 // lines under the switches for what the focused one does (a short tip, wrapped)
@@ -24,7 +24,7 @@ pub struct Geo {
   pub panel: Rect,
   pub title: (i32, i32),
   pub lines: (i32, i32),
-  pub rows: [Rect; SWITCHES.len()],
+  pub rows: [Rect; MAX_ROWS],
   pub tip: Rect,
   pub back: Rect,
   pub next: Rect,
@@ -61,7 +61,8 @@ pub fn geo(area: Rect, line: i32, em: i32, lines: usize, tour: &Tour) -> Geo {
   let row = line + 2 * PAD;
   let w = card_w(area, em);
   let n = lines as i32;
-  let sw = if tour.last() { SWITCHES.len() as i32 * (row + PAD) + TIP_LINES * line + PAD } else { 0 };
+  let nrows = tour.rows().len();
+  let sw = if nrows > 0 { nrows as i32 * (row + PAD) + TIP_LINES * line + PAD } else { 0 };
   // counter + title, the lines, switches and what the picked one does, buttons, hint
   let h = PAD + line + 2 * PAD + n * line + PAD + sw + row + PAD + line + PAD;
   let (x, y) = (area.x + ((area.w - w) / 2).max(0), area.y + ((area.h - h) / 3).max(0));
@@ -70,10 +71,10 @@ pub fn geo(area: Rect, line: i32, em: i32, lines: usize, tour: &Tour) -> Geo {
   cy += line + 2 * PAD;
   let lines = (x + PAD, cy);
   cy += n * line + PAD;
-  let mut rows = [Rect::new(0, 0, 0, 0); SWITCHES.len()];
+  let mut rows = [Rect::new(0, 0, 0, 0); MAX_ROWS];
   let mut tip = Rect::new(0, 0, 0, 0);
-  if tour.last() {
-    for r in rows.iter_mut() {
+  if nrows > 0 {
+    for r in rows.iter_mut().take(nrows) {
       *r = Rect::new(x + PAD, cy, w - 2 * PAD, row);
       cy += row + PAD;
     }
@@ -98,13 +99,10 @@ pub fn hit(g: &Geo, tour: &Tour, x: i32, y: i32) -> Option<Hit> {
   if g.skip.contains(x, y) {
     return Some(Hit::Skip);
   }
-  if tour.last() {
-    return g.rows.iter().position(|r| r.contains(x, y)).map(Hit::Row);
-  }
-  None
+  g.rows.iter().take(tour.rows().len()).position(|r| r.contains(x, y)).map(Hit::Row)
 }
 
-// the last card's switches: each one's label and whether it is on, and what the picked one does
+// a card's switches: each one's label and whether it is on, and what the picked one does
 pub struct Switches<'a> {
   pub rows: &'a [(&'a str, bool)],
   pub tip: &'a str,
@@ -127,7 +125,10 @@ pub fn draw(
   let g = geo(area, line, em, words.len(), tour);
   let under = hit(&g, tour, pointer.0, pointer.1);
   let card = &CARDS[tour.at];
-  c.fill(area, theme::BLACK);
+  // a card that changes the look leaves the chat showing around it
+  if !tour.see_through() {
+    c.fill(area, theme::BLACK);
+  }
   boxed(c, g.panel, theme::BLACK);
   let head = f(
     "settings.tour.counter",
@@ -137,7 +138,7 @@ pub fn draw(
   for (i, l) in words.iter().enumerate() {
     put(c, t, l, (g.lines.0, g.lines.1 + i as i32 * line), theme::WHITE, false, g.panel);
   }
-  if tour.last() {
+  if !tour.rows().is_empty() {
     for (i, (label, on)) in sw.rows.iter().enumerate() {
       let hot = tour.row == i || under == Some(Hit::Row(i));
       let (bg, fg) = if hot { (theme::WHITE, theme::BLACK) } else { (theme::BLACK, theme::WHITE) };
@@ -160,7 +161,11 @@ pub fn draw(
   }
   button(c, t, g.next, word, under == Some(Hit::Next), line);
   button(c, t, g.skip, tr("settings.tour.skip"), under == Some(Hit::Skip), line);
-  let hint = tr(if tour.last() { "settings.tour.hint_last" } else { "settings.tour.hint" });
+  let hint = tr(match () {
+    _ if tour.last() => "settings.tour.hint_last",
+    _ if tour.see_through() => "settings.tour.hint_look",
+    _ => "settings.tour.hint",
+  });
   // whole `·` groups give way before the card's edge cuts a word
   let hint = t.elide_keys(hint, g.panel.w - 2 * PAD);
   put(c, t, &hint, g.hint, theme::DIM, false, g.panel);
@@ -237,12 +242,15 @@ mod tests {
   }
 
   #[test]
-  fn switch_rows_exist_only_on_the_last_card() {
+  fn switch_rows_exist_only_on_the_cards_that_have_them() {
     let area = Rect::new(0, 0, 420, 700);
     let mut tour = Tour { at: CARDS.len() - 1, row: 0 };
     let g = geo(area, 16, 8, CARDS[tour.at].lines.len(), &tour);
     assert_eq!(hit(&g, &tour, g.rows[1].x + 2, g.rows[1].y + 2), Some(Hit::Row(1)));
     tour.at = 0;
+    let g = geo(area, 16, 8, CARDS[tour.at].lines.len(), &tour);
+    assert_eq!(hit(&g, &tour, g.rows[1].x + 2, g.rows[1].y + 2), Some(Hit::Row(1)), "the look card has two");
+    tour.at = 2;
     let g = geo(area, 16, 8, CARDS[tour.at].lines.len(), &tour);
     assert_eq!(hit(&g, &tour, g.rows[1].x + 2, g.rows[1].y + 2), None);
   }

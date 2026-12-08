@@ -306,7 +306,9 @@ impl App {
       self.jump_forget();
       self.modbar_forget();
     }
-    if self.tour.is_some() {
+    // the look card leaves the chat showing behind it: the chat paints whole every frame below, the card over it
+    let see = self.tour.as_ref().is_some_and(|t| t.see_through());
+    if self.tour.is_some() && !see {
       self.next_anim = None;
       if let Some(r) = self.draw_tour() {
         dirty = Some(dirty.map_or(r, |d| union(d, r)));
@@ -336,7 +338,10 @@ impl App {
       let add = |d: Option<Rect>, r: Rect| Some(d.map_or(r, |d| union(d, r)));
       let (mut full, mut animated, mut ghost) = (false, None, 0);
       if let Some(t) = self.tabs.get_mut(self.active) {
-        match t.view.take_paint(res, area.h) {
+        let paint = t.view.take_paint(res, area.h);
+        // under the look card a paint is never a blit: the card would be carried up with the scrolled lines
+        let paint = if see { Paint::Full } else { paint };
+        match paint {
           Paint::Nothing => {}
           Paint::Full => {
             t.view.draw(canvas, res, area, area);
@@ -351,12 +356,16 @@ impl App {
             ghost = shift;
           }
         }
-        let due = self.next_anim.is_some_and(|t| t <= Instant::now());
+        let due = !see && self.next_anim.is_some_and(|t| t <= Instant::now());
         if due && let Some(r) = t.view.animate(canvas, res, area) {
           dirty = add(dirty, r);
           animated = Some(r);
         }
-        self.next_anim = t.view.next_anim.map(|ms| Instant::now() + Duration::from_millis(ms.max(ANIM_MIN_MS) as u64));
+        self.next_anim = t
+          .view
+          .next_anim
+          .filter(|_| !see)
+          .map(|ms| Instant::now() + Duration::from_millis(ms.max(ANIM_MIN_MS) as u64));
       } else {
         // no tab, no view to animate: a time left from the last one would ask for a frame for ever
         self.next_anim = None;
@@ -378,6 +387,9 @@ impl App {
       if let Some(r) = self.sync_jump(full, animated) {
         dirty = add(dirty, r);
       }
+    }
+    if see && let Some(r) = self.draw_tour() {
+      dirty = Some(dirty.map_or(r, |d| union(d, r)));
     }
     let mut over: Option<Rect> = None;
     if let Some(r) = self.draw_over_input() {

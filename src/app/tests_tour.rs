@@ -1,9 +1,12 @@
-// the first-run tour: after the first channel of a new install, six cards, keyboard-driven, once per install,
-// /tour brings it back, the last card's switches are the settings' own
+// the first-run tour: after the first channel of a new install, seven cards, keyboard-driven, once per install,
+// /tour brings it back. the first card is your look (stripes, text size) over the live chat, the last card's
+// switches are the settings' own
 use super::*;
+use crate::model::message::{Kind as MsgKind, Message};
 use crate::model::settings::Local;
 use crate::model::tour::{CARDS, LAST, seen};
 use crate::net::Cmd;
+use crate::net::irc::Chat;
 use tokio::sync::mpsc::UnboundedReceiver;
 use winit::keyboard::{Key, NamedKey};
 
@@ -74,9 +77,9 @@ fn an_account_with_channels_or_a_saved_tab_never_gets_it() {
 fn enter_and_right_walk_the_cards_and_the_last_one_finishes() {
   let (mut app, _rx) = fresh();
   first_channel(&mut app);
-  named(&mut app, NamedKey::Enter);
-  assert_eq!(at(&app), Some(1));
   named(&mut app, NamedKey::ArrowRight);
+  assert_eq!(at(&app), Some(1));
+  named(&mut app, NamedKey::Enter);
   assert_eq!(at(&app), Some(2));
   named(&mut app, NamedKey::ArrowLeft);
   assert_eq!(at(&app), Some(1));
@@ -136,12 +139,13 @@ fn the_last_card_flips_the_real_settings() {
 }
 
 #[test]
-fn space_on_the_other_cards_does_nothing() {
+fn space_on_a_card_without_switches_does_nothing() {
   let (mut app, _rx) = fresh();
   first_channel(&mut app);
+  named(&mut app, NamedKey::ArrowRight);
   named(&mut app, NamedKey::Space);
-  assert_eq!(at(&app), Some(0));
-  assert!(!app.set.timestamps && !app.set.vi);
+  assert_eq!(at(&app), Some(1));
+  assert!(!app.set.timestamps && !app.set.vi && !app.set.zebra && app.set.zoom == 100);
   crate::store::remove("tour");
 }
 
@@ -217,10 +221,10 @@ fn the_cards_point_at_the_real_bar_box_and_buttons_and_the_last_points_at_nothin
     app.redraw();
     let t = app.tour_target();
     match i {
-      1 => assert_eq!(t, Some(app.input_area()), "the box"),
-      3 => assert_eq!(t, Some(app.bar_hits[app.bar_map.len()]), "the +"),
-      4 => assert_eq!(t, Some(app.bar_hits[app.bar_map.len() + 1]), "the gear"),
-      LAST => assert!(t.is_none() && !yellow(&app), "no arrow on the switches"),
+      2 => assert_eq!(t, Some(app.input_area()), "the box"),
+      4 => assert_eq!(t, Some(app.bar_hits[app.bar_map.len()]), "the +"),
+      5 => assert_eq!(t, Some(app.bar_hits[app.bar_map.len() + 1]), "the gear"),
+      0 | LAST => assert!(t.is_none() && !yellow(&app), "no arrow on the switches"),
       // the newest line: an empty tab has none, so no arrow and the card still draws
       _ => {}
     }
@@ -236,5 +240,128 @@ fn the_cards_point_at_the_real_bar_box_and_buttons_and_the_last_points_at_nothin
   app.tour = None;
   app.redraw();
   assert!(!yellow(&app), "gone with the tour");
+  crate::store::remove("tour");
+}
+
+// some chat behind the card: a few plain lines in #forsen
+fn feed(app: &mut App, n: usize) {
+  for i in 0..n {
+    let mut m =
+      Message::system(crate::app::now_ms(), crate::model::message::Platform::Twitch, format!("line {i}").as_str());
+    m.kind = MsgKind::Chat;
+    m.login = "bob".into();
+    m.nick = "bob".into();
+    m.id = format!("m{i}").into();
+    app.on_chat("forsen", Chat::Msg(m));
+  }
+  app.redraw();
+}
+
+// the chat area outside the card has `rgb` somewhere in it
+fn chat_has(app: &mut App, rgb: u32) -> bool {
+  let (a, g) = (app.chat_area(), app.tour_geo().unwrap());
+  (a.y..a.bottom()).any(|y| {
+    (a.x..a.right())
+      .any(|x| !g.panel.contains(x, y) && app.canvas.px[(y * app.canvas.w + x) as usize] & 0xffffff == rgb)
+  })
+}
+
+#[test]
+fn the_look_card_comes_first_and_the_chat_stays_on_screen_behind_it() {
+  let (mut app, _rx) = boot(&["forsen"]);
+  feed(&mut app, 8);
+  app.local(Local::Tour);
+  app.redraw();
+  assert_eq!(at(&app), Some(0));
+  assert!(chat_has(&mut app, 0xffffff), "the lines show around the card");
+  // the next card covers it again
+  named(&mut app, NamedKey::ArrowRight);
+  app.redraw();
+  assert!(!chat_has(&mut app, 0xffffff), "only the look card is see-through");
+  named(&mut app, NamedKey::ArrowLeft);
+  app.redraw();
+  assert!(chat_has(&mut app, 0xffffff), "and back");
+  crate::store::remove("tour");
+}
+
+#[test]
+fn stripes_switch_the_real_setting_and_the_chat_behind_changes_at_once() {
+  let (mut app, _rx) = boot(&["forsen"]);
+  feed(&mut app, 8);
+  app.local(Local::Tour);
+  app.redraw();
+  assert!(!app.set.zebra && !chat_has(&mut app, 0x444444), "starts off, no stripes");
+  named(&mut app, NamedKey::Space);
+  app.redraw();
+  assert!(app.set.zebra, "the settings window's own switch");
+  assert!(crate::model::schema::def("zebra").unwrap().on(&app.set) == Some(true));
+  assert!(chat_has(&mut app, 0x444444), "the stripes are on the lines behind the card");
+  // enter turns it too, and a click on the row
+  named(&mut app, NamedKey::Enter);
+  app.redraw();
+  assert!(!app.set.zebra && !chat_has(&mut app, 0x444444));
+  assert_eq!(at(&app), Some(0), "enter on the look card switches, it does not move on");
+  let g = app.tour_geo().unwrap();
+  app.pointer = (g.rows[0].x + 2, g.rows[0].y + 2);
+  app.click();
+  assert!(app.set.zebra);
+  crate::store::remove("tour");
+}
+
+#[test]
+fn text_size_is_a_two_way_switch_on_the_zoom_and_any_other_size_reads_off() {
+  let (mut app, _rx) = boot(&["forsen"]);
+  feed(&mut app, 4);
+  app.local(Local::Tour);
+  typed(&mut app, "j");
+  assert_eq!(app.tour.as_ref().unwrap().row, 1);
+  let big = app.res.text.font_px;
+  named(&mut app, NamedKey::Space);
+  assert_eq!(app.set.zoom, 90, "the smallest the zoom allows");
+  assert_eq!(app.res.text.font_px, 14.0, "one size down: the zoom's floor is 90%, 13.5px");
+  assert!(app.res.text.font_px < big, "the chat re-laid itself");
+  named(&mut app, NamedKey::Space);
+  assert_eq!((app.set.zoom, app.res.text.font_px), (100, 15.0), "off is ours, the default");
+  // a size set elsewhere reads as off: one tap lands on 13
+  app.zoom_to(150);
+  app.redraw();
+  assert!(!crate::model::tour::Row::Small.on(&app.set));
+  named(&mut app, NamedKey::Space);
+  assert_eq!(app.set.zoom, 90);
+  crate::store::remove("tour");
+}
+
+#[test]
+fn the_look_card_keys_move_and_skip_and_nothing_else_changes() {
+  let (mut app, _rx) = fresh();
+  first_channel(&mut app);
+  assert_eq!(at(&app), Some(0));
+  let before = app.set;
+  typed(&mut app, "k");
+  assert_eq!(app.tour.as_ref().unwrap().row, 0, "stops at the top");
+  typed(&mut app, "jjj");
+  assert_eq!(app.tour.as_ref().unwrap().row, 1, "stops at the bottom");
+  assert!(app.set == before, "moving changes nothing");
+  assert!(seen(), "shown once: remembered from the moment it shows");
+  named(&mut app, NamedKey::Escape);
+  assert!(app.tour.is_none() && app.set == before, "esc skips, nothing was switched");
+  let (mut again, _rx) = boot(&[]);
+  first_channel(&mut again);
+  assert!(again.tour.is_none(), "and it stays skipped");
+  crate::store::remove("tour");
+}
+
+#[test]
+fn done_keeps_the_look_that_was_picked() {
+  let (mut app, _rx) = boot(&["forsen"]);
+  feed(&mut app, 4);
+  app.local(Local::Tour);
+  named(&mut app, NamedKey::Space);
+  typed(&mut app, "j");
+  named(&mut app, NamedKey::Space);
+  named(&mut app, NamedKey::Escape);
+  assert!(app.tour.is_none() && app.set.zebra && app.set.zoom == 90);
+  app.redraw();
+  assert_eq!(app.res.text.font_px, 14.0, "the chat stays as it was set");
   crate::store::remove("tour");
 }
