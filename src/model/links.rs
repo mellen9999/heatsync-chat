@@ -296,8 +296,9 @@ fn bare(t: &str, i: usize) -> Hit {
   None
 }
 
-// the gap between defanged labels: ( dot ) [dot] {.} with optional spaces, or the bare word " dot "
-fn sep(b: &[u8], p: usize) -> Option<usize> {
+// the gap between defanged labels: ( dot ) [dot] {.} with optional spaces, or the bare word " dot ". the
+// second answer is true for the bare word: it is also plain english ("the red dot is enough")
+fn sep(b: &[u8], p: usize) -> Option<(usize, bool)> {
   let sp = |q: usize| q + run(b, q, |c| c.is_ascii_whitespace());
   let dot = |q: usize| {
     if b.get(q..q + 3).is_some_and(|w| w.eq_ignore_ascii_case(b"dot")) {
@@ -312,13 +313,13 @@ fn sep(b: &[u8], p: usize) -> Option<usize> {
     && let r = sp(r)
     && matches!(b.get(r), Some(b')' | b']' | b'}'))
   {
-    return Some(sp(r + 1));
+    return Some((sp(r + 1), false));
   }
   let q = sp(p);
   (q > p
     && b.get(q..q + 3).is_some_and(|w| w.eq_ignore_ascii_case(b"dot"))
     && b.get(q + 3).is_some_and(|c| c.is_ascii_whitespace()))
-  .then(|| sp(q + 3))
+  .then(|| (sp(q + 3), true))
 }
 
 // DEFANG_RE + defangedToHost: `https://heatsync (dot) org/x`, `hxxps://evil[.]example`. the tail label must
@@ -348,9 +349,11 @@ fn defang(t: &str, i: usize) -> Hit {
   };
   let mut e = label(p)?;
   let mut labels = vec![s(b, p, e)];
-  while let Some(next) = sep(b, e).and_then(|n| label(n).map(|le| (n, le))) {
+  let mut prose = false;
+  while let Some((next, bare_word)) = sep(b, e).and_then(|(n, w)| label(n).map(|le| ((n, le), w))) {
     labels.push(s(b, next.0, next.1));
     e = next.1;
+    prose |= bare_word;
   }
   if labels.len() < 2 {
     return None;
@@ -364,6 +367,11 @@ fn defang(t: &str, i: usize) -> Hit {
   let tail = labels[labels.len() - 1];
   if !(2..=24).contains(&tail.len()) || !tail.bytes().all(|c| c.is_ascii_alphabetic()) {
     return Some((end, None));
+  }
+  // spelled with the word `dot` between plain words, only a curated tld is a link: "the red dot is enough" is
+  // a sentence (`is` is iceland's), and the run is not eaten
+  if prose && !TLDS.contains(&tail.to_ascii_lowercase().as_str()) {
+    return None;
   }
   let host = labels.join(".").to_ascii_lowercase();
   Some((end, Some(format!("{proto}{host}{}", &t[e..end]))))
@@ -509,6 +517,12 @@ mod tests {
     none("rated 3 dot 5 stars");
     none("v1 (dot) 2");
     none("the dot");
+    // a sentence is not a site: `is`, `it`, `me`, `to` after the word dot are english
+    none("the red dot is enough to know a person is live");
+    none("a dot to me");
+    none("put the dot in it");
+    // a bracketed dot is deliberate, so any tld goes
+    is("red (dot) is", "red (dot) is", "https://red.is");
   }
 
   #[test]
