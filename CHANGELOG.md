@@ -2,6 +2,31 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.53 · 2026-12-08
+
+- fix(test): the brand-token parity check fails when the site checkout is missing, unless HSC_PARITY_SKIP_OK=1
+- fix(ui): rover, pace and tip handle a missing state instead of panicking the ui thread
+- feat(bench): --bench exits 1 over a pinned idle rss, rss, append, worst frame and redraw budget
+- docs: a changelog per tag back to 0.4.45, and release.sh refuses a version with no entry
+- fix(chat): /vi typed whole leads the list, so enter runs it instead of filling in /vip
+- feat(keys): visual mode on a picked line: v then j k g G (counts) stretch it, o swaps ends, y copies, a permalinks, m mutes authors, b bookmarks posts, like the ext's row-vim
+- fix(chat): reading the oldest lines while the ring trims them keeps the view on the oldest held line, not blank space; the new count never passes the lines held
+- feat(saved): /saved and space b list the posts you saved, newest first: enter opens the thread, x unsaves (u undoes), the last row pages in
+- feat(emotes): the emote menu opens the emote on 7tv / bttv / ffz, views the biggest picture and copies its address, like the ext's
+- fix(gql): one door for twitch's public web gql: bad answers (401/403, errors on a 200, integrity, moved fields, timeouts) shut it after 3 with a 5-60 min bounded pause and one plain notice; channel badges and /status fall back to heatsync's server, the rest pause; chat is untouched
+- docs(privacy): what the twitch web api is for and what happens when it breaks
+- fix(chat): the trimmed-place clamp moves to the frame's paint, so a moved place repaints whole (animated emotes no longer paint over the wrong rows)
+- feat(keys): hint mode: f on a picked line puts a letter over every name, link and emote on screen; type one to press it, any other key leaves, like the ext's row-vim
+- feat(feed): s on a picked post and copy link in its menu copy the post's own page, like the ext's feed-share
+- feat(keys): space $ opens the channel's subscribe page, ctrl+/ opens the key screen, like the ext's
+- feat(card): the card's own letters run its rows, underlined in the words: f follow, w whisper, m mute, b block, c clip, like the ext's
+- fix(chat): jumping to a last-read line near the top of the scrollback stops at the oldest line, not blank space above it
+- docs: parity gaps: the doable list is empty; the dm typing row moves to the skipped list with its reason
+- fix(keys): a hint letter goes with its place in the line, so chat sliding under the letters never presses what moved in
+- fix(text): eliding a label whose last char alone does not fit no longer indexes past the string (a window resized to that width crashed)
+- test(line): 16000 random edits over emoji, joined, combining, rtl and wide text keep the caret and the pick on char boundaries
+- test(text): elide at every width over latin, wide, rtl and mixed labels never panics and always fits
+
 ## 0.4.52 · 2026-12-07
 
 - feat(whispers): a whisper sent from another tab comes back there as a cyan row with its words, not just 'sent to name'
