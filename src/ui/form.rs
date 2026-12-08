@@ -92,6 +92,37 @@ pub(super) fn put(c: &mut Canvas, t: &mut Text, s: &str, at: (i32, i32), ink: u3
   t.draw(&l, c, at.0 as f32, at.1 as f32, clip, |_, _| {});
 }
 
+// `s` as `put` draws it, with the picked stretch (ctrl-a) reversed: white behind it, black letters on it. the one way
+// every small text field (this form, the filter bar, the screens' search and add boxes) shows what is picked
+pub(super) fn put_picked(
+  c: &mut Canvas,
+  t: &mut Text,
+  s: &str,
+  pick: Option<std::ops::Range<usize>>,
+  at: (i32, i32),
+  ink: u32,
+  clip: Rect,
+) {
+  let line = t.line_px as i32;
+  let pick =
+    pick.filter(|r| r.start < r.end && r.end <= s.len() && s.is_char_boundary(r.start) && s.is_char_boundary(r.end));
+  let Some(r) = pick else { return put(c, t, s, at, ink, false, clip) };
+  let width = |t: &mut Text, to: usize| t.layout(&s[..to], &[], &[], f32::MAX).full_width();
+  let (x0, x1) = (width(t, r.start), width(t, r.end));
+  c.fill(Rect::new(at.0 + x0 as i32, at.1, (x1 - x0).ceil() as i32, line).intersect(clip), theme::WHITE);
+  let span = |range: std::ops::Range<usize>, ink: u32| Span { range, ink: Ink(ink), bold: false };
+  let mut spans = Vec::new();
+  if r.start > 0 {
+    spans.push(span(0..r.start, ink));
+  }
+  spans.push(span(r.clone(), theme::BLACK));
+  if r.end < s.len() {
+    spans.push(span(r.end..s.len(), ink));
+  }
+  let l = t.layout(s, &spans, &[], f32::MAX);
+  t.draw(&l, c, at.0 as f32, at.1 as f32, clip, |_, _| {});
+}
+
 pub(super) fn boxed(c: &mut Canvas, r: Rect, bg: u32) {
   c.fill(r, theme::WHITE);
   c.fill(Rect::new(r.x + 1, r.y + 1, r.w - 2, r.h - 2), bg);
@@ -132,7 +163,7 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
     // scroll the text so the caret stays inside the box
     let cx = t.layout(&ln.text[..ln.cursor], &[], &[], f32::MAX).full_width().ceil() as i32;
     let shift = (cx - (inner.w - 2 * PAD)).max(0);
-    put(c, t, &ln.text, (r.x + PAD - shift, at_y), theme::WHITE, false, inner);
+    put_picked(c, t, &ln.text, ln.selection(), (r.x + PAD - shift, at_y), theme::WHITE, inner);
     if on {
       caret = Rect::new(r.x + PAD - shift + cx, at_y, 2, line);
       c.fill(caret.intersect(inner), theme::WHITE);

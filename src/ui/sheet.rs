@@ -86,6 +86,8 @@ pub struct View<'a> {
   // the search box: typed text, whether it has the keys, what it says when empty, and the mark before
   // typed text (`/ `). None = no box
   pub search: Option<(&'a str, bool, &'a str, &'a str)>,
+  // the picked stretch of that typed text (ctrl-a), drawn reversed
+  pub pick: Option<std::ops::Range<usize>>,
   pub lines: &'a [L],
   // dim lines under the list: what the picked row does, and the keys
   pub tip: &'a str,
@@ -152,7 +154,10 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
       cx.put(&hint, x, top, theme::DIM, false);
     } else {
       x += cx.put(mark, x, top, theme::DIM, false);
-      x += cx.put(q, x, top, theme::WHITE, false);
+      let at = (x, top.y);
+      let w = cx.text.layout(q, &[], &[], f32::MAX).full_width().ceil() as i32;
+      super::form::put_picked(cx.c, cx.text, q, v.pick.clone(), at, theme::WHITE, top);
+      x += w;
       if typing {
         cx.put("█", x, top, theme::WHITE, false);
       }
@@ -299,6 +304,7 @@ mod tests {
       title: "settings",
       badge: "",
       search: Some(("", false, "/ search", "/ ")),
+      pick: None,
       lines: &l,
       tip: "a tip",
       keys: "esc closes",
@@ -322,7 +328,7 @@ mod tests {
       (y0..y1).flat_map(|y| (0..300).map(move |x| (x, y))).any(|(x, y)| c.px[(y * 300 + x) as usize] != theme::BLACK)
     };
     let shot = |text: &mut Text, tip: &str| {
-      let v = View { title: "settings", badge: "", search: None, lines: &[], tip, keys: "esc", col: None };
+      let v = View { title: "settings", badge: "", search: None, pick: None, lines: &[], tip, keys: "esc", col: None };
       let mut c = Canvas::new(300, 400);
       draw(&mut c, text, Rect::new(0, 0, 300, 400), &v, &mut State::default());
       c
@@ -345,7 +351,7 @@ mod tests {
     let a = format!("{:6}{}", "", "x".repeat(cols - 6));
     let l = vec![L::Tint { a, b: String::new(), ink: theme::DIM }];
     let shot = |text: &mut Text, w: i32| {
-      let v = View { title: "keys", badge: "", search: None, lines: &l, tip: "", keys: "", col: None };
+      let v = View { title: "keys", badge: "", search: None, pick: None, lines: &l, tip: "", keys: "", col: None };
       let mut c = Canvas::new(w, 200);
       draw(&mut c, text, Rect::new(0, 0, w, 200), &v, &mut State::default());
       c
@@ -365,7 +371,7 @@ mod tests {
   fn a_badge_is_a_reversed_block_after_the_title() {
     let mut text = Text::new(1.0);
     let shot = |text: &mut Text, badge: &'static str| {
-      let v = View { title: "keys", badge, search: None, lines: &[], tip: "", keys: "", col: None };
+      let v = View { title: "keys", badge, search: None, pick: None, lines: &[], tip: "", keys: "", col: None };
       let mut c = Canvas::new(300, 100);
       draw(&mut c, text, Rect::new(0, 0, 300, 100), &v, &mut State::default());
       c
@@ -395,7 +401,8 @@ mod tests {
           pill: None,
         },
       ];
-      let v = View { title: "settings", badge: "", search: None, lines: &lines, tip: "", keys: "", col: None };
+      let v =
+        View { title: "settings", badge: "", search: None, pick: None, lines: &lines, tip: "", keys: "", col: None };
       let area = Rect::new(0, 0, 300, 200);
       let mut c = Canvas::new(300, 200);
       draw(&mut c, &mut text, area, &v, &mut State { at: 0, ..Default::default() });

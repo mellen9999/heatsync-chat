@@ -941,10 +941,18 @@ impl App {
       _ if s.page == Page::List => s.ls.as_deref().map_or("", |l| l.tip()),
       _ => tip,
     };
+    // the typed text the box shows is one of these lines: the one whose stretch ctrl-a picked is drawn reversed
+    let pick = match (s.page, s.bt.as_deref(), s.inv.as_deref(), s.ls.as_deref()) {
+      (Page::Blocked, Some(b), ..) if b.adding => b.add.selection(),
+      (Page::Inventory, _, Some(v), _) if v.ask.is_some() => v.input.selection(),
+      (Page::List, _, _, Some(l)) if l.adding => l.add.selection(),
+      _ => s.q.selection(),
+    };
     let v = sheet::View {
       title,
       badge: if s.page == Page::Keys { "beta" } else { "" },
       search,
+      pick,
       lines: &lines,
       tip,
       keys,

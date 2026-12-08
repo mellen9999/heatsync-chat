@@ -9,6 +9,8 @@ pub struct FindBar<'a> {
   pub text: &'a str,
   // caret, a byte in `text`
   pub cursor: usize,
+  // the picked stretch of `text` (ctrl-a), drawn reversed
+  pub pick: Option<std::ops::Range<usize>>,
   pub preedit: &'a str,
   pub focused: bool,
   pub hint: &'a str,
@@ -45,8 +47,9 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, b: &FindBar) -> Rect {
     let l = text.layout(b.hint, &hint(b.hint), &[], f32::MAX);
     text.draw(&l, c, ox, inner.y as f32, clip, |_, _| {});
   } else {
-    let l = text.layout(&shown, &[Span { range: 0..shown.len(), ink: Ink(theme::WHITE), bold: false }], &[], f32::MAX);
-    text.draw(&l, c, ox, inner.y as f32, clip, |_, _| {});
+    let pick = b.pick.clone().filter(|_| b.preedit.is_empty());
+    super::form::put_picked(c, text, &shown, pick, (ox as i32, inner.y), theme::WHITE, clip);
+    let l = text.layout(&shown, &[], &[], f32::MAX);
     underline(c, &l, at..at + b.preedit.len(), ox, inner.y as f32, clip);
   }
   let x = if at + b.preedit.len() == 0 {
@@ -75,6 +78,7 @@ mod tests {
     let bar = |text: &'static str, focused, note| FindBar {
       text,
       cursor: text.len(),
+      pick: None,
       preedit: "",
       focused,
       hint: "filter",

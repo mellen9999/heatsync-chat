@@ -29,6 +29,7 @@ pub(super) struct FindUi {
 pub(super) struct Sig {
   text: Box<str>,
   cursor: usize,
+  pick: Option<std::ops::Range<usize>>,
   preedit: Box<str>,
   hint: &'static str,
   note: Box<str>,
@@ -87,10 +88,15 @@ impl App {
       (Some(l), true) => (l.text.as_str(), l.cursor),
       _ => (self.find.query.as_str(), self.find.query.len()),
     };
+    let pick = match (&self.prompt, focused) {
+      (Some(l), true) => l.selection(),
+      _ => None,
+    };
     let hint = if self.kind() == Kind::Mentions { t("app.find.search_hint") } else { t("app.find.filter_hint") };
     let sig = wanted.then(|| Sig {
       text: text.into(),
       cursor,
+      pick: pick.clone(),
       preedit: if focused { self.ime.preedit().into() } else { "".into() },
       hint,
       note: self.find.note.as_str().into(),
@@ -108,6 +114,7 @@ impl App {
       let bar = find_bar::FindBar {
         text,
         cursor,
+        pick,
         preedit: if focused { self.ime.preedit() } else { "" },
         focused,
         hint,

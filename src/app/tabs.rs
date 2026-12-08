@@ -174,7 +174,8 @@ pub(super) fn edit_line(l: &mut crate::model::line::Line, key: &Key<&str>, ctrl:
     Key::Named(NamedKey::ArrowRight) => l.right(),
     Key::Named(NamedKey::Home) => l.home(),
     Key::Named(NamedKey::End) => l.end(),
-    Key::Character("a") if ctrl => l.home(),
+    // ctrl-a picks it all, as in the message box (home is the key for the start of the line)
+    Key::Character("a") if ctrl => l.select_all(),
     Key::Character("e") if ctrl => l.end(),
     Key::Character("w") if ctrl => l.delete_word_back(),
     Key::Character("u") if ctrl => l.clear_to_start(),

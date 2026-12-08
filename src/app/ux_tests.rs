@@ -192,6 +192,36 @@ fn the_whispers_box_is_a_log_in_button_while_logged_out() {
   assert!(app.pop().is_some(), "the log in chooser");
 }
 
+// ctrl-a in a field of the add form picks it all (as in the message box), shows it reversed, and typing over it
+// replaces it: the way to clear a wrong paste without 45 backspaces
+#[test]
+fn ctrl_a_picks_a_whole_form_field_and_typing_replaces_it() {
+  let (mut app, _rx) = boot(&[], 420, 800);
+  app.first_run();
+  for c in "https://wrong.example/link".chars() {
+    let s = c.to_string();
+    app.form_key(Key::Character(&s), Some(&s));
+  }
+  app.redraw();
+  let before = app.canvas.px.clone();
+  app.mods = winit::keyboard::ModifiersState::CONTROL;
+  app.form_key(Key::Character("a"), Some("a"));
+  app.mods = winit::keyboard::ModifiersState::empty();
+  let f = app.form.as_ref().unwrap();
+  assert_eq!(f.fields[0].selection(), Some(0..f.fields[0].text.len()), "all of it is picked");
+  app.redraw();
+  dump(&app, "form_ctrl_a");
+  assert!(app.canvas.px != before, "the pick is drawn");
+  app.form_key(Key::Character("x"), Some("x"));
+  assert_eq!(app.form.as_ref().unwrap().fields[0].text, "x", "typing over the pick replaces it");
+  // backspace clears a pick too
+  app.mods = winit::keyboard::ModifiersState::CONTROL;
+  app.form_key(Key::Character("a"), Some("a"));
+  app.mods = winit::keyboard::ModifiersState::empty();
+  app.form_key(Key::Named(winit::keyboard::NamedKey::Backspace), None);
+  assert_eq!(app.form.as_ref().unwrap().fields[0].text, "");
+}
+
 #[test]
 fn a_first_run_opens_the_add_channel_form_once() {
   let (mut app, _rx) = boot(&[], 420, 800);
