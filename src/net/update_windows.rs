@@ -81,9 +81,14 @@ fn swap(ren: Rename, exe: &Path, new: &Path, old: &Path, bin: &[u8], pause: Dura
 
 // start the new copy and close this one, same arguments. only returns when the new copy couldn't start.
 // the child waits a moment for this one's lock (see store::lock_instance)
-pub fn restart() -> Error {
+pub fn restart(env: &[(&str, &str)]) -> Error {
   let Some(p) = exe() else { return Error::other("no path") };
-  match std::process::Command::new(p).args(std::env::args_os().skip(1)).env(RESTART_VAR, "1").spawn() {
+  match std::process::Command::new(p)
+    .args(std::env::args_os().skip(1))
+    .envs(env.iter().copied())
+    .env(RESTART_VAR, "1")
+    .spawn()
+  {
     Ok(_) => {
       crate::util::notify::shutdown();
       std::process::exit(0)

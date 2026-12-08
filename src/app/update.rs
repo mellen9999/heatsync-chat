@@ -59,16 +59,21 @@ impl App {
     self.net.send(Cmd::Update(update::Cmd::Install(r)));
   }
 
+  // the tabs and everything waiting to be written, on disk now: before a restart, or when the window is gone
+  pub fn save_all(&mut self) {
+    self.save_tabs();
+    self.flush_to_disk();
+  }
+
   pub(super) fn on_updated(&mut self, res: Result<(), String>) {
     self.upd.installing = false;
     self.bar_dirty = true;
     match res {
       Ok(()) => {
         // the new copy starts in this one's place: what waits to be written goes to disk first
-        self.save_tabs();
-        self.flush_to_disk();
+        self.save_all();
         // restart only returns when the new copy couldn't start
-        eprintln!("update restart: {}", update::restart());
+        eprintln!("update restart: {}", update::restart(&[]));
         self.say(t("app.update.done"));
         self.upd.release = None;
       }

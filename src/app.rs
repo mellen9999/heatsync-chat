@@ -1015,10 +1015,20 @@ impl ApplicationHandler<NetEvent> for App {
     if self.gfx.is_some() {
       return;
     }
+    crate::util::pump::start(el);
     let first = self.open_window(el, winit::dpi::LogicalSize::new(420, 800).into());
     if first {
       self.first_run();
     }
+  }
+
+  // a turn is what the compositor's socket is read for when it runs late (util/pump.rs)
+  fn new_events(&mut self, _: &ActiveEventLoop, _: winit::event::StartCause) {
+    crate::util::pump::turn();
+  }
+
+  fn exiting(&mut self, _: &ActiveEventLoop) {
+    crate::util::pump::stop();
   }
 
   fn user_event(&mut self, el: &ActiveEventLoop, ev: NetEvent) {

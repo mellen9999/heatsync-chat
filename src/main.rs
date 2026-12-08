@@ -113,6 +113,7 @@ fn main() {
     Ok(el) => el,
     Err(e) => {
       eprintln!("event loop: {e}");
+      util::crash::note(&format!("event loop: {e}"));
       util::stdio::alert("heatsync-chat", t("misc.cli.no_window"));
       std::process::exit(1);
     }
@@ -129,8 +130,12 @@ fn main() {
   let mut app = app::App::new(net, channels, flood);
   let ran = el.run_app(&mut app);
   util::notify::shutdown();
+  // the window system ended the loop (the compositor dropped us): what is waiting is saved, the why goes to
+  // crash.log, and the app starts over in this one's place unless it keeps happening (util::crash::restart)
   if let Err(e) = ran {
     eprintln!("{e}");
+    app.save_all();
+    eprintln!("restart: {}", util::crash::restart(&format!("window ended: {e}")));
     std::process::exit(1);
   }
 }

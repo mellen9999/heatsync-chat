@@ -37,11 +37,11 @@ pub fn replace(exe: &Path, bin: &[u8]) -> std::io::Result<()> {
   Ok(())
 }
 
-// start the new copy in this one's place, same arguments
-pub fn restart() -> std::io::Error {
+// start the new copy in this one's place, same arguments (and these variables on top)
+pub fn restart(env: &[(&str, &str)]) -> std::io::Error {
   use std::os::unix::process::CommandExt;
   match exe() {
-    Some(p) => std::process::Command::new(p).args(std::env::args_os().skip(1)).exec(),
+    Some(p) => std::process::Command::new(p).args(std::env::args_os().skip(1)).envs(env.iter().copied()).exec(),
     None => std::io::Error::other("no path"),
   }
 }

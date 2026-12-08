@@ -759,6 +759,7 @@ dependencies = [
  "tiny-skia 0.12.0",
  "tokio",
  "tokio-tungstenite",
+ "wayland-backend",
  "windows-sys 0.61.2",
  "winit",
 ]

@@ -12,6 +12,7 @@ pub mod open;
 #[cfg_attr(unix, path = "owner_unix.rs")]
 #[cfg_attr(windows, path = "owner_windows.rs")]
 pub mod owner;
+pub mod pump;
 #[cfg_attr(unix, path = "rss_unix.rs")]
 #[cfg_attr(windows, path = "rss_windows.rs")]
 pub mod rss;
