@@ -133,7 +133,16 @@ impl App {
     let t = self.tour.as_ref()?;
     let rows: Vec<(&str, bool)> =
       SWITCHES.iter().filter_map(|id| def(id)).map(|d| (d.label_t(), d.on(&self.set).unwrap_or(false))).collect();
-    view::draw(&mut self.canvas, &mut self.res.text, area, t, &rows, self.pointer, target);
+    let tip = SWITCHES.get(t.row).and_then(|id| def(id)).map_or("", |d| d.tip_t());
+    view::draw(
+      &mut self.canvas,
+      &mut self.res.text,
+      area,
+      t,
+      &view::Switches { rows: &rows, tip },
+      self.pointer,
+      target,
+    );
     Some(area)
   }
 }

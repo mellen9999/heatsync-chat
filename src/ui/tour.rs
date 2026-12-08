@@ -2,12 +2,14 @@
 // on the last card the switches as `on`/`off` rows, then back / next / skip as buttons that reverse on hover
 use super::canvas::{Canvas, Rect};
 use super::form::{boxed, button, put};
-use super::text::Text;
+use super::text::{Ink, Span, Text};
 use super::theme;
 use crate::i18n::{f, t as tr};
 use crate::model::tour::{CARDS, SWITCHES, Tour};
 
 const PAD: i32 = 6;
+// lines under the switches for what the focused one does (a short tip, wrapped)
+const TIP_LINES: i32 = 2;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hit {
@@ -23,6 +25,7 @@ pub struct Geo {
   pub title: (i32, i32),
   pub lines: (i32, i32),
   pub rows: [Rect; SWITCHES.len()],
+  pub tip: Rect,
   pub back: Rect,
   pub next: Rect,
   pub skip: Rect,
@@ -33,8 +36,8 @@ pub fn geo(area: Rect, line: i32, em: i32, tour: &Tour) -> Geo {
   let row = line + 2 * PAD;
   let w = (em * 48).min(area.w - 2 * PAD).max(em * 24);
   let n = CARDS[tour.at].lines.len() as i32;
-  let sw = if tour.last() { SWITCHES.len() as i32 * (row + PAD) } else { 0 };
-  // counter + title, the lines, switches, buttons, hint
+  let sw = if tour.last() { SWITCHES.len() as i32 * (row + PAD) + TIP_LINES * line + PAD } else { 0 };
+  // counter + title, the lines, switches and what the picked one does, buttons, hint
   let h = PAD + line + 2 * PAD + n * line + PAD + sw + row + PAD + line + PAD;
   let (x, y) = (area.x + ((area.w - w) / 2).max(0), area.y + ((area.h - h) / 3).max(0));
   let mut cy = y + PAD;
@@ -43,18 +46,21 @@ pub fn geo(area: Rect, line: i32, em: i32, tour: &Tour) -> Geo {
   let lines = (x + PAD, cy);
   cy += n * line + PAD;
   let mut rows = [Rect::new(0, 0, 0, 0); SWITCHES.len()];
+  let mut tip = Rect::new(0, 0, 0, 0);
   if tour.last() {
     for r in rows.iter_mut() {
       *r = Rect::new(x + PAD, cy, w - 2 * PAD, row);
       cy += row + PAD;
     }
+    tip = Rect::new(x + PAD, cy, w - 2 * PAD, TIP_LINES * line);
+    cy += TIP_LINES * line + PAD;
   }
   let bw = em * 9;
   let back = Rect::new(x + PAD, cy, bw, row);
   let next = Rect::new(x + PAD + bw + PAD, cy, bw, row);
   let skip = Rect::new(x + w - PAD - bw, cy, bw, row);
   cy += row + PAD;
-  Geo { panel: Rect::new(x, y, w, h), title, lines, rows, back, next, skip, hint: (x + PAD, cy) }
+  Geo { panel: Rect::new(x, y, w, h), title, lines, rows, tip, back, next, skip, hint: (x + PAD, cy) }
 }
 
 pub fn hit(g: &Geo, tour: &Tour, x: i32, y: i32) -> Option<Hit> {
@@ -73,14 +79,20 @@ pub fn hit(g: &Geo, tour: &Tour, x: i32, y: i32) -> Option<Hit> {
   None
 }
 
-// `rows`: each switch's label and whether it is on. `pointer` reverses the button under it. `target`: what the card
+// the last card's switches: each one's label and whether it is on, and what the picked one does
+pub struct Switches<'a> {
+  pub rows: &'a [(&'a str, bool)],
+  pub tip: &'a str,
+}
+
+// `sw`: the switches. `pointer` reverses the button under it. `target`: what the card
 // is about, the yellow arrow points at it
 pub fn draw(
   c: &mut Canvas,
   t: &mut Text,
   area: Rect,
   tour: &Tour,
-  rows: &[(&str, bool)],
+  sw: &Switches,
   pointer: (i32, i32),
   target: Option<Rect>,
 ) {
@@ -100,7 +112,7 @@ pub fn draw(
     put(c, t, tr(l), (g.lines.0, g.lines.1 + i as i32 * line), theme::WHITE, false, g.panel);
   }
   if tour.last() {
-    for (i, (label, on)) in rows.iter().enumerate() {
+    for (i, (label, on)) in sw.rows.iter().enumerate() {
       let hot = tour.row == i || under == Some(Hit::Row(i));
       let (bg, fg) = if hot { (theme::WHITE, theme::BLACK) } else { (theme::BLACK, theme::WHITE) };
       let r = g.rows[i];
@@ -111,6 +123,10 @@ pub fn draw(
       let sw = t.layout(state, &[], &[], f32::MAX).full_width().ceil() as i32;
       put(c, t, state, (r.right() - PAD - sw, at_y), fg, true, r);
     }
+    // what the picked switch does, in plain words: "vi mode" alone tells a newcomer nothing
+    let l =
+      t.layout(sw.tip, &[Span { range: 0..sw.tip.len(), ink: Ink(theme::DIM), bold: false }], &[], g.tip.w as f32);
+    t.draw(&l, c, g.tip.x as f32, g.tip.y as f32, g.tip, |_, _| {});
   }
   let word = tr(if tour.last() { "settings.tour.done" } else { "settings.tour.next" });
   if tour.at > 0 {
@@ -119,7 +135,9 @@ pub fn draw(
   button(c, t, g.next, word, under == Some(Hit::Next), line);
   button(c, t, g.skip, tr("settings.tour.skip"), under == Some(Hit::Skip), line);
   let hint = tr(if tour.last() { "settings.tour.hint_last" } else { "settings.tour.hint" });
-  put(c, t, hint, g.hint, theme::DIM, false, g.panel);
+  // whole `·` groups give way before the card's edge cuts a word
+  let hint = t.elide_keys(hint, g.panel.w - 2 * PAD);
+  put(c, t, &hint, g.hint, theme::DIM, false, g.panel);
   super::tour_arrow::draw(c, t, area, g.panel, target);
 }
 
@@ -143,6 +161,28 @@ mod tests {
       let back = hit(&g, &tour, g.back.x + 1, g.back.y + 1);
       assert_eq!(back, if at == 0 { None } else { Some(Hit::Back) }, "no back on the first card");
     }
+  }
+
+  // card 6 says what the picked switch does under it, and its key hint is cut by whole groups, never mid-word
+  #[test]
+  fn the_last_card_explains_the_picked_switch() {
+    let area = Rect::new(0, 0, 420, 700);
+    let mut text = Text::new(1.0);
+    let tour = Tour { at: CARDS.len() - 1, row: 1 };
+    let line = text.line_px as i32;
+    let em = text.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
+    let g = geo(area, line, em, &tour);
+    assert!(g.tip.y >= g.rows[1].bottom() && g.tip.bottom() <= g.hint.1 && g.tip.right() <= g.panel.right());
+    let mut ink_in_tip = |tip: &str| {
+      let mut c = Canvas::new(420, 700);
+      let rows = [("timestamps", false), ("vi mode", false)];
+      draw(&mut c, &mut text, area, &tour, &Switches { rows: &rows, tip }, (0, 0), None);
+      (g.tip.y..g.tip.bottom())
+        .flat_map(|y| (g.tip.x..g.tip.right()).map(move |x| (x, y)))
+        .any(|(x, y)| c.px[(y * 420 + x) as usize] == theme::DIM)
+    };
+    assert!(ink_in_tip("vim keys on the message box, space then a key for the chat"));
+    assert!(!ink_in_tip(""));
   }
 
   #[test]
