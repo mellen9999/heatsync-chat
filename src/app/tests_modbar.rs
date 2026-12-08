@@ -498,7 +498,7 @@ fn the_copy_button_copies_what_the_menus_copy_message_does_clean_and_says_so() {
   while rx.try_recv().is_ok() {}
   app.click();
   let hover = copies(&mut rx);
-  assert_eq!(hover, [("bob: okayga".to_owned(), "message copied".to_owned())], "no ticket, no dup char");
+  assert_eq!(hover, [("okayga".to_owned(), "message copied".to_owned())], "no ticket, no dup char");
   assert!(app.reply.is_none() && app.card().is_none() && app.pop().is_none(), "nothing else starts");
   // the menu's copy message on the same line gives the same
   let a = app.chat_area();
@@ -518,7 +518,7 @@ fn copy_stays_on_a_line_without_an_id_and_the_switch_takes_both_away() {
   over(&mut app, b, "\u{29c9}");
   while rx.try_recv().is_ok() {}
   app.click();
-  assert_eq!(copies(&mut rx), [("amy: hello there".to_owned(), "message copied".to_owned())]);
+  assert_eq!(copies(&mut rx), [("hello there".to_owned(), "message copied".to_owned())]);
   assert!(app.reply.is_none());
   // an empty line has nothing to copy
   let mut empty = said(Platform::Twitch, "amy", "");

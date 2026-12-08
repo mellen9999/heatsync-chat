@@ -15,9 +15,10 @@ pub fn flat(s: &str) -> String {
   crate::util::blank(s).collect()
 }
 
-// what ctrl-c on a selected chat line copies
+// what copy message copies (menu, ctrl-c on a picked line, the hover button): the words alone, emotes as their
+// names. no sender, no time, no hidden marks. a drag across rows keeps its own "name: text" (textsel::line_text)
 pub fn line_text(m: &Message) -> String {
-  crate::model::textsel::line_text(m)
+  crate::model::textsel::clean(m.body.trim()).trim().to_owned()
 }
 
 // what copy → input puts in the box: the words, one line, and a space to keep typing after (ext mcQuoteToInput)
@@ -293,11 +294,13 @@ mod tests {
   }
 
   #[test]
-  fn selected_line_is_nick_colon_text() {
+  fn copy_message_is_the_words_alone() {
     let mut m = Message::system(0, crate::model::message::Platform::Twitch, "x");
     m.nick = "bob".into();
     m.body = "hi there".into();
-    assert_eq!(line_text(&m), "bob: hi there");
+    assert_eq!(line_text(&m), "hi there");
+    m.body = " hi \u{E0100}there\u{200B} ".into();
+    assert_eq!(line_text(&m), "hi there");
   }
 
   #[test]
