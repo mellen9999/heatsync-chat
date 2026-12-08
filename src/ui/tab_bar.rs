@@ -1,5 +1,5 @@
-// one row of tabs: active reversed (white bg, black text), unread bold in its call color, each ended
-// by a 1px white line.
+// one row of tabs: white on black, the active one and the one under the pointer reversed (black on white), unread
+// bold in its call color, each ended by a 1px white line. no grey anywhere in the bar.
 // a `+` after the last tab adds one; hover reverses it like the active tab
 use super::canvas::{Canvas, Rect};
 use super::mode_label::{self, Seg};
@@ -189,7 +189,8 @@ pub fn draw(
   };
   for (i, (t, (r, label))) in tabs.iter().zip(&p.tabs).enumerate() {
     let (r, rev) = (*r, t.active || hot.tab == Some(i));
-    let ink = if t.unread { t.hot } else { theme::DIM };
+    // white on black unless something is waiting: grey on black read as hard to see
+    let ink = if t.unread { t.hot } else { theme::WHITE };
     cell(c, text, r, label, ink, t.unread || t.active, rev);
     if t.live {
       dot(c, Rect::new(r.right() - d - 2, r.y + (r.h - d) / 2, d, d).intersect(inner), d, theme::RED);
@@ -342,6 +343,36 @@ mod tests {
     }
     for p in hits[..tabs.len()].windows(2) {
       assert_eq!(p[1].x, p[0].right() + 1, "the next tab starts after the line, so the line is no tab's");
+    }
+  }
+
+  // "black on dark grey is hard to see": a read tab is white on black (its letters reach full white, not the old
+  // #808080), the active and the hovered tab are reversed
+  #[test]
+  fn a_read_tab_is_white_on_black_and_the_active_and_hovered_are_reversed() {
+    let mut text = Text::new(1.0);
+    let line = text.line_px as i32;
+    let (w, h) = (700, height(line, 1));
+    let mut c = Canvas::new(w, h);
+    let mut on = tab("active", "", false);
+    on.active = true;
+    let mut hot = tab("unread", "3", false);
+    (hot.unread, hot.hot) = (true, theme::RED);
+    let tabs = [tab("read", "", false), on, hot, tab("hover", "", true), tab("temp", "", false)];
+    let h_ = Hot { tab: Some(3), plus: false, gear: false, keys: false, update: None, mark: None };
+    let hits = draw(&mut c, &mut text, Rect::new(0, 0, w, h), false, &tabs, (&[], ""), h_);
+    // the read tab's text is white, the pixels at its brightest are white
+    let r = hits[0];
+    let max = (r.y..r.bottom())
+      .flat_map(|y| (r.x..r.right()).map(move |x| (x, y)))
+      .map(|(x, y)| c.px[(y * w + x) as usize] & 0xff)
+      .max()
+      .unwrap();
+    assert!(max >= 0xf0, "a read tab's letters reach white, not #808080 (brightest {max:#x})");
+    // the active and the hovered tab are reversed: a white ground
+    for i in [1, 3] {
+      let r = hits[i];
+      assert_eq!(c.px[(r.y * w + r.x) as usize] & 0xffffff, theme::WHITE, "tab {i} is reversed");
     }
   }
 
