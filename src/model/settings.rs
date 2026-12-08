@@ -264,6 +264,9 @@ pub struct Settings {
   pub fold_emotes: bool,
   // halloween and christmas emotes lead the tab list and the picker in october and december. default off (holidayEmotesFirst)
   pub holiday_first: bool,
+  // the emote picker's `here` chip: only what works in this room (the room's, the globals, yours), no catalog
+  // search results. default off (pickerRoomOnly)
+  pub picker_room_only: bool,
   pub colon_list: ColonList,
   // tab opens the emote list instead of completing in place (ext tabOpensEmoteList). default off
   pub tab_list: bool,
@@ -370,6 +373,7 @@ impl Default for Settings {
       suggest_inventory: true,
       fold_emotes: false,
       holiday_first: false,
+      picker_room_only: false,
       colon_list: ColonList::Emotes,
       tab_list: false,
       personal_emotes: true,
@@ -835,6 +839,7 @@ mod tests {
         suggest_inventory: true,
         fold_emotes: false,
         holiday_first: false,
+        picker_room_only: false,
         colon_list: ColonList::Emotes,
         tab_list: false,
         personal_emotes: true,

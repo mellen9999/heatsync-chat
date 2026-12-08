@@ -783,6 +783,56 @@ mod catalog_search {
     assert!(app.pick_due.is_none() && asks(&mut rx).is_empty());
     assert_eq!(Prefs::load().on, [false; 3]);
   }
+
+  // the here chip (alt-h, chip 4): the synced setting pickerRoomOnly. on, nothing is asked of the catalogs, the
+  // answers already in are not drawn, the room's, the globals and yours stay and typing still filters them; the
+  // provider chips do nothing. off again asks afresh. the setting changed from elsewhere (the account) moves
+  // an open picker the same way
+  #[test]
+  fn the_here_chip_is_the_setting_and_asks_no_catalog() {
+    let (net, mut rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    let e =
+      Emote { url: "https://cdn.7tv.app/emote/LOCAL/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None };
+    app.res.emotes.set(None, Provider::SevenTv, [("zzhLocal".into(), e)].into());
+    app.toggle_picker();
+    type_word(&mut app, "zzh");
+    app.picker_search_tick();
+    let epoch = epoch_of(&asks(&mut rx));
+    answer(&mut app, epoch, [Some(page(vec![hit("zzhRem", "r", Source::SevenTv)], false)), None, None]);
+    assert_eq!(shown(&app).len(), 2, "the local tile and the catalog's");
+    // alt-h: on. the setting is saved, the answer is gone, nothing is asked
+    app.mods = ModifiersState::ALT;
+    app.picker_key(Key::Character("h"), Some("h"));
+    app.mods = ModifiersState::empty();
+    assert!(app.set.picker_room_only && app.picker.as_ref().unwrap().prefs.here);
+    assert_eq!(shown(&app), [(Sec::Global, "zzhLocal".into())]);
+    assert!(app.pick_due.is_none() && asks(&mut rx).is_empty());
+    // typing still filters the local tiles, and still asks nobody
+    type_word(&mut app, "x");
+    assert!(shown(&app).is_empty() && app.pick_due.is_none());
+    app.picker_key(Key::Named(NamedKey::Backspace), None);
+    assert_eq!(shown(&app).len(), 1);
+    // the provider chips are not drawn: their keys leave them as they were
+    app.picker_chip(0);
+    assert_eq!(Prefs::load().on, [true; 3]);
+    // chip 4 again: off, and the word is asked afresh
+    app.picker_chip(4);
+    assert!(!app.set.picker_room_only && !app.picker.as_ref().unwrap().prefs.here);
+    assert!(app.pick_due.is_some());
+    app.picker_search_tick();
+    assert!(matches!(&asks(&mut rx)[..], [Cmd::PickerSearch { page: 1, ask: [true, true, true], .. }]));
+    // the account turns it on while the picker is open
+    app.set.picker_room_only = true;
+    app.applied(crate::model::schema::Fx::Picker);
+    assert!(app.picker.as_ref().unwrap().prefs.here);
+    assert_eq!(shown(&app), [(Sec::Global, "zzhLocal".into())]);
+    // the file the chips keep never holds it, and the next picker opens with the setting
+    assert!(!Prefs::load().here);
+    app.toggle_picker();
+    app.toggle_picker();
+    assert!(app.picker.as_ref().unwrap().prefs.here);
+  }
 }
 
 // the picker's emoji tab (ext heatsync-button.js): the whole table, a fuzzy search, enter puts the glyph in

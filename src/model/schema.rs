@@ -75,6 +75,8 @@ pub enum Fx {
   Lang,
   // holiday emotes first flipped on: the open room's season copies are asked for now
   Holiday,
+  // the picker's here chip flipped (by the chip, alt+h or the account): the open picker follows
+  Picker,
   // chat logs flipped: the writer starts or lets go
   ChatLogs,
   // remember sent messages flipped: off removes the saved copy, on starts a fresh list
@@ -201,7 +203,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 85] = [
+pub static DEFS: [Def; 86] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -597,6 +599,18 @@ pub static DEFS: [Def; 85] = [
     ctl: pill!(holiday_first),
     fx: Fx::Holiday,
     wire: Wire::Bool("holidayEmotesFirst"),
+  },
+  Def {
+    id: "picker_room_only",
+    cmd: Some("/pickerhere"),
+    cat: Cat::Chat,
+    section: "input",
+    label: "picker: only this room's emotes",
+    tip: "the emote picker shows only this room's emotes, globals and yours, with no 7tv, bttv or ffz search results. tab completion is unchanged",
+    alias: "pickerRoomOnly emote picker here room only channel globals hide search results 7tv bttv ffz catalog",
+    ctl: pill!(picker_room_only),
+    fx: Fx::Picker,
+    wire: Wire::Bool("pickerRoomOnly"),
   },
   Def {
     id: "colon_list",

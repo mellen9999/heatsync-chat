@@ -545,6 +545,16 @@ impl Picker {
     self.rev += 1;
   }
 
+  // `here` flipped (prefs.here is already the new value): what the catalogs answered goes, and the grid is drawn
+  // again for the chips that now apply; going off, the next sync asks the providers again
+  pub fn here_changed(&mut self) {
+    self.search.reset(None);
+    self.install(Vec::new());
+    self.refilter();
+    self.rerank();
+    self.rev += 1;
+  }
+
   // the word the catalogs are asked: a new one clears the old answers at once
   pub fn want(&mut self, word: Option<&str>) {
     self.search.reset(word);

@@ -94,10 +94,35 @@ impl App {
     self.wake();
   }
 
-  // chip `i` (7tv, ffz, hs, exact) flipped by key or click
+  // chip `i` (7tv, ffz, hs, exact, here) flipped by key or click. `here` is the synced setting pickerRoomOnly:
+  // it is flipped and saved like any switch, and `picker_here_follow` brings the picker along. under `here` the
+  // provider chips are not drawn, so their keys do nothing
   pub(super) fn picker_chip(&mut self, i: usize) {
     let Some(p) = self.picker.as_mut().filter(|p| p.tab == Tab::Emotes) else { return };
+    if i == 4 {
+      if let Some(d) = crate::model::schema::def("picker_room_only") {
+        self.flip(d);
+      }
+      return;
+    }
+    if p.prefs.here && i < 3 {
+      return;
+    }
     p.flip(i);
+    p.set_note(String::new());
+    self.picker_changed();
+  }
+
+  // the setting pickerRoomOnly changed (the chip, alt+h, the account, /pickerhere): an open picker takes it, drops
+  // what the catalogs answered when it goes on, and asks again when it goes off
+  pub(super) fn picker_here_follow(&mut self) {
+    let on = self.set.picker_room_only;
+    let Some(p) = self.picker.as_mut() else { return };
+    if p.prefs.here == on {
+      return;
+    }
+    p.prefs.here = on;
+    p.here_changed();
     p.set_note(String::new());
     self.picker_changed();
   }

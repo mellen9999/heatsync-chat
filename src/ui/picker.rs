@@ -88,8 +88,8 @@ pub struct View {
   due: Option<Instant>,
   // where the tab names were painted, for clicks
   pub tabs: [Rect; 3],
-  // the chips: 7tv, ffz, hs, exact (zero width = not drawn)
-  pub chips: [Rect; 4],
+  // the chips: 7tv, ffz, hs, exact, here (zero width = not drawn)
+  pub chips: [Rect; 5],
 }
 
 impl View {
@@ -118,25 +118,30 @@ fn tab_rects(text: &mut super::text::Text, row: Rect) -> [Rect; 3] {
   out
 }
 
-// the source chips: three brand names and the exact-match switch
+// the source chips: three brand names, the exact-match switch and `here`
 fn chip_name(i: usize) -> &'static str {
   match i {
     0 => "7tv",
     1 => "ffz",
     2 => "hs",
-    _ => t("ui.picker.chip_exact"),
+    3 => t("ui.picker.chip_exact"),
+    _ => t("ui.picker.chip_here"),
   }
 }
 
-// the chips, left to right under the filter row: on = white with black text, off = dim on black
-fn draw_chips(c: &mut Canvas, text: &mut super::text::Text, p: &Picker, row: Rect) -> [Rect; 4] {
-  let mut out = [Rect::new(0, 0, 0, 0); 4];
+// the chips, left to right under the filter row: on = white with black text, off = dim on black. with `here`
+// on the provider chips are not drawn (zero width): they have nothing left to filter
+fn draw_chips(c: &mut Canvas, text: &mut super::text::Text, p: &Picker, row: Rect) -> [Rect; 5] {
+  let mut out = [Rect::new(0, 0, 0, 0); 5];
   if row.h == 0 {
     return out;
   }
   let mut x = row.x + theme::PAD_X as i32;
   #[allow(clippy::needless_range_loop)] // i is the chip and the slot
-  for i in 0..4 {
+  for i in 0..5 {
+    if p.prefs.here && i < 3 {
+      continue;
+    }
     let name = chip_name(i);
     let w = text.layout(name, &[], &[], 100_000.0).full_width().ceil() as i32 + 2 * TAB_PAD;
     let r = Rect::new(x, row.y, w, row.h);
@@ -462,11 +467,22 @@ mod tests {
     let area = Rect::new(0, 0, 400, 300);
     draw(&mut c, &mut res, area, &mut p, "");
     let g = geo_of(area, &res, Tab::Emotes);
-    let [stv, ffz, hs, exact] = p.view.chips;
+    let [stv, ffz, hs, exact, here] = p.view.chips;
     assert!(stv.w > 0 && stv.y == g.chips.y && stv.bottom() <= g.grid.y && ffz.x >= stv.right());
     let at = |r: Rect| c.px[(r.y * c.w + r.x) as usize];
     assert_eq!((at(stv), at(ffz), at(hs), at(exact)), (theme::WHITE, theme::BLACK, theme::WHITE, theme::WHITE));
     assert_eq!(geo_of(area, &res, Tab::Gifs).chips.h, 0);
+    // `here` sits after exact, off = black; on it is white and the provider chips are gone
+    assert!(here.w > 0 && here.x >= exact.right());
+    assert_eq!(at(here), theme::BLACK);
+    p.prefs.here = true;
+    let mut c = Canvas::new(400, 300);
+    draw(&mut c, &mut res, area, &mut p, "");
+    let [stv, ffz, hs, exact, here] = p.view.chips;
+    assert_eq!((stv.w, ffz.w, hs.w), (0, 0, 0));
+    let at = |r: Rect| c.px[(r.y * c.w + r.x) as usize];
+    assert_eq!((at(exact), at(here)), (theme::WHITE, theme::WHITE));
+    assert!(exact.x < here.x && exact.x <= g.chips.x + theme::PAD_X as i32);
   }
 
   // one letter bottom right: white on black, reversed on the picked tile, none where everyone sees it as it is

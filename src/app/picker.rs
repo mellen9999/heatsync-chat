@@ -49,6 +49,7 @@ impl App {
     self.close_menu();
     let mut p = Picker::new(mine, channel, global, &self.recents);
     p.prefs = crate::model::picker_search::Prefs::load();
+    p.prefs.here = self.set.picker_room_only;
     p.set_favs(self.res.favorites.list());
     self.picker = Some(p);
     self.picker_changed();
@@ -287,6 +288,7 @@ impl App {
       Key::Named(NamedKey::Tab) if ctrl => return self.picker_tab(None),
       Key::Character("u") if alt && !ctrl => return self.emote_up_start(),
       Key::Character("f") if alt && !ctrl => return self.picker_fav(),
+      Key::Character("h") if alt && !ctrl => return self.picker_chip(4),
       Key::Character(c @ ("1" | "2" | "3" | "4")) if alt && !ctrl => {
         return self.picker_chip(c.parse::<usize>().map_or(0, |n| n - 1));
       }

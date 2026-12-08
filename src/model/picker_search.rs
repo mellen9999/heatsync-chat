@@ -16,16 +16,19 @@ const SHOWN_CAP: usize = 800;
 const MAX_PAGE: u32 = 12;
 pub const CHASE: u8 = 6;
 
-// the chips: which providers are searched, and exact-name-only. this machine only (the ext's localStorage)
+// the chips: which providers are searched, exact-name-only (this machine only: the ext's localStorage) and `here`
+// (only what works in this room, no catalog search at all). `here` is the synced setting pickerRoomOnly: the app
+// copies it in, so it is never read from or written to the file below
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Prefs {
   pub on: [bool; 3],
   pub exact: bool,
+  pub here: bool,
 }
 
 impl Default for Prefs {
   fn default() -> Self {
-    Prefs { on: [true; 3], exact: false }
+    Prefs { on: [true; 3], exact: false, here: false }
   }
 }
 
@@ -54,25 +57,35 @@ impl Prefs {
     }
   }
 
+  // a catalog is asked at all: some provider is on, and `here` is not
   pub fn any(&self) -> bool {
-    self.on.contains(&true)
+    !self.here && self.on.contains(&true)
   }
 
-  // chip `i` (the providers, then exact) flipped
+  // chip `i` (the providers, then exact) flipped. `here` (chip 4) is a setting: the app flips that
   pub fn flip(&mut self, i: usize) {
     match i {
       0..=2 => self.on[i] = !self.on[i],
-      _ => self.exact = !self.exact,
+      3 => self.exact = !self.exact,
+      _ => {}
     }
   }
 
   pub fn is_on(&self, i: usize) -> bool {
-    if i < 3 { self.on[i] } else { self.exact }
+    match i {
+      0..=2 => self.on[i],
+      3 => self.exact,
+      _ => self.here,
+    }
   }
 
   // whether a picture may show in a search: the chip of the provider whose files it is (7tv, ffz, heatsync's own
   // `hs`) is on, or it has none (twitch, kick, bttv: no chip here). the room's, yours and the catalogs' tiles alike
   pub fn shows(&self, url: &str) -> bool {
+    // `here` takes the provider chips away: what they would hide has no switch left
+    if self.here {
+      return true;
+    }
     let Some(host) = crate::images::url::host(url) else { return true };
     let of = |d: &str| host.strip_suffix(d).is_some_and(|r| r.is_empty() || r.ends_with('.'));
     let chip = if of("7tv.app") || of("7tv.io") {
@@ -131,7 +144,7 @@ impl Search {
 
   // nothing left to page through for the providers that are on
   pub fn done(&self, prefs: &Prefs) -> bool {
-    self.page >= MAX_PAGE || (0..3).all(|i| !prefs.on[i] || self.ex[i] || self.rows[i].len() >= ROW_CAP)
+    prefs.here || self.page >= MAX_PAGE || (0..3).all(|i| !prefs.on[i] || self.ex[i] || self.rows[i].len() >= ROW_CAP)
   }
 
   // the next page from each provider that is on and has one. None while one is out or nothing is left.
@@ -187,6 +200,9 @@ impl Search {
   // very picture (`urls`) is not offered again. `exact` keeps only the exact-name tiles
   pub fn ranked(&self, prefs: &Prefs, names: &HashSet<&str>, urls: &HashSet<&str>) -> Vec<Hit> {
     let q = &*self.q;
+    if prefs.here {
+      return Vec::new();
+    }
     let quality = |n: &str| {
       let n = n.to_ascii_lowercase();
       if n == q {
@@ -259,16 +275,40 @@ mod tests {
 
   #[test]
   fn prefs_round_trip_and_survive_junk() {
-    assert_eq!(Prefs::default(), Prefs { on: [true; 3], exact: false });
-    let p = Prefs { on: [true, false, true], exact: true };
+    assert_eq!(Prefs::default(), Prefs { on: [true; 3], exact: false, here: false });
+    let p = Prefs { on: [true, false, true], exact: true, here: false };
     assert_eq!(Prefs::parse("sources=7tv,hs\nexact=on\n"), p);
     assert_eq!(Prefs::parse("sources=\nexact=off").on, [false; 3]);
-    assert_eq!(Prefs::parse("junk\n\u{0}\nsources=bttv,7tv"), Prefs { on: [true, false, false], exact: false });
+    assert_eq!(
+      Prefs::parse("junk\n\u{0}\nsources=bttv,7tv"),
+      Prefs { on: [true, false, false], exact: false, here: false }
+    );
     assert_eq!(Prefs::parse(""), Prefs::default());
     let mut f = Prefs::default();
     f.flip(1);
     f.flip(3);
     assert_eq!((f.on, f.exact, f.is_on(1), f.is_on(3)), ([true, false, true], true, false, true));
+  }
+
+  // `here`: nothing is asked, nothing is ranked, no provider chip hides anything, and the file never holds it
+  #[test]
+  fn here_asks_nobody_and_shows_no_catalog_tile() {
+    let here = Prefs { here: true, ..Prefs::default() };
+    assert!(Prefs::default().any() && !here.any());
+    let mut s = search("sad");
+    assert!(s.ask(1, &here, true).is_none(), "no ask under here");
+    s.ask(1, &Prefs::default(), true).unwrap();
+    s.absorb(1, [Some(page(vec![hit("Sad", "a", Source::SevenTv)], true)), None, None]).unwrap();
+    assert_eq!(names(&s.ranked(&Prefs::default(), &none(), &none())), ["Sad"]);
+    assert!(s.ranked(&here, &none(), &none()).is_empty(), "an answer already in is not drawn");
+    let off = Prefs { on: [false; 3], here: true, ..Prefs::default() };
+    assert!(off.shows("https://cdn.7tv.app/emote/a/1x.webp"), "the provider chips filter nothing under here");
+    assert!(!Prefs { on: [false; 3], ..Prefs::default() }.shows("https://cdn.7tv.app/emote/a/1x.webp"));
+    assert!(here.is_on(4) && !Prefs::default().is_on(4));
+    let mut f = Prefs::default();
+    f.flip(4);
+    assert_eq!(f, Prefs::default(), "the chip is the app's: the setting");
+    assert!(!format!("{:?}", Prefs::parse("here=on\nsources=7tv")).contains("here: true"));
   }
 
   #[test]
@@ -291,7 +331,7 @@ mod tests {
     let ex = Prefs { exact: true, ..Prefs::default() };
     assert_eq!(names(&s.ranked(&ex, &none(), &none())), ["Sad", "sad"]);
     // a provider off takes its rows away without a new search
-    let no_stv = Prefs { on: [false, true, true], exact: false };
+    let no_stv = Prefs { on: [false, true, true], exact: false, here: false };
     assert!(!s.ranked(&no_stv, &none(), &none()).iter().any(|h| h.source == Source::SevenTv));
   }
 
@@ -338,16 +378,16 @@ mod tests {
     assert!(s.done(&p) && s.ask(3, &p, true).is_none());
     // providers that are off are never asked
     let mut s = search("kek");
-    let only_ffz = Prefs { on: [false, true, false], exact: false };
+    let only_ffz = Prefs { on: [false, true, false], exact: false, here: false };
     assert_eq!(s.ask(1, &only_ffz, true), Some(Ask { page: 1, which: [false, true, false] }));
-    assert!(search("kek").ask(1, &Prefs { on: [false; 3], exact: false }, true).is_none());
+    assert!(search("kek").ask(1, &Prefs { on: [false; 3], exact: false, here: false }, true).is_none());
     assert!(Search::default().ask(1, &p, true).is_none(), "no word, no ask");
   }
 
   #[test]
   fn duplicate_pages_chase_to_a_budget_and_rows_are_bounded() {
     let mut s = search("kek");
-    let p = Prefs { on: [true, false, false], exact: false };
+    let p = Prefs { on: [true, false, false], exact: false, here: false };
     let one = || page(vec![hit("kek", "1", Source::SevenTv)], true);
     s.ask(1, &p, true).unwrap();
     let st = s.absorb(1, [Some(one()), None, None]).unwrap();
