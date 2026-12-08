@@ -29,7 +29,7 @@ pub struct Pick {
 pub(super) type Span = ((usize, usize), (usize, usize));
 
 impl ChatView {
-  fn laid(&mut self, i: usize, res: &mut Res) -> Laid {
+  pub(super) fn laid(&mut self, i: usize, res: &mut Res) -> Laid {
     let r = &self.rows[i];
     layout_row(res, &self.channel, &r.msg, r.look, self.width, opts!(self))
   }

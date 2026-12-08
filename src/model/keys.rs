@@ -98,7 +98,8 @@ pub static KEYS: [Group; 19] = [
       v("u", "keys.picked_line.09"),
       v("x", "keys.picked_line.10"),
       v("h backspace", "keys.picked_line.11"),
-      v("v esc", "keys.picked_line.12"),
+      v("esc", "keys.picked_line.12"),
+      v("v", "keys.picked_line.13"),
     ],
   },
   Group {

@@ -243,6 +243,8 @@ pub struct ChatView {
   selected: Option<i64>,
   // text picked by dragging across lines (select.rs): copied with ctrl-c
   pick: Option<select::Pick>,
+  // visual mode: the line the stretch began on (visual.rs)
+  visual: Option<visual::Visual>,
   // the inline button the pointer is on (its line's seq and where its words start): drawn reversed
   hot: Option<(i64, usize)>,
   // yellow edge (magenta = twitch first message ever) on a person's first line this session (setting first_glow)
@@ -333,6 +335,7 @@ mod tests_mods;
 mod tests_own;
 #[cfg(test)]
 mod tests_select;
+mod visual;
 mod words;
 
 pub use draw::{blit_fx, blit_layer, emoji_glyph};
@@ -360,6 +363,7 @@ impl ChatView {
       tags: false,
       selected: None,
       pick: None,
+      visual: None,
       hot: None,
       glow: true,
       seen: Seen::default(),
@@ -766,6 +770,7 @@ impl ChatView {
     self.name_anims.clear();
     self.selected = None;
     self.pick = None;
+    self.visual = None;
     self.scroll = 0;
     self.pending = 0;
     self.unread = 0;
@@ -1002,6 +1007,7 @@ impl ChatView {
   }
 
   pub fn deselect(&mut self) {
+    self.visual_end();
     if self.selected.take().is_some() {
       self.stale = true;
     }
@@ -1030,6 +1036,7 @@ impl ChatView {
     let Some(i) = found.or_else(|| self.selected.and_then(|s| self.index_of(s))) else { return };
     self.selected = Some(self.rows[i].seq);
     self.reveal(i, res, view_h);
+    self.visual_sync(res);
   }
 
   // pick the oldest (`first`) or newest line held that can be picked, and bring it on screen. a no-op when none can
@@ -1039,6 +1046,7 @@ impl ChatView {
     let Some(i) = i else { return };
     self.selected = Some(self.rows[i].seq);
     self.reveal(i, res, view_h);
+    self.visual_sync(res);
   }
 
   // scroll just enough to show row `i`

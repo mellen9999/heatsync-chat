@@ -14,10 +14,6 @@ no italic (a vt320 has none: `model/markup.rs`).
 
 | # | gap | ext | desktop today | size |
 |---|---|---|---|---|
-| 1 | slash aliases `/u` `/lc` `/?` | `slash-registry.js` alias lists | `/user` `/lclear` `/help` only (`model/settings.rs` local table) | S |
-| 2 | `personalEmotes` is a synced key | `settings-schema.js:personalEmotes` | the switch exists (`personal_emotes`) but `wire: None`, so it never follows the account | S |
-| 3 | stream-event tab highlight switch (`streamEventTabHighlight`, synced) | `stream-tab-light.js` | the tab lights always, no switch, key not read (`app/stream.rs:say_line`) | S |
-| 4 | visual mode: `v` then `j k g G` stretch a range; `y` copy rows, `a` permalinks, `q` quote, `b` bookmark, `m` mute authors | `row-vim.js` | `v` picks one line only (`app/select.rs`, keys.chat.08) | M |
 | 5 | saved posts list (`/saved`, `space b`: `x` remove, `u` put back, `r` retry) | `saved-view.js`, `GET /api/bookmarks` cursor pages of 50 | bookmark toggle only, no list (`app/engage.rs`) | M |
 | 6 | emote menu: open the emote's page, open on its provider | `emotes.js` emote menu | block / add / remove / pin / copy name (`app/emote.rs`) | S |
 | 7 | hint mode `f` / `F`: letters over every link, name, emote, button | `row-vim.js:rowHintEnter` | none | M-L |
@@ -36,4 +32,5 @@ screen-reader announce (`srAnnounce`: no accessibility tree on a cpu-blitted sur
 
 ## landed (newest first)
 
-(filled in as items land)
+- visual mode (`tests_visual.rs`): `v` on a picked line, `j k g G` + counts stretch it, `o` swaps ends, `y` copy, `a` permalinks, `m` mute authors, `b` bookmark posts, esc / `v` leave. **left out on purpose: `q` quote** (the ext's quote starts a feed quote post from a log permalink; the desktop's `op to feed` row is its nearest, not the same thing)
+- `streamEventTabHighlight` switch (`/tablight`, synced) · `personalEmotes` synced · `/u` `/lc` `/?` aliases

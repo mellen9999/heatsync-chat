@@ -216,6 +216,8 @@ mod tests_ulog;
 #[cfg(test)]
 mod tests_usercmd;
 #[cfg(test)]
+mod tests_visual;
+#[cfg(test)]
 mod tests_whisper_toast;
 #[cfg(test)]
 mod tests_ytgone;
@@ -232,6 +234,7 @@ mod upload;
 mod usercmd;
 #[cfg(test)]
 mod ux_tests;
+mod visual;
 mod wakes;
 mod whispers;
 #[cfg_attr(unix, path = "app/winsys_unix.rs")]
