@@ -2,6 +2,23 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.54 · 2026-12-08
+
+- fix(input): a drag ends when the window loses focus (its release may never come), and hint letters leave with the tab they were made on
+- fix(box): a click off a stale paint lands between letters; a tab cycle ends when another line is put in the box
+- fix(first run): the tour card and the add form wrap long lines instead of cutting them at the edge (most languages ran past it); the tour says a tab is edited or removed with a right-click; a pasted youtube video link is told it is one
+- test(input): the input storm also runs the saved, font, vi, settings, emotes and status commands
+- fix(gql): a probe dropped mid-flight frees the door; timeouts shut it only after 6 in a row (a slow line is not twitch saying no, so twice the 3 bad answers; any answer breaks the run)
+- feat(whispers): someone typing a dm to you shows as a dim "name …" row at the foot of the whispers tab for 6s, like the ext
+- feat(font): the picker lists only families that draw letters (a-z in their character map): no emoji, music or symbol fonts, 589 families on this box become 113
+- feat(first run): the login chooser says what logging in gives; 'twitch connected (read-only)' becomes 'twitch: reading only · log in to send', in every language
+- fix(slash): a command's words that don't fit beside it go on the line under its name instead of ending in …, at any width
+- feat(fields): ctrl-a picks all of any small text field (add form, filter bar, screen search and add boxes) like the message box, drawn reversed; typing or backspace replaces it
+- fix(form): a key, paste or ime commit with a button focused in the tab form no longer indexes past the three fields
+- test(fake): the flood scene's picture is capped at 1024px so a zoomed viewer can't ask for gigabytes
+- test(app): random keys, clicks, scrolls and resizes at random sizes, and hostile irc lines, never panic
+- fix(fonts): a font filter that matches nothing says 'no fonts match' instead of a blank list, in every language
+
 ## 0.4.53 · 2026-12-08
 
 - fix(test): the brand-token parity check fails when the site checkout is missing, unless HSC_PARITY_SKIP_OK=1
