@@ -31,6 +31,8 @@ pub mod inventory;
 pub mod keys;
 pub mod layout_link;
 pub mod line;
+#[cfg(test)]
+mod line_fuzz;
 pub mod linesel;
 pub mod links;
 pub mod live_dots;
