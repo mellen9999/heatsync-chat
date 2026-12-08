@@ -35,8 +35,9 @@ mod wl {
   use wayland_backend::client::{Backend, WaylandError};
 
   // a socket that sat unread this long with the ui thread standing still is read for it. a healthy
-  // thread reads within microseconds, a kill takes about a second at a gaming mouse's rate
-  const LATE: Duration = Duration::from_millis(100);
+  // thread reads within microseconds. the compositor flushes per event, so the socket holds a count of
+  // messages, not bytes: a kill took ~1s at a 1kHz mouse and ~0.2s at 8kHz (measured), so this stays far under
+  const LATE: Duration = Duration::from_millis(10);
   // a stall at least this long is told (stderr), with what the ui thread was blocked in
   const TELL: Duration = Duration::from_millis(400);
 
@@ -123,8 +124,11 @@ mod wl {
     if *stopped {
       return None;
     }
-    // None here: events wait on a queue of ours, and none ever do
-    let guard = backend.prepare_read()?;
+    // None: another thread's read left events on the backend's inner queue, which must be emptied before
+    // the next read may start (the ui thread does the same when it finds them; both are safe together)
+    let Some(guard) = backend.prepare_read() else {
+      return backend.dispatch_inner_queue().ok().map(drop);
+    };
     match guard.read() {
       Ok(_) => Some(()),
       Err(WaylandError::Io(e)) if e.kind() == std::io::ErrorKind::WouldBlock => Some(()),
