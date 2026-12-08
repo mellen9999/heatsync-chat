@@ -208,6 +208,15 @@ impl Screen {
   }
 }
 
+// how many characters of a label fit across a screen `w` px wide: the width less 6 of padding and one cell each
+// side (see ui::sheet). the cell is measured over forty so a fraction of a pixel a glyph cannot add up to a
+// clipped word at the end of the line
+fn label_cols(text: &mut crate::ui::text::Text, w: i32) -> usize {
+  let em = text.layout("0", &[], &[], f32::MAX).full_width().ceil().max(1.0) as i32;
+  let adv = text.layout(&"0".repeat(40), &[], &[], f32::MAX).full_width() / 40.0;
+  (((w - 12 - 2 * em) as f32 / adv.max(1.0)).floor() as usize).max(20)
+}
+
 // the key map: a heading per group, a row per line. a vi row says so (`vi` before its keys) and reads dim until
 // vi mode is on; a group made only of them says it once, in its heading. a row that does not fit `cols`
 // characters across says what it does, dim, on the lines under its keys
@@ -820,10 +829,8 @@ impl App {
     self.summary_refresh();
     self.status_refresh();
     let area = self.chat_area();
-    let em = self.res.text.layout("0", &[], &[], f32::MAX).full_width().ceil().max(1.0) as i32;
     let s = self.screen.as_mut()?;
-    // the sheet pads each side by 6 and starts its text one cell in
-    s.cols = ((area.w - 12) / em - 1).max(20) as usize;
+    s.cols = label_cols(&mut self.res.text, area.w);
     let (lines, targets) = s.lines(&self.set);
     s.st.settle(&lines);
     let tip = match targets.get(s.st.at) {
@@ -1114,5 +1121,26 @@ mod tests {
     }
     assert_eq!(wrap("a bb ccc dddd", 6), ["a bb", "ccc", "dddd"]);
     assert_eq!(wrap("toolongaword x", 4), ["toolongaword", "x"]);
+  }
+
+  // the screen's own measure: no row of the key map is cut with a … at the default window or a narrower one
+  #[test]
+  fn no_key_map_row_is_clipped_at_the_default_width() {
+    for scale in [1.0] {
+      let mut text = crate::ui::text::Text::new(scale);
+      for w in [360, 420] {
+        let cols = label_cols(&mut text, w);
+        let em = text.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
+        let room = w - 12 - 2 * em;
+        for l in keys_lines(true, cols).0 {
+          if let L::Row { a, b, .. } | L::Tint { a, b, .. } = l {
+            let (a, b) = (a.as_str(), b.as_str());
+            // the sheet draws the value apart from the label, so a row with a value must fit label + value
+            let whole = if b.is_empty() { a.to_owned() } else { format!("{a}  {b}") };
+            assert_eq!(text.elide(&whole, room), whole, "{w}px at {scale}x clips {whole:?}");
+          }
+        }
+      }
+    }
   }
 }

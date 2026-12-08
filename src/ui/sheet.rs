@@ -7,6 +7,8 @@ use super::theme;
 use crate::i18n::t;
 
 const PAD: i32 = 6;
+// the most lines a footer tip may take (the longest tip, a 216-character command help, wraps to 6 at the default width)
+const MAX_TIP_LINES: i32 = 7;
 
 #[derive(Clone)]
 pub enum L {
@@ -119,8 +121,19 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
   c.fill(area, theme::BLACK);
   let line = text.line_px as i32;
   let em = text.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-  let foot = 3 * line;
   let mut cx = Ctx { c, text };
+  // the footer: the picked row's tip wrapped, then the keys. two lines is the floor; a longer tip (a question
+  // that ends "y resets · any other key keeps") takes the lines it needs from the list, never cut short
+  let tip_l = cx.text.layout(
+    v.tip,
+    &[Span { range: 0..v.tip.len(), ink: Ink(theme::DIM), bold: false }],
+    &[],
+    (area.w - 2 * PAD) as f32,
+  );
+  // ... and never more than a third of the window, so a huge zoom still leaves a list to pick from
+  let room = (area.h / line / 3).clamp(2, MAX_TIP_LINES);
+  let tip_lines = (tip_l.lines().count() as i32).clamp(2, room);
+  let foot = (tip_lines + 1) * line;
   // top row: title, then the search box
   let top = Rect::new(area.x, area.y, area.w, line);
   let mut x = area.x + PAD;
@@ -190,7 +203,8 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
     let right = match (pill, v.col) {
       (Some(on), _) => cx.width(if on { t("ui.sheet.on") } else { t("ui.sheet.off") }, false) + PAD + em,
       (None, Some(col)) => r.w - (PAD + em + col as i32 * em) + em,
-      (None, None) => cx.width(b, false) + PAD + em,
+      // (an empty value is not a cell wide: `width` of nothing still reads one cell, and the label lost it)
+      (None, None) => (if b.is_empty() { 0 } else { cx.width(b, false) }) + PAD + em,
     };
     let a = cx.fit(a, r.right() - right - left);
     cx.put(&a, left, r, fg, false);
@@ -222,15 +236,9 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
       }
     }
   }
-  // footer: the picked row's tip (two lines, wrapped), then the keys
-  let tip_r = Rect::new(area.x, area.bottom() - foot, area.w, 2 * line);
-  let l = cx.text.layout(
-    v.tip,
-    &[Span { range: 0..v.tip.len(), ink: Ink(theme::DIM), bold: false }],
-    &[],
-    (area.w - 2 * PAD) as f32,
-  );
-  cx.text.draw(&l, cx.c, (tip_r.x + PAD) as f32, tip_r.y as f32, tip_r, |_, _| {});
+  // footer: the tip, then the keys
+  let tip_r = Rect::new(area.x, area.bottom() - foot, area.w, tip_lines * line);
+  cx.text.draw(&tip_l, cx.c, (tip_r.x + PAD) as f32, tip_r.y as f32, tip_r, |_, _| {});
   let keys_r = Rect::new(area.x, area.bottom() - line, area.w, line);
   let keys = cx.text.elide_keys(v.keys, area.w - 2 * PAD);
   cx.put(&keys, keys_r.x + PAD, keys_r, theme::DIM, false);
@@ -303,6 +311,53 @@ mod tests {
     assert_eq!(s.hit(5, area.y + 2 * line + line / 2), Some(1));
     assert_eq!(s.hit(5, area.y + line + 2), None);
     assert_eq!(s.hit(5, area.y + 3 * line + 2), Some(2));
+  }
+
+  // a question that ends "y resets" is read to its end: the footer grows with the tip instead of cutting at two lines
+  #[test]
+  fn a_long_tip_takes_the_lines_it_needs() {
+    let mut text = Text::new(1.0);
+    let line = text.line_px as i32;
+    let ink_in = |c: &Canvas, y0: i32, y1: i32| {
+      (y0..y1).flat_map(|y| (0..300).map(move |x| (x, y))).any(|(x, y)| c.px[(y * 300 + x) as usize] != theme::BLACK)
+    };
+    let shot = |text: &mut Text, tip: &str| {
+      let v = View { title: "settings", badge: "", search: None, lines: &[], tip, keys: "esc", col: None };
+      let mut c = Canvas::new(300, 400);
+      draw(&mut c, text, Rect::new(0, 0, 300, 400), &v, &mut State::default());
+      c
+    };
+    let (short, long) = (shot(&mut text, "a tip"), shot(&mut text, "one\ntwo\nthree\nfour"));
+    // four tip lines + the keys line sit under the list: the first tip line is the 5th from the bottom
+    assert!(ink_in(&long, 400 - 5 * line, 400 - 4 * line), "the first of four tip lines is drawn");
+    assert!(ink_in(&long, 400 - 2 * line, 400 - line), "and the last");
+    assert!(!ink_in(&short, 400 - 5 * line, 400 - 4 * line), "a short tip leaves that room to the list");
+  }
+
+  // a label that fills the width exactly is drawn whole, not cut with a …
+  #[test]
+  fn a_label_that_exactly_fills_the_row_is_not_cut() {
+    let mut text = Text::new(1.0);
+    let em = text.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
+    let adv = text.layout(&"0".repeat(40), &[], &[], f32::MAX).full_width() / 40.0;
+    let w = 420;
+    let cols = ((w - 12 - 2 * em) as f32 / adv).floor() as usize;
+    let a = format!("{:6}{}", "", "x".repeat(cols - 6));
+    let l = vec![L::Tint { a, b: String::new(), ink: theme::DIM }];
+    let shot = |text: &mut Text, w: i32| {
+      let v = View { title: "keys", badge: "", search: None, lines: &l, tip: "", keys: "", col: None };
+      let mut c = Canvas::new(w, 200);
+      draw(&mut c, text, Rect::new(0, 0, w, 200), &v, &mut State::default());
+      c
+    };
+    let (narrow, wide) = (shot(&mut text, w), shot(&mut text, 700));
+    let line = text.line_px as i32;
+    // the row under the title line: every pixel up to the right padding is what the wide screen drew
+    for y in line..2 * line {
+      for x in 0..(w - 12) {
+        assert_eq!(narrow.px[(y * w + x) as usize], wide.px[(y * 700 + x) as usize], "x {x} y {y}: the label was cut");
+      }
+    }
   }
 
   // the version says beta: a badge right after the title, reversed (a white block with black letters in it)
