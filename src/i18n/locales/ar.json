@@ -185,6 +185,7 @@
  "app.following.watching": "مشاهدة {name}",
  "app.font.cant_load": "تعذّر تحميل الخط {font}",
  "app.font.name_too_long": "اسم الخط {font} أطول من أن يُحفظ",
+ "app.font.no_match": "لا توجد خطوط مطابقة",
  "app.font.not_installed": "لا يوجد خط باسم {font} مثبّت",
  "app.font.set": "الخط: {font}",
  "app.font.still_using": "{why}: لا يزال {font} مستخدمًا",

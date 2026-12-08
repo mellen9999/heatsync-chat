@@ -185,6 +185,7 @@
  "app.following.watching": "a ver {name}",
  "app.font.cant_load": "não deu para carregar o tipo de letra {font}",
  "app.font.name_too_long": "o tipo de letra {font} tem um nome demasiado longo para guardar",
+ "app.font.no_match": "nenhum tipo de letra corresponde",
  "app.font.not_installed": "não há nenhum tipo de letra chamado {font} instalado",
  "app.font.set": "tipo de letra: {font}",
  "app.font.still_using": "{why}: a usar {font} na mesma",

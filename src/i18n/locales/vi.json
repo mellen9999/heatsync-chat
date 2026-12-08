@@ -185,6 +185,7 @@
  "app.following.watching": "đang xem {name}",
  "app.font.cant_load": "không tải được phông {font}",
  "app.font.name_too_long": "tên phông {font} quá dài để lưu",
+ "app.font.no_match": "không có phông nào khớp",
  "app.font.not_installed": "chưa cài họ phông nào tên {font}",
  "app.font.set": "phông: {font}",
  "app.font.still_using": "{why}: vẫn dùng {font}",

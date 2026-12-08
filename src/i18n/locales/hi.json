@@ -185,6 +185,7 @@
  "app.following.watching": "{name} देख रहे हैं",
  "app.font.cant_load": "फ़ॉन्ट {font} लोड नहीं हुआ",
  "app.font.name_too_long": "फ़ॉन्ट {font} का नाम सहेजने के लिए बहुत लंबा है",
+ "app.font.no_match": "कोई फ़ॉन्ट मेल नहीं खाता",
  "app.font.not_installed": "{font} नाम का कोई फ़ॉन्ट इंस्टॉल नहीं है",
  "app.font.set": "फ़ॉन्ट: {font}",
  "app.font.still_using": "{why}: अभी भी {font} चल रहा है",

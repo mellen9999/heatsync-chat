@@ -185,6 +185,7 @@
  "app.following.watching": "guardi {name}",
  "app.font.cant_load": "impossibile caricare il font {font}",
  "app.font.name_too_long": "il nome del font {font} è troppo lungo da salvare",
+ "app.font.no_match": "nessun font corrisponde",
  "app.font.not_installed": "nessuna famiglia di font chiamata {font} è installata",
  "app.font.set": "font: {font}",
  "app.font.still_using": "{why}: uso ancora {font}",

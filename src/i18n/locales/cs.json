@@ -185,6 +185,7 @@
  "app.following.watching": "sleduji {name}",
  "app.font.cant_load": "písmo {font} se nepodařilo načíst",
  "app.font.name_too_long": "písmo {font} má příliš dlouhý název k uložení",
+ "app.font.no_match": "žádné písmo neodpovídá",
  "app.font.not_installed": "písmo s názvem {font} není nainstalováno",
  "app.font.set": "písmo: {font}",
  "app.font.still_using": "{why}: stále používám {font}",

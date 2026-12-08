@@ -185,6 +185,7 @@
  "app.following.watching": "nézed: {name}",
  "app.font.cant_load": "nem sikerült betölteni a fontot: {font}",
  "app.font.name_too_long": "a(z) {font} font neve túl hosszú a mentéshez",
+ "app.font.no_match": "nincs egyező font",
  "app.font.not_installed": "nincs telepítve {font} nevű fontcsalád",
  "app.font.set": "font: {font}",
  "app.font.still_using": "{why}: marad a(z) {font}",

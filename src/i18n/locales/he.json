@@ -185,6 +185,7 @@
  "app.following.watching": "צופה ב-{name}",
  "app.font.cant_load": "לא ניתן לטעון את הגופן {font}",
  "app.font.name_too_long": "שם הגופן {font} ארוך מכדי לשמור",
+ "app.font.no_match": "אין גופנים תואמים",
  "app.font.not_installed": "לא מותקנת משפחת גופנים בשם {font}",
  "app.font.set": "גופן: {font}",
  "app.font.still_using": "{why}: ממשיך להשתמש ב-{font}",

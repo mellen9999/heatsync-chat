@@ -185,6 +185,7 @@
  "app.following.watching": "katsotaan {name}",
  "app.font.cant_load": "fonttia {font} ei voitu ladata",
  "app.font.name_too_long": "fontin {font} nimi on liian pitkä tallennettavaksi",
+ "app.font.no_match": "ei vastaavia fontteja",
  "app.font.not_installed": "fonttiperhettä {font} ei ole asennettu",
  "app.font.set": "fontti: {font}",
  "app.font.still_using": "{why}: käytössä yhä {font}",

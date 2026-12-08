@@ -185,6 +185,7 @@
  "app.following.watching": "assistindo {name}",
  "app.font.cant_load": "não deu pra carregar a fonte {font}",
  "app.font.name_too_long": "a fonte {font} tem um nome longo demais para guardar",
+ "app.font.no_match": "nenhuma fonte combina",
  "app.font.not_installed": "nenhuma fonte chamada {font} está instalada",
  "app.font.set": "fonte: {font}",
  "app.font.still_using": "{why}: continua usando {font}",

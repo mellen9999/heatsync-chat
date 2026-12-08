@@ -185,6 +185,7 @@
  "app.following.watching": "正在观看 {name}",
  "app.font.cant_load": "无法加载字体 {font}",
  "app.font.name_too_long": "字体 {font} 的名称过长，无法保存",
+ "app.font.no_match": "没有匹配的字体",
  "app.font.not_installed": "未安装名为 {font} 的字体",
  "app.font.set": "字体：{font}",
  "app.font.still_using": "{why}：仍使用 {font}",

@@ -185,6 +185,7 @@
  "app.following.watching": "{name} 시청 중",
  "app.font.cant_load": "{font} 폰트를 불러오지 못함",
  "app.font.name_too_long": "{font} 폰트는 이름이 너무 길어 저장 불가",
+ "app.font.no_match": "일치하는 폰트 없음",
  "app.font.not_installed": "{font}(이)라는 폰트 패밀리가 설치되어 있지 않음",
  "app.font.set": "폰트: {font}",
  "app.font.still_using": "{why}: 계속 {font} 사용",

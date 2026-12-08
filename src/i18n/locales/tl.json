@@ -185,6 +185,7 @@
  "app.following.watching": "pinapanood si {name}",
  "app.font.cant_load": "hindi ma-load ang font na {font}",
  "app.font.name_too_long": "masyadong mahaba ang pangalan ng font na {font} para itago",
+ "app.font.no_match": "walang font na tugma",
  "app.font.not_installed": "walang naka-install na font family na {font}",
  "app.font.set": "font: {font}",
  "app.font.still_using": "{why}: {font} pa rin ang gamit",

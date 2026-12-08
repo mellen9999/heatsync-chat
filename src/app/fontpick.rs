@@ -30,6 +30,11 @@ pub(super) fn rows(all: &[String], q: &str, current: &str) -> (Vec<L>, Vec<Targe
       marks.push(Target::Font(i));
     }
   }
+  // a filter that keeps nothing says so, on a row that can't be picked
+  if marks.is_empty() {
+    lines.push(L::Row { a: t("app.font.no_match").to_owned(), b: String::new(), pill: None });
+    marks.push(Target::None);
+  }
   (lines, marks)
 }
 

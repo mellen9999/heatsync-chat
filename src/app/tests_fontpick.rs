@@ -118,3 +118,16 @@ fn a_family_in_use_is_where_the_cursor_starts() {
   let (lines, _) = a.screen.as_ref().unwrap().lines(&a.set);
   assert!(matches!(&lines[1], crate::ui::sheet::L::Row { pill: Some(true), .. }));
 }
+
+#[test]
+fn a_filter_that_keeps_nothing_says_so_on_a_row_that_cannot_be_picked() {
+  let (mut a, mut rx) = app();
+  open(&mut a, &["Fira Code", "Terminus"]);
+  key(&mut a, "/");
+  for c in ["z", "z", "z"] {
+    key(&mut a, c);
+  }
+  assert_eq!(shown(&a), ["no fonts match|"]);
+  a.screen_key(Key::Named(NamedKey::Enter), None);
+  assert!(asked(&mut rx).is_empty(), "the notice is not a family");
+}

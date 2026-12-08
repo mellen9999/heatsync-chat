@@ -185,6 +185,7 @@
  "app.following.watching": "visionnage de {name}",
  "app.font.cant_load": "impossible de charger la police {font}",
  "app.font.name_too_long": "le nom de la police {font} est trop long pour être gardé",
+ "app.font.no_match": "aucune police ne correspond",
  "app.font.not_installed": "aucune police nommée {font} n'est installée",
  "app.font.set": "police : {font}",
  "app.font.still_using": "{why} : {font} reste utilisée",

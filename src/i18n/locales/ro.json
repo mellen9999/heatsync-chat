@@ -185,6 +185,7 @@
  "app.following.watching": "te uiți la {name}",
  "app.font.cant_load": "fontul {font} nu s-a putut încărca",
  "app.font.name_too_long": "fontul {font} are un nume prea lung ca să fie păstrat",
+ "app.font.no_match": "niciun font nu se potrivește",
  "app.font.not_installed": "nu e instalat niciun font numit {font}",
  "app.font.set": "font: {font}",
  "app.font.still_using": "{why}: se folosește în continuare {font}",

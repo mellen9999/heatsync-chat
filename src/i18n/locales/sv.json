@@ -185,6 +185,7 @@
  "app.following.watching": "tittar på {name}",
  "app.font.cant_load": "kunde inte ladda typsnittet {font}",
  "app.font.name_too_long": "typsnittet {font} har ett för långt namn för att sparas",
+ "app.font.no_match": "inga typsnitt matchar",
  "app.font.not_installed": "ingen typsnittsfamilj som heter {font} är installerad",
  "app.font.set": "typsnitt: {font}",
  "app.font.still_using": "{why}: använder fortfarande {font}",

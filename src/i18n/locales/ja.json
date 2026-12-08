@@ -185,6 +185,7 @@
  "app.following.watching": "{name} を視聴中",
  "app.font.cant_load": "フォント {font} を読み込めません",
  "app.font.name_too_long": "フォント {font} は名前が長すぎて保存できません",
+ "app.font.no_match": "一致するフォントなし",
  "app.font.not_installed": "{font} というフォントファミリーはインストールされていません",
  "app.font.set": "フォント: {font}",
  "app.font.still_using": "{why}: 引き続き {font} を使用",

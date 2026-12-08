@@ -185,6 +185,7 @@
  "app.following.watching": "θέαση {name}",
  "app.font.cant_load": "δεν φορτώθηκε η γραμματοσειρά {font}",
  "app.font.name_too_long": "η γραμματοσειρά {font} έχει πολύ μεγάλο όνομα",
+ "app.font.no_match": "καμία γραμματοσειρά δεν ταιριάζει",
  "app.font.not_installed": "δεν είναι εγκατεστημένη γραμματοσειρά {font}",
  "app.font.set": "γραμματοσειρά: {font}",
  "app.font.still_using": "{why}: ακόμα {font}",

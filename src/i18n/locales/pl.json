@@ -185,6 +185,7 @@
  "app.following.watching": "oglądasz {name}",
  "app.font.cant_load": "nie udało się wczytać czcionki {font}",
  "app.font.name_too_long": "nazwa czcionki {font} jest za długa, by ją zapisać",
+ "app.font.no_match": "brak pasujących czcionek",
  "app.font.not_installed": "nie zainstalowano rodziny czcionek {font}",
  "app.font.set": "czcionka: {font}",
  "app.font.still_using": "{why}: nadal używam {font}",

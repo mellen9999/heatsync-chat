@@ -185,6 +185,7 @@
  "app.following.watching": "menonton {name}",
  "app.font.cant_load": "tak dapat memuatkan fon {font}",
  "app.font.name_too_long": "fon {font} mempunyai nama terlalu panjang untuk disimpan",
+ "app.font.no_match": "tiada fon yang sepadan",
  "app.font.not_installed": "tiada keluarga fon bernama {font} dipasang",
  "app.font.set": "fon: {font}",
  "app.font.still_using": "{why}: masih guna {font}",

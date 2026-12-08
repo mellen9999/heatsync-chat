@@ -185,6 +185,7 @@
  "app.following.watching": "{name} izleniyor",
  "app.font.cant_load": "{font} yazı tipi yüklenemedi",
  "app.font.name_too_long": "{font} yazı tipinin adı saklanamayacak kadar uzun",
+ "app.font.no_match": "eşleşen yazı tipi yok",
  "app.font.not_installed": "{font} adlı yazı tipi yüklü değil",
  "app.font.set": "yazı tipi: {font}",
  "app.font.still_using": "{why}: hâlâ {font} kullanılıyor",

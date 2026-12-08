@@ -185,6 +185,7 @@
  "app.following.watching": "смотрю {name}",
  "app.font.cant_load": "не удалось загрузить шрифт {font}",
  "app.font.name_too_long": "имя шрифта {font} слишком длинное, чтобы сохранить",
+ "app.font.no_match": "нет подходящих шрифтов",
  "app.font.not_installed": "шрифт {font} не установлен",
  "app.font.set": "шрифт: {font}",
  "app.font.still_using": "{why}: остаётся {font}",

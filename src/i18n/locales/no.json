@@ -185,6 +185,7 @@
  "app.following.watching": "ser på {name}",
  "app.font.cant_load": "kunne ikke laste skrifttypen {font}",
  "app.font.name_too_long": "skrifttypen {font} har et navn som er for langt til å lagres",
+ "app.font.no_match": "ingen skrifttyper passer",
  "app.font.not_installed": "ingen skriftfamilie kalt {font} er installert",
  "app.font.set": "skrifttype: {font}",
  "app.font.still_using": "{why}: bruker fortsatt {font}",

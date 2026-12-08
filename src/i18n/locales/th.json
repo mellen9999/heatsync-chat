@@ -185,6 +185,7 @@
  "app.following.watching": "กำลังดู {name}",
  "app.font.cant_load": "โหลดฟอนต์ {font} ไม่ได้",
  "app.font.name_too_long": "ชื่อฟอนต์ {font} ยาวเกินกว่าจะเก็บได้",
+ "app.font.no_match": "ไม่พบฟอนต์ที่ตรงกัน",
  "app.font.not_installed": "ไม่ได้ติดตั้งฟอนต์ชื่อ {font}",
  "app.font.set": "ฟอนต์: {font}",
  "app.font.still_using": "{why}: ยังใช้ {font} อยู่",

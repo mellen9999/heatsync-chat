@@ -185,6 +185,7 @@
  "app.following.watching": "{name} kijken",
  "app.font.cant_load": "kon het lettertype {font} niet laden",
  "app.font.name_too_long": "het lettertype {font} heeft een te lange naam om te bewaren",
+ "app.font.no_match": "geen lettertypen gevonden",
  "app.font.not_installed": "er is geen lettertype {font} geïnstalleerd",
  "app.font.set": "lettertype: {font}",
  "app.font.still_using": "{why}: gebruikt nog steeds {font}",
