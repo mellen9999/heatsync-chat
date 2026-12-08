@@ -20,6 +20,12 @@ const MAX_TEXT: usize = 2000;
 const MAX_SEEN: usize = 2000;
 // a local echo and the server's copy of the same send land within this of each other
 const ECHO_MS: i64 = 120_000;
+// the same whisper arriving twice by different roads lands this close together (the ext pairs them at 15s)
+const TWIN_MS: i64 = 15_000;
+
+fn digits_only(s: &str) -> bool {
+  !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
+}
 
 // where one conversation's older messages start: the server's `nextCursor` of the page last read, None
 // once its first message is held. one per conversation, kept by the app, handed back to ask the next page
@@ -288,6 +294,33 @@ impl Timeline {
         return None;
       }
       if !self.mark(w.ext.clone()) {
+        return None;
+      }
+    }
+    // the same whisper by another road (the server holds an eventsub copy and one with no twitch id, or a
+    // numeric one): one row, and it keeps the id that is missing
+    if !w.out && w.who.via == Via::Twitch {
+      let shape = |e: &str| {
+        if e.is_empty() {
+          0
+        } else if e.strip_prefix("db").is_some_and(digits_only) {
+          1
+        } else {
+          2
+        }
+      };
+      let want = shape(&w.ext);
+      if let Some(e) = self.list.iter_mut().find(|e| {
+        !e.out
+          && e.who.via == Via::Twitch
+          && e.who.id == w.who.id
+          && e.text == w.text
+          && (e.ts - w.ts).abs() <= TWIN_MS
+          && (want == 0 || shape(&e.ext) != want)
+      }) {
+        if e.ext.is_empty() && !w.ext.is_empty() {
+          e.ext = w.ext;
+        }
         return None;
       }
     }
@@ -570,6 +603,41 @@ mod tests {
       t.add(w);
     }
     assert_eq!(t.len(), MAX);
+  }
+
+  // the server can hold one whisper twice (its eventsub copy and one with no twitch id, or a numeric one): the
+  // two reads of it are one row, as in the ext. the same road repeating itself is a real repeat
+  #[test]
+  fn one_whisper_that_comes_by_two_roads_is_one_row() {
+    let at = "2026-10-30T10:00:00.000Z";
+    let later = "2026-10-30T10:00:03.000Z";
+    let read = |id: &str, from: &str, text: &str, ts: &str| {
+      let mut v = live(id, from, text, ts);
+      if id.is_empty() {
+        v.as_object_mut().unwrap().remove("external_message_id");
+      }
+      parse(&v, 1, None).unwrap()
+    };
+    // a copy with no id, then the one with the twitch id: one row, and it takes the id
+    let mut t = Timeline::default();
+    assert!(t.add(read("", "42", "red dot is enough", at)).is_some());
+    assert!(t.add(read("0a1b-uuid", "42", "red dot is enough", later)).is_none());
+    assert_eq!(t.len(), 1);
+    assert_eq!(&*t.iter().next().unwrap().ext, "0a1b-uuid");
+    // the id first, the bare copy after, a numeric copy too
+    let mut t = Timeline::default();
+    assert!(t.add(read("0a1b-uuid", "42", "hi", at)).is_some());
+    assert!(t.add(read("", "42", "hi", later)).is_none());
+    assert!(t.add(read("db77", "42", "hi", later)).is_none());
+    assert_eq!(t.len(), 1);
+    // two different ids are two whispers, even the same words a moment apart
+    assert!(t.add(read("other-uuid", "42", "hi", later)).is_some());
+    assert_eq!(t.len(), 2);
+    // another person, other words, or a long gap are other whispers
+    assert!(t.add(read("", "43", "hi", later)).is_some());
+    assert!(t.add(read("", "42", "hi there", later)).is_some());
+    assert!(t.add(read("", "42", "hi", "2026-10-30T10:05:00.000Z")).is_some());
+    assert_eq!(t.len(), 5);
   }
 
   #[test]
