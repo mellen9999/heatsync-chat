@@ -14,7 +14,6 @@ no italic (a vt320 has none: `model/markup.rs`).
 
 | # | gap | ext | desktop today | size |
 |---|---|---|---|---|
-| 8 | user card letter keys (the underlined letter runs the action) | `profile-card.js` | j k enter list; only `c` is a letter (`app/card.rs:card_key`) | M |
 | 11 | dm typing indicator (receive side) | `whispers.js:handleDmTyping` | none (`D09`) | M |
 
 ## needs a platform login or a server change to test (skipped, named)
@@ -28,6 +27,7 @@ screen-reader announce (`srAnnounce`: no accessibility tree on a cpu-blitted sur
 
 ## landed (newest first)
 
+- user card keys (`tests_cardclip.rs`): the card's own letters, underlined in the row's words, run the row: `f` follow, `w` whisper, `m` mute, `b` block, `c` clip (the shared card model's hotkeys); a letter only answers while its row shows it. **left out: `@` mention, `d` dm, `r` report, `e` note edit, the platform cells `t k y h`, `g` gift** (rows the desktop card does not have, or words with no such letter)
 - `space $` opens the channel's subscribe page (twitch sub page, kick channel, youtube prompt; the channel you send to on a merged tab) · `ctrl+/` opens the key screen like f1. **left out: the tab-bar `$` button** (tab bar stays as it is; the key + `?` screen teach it)
 - share a post's link (`tests_share.rs`): `s` on a picked feed post and `copy link` in its row menu copy `heatsync.org/thread/<id>` (storage zeros off), the same link the visual `a` gives posts
 - hint mode (`tests_hints.rs`): `f` on a picked line puts a letter over every name, @person, link and emote on screen (home-row alphabet, 2 letters past 26); type one to press it like a click, anything else leaves. **left out: `F`** (open in a new tab: a window has none) · other buttons (they are pressed by their own keys here)

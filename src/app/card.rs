@@ -36,6 +36,19 @@ pub(super) fn note_of(l: &Load) -> Option<&'static str> {
   }
 }
 
+// the card's own keys (the shared card model's hotkeys: follow f, whisper w, mute m, block b, clip c). a key runs
+// its row while the row's words show it underlined
+fn hotkey(a: &Act) -> Option<char> {
+  match a {
+    Act::Follow(_) => Some('f'),
+    Act::Whisper => Some('w'),
+    Act::Mute | Act::Unmute => Some('m'),
+    Act::Block | Act::Unblock => Some('b'),
+    Act::Clip => Some('c'),
+    _ => None,
+  }
+}
+
 pub struct Card {
   pub(super) who: Subject,
   info: Load,
@@ -98,7 +111,7 @@ impl App {
       }
     };
     let clip = Clip::default();
-    let menu = Menu::new(self.card_rows(&who, &info, &clip), (0, 0));
+    let menu = Menu::new(self.card_rows(&who, &info, &clip), (0, 0)).hotkeys(hotkey);
     self.hide_peek();
     self.overlay = Some(Overlay::Card(Card { who, info, recent, menu, clip, rect: Rect::new(0, 0, 0, 0) }));
     self.want_pronouns(self.card_twitch_id());
@@ -213,6 +226,13 @@ impl App {
       // the ext's hotkey for its clip button
       Key::Character("c") => return self.clip_press(),
       Key::Named(NamedKey::Escape) | Key::Character("q") => self.close_card(),
+      Key::Character(k) if !self.mods.control_key() && !self.mods.alt_key() => {
+        let Some(i) = k.chars().next().and_then(|ch| c.menu.key_row(ch)).filter(|_| k.chars().count() == 1) else {
+          return;
+        };
+        c.menu.at = i;
+        return self.card_pick();
+      }
       _ => return,
     }
     self.card_changed();

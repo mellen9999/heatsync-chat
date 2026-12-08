@@ -1,6 +1,7 @@
 // small keyboard-and-mouse menu drawn over the chat. square, 1px white border on black;
 // the active row is reversed (white bg, black text). no motion
 use super::canvas::{Canvas, Rect};
+use super::input_bar::underline_in;
 use super::text::{Ink, Span, Text};
 use super::theme;
 
@@ -20,12 +21,45 @@ pub struct Menu<T> {
   scroll: i32,
   max_scroll: i32,
   reveal: bool,
+  // the letter that runs a row (the ext card's underlined key): drawn underlined in the row's words, and only
+  // answers while the words have it
+  hot: Option<fn(&T) -> Option<char>>,
+}
+
+// where `key` sits in `label`, case apart: the stretch to underline
+fn key_at(label: &str, key: char) -> Option<std::ops::Range<usize>> {
+  label.char_indices().find(|(_, c)| c.eq_ignore_ascii_case(&key)).map(|(i, c)| i..i + c.len_utf8())
 }
 
 impl<T: Copy> Menu<T> {
   pub fn new<L: Into<String>>(items: Vec<(T, L)>, anchor: (i32, i32)) -> Self {
     let items = items.into_iter().map(|(t, l)| (t, l.into())).collect();
-    Self { items, at: 0, head: None, anchor, rect: Rect::new(0, 0, 0, 0), scroll: 0, max_scroll: 0, reveal: false }
+    Self {
+      items,
+      at: 0,
+      head: None,
+      anchor,
+      rect: Rect::new(0, 0, 0, 0),
+      scroll: 0,
+      max_scroll: 0,
+      reveal: false,
+      hot: None,
+    }
+  }
+
+  // rows that name their own key
+  pub fn hotkeys(mut self, hot: fn(&T) -> Option<char>) -> Self {
+    self.hot = Some(hot);
+    self
+  }
+
+  // the row `key` runs: one whose key it is and whose words show it underlined
+  pub fn key_row(&self, key: char) -> Option<usize> {
+    let hot = self.hot?;
+    self
+      .items
+      .iter()
+      .position(|(t, l)| hot(t).is_some_and(|k| k.eq_ignore_ascii_case(&key)) && key_at(l, key).is_some())
   }
 
   pub fn anchor_to(&mut self, at: (i32, i32)) {
@@ -123,6 +157,9 @@ impl<T: Copy> Menu<T> {
       let ink = if on { theme::BLACK } else { theme::WHITE };
       let l = text.layout(label, &[Span { range: 0..label.len(), ink: Ink(ink), bold: false }], &[], 1000.0);
       text.draw(&l, c, (full.x + PAD) as f32, full.y as f32, row, |_, _| {});
+      if let Some(u) = self.hot.and_then(|h| h(&self.items[i].0)).and_then(|k| key_at(label, k)) {
+        underline_in(c, &l, u, (full.x + PAD) as f32, full.y as f32, row, ink);
+      }
     }
     r
   }

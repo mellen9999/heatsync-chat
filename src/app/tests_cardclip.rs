@@ -169,3 +169,37 @@ fn logged_out_it_says_so_and_a_closed_card_still_gets_its_link_copied() {
   app.on_net(NetEvent::Clip { login: "bob".into(), res: Ok(made(Some("https://clips.twitch.tv/y"))) });
   assert!(matches!(sent(&mut rx).as_slice(), [Cmd::Copy { text, .. }] if text == "https://clips.twitch.tv/y"));
 }
+
+// the card's keys: a letter runs the row that shows it underlined (the ext card's hotkeys), others do nothing
+#[test]
+fn a_card_letter_runs_its_row_and_only_while_the_row_shows_it() {
+  use crate::model::filter;
+  filter::edit(|f| *f = Default::default());
+  let (mut app, _rx) = boot();
+  card_of(&mut app, Platform::Twitch, "bob", false);
+  let r = rows(&app);
+  assert!(r.contains(&"mute".to_owned()) && r.contains(&"whisper".to_owned()), "{r:?}");
+  // a letter no row answers to leaves the card be
+  app.on_key(Key::Character("z"), Some("z"));
+  assert!(app.card().is_some());
+  app.on_key(Key::Character("m"), Some("m"));
+  assert!(app.card().is_none(), "m ran mute and closed the card");
+  let key = filter::ukey(Some(Platform::Twitch), "bob");
+  assert!(filter::with(|f| f.muted(&key, now_ms())), "bob is muted");
+  filter::edit(|f| *f = Default::default());
+  // a kick person has no whisper row: w does nothing there
+  let (mut app, _rx) = boot();
+  card_of(&mut app, Platform::Kick, "amy", false);
+  assert!(app.card().is_some() && !rows(&app).contains(&"whisper".to_owned()));
+  app.on_key(Key::Character("w"), Some("w"));
+  assert!(app.card().is_some());
+}
+
+// the keys are drawn underlined: HSC_DUMP=$d/x.ppm cargo test --release a_card_letter
+#[test]
+fn the_card_draws_its_keys_underlined() {
+  let (mut app, _rx) = boot();
+  card_of(&mut app, Platform::Twitch, "bob", false);
+  app.redraw();
+  crate::bench::dump(&app.canvas);
+}
