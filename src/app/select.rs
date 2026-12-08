@@ -25,7 +25,7 @@ enum Where {
 pub(super) struct Drag {
   to: Where,
   press: (i32, i32),
-  live: bool,
+  pub(super) live: bool,
   // the box's byte the press landed on: a drag in the box picks from here
   anchor: usize,
 }
@@ -207,6 +207,13 @@ impl App {
     }
     self.pick_follow();
     self.picking.due = Some(now + SCROLL_EVERY);
+  }
+
+  // the window lost focus with a button maybe held: the release may never come, so the drag ends here, its pick kept
+  pub(super) fn drag_cancel(&mut self) {
+    self.picking.drag = None;
+    self.picking.due = None;
+    self.picking.clicks.reset();
   }
 
   // the left button came up

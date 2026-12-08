@@ -282,6 +282,7 @@ impl App {
     } else {
       self.hide_tip();
       self.hold_leave();
+      self.drag_cancel();
       self.mark_read();
     }
   }

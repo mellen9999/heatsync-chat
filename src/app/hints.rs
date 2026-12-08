@@ -15,6 +15,8 @@ const KEYS: &[u8] = b"fjdkslaghrueiwoqptyvncmxzb";
 // as chat arrives, and the letter goes with its place
 pub(super) struct Hints {
   pub(super) spots: Vec<(String, i64, usize)>,
+  // the tab they were made on: a line's seq is its tab's own count
+  tab: usize,
   pub(super) typed: String,
 }
 
@@ -42,7 +44,7 @@ impl App {
       return true;
     }
     let spots = labels(spots.len()).into_iter().zip(spots).map(|(l, (seq, k, ..))| (l, seq, k)).collect();
-    self.hints = Some(Hints { spots, typed: String::new() });
+    self.hints = Some(Hints { spots, tab: self.active, typed: String::new() });
     self.wake();
     true
   }
@@ -53,6 +55,9 @@ impl App {
     let area = self.chat_area();
     let res = &mut self.res;
     let (Some(h), Some(t)) = (&self.hints, self.tabs.get_mut(self.active)) else { return Vec::new() };
+    if h.tab != self.active {
+      return Vec::new();
+    }
     let now = t.view.hint_spots(area, res);
     let at = |seq: i64, k: usize| now.iter().find(|n| n.0 == seq && n.1 == k).map(|n| (n.2, n.3));
     h.spots.iter().filter_map(|(l, seq, k)| at(*seq, *k).map(|(x, y)| (l.clone(), x, y))).collect()

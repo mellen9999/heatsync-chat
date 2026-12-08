@@ -252,3 +252,31 @@ fn a_click_on_a_suggestion_after_the_line_was_emptied_is_nothing() {
   app.suggest_click();
   assert!(app.line.text.is_empty());
 }
+
+// a button held while the window loses focus may never report its release: the drag must not stay armed and
+// keep picking under a pointer that is only passing over
+#[test]
+fn a_drag_does_not_survive_the_window_losing_focus() {
+  let (mut app, _rx) = boot();
+  let chat = app.chat_area();
+  app.pointer_to(chat.x + 30, chat.bottom() - 10);
+  app.press();
+  app.pointer_to(chat.x + 200, chat.bottom() - 10);
+  assert!(app.picking.drag.as_ref().is_some_and(|d| d.live), "a pick is under way");
+  app.on_window_focus(false);
+  assert!(app.picking.drag.is_none() && app.picking.due.is_none(), "the drag ended with the focus");
+}
+
+// the letters belong to the tab they went up on: another tab's lines count from their own seq, so a letter made
+// there must not land on a line here
+#[test]
+fn the_letters_leave_with_the_tab_they_were_made_on() {
+  let (mut app, _rx) = boot();
+  press(&mut app, "f");
+  assert!(!app.hints_at().is_empty());
+  let other = (0..app.tabs.len()).find(|&i| i != app.active).unwrap();
+  app.select(other);
+  assert!(app.hints_at().is_empty());
+  app.redraw();
+  assert!(app.hints.is_none(), "the next frame puts them away");
+}
