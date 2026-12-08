@@ -148,8 +148,21 @@ impl Text {
 
   // every font family the system has, for the font picker (sorted, each once; DirectWrite's list on windows,
   // fontconfig's elsewhere, read by fontique)
+  // families that cannot draw plain latin text (emoji, music, symbol and dingbat fonts: no a-z in their character
+  // map) are left out: picking one would turn the whole chat to boxes. if none could be read, the whole list stands
   pub fn family_list(&mut self) -> Vec<String> {
-    crate::util::font::tidy(self.fonts.collection.family_names())
+    let all = crate::util::font::tidy(self.fonts.collection.family_names());
+    let drawn: Vec<String> = all.iter().filter(|n| self.draws_latin(n)).cloned().collect();
+    if drawn.is_empty() { all } else { drawn }
+  }
+
+  // the family's regular face maps every letter a-z
+  fn draws_latin(&mut self, name: &str) -> bool {
+    let Some(family) = self.fonts.collection.family_by_name(name) else { return false };
+    let Some(font) = family.default_font() else { return false };
+    let Some(blob) = font.load(None) else { return false };
+    FontRef::from_index(blob.as_ref(), font.index() as usize)
+      .is_some_and(|f| ('a'..='z').all(|c| f.charmap().map(c) != 0))
   }
 
   // the system's own spelling of a family it has (DirectWrite's list on windows), or None
@@ -617,6 +630,27 @@ mod tests {
         assert!(w(&mut t, &e) <= max || e == "…", "{s:?} at {max}: {e:?} is {}", w(&mut t, &e));
       }
     }
+  }
+
+  // the font picker offers what can draw text: no emoji, music or symbol families (skipped where the system has
+  // none of the named ones, as with the emoji test)
+  #[test]
+  fn the_family_list_leaves_out_what_cannot_draw_letters() {
+    let mut t = Text::new(1.0);
+    let all = crate::util::font::tidy(t.fonts.collection.family_names());
+    let list = t.family_list();
+    assert!(!list.is_empty() && list.len() <= all.len());
+    for bad in ["Noto Color Emoji", "Noto Music", "Symbols Nerd Font", "Noto Emoji"] {
+      if all.iter().any(|n| n == bad) {
+        assert!(!list.iter().any(|n| n == bad), "{bad} cannot draw letters");
+      }
+    }
+    for good in ["DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono"] {
+      if all.iter().any(|n| n == good) {
+        assert!(list.iter().any(|n| n == good), "{good} draws letters");
+      }
+    }
+    eprintln!("font list {} of {}", list.len(), all.len());
   }
 
   fn scaled(s: &str) -> Vec<&str> {
