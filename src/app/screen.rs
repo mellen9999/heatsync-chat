@@ -212,7 +212,7 @@ impl Screen {
 // side (see ui::sheet). the cell is measured over forty so a fraction of a pixel a glyph cannot add up to a
 // clipped word at the end of the line
 fn label_cols(text: &mut crate::ui::text::Text, w: i32) -> usize {
-  let em = text.layout("0", &[], &[], f32::MAX).full_width().ceil().max(1.0) as i32;
+  let em = text.em().max(1);
   let adv = text.layout(&"0".repeat(40), &[], &[], f32::MAX).full_width() / 40.0;
   (((w - 12 - 2 * em) as f32 / adv.max(1.0)).floor() as usize).max(20)
 }

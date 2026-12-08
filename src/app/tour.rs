@@ -85,7 +85,7 @@ impl App {
   pub(super) fn tour_geo(&mut self) -> Option<view::Geo> {
     let area = self.chat_area();
     let line = self.res.text.line_px as i32;
-    let em = self.res.text.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
+    let em = self.res.text.em();
     let tour = self.tour.as_ref()?;
     let lines = view::body(&mut self.res.text, area, em, tour).len();
     Some(view::geo(area, line, em, lines, tour))

@@ -44,10 +44,6 @@ impl Bar {
   }
 }
 
-fn width(text: &mut Text, label: &str) -> i32 {
-  text.layout(label, &[], &[], f32::MAX).width().ceil() as i32
-}
-
 // where the buttons of `mask` (then the copy, when `copy`, then the reply, when `reply`) sit for a line whose
 // top is `top`, in the chat `area`; None when nothing is picked or the area is too small to hold them
 pub fn place(text: &mut Text, area: Rect, top: i32, mask: u16, copy: bool, reply: bool) -> Option<Bar> {
@@ -55,13 +51,13 @@ pub fn place(text: &mut Text, area: Rect, top: i32, mask: u16, copy: bool, reply
   let mut bar = Bar { rect: Rect::default(), n: 0, idx: [0; CELLS], cell: [Rect::default(); CELLS] };
   let mut ws = [0i32; CELLS];
   for (i, c) in CATALOG.iter().enumerate().filter(|(i, _)| mask >> i & 1 == 1) {
-    ws[bar.n] = width(text, c.label) + 2 * PAD_X;
+    ws[bar.n] = text.label_width(c.label) + 2 * PAD_X;
     bar.idx[bar.n] = i as u8;
     bar.n += 1;
   }
   for (on, mark, glyph) in [(copy, COPY, COPY_GLYPH), (reply, REPLY, REPLY_GLYPH)] {
     if on {
-      ws[bar.n] = width(text, glyph) + 2 * PAD_X;
+      ws[bar.n] = text.label_width(glyph) + 2 * PAD_X;
       bar.idx[bar.n] = mark;
       bar.n += 1;
     }

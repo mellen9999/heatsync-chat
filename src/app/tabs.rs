@@ -643,7 +643,7 @@ impl App {
   }
 
   fn form_geo(&mut self) -> form::Geo {
-    let em = self.res.text.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
+    let em = self.res.text.em();
     let n = self.form.as_ref().map_or(0, |f| f.acts.len());
     form::geo(self.chat_area(), self.res.text.line_px as i32, em, n)
   }

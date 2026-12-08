@@ -35,6 +35,22 @@ pub(super) fn over(layout: &TextLayout, lx: f32, ly: f32, ranges: &[std::ops::Ra
 }
 
 impl ChatView {
+  // row `i`'s layout, as drawn: made once and kept on the row (a touch drops it), so a pointer moving over
+  // chat asks its questions of one layout instead of laying the line out again for every one
+  fn ensure_laid(&mut self, i: usize, res: &mut Res) {
+    let (w, o, ch) = (self.width, opts!(self), &self.channel);
+    let r = &mut self.rows[i];
+    if r.laid.is_none() {
+      r.laid = Some(Box::new(layout_row(res, ch, &r.msg, r.look, w, o)));
+    }
+  }
+
+  // the line and its layout (after `ensure_laid`)
+  fn row_laid(&self, i: usize) -> (&Message, &Laid) {
+    let r = &self.rows[i];
+    (&r.msg, r.laid.as_deref().expect("laid by ensure_laid"))
+  }
+
   // the line under y (in `area`'s coordinates), as drawn last
   pub fn select_at(&mut self, area: Rect, y: i32, res: &mut Res) -> bool {
     let mut bottom = self.edge(area, res);
@@ -98,8 +114,8 @@ impl ChatView {
       }
       let top = bottom - self.height_at(i, res);
       if y >= top && y < bottom {
-        let (m, look) = (&self.rows[i].msg, self.rows[i].look);
-        let laid = layout_row(res, &self.channel, m, look, self.width, opts!(self));
+        self.ensure_laid(i, res);
+        let (m, laid) = self.row_laid(i);
         let (lx, ly) = ((x - area.x - MARK_W) as f32 - theme::PAD_X, (y - top) as f32);
         let eb = laid.layout.lines().flat_map(|l| l.items().collect::<Vec<_>>()).find_map(|it| match it {
           PositionedLayoutItem::InlineBox(b)
@@ -138,12 +154,12 @@ impl ChatView {
       }
       let top = bottom - self.height_at(i, res);
       if y >= top && y < bottom {
-        let (m, look) = (&self.rows[i].msg, self.rows[i].look);
-        let muted = look & filter::MUTED != 0;
-        if !m.kind.said() || muted {
+        let muted = self.rows[i].look & filter::MUTED != 0;
+        if !self.rows[i].msg.kind.said() || muted {
           return None;
         }
-        let mut laid = layout_row(res, &self.channel, m, look, self.width, opts!(self));
+        self.ensure_laid(i, res);
+        let (_, laid) = self.row_laid(i);
         if laid.links.is_empty() {
           return None;
         }
@@ -166,7 +182,7 @@ impl ChatView {
         // the cluster under the pointer says which link, when one run holds several
         let at = Cluster::from_point(&laid.layout, lx, ly)?.0.text_range().start;
         let k = laid.link_runs.iter().find(|(r, _)| r.contains(&at)).map(|(_, k)| *k)?;
-        return Some(laid.links.swap_remove(k).url);
+        return Some(laid.links[k].url.clone());
       }
       bottom = top;
     }
@@ -181,12 +197,12 @@ impl ChatView {
   // the reaction chip under (x, y): its post and its emote. the chip's picture counts as the chip
   pub fn chip_at(&mut self, area: Rect, x: i32, y: i32, res: &mut Res) -> Option<(Box<str>, u64)> {
     let (i, top) = self.row_at(area, y, res)?;
-    let (m, look) = (&self.rows[i].msg, self.rows[i].look);
-    let muted = look & filter::MUTED != 0;
-    if muted || m.x.as_ref().is_none_or(|x| x.react.is_empty()) {
+    let muted = self.rows[i].look & filter::MUTED != 0;
+    if muted || self.rows[i].msg.x.as_ref().is_none_or(|x| x.react.is_empty()) {
       return None;
     }
-    let laid = layout_row(res, &self.channel, m, look, self.width, opts!(self));
+    self.ensure_laid(i, res);
+    let (m, laid) = self.row_laid(i);
     let (lx, ly) = ((x - area.x - MARK_W) as f32 - theme::PAD_X, (y - top) as f32);
     let on_picture = laid.layout.lines().flat_map(|l| l.items().collect::<Vec<_>>()).find_map(|it| match it {
       PositionedLayoutItem::InlineBox(b)
@@ -211,8 +227,8 @@ impl ChatView {
   // the inline button (show / hide, allow / deny) under (x, y): its line's seq and where its words start
   pub fn button_at(&mut self, area: Rect, x: i32, y: i32, res: &mut Res) -> Option<(i64, usize)> {
     let (i, top) = self.row_at(area, y, res)?;
-    let (m, look) = (&self.rows[i].msg, self.rows[i].look);
-    let laid = layout_row(res, &self.channel, m, look, self.width, opts!(self));
+    self.ensure_laid(i, res);
+    let (_, laid) = self.row_laid(i);
     let ranges = [laid.reveal.clone(), laid.allow.clone(), laid.deny.clone()];
     let (lx, ly) = ((x - area.x - MARK_W) as f32 - theme::PAD_X, (y - top) as f32);
     let k = over(&laid.layout, lx, ly, &ranges)?;
@@ -223,8 +239,8 @@ impl ChatView {
   // the video it plays, when it is a still
   pub fn pic_at(&mut self, area: Rect, x: i32, y: i32, res: &mut Res) -> Option<(ImgId, Option<Box<str>>)> {
     let (i, top) = self.row_at(area, y, res)?;
-    let (m, look) = (&self.rows[i].msg, self.rows[i].look);
-    let laid = layout_row(res, &self.channel, m, look, self.width, opts!(self));
+    self.ensure_laid(i, res);
+    let (_, laid) = self.row_laid(i);
     let (lx, ly) = ((x - area.x - MARK_W) as f32 - theme::PAD_X, (y - top) as f32);
     let img = laid.layout.lines().flat_map(|l| l.items().collect::<Vec<_>>()).find_map(|it| match it {
       PositionedLayoutItem::InlineBox(b)
@@ -234,7 +250,7 @@ impl ChatView {
       }
       _ => None,
     })?;
-    let play = laid.plays.into_iter().find(|p| p.0 == img).map(|p| p.1);
+    let play = laid.plays.iter().find(|p| p.0 == img).map(|p| p.1.clone());
     (laid.embed == Some(img) || laid.pics.contains(&img)).then_some((img, play))
   }
 
@@ -249,11 +265,11 @@ impl ChatView {
       return Some(id);
     }
     let (i, top) = self.row_at(area, y, res)?;
-    let (m, look) = (&self.rows[i].msg, self.rows[i].look);
-    let laid = layout_row(res, &self.channel, m, look, self.width, opts!(self));
+    self.ensure_laid(i, res);
+    let (_, laid) = self.row_laid(i);
     let ranges: Vec<_> = laid.refs.iter().map(|r| r.0.clone()).collect();
     let k = over(&laid.layout, (x - area.x - MARK_W) as f32 - theme::PAD_X, (y - top) as f32, &ranges)?;
-    laid.refs.into_iter().nth(k).map(|r| r.1)
+    laid.refs.get(k).map(|r| r.1.clone())
   }
 
   // the reply whose `↪@name words` line is under (x, y): its id (the chain it opens). a click on the
@@ -319,11 +335,11 @@ impl ChatView {
       }
       let top = bottom - self.height_at(i, res);
       if y >= top && y < bottom {
-        let (m, look) = (&self.rows[i].msg, self.rows[i].look);
-        let laid = layout_row(res, &self.channel, m, look, self.width, opts!(self));
+        self.ensure_laid(i, res);
+        let (m, laid) = self.row_laid(i);
         let (lx, ly) = ((x - area.x - MARK_W) as f32 - theme::PAD_X, (y - top) as f32);
         let at = Cluster::from_point(&laid.layout, lx, ly)?.0.text_range();
-        return f(m, &laid, at.start, self.rows[i].seq);
+        return f(m, laid, at.start, self.rows[i].seq);
       }
       bottom = top;
     }
@@ -340,13 +356,14 @@ impl ChatView {
       }
       let top = bottom - self.height_at(i, res);
       if y >= top && y < bottom {
-        let (m, look) = (&self.rows[i].msg, self.rows[i].look);
         // a stream line (went live, switched to) heads with the streamer's name: that name is them too
+        let m = &self.rows[i].msg;
         let stream = m.kind == Kind::Event && !m.login.is_empty();
         if !m.kind.said() && !stream {
           return None;
         }
-        let laid = layout_row(res, &self.channel, m, look, self.width, opts!(self));
+        self.ensure_laid(i, res);
+        let (_, laid) = self.row_laid(i);
         let (lx, ly) = ((x - area.x - MARK_W) as f32 - theme::PAD_X, (y - top) as f32);
         let mut ranges = Vec::with_capacity(1 + laid.mentions.len());
         ranges.push(laid.nick.clone());

@@ -80,6 +80,11 @@ fn chain(family: Option<&str>, han: &[&'static str]) -> Vec<FontFamilyName<'stat
   first.into_iter().chain([FontFamilyName::Generic(GenericFamily::Monospace)]).chain(behind).collect()
 }
 
+// the scripts the interface's languages are written in, plus common and inherited (digits, punctuation, marks)
+const SCRIPTS: &[&[u8; 4]] = &[
+  b"Zyyy", b"Zinh", b"Latn", b"Cyrl", b"Grek", b"Arab", b"Hebr", b"Deva", b"Thai", b"Hani", b"Hira", b"Kana", b"Hang",
+];
+
 pub struct Text {
   fonts: FontContext,
   layouts: LayoutContext<Ink>,
@@ -104,11 +109,15 @@ pub struct Text {
   // characters by it (simplified vs traditional vs japanese), not by the characters alone
   locale: Option<Language>,
   han: &'static [&'static str],
+  // the width of one "0" at the current size and font (see `em`); None = not measured since either changed
+  em: Option<i32>,
+  // widths of fixed labels, same lifetime as `em` (see `label_width`)
+  labels: std::collections::HashMap<&'static str, i32>,
 }
 
 impl Text {
   pub fn new(scale: f32) -> Self {
-    Self {
+    let mut text = Self {
       fonts: FontContext::new(),
       layouts: LayoutContext::new(),
       scale: ScaleContext::new(),
@@ -123,7 +132,50 @@ impl Text {
       families: chain(None, symbols::han("en")),
       locale: None,
       han: symbols::han("en"),
+      em: None,
+      labels: std::collections::HashMap::new(),
+    };
+    text.warm_fallbacks();
+    text
+  }
+
+  // fontique asks fontconfig for a fallback font on every layout, and keeps the answer only for a script
+  // asked about without a locale: with one set (every language the app speaks) a latin line costs ~175us a
+  // layout instead of ~6us, and a frame lays out hundreds. asking once here, locale-free, fills the entry
+  // the locale'd lookups find
+  fn warm_fallbacks(&mut self) {
+    use parley::fontique::{FallbackKey, Script};
+    for &tag in SCRIPTS {
+      self.fonts.collection.fallback_families(FallbackKey::new(Script::from_bytes(*tag), None)).for_each(drop);
     }
+  }
+
+  // the width of one cell, "0" laid out in the current font and size, in px: what every dialog sizes its
+  // padding by. measured once per size and font (a layout costs a font lookup, and a hover asks every turn)
+  pub fn em(&mut self) -> i32 {
+    if let Some(em) = self.em {
+      return em;
+    }
+    let em = self.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
+    self.em = Some(em);
+    em
+  }
+
+  // the width of a fixed label in px, measured once per size and font like `em`: a button strip is placed
+  // every turn the pointer moves, and a layout costs a font lookup
+  pub fn label_width(&mut self, label: &'static str) -> i32 {
+    if let Some(&w) = self.labels.get(label) {
+      return w;
+    }
+    let w = self.layout(label, &[], &[], f32::MAX).width().ceil() as i32;
+    self.labels.insert(label, w);
+    w
+  }
+
+  // size or font changed: what was measured is stale
+  fn remeasure(&mut self) {
+    self.em = None;
+    self.labels.clear();
   }
 
   // the family text is set in now; None = the system monospace
@@ -137,12 +189,14 @@ impl Text {
     self.locale = Language::parse(&code.replace('_', "-")).ok();
     self.han = symbols::han(code);
     self.families = chain(self.family.as_deref(), self.han);
+    self.remeasure();
   }
 
   // back to the system monospace
   pub fn use_default(&mut self) {
     self.family = None;
     self.families = chain(None, self.han);
+    self.remeasure();
     self.glyphs.clear();
   }
 
@@ -187,6 +241,7 @@ impl Text {
     }
     self.family = Some(family.into());
     self.families = chain(Some(family), self.han);
+    self.remeasure();
     self.glyphs.clear();
     true
   }
@@ -194,6 +249,7 @@ impl Text {
   pub fn set_scale(&mut self, scale: f32) {
     self.font_px = (theme::FONT_PX * scale).round();
     self.line_px = (theme::LINE_PX * scale).round();
+    self.remeasure();
     self.glyphs.clear();
   }
 
@@ -691,6 +747,18 @@ mod tests {
     assert!(lone_emoji("😂") && lone_emoji("❤\u{fe0f}") && !lone_emoji("😂😂") && !lone_emoji(""));
   }
 
+  // the cell width is measured once, and again when the size changes
+  #[test]
+  fn the_cell_width_follows_the_size_and_is_kept_between() {
+    let mut t = Text::new(1.0);
+    let one = t.em();
+    assert!(one > 0 && t.em() == one && t.em == Some(one), "kept");
+    assert_eq!(one, t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32);
+    t.set_scale(2.0);
+    assert!(t.em.is_none(), "a new size is measured again");
+    assert!(t.em() > one);
+  }
+
   // every script the 34 languages use draws real glyphs (not the missing-glyph box) with the font setup the app has:
   // the system monospace, then fontconfig / directwrite fallback per script. a script the machine has no font for
   // (asked of fontconfig) is skipped, not failed
@@ -792,6 +860,28 @@ mod tests {
         let f = FontRef::from_index(font.data.data(), font.index as usize).unwrap();
         assert!(!colour(&f), "a text heart drew in colour");
       }
+    }
+  }
+
+  // a layout in a set language costs about what one without a locale does: the fallback font is looked up once
+  // (it was ~30x, a fontconfig match on every layout, so a hover that laid out a few labels a frame took the ui
+  // thread to 60%)
+  #[test]
+  fn a_locale_does_not_make_every_layout_ask_fontconfig() {
+    let per = |t: &mut Text| {
+      t.layout("hello world", &[], &[], f32::MAX);
+      let a = std::time::Instant::now();
+      for _ in 0..100 {
+        t.layout("hello world", &[], &[], f32::MAX);
+      }
+      a.elapsed()
+    };
+    let plain = per(&mut Text::new(1.0));
+    for lang in [crate::i18n::lang::index("en"), crate::i18n::lang::index("de"), crate::i18n::lang::index("tr")] {
+      let mut t = Text::new(1.0);
+      t.language(lang.expect("a language"));
+      let set = per(&mut t);
+      assert!(set < plain * 4 + std::time::Duration::from_millis(2), "{lang:?}: {set:?} vs {plain:?}");
     }
   }
 }
