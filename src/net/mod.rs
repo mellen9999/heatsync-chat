@@ -561,6 +561,8 @@ pub enum NetEvent {
   },
   // a dm was taken down by one of its two people, on any client (`dm:message-deleted`): its key in the list
   DmGone(Box<str>),
+  // someone is typing a dm to you (`dm:typing`): their user id
+  DmTyping(Box<str>),
 }
 
 // event sink back to the ui. false = the ui is gone

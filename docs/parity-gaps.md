@@ -16,7 +16,7 @@ nothing left: every gap that needs no login and no server change has landed (bel
 
 ## needs a platform login or a server change to test (skipped, named)
 
-- dm typing indicator (`dm:typing`, receive side): the frame names a thread id + a user id, and the desktop's dms ride the 1:1 `dm:new` path with no thread table to map it to a row. wants the threads model first (a server-shaped change to how the desktop lists dms), for a one-word `name …` row · checked 12-07 and already matching: the `dot` prose link rule, the picker's off-chip hides held tiles, all 11 shared vector files byte-identical to the site
+- checked 12-07 and already matching: the `dot` prose link rule, the picker's off-chip hides held tiles, all 11 shared vector files byte-identical to the site. the ext has no per-person dm threads either: its whispers tab is one flat timeline, same as the desktop's
 - `/vote` `/bet` (twitch channel-points polls / predictions as a viewer), `/highlight` `/hl` (spends bits), `/kickmod` and the kick halves of chat modes / blocked terms / mod suite (kick session), auto-claim channel points (V13), cross-platform follow mirroring + its prompt (P08, N09: needs twitch + kick logins), feedback board post (O10), `anonChat` toggle while signed in (C22), cheermote pictures (R38: needs a bits line + the cheermote art feed), other people's linked accounts joined across platforms (R48: server join), emote rename (needs your own emote), own-line-held-by-automod mark (C28: needs a live automod hold), age-verify prompt on adult categories (P24: server-held consent).
 
 ## not applicable on a native window (named so nobody re-audits them)
@@ -26,6 +26,7 @@ screen-reader announce (`srAnnounce`: no accessibility tree on a cpu-blitted sur
 
 ## landed (newest first)
 
+- dm typing (`dmtyping.rs`, `dm:typing`): a dim `name …` row at the foot of the whispers tab for 6s, keyed by the user id alone (a person not yet in the list is ignored, as is your own id and any other tab); the next whisper or dm to land takes every such row away, like the ext's
 - user card keys (`tests_cardclip.rs`): the card's own letters, underlined in the row's words, run the row: `f` follow, `w` whisper, `m` mute, `b` block, `c` clip (the shared card model's hotkeys); a letter only answers while its row shows it. **left out: `@` mention, `d` dm, `r` report, `e` note edit, the platform cells `t k y h`, `g` gift** (rows the desktop card does not have, or words with no such letter)
 - `space $` opens the channel's subscribe page (twitch sub page, kick channel, youtube prompt; the channel you send to on a merged tab) · `ctrl+/` opens the key screen like f1. **left out: the tab-bar `$` button** (tab bar stays as it is; the key + `?` screen teach it)
 - share a post's link (`tests_share.rs`): `s` on a picked feed post and `copy link` in its row menu copy `heatsync.org/thread/<id>` (storage zeros off), the same link the visual `a` gives posts

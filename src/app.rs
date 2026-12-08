@@ -25,6 +25,7 @@ mod chips;
 mod clip;
 mod complete;
 mod dmdel;
+mod dmtyping;
 mod emote;
 mod emote_up;
 mod engage;
@@ -1208,6 +1209,9 @@ impl ApplicationHandler<NetEvent> for App {
     }
     if self.pushed_due().is_some_and(|t| t <= now) {
       self.pushed_tick(now);
+    }
+    if self.typing_due().is_some_and(|t| t <= now) {
+      self.typing_tick(now);
     }
     self.ui_state_tick();
     if self.heat_due.is_some_and(|t| t <= now) {

@@ -493,6 +493,26 @@ fn a_deleted_dm_names_its_row_and_a_bad_frame_is_dropped() {
 }
 
 #[test]
+fn a_typing_frame_is_a_user_id_and_nothing_else() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  dispatch(&json!({"type": "dm:typing", "threadId": "3", "userId": "77"}), &mut st, &out);
+  assert!(matches!(rx.try_recv(), Ok(NetEvent::DmTyping(id)) if &*id == "77"));
+  dispatch(&json!({"type": "dm:typing", "threadId": "3", "userId": 78}), &mut st, &out);
+  assert!(matches!(rx.try_recv(), Ok(NetEvent::DmTyping(id)) if &*id == "78"), "a number reads the same");
+  for bad in [
+    json!({"type": "dm:typing", "threadId": "3"}),
+    json!({"type": "dm:typing", "userId": "77"}),
+    json!({"type": "dm:typing", "threadId": "3", "userId": "../x"}),
+    json!({"type": "dm:typing", "threadId": "3", "userId": {"a": 1}}),
+  ] {
+    dispatch(&bad, &mut st, &out);
+  }
+  assert!(rx.try_recv().is_err());
+}
+
+#[test]
 fn leaving_a_kick_room_forgets_its_resume_seq() {
   let mut st = State::default();
   apply(&mut st, Cmd::Join(Platform::Kick, "xqc".into()));

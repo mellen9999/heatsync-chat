@@ -823,6 +823,11 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
     "dm:message-deleted" => {
       crate::model::whisper::dm_ext(v.get("messageId")).and_then(|key| send(NetEvent::DmGone(key)))
     }
+    // someone is typing a dm to you: a thread and a user id, nothing else is read
+    "dm:typing" => {
+      v.get("threadId").filter(|t| !t.is_null())?;
+      crate::model::whisper::user_id(v.get("userId")).and_then(|id| send(NetEvent::DmTyping(id)))
+    }
     _ => more::more(ty, v, st, out),
   }
 }

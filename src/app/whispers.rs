@@ -25,6 +25,8 @@ pub(super) struct Whispers {
   // where each conversation's older messages start, and whether an ask for them is out
   pub(super) pagers: Vec<whisper::Pager>,
   pub(super) older_asked: bool,
+  // who is typing a dm to you now, for the rows at the foot of the tab
+  pub(super) typing: Vec<super::dmtyping::Typing>,
   // the toasts still showing, for the per-sender count
   toasts: Vec<Toast>,
   toast_seq: u64,
@@ -137,6 +139,7 @@ impl App {
   pub(super) fn whispers_reset(&mut self) {
     self.whisper.timeline = Default::default();
     self.whisper.pending_delete = None;
+    self.whisper.typing.clear();
     (self.whisper.pagers, self.whisper.older_asked) = (Vec::new(), false);
     self.whisper.loaded = false;
     self.whisper.epoch = self.whisper.epoch.wrapping_add(1);
@@ -173,7 +176,10 @@ impl App {
     if !fresh {
       return;
     }
-    if live {
+    // the words they were typing have come (or someone else's did): the rows end, ahead of the new line
+    let typed = !self.whisper.typing.is_empty();
+    self.whisper.typing.clear();
+    if live && !typed {
       let hide = self.hides_whispers();
       let rows: Vec<_> = self.whisper.timeline.iter().rev().take(1).map(|w| whisper::message(w, hide)).collect();
       for m in rows {

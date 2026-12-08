@@ -46,6 +46,7 @@ impl App {
         ("following", self.following_due()),
         ("live", self.live_due()),
         ("pushed", self.pushed_due()),
+        ("dm typing", self.typing_due()),
         ("prediction", self.pred_due(now)),
         ("prediction second", self.pred_bar.sec.filter(|_| !self.occluded)),
         ("lock second", self.lock_sec.filter(|_| !self.occluded)),
