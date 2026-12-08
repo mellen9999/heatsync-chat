@@ -968,14 +968,6 @@ impl App {
 }
 
 impl App {
-  // the hover work for the pointer's latest spot: a move only records it, so a burst of moves (a fast
-  // mouse, a touchpad) costs one pass here, not one per event
-  fn pointer_to(&mut self, x: i32, y: i32) {
-    self.pointer = (x, y);
-    self.hover_dirty = true;
-    self.drag_move();
-  }
-
   fn hover_flush(&mut self) {
     if !std::mem::take(&mut self.hover_dirty) {
       return;
@@ -1141,9 +1133,7 @@ impl ApplicationHandler<NetEvent> for App {
       self.anim_ask = Some(now);
       self.wake();
     }
-    if self.picking.due.is_some_and(|t| t <= now) {
-      self.pick_tick(now);
-    }
+    self.pick_tick(now);
     if self.mute_due.is_some_and(|t| t <= now) {
       self.mute_tick();
     }

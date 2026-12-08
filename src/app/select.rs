@@ -187,6 +187,9 @@ impl App {
 
   // the held drag scrolls the list while the pointer is past its edge
   pub(super) fn pick_tick(&mut self, now: Instant) {
+    if self.picking.due.is_none_or(|t| t > now) {
+      return;
+    }
     self.picking.due = None;
     if !self.picking.drag.as_ref().is_some_and(|d| d.live && d.to == Where::Chat) {
       return;

@@ -22,6 +22,14 @@ pub(super) struct Hover {
 }
 
 impl App {
+  // the hover work for the pointer's latest spot: a move only records it, so a burst of moves (a fast
+  // mouse, a touchpad) costs one pass per batch, not one per event. a held button's drag follows at once
+  pub(super) fn pointer_to(&mut self, x: i32, y: i32) {
+    self.pointer = (x, y);
+    self.hover_dirty = true;
+    self.drag_move();
+  }
+
   // the show / hide / allow / deny word under the pointer reverses (white behind black)
   pub(super) fn chat_hover(&mut self) {
     let (x, y) = self.pointer;

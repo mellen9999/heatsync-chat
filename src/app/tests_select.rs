@@ -203,7 +203,8 @@ fn dragging_past_the_top_scrolls_and_the_pick_keeps_its_lines() {
   assert!(app.picking.due.is_some(), "a tick is waiting to scroll");
   let before = app.tabs[app.active].view.scroll_px();
   for _ in 0..5 {
-    app.pick_tick(std::time::Instant::now());
+    // the tick's time has come
+    app.pick_tick(std::time::Instant::now() + std::time::Duration::from_secs(1));
   }
   assert!(app.tabs[app.active].view.scroll_px() > before, "the list scrolled up");
   app.release();
