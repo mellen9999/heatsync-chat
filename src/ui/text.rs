@@ -197,7 +197,8 @@ impl Text {
     }
     let cuts: Vec<usize> = s.char_indices().map(|(i, _)| i).collect();
     // the most chars that fit with the mark after them (width grows with length, so binary search)
-    let (mut lo, mut hi) = (0, cuts.len());
+    // (the whole of `s` did not fit, so the cut is at most before its last char)
+    let (mut lo, mut hi) = (0, cuts.len() - 1);
     while lo < hi {
       let mid = (lo + hi).div_ceil(2);
       if fits(self, &format!("{}…", s[..cuts[mid]].trim_end())) {
@@ -566,6 +567,20 @@ mod tests {
       let max = w(&mut t, s) / 2;
       let e = t.elide(s, max);
       assert!(e.ends_with('…') && w(&mut t, &e) <= max, "{e:?} is {} of {max}", w(&mut t, &e));
+    }
+  }
+
+  // everything but the last char fits with the mark (that char is wider than the mark): the search ends one
+  // short of the whole string, it never reaches past it (a window resized to this very width crashed it)
+  #[test]
+  fn elide_where_only_the_last_char_does_not_fit() {
+    let mut t = Text::new(1.0);
+    let w = |t: &mut Text, s: &str| t.layout(s, &[], &[], f32::MAX).full_width().ceil() as i32;
+    for (s, want) in [("abcdef日", "abcdef…"), ("日本語日本語日", "日本語日本語…"), ("a日", "a…")]
+    {
+      let max = w(&mut t, want);
+      assert!(w(&mut t, s) > max, "{s:?} must not fit for the case to hold");
+      assert_eq!(t.elide(s, max), want);
     }
   }
 
