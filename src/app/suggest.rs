@@ -126,6 +126,11 @@ impl App {
   // a pick replaces what was typed; the list stays on as the tab cycle
   fn suggest_pick(&mut self, i: usize) {
     let Some(s) = self.sug.list.take() else { return };
+    // the list was made from the line as it was: an edit since (before the next paint) may have taken its words away
+    let t = &self.line.text;
+    if s.range.end > t.len() || !t.is_char_boundary(s.range.start) || !t.is_char_boundary(s.range.end) {
+      return;
+    }
     self.line.checkpoint(false);
     self.complete = Some(Complete {
       start: s.range.start,

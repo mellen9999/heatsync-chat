@@ -141,3 +141,114 @@ fn a_letter_follows_its_place_when_a_new_line_slides_the_chat() {
     "the link opened, not what slid under it"
   );
 }
+
+// a seeded storm of everything a person (and a busy room) does to the window, in any order: nothing may panic
+// and the pick / hint / visual state may never point at a line that is gone. HSC_FUZZ=<seeds> runs more
+#[test]
+fn a_storm_of_input_never_panics() {
+  use winit::keyboard::NamedKey;
+  let seeds: u64 = std::env::var("HSC_FUZZ").ok().and_then(|s| s.parse().ok()).unwrap_or(6);
+  let words = [
+    "hello",
+    "שלום עולם",
+    "https://youtu.be/dQw4w9WgXcQ",
+    "@ann",
+    "héllo wörld",
+    "😀😀😀",
+    "a\u{200B}b",
+    "x".repeat(300).leak(),
+  ];
+  for seed in 0..seeds {
+    let (mut app, _rx) = boot();
+    let mut s = seed.wrapping_mul(0x9E3779B97F4A7C15) | 1;
+    let mut next = move |n: u64| {
+      s ^= s << 13;
+      s ^= s >> 7;
+      s ^= s << 17;
+      s % n
+    };
+    for step in 0..400 {
+      let (w, h) = (app.canvas.w.max(1), app.canvas.h.max(1));
+      match next(14) {
+        0 => {
+          let mut m = Message::system(100 + step, Platform::Twitch, "");
+          let who = ["ann", "bob", "cy"][next(3) as usize];
+          (m.kind, m.login, m.nick) = (MsgKind::Chat, who.into(), who.into());
+          m.body = words[next(words.len() as u64) as usize].into();
+          (m.id, m.ts) = (format!("s{seed}-{step}").into(), now_ms());
+          let a = app.active;
+          app.tabs[a].view.push(m);
+        }
+        1 => app.resized(40 + next(900) as i32, 30 + next(500) as i32),
+        2 => app.pointer_to(next(w as u64) as i32, next(h as u64) as i32),
+        3 => app.press(),
+        4 => app.release(),
+        5 => {
+          let a = app.active;
+          let px = next(400) as i32 - 200;
+          let res = &mut app.res;
+          app.tabs[a].view.scroll_by(px, res);
+        }
+        6 => app.select(next(app.tabs.len() as u64) as usize),
+        7 => {
+          app.mods = if next(2) == 0 { ModifiersState::ALT } else { ModifiersState::empty() };
+          app.on_key(Key::Character("r"), Some("r"));
+          app.mods = ModifiersState::empty();
+        }
+        8 => {
+          let ks =
+            ["f", "j", "k", "v", "y", "a", "m", "b", "g", "G", "o", "s", "c", "x", "2", "q", "h", "l", "/", "?", "$"];
+          let k = ks[next(ks.len() as u64) as usize];
+          app.on_key(Key::Character(k), Some(k));
+        }
+        9 => {
+          let ks = [
+            NamedKey::Escape,
+            NamedKey::Enter,
+            NamedKey::ArrowUp,
+            NamedKey::ArrowDown,
+            NamedKey::Home,
+            NamedKey::End,
+            NamedKey::Backspace,
+            NamedKey::Tab,
+          ];
+          app.on_key(Key::Named(ks[next(ks.len() as u64) as usize]), None);
+        }
+        10 => app.redraw(),
+        11 => app.click(),
+        12 => {
+          app.mods = ModifiersState::CONTROL;
+          let ks = ["a", "c", "x", "v", "z"];
+          let k = ks[next(ks.len() as u64) as usize];
+          app.on_key(Key::Character(k), Some(k));
+          app.mods = ModifiersState::empty();
+        }
+        _ => {
+          let a = app.active;
+          app.tabs[a].view.invalidate();
+          app.redraw();
+        }
+      }
+    }
+  }
+}
+
+// the suggestion list holds byte ranges of the line it was made from: a click on it after the line was emptied
+// (any edit in the same frame, before the next paint refreshed the list) must not cut a range that is gone
+#[test]
+fn a_click_on_a_suggestion_after_the_line_was_emptied_is_nothing() {
+  let (net, _rx) = Net::tap();
+  let mut app = App::new(net, Vec::new(), true);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(520, 300);
+  app.line.set_text("/he".into());
+  app.line.cursor = 3;
+  app.input_dirty = true;
+  app.redraw();
+  let r = app.sug.rows.first().expect("the list is drawn").1;
+  app.line.set_text(String::new());
+  app.pointer = (r.x + 2, r.y + 2);
+  app.suggest_click();
+  assert!(app.line.text.is_empty());
+}
