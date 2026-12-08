@@ -12,6 +12,7 @@ pub mod live;
 pub mod mods;
 pub mod motion;
 pub mod only;
+pub mod page;
 pub mod personal;
 pub mod providers;
 pub mod resolve;

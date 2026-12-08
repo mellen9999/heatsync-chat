@@ -30,7 +30,7 @@ pub enum Scope {
 }
 
 // the id after `<marker>` in a cdn url: `cdn.7tv.app/emote/<id>/1x.webp`
-fn id_after<'a>(url: &'a str, host: &str, marker: &str) -> Option<&'a str> {
+pub(super) fn id_after<'a>(url: &'a str, host: &str, marker: &str) -> Option<&'a str> {
   let rest = url.strip_prefix("https://")?;
   let (h, path) = rest.split_once('/')?;
   if h != host && !h.ends_with(&format!(".{host}")) {

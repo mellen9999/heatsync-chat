@@ -7,6 +7,7 @@ use winit::keyboard::{Key, NamedKey};
 use super::App;
 use super::overlay::Overlay;
 use crate::emotes::block::{Click, Scope, emote_hash, right_click, valid_hash};
+use crate::emotes::page::{self, Site};
 use crate::emotes::say::Say;
 use crate::model::settings::RightClick;
 use crate::net::Cmd;
@@ -26,6 +27,10 @@ pub enum Act {
   Pin,
   Unpin,
   Copy,
+  // the emote's page on its provider's site (7tv, bttv, ffz), the picture at its biggest, its address
+  OpenOn(Site),
+  ViewImage,
+  CopyUrl,
 }
 
 pub struct Open {
@@ -43,6 +48,11 @@ fn label(a: Act) -> &'static str {
     Act::Pin => t("app.emote.pin"),
     Act::Unpin => t("app.emote.unpin"),
     Act::Copy => t("app.emote.copy"),
+    Act::OpenOn(Site::SevenTv) => t("app.emote.open_7tv"),
+    Act::OpenOn(Site::Bttv) => t("app.emote.open_bttv"),
+    Act::OpenOn(Site::Ffz) => t("app.emote.open_ffz"),
+    Act::ViewImage => t("app.emote.view_image"),
+    Act::CopyUrl => t("app.emote.copy_url"),
   }
 }
 
@@ -57,7 +67,7 @@ fn primary(owned: bool, blocked: bool) -> Act {
 
 // the menu rows for an emote, given what it is to you: what a right-click would do leads. `pinned` None =
 // no favorites row (logged out there is no list to pin to; a blocked emote is not offered anywhere)
-fn rows(owned: bool, blocked: bool, logged_in: bool, pinned: Option<bool>) -> Vec<(Act, &'static str)> {
+fn rows(owned: bool, blocked: bool, logged_in: bool, pinned: Option<bool>, url: &str) -> Vec<(Act, &'static str)> {
   let lead = primary(owned, blocked);
   let mut v = vec![(lead, label(lead))];
   let rest = [if blocked { Act::Unblock } else { Act::Block }, if owned { Act::Remove } else { Act::Add }];
@@ -71,6 +81,12 @@ fn rows(owned: bool, blocked: bool, logged_in: bool, pinned: Option<bool>) -> Ve
     v.push((a, label(a)));
   }
   v.push((Act::Copy, label(Act::Copy)));
+  // the picture's own address: its page on the provider, the biggest file, the link (only a picture we may draw)
+  if crate::images::url::allowed(url) {
+    v.extend(page::page(url).map(|(s, _)| (Act::OpenOn(s), label(Act::OpenOn(s)))));
+    v.push((Act::ViewImage, label(Act::ViewImage)));
+    v.push((Act::CopyUrl, label(Act::CopyUrl)));
+  }
   v
 }
 
@@ -117,7 +133,7 @@ impl App {
       }
       if self.mods.shift_key() || mode == RightClick::Menu {
         let pinned = self.res.favorites.has(&hit.name, &hit.url);
-        let rows = rows(owned, blocked, self.me.is_some(), (pinned || !blocked).then_some(pinned));
+        let rows = rows(owned, blocked, self.me.is_some(), (pinned || !blocked).then_some(pinned), &hit.url);
         self.overlay = Some(Overlay::Emote(Open { menu: Menu::new(rows, self.pointer), hit, owned }));
       } else {
         self.run_act(primary(owned, blocked), &hit, owned);
@@ -134,6 +150,19 @@ impl App {
     let name = &hit.name;
     match act {
       Act::Copy => self.copy(name, f("app.emote.copied", &[("name", name)])),
+      Act::OpenOn(_) => {
+        if let Some((_, page)) = page::page(&hit.url) {
+          self.open_link(&page);
+        }
+      }
+      Act::ViewImage => {
+        let big = crate::images::url::hires(&hit.url).unwrap_or_else(|| hit.url.to_string());
+        self.open_link(&big);
+      }
+      Act::CopyUrl => {
+        let big = crate::images::url::hires(&hit.url).unwrap_or_else(|| hit.url.to_string());
+        self.copy(&big, t("app.clip.link_copied"));
+      }
       Act::Pin | Act::Unpin => self.fav_toggle(name, &hit.url, hit.zero_width),
       Act::Block | Act::Unblock => {
         let block = act == Act::Block;
@@ -291,21 +320,24 @@ mod tests {
   #[test]
   fn menu_rows_lead_with_what_a_right_click_does() {
     let copy = (Act::Copy, "copy name");
-    assert_eq!(rows(false, false, false, None), vec![(Act::Block, "block"), copy]);
-    assert_eq!(rows(false, true, true, None), vec![(Act::Unblock, "unblock"), (Act::Add, "add to my emotes"), copy]);
+    assert_eq!(rows(false, false, false, None, ""), vec![(Act::Block, "block"), copy]);
     assert_eq!(
-      rows(true, false, true, None),
+      rows(false, true, true, None, ""),
+      vec![(Act::Unblock, "unblock"), (Act::Add, "add to my emotes"), copy]
+    );
+    assert_eq!(
+      rows(true, false, true, None, ""),
       vec![(Act::Remove, "remove from my emotes"), (Act::Block, "block"), copy]
     );
-    assert_eq!(rows(true, true, true, None)[0], (Act::Unblock, "unblock"));
+    assert_eq!(rows(true, true, true, None, "")[0], (Act::Unblock, "unblock"));
     // favorites: one row, above copy, saying what it would do. none logged out: there is no list
     let pin = (Act::Pin, "add to favorites");
     assert_eq!(
-      rows(false, false, true, Some(false)),
+      rows(false, false, true, Some(false), ""),
       vec![(Act::Block, "block"), (Act::Add, "add to my emotes"), pin, copy]
     );
-    assert_eq!(rows(false, false, true, Some(true))[2], (Act::Unpin, "remove from favorites"));
-    assert_eq!(rows(false, false, false, Some(false)), vec![(Act::Block, "block"), copy]);
+    assert_eq!(rows(false, false, true, Some(true), "")[2], (Act::Unpin, "remove from favorites"));
+    assert_eq!(rows(false, false, false, Some(false), ""), vec![(Act::Block, "block"), copy]);
   }
 
   fn hit(url: &str) -> EmoteHit {
@@ -437,5 +469,18 @@ mod tests {
     assert_eq!(Settings::parse("right_click=off\n").right_click, RightClick::Off);
     assert_eq!(Settings::parse("right_click=bogus\n").right_click, RightClick::Menu);
     assert!(crate::model::schema::def("right_click").unwrap().matches("rightClickBlockMode"));
+  }
+
+  #[test]
+  fn a_provider_picture_adds_its_page_the_biggest_file_and_its_address() {
+    let tv = "https://cdn.7tv.app/emote/01F6MQ33FG000FFJ97ZB8MWDBY/1x.webp";
+    let r = rows(false, false, true, None, tv);
+    let acts: Vec<Act> = r.iter().map(|x| x.0).collect();
+    assert_eq!(&acts[acts.len() - 3..], [Act::OpenOn(Site::SevenTv), Act::ViewImage, Act::CopyUrl]);
+    assert_eq!(r[r.len() - 3].1, "open on 7tv");
+    // a heatsync picture has no provider page; one off the allowlist has no address rows at all
+    let hs = rows(false, false, true, None, "https://cdn.heatsync.org/e/abc.webp");
+    assert!(!hs.iter().any(|x| matches!(x.0, Act::OpenOn(_))) && hs.iter().any(|x| x.0 == Act::ViewImage));
+    assert!(!rows(false, false, true, None, "https://evil.example/x.png").iter().any(|x| x.0 == Act::ViewImage));
   }
 }

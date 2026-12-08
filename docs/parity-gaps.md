@@ -14,7 +14,6 @@ no italic (a vt320 has none: `model/markup.rs`).
 
 | # | gap | ext | desktop today | size |
 |---|---|---|---|---|
-| 6 | emote menu: open the emote's page, open on its provider | `emotes.js` emote menu | block / add / remove / pin / copy name (`app/emote.rs`) | S |
 | 7 | hint mode `f` / `F`: letters over every link, name, emote, button | `row-vim.js:rowHintEnter` | none | M-L |
 | 8 | user card letter keys (the underlined letter runs the action) | `profile-card.js` | j k enter list; only `c` is a letter (`app/card.rs:card_key`) | M |
 | 9 | `z` collapse the bars (`\` hide chat has no meaning in a window) | `input.js` | none | S |
@@ -32,5 +31,6 @@ screen-reader announce (`srAnnounce`: no accessibility tree on a cpu-blitted sur
 ## landed (newest first)
 
 - visual mode (`tests_visual.rs`): `v` on a picked line, `j k g G` + counts stretch it, `o` swaps ends, `y` copy, `a` permalinks, `m` mute authors, `b` bookmark posts, esc / `v` leave. **left out on purpose: `q` quote** (the ext's quote starts a feed quote post from a log permalink; the desktop's `op to feed` row is its nearest, not the same thing)
+- emote menu: open on 7tv / bttv / ffz (read off the picture's cdn url), view image (biggest file), copy image url. rename stays in the inventory screen (needs your own emote)
 - saved posts screen (`/saved`, `space b`: enter opens the thread, x unsave, u undo, r retry, the last row pages in)
 - `streamEventTabHighlight` switch (`/tablight`, synced) · `personalEmotes` synced · `/u` `/lc` `/?` aliases
