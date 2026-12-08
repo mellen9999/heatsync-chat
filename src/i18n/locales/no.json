@@ -1516,7 +1516,7 @@
  "settings.flame.tip": "en flamme før navnet til en chatter du har sett bruke heatsync-emotes. kun twitch-linjer, aldri dine egne. en heat-linje erstatter den",
  "settings.font_family.label": "skrifttype",
  "settings.font_family.none": "systemets monospace",
- "settings.font_family.tip": "skriv et skrifttypenavn, som fira code. off = standard. blir på denne datamaskinen",
+ "settings.font_family.tip": "enter velger blant de installerte skrifttypene, eller /font fira code. off = standard. blir på denne datamaskinen",
  "settings.font_family.usage": "<familie|off>",
  "settings.heat_bars.label": "varmelinjer",
  "settings.heat_bars.tip": "en tynn linje før en chatters navn, tykkere når heaten stiger: hvit fra 5, gul fra 50, rød fra 1000. kun twitch-linjer. spør heatsync om navnene på skjermen",

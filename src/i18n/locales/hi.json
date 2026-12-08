@@ -1516,7 +1516,7 @@
  "settings.flame.tip": "जिस चैटर को heatsync इमोट इस्तेमाल करते देखा उसके नाम से पहले लौ। सिर्फ़ twitch लाइनें, तुम्हारी अपनी कभी नहीं। हीट बार इसकी जगह लेता है",
  "settings.font_family.label": "फ़ॉन्ट",
  "settings.font_family.none": "सिस्टम monospace",
- "settings.font_family.tip": "फ़ॉन्ट का नाम लिखो, जैसे fira code। off = डिफ़ॉल्ट। इसी कंप्यूटर पर रहता है",
+ "settings.font_family.tip": "enter से इंस्टॉल किए फ़ॉन्ट में से चुनो, या /font fira code। off = डिफ़ॉल्ट। इसी कंप्यूटर पर रहता है",
  "settings.font_family.usage": "<फ़ॉन्ट|off>",
  "settings.heat_bars.label": "हीट बार",
  "settings.heat_bars.tip": "चैटर के नाम से पहले पतली बार, हीट बढ़ने पर मोटी: 5 से सफ़ेद, 50 से पीली, 1000 से लाल। सिर्फ़ twitch लाइनें। स्क्रीन के नामों के बारे में heatsync से पूछता है",

@@ -1506,7 +1506,7 @@
  "settings.flame.tip": "在你见过使用 heatsync 表情的聊天者名字前显示火焰。仅 twitch 消息，不含你自己。热度条会替代它",
  "settings.font_family.label": "字体",
  "settings.font_family.none": "系统等宽字体",
- "settings.font_family.tip": "输入字体名，如 fira code。off = 默认。仅保存在这台电脑",
+ "settings.font_family.tip": "enter 从已安装的字体中选择，或输入 /font fira code。off = 默认。仅保存在这台电脑",
  "settings.font_family.usage": "<字体|off>",
  "settings.heat_bars.label": "热度条",
  "settings.heat_bars.tip": "聊天者名字前的细条，热度越高越粗：5 起白色，50 起黄色，1000 起红色。仅 twitch 消息。会向 heatsync 查询屏幕上的名字",

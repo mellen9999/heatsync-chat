@@ -1526,7 +1526,7 @@
  "settings.flame.tip": "огонёк перед ником чаттера, замеченного с эмоутами heatsync. только строки twitch, никогда ваши. заменяется полоской heat",
  "settings.font_family.label": "шрифт",
  "settings.font_family.none": "системный моноширинный",
- "settings.font_family.tip": "введите имя шрифта, например fira code. off = по умолчанию. хранится на этом компьютере",
+ "settings.font_family.tip": "enter выбирает из установленных шрифтов, или /font fira code. off = по умолчанию. хранится на этом компьютере",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "полоски heat",
  "settings.heat_bars.tip": "тонкая полоска перед ником, толще с ростом heat: белая от 5, жёлтая от 50, красная от 1000. только строки twitch. спрашивает heatsync про ники на экране",

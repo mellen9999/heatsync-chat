@@ -1506,7 +1506,7 @@
  "settings.flame.tip": "api sebelum nama chatter yang pernah kamu lihat memakai emote heatsync. hanya baris twitch, tidak pernah milikmu. bar heat menggantikannya",
  "settings.font_family.label": "jenis font",
  "settings.font_family.none": "monospace sistem",
- "settings.font_family.tip": "ketik nama font, seperti fira code. off = default. tetap di komputer ini",
+ "settings.font_family.tip": "enter memilih dari font yang terpasang, atau /font fira code. off = default. tetap di komputer ini",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "bilah panas",
  "settings.heat_bars.tip": "bar tipis sebelum nama chatter, makin tebal saat heat naik: putih dari 5, kuning dari 50, merah dari 1000. hanya baris twitch. bertanya ke heatsync soal nama di layar",

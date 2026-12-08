@@ -1516,7 +1516,7 @@
  "settings.flame.tip": "φλόγα πριν από το όνομα chatter που έχεις δει να χρησιμοποιεί emotes heatsync. μόνο γραμμές twitch, ποτέ δικές σου. την αντικαθιστά μπάρα heat",
  "settings.font_family.label": "γραμματοσειρά",
  "settings.font_family.none": "monospace συστήματος",
- "settings.font_family.tip": "γράψε όνομα γραμματοσειράς, όπως fira code. off = η προεπιλογή. μένει σε αυτό τον υπολογιστή",
+ "settings.font_family.tip": "το enter διαλέγει από τις εγκατεστημένες γραμματοσειρές, ή /font fira code. off = η προεπιλογή. μένει σε αυτό τον υπολογιστή",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "μπάρες θερμότητας",
  "settings.heat_bars.tip": "λεπτή μπάρα πριν από το όνομα chatter, πιο χοντρή όσο ανεβαίνει το heat του: λευκή από 5, κίτρινη από 50, κόκκινη από 1000. μόνο γραμμές twitch. ρωτά το heatsync για τα ονόματα στην οθόνη",

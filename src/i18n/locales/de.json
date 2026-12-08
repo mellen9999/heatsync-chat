@@ -1516,7 +1516,7 @@
  "settings.flame.tip": "eine Flamme vor dem Namen eines Chatters, bei dem du heatsync-Emotes gesehen hast. nur twitch-Zeilen, nie deine eigenen. ein Hitzebalken ersetzt sie",
  "settings.font_family.label": "schriftart",
  "settings.font_family.none": "system-monospace",
- "settings.font_family.tip": "einen Schriftnamen eingeben, wie fira code. off = Standard. bleibt auf diesem Computer",
+ "settings.font_family.tip": "enter wählt aus den installierten Schriften, oder /font fira code. off = Standard. bleibt auf diesem Computer",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "Hitzebalken",
  "settings.heat_bars.tip": "ein dünner Balken vor dem Namen eines Chatters, dicker mit steigender Heat: weiß ab 5, gelb ab 50, rot ab 1000. nur twitch-Zeilen. fragt heatsync nach den Namen auf dem Bildschirm",

@@ -1506,7 +1506,7 @@
  "settings.flame.tip": "heatsync エモートを使うのを見たチャッターの名前の前に炎。twitch の行のみ、自分には付かない。ヒートバーが代わりに表示される",
  "settings.font_family.label": "フォントファミリー",
  "settings.font_family.none": "システム等幅フォント",
- "settings.font_family.tip": "フォント名を入力 (例: fira code)。off = 既定。このコンピューターに保存",
+ "settings.font_family.tip": "enter でインストール済みのフォントから選ぶ、または /font fira code。off = 既定。このコンピューターに保存",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "ヒートバー",
  "settings.heat_bars.tip": "チャッターの名前の前の細いバー、ヒートが上がるほど太く: 5 から白、50 から黄、1000 から赤。twitch の行のみ。画面上の名前を heatsync に問い合わせる",

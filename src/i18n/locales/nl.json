@@ -1516,7 +1516,7 @@
  "settings.flame.tip": "een vlam voor de naam van een chatter van wie je heatsync-emotes hebt zien gebruiken. alleen twitch-regels, nooit je eigen. een hitte-balk vervangt hem",
  "settings.font_family.label": "lettertype",
  "settings.font_family.none": "systeem-monospace",
- "settings.font_family.tip": "typ een lettertypenaam, zoals fira code. off = de standaard. blijft op deze computer",
+ "settings.font_family.tip": "enter kiest uit de geïnstalleerde lettertypen, of /font fira code. off = de standaard. blijft op deze computer",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "hitte-balken",
  "settings.heat_bars.tip": "een dunne balk voor de naam van een chatter, dikker naarmate hun hitte stijgt: wit vanaf 5, geel vanaf 50, rood vanaf 1000. alleen twitch-regels. vraagt heatsync naar de namen op het scherm",

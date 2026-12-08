@@ -1556,7 +1556,7 @@
  "settings.flame.tip": "لهب قبل اسم متحدث رأيته يستخدم إيموتات heatsync. أسطر twitch فقط، ولا يظهر لك أنت. شريط الحرارة يحل محله",
  "settings.font_family.label": "الخط",
  "settings.font_family.none": "monospace النظام",
- "settings.font_family.tip": "اكتب اسم خط، مثل fira code. off = الافتراضي. يبقى على هذا الحاسوب",
+ "settings.font_family.tip": "enter يختار من الخطوط المثبّتة، أو /font fira code. off = الافتراضي. يبقى على هذا الحاسوب",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "أشرطة الحرارة",
  "settings.heat_bars.tip": "شريط رفيع قبل اسم المتحدث، يزداد سمكًا مع ارتفاع حرارته: أبيض من 5، أصفر من 50، أحمر من 1000. أسطر twitch فقط. يسأل heatsync عن الأسماء على الشاشة",

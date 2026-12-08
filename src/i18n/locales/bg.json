@@ -1516,7 +1516,7 @@
  "settings.flame.tip": "пламък пред името на чатър, виждан да ползва heatsync emotes. само twitch редове, никога твоите. heat лента го заменя",
  "settings.font_family.label": "шрифт",
  "settings.font_family.none": "системен monospace",
- "settings.font_family.tip": "напиши име на шрифт, като fira code. off = по подразбиране. остава на този компютър",
+ "settings.font_family.tip": "enter избира от инсталираните шрифтове, или /font fira code. off = по подразбиране. остава на този компютър",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "ленти за топлина",
  "settings.heat_bars.tip": "тънка лента пред името на чатър, по-дебела с растежа на heat: бяла от 5, жълта от 50, червена от 1000. само twitch редове. пита heatsync за имената на екрана",

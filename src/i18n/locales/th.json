@@ -1506,7 +1506,7 @@
  "settings.flame.tip": "เปลวไฟหน้าชื่อผู้แชทที่คุณเคยเห็นใช้อีโมต heatsync เฉพาะข้อความ twitch และไม่ใช่ของคุณเอง แถบ heat จะมาแทนที่",
  "settings.font_family.label": "ตระกูลฟอนต์",
  "settings.font_family.none": "monospace ของระบบ",
- "settings.font_family.tip": "พิมพ์ชื่อฟอนต์ เช่น fira code off = ค่าเริ่มต้น เก็บไว้บนเครื่องนี้",
+ "settings.font_family.tip": "enter เลือกจากฟอนต์ที่ติดตั้งไว้ หรือ /font fira code off = ค่าเริ่มต้น เก็บไว้บนเครื่องนี้",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "แถบ heat",
  "settings.heat_bars.tip": "แถบบางหน้าชื่อผู้แชท หนาขึ้นเมื่อ heat เพิ่ม: ขาวตั้งแต่ 5 เหลืองตั้งแต่ 50 แดงตั้งแต่ 1000 เฉพาะข้อความ twitch ถาม heatsync เรื่องชื่อบนหน้าจอ",

@@ -1516,7 +1516,7 @@
  "settings.flame.tip": "liekki sellaisen chattaajan nimen edessä, jonka olet nähnyt käyttävän heatsync-emotejä. vain twitch-rivit, ei koskaan omasi. lämpöpalkki korvaa sen",
  "settings.font_family.label": "fontti",
  "settings.font_family.none": "järjestelmän monospace",
- "settings.font_family.tip": "kirjoita fontin nimi, esim. fira code. off = oletus. pysyy tällä koneella",
+ "settings.font_family.tip": "enter valitsee asennetuista fonteista, tai /font fira code. off = oletus. pysyy tällä koneella",
  "settings.font_family.usage": "<perhe|off>",
  "settings.heat_bars.label": "lämpöpalkit",
  "settings.heat_bars.tip": "ohut palkki chattaajan nimen edessä, paksunee lämmön noustessa: valkoinen 5:stä, keltainen 50:stä, punainen 1000:sta. vain twitch-rivit. kysyy heatsyncistä ruudulla olevat nimet",

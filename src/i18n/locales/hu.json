@@ -1516,7 +1516,7 @@
  "settings.flame.tip": "láng annak a csevegőnek a neve előtt, akiről láttad, hogy heatsync emote-okat használ. csak twitch sorok, sosem a sajátod. a heat sáv leváltja",
  "settings.font_family.label": "betűtípus",
  "settings.font_family.none": "rendszer monospace",
- "settings.font_family.tip": "írj egy fontnevet, pl. fira code. off = az alap. ezen a gépen marad",
+ "settings.font_family.tip": "enter a telepített fontok közül választ, vagy /font fira code. off = az alap. ezen a gépen marad",
  "settings.font_family.usage": "<család|off>",
  "settings.heat_bars.label": "heat sávok",
  "settings.heat_bars.tip": "vékony sáv a csevegő neve előtt, vastagabb, ahogy nő a heatje: fehér 5-től, sárga 50-től, piros 1000-től. csak twitch sorok. a képernyőn látható nevekről kérdez a heatsyncnél",

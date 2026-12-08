@@ -1526,7 +1526,7 @@
  "settings.flame.tip": "plamen před jménem chattera, který používal heatsync emotky. jen twitch řádky, nikdy tvoje vlastní. nahradí ho pruh žáru",
  "settings.font_family.label": "písmo",
  "settings.font_family.none": "systémový monospace",
- "settings.font_family.tip": "napiš název písma, např. fira code. off = výchozí. zůstane na tomto počítači",
+ "settings.font_family.tip": "enter vybere z nainstalovaných písem, nebo /font fira code. off = výchozí. zůstane na tomto počítači",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "pruhy žáru",
  "settings.heat_bars.tip": "tenký pruh před jménem chattera, tlustší s rostoucím heat: bílý od 5, žlutý od 50, červený od 1000. jen twitch řádky. ptá se heatsync na jména na obrazovce",

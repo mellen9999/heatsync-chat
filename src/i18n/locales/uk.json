@@ -1526,7 +1526,7 @@
  "settings.flame.tip": "полум’я перед іменем чатера, якого ти бачив із emotes heatsync. лише рядки twitch, ніколи твої. замінюється смугою heat",
  "settings.font_family.label": "шрифт",
  "settings.font_family.none": "системний monospace",
- "settings.font_family.tip": "введи назву шрифту, як fira code. off = типовий. лишається на цьому комп’ютері",
+ "settings.font_family.tip": "enter обирає зі встановлених шрифтів, або /font fira code. off = типовий. лишається на цьому комп’ютері",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "смуги жару",
  "settings.heat_bars.tip": "тонка смуга перед іменем чатера, товща зі зростанням heat: біла від 5, жовта від 50, червона від 1000. лише рядки twitch. питає heatsync про імена на екрані",

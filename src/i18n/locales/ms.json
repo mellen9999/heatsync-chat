@@ -1506,7 +1506,7 @@
  "settings.flame.tip": "api sebelum nama pensembang yang anda lihat guna emote heatsync. baris twitch sahaja, tak pernah milik anda. bar haba menggantikannya",
  "settings.font_family.label": "jenis huruf",
  "settings.font_family.none": "monospace sistem",
- "settings.font_family.tip": "taip nama fon, seperti fira code. off = lalai. kekal pada komputer ini",
+ "settings.font_family.tip": "enter memilih daripada fon yang dipasang, atau /font fira code. off = lalai. kekal pada komputer ini",
  "settings.font_family.usage": "<keluarga|off>",
  "settings.heat_bars.label": "bar haba",
  "settings.heat_bars.tip": "bar nipis sebelum nama pensembang, makin tebal bila haba mereka naik: putih dari 5, kuning dari 50, merah dari 1000. baris twitch sahaja. bertanya heatsync tentang nama di skrin",

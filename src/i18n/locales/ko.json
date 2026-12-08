@@ -1506,7 +1506,7 @@
  "settings.flame.tip": "heatsync 이모트를 쓰는 것을 본 채팅러의 이름 앞에 불꽃 표시. twitch 줄만, 내 것은 제외. 히트 바가 있으면 대체됨",
  "settings.font_family.label": "글꼴",
  "settings.font_family.none": "시스템 고정폭",
- "settings.font_family.tip": "폰트 이름 입력, 예: fira code. off = 기본값. 이 컴퓨터에만 저장",
+ "settings.font_family.tip": "enter로 설치된 폰트에서 선택, 또는 /font fira code. off = 기본값. 이 컴퓨터에만 저장",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "히트 바",
  "settings.heat_bars.tip": "채팅러 이름 앞의 가는 바, 히트가 오를수록 굵어짐: 5부터 흰색, 50부터 노란색, 1000부터 빨간색. twitch 줄만. 화면에 보이는 이름을 heatsync에 물어봄",

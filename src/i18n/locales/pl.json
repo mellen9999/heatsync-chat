@@ -1526,7 +1526,7 @@
  "settings.flame.tip": "płomień przed nickiem czatującego, którego widziałeś z emotkami heatsync. tylko linie twitch, nigdy twoje. zastępuje go pasek żaru",
  "settings.font_family.label": "krój czcionki",
  "settings.font_family.none": "systemowa monospace",
- "settings.font_family.tip": "wpisz nazwę czcionki, np. fira code. off = domyślna. zostaje na tym komputerze",
+ "settings.font_family.tip": "enter wybiera z zainstalowanych czcionek, albo /font fira code. off = domyślna. zostaje na tym komputerze",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "paski żaru",
  "settings.heat_bars.tip": "cienki pasek przed nickiem czatującego, grubszy wraz ze wzrostem jego żaru: biały od 5, żółty od 50, czerwony od 1000. tylko linie twitch. pyta heatsync o nicki na ekranie",

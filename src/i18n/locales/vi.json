@@ -1506,7 +1506,7 @@
  "settings.flame.tip": "một ngọn lửa trước tên người chat mà bạn thấy dùng emote heatsync. chỉ dòng twitch, không bao giờ của bạn. thanh nhiệt sẽ thay thế nó",
  "settings.font_family.label": "phông chữ",
  "settings.font_family.none": "monospace hệ thống",
- "settings.font_family.tip": "gõ tên phông, như fira code. off = mặc định. lưu trên máy này",
+ "settings.font_family.tip": "enter chọn từ các phông đã cài, hoặc /font fira code. off = mặc định. lưu trên máy này",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "thanh nhiệt",
  "settings.heat_bars.tip": "một thanh mảnh trước tên người chat, dày hơn khi nhiệt tăng: trắng từ 5, vàng từ 50, đỏ từ 1000. chỉ dòng twitch. hỏi heatsync về các tên trên màn hình",

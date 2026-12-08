@@ -1516,7 +1516,7 @@
  "settings.flame.tip": "heatsync emote'ları kullandığını gördüğün sohbetçinin adından önce bir alev. yalnızca twitch satırları, asla kendin için değil. ısı çubuğu yerine geçer",
  "settings.font_family.label": "yazı tipi",
  "settings.font_family.none": "sistem monospace",
- "settings.font_family.tip": "bir yazı tipi adı yaz, örn. fira code. off = varsayılan. bu bilgisayarda kalır",
+ "settings.font_family.tip": "enter kurulu yazı tiplerinden seçer, ya da /font fira code. off = varsayılan. bu bilgisayarda kalır",
  "settings.font_family.usage": "<aile|off>",
  "settings.heat_bars.label": "ısı çubukları",
  "settings.heat_bars.tip": "sohbetçinin adından önce ince bir çubuk, ısısı arttıkça kalınlaşır: 5'ten beyaz, 50'den sarı, 1000'den kırmızı. yalnızca twitch satırları. ekrandaki adları heatsync'e sorar",

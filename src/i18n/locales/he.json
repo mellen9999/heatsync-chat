@@ -1526,7 +1526,7 @@
  "settings.flame.tip": "להבה לפני שם של צ'אטר שראית משתמש באימוג'ים של heatsync. שורות twitch בלבד, לעולם לא שלך. פס חום מחליף אותה",
  "settings.font_family.label": "גופן",
  "settings.font_family.none": "monospace של המערכת",
- "settings.font_family.tip": "הקלד שם גופן, כמו fira code. off = ברירת המחדל. נשמר במחשב זה",
+ "settings.font_family.tip": "enter בוחר מהגופנים המותקנים, או /font fira code. off = ברירת המחדל. נשמר במחשב זה",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "פסי חום",
  "settings.heat_bars.tip": "פס דק לפני שם צ'אטר, עבה יותר ככל שהחום שלו עולה: לבן מ-5, צהוב מ-50, אדום מ-1000. שורות twitch בלבד. שואל את heatsync על השמות שעל המסך",

@@ -1516,7 +1516,7 @@
  "settings.flame.tip": "apoy bago ang pangalan ng chatter na nakitang gumamit ng heatsync emote. twitch lines lang, hindi kailanman ang sa iyo. papalitan ito ng heat bar",
  "settings.font_family.label": "font",
  "settings.font_family.none": "system monospace",
- "settings.font_family.tip": "mag-type ng pangalan ng font, tulad ng fira code. off = ang default. nananatili sa computer na ito",
+ "settings.font_family.tip": "enter ang pipili mula sa mga naka-install na font, o /font fira code. off = ang default. nananatili sa computer na ito",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "heat bar",
  "settings.heat_bars.tip": "manipis na bar bago ang pangalan ng chatter, lumalapad habang tumataas ang heat: puti mula 5, dilaw mula 50, pula mula 1000. twitch lines lang. nagtatanong sa heatsync tungkol sa mga pangalan sa screen",

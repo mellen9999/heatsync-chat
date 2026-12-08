@@ -1516,7 +1516,7 @@
  "settings.flame.tip": "une flamme devant le nom d'un chatteur vu utiliser des emotes heatsync. lignes twitch seulement, jamais les tiennes. une barre de chaleur la remplace",
  "settings.font_family.label": "police",
  "settings.font_family.none": "monospace système",
- "settings.font_family.tip": "tape un nom de police, comme fira code. off = celle par défaut. reste sur cet ordinateur",
+ "settings.font_family.tip": "entrée choisit parmi les polices installées, ou /font fira code. off = celle par défaut. reste sur cet ordinateur",
  "settings.font_family.usage": "<police|off>",
  "settings.heat_bars.label": "barres de chaleur",
  "settings.heat_bars.tip": "une fine barre devant le nom d'un chatteur, plus épaisse quand sa chaleur monte : blanche dès 5, jaune dès 50, rouge dès 1000. lignes twitch seulement. interroge heatsync sur les noms à l'écran",

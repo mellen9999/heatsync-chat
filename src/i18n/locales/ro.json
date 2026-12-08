@@ -1526,7 +1526,7 @@
  "settings.flame.tip": "o flacără înaintea numelui unui chatter pe care l-ai văzut folosind emote-uri heatsync. doar linii twitch, niciodată ale tale. o bară de căldură o înlocuiește",
  "settings.font_family.label": "familie de fonturi",
  "settings.font_family.none": "monospace de sistem",
- "settings.font_family.tip": "scrie un nume de font, ca fira code. off = cel implicit. rămâne pe acest calculator",
+ "settings.font_family.tip": "enter alege dintre fonturile instalate, sau /font fira code. off = cel implicit. rămâne pe acest calculator",
  "settings.font_family.usage": "<familie|off>",
  "settings.heat_bars.label": "bare de căldură",
  "settings.heat_bars.tip": "o bară subțire înaintea numelui unui chatter, mai groasă pe măsură ce crește căldura lui: albă de la 5, galbenă de la 50, roșie de la 1000. doar linii twitch. întreabă heatsync despre numele de pe ecran",
