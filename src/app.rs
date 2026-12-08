@@ -35,6 +35,7 @@ mod floodscene;
 mod follow;
 mod following;
 mod font;
+mod fontpick;
 mod gifs;
 mod held;
 mod hold;
@@ -121,6 +122,8 @@ mod tests_findbar;
 mod tests_fold;
 #[cfg(test)]
 mod tests_font;
+#[cfg(test)]
+mod tests_fontpick;
 #[cfg(test)]
 mod tests_ghost;
 #[cfg(test)]

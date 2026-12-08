@@ -142,6 +142,12 @@ impl Text {
     self.glyphs.clear();
   }
 
+  // every font family the system has, for the font picker (sorted, each once; DirectWrite's list on windows,
+  // fontconfig's elsewhere, read by fontique)
+  pub fn family_list(&mut self) -> Vec<String> {
+    crate::util::font::tidy(self.fonts.collection.family_names())
+  }
+
   // the system's own spelling of a family it has (DirectWrite's list on windows), or None
   pub fn installed_name(&mut self, name: &str) -> Option<String> {
     let fonts = &mut self.fonts.collection;

@@ -1507,7 +1507,7 @@
  "settings.flame.tip": "a flame before the name of a chatter you have seen use heatsync emotes. twitch lines only, never your own. a heat bar replaces it",
  "settings.font_family.label": "font family",
  "settings.font_family.none": "system monospace",
- "settings.font_family.tip": "type a font name, like fira code. off = the default. stays on this computer",
+ "settings.font_family.tip": "enter picks from the fonts installed here, or /font fira code. off = the default. stays on this computer",
  "settings.font_family.usage": "<family|off>",
  "settings.heat_bars.label": "heat bars",
  "settings.heat_bars.tip": "a thin bar before a chatter's name, thicker as their heat climbs: white from 5, yellow from 50, red from 1000. twitch lines only. asks heatsync about the names on screen",

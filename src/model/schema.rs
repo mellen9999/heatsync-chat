@@ -208,7 +208,7 @@ pub static DEFS: [Def; 84] = [
     cat: Cat::Display,
     section: "font",
     label: "font family",
-    tip: "type a font name, like fira code. off = the default. stays on this computer",
+    tip: "enter picks from the fonts installed here, or /font fira code. off = the default. stays on this computer",
     alias: "fontFamily customFontName typeface monospace",
     ctl: Ctl::Text(&FONT),
     fx: Fx::Font,

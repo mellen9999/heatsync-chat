@@ -39,6 +39,8 @@ pub enum Page {
   Inventory,
   // a list you keep: muted & blocked people, highlight words, filter rules… (app::lists)
   List,
+  // the installed font families, one picked (app::fontpick)
+  Fonts,
 }
 
 pub struct Screen {
@@ -52,6 +54,8 @@ pub struct Screen {
   pub(super) mt: Option<Box<super::modtools::Mt>>,
   pub(super) inv: Option<Box<super::inventory::Inv>>,
   pub(super) ls: Option<Box<super::lists::Ls>>,
+  // the fonts screen: every installed family, as the system listed them
+  pub(super) fonts: Vec<String>,
   // the summary: whose (tab name), and its title and lines as last read
   pub(super) of: Box<str>,
   // the settings screen is asking "reset everything to defaults?": y does it, any other key keeps
@@ -104,6 +108,9 @@ pub(super) enum Target {
   Imp(super::import::Step),
   // your emotes: a row of the current tab (its place in that tab's full list)
   Inv(usize),
+  // the fonts screen: a family (its place in the full list), the system monospace
+  Font(usize),
+  FontOff,
   // a list screen: an entry (its place), the row that adds one
   Item(usize),
   AddItem,
@@ -144,6 +151,7 @@ impl Screen {
       mt: None,
       inv: None,
       ls: None,
+      fonts: Vec::new(),
       of: "".into(),
       ask_reset: false,
       ask_import: None,
@@ -185,6 +193,7 @@ impl Screen {
       Page::Account | Page::Following | Page::Import => (self.shown.clone(), self.marks.clone()),
       Page::Inventory => self.inv.as_ref().map_or_else(|| (Vec::new(), Vec::new()), |v| v.lines(&self.q.text)),
       Page::List => self.ls.as_ref().map_or_else(|| (Vec::new(), Vec::new()), |l| l.lines()),
+      Page::Fonts => super::fontpick::rows(&self.fonts, &self.q.text, set.font_family.as_str()),
     }
   }
 
@@ -299,7 +308,9 @@ fn settings_lines(q: &str, set: &Settings) -> (Vec<L>, Vec<Target>) {
       }
       Ctl::Text(w) => {
         let v = (w.get)(set);
-        (if v.is_empty() { d.none_t().to_owned() } else { (w.show)(v).to_owned() }, None)
+        let shown = if v.is_empty() { d.none_t().to_owned() } else { (w.show)(v).to_owned() };
+        // the font row opens the installed families
+        (if d.fx == Fx::Font { opens(shown) } else { shown }, None)
       }
     };
     // a row with nothing to do yet reads dim, and says when it will
@@ -665,7 +676,13 @@ impl App {
         Key::Character("/")
           if matches!(
             s.page,
-            Page::Settings | Page::Blocked | Page::ModTools | Page::Following | Page::Import | Page::Inventory
+            Page::Settings
+              | Page::Blocked
+              | Page::ModTools
+              | Page::Following
+              | Page::Import
+              | Page::Inventory
+              | Page::Fonts
           ) =>
         {
           s.typing = true
@@ -695,7 +712,7 @@ impl App {
   }
 
   // the picked row's change: None = the row's own (flip, apply, step up, add a word), Some(up) = h / l
-  fn screen_pick(&mut self, adjust: Option<bool>) {
+  pub(super) fn screen_pick(&mut self, adjust: Option<bool>) {
     let Some(s) = &self.screen else { return };
     let (_, targets) = s.lines(&self.set);
     match (targets.get(s.st.at).copied(), adjust) {
@@ -726,7 +743,9 @@ impl App {
         Ctl::Alerts if adjust.is_none() => self.list_open(Kind::Alerts),
         Ctl::Commands if adjust.is_none() => self.list_open(Kind::Commands),
         Ctl::Buttons(..) if adjust.is_none() => self.list_open(Kind::Buttons),
-        // the words rows live in a slash command: leave with it ready to finish
+        // the font row picks from the installed families
+        Ctl::Text(..) if adjust.is_none() && d.fx == Fx::Font => self.fonts_open(),
+        // the other words rows live in a slash command: leave with it ready to finish
         Ctl::Text(..) if adjust.is_none() => {
           self.close_screen();
           if let Some(c) = d.cmd {
@@ -735,6 +754,8 @@ impl App {
         }
         Ctl::Rules | Ctl::Reasons | Ctl::People | Ctl::Alerts | Ctl::Commands | Ctl::Buttons(..) | Ctl::Text(..) => {}
       },
+      (Some(Target::Font(i)), None) => self.font_pick(Some(i)),
+      (Some(Target::FontOff), None) => self.font_pick(None),
       (Some(Target::Reset), None) => self.ask_reset(),
       (Some(Target::Export), None) => self.export_settings(),
       (Some(Target::Import), None) => self.ask_import(),
@@ -859,6 +880,11 @@ impl App {
         Some(l) => (ls_title.as_str(), l.adding.then_some((l.add.text.as_str(), true, "", ls_mark.as_str())), l.keys()),
         None => (t("settings.screen.title_list"), None, t("settings.screen.hint_esc_closes")),
       },
+      (Page::Fonts, _) => (
+        t("settings.font_family.label"),
+        Some((s.q.text.as_str(), s.typing, t("settings.screen.prompt_filter"), "/ ")),
+        if s.typing { t("settings.screen.hint_filter") } else { t("settings.screen.hint_account") },
+      ),
       (Page::Pred, _) => (s.title.as_str(), None, t("settings.screen.hint_pred")),
       (Page::Account, _) => (t("settings.screen.title_account"), None, t("settings.screen.hint_account")),
       (Page::Following, _) => (
@@ -996,11 +1022,12 @@ mod tests {
     for (l, t) in lines.iter().zip(&targets) {
       let (Target::Def(d), L::Row { b, .. } | L::Tint { b, .. }) = (t, l) else { continue };
       let opens =
-        matches!(d.ctl, Ctl::Rules | Ctl::Reasons | Ctl::People | Ctl::Alerts | Ctl::Commands | Ctl::Buttons(..));
+        matches!(d.ctl, Ctl::Rules | Ctl::Reasons | Ctl::People | Ctl::Alerts | Ctl::Commands | Ctl::Buttons(..))
+          || d.fx == Fx::Font;
       assert_eq!(b.ends_with(OPENS), opens, "{}: {b:?}", d.id);
       lists += usize::from(opens);
     }
-    assert_eq!(lists, 6);
+    assert_eq!(lists, 7, "the six lists, and the font picker");
   }
 
   #[test]
