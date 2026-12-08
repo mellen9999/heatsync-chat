@@ -694,3 +694,34 @@ fn the_thread_mentions_and_whisper_hints_stay_on_one_line_at_420() {
   assert!(app.chain_shown(), "the thread is open");
   assert_eq!(height(&mut app), one, "thread: {}", app.hint());
 }
+
+// the box grows as you type: a long line wraps onto more lines (up to four, then it scrolls inside), and goes back to
+// one after it is sent or cleared. the idle box stays one line
+#[test]
+fn the_box_grows_to_four_lines_as_you_type_and_shrinks_back() {
+  let (net, _rx) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.canvas.resize(420, 700);
+  for t in &mut app.tabs {
+    t.view.resize(420);
+  }
+  let height = |app: &mut App| {
+    app.input_dirty = true;
+    app.redraw();
+    app.input_h
+  };
+  let line = app.res.text.line_px as i32;
+  let one = height(&mut app);
+  assert!(one >= line && one < 2 * line, "idle: one line ({one} for a {line}px line)");
+  let words = |n: usize| "word ".repeat(n).trim_end().to_owned();
+  app.line.set_text(words(40));
+  let two_plus = height(&mut app);
+  assert!(two_plus >= 2 * line, "a long line wraps and the box grows ({two_plus})");
+  app.line.set_text(words(400));
+  let capped = height(&mut app);
+  assert!((4 * line..5 * line).contains(&capped), "four lines at most, then it scrolls ({capped} for {line}px lines)");
+  app.line.set_text(String::new());
+  assert_eq!(height(&mut app), one, "back to one line once it is sent or cleared");
+}
