@@ -129,6 +129,8 @@ mod tests_font;
 #[cfg(test)]
 mod tests_fontpick;
 #[cfg(test)]
+mod tests_fuzz;
+#[cfg(test)]
 mod tests_ghost;
 #[cfg(test)]
 mod tests_gif;

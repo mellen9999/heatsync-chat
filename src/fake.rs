@@ -146,6 +146,9 @@ pub fn seed_badges(b: &mut crate::badges::Badges) {
 
 // a palette square `h` tall: "wide" is 3:1, "anim" blinks between two colors, the rest are 1:1
 pub fn picture(url: &str, h: u32) -> Decoded {
+  // a real picture has a size of its own and is never decoded past it: asked for more (the viewer's zoom fits
+  // the pane to the size it was given, so each answer asks for a bigger one) the made-up square stops at 1024
+  let h = h.clamp(1, 1024);
   let name = url.strip_prefix(PIC).unwrap_or("");
   let (w, inks): (u32, &[u32]) = match name {
     "wide" => (h * 3, &[theme::MAGENTA]),
