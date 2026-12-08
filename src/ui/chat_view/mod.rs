@@ -1091,12 +1091,6 @@ impl ChatView {
   // the y of the last row's bottom edge as drawn
   fn edge(&mut self, area: Rect, res: &mut Res) -> i32 {
     if !self.top {
-      // reading the oldest lines while the ring trims them off the top: the place held is past what is left,
-      // so it stays on the oldest line still held (the view never scrolls out above its first row)
-      if self.scroll > 0 {
-        let room = (self.content_height(res) - area.h).max(0);
-        self.scroll = self.scroll.min(room);
-      }
       return area.bottom() + self.scroll;
     }
     let h = self.content_height(res);
@@ -1206,6 +1200,14 @@ impl ChatView {
       // keep the reader's place: content grew under them
       self.scroll += shift;
       self.unread += n;
+      // reading the oldest lines while the ring trims them off the top: the place held is past what is left,
+      // so it stays on the oldest line still held. here, not where lines are measured for a hit: a moved
+      // place is a whole repaint (animations sit where the last paint put them)
+      let room = (self.content_height(res) - view_h).max(0);
+      if self.scroll > room {
+        self.scroll = room;
+        self.stale = true;
+      }
     }
     if std::mem::take(&mut self.stale) {
       return Paint::Full;
