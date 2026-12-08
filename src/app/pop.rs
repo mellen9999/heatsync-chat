@@ -313,7 +313,7 @@ impl App {
     let at = (b.x + b.w / 2 - 80, b.y);
     let menu = match &self.me {
       Some(me) => Menu::new(account_rows(me, !self.mod_in.is_empty()), at).titled(account_head(me)),
-      None => Menu::new(login_rows(), at).titled(t("app.pop.log_in_with")),
+      None => Menu::new(login_rows(), at).titled(t("app.pop.log_in_with")).noted(t("app.pop.log_in_gives")),
     };
     self.overlay = Some(Overlay::Pop(Pop { menu, subject: None, todo: None }));
     self.pop_changed();

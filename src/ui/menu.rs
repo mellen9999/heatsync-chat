@@ -12,6 +12,10 @@ pub struct Menu<T> {
   pub at: usize,
   // a dim line above the rows that says what they act on; never selectable
   head: Option<String>,
+  // dim words under the rows (wrapped to the menu), for what the choice means; never selectable
+  foot: Option<String>,
+  // lines the foot took when last drawn
+  foot_h: i32,
   // where it was asked for (window px), clamped into view when drawn
   anchor: (i32, i32),
   rect: Rect,
@@ -38,6 +42,8 @@ impl<T: Copy> Menu<T> {
       items,
       at: 0,
       head: None,
+      foot: None,
+      foot_h: 0,
       anchor,
       rect: Rect::new(0, 0, 0, 0),
       scroll: 0,
@@ -76,6 +82,12 @@ impl<T: Copy> Menu<T> {
     self
   }
 
+  // dim words under the rows, wrapped to the menu's width (at most ~36 cells wide when the rows are narrower)
+  pub fn noted(mut self, foot: impl Into<String>) -> Self {
+    self.foot = Some(foot.into());
+    self
+  }
+
   pub fn step(&mut self, by: i32) {
     let n = self.items.len() as i32;
     if n > 0 {
@@ -109,18 +121,27 @@ impl<T: Copy> Menu<T> {
     }
     let top = self.rect.y + 1 + if self.head.is_some() { line } else { 0 };
     let i = usize::try_from((y - top + self.scroll).div_euclid(line.max(1))).ok()?;
-    (y >= top && y < self.rect.bottom() - 1 && i < self.items.len()).then_some(i)
+    (y >= top && y < self.rect.bottom() - 1 - self.foot_h && i < self.items.len()).then_some(i)
   }
 
   pub fn draw(&mut self, c: &mut Canvas, text: &mut Text, bounds: Rect) -> Rect {
     let line = text.line_px as i32;
     let labels = self.items.iter().map(|i| i.1.as_str()).chain(self.head.as_deref());
-    let w =
+    let mut w =
       labels.map(|l| text.layout(l, &[], &[], 1000.0).full_width().ceil() as i32).max().unwrap_or(0) + 2 * PAD + 2;
+    // a foot widens a narrow menu up to ~36 cells (never past the room), then wraps within it
+    let mut foot_lines = Vec::new();
+    if let Some(foot) = &self.foot {
+      let em = text.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
+      w = w.max((36 * em + 2 * PAD + 2).min(bounds.w));
+      let l = text.layout(foot, &[], &[], (w - 2 * PAD - 2) as f32);
+      foot_lines = l.lines().map(|x| foot[x.text_range()].trim().to_owned()).collect();
+    }
+    self.foot_h = foot_lines.len() as i32 * line;
     let head_h = if self.head.is_some() { line } else { 0 };
     let rows_h = line * self.items.len() as i32;
-    let h = (rows_h + head_h + 2).min(bounds.h.max(0));
-    let view_h = (h - head_h - 2).max(0);
+    let h = (rows_h + head_h + self.foot_h + 2).min(bounds.h.max(0));
+    let view_h = (h - head_h - self.foot_h - 2).max(0);
     self.max_scroll = (rows_h - view_h).max(0);
     if self.reveal {
       self.reveal = false;
@@ -144,6 +165,18 @@ impl<T: Copy> Menu<T> {
       text.draw(&l, c, (row.x + PAD) as f32, row.y as f32, row, |_, _| {});
     }
     let view = Rect::new(x + 1, y + 1 + head_h, w - 2, view_h);
+    for (i, words) in foot_lines.iter().enumerate() {
+      let l = text.layout(words, &[Span { range: 0..words.len(), ink: Ink(theme::DIM), bold: false }], &[], 1000.0);
+      let row = Rect::new(x + 1, view.bottom() + i as i32 * line, w - 2, line);
+      text.draw(
+        &l,
+        c,
+        (row.x + PAD) as f32,
+        row.y as f32,
+        row.intersect(Rect::new(x + 1, y + 1, w - 2, h - 2)),
+        |_, _| {},
+      );
+    }
     for (i, (_, label)) in self.items.iter().enumerate() {
       let full = Rect::new(x + 1, view.y + i as i32 * line - self.scroll, w - 2, line);
       let row = full.intersect(view);
@@ -168,6 +201,26 @@ impl<T: Copy> Menu<T> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  // a note under the rows wraps inside the menu, is drawn dim, and is not a row
+  #[test]
+  fn a_note_under_the_rows_wraps_and_is_not_a_row() {
+    use crate::ui::text::Text;
+    let mut text = Text::new(1.0);
+    let line = text.line_px as i32;
+    let note = "logging in adds your emotes and settings on every device, and lets you send from here";
+    let mut m = Menu::new(vec![(1, "twitch"), (2, "kick")], (0, 0)).noted(note);
+    let mut c = Canvas::new(420, 300);
+    let r = m.draw(&mut c, &mut text, Rect::new(0, 0, 420, 300));
+    assert!(r.w <= 420 && r.h > 2 * line + 2 + line, "the note took lines: {}", r.h);
+    assert_eq!(m.row_at(r.x + 5, r.y + 1, line), Some(0));
+    assert_eq!(m.row_at(r.x + 5, r.y + 1 + line, line), Some(1));
+    assert_eq!(m.row_at(r.x + 5, r.y + 1 + 2 * line + 2, line), None, "the note is not pickable");
+    // dim ink was drawn under the rows
+    let under = (r.y + 2 * line + 2..r.bottom() - 1)
+      .any(|y| (r.x..r.right()).any(|x| c.px[(y * 420 + x) as usize] != theme::BLACK));
+    assert!(under);
+  }
 
   #[test]
   fn steps_wrap_and_rows_map() {

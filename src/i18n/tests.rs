@@ -170,3 +170,18 @@ fn a_missing_key_falls_back_to_english_and_an_unknown_one_to_nothing() {
 fn f_in(text: &str, args: &[(&str, &str)]) -> String {
   fill(text, args)
 }
+
+// a newcomer who has not logged in is told what that means and what to do, in plain words (not "read-only")
+#[test]
+fn the_signed_out_notice_says_what_to_do_and_the_login_chooser_says_what_it_gives() {
+  let en = lang::EN;
+  let ro = raw(en, "net1.irc.connected_ro").unwrap();
+  assert!(ro.contains("log in to send") && !ro.contains("read-only"), "{ro}");
+  let gives = raw(en, "app.pop.log_in_gives").unwrap();
+  assert!(gives.contains("emotes") && gives.contains("settings") && gives.contains("send"), "{gives}");
+  for (i, code) in lang::CODES.iter().enumerate() {
+    for k in ["net1.irc.connected_ro", "app.pop.log_in_gives"] {
+      assert!(raw(i, k).is_some_and(|v| !v.is_empty()), "{code} {k}");
+    }
+  }
+}
