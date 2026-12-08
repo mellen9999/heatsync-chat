@@ -60,11 +60,15 @@ impl App {
     self.copy(s, t("app.clip.message_copied"));
   }
 
-  // a line's public heatsync log permalink (ext buildRowPermalink): its room, its id, its own utc day.
-  // only someone's chat line in a room heatsync archives has one
+  // a line's public heatsync link: a feed post's page, or (ext buildRowPermalink) a chat line's log permalink: its
+  // room, its id, its own utc day. only someone's chat line in a room heatsync archives has one
   pub(super) fn link_of(&self, m: &crate::model::message::Message) -> Option<String> {
     if !m.kind.said() || m.id.is_empty() {
       return None;
+    }
+    // a feed post's is its own page on the site (ext feed-share.js), not a chat log
+    if let Some(p) = self.row_post(m) {
+      return crate::model::post::link(&p.id);
     }
     crate::model::logs::permalink(m.platform, &self.room_of(m)?, &m.id, m.ts)
   }
@@ -299,5 +303,64 @@ mod tests {
     let mut m = Message::system(0, crate::model::message::Platform::Twitch, "");
     m.body = " hi\nthere  ".into();
     assert_eq!(quote_text(&m), "hi there ");
+  }
+
+  // a feed post's link: s on a picked post (and copy link in its row menu) copies the post's own page on the site,
+  // built from its id alone with the storage zeros off (ext feed-share.js feedPostLink)
+  #[test]
+  fn a_post_link_is_its_thread_page_without_the_storage_zeros() {
+    assert_eq!(crate::model::post::link("00004a").as_deref(), Some("https://heatsync.org/thread/4a"));
+    assert_eq!(crate::model::post::link("000000").as_deref(), Some("https://heatsync.org/thread/0"));
+    assert_eq!(crate::model::post::link("abc123").as_deref(), Some("https://heatsync.org/thread/abc123"));
+    assert!(
+      crate::model::post::link("").is_none()
+        && crate::model::post::link("a/b").is_none()
+        && crate::model::post::link("0123456789abc").is_none()
+    );
+  }
+
+  #[test]
+  fn s_copies_the_picked_posts_link_and_the_menu_offers_it() {
+    let (net, mut rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    app.dpi = 1.0;
+    app.res.set_scale(app.scale());
+    app.canvas.resize(720, 360);
+    for t in &mut app.tabs {
+      t.view.resize(720);
+    }
+    let feed = app.tabs.iter().position(|t| t.kind == crate::model::tabs::Kind::Feed).expect("a feed tab");
+    app.select(feed);
+    let mut p = crate::model::post::parse(
+      &serde_json::json!({"base36_id": "00004a", "username": "bob", "user_id": "9", "content": "hello feed"}),
+    )
+    .unwrap();
+    p.ts = crate::util::time::now_ms() - 5000;
+    app.on_net(crate::net::NetEvent::Feed(crate::net::social::Page {
+      page: 1,
+      posts: vec![p],
+      hot: false,
+      cold: false,
+      more: false,
+    }));
+    app.redraw();
+    let h = app.chat_area().h;
+    let res = &mut app.res;
+    assert!(app.tabs[feed].view.select_id("00004a", res, h));
+    while rx.try_recv().is_ok() {}
+    app.line_menu_key();
+    let rows: Vec<String> = app.pop().map(|p| p.menu.items.iter().map(|r| r.1.clone()).collect()).unwrap_or_default();
+    assert!(rows.contains(&"copy link".to_owned()), "{rows:?}");
+    app.close_pop();
+    let res = &mut app.res;
+    app.tabs[feed].view.select_id("00004a", res, h);
+    assert!(app.pick_key(winit::keyboard::Key::Character("s")));
+    let copied: Vec<String> = std::iter::from_fn(|| rx.try_recv().ok())
+      .filter_map(|c| match c {
+        crate::net::Cmd::Copy { text, .. } => Some(text),
+        _ => None,
+      })
+      .collect();
+    assert_eq!(copied, ["https://heatsync.org/thread/4a"]);
   }
 }

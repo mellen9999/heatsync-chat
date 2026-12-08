@@ -941,6 +941,7 @@
  "keys.picked_line.12": "선택 해제",
  "keys.picked_line.13": "비주얼 · j k 확장 · y 복사 · a 링크 · b 북마크 · m 음소거 · esc",
  "keys.picked_line.14": "letters over every name, link and emote on screen; type one to press it, any other key leaves",
+ "keys.picked_line.15": "copy a feed post's link (also in the m menu)",
  "keys.picked_line.name": "선택한 줄",
  "keys.picker.01": "이동",
  "keys.picker.02": "선택 (shift-enter는 열어 둠)",

@@ -15,8 +15,6 @@ no italic (a vt320 has none: `model/markup.rs`).
 | # | gap | ext | desktop today | size |
 |---|---|---|---|---|
 | 8 | user card letter keys (the underlined letter runs the action) | `profile-card.js` | j k enter list; only `c` is a letter (`app/card.rs:card_key`) | M |
-| 9 | `z` collapse the bars (`\` hide chat has no meaning in a window) | `input.js` | none | S |
-| 10 | a card for someone we know nothing about says "nothing here yet" (1.7.167) | `card-render.js` | unverified: `ui/card.rs` shows `none_seen` for the log only | S |
 | 11 | dm typing indicator (receive side) | `whispers.js:handleDmTyping` | none (`D09`) | M |
 
 ## needs a platform login or a server change to test (skipped, named)
@@ -25,10 +23,12 @@ no italic (a vt320 has none: `model/markup.rs`).
 
 ## not applicable on a native window (named so nobody re-audits them)
 
+`z` collapse bars (FEATURES K08: the ext has none either, it is a site key; the desktop has no bars to hide) · card "nothing here yet" (the desktop's `not_registered` / `none_seen` lines are the same states) · `F` open in a new tab.
 screen-reader announce (`srAnnounce`: no accessibility tree on a cpu-blitted surface; revisit with AccessKit if mellen wants it) · twitch VOD replay (the ext mirrors twitch's own page) · popout (the app is already a window) · `autoHideEmpty` / `startChatHidden` / `chatPosition` / `activeTab` / `liveChannel` / `ytChatOnNonLive` / `ytShowSuggestions` / `channelVolume*` / `scrollWheelVolume` / `wysiwygEnabled` / `subsystems` (page-embedded layout and player keys) · `mentionSoundName` (the app's `/pingfile` is a path on this device) · `fontSize` / `fontFamily` (the app has zoom + font pick, device-local on purpose) · omnibar (the ext has none either).
 
 ## landed (newest first)
 
+- share a post's link (`tests_share.rs`): `s` on a picked feed post and `copy link` in its row menu copy `heatsync.org/thread/<id>` (storage zeros off), the same link the visual `a` gives posts
 - hint mode (`tests_hints.rs`): `f` on a picked line puts a letter over every name, @person, link and emote on screen (home-row alphabet, 2 letters past 26); type one to press it like a click, anything else leaves. **left out: `F`** (open in a new tab: a window has none) · other buttons (they are pressed by their own keys here)
 - visual mode (`tests_visual.rs`): `v` on a picked line, `j k g G` + counts stretch it, `o` swaps ends, `y` copy, `a` permalinks, `m` mute authors, `b` bookmark posts, esc / `v` leave. **left out on purpose: `q` quote** (the ext's quote starts a feed quote post from a log permalink; the desktop's `op to feed` row is its nearest, not the same thing)
 - emote menu: open on 7tv / bttv / ffz (read off the picture's cdn url), view image (biggest file), copy image url. rename stays in the inventory screen (needs your own emote)

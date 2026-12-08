@@ -482,6 +482,7 @@ impl App {
       Key::Character("r") if !ctrl => self.reply_selected(),
       Key::Character("m") if !ctrl => self.line_menu_key(),
       Key::Character("c") if !ctrl => self.card_selected(),
+      Key::Character("s") if !ctrl && !alt && self.feedish() => self.copy_link_selected(),
       Key::Character("o") if !ctrl && !alt => self.open_selected_link(),
       Key::Character("c") if ctrl => self.copy_selected(),
       Key::Character("f") if !ctrl && !alt && self.hints_begin() => {}

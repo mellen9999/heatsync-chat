@@ -949,6 +949,7 @@
  "keys.picked_line.12": "отпустить",
  "keys.picked_line.13": "выделение · j k расширить · y копировать · a ссылки · b закладка · m заглушить · esc",
  "keys.picked_line.14": "letters over every name, link and emote on screen; type one to press it, any other key leaves",
+ "keys.picked_line.15": "copy a feed post's link (also in the m menu)",
  "keys.picked_line.name": "выбранная строка",
  "keys.picker.01": "двигаться",
  "keys.picker.02": "выбрать (shift-enter оставляет открытым)",

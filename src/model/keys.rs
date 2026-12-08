@@ -102,6 +102,7 @@ pub static KEYS: [Group; 19] = [
       v("esc", "keys.picked_line.12"),
       v("v", "keys.picked_line.13"),
       v("f", "keys.picked_line.14"),
+      v("s", "keys.picked_line.15"),
     ],
   },
   Group {

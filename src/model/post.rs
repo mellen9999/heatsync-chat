@@ -127,6 +127,18 @@ pub fn unescape(s: &str) -> String {
   out
 }
 
+// a post's own page on the site, from its id alone (ext feed-share.js feedPostLink): the id without its
+// storage zeros (00002m is 2m). none for anything that is not a real id
+pub fn link(id: &str) -> Option<String> {
+  if !(1..=12).contains(&id.len()) || !id.bytes().all(|b| b.is_ascii_alphanumeric()) {
+    return None;
+  }
+  Some(format!(
+    "https://heatsync.org/thread/{}",
+    if id.trim_start_matches('0').is_empty() { "0" } else { id.trim_start_matches('0') }
+  ))
+}
+
 pub fn id_ok(s: &str) -> bool {
   (1..=8).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphanumeric())
 }

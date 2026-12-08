@@ -941,6 +941,7 @@
  "keys.picked_line.12": "ปล่อย",
  "keys.picked_line.13": "ภาพ · j k ขยาย · y คัดลอก · a ลิงก์ · b บุ๊กมาร์ก · m ปิดเสียง · esc",
  "keys.picked_line.14": "letters over every name, link and emote on screen; type one to press it, any other key leaves",
+ "keys.picked_line.15": "copy a feed post's link (also in the m menu)",
  "keys.picked_line.name": "ข้อความที่เลือก",
  "keys.picker.01": "เลื่อน",
  "keys.picker.02": "เลือก (shift-enter เปิดค้างไว้)",
