@@ -74,7 +74,8 @@ pub struct Personal {
 fn same(a: &Set, b: &Set) -> bool {
   a.len() == b.len()
     && a.iter().all(|(k, x)| {
-      b.get(k).is_some_and(|y| x.url == y.url && (x.w, x.h) == (y.w, y.h) && x.zero_width == y.zero_width)
+      b.get(k)
+        .is_some_and(|y| x.url == y.url && (x.w, x.h) == (y.w, y.h) && x.zero_width == y.zero_width && x.cw == y.cw)
     })
 }
 
@@ -90,17 +91,18 @@ fn held<'a>(
 ) -> Option<&'a Emote> {
   let of = |id: &str| sets.get(id)?.emotes.as_ref();
   if !fold {
-    return ids.iter().find_map(|id| of(id)?.get(word));
+    return ids.iter().find_map(|id| of(id)?.get(word).filter(|e| !e.hidden()));
   }
   let idx = folds
     .borrow_mut()
     .entry(user)
     .or_insert_with(|| {
-      Rc::new(Fold::build(ids.iter().filter_map(|id| of(id)).flat_map(|s| s.keys().map(|k| (&**k, 0)))))
+      let shown = ids.iter().filter_map(|id| of(id)).flatten().filter(|e| !e.1.hidden());
+      Rc::new(Fold::build(shown.map(|(k, _)| (&**k, 0))))
     })
     .clone();
   let (name, _) = idx.get(&word.to_lowercase()).first()?;
-  ids.iter().find_map(|id| of(id)?.get(&**name))
+  ids.iter().find_map(|id| of(id)?.get(&**name).filter(|e| !e.hidden()))
 }
 
 impl Personal {
@@ -181,7 +183,7 @@ impl Personal {
       .filter_map(|id| self.sets.get(id)?.emotes.as_ref())
       .flatten()
       .map(|(k, v)| (&**k, v))
-      .filter(|(k, _)| seen.insert(*k))
+      .filter(|(k, v)| !v.hidden() && seen.insert(*k))
       .collect();
     out.sort_by_cached_key(|(k, _)| k.to_lowercase());
     out
@@ -330,6 +332,7 @@ mod tests {
       h: 28,
       zero_width: false,
       season: None,
+      cw: 0,
     }
   }
 

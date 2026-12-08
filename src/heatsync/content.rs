@@ -41,7 +41,7 @@ impl Cat {
     })
   }
 
-  fn bit(self) -> u8 {
+  pub fn bit(self) -> u8 {
     1 << self as u8
   }
 }
@@ -72,6 +72,68 @@ pub fn shown(c: Cat) -> bool {
   mask() & c.bit() != 0
 }
 
+// the switches that are on, as bits: what a fetch cut for them was cut for
+pub fn shown_mask() -> u8 {
+  mask()
+}
+
+// a flagged emote's categories as bits (`Cat::bit`), plus ALWAYS for what nobody opts in to. 0 = clean
+pub type Cw = u8;
+// csam, self_harm, scam, spam: the server drops these everywhere it can; one that reaches us anyway never shows
+pub const ALWAYS: Cw = 1 << 7;
+const NEVER_SHOWN: [&str; 4] = ["csam", "self_harm", "scam", "spam"];
+
+// one category name as its bit. a name we don't know is 0 (ext hsOwnCwHiddenCat: hidden only when a switch is off)
+pub fn cw_of(name: &str) -> Cw {
+  if NEVER_SHOWN.contains(&name) {
+    return ALWAYS;
+  }
+  Cat::of(name).map_or(0, Cat::bit)
+}
+
+// what a row says about itself: `nsfw` (7tv's own flag, or the scanner's sexual), `cw_cats` (the scanner's
+// categories) and a `cw` stub's one category
+pub fn cw_mask(e: &Value) -> Cw {
+  let nsfw = if e.get("nsfw").and_then(Value::as_bool) == Some(true) { Cat::Sexual.bit() } else { 0 };
+  let cats = e.get("cw_cats").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
+  let stub = e.get("cw").and_then(Value::as_str).into_iter();
+  cats.chain(stub).fold(nsfw, |m, c| m | cw_of(c))
+}
+
+// flagged with something the viewer has not switched on
+pub fn cw_hidden(m: Cw) -> bool {
+  m & ALWAYS != 0 || m & !mask() != 0
+}
+
+// the account keeps each category twice: the emote half (`show_<x>_emotes`, users) and the picture half (`allow_*`,
+// user_settings). one preference: it is on only when both halves say yes (the server's foldAllow, the site's
+// foldToCategories), and a half not heard from yet says no
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Half {
+  Emotes,
+  Media,
+}
+
+#[derive(Default)]
+pub struct Halves([[Option<bool>; 2]; 5]);
+
+impl Halves {
+  // a word from the account (the read at login, or a push of what changed): each category it named, folded
+  pub fn hear(&mut self, said: &[(Cat, Half, bool)]) -> Vec<(Cat, bool)> {
+    let mut out: Vec<(Cat, bool)> = Vec::new();
+    for &(c, h, on) in said {
+      self.0[c as usize][h as usize] = Some(on);
+      if !out.iter().any(|o| o.0 == c) {
+        out.push((c, false));
+      }
+    }
+    for o in &mut out {
+      o.1 = self.0[o.0 as usize] == [Some(true); 2];
+    }
+    out
+  }
+}
+
 // a feed picture the viewer has not asked to see: what the box says, and whether `show` can lift it.
 // csam never shows; a category we don't know is held too (ext hsHeldMediaCat: held unless switched on)
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -97,12 +159,10 @@ pub fn held<'a>(cats: impl IntoIterator<Item = &'a str>) -> Option<Hold> {
   first
 }
 
-// an emote the viewer hides: flagged (`nsfw`, or a `cw_cats` category) with that category switched off.
-// a category we don't know shows (ext hsOwnCwHiddenCat: hidden only when the switch is off)
+// an emote the viewer hides: flagged (`nsfw`, a `cw_cats` category, a `cw` stub) with that category switched off,
+// or with one nobody opts in to
 pub fn emote_hidden(e: &Value) -> bool {
-  let nsfw = (e.get("nsfw").and_then(Value::as_bool) == Some(true)).then_some(Cat::Sexual);
-  let cats = e.get("cw_cats").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
-  nsfw.into_iter().chain(cats.filter_map(Cat::of)).any(|c| !shown(c))
+  cw_hidden(cw_mask(e))
 }
 
 #[cfg(test)]
@@ -128,5 +188,40 @@ mod tests {
     assert_eq!(held(["csam"]).map(|h| h.can_show), Some(false), "csam never shows");
     assert!(!emote_hidden(&json!({"nsfw": true, "cw_cats": ["gore"]})));
     assert!(emote_hidden(&json!({"cw_cats": ["sexual", "hate"]})));
+  }
+
+  // what nobody opts in to never shows, whatever the switches; a `cw` stub names its category like `cw_cats` does
+  #[test]
+  fn flags_fold_to_bits_and_what_nobody_opts_in_to_never_shows() {
+    assert_eq!(cw_mask(&json!({"nsfw": true, "cw_cats": ["drugs", "drug"]})), Cat::Sexual.bit() | Cat::Drugs.bit());
+    assert_eq!(cw_mask(&json!({"cw": "gore"})), Cat::Violence.bit());
+    assert_eq!(cw_mask(&json!({"cw_cats": ["mystery", 7, null], "nsfw": "yes"})), 0, "unknown and junk: nothing");
+    for never in ["csam", "self_harm", "scam", "spam"] {
+      assert_eq!(cw_of(never), ALWAYS);
+    }
+    let all = [Cat::Sexual, Cat::Violence, Cat::Weapons, Cat::Drugs, Cat::Hate];
+    set_shown(all.map(|c| (c, true)));
+    assert!(!emote_hidden(&json!({"nsfw": true, "cw_cats": ["gore", "weapons", "drugs", "hate"]})));
+    assert!(emote_hidden(&json!({"cw_cats": ["self_harm"]})), "never shown, every switch on");
+    assert!(cw_hidden(ALWAYS) && !cw_hidden(0));
+    assert_eq!(shown_mask(), all.iter().fold(0, |m, c| m | c.bit()));
+    set_shown([]);
+  }
+
+  // one preference stored twice: on only when both halves say yes, a half pushed alone folds with the other as last
+  // heard, and a half never heard says no (the server's foldAllow)
+  #[test]
+  fn a_category_is_on_only_when_both_halves_are() {
+    use Half::{Emotes, Media};
+    let mut h = Halves::default();
+    assert_eq!(h.hear(&[(Cat::Sexual, Emotes, true)]), [(Cat::Sexual, false)], "the picture half not heard yet");
+    assert_eq!(h.hear(&[(Cat::Sexual, Media, true)]), [(Cat::Sexual, true)]);
+    assert_eq!(h.hear(&[(Cat::Drugs, Media, true), (Cat::Drugs, Emotes, true)]), [(Cat::Drugs, true)], "once each");
+    assert_eq!(h.hear(&[(Cat::Sexual, Emotes, false)]), [(Cat::Sexual, false)]);
+    assert_eq!(
+      h.hear(&[(Cat::Sexual, Emotes, true), (Cat::Hate, Emotes, true)]),
+      [(Cat::Sexual, true), (Cat::Hate, false)]
+    );
+    assert!(h.hear(&[]).is_empty(), "a word that names nothing moves nothing");
   }
 }

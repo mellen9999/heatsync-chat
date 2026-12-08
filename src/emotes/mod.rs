@@ -18,6 +18,8 @@ pub mod providers;
 pub mod resolve;
 pub mod say;
 #[cfg(test)]
+mod tests_cw;
+#[cfg(test)]
 mod tests_fold;
 
 use std::cell::RefCell;
@@ -57,9 +59,24 @@ pub struct Emote {
   pub zero_width: bool,
   // the season a 7tv uploader tagged it with (a season word in its tags), set at parse time; none = untagged
   pub season: Option<crate::law::Season>,
+  // what it is flagged as (7tv's own flag, heatsync's scanner): drawn and offered only while the viewer shows
+  // every category it has (`heatsync::content`). 0 = clean
+  pub cw: crate::heatsync::content::Cw,
+}
+
+impl Emote {
+  // the viewer's switches hide it: every read of a set skips it, so the word stays a word
+  pub fn hidden(&self) -> bool {
+    self.cw != 0 && crate::heatsync::content::cw_hidden(self.cw)
+  }
 }
 
 pub type Set = HashMap<Box<str>, Emote>;
+
+// what a read of a set may hand out: an emote the viewer's switches hide is not there
+fn shows(e: &&Emote) -> bool {
+  !e.hidden()
+}
 
 // `name0` read as the name it overlays (the emote law): only tried when nothing answers the word as written
 pub fn overlay_base(word: &str) -> Option<&str> {
@@ -81,17 +98,18 @@ struct Scope {
 impl Scope {
   // the three third-party sets in `order`, then twitch's own, then kick's (the same walk as `provided`)
   fn get(&self, order: &[Provider; 3], word: &str) -> Option<&Emote> {
-    order.iter().chain(&LAST).find_map(|p| self.sets.get(p)?.get(word))
+    order.iter().chain(&LAST).find_map(|p| self.sets.get(p)?.get(word).filter(shows))
   }
 
   // every name of every set, in the walk's order (the case setting's index is built from it)
   fn names(&self, order: &[Provider; 3]) -> impl Iterator<Item = (&str, u8)> {
-    order.iter().chain(&LAST).filter_map(|p| self.sets.get(p)).flat_map(|s| s.keys().map(|k| (&**k, 0)))
+    let sets = order.iter().chain(&LAST).filter_map(|p| self.sets.get(p));
+    sets.flat_map(|s| s.iter().filter(|e| shows(&e.1)).map(|(k, _)| (&**k, 0)))
   }
 
   // every emote of every set: a name two sets hold comes twice (the law names the winner, emotes/draft.rs)
   fn all(&self) -> impl Iterator<Item = (&str, Provider, &Emote)> {
-    self.sets.iter().flat_map(|(p, s)| s.iter().map(move |(k, v)| (&**k, *p, v)))
+    self.sets.iter().flat_map(|(p, s)| s.iter().filter(|e| shows(&e.1)).map(move |(k, v)| (&**k, *p, v)))
   }
 
   // every emote once, the provider that wins a shared name first
@@ -105,7 +123,7 @@ impl Scope {
     order
       .filter_map(|p| Some((*p, self.sets.get(p)?)))
       .flat_map(|(p, s)| s.iter().map(move |(k, v)| (&**k, p, v)))
-      .filter(move |(k, _, _)| seen.insert(*k))
+      .filter(move |(k, _, v)| shows(v) && seen.insert(*k))
   }
 }
 
@@ -130,6 +148,9 @@ struct Names {
   // a kick or youtube channel's own 7tv and bttv emotes, by channel (heatsync's read of them). a line reads
   // its own platform's channel only: a kick line in a twitch + kick tab never draws the twitch channel's
   third: HashMap<Leg, Scope>,
+  // heatsync's flags on each twitch channel's third-party emotes: put on its sets as they come, and kept for the
+  // ones still to come (a provider that answers late, a live 7tv add)
+  flags: HashMap<Box<str>, providers::Flags>,
 }
 
 // every name the case setting's index is built from, and the index. the names are only reached through
@@ -171,16 +192,34 @@ struct Folds {
 }
 
 impl Emotes {
-  pub fn set(&mut self, channel: Option<&str>, p: Provider, set: Set) {
+  pub fn set(&mut self, channel: Option<&str>, p: Provider, mut set: Set) {
+    let n = &mut *self.names;
     let scope = match channel {
-      Some(c) => self.names.channels.entry(c.into()).or_default(),
-      None => &mut self.names.global,
+      Some(c) => {
+        if let Some(f) = n.flags.get(c) {
+          providers::stamp(p, &mut set, f);
+        }
+        n.channels.entry(c.into()).or_default()
+      }
+      None => &mut n.global,
     };
     scope.sets.insert(p, set);
   }
 
+  // heatsync's flags on a twitch channel's third-party emotes: on the sets it has, and on the ones to come
+  pub fn stamp(&mut self, channel: &str, flags: providers::Flags) {
+    let n = &mut *self.names;
+    if let Some(scope) = n.channels.get_mut(channel) {
+      for (p, set) in &mut scope.sets {
+        providers::stamp(*p, set, &flags);
+      }
+    }
+    n.flags.insert(channel.into(), flags);
+  }
+
   pub fn drop_channel(&mut self, channel: &str) {
     self.names.channels.remove(channel);
+    self.names.flags.remove(channel);
   }
 
   pub fn set_kick(&mut self, slug: &str, set: Set) {
@@ -291,7 +330,8 @@ impl Emotes {
   // the streamer's own emote of a name on one platform's lines: the room's first answer (the law's read
   // and send order), and only that platform's streamer's
   pub fn owner_on(&self, room: &str, p: Platform, word: &str) -> Option<&Emote> {
-    self.names.legs.get(room)?.iter().filter(|l| l.0 == p).find_map(|l| self.names.owners.get(l)?.get(word))
+    let mut legs = self.names.legs.get(room)?.iter().filter(|l| l.0 == p);
+    legs.find_map(|l| self.names.owners.get(l)?.get(word).filter(shows))
   }
 
   // the room's emote read with the case setting (the law's fold: the spelling that sorts first, the streamer's
@@ -304,8 +344,9 @@ impl Emotes {
         .entry(key)
         .or_insert_with(|| {
           let legs = self.names.legs.get(room).into_iter().flatten().filter(|l| l.0 == p && owners);
-          let own = legs.filter_map(|l| self.names.owners.get(l)).flat_map(|s| s.keys().map(|k| (&**k, 1)));
-          let rest = self.sets_on(room, p).flat_map(|(_, s)| s.keys().map(|k| (&**k, 0)));
+          let own = legs.filter_map(|l| self.names.owners.get(l)).flat_map(|s| s.iter().filter(|e| shows(&e.1)));
+          let rest = self.sets_on(room, p).flat_map(|(_, s)| s.iter().filter(|e| shows(&e.1)));
+          let (own, rest) = (own.map(|(k, _)| (&**k, 1)), rest.map(|(k, _)| (&**k, 0)));
           Rc::new(fold::Fold::build(own.chain(rest)))
         })
         .clone()
@@ -326,7 +367,8 @@ impl Emotes {
   // every emote of a room's streamer on one platform
   pub fn owner_all(&self, room: &str, p: Platform) -> Vec<(&str, &Emote)> {
     let legs = self.names.legs.get(room).into_iter().flatten().filter(|l| l.0 == p);
-    legs.filter_map(|l| self.names.owners.get(l)).flat_map(|s| s.iter().map(|(k, v)| (&**k, v))).collect()
+    let sets = legs.filter_map(|l| self.names.owners.get(l));
+    sets.flat_map(|s| s.iter().filter(|e| shows(&e.1)).map(|(k, v)| (&**k, v))).collect()
   }
 
   // `text` as kick's wire wants it: a word that is one of `slug`'s kick emotes becomes its
@@ -369,12 +411,13 @@ impl Emotes {
 
   // the room's emote of a name on one platform's lines
   pub fn channel_on(&self, room: &str, p: Platform, word: &str) -> Option<&Emote> {
-    self.sets_on(room, p).find_map(|(_, s)| s.get(word))
+    self.sets_on(room, p).find_map(|(_, s)| s.get(word).filter(shows))
   }
 
   // every emote a room holds for one platform's lines, each provider's copy of a shared name included
   pub fn channel_all(&self, room: &str, p: Platform) -> Vec<(&str, Provider, &Emote)> {
-    self.sets_on(room, p).flat_map(|(q, s)| s.iter().map(move |(k, v)| (&**k, q, v))).collect()
+    let all = self.sets_on(room, p).flat_map(|(q, s)| s.iter().map(move |(k, v)| (&**k, q, v)));
+    all.filter(|e| shows(&e.2)).collect()
   }
 
   pub fn global_all(&self) -> Vec<(&str, Provider, &Emote)> {
@@ -419,7 +462,7 @@ impl Emotes {
   pub fn channel_entries(&self, room: &str, p: Platform) -> Vec<(&str, &Emote)> {
     let mut seen = std::collections::HashSet::new();
     let all = self.sets_on(room, p).flat_map(|(_, s)| s.iter().map(|(k, v)| (&**k, v)));
-    all.filter(|(k, _)| seen.insert(*k)).collect()
+    all.filter(|(k, v)| shows(v) && seen.insert(*k)).collect()
   }
 
   pub fn global_entries(&self) -> Vec<(&str, &Emote)> {
@@ -444,7 +487,7 @@ mod tests {
   use super::*;
 
   fn e(url: &str) -> Emote {
-    Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None }
+    Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 }
   }
 
   #[test]

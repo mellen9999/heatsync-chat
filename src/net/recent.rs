@@ -13,6 +13,7 @@ use super::irc::{self, Chat};
 use super::retry::{self, Watch};
 use super::{NetEvent, ORIGIN, Out};
 use crate::emotes::live::valid_id;
+use crate::heatsync::content::emote_hidden;
 use crate::heatsync::valid_name;
 use crate::images::url::allowed;
 use crate::model::message::{HsEmote, Message, Platform, REPLY_TEXT};
@@ -38,12 +39,14 @@ const MAX_PICKS: usize = 50;
 
 // one recorded ref as this app draws it: `{ p, id, z?, a? }`, an `hs` one with the `url` the server
 // resolved, or `{ gone: true }` for one taken down since (an empty url: the reader makes the word text,
-// never another emote of the name). 7tv, bttv and ffz are named as their own answers name them (the 1x file)
+// never another emote of the name). 7tv, bttv and ffz are named as their own answers name them (the 1x file).
+// a ref flagged with a category the viewer hides (`cw_cats`, `nsfw`, a `cw` stub) reads as gone: the sender's pick
+// is the line's top tier, so the word stays a word rather than falling to the room's emote of the name
 fn pick(word: &str, r: &Value) -> Option<HsEmote> {
   if !valid_name(word) {
     return None;
   }
-  if r.get("gone").and_then(Value::as_bool) == Some(true) {
+  if r.get("gone").and_then(Value::as_bool) == Some(true) || emote_hidden(r) {
     return Some((word.into(), "".into(), false));
   }
   let s = |k: &str| r.get(k).and_then(Value::as_str).filter(|s| !s.is_empty());
@@ -187,6 +190,53 @@ mod tests {
     };
     assert_eq!(reply(1), (Some("MarwN1"), Some("what set is that")));
     assert_eq!(reply(2), (None, None), "a parent older than the history: plain line");
+  }
+
+  // gap: a signed-in sender's flagged pick drew for every viewer, over the room's own copy. the server names its flags
+  // on the ref; a category the viewer hides reads as a taken-down pick (the word as text, never another emote of
+  // it), one they show draws, and what nobody opts in to never does
+  #[test]
+  fn a_flagged_pick_reads_as_text_unless_the_viewer_shows_it() {
+    use crate::heatsync::content::{Cat, set_shown};
+    let refs = serde_json::json!({
+      "agagao": { "p": "7tv", "id": "01KK2NC0BQ", "cw_cats": ["sexual"] },
+      "SevenOwn": { "p": "7tv", "id": "01SEVEN", "nsfw": true },
+      "SmokeTime": { "p": "7tv", "id": "01FFD93358", "cw_cats": ["drugs"] },
+      "Stub": { "p": "bttv", "id": "5f1b0186cf6d2144653d2970", "cw": "gore" },
+      "Clean": { "p": "7tv", "id": "01CLEAN", "cw_cats": [] },
+      "Never": { "p": "ffz", "id": "9", "cw_cats": ["csam"] },
+    });
+    let got = || {
+      let mut v: Vec<(String, bool)> = picks(&refs).iter().map(|(w, u, _)| (w.to_string(), u.is_empty())).collect();
+      v.sort();
+      v
+    };
+    let row = |w: &str, text: bool| (w.to_string(), text);
+    set_shown([]);
+    assert_eq!(
+      got(),
+      [
+        row("Clean", false),
+        row("Never", true),
+        row("SevenOwn", true),
+        row("SmokeTime", true),
+        row("Stub", true),
+        row("agagao", true)
+      ]
+    );
+    set_shown([(Cat::Sexual, true), (Cat::Drugs, true)]);
+    assert_eq!(
+      got(),
+      [
+        row("Clean", false),
+        row("Never", true),
+        row("SevenOwn", false),
+        row("SmokeTime", false),
+        row("Stub", true),
+        row("agagao", false)
+      ]
+    );
+    set_shown([]);
   }
 
   // the server's record of what each sender's app shipped rides beside the lines: a scrolled-back line

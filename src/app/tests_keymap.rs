@@ -298,6 +298,7 @@ fn emotes(app: &mut App, names: &[&str]) {
     h: 28,
     zero_width: false,
     season: None,
+    cw: 0,
   };
   app.res.emotes.set(None, Provider::SevenTv, names.iter().map(|n| ((*n).into(), e(n))).collect());
 }

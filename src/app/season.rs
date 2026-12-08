@@ -200,7 +200,7 @@ mod tests {
   fn app() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, rx) = Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
-    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(
       Some("forsen"),
       Provider::SevenTv,
@@ -272,7 +272,7 @@ mod tests {
     app.res.emotes.drop_channel("forsen");
     app.warm_variants_at(ms);
     assert!(asked(&mut rx).is_empty());
-    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("KEKW".into(), e("A"))].into());
     app.warm_variants_at(ms + 1000);
     assert_eq!(asked(&mut rx).len(), 1, "its names arrived: now it is asked");
@@ -346,7 +346,7 @@ mod tests {
     app.warm_variants_at(ms);
     asked(&mut rx);
     let own: crate::emotes::Set =
-      [("Okayga".into(), Emote { url: url7("O").into(), w: 28, h: 28, zero_width: false, season: None })].into();
+      [("Okayga".into(), Emote { url: url7("O").into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 })].into();
     app.on_net(NetEvent::Personal(Ev::Grant { users: vec![42], set: "s".into() }));
     app.on_net(NetEvent::Personal(Ev::Set("s".into(), own)));
     app.warm_variants_at(ms + 1000);
@@ -365,7 +365,7 @@ mod tests {
       return;
     }
     let own: crate::emotes::Set =
-      [("Okayga".into(), Emote { url: url7("O").into(), w: 28, h: 28, zero_width: false, season: None })].into();
+      [("Okayga".into(), Emote { url: url7("O").into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 })].into();
     app.on_net(NetEvent::Personal(Ev::Grant { users: vec![42], set: "s".into() }));
     app.on_net(NetEvent::Personal(Ev::Set("s".into(), own)));
     asked(&mut rx);
@@ -385,7 +385,7 @@ mod tests {
   #[test]
   fn a_lowercase_word_finds_the_santa_copy_of_the_rooms_capitalised_name() {
     let (mut app, _rx) = app();
-    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("Okayga".into(), e("P"))].into());
     let v = |n: &str| Variant { name: n.into(), url: url7("S").into(), zero_width: false };
     app
@@ -400,7 +400,7 @@ mod tests {
   #[test]
   fn typing_a_word_asks_for_the_copies_of_what_it_could_finish_to_before_any_tab() {
     let (mut app, mut rx) = app();
-    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("Okayga".into(), e("P"))].into());
     let ms = parse_iso(DEC).unwrap();
     app.line.insert("ok");
@@ -421,7 +421,7 @@ mod tests {
   fn tab_on_a_lowercase_word_puts_the_santa_copy_of_the_rooms_name_in_the_box_whichever_answer_lands_first() {
     for answer_before_tab in [true, false] {
       let (mut app, _rx) = app();
-      let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+      let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
       app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("Okayga".into(), e("P"))].into());
       let v = |n: &str| Variant { name: n.into(), url: url7("S").into(), zero_width: false };
       let found = vec![("okayga".into(), Some(v("okayga"))), ("Okayga".into(), Some(v("Okayga")))];
@@ -457,7 +457,7 @@ mod tests {
     app.line.insert("okayga");
     app.tab_complete(false);
     assert_eq!(app.line.text, "okayga", "nothing local to put in the box yet");
-    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, [("Okayga".into(), e("P"))].into()));
     assert_eq!(app.line.text, "Okayga ", "the tab lands on the set's emote the moment it is here");
     assert_eq!(app.complete.as_ref().map(|c| c.at), Some(0));
@@ -491,7 +491,7 @@ mod tests {
     });
     app.show_pick();
     assert_eq!(app.line.text, "okayga ");
-    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, [("Okayga".into(), e("P"))].into()));
     assert_eq!(app.line.text, "Okayga ", "the room's emote is in the box");
     let c = app.complete.as_ref().unwrap();
@@ -508,7 +508,7 @@ mod tests {
     app.tab_complete(false);
     app.tab_complete(false);
     let before = app.complete.as_ref().map(|c| (c.at, c.matches.len()));
-    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, [("Zebra".into(), e("ZB"))].into()));
     assert_eq!(app.complete.as_ref().map(|c| c.at), before.map(|b| b.0));
   }
@@ -522,7 +522,7 @@ mod tests {
     app.line.insert(":okayg");
     app.sync_suggest();
     assert!(app.sug.list.is_none(), "nothing to list yet");
-    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, [("Okayga".into(), e("P"))].into()));
     app.sync_suggest();
     let list = app.sug.list.as_ref().expect("the list is made again");

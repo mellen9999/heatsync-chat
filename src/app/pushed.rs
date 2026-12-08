@@ -82,13 +82,14 @@ impl App {
     self.feed_show();
   }
 
-  // the site's flagged-content switches, as they are on the account: applied the way flipping them here would
-  // be. your own flips here stay on this device (the site is where the age check lives), so the next word
-  // from the site wins
-  fn on_content_prefs(&mut self, prefs: &[(crate::heatsync::content::Cat, bool)]) {
+  // the account's flagged-content switches: each category on only when both its halves are (`content::Halves`),
+  // applied the way flipping them here would be. your own flips here stay on this device (the site is where the
+  // age check lives), so the next word from the site wins
+  fn on_content_prefs(&mut self, said: &[(crate::heatsync::content::Cat, crate::heatsync::content::Half, bool)]) {
     if self.me.is_none() {
       return;
     }
+    let prefs = self.acct.halves.hear(said);
     let moved = prefs.iter().fold(false, |m, (c, on)| self.set.set_content(*c, *on) | m);
     if moved {
       self.applied(crate::model::schema::Fx::Content);

@@ -1,8 +1,11 @@
 // fetch + parse 7tv / bttv / ffz / kick sets. every response is hostile: bounded, urls allowlisted
+use std::collections::HashMap;
+
 use serde::Deserialize;
 use serde_json::Value;
 
 use super::{Emote, MAX_SET, Provider, Set, valid_name};
+use crate::heatsync::content::{Cw, cw_mask};
 use crate::images::url::allowed;
 use crate::net::http;
 
@@ -94,9 +97,17 @@ pub fn seventv(set: &Value) -> Set {
     let zero_width = e.flags & 1 != 0 || d.flags & 256 != 0;
     let tags: Vec<&str> = d.tags.iter().flatten().filter_map(Value::as_str).collect();
     let season = crate::law::seasons::season_of_tags(&tags);
-    put(&mut out, &e.name, Emote { url: format!("https://{base}/1x.webp").into(), w, h, zero_width, season });
+    let (url, cw) = (format!("https://{base}/1x.webp").into(), seventv_cw(d.flags as u64));
+    put(&mut out, &e.name, Emote { url, w, h, zero_width, season, cw });
   }
   out
+}
+
+// the emote's own flags (`data.flags`, never the set entry's): 7tv's moderators marked it sexual (bit 16).
+// the only flag 7tv has; heatsync's scanner adds the rest (`stamp`)
+pub fn seventv_cw(flags: u64) -> crate::heatsync::content::Cw {
+  const SEXUAL: u64 = 1 << 16;
+  if flags & SEXUAL != 0 { crate::heatsync::content::Cat::Sexual.bit() } else { 0 }
 }
 
 // the id of the channel's active 7tv set (inline, or named when 7tv left the inline copy null)
@@ -135,6 +146,7 @@ fn bttv_list(list: Option<&Value>, out: &mut Set) {
       h: 0,
       zero_width,
       season: None,
+      cw: 0,
     };
     put(out, code, e);
   }
@@ -188,7 +200,7 @@ pub fn ffz(v: &Value, only: Option<&[u64]>) -> Set {
       put(
         &mut out,
         name,
-        Emote { url: url.into(), w: dim("width"), h: dim("height"), zero_width: false, season: None },
+        Emote { url: url.into(), w: dim("width"), h: dim("height"), zero_width: false, season: None, cw: 0 },
       );
     }
   }
@@ -209,7 +221,7 @@ pub fn twitch_global(v: &Value) -> Set {
     let url = url.strip_suffix("/3.0").map_or_else(|| url.to_owned(), |b| format!("{b}/1.0"));
     // the catalog lists the light-theme art; this window is dark
     let url = url.replace("/light/", "/dark/");
-    put(&mut out, name, Emote { url: url.into(), w: 0, h: 0, zero_width: false, season: None });
+    put(&mut out, name, Emote { url: url.into(), w: 0, h: 0, zero_width: false, season: None, cw: 0 });
   }
   out
 }
@@ -227,7 +239,7 @@ pub fn kick(v: &Value) -> Set {
     let (Some(id), Some(name)) = (e.get("id").and_then(Value::as_u64), e.get("name").and_then(Value::as_str)) else {
       continue;
     };
-    put(&mut out, name, Emote { url: super::kick_url(id).into(), w: 0, h: 0, zero_width: false, season: None });
+    put(&mut out, name, Emote { url: super::kick_url(id).into(), w: 0, h: 0, zero_width: false, season: None, cw: 0 });
   }
   out
 }
@@ -299,6 +311,47 @@ pub fn kept(p: Provider, v: &Value, origin: &str) -> Set {
   set
 }
 
+// heatsync's flags on a twitch channel's 7tv, bttv and ffz emotes, read off the same copy (its `nsfw` and
+// `cw_cats`): what the scanner knows about each, by provider and emote id. the providers' own answers carry
+// none of it (bttv and ffz have no flag at all, 7tv only its sexual bit), so this is what lets a twitch room
+// hide them (the ext's stampThirdPartyFlags). by id, not name: a renamed or swapped emote is never taken for
+// another. a clean row is not kept
+pub type Flags = HashMap<Provider, HashMap<Box<str>, Cw>>;
+
+pub fn flags(v: &Value) -> Flags {
+  let mut out = Flags::new();
+  for r in v.get("emotes").and_then(Value::as_array).into_iter().flatten().take(3 * MAX_SET) {
+    let p = match r.get("provider").and_then(Value::as_str) {
+      Some("7tv") => Provider::SevenTv,
+      Some("bttv") => Provider::Bttv,
+      Some("ffz") => Provider::Ffz,
+      _ => continue,
+    };
+    let cw = cw_mask(r);
+    let Some(id) = r.get("url").and_then(Value::as_str).and_then(emote_id) else { continue };
+    if cw != 0 {
+      *out.entry(p).or_default().entry(id.into()).or_default() |= cw;
+    }
+  }
+  out
+}
+
+// the provider's emote id in one of its cdn urls (`…/emote/<id>/…`: 7tv, bttv and ffz all spell it so)
+pub fn emote_id(url: &str) -> Option<&str> {
+  let (_, rest) = url.split_once("/emote/")?;
+  rest.split('/').next().filter(|i| super::live::valid_id(i))
+}
+
+// one provider's set as heatsync flags it: each emote gains what heatsync knows about it (7tv's own bit stays)
+pub fn stamp(p: Provider, set: &mut Set, flags: &Flags) {
+  let Some(known) = flags.get(&p).filter(|k| !k.is_empty()) else { return };
+  for e in set.values_mut() {
+    if let Some(cw) = emote_id(&e.url).and_then(|id| known.get(id)) {
+      e.cw |= cw;
+    }
+  }
+}
+
 pub fn parse_channel(p: Provider, v: &Value) -> Set {
   match p {
     Provider::SevenTv => seventv_user(v),
@@ -330,8 +383,10 @@ mod tests {
       { "name": "NoProvider", "url": "https://cdn.7tv.app/emote/01ABF/1x.webp" },
       "junk", 7
     ]});
+    crate::heatsync::content::set_shown([]);
     let stv = kept(Provider::SevenTv, &v, "https://h");
-    assert_eq!(stv.len(), 1, "its own rows only, behind the usual gates: {:?}", stv.keys());
+    assert_eq!(stv.len(), 2, "its own rows only, behind the usual gates: {:?}", stv.keys());
+    assert!(stv["Flagged"].hidden() && !stv["Seven"].hidden(), "a flagged one is held with its flag, not drawn");
     let seven = &stv["Seven"];
     assert_eq!(
       (&*seven.url, seven.zero_width),

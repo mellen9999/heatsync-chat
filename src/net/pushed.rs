@@ -3,7 +3,7 @@
 // the typed protocol wraps some in `data`, so both are read. every id is checked, every list bounded
 use serde_json::Value;
 
-use crate::heatsync::content::Cat;
+use crate::heatsync::content::{Cat, Half};
 
 use crate::model::{color, ident, post};
 
@@ -144,21 +144,29 @@ pub fn unread(v: &Value) -> Option<u32> {
   Some(n.clamp(0.0, MAX_UNREAD as f64) as u32)
 }
 
-// the site's per-category switches for flagged emotes and pictures, from `user_settings:update` and
-// `GET /api/user/settings`: a real bool counts, anything else is nothing. the site names the categories
-// sexual, gore, weapon, drug and hate; this window's switches are nsfw, violence, weapons, drugs and hate.
-// `show_nsfw_emotes` is the site's older single switch, and the `allow_*` keys its chat-media gates: neither
-// has a switch here
-pub fn content_prefs(v: &Value) -> Vec<(Cat, bool)> {
+// the account's per-category switches for flagged emotes and pictures, from `user_settings:update` (what changed, flat)
+// and `GET /api/user/settings` (the picture half under `settings`): a real bool counts, anything else is nothing. each
+// category is two keys, its emote half (sexual, gore, weapon, drug, hate) and its picture half (`allow_*`), folded in
+// `content::Halves`; this window's switches are nsfw, violence, weapons, drugs and hate. `show_nsfw_emotes` is the
+// site's older single switch: not read
+pub fn content_prefs(v: &Value) -> Vec<(Cat, Half, bool)> {
   [
-    ("show_sexual_emotes", Cat::Sexual),
-    ("show_gore_emotes", Cat::Violence),
-    ("show_weapon_emotes", Cat::Weapons),
-    ("show_drug_emotes", Cat::Drugs),
-    ("show_hate_emotes", Cat::Hate),
+    ("show_sexual_emotes", Cat::Sexual, Half::Emotes),
+    ("show_gore_emotes", Cat::Violence, Half::Emotes),
+    ("show_weapon_emotes", Cat::Weapons, Half::Emotes),
+    ("show_drug_emotes", Cat::Drugs, Half::Emotes),
+    ("show_hate_emotes", Cat::Hate, Half::Emotes),
+    ("allow_nsfw_images", Cat::Sexual, Half::Media),
+    ("allow_violent_content", Cat::Violence, Half::Media),
+    ("allow_weapons", Cat::Weapons, Half::Media),
+    ("allow_drugs", Cat::Drugs, Half::Media),
+    ("allow_hate_speech", Cat::Hate, Half::Media),
   ]
   .into_iter()
-  .filter_map(|(k, c)| v.get(k).and_then(Value::as_bool).map(|on| (c, on)))
+  .filter_map(|(k, c, h)| {
+    let at = v.get(k).or_else(|| v.get("settings").and_then(|s| s.get(k)));
+    at.and_then(Value::as_bool).map(|on| (c, h, on))
+  })
   .collect()
 }
 
@@ -173,19 +181,35 @@ mod tests {
   use serde_json::json;
 
   #[test]
-  fn content_switches_read_real_bools_for_the_five_categories_only() {
+  fn content_switches_read_real_bools_for_both_halves_of_the_five_categories_only() {
+    use Half::{Emotes, Media};
     let all = json!({"show_sexual_emotes": true, "show_gore_emotes": false, "show_weapon_emotes": true,
       "show_drug_emotes": false, "show_hate_emotes": true, "ts": 1});
     assert_eq!(
       content_prefs(&all),
-      vec![(Cat::Sexual, true), (Cat::Violence, false), (Cat::Weapons, true), (Cat::Drugs, false), (Cat::Hate, true)]
+      vec![
+        (Cat::Sexual, Emotes, true),
+        (Cat::Violence, Emotes, false),
+        (Cat::Weapons, Emotes, true),
+        (Cat::Drugs, Emotes, false),
+        (Cat::Hate, Emotes, true)
+      ]
     );
-    // one key alone; the older switch, the chat-media gates, wrong types and junk are nothing
-    assert_eq!(content_prefs(&json!({"show_gore_emotes": true})), vec![(Cat::Violence, true)]);
+    // the picture half: flat in a push, under `settings` in the read
+    let push = json!({"allow_nsfw_images": true, "allow_weapons": false, "ts": 1});
+    assert_eq!(content_prefs(&push), vec![(Cat::Sexual, Media, true), (Cat::Weapons, Media, false)]);
+    let read = json!({"show_drug_emotes": true, "settings": {"allow_drugs": true, "allow_hate_speech": false}});
+    assert_eq!(
+      content_prefs(&read),
+      vec![(Cat::Drugs, Emotes, true), (Cat::Drugs, Media, true), (Cat::Hate, Media, false)]
+    );
+    assert_eq!(content_prefs(&json!({"show_gore_emotes": true})), vec![(Cat::Violence, Emotes, true)]);
+    // the older switch, wrong types and junk are nothing
     for bad in [
-      json!({"show_nsfw_emotes": true, "allow_nsfw_images": true, "allow_weapons": true}),
+      json!({"show_nsfw_emotes": true}),
       json!({"show_sexual_emotes": "true", "show_gore_emotes": 1, "show_hate_emotes": null}),
-      json!({"show_drug_emotes": [true], "show_weapon_emotes": {"a": true}}),
+      json!({"show_drug_emotes": [true], "show_weapon_emotes": {"a": true}, "allow_drugs": "yes"}),
+      json!({"settings": "allow_drugs"}),
       json!("show_sexual_emotes"),
       json!(null),
     ] {

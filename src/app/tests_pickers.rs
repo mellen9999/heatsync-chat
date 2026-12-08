@@ -181,7 +181,7 @@ fn headless_picker_emoji() {
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);
-  let e = |url: &str| Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None };
+  let e = |url: &str| Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
   app.res.emotes.set(None, Provider::SevenTv, [("smirkCat".into(), e("https://cdn.7tv.app/emote/a/1x.webp"))].into());
   let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
   app.select(chat);
@@ -450,6 +450,7 @@ mod catalog_search {
       h: 28,
       zero_width: false,
       season: None,
+      cw: 0,
     };
     let room = [("azqKEKb".into(), e("LONG")), ("zqkek".into(), e("TWIN")), ("zqKEK".into(), e("ROOM"))];
     app.res.emotes.set(Some("forsen"), Provider::SevenTv, room.into());
@@ -480,8 +481,14 @@ mod catalog_search {
     let (net, mut rx) = Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
     sign_in(&mut app);
-    let e =
-      Emote { url: "https://cdn.7tv.app/emote/LOCAL/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = Emote {
+      url: "https://cdn.7tv.app/emote/LOCAL/1x.webp".into(),
+      w: 28,
+      h: 28,
+      zero_width: false,
+      season: None,
+      cw: 0,
+    };
     app.res.emotes.set(None, Provider::SevenTv, [("zzkekLocal".into(), e)].into());
     app.toggle_picker();
     type_word(&mut app, "zzk");
@@ -643,8 +650,14 @@ mod catalog_search {
   fn part_of_a_name_finds_the_emote_exact_is_opt_in() {
     let (net, mut rx) = Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
-    let e =
-      Emote { url: "https://cdn.7tv.app/emote/LOCAL/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = Emote {
+      url: "https://cdn.7tv.app/emote/LOCAL/1x.webp".into(),
+      w: 28,
+      h: 28,
+      zero_width: false,
+      season: None,
+      cw: 0,
+    };
     app.res.emotes.set(None, Provider::SevenTv, [("zzcLocalWide".into(), e)].into());
     app.toggle_picker();
     assert!(!Prefs::load().exact, "whole names only when asked");
@@ -666,7 +679,7 @@ mod catalog_search {
   fn each_chip_hides_its_providers_tiles_local_and_remote() {
     let (net, mut rx) = Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
-    let e = |url: &str| Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = |url: &str| Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(
       None,
       Provider::SevenTv,
@@ -747,8 +760,14 @@ mod catalog_search {
   fn chips_choose_providers_are_kept_and_exact_narrows() {
     let (net, mut rx) = Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
-    let e =
-      Emote { url: "https://cdn.7tv.app/emote/LOCAL/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = Emote {
+      url: "https://cdn.7tv.app/emote/LOCAL/1x.webp".into(),
+      w: 28,
+      h: 28,
+      zero_width: false,
+      season: None,
+      cw: 0,
+    };
     app.res.emotes.set(None, Provider::SevenTv, [("zzcLocal".into(), e)].into());
     app.toggle_picker();
     // alt-2 = ffz off
@@ -792,8 +811,14 @@ mod catalog_search {
   fn the_here_chip_is_the_setting_and_asks_no_catalog() {
     let (net, mut rx) = Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
-    let e =
-      Emote { url: "https://cdn.7tv.app/emote/LOCAL/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = Emote {
+      url: "https://cdn.7tv.app/emote/LOCAL/1x.webp".into(),
+      w: 28,
+      h: 28,
+      zero_width: false,
+      season: None,
+      cw: 0,
+    };
     app.res.emotes.set(None, Provider::SevenTv, [("zzhLocal".into(), e)].into());
     app.toggle_picker();
     type_word(&mut app, "zzh");
@@ -918,7 +943,7 @@ fn a_recent_is_the_picture_you_used() {
   app.res.senders.set_me(Some(1));
   app.res.senders.lookup(1, "zqW", 0);
   app.res.senders.put(1, crate::heatsync::senders::parse_set(&serde_json::json!([mine])));
-  let room = Emote { url: url("ROOM").into(), w: 28, h: 28, zero_width: false, season: None };
+  let room = Emote { url: url("ROOM").into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
   app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("zqW".into(), room)].into());
   let tiles = |app: &App| -> Vec<(Sec, String, String)> {
     let p = app.picker.as_ref().unwrap();

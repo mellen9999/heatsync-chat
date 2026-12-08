@@ -95,7 +95,7 @@ fn a_twitch_line_keeps_its_own_tags() {
 fn a_folded_sends_kick_row_draws_the_twitch_rooms_emote() {
   let mut res = res();
   let pic =
-    Emote { url: "https://cdn.7tv.app/emote/MAN/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None };
+    Emote { url: "https://cdn.7tv.app/emote/MAN/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
   res.emotes.set(Some("c"), Provider::SevenTv, [("MANOFSTEEL".into(), pic)].into());
   for who in ["mellen", "bob"] {
     let mut kick = line(Platform::Kick, who, KICK_GREEN, &[]);

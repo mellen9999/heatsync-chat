@@ -31,7 +31,7 @@ fn url7(id: &str) -> String {
 }
 
 fn set(emotes: &[(&str, &str)]) -> Set {
-  let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+  let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
   emotes.iter().map(|(n, id)| ((*n).into(), e(id))).collect()
 }
 

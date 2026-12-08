@@ -222,9 +222,9 @@ fn a_missing_or_failed_ticket_marks_nobody() {
 #[test]
 fn a_batch_present_makes_a_sender_known_and_a_later_bare_answer_keeps_them() {
   let (mut a, _rx) = boot();
-  a.on_net(NetEvent::Senders(vec![(7, Default::default(), true)]));
+  a.on_net(NetEvent::Senders(vec![(7, Default::default(), true)], 0));
   assert!(a.res.senders.known(7));
-  a.on_net(NetEvent::Senders(vec![(7, Default::default(), false), (8, Default::default(), false)]));
+  a.on_net(NetEvent::Senders(vec![(7, Default::default(), false), (8, Default::default(), false)], 0));
   assert!(a.res.senders.known(7), "never un-known on a later answer");
   assert!(!a.res.senders.known(8));
 }

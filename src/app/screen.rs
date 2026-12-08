@@ -428,6 +428,11 @@ impl App {
       }
       Fx::Content => {
         crate::heatsync::content::set_shown(self.set.content());
+        // the case setting's indexes hold only what was shown: built again for the switches as they are now. a
+        // sender's set cut for other switches is asked for again as its lines are drawn (`Senders::lookup`)
+        self.res.emotes.drop_fold();
+        self.res.personal.drop_fold();
+        self.input_dirty = true;
         self.relayout_where(None);
         self.feed_show();
       }

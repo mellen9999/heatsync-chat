@@ -254,11 +254,14 @@ pub struct Acct {
   dirty: Option<i64>,
   // values dropped as unusable since start (never shown; for the profiler line)
   pub ignored: u32,
+  // the account's two halves of each flagged-content switch, as last heard (a new login hears its own)
+  pub halves: crate::heatsync::content::Halves,
 }
 
 impl Acct {
   pub fn new(s: &Settings) -> Self {
-    Acct { synced: *s, server: HashMap::new(), texts: HashMap::new(), flight: HashMap::new(), dirty: None, ignored: 0 }
+    let (server, texts, flight) = (HashMap::new(), HashMap::new(), HashMap::new());
+    Acct { synced: *s, server, texts, flight, dirty: None, ignored: 0, halves: Default::default() }
   }
 
   // a different login (or none): nothing pending belongs to the new account

@@ -69,7 +69,7 @@ mod tests {
   }
 
   fn set_of(url: &str) -> crate::emotes::Set {
-    [("DonkMonk".into(), Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None })].into()
+    [("DonkMonk".into(), Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 })].into()
   }
 
   fn own(app: &mut App, users: &[u64], set: &str, url: &str) {

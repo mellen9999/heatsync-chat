@@ -521,6 +521,7 @@ impl App {
     let sets = matches!(
       ev,
       NetEvent::Emotes(..)
+        | NetEvent::EmoteFlags(..)
         | NetEvent::LegEmotes(..)
         | NetEvent::OwnerEmotes(..)
         | NetEvent::KickEmotes(..)
@@ -719,6 +720,11 @@ impl App {
         self.relayout_where(ch.as_deref());
         self.warm_variants();
       }
+      NetEvent::EmoteFlags(ch, flags) => {
+        self.res.emotes.stamp(&ch, flags);
+        self.input_dirty = true;
+        self.relayout_where(Some(&ch));
+      }
       NetEvent::Preview(url, p) => {
         if self.res.previews.answered(&url, p) {
           for t in &mut self.tabs {
@@ -792,14 +798,14 @@ impl App {
         self.relayout_where(None);
         self.trim_soon();
       }
-      NetEvent::Senders(sets) => {
+      NetEvent::Senders(sets, cut) => {
         if self.prof {
           eprintln!("senders {} owning {}", sets.len(), sets.iter().filter(|(_, s, _)| !s.is_empty()).count());
         }
         for (id, set, present) in sets {
           // `present` is the whole answer for a sender with no set (a signed-out ext user): known for the session
           let news = present && self.res.senders.vouch(id);
-          if self.res.senders.put(id, set) || news {
+          if self.res.senders.put_cut(id, set, cut) || news {
             self.touch_sender(id);
           }
         }

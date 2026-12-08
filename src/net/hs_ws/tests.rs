@@ -100,7 +100,7 @@ fn push_frames_become_events_and_bad_ones_become_nothing() {
   assert!(got(json!({"type": "user_settings:update", "show_nsfw_emotes": true, "ts": 1})).is_empty());
   assert!(matches!(
     got(json!({"type": "user_settings:update", "show_gore_emotes": true, "plus": true, "ts": 1})).as_slice(),
-    [NetEvent::ContentPrefs(p), NetEvent::PlusMoved] if p.as_slice() == [(crate::heatsync::content::Cat::Violence, true)]
+    [NetEvent::ContentPrefs(p), NetEvent::PlusMoved] if p.as_slice() == [(crate::heatsync::content::Cat::Violence, crate::heatsync::content::Half::Emotes, true)]
   ));
   // the frame cap (MAX_FRAME) keeps oversized text out before this point; a long name or edit is cut here
   let long = "x".repeat(100_000);

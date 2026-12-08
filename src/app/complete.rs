@@ -504,7 +504,7 @@ mod tests {
     let (net, _rx) = Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
     let url = "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_x/default/dark/1.0";
-    let e = crate::emotes::Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = crate::emotes::Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set_subs([("delloreat".into(), e)].into());
     let c = app.candidates("delloreat", false);
     assert!(c.iter().any(|p| &*p.name == "delloreat" && p.what == "your sub emote · all twitch"), "{:?}", c.len());
@@ -606,7 +606,7 @@ mod tests {
     let mut app = App::new(net, vec!["forsen".into()], false);
     signed_in(&mut app);
     let url = |id: &str| format!("https://cdn.7tv.app/emote/{id}/1x.webp");
-    let e = |id: &str| Emote { url: url(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = |id: &str| Emote { url: url(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(None, Provider::SevenTv, [("IDK".into(), e("CHAN"))].into());
     for (owned, swap) in [(None, false), (Some("OLD"), true)] {
       if let Some(o) = owned {
@@ -801,6 +801,7 @@ mod tests {
       h: 28,
       zero_width: false,
       season: None,
+      cw: 0,
     };
     app.res.emotes.set(None, Provider::SevenTv, [("qqone".into(), e("L1")), ("qqtwo".into(), e("L2"))].into());
     app.line.insert("qq");
@@ -849,7 +850,7 @@ mod tests {
     use crate::util::time::parse_iso;
     let (net, _rx) = Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
-    let e = |id: &str, season| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season };
+    let e = |id: &str, season| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season, cw: 0 };
     let tagged = Some(crate::law::Season::Christmas);
     app.res.emotes.set(
       Some("forsen"),
@@ -882,7 +883,7 @@ mod tests {
     use crate::util::time::parse_iso;
     let (net, _rx) = Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
-    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(
       Some("forsen"),
       Provider::SevenTv,
@@ -905,7 +906,7 @@ mod tests {
     use crate::model::suggest::Kind;
     let (net, _rx) = Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
-    let e = Emote { url: url7("CATJAM").into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = Emote { url: url7("CATJAM").into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(Some("forsen"), Provider::Ffz, [("catJAM".into(), e)].into());
     let names = |app: &App, colon: Option<ColonList>| -> Vec<String> {
       app.candidates_in(":cat", false, colon).iter().map(|p| p.name.to_string()).collect()
@@ -937,7 +938,7 @@ mod tests {
     use crate::model::settings::ColonList;
     let (net, _rx) = Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
-    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(Some("forsen"), Provider::Ffz, [("catJAM".into(), e("CATJAM"))].into());
     let list = |app: &App, colon: Option<ColonList>, w: &str| -> Vec<String> {
       app.candidates_in(w, false, colon).iter().map(|p| p.name.to_string()).collect()
@@ -968,7 +969,7 @@ mod tests {
 
   fn everywhere(app: &mut App, name: &str, own: bool) {
     use crate::emotes::{Emote, Provider};
-    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(Some("forsen"), Provider::Ffz, [(name.into(), e("CHANFFZ"))].into());
     app.res.emotes.set(None, Provider::SevenTv, [(name.into(), e("GLOBAL7"))].into());
     if own {
@@ -1091,7 +1092,7 @@ mod tests {
     let (net, _rx) = Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
     signed_in(&mut app);
-    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(
       Some("forsen"),
       Provider::SevenTv,

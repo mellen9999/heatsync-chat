@@ -9,7 +9,8 @@ use crate::net::Net;
 fn flipping_the_switch_redraws_the_lines_already_on_screen() {
   let (net, _rx) = Net::tap();
   let mut app = App::new(net, vec!["forsen".into()], false);
-  let kekw = Emote { url: "https://cdn.7tv.app/emote/K/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None };
+  let kekw =
+    Emote { url: "https://cdn.7tv.app/emote/K/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
   app.res.emotes.set(None, Provider::SevenTv, [("KEKW".into(), kekw)].into());
   let mut m = Message::system(1, Platform::Twitch, "kekw");
   m.kind = Kind::Chat;

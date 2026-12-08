@@ -16,7 +16,7 @@ fn url7(id: &str) -> String {
 }
 
 fn set(emotes: &[(&str, &str)]) -> Set {
-  let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None };
+  let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
   emotes.iter().map(|(n, id)| ((*n).into(), e(id))).collect()
 }
 
@@ -373,7 +373,7 @@ fn a_set_that_changes_under_a_word_in_the_box_redraws_the_box() {
   let mine = serde_json::json!([{"custom_name": "Mine", "url": url7("MINE"), "width": 28, "height": 28,
     "added_at": "2026-10-30T22:26:51.099Z"}]);
   app.res.senders.lookup(1, "Mine", 0);
-  app.on_net(NetEvent::Senders(vec![(1, crate::heatsync::senders::parse_set(&mine), false)]));
+  app.on_net(NetEvent::Senders(vec![(1, crate::heatsync::senders::parse_set(&mine), false)], 0));
   assert!(app.input_dirty, "your own emotes landed: the box is drawn again");
   app.redraw();
 
@@ -383,4 +383,32 @@ fn a_set_that_changes_under_a_word_in_the_box_redraws_the_box() {
   app.redraw();
   app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, set(&[("KW", "ROOM7")])));
   assert!(!app.input_dirty);
+}
+
+// heatsync's flags land on a twitch room's provider sets, and the viewer's switch decides at the next draw, flipped
+// either way, with nothing read again
+#[test]
+fn heatsyncs_flags_hide_a_rooms_bttv_emote_until_the_switch_is_on() {
+  let (net, _rx) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into()], false);
+  app.set.show_nsfw = false;
+  app.applied(crate::model::schema::Fx::Content);
+  let dog = Emote { url: "https://cdn.betterttv.net/emote/B1/1x.webp".into(), ..set(&[("x", "x")])["x"].clone() };
+  app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::Bttv, [("Dog".into(), dog)].into()));
+  let drawn = |app: &App| app.res.emotes.channel_on("forsen", Platform::Twitch, "Dog").is_some();
+  assert!(drawn(&app));
+  let copy = serde_json::json!({"emotes": [
+    {"name": "Dog", "provider": "bttv", "url": "https://cdn.betterttv.net/emote/B1/1x", "cw_cats": ["sexual"]},
+  ]});
+  app.on_net(NetEvent::EmoteFlags("forsen".into(), crate::emotes::providers::flags(&copy)));
+  assert!(!drawn(&app), "heatsync's scanner flagged it: the word stays a word");
+  app.set.show_nsfw = true;
+  app.applied(crate::model::schema::Fx::Content);
+  assert!(
+    crate::heatsync::content::shown(crate::heatsync::content::Cat::Sexual) && drawn(&app),
+    "switched on: drawn, nothing asked again"
+  );
+  app.set.show_nsfw = false;
+  app.applied(crate::model::schema::Fx::Content);
+  assert!(!drawn(&app));
 }

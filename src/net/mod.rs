@@ -92,6 +92,8 @@ pub enum NetEvent {
   },
   // channel = None for globals
   Emotes(Option<Box<str>>, Provider, Set),
+  // heatsync's flags on a twitch channel's 7tv / bttv / ffz emotes
+  EmoteFlags(Box<str>, crate::emotes::providers::Flags),
   Image(ImgId, u32, Result<decode::Decoded, String>),
   TwitchBadges(Option<Box<str>>, TwitchSet),
   // a channel's own ffz mod / vip badge art
@@ -162,7 +164,8 @@ pub enum NetEvent {
   },
   UserBadges(Source, UserBadges),
   // heatsync inventories for twitch user ids
-  Senders(Vec<(u64, SenderSet, bool)>),
+  // each sender's set and `present`, and the switches the answer was cut for (`include_*`)
+  Senders(Vec<(u64, SenderSet, bool)>, crate::heatsync::content::Cw),
   // what heatsync answered for a ticket
   Ticket(u32, tickets::Answer),
   // heatsync's refs for a twitch line (by its id), from the server's own copy of it
@@ -428,8 +431,8 @@ pub enum NetEvent {
   Unread(u32),
   // your plus moved: ask again how you look
   PlusMoved,
-  // the site's flagged-content switches (ws `user_settings:update`, or the read at login), checked
-  ContentPrefs(Vec<(crate::heatsync::content::Cat, bool)>),
+  // the account's flagged-content switches, each half as said (ws `user_settings:update`, or the read at login), checked
+  ContentPrefs(Vec<(crate::heatsync::content::Cat, crate::heatsync::content::Half, bool)>),
   // the follows / blocked emotes / blocks changed on another device: read them again
   Refetch(crate::model::livegate::Ask),
   // your mention rules answered: the list, or a change made / why not

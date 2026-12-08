@@ -119,8 +119,30 @@ async fn kept_emotes(http: &reqwest::Client, ch: &str, p: Provider) -> Option<Se
   Some(providers::kept(p, &v, ORIGIN)).filter(|s| !s.is_empty())
 }
 
-// a channel's emote sets, one retrying task per provider so a down one doesn't hold up the others.
-// they stop when the tab closes
+// tries at heatsync's flags for a channel's emotes: a quiet extra, so it gives up without a word
+const FLAG_TRIES: u32 = 3;
+
+// heatsync's flags on a twitch channel's 7tv, bttv and ffz emotes (`providers::flags`), read once as the tab
+// opens. the providers' sets never wait on it: until it lands (or if heatsync never answers) they draw with the
+// one flag 7tv carries itself
+async fn emote_flags(http: &reqwest::Client, ch: &str, tab: &retry::Watch, out: &Out) {
+  let Some(url) = providers::kept_url(ORIGIN, ch) else { return };
+  for attempt in 1..=FLAG_TRIES {
+    match providers::fetch(http, &url).await {
+      Ok(v) => {
+        if tab.alive() {
+          out.send(NetEvent::EmoteFlags(ch.into(), providers::flags(&v)));
+        }
+        return;
+      }
+      Err(e) if attempt == FLAG_TRIES || !tab.alive() => return eprintln!("{ch}'s emote flags: {e}"),
+      Err(_) => tokio::time::sleep(super::backoff(attempt)).await,
+    }
+  }
+}
+
+// a channel's emote sets, one retrying task per provider so a down one doesn't hold up the others, and heatsync's
+// flags on them. they stop when the tab closes
 pub(super) async fn channel_emotes(
   http: reqwest::Client,
   ch: Box<str>,
@@ -131,6 +153,10 @@ pub(super) async fn channel_emotes(
 ) {
   if !room.bytes().all(|b| b.is_ascii_digit()) {
     return;
+  }
+  if let Some(tab) = open.watch(&ch) {
+    let (http, ch, out) = (http.clone(), ch.clone(), out.clone());
+    tokio::spawn(async move { emote_flags(&http, &ch, &tab, &out).await });
   }
   for (p, u) in providers::channel_urls(&room) {
     let Some(tab) = open.watch(&ch) else { return };

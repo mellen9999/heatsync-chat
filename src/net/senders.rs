@@ -8,6 +8,7 @@ use tokio::sync::mpsc::UnboundedReceiver;
 
 use super::{NetEvent, ORIGIN, Out};
 use crate::emotes::providers::fetch;
+use crate::heatsync::content::{Cat, Cw, shown_mask};
 use crate::heatsync::senders::{Set, parse_set};
 
 const BATCH: usize = 15;
@@ -50,18 +51,32 @@ pub async fn run(http: reqwest::Client, mut rx: UnboundedReceiver<Ask>, out: Out
     }
     let n = queue.len().min(BATCH);
     let asks: Vec<Ask> = queue.drain(..n).collect();
-    if let Some(sets) = batch(&http, &asks).await
-      && !out.send(NetEvent::Senders(sets))
+    let cut = shown_mask();
+    if let Some(sets) = batch(&http, &asks, cut).await
+      && !out.send(NetEvent::Senders(sets, cut))
     {
       return;
     }
   }
 }
 
+// the categories the viewer shows, as the batch's opt-ins (heatsync's include_<category>): without one, a flagged row
+// comes as a stub with no picture. the same five every client sends, so the edge's copy is shared
+fn includes(cut: Cw) -> String {
+  let params = [
+    (Cat::Sexual, "sexual"),
+    (Cat::Violence, "gore"),
+    (Cat::Weapons, "weapons"),
+    (Cat::Drugs, "drugs"),
+    (Cat::Hate, "hate"),
+  ];
+  params.iter().filter(|(c, _)| cut & c.bit() != 0).map(|(_, p)| format!("&include_{p}=true")).collect()
+}
+
 // None on failure: the ui's in-flight timer retries later; an error is not "owns nothing"
-async fn batch(http: &reqwest::Client, asks: &[Ask]) -> Option<Vec<(u64, Set, bool)>> {
+async fn batch(http: &reqwest::Client, asks: &[Ask], cut: Cw) -> Option<Vec<(u64, Set, bool)>> {
   let ids: Vec<String> = asks.iter().map(|(id, _)| format!("twitch:{id}")).collect();
-  let mut url = format!("{ORIGIN}/api/users/emotes/batch?ids={}", ids.join(","));
+  let mut url = format!("{ORIGIN}/api/users/emotes/batch?ids={}{}", ids.join(","), includes(cut));
   if let Some(v) = asks.iter().rev().find_map(|a| a.1.as_deref()) {
     url.push_str("&v=");
     url.push_str(v);
@@ -115,6 +130,20 @@ mod tests {
     );
     assert!(!is_present(None, "twitch:5"), "omitted when none");
     assert!(!is_present(Some(&json!([true])), "twitch:5"));
+  }
+
+  // the viewer's switches go as the batch's opt-ins, every one off by default, in one order so the edge's copy is
+  // shared
+  #[test]
+  fn the_opt_ins_ride_the_batch() {
+    assert_eq!(includes(0), "");
+    assert_eq!(includes(Cat::Sexual.bit()), "&include_sexual=true");
+    let all = [Cat::Hate, Cat::Drugs, Cat::Weapons, Cat::Violence, Cat::Sexual].iter().fold(0, |m, c| m | c.bit());
+    assert_eq!(
+      includes(all),
+      "&include_sexual=true&include_gore=true&include_weapons=true&include_drugs=true&include_hate=true"
+    );
+    assert_eq!(includes(crate::heatsync::content::ALWAYS), "", "what nobody opts in to is never asked for");
   }
 
   #[test]

@@ -27,7 +27,7 @@ pub(super) fn alias(url: &str) -> String {
 }
 
 pub(super) fn emote(w: &World, a: &str) -> Res<Emote> {
-  Ok(Emote { url: url(a).into(), w: 28, h: 28, zero_width: w.emote(a)?.zw, season: None })
+  Ok(Emote { url: url(a).into(), w: 28, h: 28, zero_width: w.emote(a)?.zw, season: None, cw: 0 })
 }
 
 pub(super) fn provider(p: &str) -> Option<Provider> {

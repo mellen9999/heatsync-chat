@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
-use super::content::emote_hidden;
+use super::content::{ALWAYS, Cw, cw_hidden, cw_mask, shown_mask};
 use super::valid_name;
 use crate::emotes::fold::Fold;
 use crate::images::url::allowed;
@@ -31,6 +31,8 @@ pub struct HsEmote {
   // the picture this name was before it became this one (a swap, or a remove then an add of another
   // emote): lines sent while it was theirs keep it (emote rule 8). newest first, a few deep
   prior: Option<Box<HsEmote>>,
+  // what it is flagged as (`nsfw`, `cw_cats`): drawn only while the viewer shows all of it
+  cw: Cw,
 }
 
 // how many earlier pictures of one name a sender keeps
@@ -54,9 +56,10 @@ const MAX_ROWS: usize = 5000;
 const MAX_URL: usize = 2048;
 
 impl HsEmote {
-  // the ext's _sGate: was it theirs at `ts`? `skew` pads the start only
+  // the ext's _sGate: was it theirs at `ts`? `skew` pads the start only. a picture the viewer hides never was
   fn at(&self, ts: i64, skew: i64) -> bool {
-    ts >= self.from.saturating_sub(skew) && ts < self.removed && ts < self.until.saturating_add(SKEW_MS)
+    let when = ts >= self.from.saturating_sub(skew) && ts < self.removed && ts < self.until.saturating_add(SKEW_MS);
+    when && !cw_hidden(self.cw)
   }
 
   // the emote this name was at `ts`: the current one, else the picture it replaced
@@ -77,9 +80,9 @@ impl HsEmote {
     }
   }
 
-  // theirs right now (no slack past a bound: a past pairing or a removal is not theirs any more)
+  // theirs right now (no slack past a bound: a past pairing or a removal is not theirs any more), and shown
   fn now(&self, now: i64) -> bool {
-    self.removed == i64::MAX && now >= self.from.saturating_sub(SKEW_MS) && now < self.until
+    self.removed == i64::MAX && now >= self.from.saturating_sub(SKEW_MS) && now < self.until && !cw_hidden(self.cw)
   }
 }
 
@@ -89,6 +92,16 @@ struct Entry {
   asked: Option<Instant>,
   // heatsync said they use it (the batch's `present`, or a 200 ticket): kept for the session, never taken back
   present: bool,
+  // the switches the set was cut for (the batch's `include_*`): one turned off since may have let a flagged row in
+  // that says nothing of its flag, so the set is not read until it is cut again; one turned on asks again
+  cut: Cw,
+}
+
+impl Entry {
+  // cut for a switch that is off now: nothing in it is drawn
+  fn spoilt(&self) -> bool {
+    self.cut & !shown_mask() != 0
+  }
 }
 
 #[derive(Default)]
@@ -137,14 +150,17 @@ impl Senders {
     if !self.map.contains_key(&id) && self.map.len() >= MAX_SENDERS {
       self.evict();
     }
-    let e = self.map.entry(id).or_insert(Entry { set: Set::new(), fetched: None, asked: None, present: false });
+    let e = self.map.entry(id).or_insert(Entry { set: Set::new(), fetched: None, asked: None, present: false, cut: 0 });
     let ttl = if e.set.is_empty() { TTL_MISS } else { TTL_HIT };
-    let stale = e.fetched.is_none_or(|f| now - f > ttl);
+    let stale = e.fetched.is_none_or(|f| now - f > ttl) || e.cut != shown_mask();
     if stale && e.asked.is_none_or(|a| now - a > INFLIGHT) {
       e.asked = Some(now);
       self.wanted.push(id);
     }
     let skew = if self.me == Some(id) { OWN_SKEW_MS } else { SKEW_MS };
+    if self.map.get(&id)?.spoilt() {
+      return None;
+    }
     if fold {
       let (set, names) = (&self.map.get(&id)?.set, self.fold_of(id)?);
       return names.get(&word.to_lowercase()).iter().find_map(|(n, _)| set.get(n)?.picture(ts, skew));
@@ -176,7 +192,7 @@ impl Senders {
     if !self.map.contains_key(&id) && self.map.len() >= MAX_SENDERS {
       self.evict();
     }
-    let e = self.map.entry(id).or_insert(Entry { set: Set::new(), fetched: None, asked: None, present: false });
+    let e = self.map.entry(id).or_insert(Entry { set: Set::new(), fetched: None, asked: None, present: false, cut: 0 });
     !std::mem::replace(&mut e.present, true)
   }
 
@@ -191,7 +207,7 @@ impl Senders {
   }
 
   pub fn peek_as(&self, id: u64, word: &str, now: i64, fold: bool) -> Option<&HsEmote> {
-    let set = &self.map.get(&id)?.set;
+    let set = &self.map.get(&id).filter(|e| !e.spoilt())?.set;
     if fold {
       return self.fold_of(id)?.get(&word.to_lowercase()).iter().find_map(|(n, _)| set.get(n).filter(|x| x.now(now)));
     }
@@ -200,10 +216,8 @@ impl Senders {
 
   // what `id` owns right now, with images (the picker's "my emotes")
   pub fn entries(&self, id: u64, now: i64) -> Vec<(&str, &HsEmote)> {
-    self
-      .map
-      .get(&id)
-      .map_or_else(Vec::new, |e| e.set.iter().filter(|(_, x)| x.now(now)).map(|(k, v)| (&**k, v)).collect())
+    let Some(e) = self.map.get(&id).filter(|e| !e.spoilt()) else { return Vec::new() };
+    e.set.iter().filter(|(_, x)| x.now(now)).map(|(k, v)| (&**k, v)).collect()
   }
 
   pub fn take_wanted(&mut self) -> Vec<u64> {
@@ -214,12 +228,19 @@ impl Senders {
   // (lines sent while they had it keep it), not dropped; a name it has clears any tombstone and keeps the
   // earliest start we knew, so a re-add never takes the emote off lines it already drew on. true when
   // lines from this sender may now render differently
+  #[cfg(test)]
   pub fn put(&mut self, id: u64, fresh: Set) -> bool {
+    self.put_cut(id, fresh, shown_mask())
+  }
+
+  // the same, for an answer cut for the switches `cut` (the batch's `include_*`)
+  pub fn put_cut(&mut self, id: u64, fresh: Set, cut: Cw) -> bool {
     self.folds.get_mut().remove(&id);
     let Some(e) = self.map.get_mut(&id) else { return false };
     e.fetched = Some(Instant::now());
     e.asked = None;
-    merge(&mut e.set, fresh, now_ms())
+    let recut = std::mem::replace(&mut e.cut, cut) != cut;
+    merge(&mut e.set, fresh, now_ms()) || recut
   }
 
   // the server said this sender's inventory changed. None = never seen them, nothing to do.
@@ -302,7 +323,8 @@ pub fn parse_set(v: &Value) -> Set {
     let Some(url) = s("url").or_else(|| s("src")).filter(|u| u.len() <= MAX_URL && allowed(u)) else { continue };
     let dim = |k: &str| r.get(k).and_then(Value::as_u64).map_or(0, |n| n.min(u16::MAX as u64) as u16);
     let (w, h) = (dim("width"), dim("height"));
-    if h == 0 || emote_hidden(r) {
+    let cw = cw_mask(r);
+    if h == 0 || cw_hidden(cw) {
       continue;
     }
     set.insert(
@@ -316,6 +338,7 @@ pub fn parse_set(v: &Value) -> Set {
         until: s("until").and_then(parse_iso).unwrap_or(i64::MAX),
         removed: i64::MAX,
         prior: None,
+        cw,
       },
     );
   }
@@ -323,7 +346,9 @@ pub fn parse_set(v: &Value) -> Set {
 }
 
 // a streamer's own emotes from `/api/emotes/user/<channel>?platform=`: `{emotes: [{name, url, width, height,
-// zeroWidth, nsfw}]}`, the same gates as a sender's rows. the rows come in slot order and the first of a
+// zeroWidth, nsfw, cw_cats}]}`, the same gates as a sender's rows. a flagged one is kept with its flags (`Emote::cw`):
+// every read skips it while the viewer hides them, so a switch flipped on shows it without a reread; one nobody
+// opts in to is never kept. the rows come in slot order and the first of a
 // name is the name's. an upload's address can be root-relative: it is ours, so it is anchored on `origin`.
 // a size the server does not know yet is 0 (read off the picture when it loads), never a guess
 pub fn parse_owner(v: &Value, origin: &str) -> crate::emotes::Set {
@@ -334,7 +359,8 @@ pub fn parse_owner(v: &Value, origin: &str) -> crate::emotes::Set {
     let Some(name) = s("name").filter(|n| valid_name(n)) else { continue };
     let Some(url) = s("url") else { continue };
     let url = if url.starts_with('/') && !url.starts_with("//") { format!("{origin}{url}") } else { url.to_owned() };
-    if url.len() > MAX_URL || !allowed(&url) || emote_hidden(r) {
+    let cw = cw_mask(r);
+    if url.len() > MAX_URL || !allowed(&url) || cw & ALWAYS != 0 {
       continue;
     }
     let dim = |k: &str| r.get(k).and_then(Value::as_u64).map_or(0, |n| n.min(u16::MAX as u64) as u16);
@@ -345,6 +371,7 @@ pub fn parse_owner(v: &Value, origin: &str) -> crate::emotes::Set {
       h: dim("height"),
       zero_width,
       season: None,
+      cw,
     });
   }
   set
@@ -370,6 +397,7 @@ mod tests {
       {"name": "Hi", "url": "https://cdn.7tv.app/emote/b/1x.webp", "width": 32, "height": 32},
       {"name": "Up", "url": "/uploads/emotes/u.webp", "width": null, "height": null, "zeroWidth": true},
       {"name": "nsfw", "url": "https://cdn.7tv.app/a", "nsfw": true},
+      {"name": "never", "url": "https://cdn.7tv.app/a", "cw_cats": ["self_harm"]},
       {"name": "evil", "url": "https://evil.example/a"},
       {"name": "sly", "url": "//evil.example/a"},
       {"name": "two words", "url": "https://cdn.7tv.app/a"},
@@ -379,7 +407,8 @@ mod tests {
     let set = parse_owner(&rows, "https://heatsync.org");
     let mut names: Vec<&str> = set.keys().map(|k| &**k).collect();
     names.sort();
-    assert_eq!(names, ["Hi", "Up"]);
+    assert_eq!(names, ["Hi", "Up", "nsfw"]);
+    assert!(set["nsfw"].hidden() && !set["Hi"].hidden(), "a flagged one is kept with its flag, and hidden");
     assert_eq!((&*set["Hi"].url, set["Hi"].w, set["Hi"].h), ("https://cdn.7tv.app/emote/a/1x.webp", 32, 28));
     let up = &set["Up"];
     assert_eq!((&*up.url, up.w, up.h, up.zero_width), ("https://heatsync.org/uploads/emotes/u.webp", 0, 0, true));
@@ -389,9 +418,12 @@ mod tests {
 
   #[test]
   fn parse_gates() {
+    crate::heatsync::content::set_shown([]);
     let rows = json!([
       row("ok"),
       {"name": "nsfw", "url": "https://cdn.7tv.app/a", "height": 1, "nsfw": true},
+      {"name": "drug", "url": "https://cdn.7tv.app/a", "height": 1, "cw_cats": ["drugs"]},
+      {"name": "stub", "cw": "sexual", "height": 1},
       {"name": "evil", "url": "https://evil.example/a", "height": 1},
       {"name": "flat", "url": "https://cdn.7tv.app/a", "height": 0},
       {"name": "two words", "url": "https://cdn.7tv.app/a", "height": 1},
@@ -399,6 +431,38 @@ mod tests {
     let set = parse_set(&rows);
     assert_eq!(set.len(), 1);
     assert!(set.contains_key("ok"));
+  }
+
+  // gap 10: the batch is cut for the viewer's switches (`include_*`). a set cut for a switch turned off since may hold
+  // a flagged row that says nothing of its flag: none of it draws until it is cut again. a switch turned on asks again,
+  // and a row that names its flag is held to the switch at every read
+  #[test]
+  fn a_set_cut_for_other_switches_is_asked_again_and_never_drawn_past_one_turned_off() {
+    use crate::heatsync::content::{Cat, set_shown};
+    let now = crate::util::time::now_ms();
+    let mut s = Senders::default();
+    set_shown([(Cat::Drugs, true)]);
+    s.lookup(1, "ok", now);
+    s.take_wanted();
+    let mut flagged = row("Joint");
+    flagged["cw_cats"] = json!(["drugs"]);
+    assert!(s.put_cut(1, parse_set(&json!([row("ok"), row("quiet"), flagged])), Cat::Drugs.bit()));
+    assert!(s.lookup(1, "ok", now).is_some() && s.lookup(1, "Joint", now).is_some());
+    set_shown([]);
+    assert!(s.lookup(1, "ok", now).is_none(), "cut for drugs, now off: nothing of it draws");
+    assert!(s.peek(1, "quiet", now).is_none() && s.entries(1, now).is_empty());
+    assert_eq!(s.take_wanted(), vec![1], "and it is asked again");
+    assert!(s.put_cut(1, parse_set(&json!([row("ok"), row("quiet")])), 0), "a new cut is a change");
+    assert!(s.lookup(1, "ok", now).is_some() && s.lookup(1, "Joint", now).is_none());
+    // a row that names its flag is held to the switch at every read, whatever the cut
+    set_shown([(Cat::Drugs, true)]);
+    let mut again = row("Joint");
+    again["cw_cats"] = json!(["drugs"]);
+    s.put_cut(1, parse_set(&json!([row("ok"), again])), Cat::Drugs.bit());
+    set_shown([(Cat::Drugs, true), (Cat::Hate, true)]);
+    assert!(s.lookup(1, "Joint", now).is_some(), "cut for less than is shown: drawn, and asked again for the rest");
+    assert_eq!(s.take_wanted(), vec![1]);
+    set_shown([]);
   }
 
   #[test]

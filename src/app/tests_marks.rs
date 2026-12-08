@@ -26,7 +26,7 @@ fn stv(id: &str) -> String {
 }
 
 fn emote(url: &str) -> Emote {
-  Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None }
+  Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 }
 }
 
 fn yours(app: &mut App, rows: &[(&str, &str)]) {

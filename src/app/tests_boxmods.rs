@@ -19,9 +19,9 @@ fn kripp(w: u32) -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(w as i32, 300);
-  let ok = Emote { url: OKAYGE.into(), w: 28, h: 28, zero_width: false, season: None };
+  let ok = Emote { url: OKAYGE.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
   app.res.emotes.set(None, Provider::SevenTv, [("Okayge".into(), ok)].into());
-  let p = Emote { url: P.into(), w: 28, h: 28, zero_width: true, season: None };
+  let p = Emote { url: P.into(), w: 28, h: 28, zero_width: true, season: None, cw: 0 };
   app.res.emotes.set(None, Provider::Bttv, [("p!".into(), p)].into());
   (app, asked)
 }

@@ -268,8 +268,9 @@ fn a_block_lifted_elsewhere_leaves_but_your_own_stay() {
   });
 }
 
-// the site's five flagged-content switches follow the account, live; its older single switch, its chat-media
-// gates, junk values and a signed-out window change nothing
+// the account's five flagged-content switches follow it, live, each on only when both its halves are (the emote
+// column and the picture one: the server's foldAllow). a half pushed alone folds with the other as last heard; the
+// older single switch, junk values and a signed-out window change nothing
 #[test]
 fn the_sites_content_switches_apply_here_and_nothing_else_does() {
   let (mut app, _asked, _) = boot();
@@ -278,16 +279,20 @@ fn the_sites_content_switches_apply_here_and_nothing_else_does() {
     &mut app,
     json!({"type": "user_settings:update", "show_sexual_emotes": true, "show_gore_emotes": true, "ts": 1}),
   );
-  assert!(app.set.show_nsfw && app.set.show_violence && !app.set.show_weapons);
+  assert!(!app.set.show_nsfw && !app.set.show_violence, "the emote half alone: the picture half has said nothing");
+  frame(&mut app, json!({"type": "user_settings:update", "allow_nsfw_images": true, "allow_violent_content": true}));
+  assert!(app.set.show_nsfw && app.set.show_violence && !app.set.show_weapons, "both halves: on");
   assert!(Settings::load().show_nsfw, "saved");
   assert!(crate::heatsync::content::shown(crate::heatsync::content::Cat::Sexual), "the picture rule follows");
-  frame(&mut app, json!({"type": "user_settings:update", "show_sexual_emotes": false, "show_hate_emotes": true}));
-  assert!(!app.set.show_nsfw && app.set.show_violence && app.set.show_hate);
-  // not ours: the older switch, the chat-media gates, wrong types
+  frame(&mut app, json!({"type": "user_settings:update", "allow_nsfw_images": false}));
+  assert!(!app.set.show_nsfw && app.set.show_violence, "either half off: off");
+  frame(&mut app, json!({"type": "user_settings:update", "show_sexual_emotes": false, "allow_nsfw_images": true}));
+  assert!(!app.set.show_nsfw);
+  // not ours: the older switch, wrong types
   let before = app.set;
   for junk in [
-    json!({"show_nsfw_emotes": false, "allow_nsfw_images": true, "allow_weapons": true}),
-    json!({"show_weapon_emotes": "yes", "show_drug_emotes": 1, "show_violence": false}),
+    json!({"show_nsfw_emotes": true}),
+    json!({"show_weapon_emotes": "yes", "show_drug_emotes": 1, "show_violence": false, "allow_drugs": "on"}),
   ] {
     let mut f = junk;
     f["type"] = json!("user_settings:update");
@@ -296,7 +301,7 @@ fn the_sites_content_switches_apply_here_and_nothing_else_does() {
   assert!(app.set == before);
   // signed out: a stray frame changes nothing
   app.me = None;
-  frame(&mut app, json!({"type": "user_settings:update", "show_drug_emotes": true}));
+  frame(&mut app, json!({"type": "user_settings:update", "show_drug_emotes": true, "allow_drugs": true}));
   assert!(!app.set.show_drugs);
 }
 

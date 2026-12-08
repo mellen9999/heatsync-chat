@@ -54,6 +54,7 @@ pub(super) fn emote_of(v: &Value) -> Option<(Box<str>, Box<str>, Emote)> {
     h: dim("height"),
     zero_width: flags_zero_width(v).unwrap_or(false),
     season: None,
+    cw: super::providers::seventv_cw(v.pointer("/data/flags").and_then(Value::as_u64).unwrap_or(0)),
   };
   Some((id.into(), name.into(), e))
 }
@@ -209,8 +210,15 @@ impl super::Emotes {
 
   // apply an edit to a channel's 7tv set. true when anything changed
   pub fn patch(&mut self, channel: &str, d: &Delta) -> bool {
-    let scope: &mut Scope = self.names.channels.entry(channel.into()).or_default();
-    patch_set(scope.sets.entry(Provider::SevenTv).or_default(), d, MAX_SET)
+    let n = &mut *self.names;
+    let scope: &mut Scope = n.channels.entry(channel.into()).or_default();
+    let set = scope.sets.entry(Provider::SevenTv).or_default();
+    let changed = patch_set(set, d, MAX_SET);
+    // an emote added live is one heatsync may already know about
+    if changed && let Some(f) = n.flags.get(channel) {
+      super::providers::stamp(Provider::SevenTv, set, f);
+    }
+    changed
   }
 }
 
@@ -267,7 +275,7 @@ mod tests {
           (
             format!("I{i}").into(),
             format!("n{i}").into(),
-            Emote { url: "u".into(), w: 0, h: 0, zero_width: false, season: None },
+            Emote { url: "u".into(), w: 0, h: 0, zero_width: false, season: None, cw: 0 },
           )
         })
         .collect(),

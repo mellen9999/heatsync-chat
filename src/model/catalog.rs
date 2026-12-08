@@ -1,20 +1,19 @@
-// tab-complete's remote leg (ext input.js fetchRemoteEmoteMatches): when the local pools run out, the 7tv
-// and ffz catalogs are searched a page at a time and appended to the cycle. a catalog hit is only ever a
-// candidate in the box; stepped onto, it is the draft's pick (`Registry`): the sent line vouches it to the
-// room and adds it to your heatsync inventory. every response is hostile: names, ids and urls are checked here
+// tab-complete's remote leg (ext input.js fetchRemoteEmoteMatches): when the local pools run out, heatsync's emote
+// search (7tv and ffz, ranked by how many channels carry each) is asked and its answer appended to the cycle. a hit
+// is only ever a candidate in the box; stepped onto, it is the draft's pick (`Registry`): the sent line vouches it
+// to the room and adds it to your heatsync inventory. every response is hostile: names, ids, urls and flags are
+// checked here, and a result the viewer's switches hide (or one that says nothing of its flags) is never offered
 use crate::i18n::t;
 use std::collections::HashMap;
 
 use serde_json::Value;
 
 use super::complete::Pick;
+use crate::heatsync::content::emote_hidden;
 use crate::images::url::allowed;
 
-// a short page is the end of a provider (the ext's MC_PAGE_SIZE; 7tv's tab-complete page is 60)
-pub const PAGE_STV: usize = 60;
-pub const PAGE_FFZ: usize = 200;
-// the heatsync route answers with at most this many native uploads
-pub const PAGE_HS: usize = 100;
+// results kept per provider out of one answer (the route's merged list is 300; one provider's is about that)
+pub const PAGE: usize = 300;
 // start asking this many picks before the end of the cycle
 pub const LOOKAHEAD: usize = 5;
 // the whole cycle, locals included
@@ -124,70 +123,54 @@ pub fn picker_query(typed: &str) -> Option<String> {
   ok.then_some(q)
 }
 
-fn items<'a>(v: &'a Value, path: &[&str], key: &str) -> &'a [Value] {
-  let mut at = v;
-  for p in path {
-    at = at.get(p).unwrap_or(&Value::Null);
-  }
-  at.get(key).and_then(Value::as_array).map_or(&[], Vec::as_slice)
+// one provider's rows in heatsync's answer (`results.<p>`), the server's own `merged` ignored. a row is offered only
+// when it says what it is flagged as (`cw_cats`, empty when clean; `nsfw`) and the viewer shows all of that: an
+// answer from before the route said so offers nothing, never an unchecked picture
+fn rows<'a>(v: &'a Value, p: &str) -> impl Iterator<Item = &'a Value> {
+  let rows = v.get("results").and_then(|r| r.get(p)).and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
+  rows.iter().take(PAGE).filter(|e| e.get("cw_cats").is_some_and(Value::is_array) && !emote_hidden(e))
 }
 
-// 7tv v4 graphql `emotes.search.items[{id, defaultName, flags{defaultZeroWidth}}]`. the url is built
-// here on 7tv's cdn from the id, never read from the answer
+fn zero_width(e: &Value) -> bool {
+  e.get("zeroWidth").and_then(Value::as_bool) == Some(true)
+}
+
+// `GET /api/emote-search` -> `results.7tv[{id, name, zeroWidth, cw_cats, nsfw}]`. the url is built here on 7tv's
+// cdn from the id, never read from the answer
 pub fn parse_7tv(v: &Value) -> Page {
-  let rows = items(v, &["data", "emotes", "search"], "items");
-  let hits = rows
-    .iter()
-    .take(PAGE_STV)
+  let hits = rows(v, "7tv")
     .filter_map(|e| {
       let id = e.get("id")?.as_str().filter(|i| clean_id(i))?;
-      let name = e.get("defaultName")?.as_str().filter(|n| clean_name(n))?;
-      let zero_width = e.pointer("/flags/defaultZeroWidth").and_then(Value::as_bool).unwrap_or(false);
+      let name = e.get("name")?.as_str().filter(|n| clean_name(n))?;
       Some(Hit {
         name: name.into(),
         url: format!("https://cdn.7tv.app/emote/{id}/1x.webp").into(),
         source: Source::SevenTv,
-        zero_width,
+        zero_width: zero_width(e),
       })
     })
     .collect();
-  Page { hits, more: rows.len() >= PAGE_STV }
+  Page { hits, more: false }
 }
 
-// ffz `emoticons[{name, usage_count, animated{1,2,4}, urls{1,2,4}}]`, most used first. animated art wins
-// over the static first frame; urls must be on the image allowlist
+// `results.ffz[{name, url, cw_cats, nsfw}]`, the url the server picked (animated art over the static first frame),
+// on the image allowlist
 pub fn parse_ffz(v: &Value) -> Page {
-  let rows = v.get("emoticons").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
-  let mut hits: Vec<(u64, Hit)> = rows
-    .iter()
-    .take(PAGE_FFZ)
+  let hits = rows(v, "ffz")
     .filter_map(|e| {
       let name = e.get("name")?.as_str().filter(|n| clean_name(n))?;
-      let pick = |k: &str| {
-        let m = e.get(k)?.as_object()?;
-        ["1", "2", "4"].iter().find_map(|r| {
-          let u = m.get(*r)?.as_str()?;
-          let u = u.strip_prefix("//").map_or_else(|| u.to_string(), |rest| format!("https://{rest}"));
-          allowed(&u).then_some(u)
-        })
-      };
-      let url = pick("animated").or_else(|| pick("urls"))?;
-      let uses = e.get("usage_count").and_then(Value::as_u64).unwrap_or(0);
-      Some((uses, Hit { name: name.into(), url: url.into(), source: Source::Ffz, zero_width: false }))
+      let u = e.get("url")?.as_str()?;
+      let url = u.strip_prefix("//").map_or_else(|| u.to_string(), |rest| format!("https://{rest}"));
+      allowed(&url).then(|| Hit { name: name.into(), url: url.into(), source: Source::Ffz, zero_width: false })
     })
     .collect();
-  hits.sort_by_key(|a| std::cmp::Reverse(a.0));
-  Page { hits: hits.into_iter().map(|h| h.1).collect(), more: rows.len() >= PAGE_FFZ }
+  Page { hits, more: false }
 }
 
-// heatsync `GET /api/emote-search?p=hs` -> `results.hs[{name, url, id, animated, pop}]`, already ranked by the
-// server and one page only (the route has no paging). names must be legal emote names, urls on the image
-// allowlist; the server's own `merged` is ignored
+// `results.hs[{name, url, id, animated, pop, cw_cats, nsfw}]`: heatsync's own uploads. names must be legal emote
+// names, urls on the image allowlist
 pub fn parse_hs(v: &Value) -> Page {
-  let rows = v.pointer("/results/hs").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
-  let hits = rows
-    .iter()
-    .take(PAGE_HS)
+  let hits = rows(v, "hs")
     .filter_map(|e| {
       let name = e.get("name")?.as_str().filter(|n| n.chars().count() >= MIN_NAME && crate::heatsync::valid_name(n))?;
       let url = e.get("url")?.as_str().filter(|u| allowed(u))?;
@@ -464,19 +447,27 @@ mod tests {
     assert!(!eligible(&"a".repeat(MAX_QUERY + 1)) && !eligible("a\u{7}b") && !eligible("a b"));
   }
 
+  fn answer(p: &str, rows: Value) -> Value {
+    json!({"results": {p: rows}, "merged": [{"name": "merged", "url": "https://cdn.7tv.app/emote/M/1x.webp", "cw_cats": []}]})
+  }
+
   #[test]
-  fn seventv_page_is_parsed_and_the_url_is_ours() {
-    let v = json!({"data": {"emotes": {"search": {"totalCount": 9, "items": [
-      {"id": "01ABCXYZ", "defaultName": "Sadge", "flags": {"animated": true, "defaultZeroWidth": true}},
-      {"id": "01ABCXYY", "defaultName": "PepeLaugh"},
-      {"id": "../evil", "defaultName": "Bad"},
-      {"id": "01ABCXYW", "defaultName": "has space"},
-      {"id": "01ABCXYV", "defaultName": "x"},
-      {"id": "01ABCXYU", "defaultName": "a/b"},
-      {"id": 7, "defaultName": "Num"},
-      {"defaultName": "NoId"},
-      "junk", null
-    ]}}}});
+  fn seventv_rows_are_checked_and_the_url_is_ours() {
+    crate::heatsync::content::set_shown([]);
+    let v = answer(
+      "7tv",
+      json!([
+        {"id": "01ABCXYZ", "name": "Sadge", "zeroWidth": true, "url": "https://evil.example/x.webp", "cw_cats": [], "nsfw": false},
+        {"id": "01ABCXYY", "name": "PepeLaugh", "cw_cats": []},
+        {"id": "../evil", "name": "Bad", "cw_cats": []},
+        {"id": "01ABCXYW", "name": "has space", "cw_cats": []},
+        {"id": "01ABCXYV", "name": "x", "cw_cats": []},
+        {"id": "01ABCXYU", "name": "a/b", "cw_cats": []},
+        {"id": 7, "name": "Num", "cw_cats": []},
+        {"name": "NoId", "cw_cats": []},
+        "junk", null
+      ]),
+    );
     let p = parse_7tv(&v);
     let got: Vec<_> = p.hits.iter().map(|h| (&*h.name, &*h.url, h.zero_width)).collect();
     assert_eq!(
@@ -486,52 +477,88 @@ mod tests {
         ("PepeLaugh", "https://cdn.7tv.app/emote/01ABCXYY/1x.webp", false)
       ]
     );
-    assert!(!p.more, "9 rows is a short page");
-    for junk in [json!(null), json!({}), json!({"data": null}), json!({"data": {"emotes": {"search": 5}}}), json!([1])]
-    {
+    assert!(!p.more, "the route has one page");
+    for junk in [json!(null), json!({}), json!({"results": null}), json!({"results": {"7tv": 5}}), json!([1])] {
       assert_eq!(parse_7tv(&junk), Page::default());
     }
+    let many: Vec<_> =
+      (0..PAGE + 40).map(|i| json!({"id": format!("I{i}"), "name": format!("Em{i}"), "cw_cats": []})).collect();
+    assert_eq!(parse_7tv(&answer("7tv", json!(many))).hits.len(), PAGE, "bounded");
   }
 
   #[test]
-  fn seventv_full_page_means_more_and_is_bounded() {
-    let rows: Vec<_> =
-      (0..PAGE_STV + 40).map(|i| json!({"id": format!("I{i}"), "defaultName": format!("Em{i}")})).collect();
-    let p = parse_7tv(&json!({"data": {"emotes": {"search": {"items": rows}}}}));
-    assert_eq!(p.hits.len(), PAGE_STV);
-    assert!(p.more);
-  }
-
-  #[test]
-  fn ffz_page_prefers_animated_sorts_by_use_and_checks_hosts() {
-    let v = json!({"emoticons": [
-      {"name": "quiet", "usage_count": 5, "urls": {"1": "//cdn.frankerfacez.com/emote/1/1"}},
-      {"name": "loud", "usage_count": 900, "urls": {"1": "https://cdn.frankerfacez.com/emote/2/1"},
-        "animated": {"1": "https://cdn.frankerfacez.com/emote/2/animated/1"}},
-      {"name": "evil", "usage_count": 99999, "urls": {"1": "https://evil.example/x.png"}},
-      {"name": "sneaky", "usage_count": 99999, "urls": {"1": "https://cdn.frankerfacez.com@evil.example/x"}},
-      {"name": "http", "usage_count": 99999, "urls": {"1": "http://cdn.frankerfacez.com/emote/3/1"}},
-      {"name": "second", "usage_count": 1, "urls": {"1": "javascript:alert(1)", "2": "https://cdn.frankerfacez.com/emote/4/2"}},
-      {"name": "bad name!", "usage_count": 1, "urls": {"1": "https://cdn.frankerfacez.com/emote/5/1"}},
-      {"name": "nourl", "urls": {}},
-      {"name": "negative", "usage_count": -3, "urls": {"4": "https://cdn.frankerfacez.com/emote/6/4"}},
-      7, null
-    ]});
+  fn ffz_rows_keep_the_servers_order_and_check_hosts() {
+    crate::heatsync::content::set_shown([]);
+    let v = answer(
+      "ffz",
+      json!([
+        {"name": "loud", "url": "https://cdn.frankerfacez.com/emote/2/animated/1", "cw_cats": []},
+        {"name": "quiet", "url": "//cdn.frankerfacez.com/emote/1/1", "cw_cats": []},
+        {"name": "evil", "url": "https://evil.example/x.png", "cw_cats": []},
+        {"name": "sneaky", "url": "https://cdn.frankerfacez.com@evil.example/x", "cw_cats": []},
+        {"name": "http", "url": "http://cdn.frankerfacez.com/emote/3/1", "cw_cats": []},
+        {"name": "js", "url": "javascript:alert(1)", "cw_cats": []},
+        {"name": "bad name!", "url": "https://cdn.frankerfacez.com/emote/5/1", "cw_cats": []},
+        {"name": "nourl", "cw_cats": []},
+        7, null
+      ]),
+    );
     let p = parse_ffz(&v);
     let got: Vec<_> = p.hits.iter().map(|h| (&*h.name, &*h.url)).collect();
     assert_eq!(
       got,
       [
         ("loud", "https://cdn.frankerfacez.com/emote/2/animated/1"),
-        ("quiet", "https://cdn.frankerfacez.com/emote/1/1"),
-        ("second", "https://cdn.frankerfacez.com/emote/4/2"),
-        ("negative", "https://cdn.frankerfacez.com/emote/6/4"),
+        ("quiet", "https://cdn.frankerfacez.com/emote/1/1")
       ]
     );
-    assert!(!p.more);
-    for junk in [json!(null), json!({}), json!({"emoticons": "x"}), json!([])] {
+    for junk in [json!(null), json!({}), json!({"results": {"ffz": "x"}}), json!([])] {
       assert_eq!(parse_ffz(&junk), Page::default());
     }
+  }
+
+  // gap: a flagged emote came back from search as an ordinary picture. now a result is offered only when it says what
+  // it is flagged as and the viewer shows all of it; one that says nothing is not offered at all
+  #[test]
+  fn a_flagged_result_is_offered_only_to_a_viewer_who_shows_it() {
+    use crate::heatsync::content::{Cat, set_shown};
+    let v = json!({"results": {
+      "7tv": [
+        {"id": "01CLEAN", "name": "Clean", "cw_cats": [], "nsfw": false},
+        {"id": "01KK2NC0BQ", "name": "agagao", "cw_cats": ["sexual"], "nsfw": true},
+        {"id": "01SEVENTV", "name": "SevenFlag", "cw_cats": [], "nsfw": true},
+        {"id": "01F6YS91EG", "name": "JointTime", "cw_cats": ["drugs"], "nsfw": false},
+        {"id": "01UNSAID", "name": "Unsaid"},
+        {"id": "01NULL", "name": "NullCats", "cw_cats": null},
+        {"id": "01NEVER", "name": "Never", "cw_cats": ["self_harm"]},
+      ],
+      "ffz": [
+        {"name": "WHYGOD", "url": "https://cdn.frankerfacez.com/emote/9/1", "cw_cats": ["sexual"]},
+        {"name": "FfzOk", "url": "https://cdn.frankerfacez.com/emote/8/1", "cw_cats": []},
+      ],
+      "hs": [
+        {"name": "hsGore", "url": "https://cdn.heatsync.org/e/g.webp", "cw_cats": ["gore"]},
+        {"name": "hsOk", "url": "https://cdn.heatsync.org/e/o.webp", "cw_cats": []},
+      ]
+    }});
+    let names = |p: Page| p.hits.into_iter().map(|h| h.name.to_string()).collect::<Vec<_>>();
+    set_shown([]);
+    assert_eq!(names(parse_7tv(&v)), ["Clean"], "every flag hidden, and a row that says nothing is not offered");
+    assert_eq!(names(parse_ffz(&v)), ["FfzOk"]);
+    assert_eq!(names(parse_hs(&v)), ["hsOk"]);
+    set_shown([(Cat::Sexual, true)]);
+    assert_eq!(names(parse_7tv(&v)), ["Clean", "agagao", "SevenFlag"]);
+    assert_eq!(names(parse_ffz(&v)), ["WHYGOD", "FfzOk"]);
+    set_shown([
+      (Cat::Sexual, true),
+      (Cat::Violence, true),
+      (Cat::Weapons, true),
+      (Cat::Drugs, true),
+      (Cat::Hate, true),
+    ]);
+    assert_eq!(names(parse_7tv(&v)), ["Clean", "agagao", "SevenFlag", "JointTime"], "never what nobody opts in to");
+    assert_eq!(names(parse_hs(&v)), ["hsGore", "hsOk"]);
+    set_shown([]);
   }
 
   #[test]
@@ -544,26 +571,27 @@ mod tests {
   }
 
   #[test]
-  fn heatsync_page_is_checked_and_ignores_merged() {
-    let v = json!({"results": {"hs": [
-      {"name": "hsKek", "url": "https://cdn.heatsync.org/e/abc.webp", "id": "abc", "animated": true, "pop": 3},
-      {"name": "evil", "url": "https://evil.example/x.png"},
-      {"name": "bad name", "url": "https://cdn.heatsync.org/e/d.webp"},
-      {"name": "/me", "url": "https://cdn.heatsync.org/e/d.webp"},
-      {"name": "x", "url": "https://cdn.heatsync.org/e/d.webp"},
-      {"name": "ctl\u{7}", "url": "https://cdn.heatsync.org/e/d.webp"},
-      {"name": "http", "url": "http://cdn.heatsync.org/e/d.webp"},
-      {"url": "https://cdn.heatsync.org/e/d.webp"}, 5, null
-    ]}, "merged": [{"name": "merged", "url": "https://cdn.heatsync.org/e/m.webp"}]});
+  fn heatsync_rows_are_checked_and_merged_is_ignored() {
+    crate::heatsync::content::set_shown([]);
+    let v = answer(
+      "hs",
+      json!([
+        {"name": "hsKek", "url": "https://cdn.heatsync.org/e/abc.webp", "id": "abc", "animated": true, "pop": 3, "cw_cats": []},
+        {"name": "evil", "url": "https://evil.example/x.png", "cw_cats": []},
+        {"name": "bad name", "url": "https://cdn.heatsync.org/e/d.webp", "cw_cats": []},
+        {"name": "/me", "url": "https://cdn.heatsync.org/e/d.webp", "cw_cats": []},
+        {"name": "x", "url": "https://cdn.heatsync.org/e/d.webp", "cw_cats": []},
+        {"name": "ctl\u{7}", "url": "https://cdn.heatsync.org/e/d.webp", "cw_cats": []},
+        {"name": "http", "url": "http://cdn.heatsync.org/e/d.webp", "cw_cats": []},
+        {"url": "https://cdn.heatsync.org/e/d.webp", "cw_cats": []}, 5, null
+      ]),
+    );
     let p = parse_hs(&v);
     assert_eq!(p.hits.len(), 1);
     assert_eq!((&*p.hits[0].name, p.hits[0].source, p.more), ("hsKek", Source::Heatsync, false));
     for junk in [json!(null), json!({}), json!({"results": {"hs": 4}}), json!({"results": []})] {
       assert_eq!(parse_hs(&junk), Page::default());
     }
-    let many: Vec<_> =
-      (0..300).map(|i| json!({"name": format!("hs{i}"), "url": "https://cdn.heatsync.org/e/a.webp"})).collect();
-    assert_eq!(parse_hs(&json!({"results": {"hs": many}})).hits.len(), PAGE_HS);
   }
 
   fn pick(n: &str) -> Pick {

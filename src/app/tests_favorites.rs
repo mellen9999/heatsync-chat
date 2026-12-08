@@ -27,7 +27,7 @@ fn stv(id: &str, size: &str) -> String {
 }
 
 fn emote(id: &str) -> Emote {
-  Emote { url: stv(id, "1x").into(), w: 28, h: 28, zero_width: false, season: None }
+  Emote { url: stv(id, "1x").into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 }
 }
 
 // the room holds zqPog (and the account pinned that picture at another size), a global zqPogU; the account

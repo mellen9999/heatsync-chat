@@ -1,86 +1,55 @@
-// tab-complete's catalog search (ext mcSearch7tvApi / mcSearchFfzApi): one page from each provider,
-// asked together, anonymous, nothing of yours sent but the word typed. answers are bounded and checked
-// in `model::catalog` before the ui sees them
+// the catalog searches (tab-complete, the picker) ask heatsync's emote search (`GET /api/emote-search`, ext
+// mcSearch*Api): public, anonymous, nothing of yours sent but the word typed. one request for every provider asked,
+// one page each (the route ranks them and has no paging), and every result says what it is flagged as. answers
+// are bounded and checked in `model::catalog`, which drops what the viewer's switches hide
 use std::time::Duration;
 
-use serde_json::{Value, json};
+use serde_json::Value;
 
-use super::{NetEvent, Out};
-use crate::model::catalog::{PAGE_FFZ, PAGE_STV, Page, parse_7tv, parse_ffz, parse_hs};
+use super::{NetEvent, ORIGIN, Out};
+use crate::model::catalog::{Page, eligible, parse_7tv, parse_ffz, parse_hs, picker_query};
 
-// a page of 200 ffz rows with art urls is a few hundred KB
-const MAX_BODY: usize = 1 << 20;
+// three providers of a few hundred rows each, and the merged list beside them
+const MAX_BODY: usize = 2 << 20;
 const TIMEOUT: Duration = Duration::from_secs(8);
-const STV: &str = "https://api.7tv.app/v4/gql";
-const QUERY: &str = "query SearchEmotes($query: String!, $page: Int!, $perPage: Int!) { emotes { search(query: $query, sort: { sortBy: TOP_ALL_TIME, order: DESCENDING }, page: $page, perPage: $perPage) { totalCount items { id defaultName flags { animated defaultZeroWidth } } } } }";
 
-fn ffz_url(q: &str, page: u32) -> String {
-  format!(
-    "https://api.frankerfacez.com/v1/emotes?q={}&sort=count-desc&per_page={PAGE_FFZ}&page={page}",
-    crate::util::path_seg(q)
-  )
+// the providers asked, as the route names them; `q` is `picker_query`-clean (the route's own rule)
+fn url(q: &str, providers: &[&str]) -> String {
+  format!("{ORIGIN}/api/emote-search?q={}&p={}", crate::util::path_seg(q), providers.join(","))
 }
 
-fn stv_body(q: &str, page: u32) -> String {
-  json!({"operationName": "SearchEmotes", "query": QUERY, "variables": {"query": q, "page": page, "perPage": PAGE_STV}})
-    .to_string()
-}
-
-async fn body(r: Result<reqwest::Response, reqwest::Error>) -> Option<Value> {
+// the one answer for the providers marked in `ask` ([7tv, ffz, hs]): None = no answer (failed, or nothing to ask)
+async fn ask(http: &reqwest::Client, q: &str, page: u32, ask: [bool; 3]) -> Option<Value> {
+  let names: Vec<&str> = ["7tv", "ffz", "hs"].into_iter().zip(ask).filter(|x| x.1).map(|x| x.0).collect();
+  if names.is_empty() || page != 1 {
+    return None;
+  }
+  let r = http.get(url(q, &names)).timeout(TIMEOUT).send().await;
   serde_json::from_slice(&super::http::capped(r, MAX_BODY).await.ok()?).ok()
 }
 
-pub async fn run(http: reqwest::Client, q: Box<str>, epoch: u32, page: u32, ask: (bool, bool), out: Out) {
-  let valid = crate::model::catalog::eligible(&q) && (1..=1000).contains(&page);
-  let stv = async {
-    if !valid || !ask.0 {
-      return None;
-    }
-    let r =
-      http.post(STV).header("content-type", "application/json").timeout(TIMEOUT).body(stv_body(&q, page)).send().await;
-    body(r).await.map(|v| parse_7tv(&v))
-  };
-  let ffz = async {
-    if !valid || !ask.1 {
-      return None;
-    }
-    body(http.get(ffz_url(&q, page)).timeout(TIMEOUT).send().await).await.map(|v| parse_ffz(&v))
-  };
-  let (stv, ffz): (Option<Page>, Option<Page>) = tokio::join!(stv, ffz);
-  out.send(NetEvent::Catalog { epoch, stv, ffz });
+// a provider's page out of the answer, for a provider that was asked
+fn page(v: &Option<Value>, asked: bool, parse: fn(&Value) -> Page) -> Option<Page> {
+  v.as_ref().filter(|_| asked).map(parse)
 }
 
-// the picker's search (ext mcSearch7tvApi / mcSearchFfzApi / mcSearchHsApi): the same pages as tab-complete's
-// plus heatsync's own directory, which has one page and no login (a public route; no token goes with it).
-// `q` is already `picker_query`-clean; checked again here because this is what leaves the machine
-pub async fn search(http: reqwest::Client, q: Box<str>, epoch: u32, page: u32, ask: [bool; 3], out: Out) {
-  let valid = crate::model::catalog::picker_query(&q).is_some_and(|c| *c == *q) && (1..=1000).contains(&page);
-  let stv = async {
-    if !valid || !ask[0] {
-      return None;
-    }
-    let r =
-      http.post(STV).header("content-type", "application/json").timeout(TIMEOUT).body(stv_body(&q, page)).send().await;
-    body(r).await.map(|v| parse_7tv(&v))
+// tab-complete's leg: a word the cycle may search (`eligible`) that the route can take (`picker_query`)
+pub async fn run(http: reqwest::Client, q: Box<str>, epoch: u32, page_no: u32, want: (bool, bool), out: Out) {
+  let q = picker_query(&q).filter(|_| eligible(&q));
+  let v = match &q {
+    Some(q) => ask(&http, q, page_no, [want.0, want.1, false]).await,
+    None => None,
   };
-  let ffz = async {
-    if !valid || !ask[1] {
-      return None;
-    }
-    body(http.get(ffz_url(&q, page)).timeout(TIMEOUT).send().await).await.map(|v| parse_ffz(&v))
-  };
-  let hs = async {
-    if !valid || !ask[2] || page != 1 {
-      return None;
-    }
-    body(http.get(hs_url(&q)).timeout(TIMEOUT).send().await).await.map(|v| parse_hs(&v))
-  };
-  let (stv, ffz, hs) = tokio::join!(stv, ffz, hs);
-  out.send(NetEvent::PickerSearch { epoch, pages: [stv, ffz, hs] });
+  out.send(NetEvent::Catalog { epoch, stv: page(&v, want.0, parse_7tv), ffz: page(&v, want.1, parse_ffz) });
 }
 
-fn hs_url(q: &str) -> String {
-  format!("{}/api/emote-search?q={}&p=hs", super::ORIGIN, crate::util::path_seg(q))
+// the picker's search: the same answer, heatsync's own uploads (`hs`) beside 7tv's and ffz's. `q` is already
+// `picker_query`-clean; checked again here because this is what leaves the machine
+pub async fn search(http: reqwest::Client, q: Box<str>, epoch: u32, page_no: u32, want: [bool; 3], out: Out) {
+  let valid = picker_query(&q).is_some_and(|c| *c == *q);
+  let v = if valid { ask(&http, &q, page_no, want).await } else { None };
+  let pages = [page(&v, want[0], parse_7tv), page(&v, want[1], parse_ffz), page(&v, want[2], parse_hs)];
+  out.send(NetEvent::PickerSearch { epoch, pages });
 }
 
 #[cfg(test)]
@@ -88,14 +57,21 @@ mod tests {
   use super::*;
 
   #[test]
-  fn requests_carry_the_word_encoded_and_the_ext_page_sizes() {
-    assert_eq!(
-      ffz_url("a&b c", 2),
-      "https://api.frankerfacez.com/v1/emotes?q=a%26b%20c&sort=count-desc&per_page=200&page=2"
-    );
-    let b: Value = serde_json::from_str(&stv_body("sad\"x", 3)).unwrap();
-    assert_eq!(b["variables"], json!({"query": "sad\"x", "page": 3, "perPage": 60}));
-    assert_eq!(b["operationName"], "SearchEmotes");
-    assert_eq!(hs_url("a:b.c"), "https://heatsync.org/api/emote-search?q=a%3Ab.c&p=hs");
+  fn one_request_names_the_word_and_the_providers_asked() {
+    assert_eq!(url("a:b.c", &["7tv", "ffz"]), "https://heatsync.org/api/emote-search?q=a%3Ab.c&p=7tv,ffz");
+    assert_eq!(url("kek", &["hs"]), "https://heatsync.org/api/emote-search?q=kek&p=hs");
+  }
+
+  // the answer is cut per provider, and only for one that was asked
+  #[test]
+  fn only_the_providers_asked_get_a_page() {
+    crate::heatsync::content::set_shown([]);
+    let v = Some(serde_json::json!({"results": {
+      "7tv": [{"id": "01A", "name": "Seven", "cw_cats": []}],
+      "ffz": [{"name": "Franker", "url": "https://cdn.frankerfacez.com/emote/1/1", "cw_cats": []}],
+    }}));
+    assert_eq!(page(&v, true, parse_7tv).map(|p| p.hits.len()), Some(1));
+    assert!(page(&v, false, parse_ffz).is_none());
+    assert!(page(&None, true, parse_ffz).is_none(), "no answer is no page, never an empty one");
   }
 }
