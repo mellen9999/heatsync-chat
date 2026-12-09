@@ -158,15 +158,14 @@ fn the_index_and_the_law_name_the_same_winner() {
   }
 }
 
-// 5,000 emotes in the room and 5,000 in the globals, 2,000 words of plain chat, the setting on. a walk of the
-// names per word is 20 million comparisons (seconds); the index is a lookup per set. the budget is 1 s for
-// the whole 2,000 words in this unoptimised test build. the indexed path takes a few ms; the walk took 8.4 s. the
-// line is 1 s, not 100 ms, because tests run niced beside a CI runner and a loaded box can stall for seconds: a
-// tight wall-clock line would fail one day for no reason, and this one still fails the walk by a wide margin
-#[test]
-fn a_plain_word_costs_a_lookup_not_a_walk_of_the_emotes() {
+// a plain word (nothing in the sets) costs a lookup, not a walk of the names: a walk grows with the emotes (ten
+// times the names, ten times the time), the index does not. so the same 2,000 words are timed against sets of 500
+// and of 5,000 per side, in this one process, best of several runs after a warmup: a slow, busy or debug runner
+// moves both sides together, and no wall-clock number is baked in. a walk lands near 10x, the index near 1x;
+// the line is 4x
+fn plain_words_best(per_set: usize) -> std::time::Duration {
   let many =
-    |p: &str| -> Vec<(String, String)> { (0..5000).map(|i| (format!("{p}Emote{i}"), format!("{p}{i}"))).collect() };
+    |p: &str| -> Vec<(String, String)> { (0..per_set).map(|i| (format!("{p}Emote{i}"), format!("{p}{i}"))).collect() };
   let (room, global) = (many("r"), many("g"));
   let r: Vec<(&str, &str)> = room.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
   let g: Vec<(&str, &str)> = global.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
@@ -176,16 +175,28 @@ fn a_plain_word_costs_a_lookup_not_a_walk_of_the_emotes() {
   let mut m = Message::system(1, Platform::Twitch, "x");
   m.kind = Kind::Chat;
   let words: Vec<String> = (0..2000).map(|i| format!("plainword{i}")).collect();
-  // the first word builds the indexes: not part of the budget
+  // the first word builds the indexes: not part of the measure
   find_word(&mut src, "c", &m, 0, 1, "warm");
-  let t = std::time::Instant::now();
-  for w in &words {
-    assert!(find_word(&mut src, "c", &m, 0, w.len(), w).is_none());
+  let mut best = std::time::Duration::MAX;
+  for _ in 0..5 {
+    let t = std::time::Instant::now();
+    for w in &words {
+      assert!(find_word(&mut src, "c", &m, 0, w.len(), w).is_none());
+    }
+    best = best.min(t.elapsed());
   }
-  let spent = t.elapsed();
-  assert!(spent < std::time::Duration::from_secs(1), "{spent:?} for 2000 plain words");
-  // and a folded hit in the same big sets still answers
-  assert!(find_word(&mut src, "c", &m, 0, 10, "REMOTE4999").is_some());
+  // and a folded hit in the same sets still answers
+  assert!(find_word(&mut src, "c", &m, 0, 10, &format!("REMOTE{}", per_set - 1)).is_some());
+  best
+}
+
+#[test]
+fn a_plain_word_costs_a_lookup_not_a_walk_of_the_emotes() {
+  plain_words_best(50);
+  let (small, big) = (plain_words_best(500), plain_words_best(5000));
+  // floor the small side so a timer-resolution zero cannot make the ratio meaningless
+  let small = small.max(std::time::Duration::from_micros(50));
+  assert!(big < small * 4, "{big:?} for 2000 words at 5000 emotes a set vs {small:?} at 500: grows with the emotes");
 }
 
 // a set that changes is seen by the very next word: the index is rebuilt, never served stale
