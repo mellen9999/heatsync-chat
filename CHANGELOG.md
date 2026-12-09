@@ -2,6 +2,19 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.56 · 2026-12-08
+
+- feat(first run): the first card is your look: stripes and text size switch the real settings with the chat showing behind the card, in every language
+- fix(chat): stripes show again when switched on; 0.4.55 broke turning them on
+- fix(copy): copy message copies the words alone, no name
+- fix(emotes): nsfw and content-warning emotes stay hidden everywhere: twitch rooms, search and the tab; search goes through heatsync's search and drops what you hide; a category is on only when both its halves are
+- feat(marks): a sender heatsync says is present, or whose emote ticket answers with no refs, wears the flame for the session, signed out too
+- feat(picker): reopening the picker lands where you left it (tab, text, pick, scroll)
+- fix(window): the compositor's socket is read while the ui thread stalls, and a dropped window restarts itself (three a minute at most) with a crash.log line; no more crashes with fast gaming mice
+- perf(ui): a layout with a locale set no longer asks fontconfig every time, hover and button strip stop laying out per turn; an 8000hz pointer over 6 live tabs went from 75-100% of a core to 8%
+- fix(net): requests share one http/2 connection per host (12 tabs held 240 sockets), a 429's retry-after is waited out, and the rationed youtube resolve is asked in a line
+- feat(settings): the mention sound is silent by default, like twitch, 7tv and ffz; a file from before holds a seeded 30, cleared once (mention_off marker)
+
 ## 0.4.55 · 2026-12-08
 
 - feat(settings): the stripe is off by default, like twitch, 7tv and ffz; a file from before holds a seeded true, cleared once (zebra_off marker)
