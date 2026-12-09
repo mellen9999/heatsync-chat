@@ -631,6 +631,29 @@ mod tests {
     }
   }
 
+  // the route's real answer for `vincearrive` (tests/fixtures) goes through the real parse and the real cycle:
+  // signed out, lowercase typed, no such emote in the room, the exact name is the first pick
+  #[test]
+  fn a_lowercase_word_tabs_to_the_catalogs_exact_emote() {
+    use crate::net::NetEvent;
+    let (net, mut rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    crate::heatsync::content::set_shown([]);
+    app.line.insert("say vincearrive");
+    app.tab_complete(false);
+    let epoch = match asked(&mut rx).as_slice() {
+      [Cmd::Catalog { q, epoch, stv: true, .. }] if &**q == "vincearrive" => *epoch,
+      _ => panic!("one catalog ask for vincearrive"),
+    };
+    let v: serde_json::Value =
+      serde_json::from_str(include_str!("../../tests/fixtures/emote_search_vincearrive.json")).unwrap();
+    app.on_net(NetEvent::Catalog { epoch, stv: Some(crate::model::catalog::parse_7tv(&v)), ffz: None });
+    let c = app.complete.as_ref().expect("the cycle is open");
+    let names: Vec<&str> = c.matches.iter().map(|p| &*p.name).collect();
+    assert_eq!(names.first(), Some(&"VinceArrive"), "{names:?}");
+    assert_eq!(app.line.text, "say VinceArrive ");
+  }
+
   // IDK means an emote here; the catalogs hold another IDK. tab never offers the look-alike (the name typed
   // in full keeps its one meaning), and the picker's search is where the other one is picked on purpose:
   // the box shows it, and sending it puts it in your inventory (swapping out an IDK you already had)
