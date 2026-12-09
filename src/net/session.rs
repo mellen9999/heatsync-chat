@@ -148,6 +148,15 @@ struct Waiting {
   task: tokio::task::JoinHandle<Result<String, String>>,
 }
 
+// a plain sign-in while a login is already held is a link, never a second account: the browser flow
+// would otherwise sign in as the platform's own account and the new token would replace this one (the
+// other platform signed out). the app only knows it is signed in once the account check answers, so
+// a chooser opened before that (boot, or just after the first sign-in) still sends `Login`.
+// a wider twitch permission (`automod`) is a re-login as the same account and stays one
+fn link_as(token: Option<&str>, pack: &str) -> Option<String> {
+  token.filter(|_| pack == "base").map(str::to_owned)
+}
+
 // the browser sign-in's answer (pends forever while none is waiting)
 async fn login_result(w: &mut Option<Waiting>) -> Result<String, String> {
   match w {
@@ -205,7 +214,7 @@ pub async fn run(
     tokio::select! {
       c = rx.recv() => match c {
         None => return,
-        Some(Cmd::Login(provider, pack)) => st.start_login(provider, pack, None),
+        Some(Cmd::Login(provider, pack)) => st.start_login(provider, pack, link_as(st.token.as_deref(), pack)),
         Some(Cmd::Link(provider, pack)) => match st.token.clone() {
           None => st.out.status(t("net1.log_in_first")),
           Some(cur) => st.start_login(provider, pack, Some(cur)),
@@ -1043,5 +1052,29 @@ mod tests {
     tokio::task::yield_now().await;
     assert!(dropped.load(Ordering::SeqCst));
     assert!(said(&out).is_empty(), "replacing a sign-in is quiet");
+  }
+
+  // twitch then youtube (and the reverse) on one login: the second sign-in links onto the first's account
+  // and the refreshed token on disk is the only one; a reload still holds both
+  #[tokio::test]
+  async fn the_second_platform_links_and_both_survive_a_reload() {
+    for (first, second) in [(Provider::Twitch, Provider::Youtube), (Provider::Youtube, Provider::Twitch)] {
+      let (mut st, _out, _irc) = rig();
+      st.token = None;
+      assert_eq!(link_as(st.token.as_deref(), "base"), None, "the first sign-in is a plain login");
+      st.login =
+        Some(Waiting { provider: first, pack: "base", link: false, task: tokio::spawn(std::future::pending()) });
+      assert!(st.login_done(Ok("aaa.bbb.one".into())));
+      // the account check has not answered yet (me is still empty in the app): the second sign-in must link
+      let cur = link_as(st.token.as_deref(), "base");
+      assert_eq!(cur.as_deref(), Some("aaa.bbb.one"), "{first:?} then {second:?}: a link, not a new account");
+      assert_eq!(link_as(st.token.as_deref(), "automod"), None, "a wider twitch permission is a re-login");
+      st.login =
+        Some(Waiting { provider: second, pack: "base", link: true, task: tokio::spawn(std::future::pending()) });
+      assert!(st.login_done(Ok("aaa.bbb.two".into())));
+      let on_disk = store::read(TOKEN).map(|s| s.trim().to_owned());
+      assert_eq!(on_disk.as_deref(), Some("aaa.bbb.two"));
+      assert_eq!(st.token, on_disk, "memory and disk agree: a restart signs in as the same account");
+    }
   }
 }
