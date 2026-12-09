@@ -379,6 +379,7 @@
  "app.saved.err_busy": "för många förfrågningar · r försök igen",
  "app.saved.err_load": "kunde inte laddas · r försök igen",
  "app.sendto.last": "{platform} måste vara kvar på: det är den enda kvar",
+ "app.sendto.skipped": "skickat på {to} · {platform} är inte länkad",
  "app.sent.cleared": "skickad historik rensad",
  "app.stats.empty": "ingen chatt räknad än: fylls på när meddelanden kommer",
  "app.stats.needs_tab": "/summary kräver en kanalflik",

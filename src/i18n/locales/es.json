@@ -379,6 +379,7 @@
  "app.saved.err_busy": "demasiadas peticiones · r reintentar",
  "app.saved.err_load": "no se pudo cargar · r reintentar",
  "app.sendto.last": "{platform} debe quedar activa: es la única que queda",
+ "app.sendto.skipped": "enviado en {to} · {platform} no está vinculado",
  "app.sent.cleared": "historial de enviados borrado",
  "app.stats.empty": "aún no se cuenta chat: se llena al llegar mensajes",
  "app.stats.needs_tab": "/summary necesita una pestaña de canal",

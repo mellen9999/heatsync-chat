@@ -379,6 +379,7 @@
  "app.saved.err_busy": "trop de requêtes · r réessayer",
  "app.saved.err_load": "chargement impossible · r réessayer",
  "app.sendto.last": "{platform} doit rester actif : c'est la seule restante",
+ "app.sendto.skipped": "envoyé sur {to} · {platform} n'est pas lié",
  "app.sent.cleared": "historique des envois effacé",
  "app.stats.empty": "aucun chat compté pour l'instant : ça se remplit à l'arrivée des messages",
  "app.stats.needs_tab": "/summary nécessite un onglet de chaîne",

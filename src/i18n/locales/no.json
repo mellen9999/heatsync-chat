@@ -379,6 +379,7 @@
  "app.saved.err_busy": "for mange forespørsler · r prøv igjen",
  "app.saved.err_load": "kunne ikke laste · r prøv igjen",
  "app.sendto.last": "{platform} må forbli på: den er den eneste igjen",
+ "app.sendto.skipped": "sendt på {to} · {platform} er ikke koblet",
  "app.sent.cleared": "sendt-historikk tømt",
  "app.stats.empty": "ingen chat telt ennå: fylles opp etter hvert som meldinger kommer",
  "app.stats.needs_tab": "/summary trenger en kanalfane",

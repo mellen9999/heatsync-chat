@@ -379,6 +379,7 @@
  "app.saved.err_busy": "liikaa pyyntöjä · r uudelleen",
  "app.saved.err_load": "lataus epäonnistui · r uudelleen",
  "app.sendto.last": "{platform} täytyy pysyä päällä: se on ainoa jäljellä",
+ "app.sendto.skipped": "lähetetty: {to} · {platform} ei ole yhdistetty",
  "app.sent.cleared": "lähetetty historia tyhjennetty",
  "app.stats.empty": "ei vielä laskettuja chat-viestejä: täyttyy viestien saapuessa",
  "app.stats.needs_tab": "/summary vaatii kanavavälilehden",

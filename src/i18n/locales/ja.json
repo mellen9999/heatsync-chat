@@ -379,6 +379,7 @@
  "app.saved.err_busy": "リクエストが多すぎます · r 再試行",
  "app.saved.err_load": "読み込めませんでした · r 再試行",
  "app.sendto.last": "{platform} はオンのまま: 最後の1つです",
+ "app.sendto.skipped": "{to} に送信した · {platform} は未連携",
  "app.sent.cleared": "送信履歴を消去しました",
  "app.stats.empty": "まだチャットを集計していません: メッセージが届くと埋まります",
  "app.stats.needs_tab": "/summary にはチャンネルタブが必要",

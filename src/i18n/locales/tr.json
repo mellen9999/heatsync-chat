@@ -379,6 +379,7 @@
  "app.saved.err_busy": "çok fazla istek · r yeniden",
  "app.saved.err_load": "yüklenemedi · r yeniden",
  "app.sendto.last": "{platform} açık kalmalı: kalan tek platform o",
+ "app.sendto.skipped": "gönderildi: {to} · {platform} bağlı değil",
  "app.sent.cleared": "gönderilenler geçmişi temizlendi",
  "app.stats.empty": "henüz sohbet sayılmadı: mesajlar geldikçe dolar",
  "app.stats.needs_tab": "/summary için kanal sekmesi gerekir",

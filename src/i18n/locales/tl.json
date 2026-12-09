@@ -379,6 +379,7 @@
  "app.saved.err_busy": "sobrang daming request · r ulitin",
  "app.saved.err_load": "hindi ma-load · r ulitin",
  "app.sendto.last": "dapat manatiling on ang {platform}: ito na lang ang natitira",
+ "app.sendto.skipped": "naipadala sa {to} · hindi naka-link ang {platform}",
  "app.sent.cleared": "na-clear ang history ng naipadala",
  "app.stats.empty": "wala pang nabilang na chat: mapupuno ito habang dumarating ang mga mensahe",
  "app.stats.needs_tab": "kailangan ng /summary ng channel tab",

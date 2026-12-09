@@ -379,6 +379,7 @@
  "app.saved.err_busy": "príliš veľa požiadaviek · r znova",
  "app.saved.err_load": "nepodarilo sa načítať · r znova",
  "app.sendto.last": "{platform} musí ostať zapnutá: je posledná",
+ "app.sendto.skipped": "odoslané na {to} · {platform} nie je prepojená",
  "app.sent.cleared": "história odoslaných vymazaná",
  "app.stats.empty": "zatiaľ nič nespočítané: plní sa, ako prichádzajú správy",
  "app.stats.needs_tab": "/summary potrebuje kartu kanála",

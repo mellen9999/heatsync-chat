@@ -379,6 +379,7 @@
  "app.saved.err_busy": "बहुत ज़्यादा अनुरोध · r फिर से",
  "app.saved.err_load": "लोड नहीं हो सका · r फिर से",
  "app.sendto.last": "{platform} चालू रहना चाहिए: यही आख़िरी बचा है",
+ "app.sendto.skipped": "{to} पर भेजा · {platform} लिंक नहीं है",
  "app.sent.cleared": "भेजे गए का इतिहास साफ़ हो गया",
  "app.stats.empty": "अभी कोई चैट गिनी नहीं गई: मैसेज आने पर भरता जाएगा",
  "app.stats.needs_tab": "/summary के लिए चैनल टैब चाहिए",

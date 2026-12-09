@@ -379,6 +379,7 @@
  "app.saved.err_busy": "забагато запитів · r повтор",
  "app.saved.err_load": "не вдалося завантажити · r повтор",
  "app.sendto.last": "{platform} має лишитись увімкненою: це остання",
+ "app.sendto.skipped": "надіслано в {to} · {platform} не прив’язано",
  "app.sent.cleared": "історію надісланого очищено",
  "app.stats.empty": "чат ще не пораховано: заповниться з новими повідомленнями",
  "app.stats.needs_tab": "/summary потребує вкладки каналу",

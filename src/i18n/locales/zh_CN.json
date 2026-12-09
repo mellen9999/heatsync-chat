@@ -379,6 +379,7 @@
  "app.saved.err_busy": "请求太多 · r 重试",
  "app.saved.err_load": "加载失败 · r 重试",
  "app.sendto.last": "{platform} 必须保持开启：这是最后一个",
+ "app.sendto.skipped": "已发送到 {to} · {platform} 未关联",
  "app.sent.cleared": "已清除发送记录",
  "app.stats.empty": "尚无聊天统计：消息到达后会逐渐填充",
  "app.stats.needs_tab": "/summary 需要在频道标签页使用",

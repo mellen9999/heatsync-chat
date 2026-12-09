@@ -379,6 +379,7 @@
  "app.saved.err_busy": "too many requests · r retry",
  "app.saved.err_load": "couldn't load · r retry",
  "app.sendto.last": "{platform} has to stay on: it's the only one left",
+ "app.sendto.skipped": "sent on {to} · {platform} isn't linked",
  "app.sent.cleared": "sent history cleared",
  "app.stats.empty": "no chat counted yet: it fills in as messages arrive",
  "app.stats.needs_tab": "/summary needs a channel tab",

@@ -379,6 +379,7 @@
  "app.saved.err_busy": "คำขอมากเกินไป · r ลองใหม่",
  "app.saved.err_load": "โหลดไม่ได้ · r ลองใหม่",
  "app.sendto.last": "{platform} ต้องเปิดไว้: เหลืออันเดียวแล้ว",
+ "app.sendto.skipped": "ส่งบน {to} แล้ว · {platform} ยังไม่เชื่อม",
  "app.sent.cleared": "ล้างประวัติที่ส่งแล้ว",
  "app.stats.empty": "ยังไม่ได้นับแชท: จะเติมเมื่อมีข้อความเข้ามา",
  "app.stats.needs_tab": "/summary ต้องอยู่ในแท็บช่อง",

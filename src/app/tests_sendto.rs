@@ -273,6 +273,76 @@ fn a_reply_reaches_each_feed_in_its_own_way() {
   assert_eq!((got[2].2.as_str(), got[2].3), ("@bob yes", false), "youtube opens with the @name");
 }
 
+// the account with no kick link: a reply to a kick row can't go there, and is not lost on it
+fn without_kick(app: &mut App) {
+  app.on_net(NetEvent::Me(Some(Me { kick: None, ..me() })));
+}
+
+const NOT_LINKED: &str = "sent on twitch · kick isn't linked";
+
+// answering a kick row with no kick link: the line goes to the feed that can, as a plain line with the @name, and
+// a row says where it went and why
+#[test]
+fn a_reply_to_a_kick_row_with_no_kick_link_goes_to_twitch_with_the_name() {
+  let (mut app, mut rx) = boot();
+  without_kick(&mut app);
+  reply_to_bob_on_kick(&mut app);
+  assert_eq!(app.send_tag().iter().map(|p| p.0).collect::<String>(), "[T] ", "the box says so before you send");
+  type_and_send(&mut app, "yes");
+  assert_eq!(sent(&mut rx), [(Platform::Twitch, "forsen".to_owned(), "@bob yes".to_owned(), false)]);
+  assert_eq!(rows(&app, NOT_LINKED), 1);
+  assert!(app.reply.is_none());
+  // the next line is no longer a reply: plain, and nothing more said
+  type_and_send(&mut app, "after");
+  assert_eq!(sent(&mut rx), [(Platform::Twitch, "forsen".to_owned(), "after".to_owned(), false)]);
+  assert_eq!(rows(&app, NOT_LINKED), 1);
+}
+
+// a /me reply keeps its action: the name goes inside it
+#[test]
+fn a_me_reply_with_no_kick_link_takes_the_name_inside_the_action() {
+  let (mut app, mut rx) = boot();
+  without_kick(&mut app);
+  reply_to_bob_on_kick(&mut app);
+  type_and_send(&mut app, "/me waves");
+  assert_eq!(sent(&mut rx), [(Platform::Twitch, "forsen".to_owned(), "/me @bob waves".to_owned(), false)]);
+}
+
+// a chosen set is the set: the answered kick is not added, and a feed turned off gets nothing
+#[test]
+fn a_reply_with_no_kick_link_keeps_a_chosen_set_and_never_reaches_a_feed_turned_off() {
+  let (mut app, mut rx) = boot();
+  assert!(app.toggle_send(Platform::Youtube));
+  without_kick(&mut app);
+  while rx.try_recv().is_ok() {}
+  reply_to_bob_on_kick(&mut app);
+  type_and_send(&mut app, "yes");
+  let got = sent(&mut rx);
+  assert_eq!(got.iter().map(|s| s.0).collect::<Vec<_>>(), [Platform::Twitch, Platform::Youtube]);
+  assert!(got.iter().all(|s| s.2 == "@bob yes" && !s.3), "both carry the name and no reply: {got:?}");
+}
+
+// signed in on kick, a reply is what it was: kick threads it, no name, nothing said
+#[test]
+fn a_reply_to_a_kick_row_with_a_kick_link_is_untouched() {
+  let (mut app, mut rx) = boot();
+  reply_to_bob_on_kick(&mut app);
+  type_and_send(&mut app, "yes");
+  assert_eq!(sent(&mut rx), [(Platform::Kick, "xqc".to_owned(), "yes".to_owned(), true)]);
+  assert_eq!(rows(&app, NOT_LINKED), 0);
+}
+
+// no feed of the tab can take the line: the reply stays a reply to kick and the send says how to link
+#[test]
+fn a_reply_that_no_feed_can_carry_stays_and_fails_loud() {
+  let (mut app, mut rx) = boot();
+  app.on_net(NetEvent::Me(Some(Me { platform: "heatsync".into(), twitch: None, kick: None, youtube: None, ..me() })));
+  reply_to_bob_on_kick(&mut app);
+  type_and_send(&mut app, "yes");
+  assert_eq!(sent(&mut rx), [(Platform::Kick, "xqc".to_owned(), "yes".to_owned(), true)]);
+  assert_eq!(rows(&app, NOT_LINKED), 0);
+}
+
 // the choice rides in the tab's entry in the ext's shape: ctrl-n goes up to the account, and a choice made on
 // another client lays onto the tab even when the list of tabs is the same:
 //   cargo test -j2 --release headless_send_targets_sync

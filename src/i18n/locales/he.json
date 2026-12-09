@@ -379,6 +379,7 @@
  "app.saved.err_busy": "יותר מדי בקשות · r שוב",
  "app.saved.err_load": "הטעינה נכשלה · r שוב",
  "app.sendto.last": "{platform} חייב להישאר פעיל: זו הפלטפורמה היחידה שנשארה",
+ "app.sendto.skipped": "נשלח ב-{to} · {platform} לא מקושר",
  "app.sent.cleared": "היסטוריית השליחה נוקתה",
  "app.stats.empty": "עדיין לא נספר צ'אט: זה מתמלא כשהודעות מגיעות",
  "app.stats.needs_tab": "/summary דורש לשונית ערוץ",

@@ -379,6 +379,7 @@
  "app.saved.err_busy": "твърде много заявки · r отново",
  "app.saved.err_load": "не се зареди · r отново",
  "app.sendto.last": "{platform} трябва да остане включена: единствена е",
+ "app.sendto.skipped": "изпратено в {to} · {platform} не е свързан",
  "app.sent.cleared": "историята на изпратеното е изчистена",
  "app.stats.empty": "още няма преброен чат: пълни се с идването на съобщения",
  "app.stats.needs_tab": "/summary иска канален таб",

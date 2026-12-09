@@ -379,6 +379,7 @@
  "app.saved.err_busy": "請求太多 · r 重試",
  "app.saved.err_load": "載入失敗 · r 重試",
  "app.sendto.last": "{platform} 必須保持開啟：它是最後一個",
+ "app.sendto.skipped": "已傳送到 {to} · {platform} 未綁定",
  "app.sent.cleared": "已清除傳送紀錄",
  "app.stats.empty": "尚未統計到聊天：訊息進來後會逐漸填入",
  "app.stats.needs_tab": "/summary 需要頻道分頁",

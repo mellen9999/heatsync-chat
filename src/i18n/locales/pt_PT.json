@@ -379,6 +379,7 @@
  "app.saved.err_busy": "demasiados pedidos · r tentar de novo",
  "app.saved.err_load": "não foi possível carregar · r tentar de novo",
  "app.sendto.last": "{platform} tem de ficar ligado: é o único que resta",
+ "app.sendto.skipped": "enviado no {to} · {platform} não está associado",
  "app.sent.cleared": "histórico de enviados limpo",
  "app.stats.empty": "ainda sem chat contado: enche à medida que chegam mensagens",
  "app.stats.needs_tab": "/summary precisa de um separador de canal",

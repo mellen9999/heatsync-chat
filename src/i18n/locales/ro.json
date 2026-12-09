@@ -379,6 +379,7 @@
  "app.saved.err_busy": "prea multe cereri · r reîncearcă",
  "app.saved.err_load": "nu s-a putut încărca · r reîncearcă",
  "app.sendto.last": "{platform} trebuie să rămână pornit: e singurul rămas",
+ "app.sendto.skipped": "trimis pe {to} · {platform} nu e conectat",
  "app.sent.cleared": "istoricul trimiselor a fost șters",
  "app.stats.empty": "încă nu s-a numărat chat: se umple pe măsură ce vin mesaje",
  "app.stats.needs_tab": "/summary cere un tab de canal",

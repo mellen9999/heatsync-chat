@@ -3,7 +3,9 @@
 // (mellen 12-06: "all the multisends off by default"). the choice lives in the tab's synced entry as
 // `sendTargets {twitch?, kick?, youtube?}`; a leg is on only when it is `true` there. nothing chosen = the first
 // joined of twitch, kick, youtube that is live and you can send on, else the first you can send on (a tab opened for
-// a live kick stream whose twitch namesake is offline talks to kick); a choice is never overridden by live. a reply also goes where the line it answers came from. a line
+// a live kick stream whose twitch namesake is offline talks to kick); a choice is never overridden by live. a reply
+// also goes where the line it answers came from, unless you can't send there and another joined feed you can send on
+// is left: then the tab sends where it would anyway and the line opens with the author's @name (mention_text). a line
 // never goes nowhere
 use serde_json::{Map, Value};
 
@@ -65,7 +67,13 @@ impl Targets {
     if !able.is_empty() {
       on = able;
     }
-    let reply = joined.iter().copied().find(|p| Some(*p) == reply);
+    // a reply to a feed you can't send on steps aside while another joined feed you can send on is left; with none
+    // it stays, so the send says how to link
+    let reply = joined
+      .iter()
+      .copied()
+      .find(|p| Some(*p) == reply)
+      .filter(|r| !skip.contains(r) || !joined.iter().any(|p| p != r && !skip.contains(p)));
     if on.is_empty() {
       let able = |p: &Platform| !skip.contains(p);
       let own =
@@ -184,19 +192,30 @@ pub fn counter(legs: &[Platform], text: &str, limit: usize) -> Option<(String, F
   (n * 10 > limit * 9).then(|| (format!("{n}/{limit}"), if n > limit { Fill::Over } else { Fill::Near }))
 }
 
-// youtube has no reply threading, so the youtube feed's copy of a reply opens with `@author` (ext ytReplyText):
-// left alone when it already does, and when the mention would push it past what youtube takes
-pub fn yt_reply_text(text: &str, author: &str) -> String {
+// a reply that can't carry its platform's reply id opens with `@author` (ext replyMentionText): youtube has no
+// reply threading at all, and a reply to a kick line sent on twitch (your account isn't on kick) can't carry kick's
+// id. left alone when it already does, with no author, and when the mention would push it past what the tightest of
+// `legs` takes. a `/me` line keeps its `/me` in front: the name goes into the action
+pub fn mention_text(text: &str, author: &str, legs: &[Platform]) -> String {
   let author = author.trim().trim_start_matches('@');
   if author.is_empty() {
     return text.to_owned();
   }
+  let (lead, body) = match text.strip_prefix("/me ") {
+    Some(rest) => ("/me ", rest),
+    None => ("", text),
+  };
   let head = format!("@{author}");
-  let t = text.trim_start();
+  let t = body.trim_start();
   let already = t.get(..head.len()).is_some_and(|h| h.eq_ignore_ascii_case(&head))
     && t[head.len()..].chars().next().is_none_or(char::is_whitespace);
-  let with = format!("{head} {text}");
-  if already || with.chars().count() > Platform::Youtube.max_chars() { text.to_owned() } else { with }
+  let with = format!("{head} {body}");
+  if already || length(legs, &with) > limit(legs) { text.to_owned() } else { format!("{lead}{with}") }
+}
+
+// youtube has no reply threading, so the youtube feed's copy of a reply opens with `@author` (ext ytReplyText)
+pub fn yt_reply_text(text: &str, author: &str) -> String {
+  mention_text(text, author, &[Platform::Youtube])
 }
 
 #[cfg(test)]
@@ -416,6 +435,41 @@ mod tests {
     assert_eq!(limit(&[Twitch, Youtube]), 200);
     assert_eq!(limit(&[Youtube]), 200);
     assert_eq!(limit(&[]), 500);
+  }
+
+  #[test]
+  fn a_reply_to_a_feed_you_cannot_send_on_steps_aside_for_one_you_can() {
+    let none = Targets::default();
+    assert_eq!(none.resolve(&TK, &[Kick], &[], Some(Kick)), [Twitch], "kick signed out: the default carries it");
+    assert_eq!(none.resolve(&TK, &[], &[], Some(Kick)), [Kick], "kick linked: unchanged");
+    assert_eq!(
+      none.resolve(&TK, &[Twitch, Kick], &[], Some(Kick)),
+      [Kick],
+      "nothing else can: it stays and says how to link"
+    );
+    let twitch = Targets::from_value(Some(&json!({"twitch": true})));
+    assert_eq!(twitch.resolve(&TKY, &[Kick], &[], Some(Kick)), [Twitch], "not added to a chosen set");
+    let youtube = Targets::from_value(Some(&json!({"youtube": true})));
+    assert_eq!(youtube.resolve(&TKY, &[Kick], &[], Some(Kick)), [Youtube], "a feed turned off stays off");
+  }
+
+  #[test]
+  fn a_reply_that_cannot_thread_opens_with_the_authors_name_once_inside_an_action_and_never_past_a_cap() {
+    assert_eq!(mention_text("gg", "bob", &[Twitch]), "@bob gg");
+    assert_eq!(mention_text("gg", "@bob", &[Twitch]), "@bob gg");
+    assert_eq!(mention_text("@BOB gg", "bob", &[Twitch]), "@BOB gg");
+    assert_eq!(mention_text("/me waves", "bob", &[Twitch]), "/me @bob waves");
+    assert_eq!(mention_text("gg", "", &[Twitch]), "gg");
+    let long = "x".repeat(498);
+    assert_eq!(mention_text(&long, "bob", &[Twitch, Kick]), long, "past 500 the name is dropped, not the words");
+    let near = "x".repeat(190);
+    assert_eq!(mention_text(&near, "bob", &[Twitch]), format!("@bob {near}"));
+    assert_eq!(mention_text(&near, "bob", &[Twitch, Youtube]), format!("@bob {near}"), "190 + 5 still fits youtube");
+    assert_eq!(
+      mention_text(&"x".repeat(197), "bob", &[Twitch, Youtube]).len(),
+      197,
+      "past youtube's 200 it is dropped"
+    );
   }
 
   #[test]

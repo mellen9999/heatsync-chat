@@ -379,6 +379,7 @@
  "app.saved.err_busy": "요청이 너무 많아요 · r 다시",
  "app.saved.err_load": "불러오지 못했어요 · r 다시",
  "app.sendto.last": "{platform}은(는) 켜 두어야 함: 마지막 하나",
+ "app.sendto.skipped": "{to}로 전송함 · {platform} 연결 안 됨",
  "app.sent.cleared": "보낸 기록 지움",
  "app.stats.empty": "아직 집계된 채팅 없음: 메시지가 오면 채워져요",
  "app.stats.needs_tab": "/summary는 채널 탭이 필요함",

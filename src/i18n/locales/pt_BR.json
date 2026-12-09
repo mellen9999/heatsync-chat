@@ -379,6 +379,7 @@
  "app.saved.err_busy": "muitas solicitações · r tentar de novo",
  "app.saved.err_load": "não foi possível carregar · r tentar de novo",
  "app.sendto.last": "{platform} precisa ficar ligado: é o único que sobrou",
+ "app.sendto.skipped": "enviado no {to} · {platform} não está vinculado",
  "app.sent.cleared": "histórico de enviados limpo",
  "app.stats.empty": "nenhum chat contado ainda: enche conforme chegam mensagens",
  "app.stats.needs_tab": "/summary precisa de uma aba de canal",

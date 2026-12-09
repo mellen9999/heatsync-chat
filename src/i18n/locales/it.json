@@ -379,6 +379,7 @@
  "app.saved.err_busy": "troppe richieste · r riprova",
  "app.saved.err_load": "caricamento non riuscito · r riprova",
  "app.sendto.last": "{platform} deve restare attiva: è l'ultima rimasta",
+ "app.sendto.skipped": "inviato su {to} · {platform} non è collegato",
  "app.sent.cleared": "cronologia inviati cancellata",
  "app.stats.empty": "ancora nessuna chat contata: si riempie man mano che arrivano messaggi",
  "app.stats.needs_tab": "/summary richiede un tab canale",

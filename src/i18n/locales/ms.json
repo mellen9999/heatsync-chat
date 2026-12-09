@@ -379,6 +379,7 @@
  "app.saved.err_busy": "terlalu banyak permintaan · r cuba lagi",
  "app.saved.err_load": "gagal dimuat · r cuba lagi",
  "app.sendto.last": "{platform} mesti kekal hidup: ia satu-satunya yang tinggal",
+ "app.sendto.skipped": "dihantar di {to} · {platform} belum dipautkan",
  "app.sent.cleared": "sejarah dihantar dikosongkan",
  "app.stats.empty": "belum ada sembang dikira: ia terisi bila mesej tiba",
  "app.stats.needs_tab": "/summary perlukan tab saluran",

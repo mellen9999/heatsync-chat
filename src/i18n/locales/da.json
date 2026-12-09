@@ -379,6 +379,7 @@
  "app.saved.err_busy": "for mange forespørgsler · r prøv igen",
  "app.saved.err_load": "kunne ikke indlæse · r prøv igen",
  "app.sendto.last": "{platform} skal blive på: den er den sidste tilbage",
+ "app.sendto.skipped": "sendt på {to} · {platform} er ikke forbundet",
  "app.sent.cleared": "sendt-historik ryddet",
  "app.stats.empty": "ingen chat talt endnu: den fyldes op efterhånden som beskeder kommer",
  "app.stats.needs_tab": "/summary kræver en kanalfane",

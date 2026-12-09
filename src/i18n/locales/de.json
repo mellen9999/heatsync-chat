@@ -379,6 +379,7 @@
  "app.saved.err_busy": "zu viele anfragen · r nochmal",
  "app.saved.err_load": "laden fehlgeschlagen · r nochmal",
  "app.sendto.last": "{platform} muss an bleiben: es ist die letzte",
+ "app.sendto.skipped": "auf {to} gesendet · {platform} ist nicht verknüpft",
  "app.sent.cleared": "gesendeter verlauf gelöscht",
  "app.stats.empty": "noch kein Chat gezählt: füllt sich mit neuen Nachrichten",
  "app.stats.needs_tab": "/summary braucht einen Kanal-Tab",

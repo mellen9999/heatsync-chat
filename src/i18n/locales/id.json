@@ -379,6 +379,7 @@
  "app.saved.err_busy": "terlalu banyak permintaan · r coba lagi",
  "app.saved.err_load": "gagal memuat · r coba lagi",
  "app.sendto.last": "{platform} harus tetap aktif: tinggal satu-satunya",
+ "app.sendto.skipped": "terkirim di {to} · {platform} belum tertaut",
  "app.sent.cleared": "riwayat terkirim dihapus",
  "app.stats.empty": "belum ada chat terhitung: terisi saat pesan masuk",
  "app.stats.needs_tab": "/summary butuh tab channel",

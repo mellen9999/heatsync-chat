@@ -379,6 +379,7 @@
  "app.saved.err_busy": "quá nhiều yêu cầu · r thử lại",
  "app.saved.err_load": "không tải được · r thử lại",
  "app.sendto.last": "{platform} phải để bật: đó là cái duy nhất còn lại",
+ "app.sendto.skipped": "đã gửi trên {to} · {platform} chưa liên kết",
  "app.sent.cleared": "đã xóa lịch sử đã gửi",
  "app.stats.empty": "chưa đếm tin chat nào: sẽ tự điền khi có tin nhắn",
  "app.stats.needs_tab": "/summary cần tab kênh",

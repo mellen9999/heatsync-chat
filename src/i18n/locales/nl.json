@@ -379,6 +379,7 @@
  "app.saved.err_busy": "te veel verzoeken · r opnieuw",
  "app.saved.err_load": "laden mislukt · r opnieuw",
  "app.sendto.last": "{platform} moet aan blijven: het is de enige die over is",
+ "app.sendto.skipped": "verstuurd op {to} · {platform} is niet gekoppeld",
  "app.sent.cleared": "verzonden geschiedenis gewist",
  "app.stats.empty": "nog geen chat geteld: het vult zich zodra er berichten komen",
  "app.stats.needs_tab": "/summary heeft een kanaaltab nodig",

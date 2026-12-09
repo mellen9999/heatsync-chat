@@ -379,6 +379,7 @@
  "app.saved.err_busy": "طلبات كثيرة جدًا · r إعادة",
  "app.saved.err_load": "تعذّر التحميل · r إعادة",
  "app.sendto.last": "{platform} يجب أن يبقى مفعّلًا: هو الوحيد المتبقي",
+ "app.sendto.skipped": "أُرسل على {to} · {platform} غير مرتبط",
  "app.sent.cleared": "تم مسح سجل الرسائل المرسلة",
  "app.stats.empty": "لم تُحسب دردشة بعد: يمتلئ مع وصول الرسائل",
  "app.stats.needs_tab": "/summary يحتاج تبويب قناة",

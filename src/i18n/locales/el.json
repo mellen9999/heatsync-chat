@@ -379,6 +379,7 @@
  "app.saved.err_busy": "πολλά αιτήματα · r επανάληψη",
  "app.saved.err_load": "αποτυχία φόρτωσης · r επανάληψη",
  "app.sendto.last": "το {platform} πρέπει να μείνει on: είναι το μόνο που απομένει",
+ "app.sendto.skipped": "στάλθηκε στο {to} · το {platform} δεν είναι συνδεδεμένο",
  "app.sent.cleared": "το ιστορικό σταλμένων καθαρίστηκε",
  "app.stats.empty": "δεν έχει μετρηθεί chat ακόμα: γεμίζει όσο έρχονται μηνύματα",
  "app.stats.needs_tab": "το /summary θέλει καρτέλα καναλιού",

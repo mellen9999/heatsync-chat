@@ -379,6 +379,7 @@
  "app.saved.err_busy": "túl sok kérés · r újra",
  "app.saved.err_load": "nem sikerült betölteni · r újra",
  "app.sendto.last": "{platform} marad bekapcsolva: ez az utolsó",
+ "app.sendto.skipped": "elküldve: {to} · {platform} nincs összekötve",
  "app.sent.cleared": "elküldött előzmények törölve",
  "app.stats.empty": "még nincs megszámolt chat: az üzenetek érkezésével telik",
  "app.stats.needs_tab": "a /summary-hez csatorna tab kell",

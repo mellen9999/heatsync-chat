@@ -379,6 +379,7 @@
  "app.saved.err_busy": "za dużo zapytań · r ponów",
  "app.saved.err_load": "nie udało się wczytać · r ponów",
  "app.sendto.last": "{platform} musi zostać włączony: to jedyny pozostały",
+ "app.sendto.skipped": "wysłano na {to} · {platform} niepołączony",
  "app.sent.cleared": "historia wysłanych wyczyszczona",
  "app.stats.empty": "jeszcze nic nie policzono: wypełni się, gdy przyjdą wiadomości",
  "app.stats.needs_tab": "/summary wymaga karty kanału",

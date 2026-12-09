@@ -379,6 +379,7 @@
  "app.saved.err_busy": "příliš mnoho požadavků · r znovu",
  "app.saved.err_load": "nepodařilo se načíst · r znovu",
  "app.sendto.last": "{platform} musí zůstat zapnutá: je poslední",
+ "app.sendto.skipped": "odesláno na {to} · {platform} není propojen",
  "app.sent.cleared": "historie odeslaných vymazána",
  "app.stats.empty": "zatím nespočítán žádný chat: plní se s příchozími zprávami",
  "app.stats.needs_tab": "/summary vyžaduje tab kanálu",
