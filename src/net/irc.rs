@@ -326,6 +326,11 @@ pub fn to_chat(l: &Line) -> Option<(Box<str>, Chat)> {
       };
       let mut m = user_message(l, body, kind);
       marks(l, &mut m);
+      // a gif-keyboard line: the text is only a caption, the `gifs` tag names the picture (drawn where the caption
+      // was, with inline media on; the same rule and the same row as heatsync's `chat:gif`)
+      if let Some(pic) = l.tag("gifs").and_then(|t| crate::model::chatgif::from_tag(&t, text)) {
+        m.extra().gif = Some(pic.into());
+      }
       let bits = bits_of(l);
       if bits > 0 {
         m.extra().bits = bits;
@@ -1113,6 +1118,29 @@ mod tests {
     };
     assert_eq!((&*m.body, m.kind), ("waves", Kind::Action));
     assert_eq!(privmsg("c", "hi", None, &mut d).as_deref(), Some("PRIVMSG #c :hi"));
+  }
+
+  // captured live 2026-12-08 (anonymous, read-only): a gif-keyboard line says only its caption, `gifs` names the picture
+  #[test]
+  fn a_gif_keyboard_line_carries_its_picture() {
+    let cap = "[Angry Music Video GIF by Korn]";
+    let raw = format!(
+      "@id=1;gifs=0-30|laZ|https://media4.giphy.com/media/laZ/giphy.gif?cid=1&ep=v1_gifs_search :a!a@a PRIVMSG #c :{cap}"
+    );
+    let m = match to_chat(&parse(&raw).unwrap()).unwrap().1 {
+      Chat::Msg(m) => m,
+      _ => panic!("msg"),
+    };
+    assert_eq!(&*m.body, cap);
+    let g = m.x.as_ref().and_then(|x| x.gif.as_ref()).expect("a picture");
+    assert_eq!((&*g.text, &*g.url), (cap, "https://media4.giphy.com/media/laZ/giphy.gif"));
+    // no tag, no picture; a tag naming a host we do not trust is no picture either
+    let plain = format!("@id=2 :a!a@a PRIVMSG #c :{cap}");
+    let evil = format!("@id=3;gifs=0-30|laZ|https://evil.example/a.gif :a!a@a PRIVMSG #c :{cap}");
+    for r in [plain, evil] {
+      let Chat::Msg(m) = to_chat(&parse(&r).unwrap()).unwrap().1 else { panic!("msg") };
+      assert!(m.x.as_ref().and_then(|x| x.gif.as_ref()).is_none());
+    }
   }
 
   // a signed-out sender's picks ride the line as a ticket (net::ticket): the row never shows it, copies and

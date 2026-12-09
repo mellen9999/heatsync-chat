@@ -95,6 +95,39 @@ pub fn pictures(raw: Option<&Value>) -> Vec<Picture> {
   out
 }
 
+// the IRC `gifs` tag of a PRIVMSG: `<start>-<end>|<id>|<url>`, comma separated, end INCLUSIVE, offsets counted in
+// characters of the raw text (twitch's reference; the change-log says `gif`, real lines say `gifs`). `tag` is already
+// unescaped, `raw` is the trailing text before any action prefix comes off. the line draws the first picture that
+// passes the same rule as every other gif; the rest is nothing
+pub fn from_tag(tag: &str, raw: &str) -> Option<Picture> {
+  let chars: Vec<char> = raw.chars().collect();
+  // an entry starts after a comma only where `<digits>-<digits>|` follows, so a comma inside a url survives
+  let starts_entry = |s: &str| {
+    let (a, rest) = s.split_once('-').unwrap_or(("", ""));
+    let (b, _) = rest.split_once('|').unwrap_or(("", ""));
+    !a.is_empty() && !b.is_empty() && a.bytes().all(|c| c.is_ascii_digit()) && b.bytes().all(|c| c.is_ascii_digit())
+  };
+  let mut entries: Vec<&str> = Vec::new();
+  let mut from = 0;
+  for (i, _) in tag.match_indices(',') {
+    if starts_entry(&tag[i + 1..]) {
+      entries.push(&tag[from..i]);
+      from = i + 1;
+    }
+  }
+  entries.push(&tag[from..]);
+  entries.into_iter().take(MAX).find_map(|e| {
+    let (range, rest) = e.split_once('|')?;
+    let (_, url) = rest.split_once('|')?;
+    let (start, end) = range.split_once('-')?;
+    let (start, end) = (start.parse::<usize>().ok()?, end.parse::<usize>().ok()?);
+    if start > end || end >= chars.len() {
+      return None;
+    }
+    one(url, &chars[start..=end].iter().collect::<String>())
+  })
+}
+
 // a `chat:gif` frame: twitch, a room, a message id, and a picture that passes. anything else is nothing.
 // the line draws the first picture, as the site does
 pub fn frame(v: &Value) -> Option<Frame> {
@@ -253,6 +286,42 @@ mod tests {
     assert_eq!(&*pictures(Some(&beside))[0].text, "[good]");
     let nine: Vec<Value> = (0..9).map(|i| good(&format!("[g{i}]"), &format!("id{i}"))).collect();
     assert_eq!(pictures(Some(&Value::Array(nine))).len(), MAX);
+  }
+
+  // captured live 2026-12-08 over an anonymous read-only socket: `gifs=0-30|laZIDKBrsr3kc1Po9o|<url>?cid=...`,
+  // text `[Angry Music Video GIF by Korn]` (31 characters, end inclusive)
+  #[test]
+  fn the_gifs_tag_names_the_picture_of_a_caption() {
+    let cap = "[Angry Music Video GIF by Korn]";
+    let url = "https://media4.giphy.com/media/laZIDKBrsr3kc1Po9o/giphy.gif";
+    let tag = format!("0-30|laZIDKBrsr3kc1Po9o|{url}?cid=095d&ep=v1_gifs_search&rid=giphy.gif&ct=g");
+    assert_eq!(from_tag(&tag, cap), Some(Picture { text: cap.into(), url: url.into() }));
+    // offsets are characters: an emoji before the caption is one position
+    let line = format!("\u{1F600} {cap}");
+    assert_eq!(from_tag(&format!("2-32|x|{url}"), &line).map(|p| p.text), Some(cap.into()));
+    // two gifs, a comma inside the first url
+    let two = format!("0-2|a|{url}?x=1,4-6|b|{url}");
+    assert_eq!(from_tag(&two, "[a] [b]").map(|p| p.text), Some("[a]".into()));
+    // the first entry that passes wins
+    let second = format!("0-2|a|https://evil.example/a.gif,4-6|b|{url}");
+    assert_eq!(from_tag(&second, "[a] [b]").map(|p| p.text), Some("[b]".into()));
+  }
+
+  #[test]
+  fn a_gifs_tag_that_does_not_hold_up_is_nothing() {
+    let url = "https://media.giphy.com/media/a/giphy.gif";
+    for (tag, raw) in [
+      ("", "[a]"),
+      ("junk", "[a]"),
+      ("0-9|a|https://media.giphy.com/media/a/giphy.gif", "[a]"),
+      ("2-0|a|https://media.giphy.com/media/a/giphy.gif", "[a b]"),
+      ("0-2|a|http://media.giphy.com/media/a/giphy.gif", "[a]"),
+      ("0-2|a|https://evil.example/a.gif", "[a]"),
+      ("0-x|a|https://media.giphy.com/media/a/giphy.gif", "[a]"),
+    ] {
+      assert!(from_tag(tag, raw).is_none(), "{tag}");
+    }
+    assert!(from_tag(&format!("0-2|a|{url}"), "").is_none());
   }
 
   fn wire(over: Value) -> Value {
