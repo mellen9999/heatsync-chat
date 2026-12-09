@@ -32,6 +32,7 @@ mod engage;
 mod feed;
 mod filters;
 mod find;
+mod firstsize;
 mod floodscene;
 mod follow;
 mod following;
@@ -1021,7 +1022,7 @@ impl ApplicationHandler<NetEvent> for App {
       return;
     }
     crate::util::pump::start(el);
-    let first = self.open_window(el, winit::dpi::LogicalSize::new(420, 800).into());
+    let first = self.open_window(el, firstsize::fit(firstsize::screen(el)).into());
     if first {
       self.first_run();
     }
