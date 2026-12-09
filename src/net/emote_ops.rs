@@ -24,6 +24,9 @@ pub enum EmoteCmd {
   Remove { name: Box<str> },
   // your twitch sub emotes, which heatsync reads off your twitch account
   Subs,
+  // a twitch room's follower emotes, yours to use in that one room: `room` is the tab's channel, `id` the
+  // streamer's twitch id
+  Followers { room: Box<str>, id: Box<str> },
   // your blocked emotes changed on another device: read the server's list again
   Blocked,
   // your favorite emotes, the whole list as the account will hold it (a pin or an unpin made here)
@@ -201,6 +204,16 @@ pub async fn run(http: &reqwest::Client, token: &str, cmd: EmoteCmd, out: &Out) 
         out.send(NetEvent::SubEmotes(subs(&v)));
       }
     }
+    EmoteCmd::Followers { room, id } => {
+      if id.is_empty() || id.len() > 20 || !id.bytes().all(|b| b.is_ascii_digit()) {
+        return;
+      }
+      let r = http.get(format!("{ORIGIN}/api/user/emotes?room={id}")).bearer_auth(token).send().await;
+      // quiet on failure: the room is asked again after a pause, on its next use
+      if let Ok(v) = result(r).await {
+        out.send(NetEvent::FollowerEmotes { room, set: followers(&v, &id) });
+      }
+    }
     EmoteCmd::Swap { name, url, zero_width } => {
       if !valid_name(&name) || !allowed(&url) {
         return out.status(Say::SwapFailed.line(&name, None));
@@ -237,9 +250,21 @@ fn told(op: Op, name: &str, answer: &Result<Value, Fail>) -> (Say, String) {
 // `subscriptionEmotes` of GET /api/user/emotes: hostile, so bounded, named sanely, and only urls on
 // the image host allowlist
 fn subs(v: &Value) -> crate::emotes::Set {
+  rows_of(v, |_| true)
+}
+
+// the follower emotes of `?room=<id>`: the rows the server marks `follower` for that very room, and no others
+fn followers(v: &Value, room: &str) -> crate::emotes::Set {
+  rows_of(v, |r| {
+    r.get("source").and_then(Value::as_str) == Some("follower")
+      && r.get("source_id").and_then(Value::as_str).is_none_or(|s| s.is_empty() || s == room)
+  })
+}
+
+fn rows_of(v: &Value, keep: impl Fn(&Value) -> bool) -> crate::emotes::Set {
   let rows = v.get("subscriptionEmotes").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
   let mut out = crate::emotes::Set::new();
-  for r in rows.iter().take(crate::emotes::MAX_SET) {
+  for r in rows.iter().filter(|r| keep(r)).take(crate::emotes::MAX_SET) {
     let s = |k: &str| r.get(k).and_then(Value::as_str).unwrap_or("");
     let (name, url) = (s("custom_name"), s("url"));
     if !valid_name(name) || !url.starts_with("https://") || !allowed(url) {
@@ -392,6 +417,19 @@ mod tests {
     for junk in [serde_json::json!(null), serde_json::json!({"subscriptionEmotes": "x"}), serde_json::json!([])] {
       assert!(subs(&junk).is_empty());
     }
+  }
+
+  #[test]
+  fn follower_emotes_are_only_the_rooms_own_follower_rows() {
+    let ok = "https://static-cdn.jtvnw.net/emoticons/v2/9/static/dark/3.0";
+    let row = |n: &str, src: &str, id: &str| serde_json::json!({"custom_name": n, "url": ok, "width": 28, "height": 28, "source": src, "source_id": id});
+    let v = serde_json::json!({"subscriptionEmotes": [
+      row("ChanHey", "follower", "99"), row("SubHey", "subscription", "99"), row("Stray", "follower", "7"), row("NoOwner", "follower", "")
+    ]});
+    let mut got: Vec<_> = followers(&v, "99").keys().map(|k| k.to_string()).collect();
+    got.sort();
+    assert_eq!(got, ["ChanHey", "NoOwner"]);
+    assert!(followers(&serde_json::json!(null), "99").is_empty());
   }
 
   #[test]

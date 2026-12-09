@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "inventaret ditt · kun heatsync",
  "app.complete.your_set": "ditt personlige sett · 7tv-brukere",
  "app.complete.your_sub": "sub-emoten din · alle twitch",
+ "app.complete.your_follower": "følger-emoten din · bare dette rommet",
  "app.dmdel.ask": "slette dm til {name}?",
  "app.dmdel.delete": "slett dm",
  "app.dmdel.deleted": "dm slettet",

@@ -110,7 +110,7 @@ impl App {
       .find_map(|(n, _, x)| (*n == name).then(|| e(x)).flatten())
       .or_else(|| owner.iter().find_map(|(n, x)| (*n == name).then(|| e(x)).flatten()))
       .or_else(|| me.and_then(|id| res.personal.peek(id, name)).and_then(e))
-      .or_else(|| res.emotes.sub(name).and_then(e))
+      .or_else(|| res.emotes.sub(chan, name).and_then(e))
       .or_else(|| {
         me.and_then(|id| res.senders.peek(id, name, now_ms())).filter(|x| &*x.url == url).map(|x| x.zero_width)
       })

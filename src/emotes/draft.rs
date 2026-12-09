@@ -94,7 +94,7 @@ impl<'a> Draft<'a> {
     if !stripped
       && !fold
       && self.leg == Some(Platform::Twitch)
-      && let Some(x) = em.twitch_global(word).or_else(|| em.sub(word))
+      && let Some(x) = em.twitch_global(word).or_else(|| em.sub(self.chan, word))
     {
       return e(x, From::Native);
     }
@@ -157,7 +157,10 @@ impl<'a> Draft<'a> {
       all.map(|(n, p, e)| seas(pic(n, &e.url, e.zero_width, tag(p), Src::Global(p)), e.season)).collect();
     // what twitch marks by itself for you: its globals and your sub emotes
     let mut twitch: Vec<Pic> = globals.iter().filter(|g| g.src == Src::Global(Provider::Twitch)).cloned().collect();
-    twitch.extend(em.sub_entries().into_iter().map(|(n, e)| pic(n, &e.url, e.zero_width, "twitch", Src::Sub)));
+    twitch.extend(em.sub_entries(self.chan).into_iter().map(|(n, e)| {
+      let src = if em.is_follower(self.chan, n) { Src::Follower } else { Src::Sub };
+      pic(n, &e.url, e.zero_width, "twitch", src)
+    }));
     let personal = self.me.map_or_else(Vec::new, |id| self.personal.entries(id));
     let personal: Vec<Pic> =
       personal.into_iter().map(|(n, e)| seas(pic(n, &e.url, e.zero_width, "7tv", Src::Personal), e.season)).collect();
@@ -240,6 +243,8 @@ pub enum Src {
   Inventory,
   Personal,
   Sub,
+  // a twitch follower emote: yours in this room only
+  Follower,
   // one you pinned that nothing here holds
   Favorite,
   // the season's own picture of a name, fetched (holiday emotes first)

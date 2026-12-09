@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "המלאי שלך · heatsync בלבד",
  "app.complete.your_set": "הסט האישי שלך · משתמשי 7tv",
  "app.complete.your_sub": "אימוג'י ה-sub שלך · כל twitch",
+ "app.complete.your_follower": "אימוג'י העוקב שלך · רק החדר הזה",
  "app.dmdel.ask": "למחוק DM אל {name}?",
  "app.dmdel.delete": "מחק DM",
  "app.dmdel.deleted": "ה-DM נמחק",

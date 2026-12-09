@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "tvůj inventář · jen heatsync",
  "app.complete.your_set": "tvůj osobní set · 7tv uživatelé",
  "app.complete.your_sub": "tvá sub emotka · celý twitch",
+ "app.complete.your_follower": "tvá emotka sledujícího · jen tato místnost",
  "app.dmdel.ask": "smazat dm pro {name}?",
  "app.dmdel.delete": "smazat dm",
  "app.dmdel.deleted": "dm smazána",

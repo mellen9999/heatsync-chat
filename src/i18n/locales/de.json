@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "dein Inventar · nur heatsync",
  "app.complete.your_set": "dein persönliches Set · 7tv-Nutzer",
  "app.complete.your_sub": "dein Sub-Emote · alle twitch",
+ "app.complete.your_follower": "dein Follower-Emote · nur dieser Raum",
  "app.dmdel.ask": "DM an {name} löschen?",
  "app.dmdel.delete": "DM löschen",
  "app.dmdel.deleted": "DM gelöscht",

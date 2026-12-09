@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "envanterin · yalnızca heatsync",
  "app.complete.your_set": "kişisel setin · 7tv kullanıcıları",
  "app.complete.your_sub": "sub emote'un · tüm twitch",
+ "app.complete.your_follower": "takipçi emote'un · yalnızca bu oda",
  "app.dmdel.ask": "{name} kişisine dm silinsin mi?",
  "app.dmdel.delete": "dm'i sil",
  "app.dmdel.deleted": "dm silindi",

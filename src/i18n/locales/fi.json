@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "varastosi · vain heatsync",
  "app.complete.your_set": "oma setti · 7tv-käyttäjät",
  "app.complete.your_sub": "sub-emotesi · koko twitch",
+ "app.complete.your_follower": "seuraaja-emotesi · vain tämä huone",
  "app.dmdel.ask": "poistetaanko DM käyttäjälle {name}?",
  "app.dmdel.delete": "poista DM",
  "app.dmdel.deleted": "DM poistettu",

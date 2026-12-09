@@ -12,6 +12,7 @@ impl App {
     if self.picker.is_some() {
       return self.close_picker();
     }
+    self.follower_ask();
     let chan: Box<str> = self.tabs.get(self.active).map_or("".into(), |t| t.view.channel.clone());
     let item = |sec, name: &str, url: &str, w, h| Item {
       sec,
@@ -33,7 +34,7 @@ impl App {
     let personal = personal.into_iter().filter(|(n, _)| !mine.iter().any(|m| &*m.name == *n));
     let personal: Vec<Item> = personal.map(|(n, e)| item(Sec::Mine, n, &e.url, e.w, e.h)).collect();
     mine.extend(personal);
-    let subs = self.res.emotes.sub_entries().into_iter().filter(|(n, _)| !mine.iter().any(|m| &*m.name == *n));
+    let subs = self.res.emotes.sub_entries(&chan).into_iter().filter(|(n, _)| !mine.iter().any(|m| &*m.name == *n));
     let subs: Vec<Item> = subs.map(|(n, e)| item(Sec::Mine, n, &e.url, e.w, e.h)).collect();
     mine.extend(subs);
     // the room's: the streamer's own heatsync emotes, then the channel's sets for the names those leave

@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "ditt inventarie · bara heatsync",
  "app.complete.your_set": "ditt personliga set · 7tv-användare",
  "app.complete.your_sub": "din sub-emote · hela twitch",
+ "app.complete.your_follower": "din följar-emote · bara det här rummet",
  "app.dmdel.ask": "ta bort dm till {name}?",
  "app.dmdel.delete": "ta bort dm",
  "app.dmdel.deleted": "dm borttaget",

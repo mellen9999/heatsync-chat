@@ -526,6 +526,7 @@ impl App {
         | NetEvent::OwnerEmotes(..)
         | NetEvent::KickEmotes(..)
         | NetEvent::SubEmotes(..)
+        | NetEvent::FollowerEmotes { .. }
         | NetEvent::Senders(..)
         | NetEvent::Personal(..)
         | NetEvent::Favorites(..)
@@ -839,6 +840,9 @@ impl App {
         if (me.is_none() || switched) && self.res.favorites.clear() {
           self.favorites_changed();
         }
+        if me.is_none() || switched {
+          self.res.emotes.forget_followers();
+        }
         if switched {
           self.mrules_forget();
           self.whispers_reset();
@@ -1048,6 +1052,15 @@ impl App {
         self.relayout_where(None);
         self.input_dirty = true;
         self.wake();
+      }
+      NetEvent::FollowerEmotes { room, set } => {
+        // an answer for an account that has since gone is nobody's
+        if self.me.is_some() {
+          self.res.emotes.set_followers(&room, set);
+          self.relayout_where(None);
+          self.input_dirty = true;
+          self.wake();
+        }
       }
       NetEvent::Inventory { removed } => {
         if let Some(id) = self.me.as_ref().and_then(|m| m.twitch_id) {

@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "твій інвентар · лише heatsync",
  "app.complete.your_set": "твій особистий набір · користувачі 7tv",
  "app.complete.your_sub": "твій sub emote · весь twitch",
+ "app.complete.your_follower": "твій емоут фоловера · лише ця кімната",
  "app.dmdel.ask": "видалити dm для {name}?",
  "app.dmdel.delete": "видалити dm",
  "app.dmdel.deleted": "dm видалено",

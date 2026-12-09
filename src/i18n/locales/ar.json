@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "مخزونك · heatsync فقط",
  "app.complete.your_set": "مجموعتك الشخصية · مستخدمو 7tv",
  "app.complete.your_sub": "إيموت اشتراكك · كل twitch",
+ "app.complete.your_follower": "إيموت متابعتك · هذه الغرفة فقط",
  "app.dmdel.ask": "حذف الرسالة الخاصة إلى {name}؟",
  "app.dmdel.delete": "حذف الرسالة الخاصة",
  "app.dmdel.deleted": "حُذفت الرسالة الخاصة",

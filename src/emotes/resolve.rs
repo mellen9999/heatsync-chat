@@ -106,7 +106,7 @@ fn exact(
     && !fold
     && m.has(flag::OWN)
     && m.platform == Platform::Twitch
-    && let Some(x) = src.emotes.twitch_global(word).or_else(|| src.emotes.sub(word))
+    && let Some(x) = src.emotes.twitch_global(word).or_else(|| src.emotes.sub(chan, word))
   {
     return Some(e(x, Scope::Global));
   }

@@ -193,7 +193,17 @@ pub struct Emotes {
   // twitch emotes you may send anywhere (your subs'), as heatsync reads them off your twitch account.
   // yours only: tab, the picker, the box and your own lines, never someone else's line
   subs: Set,
+  // twitch FOLLOWER emotes: yours to use in one room (the streamer's) and only there. one set per room, by the
+  // tab's channel; never in `subs`, so no other room offers, draws or ships them. `asked` = when each room was
+  // last asked for and whether an answer came
+  followers: HashMap<Box<str>, Set>,
+  follower_asked: HashMap<Box<str>, (i64, bool)>,
 }
+
+// a held answer is as fresh as the server keeps it; a room that has not answered is asked again after a pause
+const FOLLOWER_FRESH_MS: i64 = 5 * 60 * 1000;
+const FOLLOWER_RETRY_MS: i64 = 60 * 1000;
+const FOLLOWER_ROOMS_MAX: usize = 200;
 
 #[derive(Default)]
 struct Folds {
@@ -468,14 +478,57 @@ impl Emotes {
     self.subs = subs;
   }
 
-  pub fn sub(&self, word: &str) -> Option<&Emote> {
-    self.subs.get(word)
+  // your twitch emote of a word in this room: your subs' anywhere, then this room's follower emotes
+  pub fn sub(&self, room: &str, word: &str) -> Option<&Emote> {
+    self.subs.get(word).or_else(|| self.followers.get(room)?.get(word))
   }
 
-  pub fn sub_entries(&self) -> Vec<(&str, &Emote)> {
+  // this word is a follower emote here: held for the room and not one of your subs'
+  pub fn is_follower(&self, room: &str, word: &str) -> bool {
+    !self.subs.contains_key(word) && self.followers.get(room).is_some_and(|f| f.contains_key(word))
+  }
+
+  pub fn sub_entries(&self, room: &str) -> Vec<(&str, &Emote)> {
     let mut v: Vec<_> = self.subs.iter().map(|(k, e)| (&**k, e)).collect();
+    if let Some(f) = self.followers.get(room) {
+      v.extend(f.iter().filter(|(k, _)| !self.subs.contains_key(*k)).map(|(k, e)| (&**k, e)));
+    }
     v.sort_by_cached_key(|e| e.0.to_lowercase());
     v
+  }
+
+  // a room's follower emotes arrived (empty: it holds none)
+  pub fn set_followers(&mut self, room: &str, set: Set) {
+    if set.is_empty() {
+      self.followers.remove(room);
+    } else {
+      self.followers.insert(room.into(), set);
+    }
+    if let Some(a) = self.follower_asked.get_mut(room) {
+      a.1 = true;
+    }
+  }
+
+  // whether this room should be asked now, and if so it is marked asked: one ask per room per freshness window
+  pub fn follower_due(&mut self, room: &str, now: i64) -> bool {
+    let due = match self.follower_asked.get(room) {
+      None => true,
+      Some(&(at, answered)) => now - at >= if answered { FOLLOWER_FRESH_MS } else { FOLLOWER_RETRY_MS },
+    };
+    if due {
+      if self.follower_asked.len() >= FOLLOWER_ROOMS_MAX && !self.follower_asked.contains_key(room) {
+        self.follower_asked.clear();
+        self.followers.clear();
+      }
+      self.follower_asked.insert(room.into(), (now, false));
+    }
+    due
+  }
+
+  // another account, or none: nothing of the last one's follower emotes stays
+  pub fn forget_followers(&mut self) {
+    self.followers.clear();
+    self.follower_asked.clear();
   }
 
   pub fn twitch_global(&self, word: &str) -> Option<&Emote> {
@@ -512,6 +565,32 @@ mod tests {
 
   fn e(url: &str) -> Emote {
     Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 }
+  }
+
+  // a follower emote is yours in its own room only: never another room's, never your subs'
+  #[test]
+  fn follower_emotes_are_one_rooms() {
+    let mut em = Emotes::default();
+    em.set_subs([("SubHey".into(), e("sub"))].into());
+    em.set_followers("a", [("ChanHey".into(), e("fol")), ("SubHey".into(), e("fol-sub"))].into());
+    assert_eq!(&*em.sub("a", "ChanHey").unwrap().url, "fol");
+    assert!(em.sub("b", "ChanHey").is_none(), "another room draws, offers and ships it as text");
+    assert_eq!(&*em.sub("a", "SubHey").unwrap().url, "sub", "your sub emote keeps its name");
+    assert_eq!(em.sub_entries("a").len(), 2);
+    assert_eq!(em.sub_entries("b").len(), 1);
+    em.forget_followers();
+    assert!(em.sub("a", "ChanHey").is_none());
+  }
+
+  #[test]
+  fn a_room_is_asked_once_per_window_and_again_after_a_silence() {
+    let mut em = Emotes::default();
+    assert!(em.follower_due("a", 0));
+    assert!(!em.follower_due("a", 1_000), "asked and waiting");
+    assert!(em.follower_due("a", 61_000), "no answer: asked again after a pause");
+    em.set_followers("a", Set::new());
+    assert!(!em.follower_due("a", 120_000), "answered: held fresh");
+    assert!(em.follower_due("a", 61_000 + 5 * 60 * 1000));
   }
 
   #[test]

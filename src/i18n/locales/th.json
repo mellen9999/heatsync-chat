@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "คลังของคุณ · เฉพาะ heatsync",
  "app.complete.your_set": "ชุดส่วนตัวของคุณ · ผู้ใช้ 7tv",
  "app.complete.your_sub": "อีโมตซับของคุณ · twitch ทั้งหมด",
+ "app.complete.your_follower": "อีโมตผู้ติดตามของคุณ · เฉพาะห้องนี้",
  "app.dmdel.ask": "ลบ dm ถึง {name}?",
  "app.dmdel.delete": "ลบ dm",
  "app.dmdel.deleted": "ลบ dm แล้ว",

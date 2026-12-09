@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "твоя инвентар · само heatsync",
  "app.complete.your_set": "твоя личен сет · 7tv потребители",
  "app.complete.your_sub": "твоя sub emote · всички twitch",
+ "app.complete.your_follower": "твоя емоция на последовател · само тази стая",
  "app.dmdel.ask": "изтриване на dm до {name}?",
  "app.dmdel.delete": "изтрий dm",
  "app.dmdel.deleted": "dm изтрито",

@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "あなたのインベントリ · heatsync のみ",
  "app.complete.your_set": "あなたの個人セット · 7tv ユーザー",
  "app.complete.your_sub": "あなたのサブ emote · twitch 全員",
+ "app.complete.your_follower": "あなたのフォロワー emote · この部屋だけ",
  "app.dmdel.ask": "{name} への dm を削除?",
  "app.dmdel.delete": "dm を削除",
  "app.dmdel.deleted": "dm を削除した",

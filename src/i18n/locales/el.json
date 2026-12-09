@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "το inventory σου · μόνο heatsync",
  "app.complete.your_set": "το προσωπικό σου σετ · χρήστες 7tv",
  "app.complete.your_sub": "το sub emote σου · όλο το twitch",
+ "app.complete.your_follower": "το emote ακολούθου σου · μόνο αυτό το δωμάτιο",
  "app.dmdel.ask": "διαγραφή dm προς {name};",
  "app.dmdel.delete": "διαγραφή dm",
  "app.dmdel.deleted": "το dm διαγράφηκε",

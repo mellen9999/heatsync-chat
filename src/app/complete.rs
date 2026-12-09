@@ -48,6 +48,7 @@ fn offered(c: &law::Candidate<Pic>, mark: Option<char>) -> Pick {
     Src::Inventory => t("app.complete.your_inventory"),
     Src::Personal => t("app.complete.your_set"),
     Src::Sub => t("app.complete.your_sub"),
+    Src::Follower => t("app.complete.your_follower"),
     Src::Favorite => t("app.complete.favorite"),
     Src::Season => t("app.complete.holiday"),
   };
@@ -205,8 +206,22 @@ impl App {
     out
   }
 
+  // the open twitch room's follower emotes, asked on first use (tab, the picker) and again once the server's
+  // answer is stale: nothing signed out, nothing for a tab that is no twitch room
+  pub(super) fn follower_ask(&mut self) {
+    if self.me.is_none() {
+      return;
+    }
+    let Some(chan) = self.tabs.get(self.active).map(|t| t.view.channel.clone()) else { return };
+    let Some(id) = self.rooms.iter().find(|r| *r.0 == *chan).map(|r| r.1.clone()) else { return };
+    if self.res.emotes.follower_due(&chan, now_ms()) {
+      self.net.send(Cmd::Emote(crate::net::emote_ops::EmoteCmd::Followers { room: chan, id }));
+    }
+  }
+
   pub(super) fn tab_complete(&mut self, back: bool) {
     if self.complete.is_none() {
+      self.follower_ask();
       let r = self.line.word_around();
       if self.settle_modifier(r.clone()) {
         return;
@@ -375,7 +390,7 @@ impl App {
       let here = |e: Option<&crate::emotes::Emote>| e.is_some_and(|e| e.url == rec.url);
       let room = d.leg.is_some_and(|p| here(res.emotes.channel_on(chan, p, &name)));
       // twitch draws its own emote of a name wherever it goes: never a heatsync emote under it
-      let twitch = res.emotes.twitch_global(&name).is_some() || res.emotes.sub(&name).is_some();
+      let twitch = res.emotes.twitch_global(&name).is_some() || res.emotes.sub(chan, &name).is_some();
       if room || twitch || owned == Some(&*rec.url) || (owned.is_none() && here(res.emotes.global(&name))) {
         continue;
       }
@@ -510,6 +525,28 @@ mod tests {
     assert!(c.iter().any(|p| &*p.name == "delloreat" && p.what == "your sub emote · all twitch"), "{:?}", c.len());
     assert!(app.candidates(":dellore", false).iter().any(|p| &*p.name == "delloreat"));
     assert_eq!(app.box_url("delloreat").as_deref(), Some(url));
+  }
+
+  // a follower emote is tab-completed in its own room and nowhere else
+  #[test]
+  fn follower_emotes_tab_complete_in_their_room_only() {
+    let (net, _rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    let url = "https://static-cdn.jtvnw.net/emoticons/v2/9/static/dark/3.0";
+    let e = crate::emotes::Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
+    app.res.emotes.set_followers("elsewhere", [("ChanHey".into(), e.clone())].into());
+    assert!(
+      app.candidates("ChanHey", false).iter().all(|p| &*p.name != "ChanHey"),
+      "another room's is plain text here"
+    );
+    app.res.emotes.set_followers("forsen", [("ChanHey".into(), e)].into());
+    let c = app.candidates("ChanHey", false);
+    assert!(
+      c.iter().any(|p| &*p.name == "ChanHey" && p.what == "your follower emote · this room only"),
+      "{:?}",
+      c.len()
+    );
+    assert_eq!(app.box_url("ChanHey").as_deref(), Some(url));
   }
 
   // setting tab_list: tab on a bare word opens the emote list instead of completing in place (ext 1de19fe5)

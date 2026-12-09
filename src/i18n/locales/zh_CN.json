@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "你的库存 · 仅 heatsync",
  "app.complete.your_set": "你的个人表情集 · 7tv 用户",
  "app.complete.your_sub": "你的订阅表情 · 全部 twitch",
+ "app.complete.your_follower": "你的关注者表情 · 仅限本房间",
  "app.dmdel.ask": "删除与 {name} 的私信？",
  "app.dmdel.delete": "删除私信",
  "app.dmdel.deleted": "私信已删除",

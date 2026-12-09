@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "ваш инвентарь · только heatsync",
  "app.complete.your_set": "ваш личный набор · пользователи 7tv",
  "app.complete.your_sub": "ваш саб-эмоут · все twitch",
+ "app.complete.your_follower": "ваш эмоут фолловера · только эта комната",
  "app.dmdel.ask": "удалить лс для {name}?",
  "app.dmdel.delete": "удалить лс",
  "app.dmdel.deleted": "лс удалено",

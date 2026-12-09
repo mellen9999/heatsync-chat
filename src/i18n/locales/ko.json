@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "내 인벤토리 · heatsync 전용",
  "app.complete.your_set": "내 개인 세트 · 7tv 사용자",
  "app.complete.your_sub": "내 구독 이모트 · 모든 twitch",
+ "app.complete.your_follower": "내 팔로워 이모트 · 이 방에서만",
  "app.dmdel.ask": "{name}에게 보낸 dm을 삭제할까요?",
  "app.dmdel.delete": "dm 삭제",
  "app.dmdel.deleted": "dm 삭제됨",

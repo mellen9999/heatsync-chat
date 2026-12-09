@@ -61,6 +61,7 @@
  "app.complete.your_inventory": "a te leltárad · csak heatsync",
  "app.complete.your_set": "a te szettjed · 7tv felhasználók",
  "app.complete.your_sub": "a te sub emote-od · minden twitch",
+ "app.complete.your_follower": "a te követő emote-od · csak ez a szoba",
  "app.dmdel.ask": "dm törlése: {name}?",
  "app.dmdel.delete": "dm törlése",
  "app.dmdel.deleted": "dm törölve",

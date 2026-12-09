@@ -197,6 +197,11 @@ pub enum NetEvent {
   FavoritesSaved,
   // your twitch sub emotes (empty: none, or logged out)
   SubEmotes(crate::emotes::Set),
+  // a twitch room's follower emotes for you (empty: it holds none), by the tab's channel
+  FollowerEmotes {
+    room: Box<str>,
+    set: crate::emotes::Set,
+  },
   // the account refused a block or an unblock made here: the app takes the local change back. the line that
   // says so already went out as a status line
   EmoteUndone {
