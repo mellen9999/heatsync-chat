@@ -890,6 +890,9 @@ mod tests {
       }
       a.elapsed()
     };
+    // the fastest of several runs: another test hogging the core slows one run, never all of them,
+    // and the regression this guards was ~30x, far past the 4x allowed
+    let per = |t: &mut Text| (0..5).map(|_| per(t)).min().expect("runs");
     let plain = per(&mut Text::new(1.0));
     for lang in [crate::i18n::lang::index("en"), crate::i18n::lang::index("de"), crate::i18n::lang::index("tr")] {
       let mut t = Text::new(1.0);
