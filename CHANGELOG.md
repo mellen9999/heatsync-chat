@@ -2,6 +2,21 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.58 · 2026-12-09
+
+- feat(irc): a twitch gif line's gifs tag draws the gif, no waiting on heatsync
+- feat(emotes): twitch follower emotes are yours in their own room: tab, picker, box and your lines there, plain text everywhere else
+- fix(emotes): a chatter's personal 7tv set is checked against heatsync's flags before it draws; unreadable flags keep it as words
+- fix(emotes): a room's third-party emotes wait for heatsync's flags, an unread category hides, the flag fetch retries until the tab closes
+- fix(kick): composer counts kick lines in graphemes and 2048 bytes, like kick does
+- fix(kick): a refused send says kick's own words in the row, links off in plain words, and a rule of the room is never tried again
+- fix(youtube): permission failures point at the account menu, google consent never opens by itself
+- fix(copy): copy thread and quote to box come out clean like copy message: joiners kept, hidden marks dropped
+- fix(window): the first window is never taller than the screen it opens on, so the box you type in stays above the taskbar at 125% and 150% scale
+- fix(keys): ctrl shortcuts work on a cyrillic, greek or hebrew layout: ctrl-v pastes, ctrl-f finds
+- fix(keys): vi normal-mode letters work on a cyrillic, greek or hebrew layout, read from the physical key
+- fix(logs): a channel named for a windows device (con, nul, com1) gets a folder there, so one such room no longer stops every chat log
+
 ## 0.4.57 · 2026-12-08
 
 - fix(auth): signing into a second platform links it to your account instead of replacing the first login, so twitch and youtube stay signed in together
