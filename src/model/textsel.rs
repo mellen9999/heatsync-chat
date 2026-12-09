@@ -65,15 +65,37 @@ pub fn line_text(m: &Message) -> String {
   if m.nick.is_empty() { m.body.to_string() } else { format!("{}: {}", m.nick, m.body) }
 }
 
-// invisible marks that ride on a line (tag characters, zero-width and direction marks, the byte order mark, the
-// soft hyphen): never part of what a person picked
+// invisible marks that ride on a line (tag characters, zero-width space, direction marks, the byte order mark, the
+// soft hyphen): never part of what a person picked. the zero-width joiner and non-joiner are not marks: they glue
+// an emoji family together and are letters of persian, hindi and more, so a copy keeps them
 pub fn is_mark(c: char) -> bool {
-  matches!(c, '\u{E0000}'..='\u{E01EF}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2064}'
-    | '\u{2066}'..='\u{2069}' | '\u{FEFF}' | '\u{00AD}')
+  matches!(c, '\u{E0000}'..='\u{E01EF}' | '\u{200B}' | '\u{200E}'..='\u{200F}' | '\u{202A}'..='\u{202E}'
+    | '\u{2060}'..='\u{2064}' | '\u{2066}'..='\u{2069}' | '\u{FEFF}' | '\u{00AD}')
 }
 
+// the three flags of 🏴 that are a tag run (england, scotland, wales): the one place tag characters are text. any
+// other run after a black flag is a hidden message and goes with the rest
+const FLAG_TAGS: [&str; 3] = [
+  "\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}",
+  "\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}",
+  "\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}",
+];
+
 pub fn clean(s: &str) -> String {
-  s.chars().filter(|&c| !is_mark(c)).collect()
+  let mut out = String::with_capacity(s.len());
+  let mut it = s.char_indices();
+  while let Some((i, c)) = it.next() {
+    if c == '\u{1F3F4}' {
+      out.push(c);
+      if let Some(tags) = FLAG_TAGS.iter().find(|t| s[i + c.len_utf8()..].starts_with(**t)) {
+        out.push_str(tags);
+        it.nth(tags.chars().count() - 1);
+      }
+    } else if !is_mark(c) {
+      out.push(c);
+    }
+  }
+  out
 }
 
 #[cfg(test)]
@@ -147,5 +169,26 @@ mod tests {
     assert_eq!(clean("hi \u{E0000}there\u{200B}!"), "hi there!");
     assert_eq!(clean("a\u{FEFF}b\u{202E}c"), "abc");
     assert_eq!(clean("plain ✓ ünï"), "plain ✓ ünï");
+  }
+
+  // a copy is the words as written: an emoji family stays one picture, persian keeps its half-space, and the
+  // flags of england, scotland and wales stay flags, while tag characters hiding anywhere else go
+  #[test]
+  fn what_a_line_is_made_of_survives_a_copy() {
+    let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}";
+    assert_eq!(clean(family), family);
+    assert_eq!(clean("می\u{200C}خواهم"), "می\u{200C}خواهم");
+    let eng = "\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}";
+    assert_eq!(clean(&format!("gg {eng} gg")), format!("gg {eng} gg"));
+    // a black flag with a message in tag characters is a flag and nothing else
+    let hidden = "\u{1F3F4}\u{E0069}\u{E0067}\u{E006E}\u{E007F}";
+    assert_eq!(clean(hidden), "\u{1F3F4}");
+    assert_eq!(
+      clean("\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}"),
+      "\u{1F3F4}",
+      "an unfinished run is not a flag"
+    );
+    assert_eq!(clean("\u{1F3F4}"), "\u{1F3F4}");
+    assert_eq!(clean(""), "");
   }
 }

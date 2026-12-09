@@ -83,7 +83,7 @@ pub fn find(buf: &[&Message], pick: &str) -> Option<Found> {
 
 // copy thread: one `name: text` per line, oldest first. none unless it has 2+ lines
 pub fn copy_text(lines: &[Message]) -> Option<String> {
-  let flat = |s: &str| crate::util::blank(s).collect::<String>();
+  let flat = |s: &str| crate::util::blank(&super::textsel::clean(s)).collect::<String>();
   (lines.len() >= 2)
     .then(|| lines.iter().map(|m| format!("{}: {}", m.nick, flat(&m.body))).collect::<Vec<_>>().join("\n"))
 }
@@ -182,5 +182,13 @@ mod tests {
     let v = [line("a", "", ""), line("b", "a", "a")];
     assert_eq!(copy_text(&v).as_deref(), Some("na: ta\nnb: tb"));
     assert!(copy_text(&v[..1]).is_none());
+  }
+
+  // a thread copy is words like any copy: no hidden marks, one line each
+  #[test]
+  fn copy_thread_carries_no_hidden_marks_and_no_line_breaks() {
+    let mut v = [line("a", "", ""), line("b", "a", "a")];
+    v[0].body = "hi\u{E0000}\nthere\u{202E}".into();
+    assert_eq!(copy_text(&v).as_deref(), Some("na: hi there\nnb: tb"));
   }
 }

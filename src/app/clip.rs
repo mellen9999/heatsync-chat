@@ -23,7 +23,7 @@ pub fn line_text(m: &Message) -> String {
 
 // what copy → input puts in the box: the words, one line, and a space to keep typing after (ext mcQuoteToInput)
 pub fn quote_text(m: &Message) -> String {
-  format!("{} ", flat(m.body.trim()))
+  format!("{} ", flat(&crate::model::textsel::clean(m.body.trim())))
 }
 
 pub fn is_paste(key: &Key<&str>, ctrl: bool, shift: bool) -> bool {
@@ -301,12 +301,18 @@ mod tests {
     assert_eq!(line_text(&m), "hi there");
     m.body = " hi \u{E0100}there\u{200B} ".into();
     assert_eq!(line_text(&m), "hi there");
+    // but what the line is made of stays: a zero-width joiner holds an emoji family together
+    m.body = "\u{1F468}\u{200D}\u{1F469} \u{E0000}".into();
+    assert_eq!(line_text(&m), "\u{1F468}\u{200D}\u{1F469}");
   }
 
   #[test]
   fn quoting_a_line_is_its_words_flat_with_a_space_after() {
     let mut m = Message::system(0, crate::model::message::Platform::Twitch, "");
     m.body = " hi\nthere  ".into();
+    assert_eq!(quote_text(&m), "hi there ");
+    // what is quoted goes out again from the box: no hidden marks ride along
+    m.body = " hi \u{E0100}there\u{200B}\u{202E} ".into();
     assert_eq!(quote_text(&m), "hi there ");
   }
 
