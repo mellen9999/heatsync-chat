@@ -30,7 +30,13 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # fontique links fontconfig on linux
       - if: runner.os == 'Linux'
-        run: sudo apt-get install -y --no-install-recommends libfontconfig1-dev
+        # refresh the index first: the runner image's is stale (404 on uuid-dev), retry for flaky mirrors
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends libfontconfig1-dev && exit 0
+            sleep 5
+          done
+          exit 1
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
