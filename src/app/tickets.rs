@@ -8,6 +8,7 @@ use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant};
 
 use super::{App, Tab};
+use crate::cosmetics::id::PaintId;
 use crate::heatsync::vouches;
 use crate::model::message::{HsEmote, Message, Platform};
 use crate::net::Cmd;
@@ -105,6 +106,14 @@ impl App {
       && self.res.senders.vouch(id)
     {
       self.touch_sender(id);
+    }
+    // the same for a kick or youtube line, by that platform's own account id
+    if matches!(self.tickets.state.get(&n), Some(State::Got(_) | State::Hello))
+      && m.platform != Platform::Twitch
+      && let Some(id) = PaintId::of(m.platform.name(), &m.user_id)
+      && self.res.presence.vouch(&id)
+    {
+      self.touch_present(&id);
     }
     let picks = self.tickets.picks_for(n, &m.body);
     if !picks.is_empty() {

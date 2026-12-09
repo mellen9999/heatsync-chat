@@ -7,6 +7,7 @@ use crate::emotes::personal::Personal;
 use crate::emotes::resolve::Sources;
 use crate::heatsync::flair::Flairs;
 use crate::heatsync::heat::Heats;
+use crate::heatsync::presence::Presence;
 use crate::heatsync::senders::Senders;
 use crate::images::Images;
 use crate::model::chatters::Chatters;
@@ -106,6 +107,8 @@ pub struct Res {
   pub emotes: Emotes,
   pub badges: Badges,
   pub senders: Senders,
+  // who is a heatsync user on kick and youtube, by their own account id (heatsync/presence.rs)
+  pub presence: Presence,
   // the 7tv personal sets 7tv says each chatter owns (their own lines only, see emotes/personal.rs)
   pub personal: Personal,
   pub heats: Heats,
@@ -146,6 +149,7 @@ impl Res {
       emotes: Emotes::default(),
       badges: Badges::default(),
       senders: Senders::default(),
+      presence: Presence::default(),
       personal: Personal::default(),
       heats: Heats::default(),
       flairs: Flairs::default(),

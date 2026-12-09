@@ -7,8 +7,10 @@ use serde_json::Value;
 use tokio::sync::mpsc::UnboundedReceiver;
 
 use super::{NetEvent, ORIGIN, Out};
+use crate::cosmetics::id::PaintId;
 use crate::emotes::providers::fetch;
 use crate::heatsync::content::{Cat, Cw, shown_mask};
+use crate::heatsync::presence::token;
 use crate::heatsync::senders::{Set, parse_set};
 
 const BATCH: usize = 15;
@@ -58,6 +60,67 @@ pub async fn run(http: reqwest::Client, mut rx: UnboundedReceiver<Ask>, out: Out
       return;
     }
   }
+}
+
+// kick and youtube accounts asked about, a batch at a time: who is a heatsync user there, by their own account id
+// (`kick:<id>`, `ytc:<UC id>`). same gather window and bounds as the twitch inventories, no sets are kept
+pub async fn run_present(http: reqwest::Client, mut rx: UnboundedReceiver<PaintId>, out: Out) {
+  let mut queue: VecDeque<PaintId> = VecDeque::new();
+  let add = |q: &mut VecDeque<PaintId>, id: PaintId| {
+    if !q.contains(&id) {
+      if q.len() >= MAX_QUEUE {
+        q.pop_front();
+      }
+      q.push_back(id);
+    }
+  };
+  loop {
+    if queue.is_empty() {
+      let Some(id) = rx.recv().await else { return };
+      add(&mut queue, id);
+    }
+    let gather = tokio::time::sleep(GATHER);
+    tokio::pin!(gather);
+    while queue.len() < BATCH {
+      tokio::select! {
+        id = rx.recv() => match id {
+          Some(id) => add(&mut queue, id),
+          None => return,
+        },
+        _ = &mut gather => break,
+      }
+    }
+    let n = queue.len().min(BATCH);
+    let asks: Vec<PaintId> = queue.drain(..n).collect();
+    if let Some(answers) = batch_present(&http, &asks).await
+      && !out.send(NetEvent::Present(answers))
+    {
+      return;
+    }
+  }
+}
+
+// None on failure: the ui's in-flight timer retries later; an error is not "not a user"
+async fn batch_present(http: &reqwest::Client, asks: &[PaintId]) -> Option<Vec<(PaintId, bool)>> {
+  let keys: Vec<(PaintId, String)> = asks.iter().filter_map(|id| Some((id.clone(), token(id)?))).collect();
+  if keys.is_empty() {
+    return Some(Vec::new());
+  }
+  let ids: Vec<&str> = keys.iter().map(|(_, k)| k.as_str()).collect();
+  let v = fetch(http, &format!("{ORIGIN}/api/users/emotes/batch?ids={}", ids.join(","))).await.ok()?;
+  let sets = v.get("sets")?;
+  let present = v.get("present");
+  Some(
+    keys
+      .into_iter()
+      .map(|(id, key)| {
+        // a heatsync user either way: a set with a row in it, or the batch's `present`
+        let owns = sets.get(&key).is_some_and(|s| !parse_set(s).is_empty());
+        let known = owns || is_present(present, &key);
+        (id, known)
+      })
+      .collect(),
+  )
 }
 
 // the categories the viewer shows, as the batch's opt-ins (heatsync's include_<category>): without one, a flagged row
@@ -120,6 +183,14 @@ pub fn stale(v: &Value) -> (Vec<u64>, Option<Box<str>>) {
 mod tests {
   use super::*;
   use serde_json::json;
+
+  #[test]
+  fn presence_asks_name_each_platform_by_its_own_id() {
+    let uc = format!("UC{}", "a".repeat(22));
+    assert_eq!(token(&PaintId::Kick(7)).as_deref(), Some("kick:7"));
+    assert_eq!(token(&PaintId::Youtube(uc.as_str().into())), Some(format!("ytc:{uc}")));
+    assert!(token(&PaintId::Twitch(7)).is_none(), "twitch has its own path");
+  }
 
   #[test]
   fn present_is_read_by_the_key_as_sent_and_only_when_true() {

@@ -839,6 +839,17 @@ impl ChatView {
     }
   }
 
+  // a kick or youtube account is known as a heatsync user: its lines are laid out again, with the flame
+  pub fn touch_present(&mut self, id: &PaintId) {
+    let own = |r: &Row| {
+      r.msg.platform != Platform::Twitch && PaintId::of(r.msg.platform.name(), &r.msg.user_id).as_ref() == Some(id)
+    };
+    for r in self.rows.iter_mut().filter(|r| own(r)) {
+      Self::touch(r);
+      self.stale = true;
+    }
+  }
+
   // a twitch login's id is known now: their lines that came without one (heatsync's archived
   // history) take it, so they ask for and wear the paint
   pub fn adopt_id(&mut self, login: &str, uid: &str) {

@@ -812,6 +812,13 @@ impl App {
         }
         self.trim_soon();
       }
+      NetEvent::Present(answers) => {
+        for (id, present) in answers {
+          if self.res.presence.answer(&id, present) {
+            self.touch_present(&id);
+          }
+        }
+      }
       NetEvent::Me(me) => {
         // our own inventory feeds tab-complete: fetch it now, not on first sight of our own line
         self.net.send(Cmd::SevenTvMe(seventv_id(me.as_ref().and_then(|m| m.twitch_id), self.set.paints)));

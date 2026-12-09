@@ -1,5 +1,6 @@
 use super::layout::post_refs;
 use super::*;
+use crate::cosmetics::id::PaintId;
 use crate::fake::Fake;
 use crate::ui::canvas::Canvas;
 use crate::ui::res::{EMBED_PX, Look};
@@ -1966,6 +1967,56 @@ fn your_own_kick_and_youtube_lines_wear_your_twitch_marks() {
   }
   res.senders.set_names(None, None, None);
   assert_eq!(before_name(&mut res, &own_k).0, 0, "no linked names, no marks");
+}
+
+// a kick or youtube line of a known heatsync user wears the flame, keyed by THAT platform's account id: a stranger
+// does not, a same-numbered twitch user does not, a picked badge takes its place, flair and heat are never asked
+#[test]
+fn a_kick_or_youtube_heatsync_user_wears_the_flame() {
+  let uc = format!("UC{}", "a".repeat(22));
+  let on = |p: Platform, id: &str| {
+    let mut m = marked(id);
+    (m.platform, m.login, m.nick) = (p, "bob".into(), "bob".into());
+    m
+  };
+  let mut res = Res::new(1.0);
+  let (k, y) = (on(Platform::Kick, "99"), on(Platform::Youtube, &uc));
+  assert_eq!((before_name(&mut res, &k).0, before_name(&mut res, &y).0), (0, 0), "strangers wear nothing");
+  assert_eq!(res.presence.take_wanted().len(), 2, "each asked once, by its own account id");
+  assert!(res.heats.take_wanted().is_empty() && res.flairs.take_wanted().is_empty(), "no heat or flair off twitch");
+  assert!(
+    res.presence.answer(&PaintId::Kick(99), true) && res.presence.answer(&PaintId::Youtube(uc.as_str().into()), true)
+  );
+  assert_eq!(before_name(&mut res, &k).0, FLAME_W);
+  assert_eq!(before_name(&mut res, &y).0, FLAME_W);
+  // the same number on another kick account, or as a twitch id, is someone else
+  assert_eq!(before_name(&mut res, &on(Platform::Kick, "98")).0, 0);
+  res.senders.vouch(98);
+  assert_eq!(before_name(&mut res, &on(Platform::Kick, "98")).0, 0, "a twitch 98 is not kick 98");
+  let mut twitch = marked("99");
+  twitch.platform = Platform::Twitch;
+  assert_eq!(before_name(&mut res, &twitch).0, 0, "kick 99 is not twitch 99");
+  // a youtube name equal to a known twitch login is not the same person
+  res.senders.vouch(42);
+  let mut same_name = on(Platform::Youtube, &format!("UC{}", "b".repeat(22)));
+  same_name.login = "bob".into();
+  assert_eq!(before_name(&mut res, &same_name).0, 0);
+  // the flame switch
+  res.look.flame = false;
+  assert_eq!(before_name(&mut res, &k).0, 0);
+}
+
+#[test]
+fn a_picked_badge_replaces_the_flame_on_kick_too() {
+  let mut res = Res::new(1.0);
+  let mut k = marked("99");
+  (k.platform, k.login) = (Platform::Kick, "bob".into());
+  res.presence.known(&PaintId::Kick(99));
+  res.presence.answer(&PaintId::Kick(99), true);
+  assert_eq!(before_name(&mut res, &k).0, FLAME_W);
+  let ember = crate::cosmetics::hsbadge::parse(Some(&serde_json::json!("ember")));
+  res.cosmetics.seed(PaintId::Kick(99), crate::cosmetics::Cosmetic { hs_badge: ember, ..Default::default() });
+  assert_eq!(before_name(&mut res, &k).0, 0, "one heatsync mark per name");
 }
 
 #[test]

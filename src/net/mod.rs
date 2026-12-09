@@ -166,6 +166,8 @@ pub enum NetEvent {
   // heatsync inventories for twitch user ids
   // each sender's set and `present`, and the switches the answer was cut for (`include_*`)
   Senders(Vec<(u64, SenderSet, bool)>, crate::heatsync::content::Cw),
+  // which kick and youtube accounts heatsync knows as its users (their own account ids)
+  Present(Vec<(crate::cosmetics::id::PaintId, bool)>),
   // what heatsync answered for a ticket
   Ticket(u32, tickets::Answer),
   // heatsync's refs for a twitch line (by its id), from the server's own copy of it
@@ -648,6 +650,8 @@ pub enum Cmd {
   Backfill(Platform, Box<str>, Box<str>),
   // twitch user id → their heatsync inventory (version set after a ws invalidation)
   Sender(u64, Option<Box<str>>),
+  // a kick or youtube account: is it a heatsync user?
+  Present(crate::cosmetics::id::PaintId),
   // an emote ticket a line carried (net::dupe::ticket): its pictures are asked of heatsync, no login
   Ticket(u32),
   // read (true) or stop reading (false) a channel's streamer's own heatsync emotes
@@ -993,6 +997,8 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
   let hs_auth = hs_tx.clone();
   let (snd_tx, snd_rx) = mpsc::unbounded_channel();
   watch("sending", senders::run(http.clone(), snd_rx, out.clone()), out.clone());
+  let (prs_tx, prs_rx) = mpsc::unbounded_channel();
+  watch("presence", senders::run_present(http.clone(), prs_rx, out.clone()), out.clone());
   let standing = standing::Standing::default();
   watch(
     "login",
@@ -1191,6 +1197,9 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       Cmd::Ticket(n) => watch("emote ticket", tickets::fetch(http.clone(), n, out.clone()), out.clone()),
       Cmd::Sender(id, ver) => {
         let _ = snd_tx.send((id, ver));
+      }
+      Cmd::Present(id) => {
+        let _ = prs_tx.send(id);
       }
       Cmd::Owner(leg, on) => owner::ask(&http, &open, &out, leg, on),
       Cmd::LegEmotes(leg, on) => chan_emotes::leg(&http, &open, &out, leg, on),

@@ -29,7 +29,8 @@ pub(super) fn marks(
   // echo lands first, so the row standing for it is often not the twitch copy (ext hsMarksSelfRowHtml)
   let own = res.senders.own_twitch(m).map(|(login, id)| (Box::<str>::from(login), id));
   if m.platform != Platform::Twitch && own.is_none() {
-    return;
+    // someone else's kick or youtube line: the flame only (flair and heat are twitch's)
+    return other(res, m, s, spans, ib);
   }
   let (login, uid, paint) = match &own {
     Some((login, id)) => (&**login, Some(*id), Some(PaintId::Twitch(*id))),
@@ -46,16 +47,40 @@ pub(super) fn marks(
     push_badge(res, &url, None, s, ib, boxes);
   }
   if w.flame {
-    let a = s.len();
-    s.push_str(FLAME);
-    spans.push(Span { range: a..s.len(), ink: Ink(crate::ui::theme::WHITE), bold: false });
-    ib.push(gap(s.len(), res.images.px(3)));
+    flame(res, s, spans, ib);
   }
   if let Some(bar) = w.bar {
     let a = s.len();
     s.push_str(bar.glyph);
     spans.push(Span { range: a..s.len(), ink: Ink(bar.ink), bold: false });
     ib.push(gap(s.len(), res.images.px(3)));
+  }
+}
+
+fn flame(res: &Res, s: &mut String, spans: &mut Vec<Span>, ib: &mut Vec<InlineBox>) {
+  let a = s.len();
+  s.push_str(FLAME);
+  spans.push(Span { range: a..s.len(), ink: Ink(crate::ui::theme::WHITE), bold: false });
+  ib.push(gap(s.len(), res.images.px(3)));
+}
+
+// a kick or youtube line that is not yours: the flame for a known heatsync user, keyed by THAT platform's own
+// account id (never the name, never a same-numbered twitch id), and a picked badge takes its place (wear).
+// a line whose account heatsync linked to a twitch one also counts as that twitch user does (ext uidTwitch)
+fn other(res: &mut Res, m: &Message, s: &mut String, spans: &mut Vec<Span>, ib: &mut Vec<InlineBox>) {
+  if !res.look.flame {
+    return;
+  }
+  let Some(id) =
+    PaintId::of(m.platform.name(), &m.user_id).filter(|id| !matches!(id, PaintId::Twitch(_) | PaintId::Native(_)))
+  else {
+    return;
+  };
+  let linked = PaintId::of_message(m).filter(|p| *p != id);
+  let known = res.presence.known(&id) || matches!(linked, Some(PaintId::Twitch(n)) if res.senders.known(n));
+  let badged = res.cosmetics.hs_badge(&id).is_some() || linked.is_some_and(|p| res.cosmetics.hs_badge(&p).is_some());
+  if wear(true, false, known, false, badged, 0).flame {
+    flame(res, s, spans, ib);
   }
 }
 

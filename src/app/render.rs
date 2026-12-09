@@ -446,6 +446,9 @@ impl App {
     for id in self.res.senders.take_wanted() {
       self.net.send(Cmd::Sender(id, None));
     }
+    for id in self.res.presence.take_wanted() {
+      self.net.send(Cmd::Present(id));
+    }
     let sets = self.res.personal.take_wanted();
     if !sets.is_empty() {
       self.net.send(Cmd::PersonalSets(sets));

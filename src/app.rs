@@ -921,6 +921,14 @@ impl App {
     self.wake();
   }
 
+  // a kick or youtube account turned out to be a heatsync user: their lines wear the flame
+  fn touch_present(&mut self, id: &PaintId) {
+    for v in self.tabs.iter_mut().flat_map(Tab::views) {
+      v.touch_present(id);
+    }
+    self.wake();
+  }
+
   // an emote set, a block list or someone's own emotes changed with no keystroke: the box draws its
   // emotes by the same answers a send gives, so it is drawn again. it kept the old picture until the
   // next key, while enter shipped the new one

@@ -4,6 +4,7 @@ pub mod flair;
 pub mod heat;
 pub mod late_refs;
 pub mod marks;
+pub mod presence;
 pub mod senders;
 pub mod vouches;
 
