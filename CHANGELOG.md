@@ -2,6 +2,10 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.57 · 2026-12-08
+
+- fix(auth): signing into a second platform links it to your account instead of replacing the first login, so twitch and youtube stay signed in together
+
 ## 0.4.56 · 2026-12-08
 
 - feat(first run): the first card is your look: stripes and text size switch the real settings with the chat showing behind the card, in every language
