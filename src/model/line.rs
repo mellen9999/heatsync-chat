@@ -188,9 +188,11 @@ impl Line {
     // a picked modifier (`p!` chosen in the picker) that folds is the change, not a picture of its own
     for r in self.chip_ranges().into_iter().filter(|r| !binds.iter().any(|(m, _)| m == r)) {
       let overlay = self.overlays.contains(&self.text[r.clone()]);
+      // spaces only between: a double space still stacks, as the sent line does (words.rs skips the empty word)
       if overlay
         && let Some(last) = out.last_mut()
-        && last.end + 1 == r.start
+        && last.end < r.start
+        && self.text[last.end..r.start].bytes().all(|c| c == b' ')
       {
         last.end = r.end;
       } else if overlay && let Some(e) = self.emoji_before(r.start) {
@@ -628,6 +630,17 @@ mod tests {
     // insert mode with the caret in the word: left as typed until it is finished
     l.settled = false;
     assert!(l.mod_binds().is_empty());
+  }
+
+  #[test]
+  fn an_overlay_after_two_spaces_still_stacks() {
+    let mut l = Line::default();
+    l.insert(":3  cards x");
+    l.chips.extend([":3".into(), "cards".into()]);
+    l.overlays.insert("cards".into());
+    assert_eq!(l.stacks(), vec![0..9], "the sent line stacks it, so the box does too");
+    l.text = ":3 x cards".into();
+    assert_eq!(l.stacks(), vec![0..2, 5..10], "a word between: no stack");
   }
 
   #[test]
