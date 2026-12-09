@@ -577,14 +577,21 @@ fn emoji_runs(text: &str) -> Vec<Range<usize>> {
 
 #[cfg(test)]
 mod tests {
+  // a machine with no han font sets the letter as a narrow box, so there is nothing to prove. ci installs one
+  // and sets HSC_NEED_HAN=1, so there a missing font fails loud instead of skipping these quietly
+  fn no_han_font(han: &i32, ellipsis: &i32) -> bool {
+    let none = han <= ellipsis;
+    assert!(!(none && std::env::var("HSC_NEED_HAN").as_deref() == Ok("1")), "ci has no han font");
+    none
+  }
+
   // a string whose last letter is wider than the mark: it does not fit whole but fits with the last letter swapped
   // for the mark, so the search reaches its far end (it indexed one past the last letter and panicked)
   #[test]
   fn eliding_a_line_that_fits_but_for_its_wide_last_letter_does_not_overrun() {
     let mut t = super::Text::new(1.0);
     let w = |t: &mut super::Text, s: &str| t.layout(s, &[], &[], f32::MAX).full_width().ceil() as i32;
-    // a machine with no han font (a bare ci runner) sets the letter as a narrow box: nothing to prove there
-    if w(&mut t, "\u{6f22}") <= w(&mut t, "\u{2026}") {
+    if no_han_font(&w(&mut t, "\u{6f22}"), &w(&mut t, "\u{2026}")) {
       return;
     }
     let s = "aaaa\u{6f22}";
@@ -661,8 +668,7 @@ mod tests {
   fn elide_where_only_the_last_char_does_not_fit() {
     let mut t = Text::new(1.0);
     let w = |t: &mut Text, s: &str| t.layout(s, &[], &[], f32::MAX).full_width().ceil() as i32;
-    // a machine with no han font (a bare ci runner) sets the letter as a narrow box: nothing to prove there
-    if w(&mut t, "日") <= w(&mut t, "…") {
+    if no_han_font(&w(&mut t, "日"), &w(&mut t, "…")) {
       return;
     }
     for (s, want) in [("abcdef日", "abcdef…"), ("日本語日本語日", "日本語日本語…"), ("a日", "a…")]

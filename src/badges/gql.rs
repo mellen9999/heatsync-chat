@@ -383,6 +383,24 @@ mod tests {
     assert!(!door.shut());
   }
 
+  // the same on every os: a peer that accepts and hangs up at once is a dead line, and (unlike a refused
+  // connect on windows) answers without waiting
+  #[tokio::test]
+  async fn a_line_that_hangs_up_is_offline_not_twitchs_doing_on_every_os() {
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/gql", l.local_addr().unwrap());
+    tokio::spawn(async move {
+      while let Ok((s, _)) = l.accept().await {
+        drop(s);
+      }
+    });
+    let door = Breaker::new();
+    for _ in 0..10 {
+      assert_eq!(go(&door, &url).await, Err(Fail::Net));
+    }
+    assert!(!door.shut());
+  }
+
   #[tokio::test]
   async fn three_bad_answers_shut_the_door_and_nothing_more_is_asked() {
     let (url, hits) = twitch(Some((403, "{}".into()))).await;

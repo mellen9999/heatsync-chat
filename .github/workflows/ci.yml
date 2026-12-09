@@ -28,21 +28,22 @@ jobs:
           persist-credentials: false
       # rust-toolchain.toml pins the compiler + clippy/rustfmt; rustup installs it on first cargo call
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      # fontique links fontconfig on linux
+      # fontique links fontconfig on linux; wqy-microhei is the han font the elide tests need (windows ships one)
       - if: runner.os == 'Linux'
         # refresh the index first: the runner image's is stale (404 on uuid-dev), retry for flaky mirrors
         run: |
           for i in 1 2 3; do
-            sudo apt-get update && sudo apt-get install -y --no-install-recommends libfontconfig1-dev && exit 0
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends libfontconfig1-dev fonts-wqy-microhei && exit 0
             sleep 5
           done
           exit 1
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
-      # the brand-token parity check compares against the site checkout, which ci does not have
+      # the brand-token parity check compares against the site checkout, which is private: ci keeps no token for it, so it skips here and runs on a dev box
       - run: cargo test --locked
         env:
           HSC_PARITY_SKIP_OK: '1'
+          HSC_NEED_HAN: '1'
 
   gitleaks:
     runs-on: ubuntu-latest
