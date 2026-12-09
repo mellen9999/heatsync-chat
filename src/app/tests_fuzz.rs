@@ -71,7 +71,7 @@ fn key(rng: &mut Rng, app: &mut App) {
   app.mods = ModifiersState::empty();
 }
 
-// HSC_FUZZ=200 runs 200 seeds (a long sweep before a release); the suite runs a few
+// HSC_FUZZ=200 runs 200 seeds (a long sweep before a release); the suite runs a few (the one below too)
 #[test]
 fn random_input_at_random_sizes_never_panics() {
   let seeds = std::env::var("HSC_FUZZ").ok().and_then(|v| v.parse().ok()).unwrap_or(2u64);
@@ -248,4 +248,102 @@ fn hostile_irc_lines_are_dropped_or_drawn_never_a_panic() {
     }
   }
   app.redraw();
+}
+
+// what a kick or youtube frame (or a twitch line from a server that ignores irc's limit) can carry: lines far
+// past any chat's limit with no space to break at, runs of zero-width and direction marks, emoji joined by
+// zero-width joiners, stacks of combining marks, a 500-char youtube line, emote codes cut across each other or
+// cut short. through the relay parsers and the app, at slivers to wide windows, the tabs switched between lines
+const RUNS: [&str; 18] = [
+  "W",
+  "w ",
+  "\u{200b}",
+  "\u{200d}",
+  "\u{200f}",
+  "\u{202e}ab",
+  "\u{2066}",
+  "👨\u{200d}👩\u{200d}👧\u{200d}👦",
+  "🏴\u{e0067}\u{e0062}\u{e0065}\u{e006e}\u{e0067}\u{e007f}",
+  "e\u{301}\u{302}\u{303}",
+  "שלום ",
+  "مرحبا\u{200c}بك ",
+  "日本語",
+  "[emote:123:KEKW]",
+  "[emote:",
+  ":_a::_a:",
+  "https://a.b/",
+  "@",
+];
+
+fn stress(rng: &mut Rng) -> String {
+  let mut s = String::new();
+  for _ in 0..1 + rng.below(4) {
+    let run = RUNS[rng.below(RUNS.len())];
+    // a few of a piece, or hundreds: a 500-char line, or one of 5000
+    let n = [1, 3, 20, 120, 500, 2500][rng.below(6)];
+    for _ in 0..n {
+      s.push_str(run);
+    }
+    if rng.below(3) == 0 {
+      s.push(' ');
+    }
+  }
+  s
+}
+
+#[test]
+fn hostile_kick_and_youtube_frames_and_endless_lines_never_panic() {
+  let seeds = std::env::var("HSC_FUZZ").ok().and_then(|v| v.parse().ok()).unwrap_or(1u64);
+  for seed in 1..=seeds {
+    hostile_frames(seed);
+  }
+}
+
+fn hostile_frames(seed: u64) {
+  use crate::model::message::{Kind, Message, Platform};
+  use crate::net::relay;
+  use serde_json::json;
+  let (net, _rx) = Net::tap();
+  let mut app = App::new(net, vec!["xqc kick:xqc yt:@big".into(), "forsen".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(420, 800);
+  let mut rng = Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ 0x2468_ace0_1357_9bdf);
+  for step in 0..1500 {
+    match rng.below(4) {
+      0 => {
+        let v = json!({"id": format!("k{step}"), "username": stress(&mut rng).chars().take(30).collect::<String>(),
+          "content": stress(&mut rng), "senderId": 7,
+          "replyTo": {"username": "amy", "content": stress(&mut rng), "messageId": format!("k{}", step / 2)}});
+        if let Some(m) = relay::kick(&v) {
+          app.on_relay(Platform::Kick, "xqc", vec![m], false);
+        }
+      }
+      1 => {
+        let alt = [":_a:", "KEKW", "", "é", "a b"][rng.below(5)];
+        let v = json!({"id": format!("y{step}"), "user": "Amy", "text": stress(&mut rng).chars().take(500).collect::<String>(),
+          "emotes": [{"alt": alt, "url": "https://yt3.ggpht.com/x=s24"}, {"alt": ":_a:", "url": "https://yt3.ggpht.com/y"}],
+          "systemMsg": stress(&mut rng)});
+        if let Some(m) = relay::youtube(&v) {
+          app.on_relay(Platform::Youtube, "@big", vec![m], false);
+        }
+      }
+      _ => {
+        let mut m = Message::system(now_ms(), Platform::Twitch, stress(&mut rng));
+        m.kind = Kind::Chat;
+        m.nick = stress(&mut rng).chars().take(25).collect::<String>().into();
+        m.login = "bob".into();
+        app.on_chat(["xqc", "forsen"][rng.below(2)], Chat::Msg(m));
+      }
+    }
+    // the window, and the tab, change under the lines
+    if step % 7 == 0 {
+      app.resized([40, 120, 300, 420, 900][rng.below(5)], [90, 300, 800][rng.below(3)]);
+    }
+    if step % 3 == 0 {
+      let n = app.tabs.len();
+      app.select(rng.below(n));
+    }
+    app.redraw();
+  }
 }
