@@ -2,6 +2,10 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.60 · 2026-12-09
+
+- fix(input): an overlay two spaces after its emote stacks in the box too, as the sent line and the extension draw it
+
 ## 0.4.59 · 2026-12-09
 
 - feat(marks): kick and youtube lines wear the flame for a heatsync user, asked by their own account id
