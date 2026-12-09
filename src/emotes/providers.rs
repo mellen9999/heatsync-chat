@@ -342,6 +342,12 @@ pub fn emote_id(url: &str) -> Option<&str> {
   rest.split('/').next().filter(|i| super::live::valid_id(i))
 }
 
+// the providers whose answers say nothing of heatsync's scan: a twitch room's sets from them are held until heatsync's
+// flags land (`Emotes::set`)
+pub fn third_party(p: Provider) -> bool {
+  matches!(p, Provider::SevenTv | Provider::Bttv | Provider::Ffz)
+}
+
 // one provider's set as heatsync flags it: each emote gains what heatsync knows about it (7tv's own bit stays)
 pub fn stamp(p: Provider, set: &mut Set, flags: &Flags) {
   let Some(known) = flags.get(&p).filter(|k| !k.is_empty()) else { return };

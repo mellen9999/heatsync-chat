@@ -72,9 +72,10 @@ fn heatsyncs_flags_are_read_by_provider_and_emote_id() {
 }
 
 // gap 4: a twitch room's bttv / ffz / 7tv sets came straight from the providers with no flag, so a scanner-flagged
-// emote drew for everyone. heatsync's flags stamp them whichever lands first, and a live 7tv add is stamped too
+// emote drew for everyone. heatsync's flags stamp them whichever lands first, and a live 7tv add is stamped too.
+// until they land (or if heatsync cannot say) the provider's set is held: words, never pictures
 #[test]
-fn a_twitch_rooms_sets_are_stamped_with_heatsyncs_flags_whichever_comes_first() {
+fn a_twitch_rooms_sets_are_held_until_heatsyncs_flags_land_then_stamped_whichever_comes_first() {
   set_shown([]);
   let mut em = Emotes::default();
   let flags = providers::flags(&copy(json!([
@@ -82,23 +83,48 @@ fn a_twitch_rooms_sets_are_stamped_with_heatsyncs_flags_whichever_comes_first() 
     {"provider": "ffz", "url": "https://cdn.frankerfacez.com/emote/2/1", "cw_cats": ["drugs"]},
     {"provider": "7tv", "url": "https://cdn.7tv.app/emote/LIVE/1x.webp", "cw_cats": ["hate"]},
   ])));
-  em.set(Some("c"), Provider::Bttv, [("Dog".into(), e("https://cdn.betterttv.net/emote/B1/1x.webp"))].into());
-  em.set(Some("c"), Provider::SevenTv, [("Ok".into(), e("https://cdn.7tv.app/emote/OK/1x.webp"))].into());
-  assert!(em.channel_on("c", Platform::Twitch, "Dog").is_some(), "before heatsync answers, the provider's word stands");
+  em.arrived(Some("c"), Provider::Bttv, [("Dog".into(), e("https://cdn.betterttv.net/emote/B1/1x.webp"))].into());
+  em.arrived(Some("c"), Provider::SevenTv, [("Ok".into(), e("https://cdn.7tv.app/emote/OK/1x.webp"))].into());
+  assert!(em.channel_on("c", Platform::Twitch, "Dog").is_none(), "before heatsync answers, nothing is drawn");
+  assert!(em.channel_on("c", Platform::Twitch, "Ok").is_none(), "not even the clean one: it cannot be told apart yet");
+  assert!(em.channel_all("c", Platform::Twitch).is_empty(), "and nothing is offered to tab or the picker");
   em.stamp("c", flags);
   assert!(em.channel_on("c", Platform::Twitch, "Dog").is_none(), "stamped on what was there");
-  assert!(em.channel_on("c", Platform::Twitch, "Ok").is_some());
-  em.set(Some("c"), Provider::Ffz, [("Joint".into(), e("https://cdn.frankerfacez.com/emote/2/1"))].into());
+  assert!(em.channel_on("c", Platform::Twitch, "Ok").is_some(), "the clean one is released");
+  em.arrived(Some("c"), Provider::Ffz, [("Joint".into(), e("https://cdn.frankerfacez.com/emote/2/1"))].into());
   assert!(em.channel_on("c", Platform::Twitch, "Joint").is_none(), "and on a set that comes after");
   let add = live::Delta { add: vec![("LIVE".into(), "Late".into(), e(&url7("LIVE")))], ..Default::default() };
-  assert!(em.patch("c", &add));
+  assert!(em.patched("c", &add));
   assert!(em.channel_on("c", Platform::Twitch, "Late").is_none(), "and on a live add");
-  // another channel's flags are its own
-  em.set(Some("d"), Provider::Bttv, [("Dog".into(), e("https://cdn.betterttv.net/emote/B1/1x.webp"))].into());
-  assert!(em.channel_on("d", Platform::Twitch, "Dog").is_some());
+  // another channel's flags are its own: heatsync has not said anything of it yet
+  em.arrived(Some("d"), Provider::Bttv, [("Dog".into(), e("https://cdn.betterttv.net/emote/B1/1x.webp"))].into());
+  assert!(em.channel_on("d", Platform::Twitch, "Dog").is_none());
   em.drop_channel("c");
-  em.set(Some("c"), Provider::Bttv, [("Dog".into(), e("https://cdn.betterttv.net/emote/B1/1x.webp"))].into());
-  assert!(em.channel_on("c", Platform::Twitch, "Dog").is_some(), "a closed channel's flags go with it");
+  em.arrived(Some("c"), Provider::Bttv, [("Dog".into(), e("https://cdn.betterttv.net/emote/B1/1x.webp"))].into());
+  assert!(em.channel_on("c", Platform::Twitch, "Dog").is_none(), "a closed channel's flags go with it");
+}
+
+// a live add before the flags land is held with the rest, and released with them
+#[test]
+fn a_live_add_before_the_flags_is_held_and_released_with_them() {
+  set_shown([]);
+  let mut em = Emotes::default();
+  let add = live::Delta { add: vec![("NEW".into(), "Fresh".into(), e(&url7("NEW")))], ..Default::default() };
+  assert!(em.patched("c", &add));
+  assert!(em.channel_on("c", Platform::Twitch, "Fresh").is_none());
+  em.stamp("c", providers::flags(&copy(json!([]))));
+  assert!(em.channel_on("c", Platform::Twitch, "Fresh").is_some(), "an empty answer is a real one: nothing flagged");
+}
+
+// what no switch covers never shows, whatever it is called
+#[test]
+fn a_category_no_switch_covers_is_never_shown() {
+  set_shown([(Cat::Sexual, true), (Cat::Violence, true), (Cat::Weapons, true), (Cat::Drugs, true), (Cat::Hate, true)]);
+  for name in ["csam", "self_harm", "scam", "spam", "a_future_one"] {
+    let row = json!({ "cw_cats": [name] });
+    assert!(crate::heatsync::content::emote_hidden(&row), "{name}");
+  }
+  set_shown([]);
 }
 
 fn url7(id: &str) -> String {

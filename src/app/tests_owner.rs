@@ -358,6 +358,7 @@ fn a_set_that_changes_under_a_word_in_the_box_redraws_the_box() {
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);
+  app.res.emotes.stamp("forsen", Default::default());
   app.res.emotes.set(Some("forsen"), Provider::SevenTv, set(&[("KW", "ROOM7")]));
   app.line.insert("hi KW ");
   app.line.chips.insert("KW".into());
@@ -394,14 +395,21 @@ fn heatsyncs_flags_hide_a_rooms_bttv_emote_until_the_switch_is_on() {
   app.set.show_nsfw = false;
   app.applied(crate::model::schema::Fx::Content);
   let dog = Emote { url: "https://cdn.betterttv.net/emote/B1/1x.webp".into(), ..set(&[("x", "x")])["x"].clone() };
-  app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::Bttv, [("Dog".into(), dog)].into()));
+  let cat = Emote { url: "https://cdn.betterttv.net/emote/B2/1x.webp".into(), ..dog.clone() };
+  app.on_net(NetEvent::Emotes(
+    Some("forsen".into()),
+    Provider::Bttv,
+    [("Dog".into(), dog), ("Cat".into(), cat)].into(),
+  ));
   let drawn = |app: &App| app.res.emotes.channel_on("forsen", Platform::Twitch, "Dog").is_some();
-  assert!(drawn(&app));
+  let cat_drawn = |app: &App| app.res.emotes.channel_on("forsen", Platform::Twitch, "Cat").is_some();
+  assert!(!drawn(&app) && !cat_drawn(&app), "heatsync has not said what is flagged yet: both stay words");
   let copy = serde_json::json!({"emotes": [
     {"name": "Dog", "provider": "bttv", "url": "https://cdn.betterttv.net/emote/B1/1x", "cw_cats": ["sexual"]},
   ]});
   app.on_net(NetEvent::EmoteFlags("forsen".into(), crate::emotes::providers::flags(&copy)));
   assert!(!drawn(&app), "heatsync's scanner flagged it: the word stays a word");
+  assert!(cat_drawn(&app), "and the one it did not flag is let go");
   app.set.show_nsfw = true;
   app.applied(crate::model::schema::Fx::Content);
   assert!(

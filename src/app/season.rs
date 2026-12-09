@@ -454,6 +454,7 @@ mod tests {
     use crate::net::NetEvent;
     let (mut app, _rx) = app();
     app.res.emotes.drop_channel("forsen");
+    app.res.emotes.stamp("forsen", Default::default());
     app.line.insert("okayga");
     app.tab_complete(false);
     assert_eq!(app.line.text, "okayga", "nothing local to put in the box yet");
@@ -476,6 +477,7 @@ mod tests {
     use crate::net::NetEvent;
     let (mut app, _rx) = app();
     app.res.emotes.drop_channel("forsen");
+    app.res.emotes.stamp("forsen", Default::default());
     let rec = |id: &str| crate::model::catalog::Rec { url: url7(id).into(), zero_width: false, provider: "7tv" };
     let catalog = Pick { name: "okayga".into(), what: "x", emote: true, code: None, pic: Some(rec("Q")), mark: None };
     app.line.insert("okayga");
@@ -519,6 +521,7 @@ mod tests {
     use crate::net::NetEvent;
     let (mut app, _rx) = app();
     app.res.emotes.drop_channel("forsen");
+    app.res.emotes.stamp("forsen", Default::default());
     app.line.insert(":okayg");
     app.sync_suggest();
     assert!(app.sug.list.is_none(), "nothing to list yet");

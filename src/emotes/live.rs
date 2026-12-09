@@ -220,6 +220,20 @@ impl super::Emotes {
     }
     changed
   }
+
+  // `patch` for an edit the net heard: before heatsync's flags for the room land, an emote added live is held like
+  // the rest of its set (`arrived`)
+  pub fn patched(&mut self, channel: &str, d: &Delta) -> bool {
+    let changed = self.patch(channel, d);
+    let n = &mut *self.names;
+    if changed
+      && !n.flags.contains_key(channel)
+      && let Some(set) = n.channels.get_mut(channel).and_then(|s| s.sets.get_mut(&Provider::SevenTv))
+    {
+      super::hold(Provider::SevenTv, set);
+    }
+    changed
+  }
 }
 
 #[cfg(test)]

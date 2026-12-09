@@ -715,7 +715,7 @@ impl App {
       NetEvent::FollowColors(c) => self.on_follow_colors(c),
       NetEvent::Moment { platform, key, text } => self.on_moment(platform, &key, &text),
       NetEvent::Emotes(ch, p, set) => {
-        self.res.emotes.set(ch.as_deref(), p, set);
+        self.res.emotes.arrived(ch.as_deref(), p, set);
         self.trim_soon();
         self.relayout_where(ch.as_deref());
         self.warm_variants();
@@ -1015,7 +1015,7 @@ impl App {
       NetEvent::EmoteDelta(ch, d) => {
         // the lines are read off the set before the patch: that is where a rename's old name lives
         let said = self.res.emotes.notices(&ch, &d);
-        if self.res.emotes.patch(&ch, &d) {
+        if self.res.emotes.patched(&ch, &d) {
           self.relayout_where(Some(&ch));
         }
         self.say_emote_edits(&ch, said);

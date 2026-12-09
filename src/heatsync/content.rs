@@ -79,16 +79,18 @@ pub fn shown_mask() -> u8 {
 
 // a flagged emote's categories as bits (`Cat::bit`), plus ALWAYS for what nobody opts in to. 0 = clean
 pub type Cw = u8;
-// csam, self_harm, scam, spam: the server drops these everywhere it can; one that reaches us anyway never shows
+// csam, self_harm, scam, spam (no switch covers them) and any name we do not know: the server drops the first four
+// everywhere it can; one that reaches us anyway never shows
 pub const ALWAYS: Cw = 1 << 7;
-const NEVER_SHOWN: [&str; 4] = ["csam", "self_harm", "scam", "spam"];
+// heatsync has not said what is flagged in this set yet (or could not): held like any flagged emote until it does.
+// no switch is this bit, so every viewer's choices hide it; the flags that arrive take it off (`Emotes::stamp`)
+pub const UNREAD: Cw = 1 << 6;
 
-// one category name as its bit. a name we don't know is 0 (ext hsOwnCwHiddenCat: hidden only when a switch is off)
+// one category name as its bit. only the five a switch covers have one; csam, self_harm, scam, spam and a name we
+// don't know never show (ext cwHiddenCat, the site's ownCwHiddenCat: a category no switch covers stays hidden),
+// so a category the server adds later is held until this app knows it
 pub fn cw_of(name: &str) -> Cw {
-  if NEVER_SHOWN.contains(&name) {
-    return ALWAYS;
-  }
-  Cat::of(name).map_or(0, Cat::bit)
+  Cat::of(name).map_or(ALWAYS, Cat::bit)
 }
 
 // what a row says about itself: `nsfw` (7tv's own flag, or the scanner's sexual), `cw_cats` (the scanner's
@@ -180,7 +182,7 @@ mod tests {
     assert_eq!(held([]), None);
     assert!(emote_hidden(&json!({"nsfw": true})));
     assert!(emote_hidden(&json!({"cw_cats": ["weapon"]})));
-    assert!(!emote_hidden(&json!({"cw_cats": ["mystery"]})), "unknown: shown");
+    assert!(emote_hidden(&json!({"cw_cats": ["mystery"]})), "unknown: hidden");
     assert!(!emote_hidden(&json!({})));
     set_shown([(Cat::Violence, true), (Cat::Sexual, true)]);
     assert_eq!(held(["gore"]), None);
@@ -195,7 +197,8 @@ mod tests {
   fn flags_fold_to_bits_and_what_nobody_opts_in_to_never_shows() {
     assert_eq!(cw_mask(&json!({"nsfw": true, "cw_cats": ["drugs", "drug"]})), Cat::Sexual.bit() | Cat::Drugs.bit());
     assert_eq!(cw_mask(&json!({"cw": "gore"})), Cat::Violence.bit());
-    assert_eq!(cw_mask(&json!({"cw_cats": ["mystery", 7, null], "nsfw": "yes"})), 0, "unknown and junk: nothing");
+    assert_eq!(cw_mask(&json!({"cw_cats": [7, null], "nsfw": "yes"})), 0, "junk: nothing");
+    assert_eq!(cw_mask(&json!({"cw_cats": ["mystery"]})), ALWAYS, "a name we don't know never shows");
     for never in ["csam", "self_harm", "scam", "spam"] {
       assert_eq!(cw_of(never), ALWAYS);
     }
@@ -204,6 +207,7 @@ mod tests {
     assert!(!emote_hidden(&json!({"nsfw": true, "cw_cats": ["gore", "weapons", "drugs", "hate"]})));
     assert!(emote_hidden(&json!({"cw_cats": ["self_harm"]})), "never shown, every switch on");
     assert!(cw_hidden(ALWAYS) && !cw_hidden(0));
+    assert!(cw_hidden(UNREAD), "held until heatsync has said what is flagged, whatever the switches");
     assert_eq!(shown_mask(), all.iter().fold(0, |m, c| m | c.bit()));
     set_shown([]);
   }

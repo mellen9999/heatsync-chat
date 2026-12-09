@@ -26,6 +26,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crate::heatsync::content::UNREAD;
 use crate::model::message::Platform;
 
 // a channel on one platform: a twitch "ninja" and a kick "ninja" are different people
@@ -72,6 +73,15 @@ impl Emote {
 }
 
 pub type Set = HashMap<Box<str>, Emote>;
+
+// a third-party set whose room has no flags from heatsync yet: every emote held (`content::UNREAD`)
+fn hold(p: Provider, set: &mut Set) {
+  if providers::third_party(p) {
+    for e in set.values_mut() {
+      e.cw |= UNREAD;
+    }
+  }
+}
 
 // what a read of a set may hand out: an emote the viewer's switches hide is not there
 fn shows(e: &&Emote) -> bool {
@@ -206,15 +216,29 @@ impl Emotes {
     scope.sets.insert(p, set);
   }
 
-  // heatsync's flags on a twitch channel's third-party emotes: on the sets it has, and on the ones to come
+  // heatsync's flags on a twitch channel's third-party emotes: on the sets it has, and on the ones to come. it
+  // is also what releases them: a set held for want of it (`hold`) is drawn from here, minus what it flags
   pub fn stamp(&mut self, channel: &str, flags: providers::Flags) {
     let n = &mut *self.names;
     if let Some(scope) = n.channels.get_mut(channel) {
       for (p, set) in &mut scope.sets {
+        for e in set.values_mut() {
+          e.cw &= !UNREAD;
+        }
         providers::stamp(*p, set, &flags);
       }
     }
     n.flags.insert(channel.into(), flags);
+  }
+
+  // a provider's answer for a room as the net hands it over: `set`, except that until heatsync has said what is
+  // flagged in the room (`stamp`) its emotes are words, not pictures. the provider's own answer says nothing of the
+  // scan, and nothing drawn beats unfiltered
+  pub fn arrived(&mut self, channel: Option<&str>, p: Provider, mut set: Set) {
+    if channel.is_some_and(|c| !self.names.flags.contains_key(c)) {
+      hold(p, &mut set);
+    }
+    self.set(channel, p, set);
   }
 
   pub fn drop_channel(&mut self, channel: &str) {

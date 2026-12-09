@@ -119,25 +119,16 @@ async fn kept_emotes(http: &reqwest::Client, ch: &str, p: Provider) -> Option<Se
   Some(providers::kept(p, &v, ORIGIN)).filter(|s| !s.is_empty())
 }
 
-// tries at heatsync's flags for a channel's emotes: a quiet extra, so it gives up without a word
-const FLAG_TRIES: u32 = 3;
-
-// heatsync's flags on a twitch channel's 7tv, bttv and ffz emotes (`providers::flags`), read once as the tab
-// opens. the providers' sets never wait on it: until it lands (or if heatsync never answers) they draw with the
-// one flag 7tv carries itself
+// heatsync's flags on a twitch channel's 7tv, bttv and ffz emotes (`providers::flags`), read as the tab opens and
+// asked again until they land, for as long as the tab is open. the providers' answers say nothing of heatsync's scan,
+// so their sets are held (words, not pictures) until this answers: heatsync that cannot say what is flagged shows
+// nothing, never everything
 async fn emote_flags(http: &reqwest::Client, ch: &str, tab: &retry::Watch, out: &Out) {
   let Some(url) = providers::kept_url(ORIGIN, ch) else { return };
-  for attempt in 1..=FLAG_TRIES {
-    match providers::fetch(http, &url).await {
-      Ok(v) => {
-        if tab.alive() {
-          out.send(NetEvent::EmoteFlags(ch.into(), providers::flags(&v)));
-        }
-        return;
-      }
-      Err(e) if attempt == FLAG_TRIES || !tab.alive() => return eprintln!("{ch}'s emote flags: {e}"),
-      Err(_) => tokio::time::sleep(super::backoff(attempt)).await,
-    }
+  let what = format!("{ch}'s emote flags");
+  let ask = || async { providers::fetch(http, &url).await };
+  if let Some(v) = retry::until(out, &what, || tab.alive(), ask).await {
+    out.send(NetEvent::EmoteFlags(ch.into(), providers::flags(&v)));
   }
 }
 
