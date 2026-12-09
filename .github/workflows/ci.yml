@@ -39,7 +39,10 @@ jobs:
           exit 1
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
+      # the brand-token parity check compares against the site checkout, which ci does not have
       - run: cargo test --locked
+        env:
+          HSC_PARITY_SKIP_OK: '1'
 
   gitleaks:
     runs-on: ubuntu-latest

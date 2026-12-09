@@ -258,6 +258,20 @@ fn feed(app: &mut App, n: usize) {
 }
 
 // the chat area outside the card has `rgb` somewhere in it
+// a stripe is a band of the colour, not a stray pixel: antialiased text can land on #444444 by chance, and which
+// pixels do depends on the machine's fonts
+fn chat_has_band(app: &mut App, rgb: u32) -> bool {
+  let (a, g) = (app.chat_area(), app.tour_geo().unwrap());
+  (a.y..a.bottom()).any(|y| {
+    let mut run = 0;
+    (a.x..a.right()).any(|x| {
+      let hit = !g.panel.contains(x, y) && app.canvas.px[(y * app.canvas.w + x) as usize] & 0xffffff == rgb;
+      run = if hit { run + 1 } else { 0 };
+      run >= 24
+    })
+  })
+}
+
 fn chat_has(app: &mut App, rgb: u32) -> bool {
   let (a, g) = (app.chat_area(), app.tour_geo().unwrap());
   (a.y..a.bottom()).any(|y| {
@@ -290,16 +304,17 @@ fn stripes_switch_the_real_setting_and_the_chat_behind_changes_at_once() {
   feed(&mut app, 8);
   app.local(Local::Tour);
   app.redraw();
-  assert!(!app.set.zebra && !chat_has(&mut app, 0x444444), "starts off, no stripes");
+  assert!(!app.set.zebra, "zebra default off");
+  assert!(!chat_has_band(&mut app, 0x444444), "no stripes");
   named(&mut app, NamedKey::Space);
   app.redraw();
   assert!(app.set.zebra, "the settings window's own switch");
   assert!(crate::model::schema::def("zebra").unwrap().on(&app.set) == Some(true));
-  assert!(chat_has(&mut app, 0x444444), "the stripes are on the lines behind the card");
+  assert!(chat_has_band(&mut app, 0x444444), "the stripes are on the lines behind the card");
   // enter turns it too, and a click on the row
   named(&mut app, NamedKey::Enter);
   app.redraw();
-  assert!(!app.set.zebra && !chat_has(&mut app, 0x444444));
+  assert!(!app.set.zebra && !chat_has_band(&mut app, 0x444444));
   assert_eq!(at(&app), Some(0), "enter on the look card switches, it does not move on");
   let g = app.tour_geo().unwrap();
   app.pointer = (g.rows[0].x + 2, g.rows[0].y + 2);

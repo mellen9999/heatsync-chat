@@ -367,6 +367,9 @@ mod tests {
     assert_eq!(go(&Breaker::new(), &url).await, Err(Fail::Errors));
   }
 
+  // windows retries a refused connect for ~2s, so there it reads as a slow line, not a refusal: the refusal
+  // itself can only be shown where the OS answers at once
+  #[cfg(not(windows))]
   #[tokio::test]
   async fn offline_is_not_twitchs_doing_and_never_shuts_the_door() {
     let gone = {

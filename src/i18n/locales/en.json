@@ -902,7 +902,7 @@
  "keys.lists.name": "your lists (settings → muted & blocked people, filter rules…)",
  "keys.marks.01": "a chatter introducing themselves for the first time",
  "keys.marks.02": "a white bar: a chatter back after a long time away",
- "keys.marks.03": "a magenta bar and ◇: their very first message in this channel",
+ "keys.marks.03": "a magenta bar and ◇: their first message",
  "keys.marks.04": "said in a partner channel's room, in a twitch shared chat (just shared if the room isn't known)",
  "keys.marks.05": "a twitch power-up: the message plays an effect, like fx:simmer",
  "keys.marks.06": "in the message box near the length limit: yellow close to it, red past it",

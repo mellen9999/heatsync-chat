@@ -147,16 +147,22 @@ fn a_partial_line_copies_the_words_picked() {
 
 #[test]
 fn double_click_picks_a_word_and_triple_a_line() {
-  let (mut app, mut rx) = room();
-  // in the words, not on the name (a click on a name opens their card)
-  let (x, y) = (text_x(&app) + 100, row_y(&app, 0));
-  app.picking.clicks.reset();
-  move_to(&mut app, x, y);
-  app.press();
-  app.release();
-  app.press();
-  let word = view_picked(&mut app).unwrap();
-  assert!(["seven", "eight", "nine"].contains(&word.as_str()), "the word under it: {word:?}");
+  // in the words, not on the name (a click on a name opens their card). where the words fall depends on the
+  // machine's font, so walk along the line until a double click lands on one
+  let (mut app, mut rx, word) = (100..260)
+    .step_by(6)
+    .find_map(|dx| {
+      let (mut app, rx) = room();
+      let (x, y) = (text_x(&app) + dx, row_y(&app, 0));
+      app.picking.clicks.reset();
+      move_to(&mut app, x, y);
+      app.press();
+      app.release();
+      app.press();
+      let word = view_picked(&mut app)?;
+      ["seven", "eight", "nine"].contains(&word.as_str()).then_some((app, rx, word))
+    })
+    .expect("a double click on some word of the line picks that word");
   app.release();
   app.press();
   assert_eq!(view_picked(&mut app).as_deref(), Some("carol: seven eight nine"), "the whole line");

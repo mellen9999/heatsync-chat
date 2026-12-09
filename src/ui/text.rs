@@ -583,6 +583,10 @@ mod tests {
   fn eliding_a_line_that_fits_but_for_its_wide_last_letter_does_not_overrun() {
     let mut t = super::Text::new(1.0);
     let w = |t: &mut super::Text, s: &str| t.layout(s, &[], &[], f32::MAX).full_width().ceil() as i32;
+    // a machine with no han font (a bare ci runner) sets the letter as a narrow box: nothing to prove there
+    if w(&mut t, "\u{6f22}") <= w(&mut t, "\u{2026}") {
+      return;
+    }
     let s = "aaaa\u{6f22}";
     let max = w(&mut t, "aaaa\u{2026}");
     assert!(w(&mut t, s) > max, "the wide letter makes it too long");
@@ -657,6 +661,10 @@ mod tests {
   fn elide_where_only_the_last_char_does_not_fit() {
     let mut t = Text::new(1.0);
     let w = |t: &mut Text, s: &str| t.layout(s, &[], &[], f32::MAX).full_width().ceil() as i32;
+    // a machine with no han font (a bare ci runner) sets the letter as a narrow box: nothing to prove there
+    if w(&mut t, "日") <= w(&mut t, "…") {
+      return;
+    }
     for (s, want) in [("abcdef日", "abcdef…"), ("日本語日本語日", "日本語日本語…"), ("a日", "a…")]
     {
       let max = w(&mut t, want);
