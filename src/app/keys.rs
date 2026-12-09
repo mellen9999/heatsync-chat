@@ -5,9 +5,67 @@ use crate::model::message::Platform;
 use crate::model::tabs::Kind;
 use crate::model::vi::{Action, Mode, Vi};
 use crate::net::{Cmd, Reply};
-use winit::keyboard::{Key, NamedKey};
+use winit::event::KeyEvent;
+use winit::keyboard::{Key, KeyCode, ModifiersState, NamedKey, PhysicalKey};
+
+// the keys a shortcut can sit on whose letter is not latin on a cyrillic, greek, hebrew or arabic layout: where
+// each is on a us keyboard, plain and with shift
+const SPOTS: [(KeyCode, &str, &str); 30] = [
+  (KeyCode::KeyA, "a", "A"),
+  (KeyCode::KeyB, "b", "B"),
+  (KeyCode::KeyC, "c", "C"),
+  (KeyCode::KeyD, "d", "D"),
+  (KeyCode::KeyE, "e", "E"),
+  (KeyCode::KeyF, "f", "F"),
+  (KeyCode::KeyG, "g", "G"),
+  (KeyCode::KeyH, "h", "H"),
+  (KeyCode::KeyI, "i", "I"),
+  (KeyCode::KeyJ, "j", "J"),
+  (KeyCode::KeyK, "k", "K"),
+  (KeyCode::KeyL, "l", "L"),
+  (KeyCode::KeyM, "m", "M"),
+  (KeyCode::KeyN, "n", "N"),
+  (KeyCode::KeyO, "o", "O"),
+  (KeyCode::KeyP, "p", "P"),
+  (KeyCode::KeyQ, "q", "Q"),
+  (KeyCode::KeyR, "r", "R"),
+  (KeyCode::KeyS, "s", "S"),
+  (KeyCode::KeyT, "t", "T"),
+  (KeyCode::KeyU, "u", "U"),
+  (KeyCode::KeyV, "v", "V"),
+  (KeyCode::KeyW, "w", "W"),
+  (KeyCode::KeyX, "x", "X"),
+  (KeyCode::KeyY, "y", "Y"),
+  (KeyCode::KeyZ, "z", "Z"),
+  (KeyCode::Comma, ",", ","),
+  (KeyCode::Period, ".", "."),
+  (KeyCode::Semicolon, ";", ";"),
+  (KeyCode::Slash, "/", "/"),
+];
+
+// ctrl + a key whose letter the layout makes non-latin ("м" for the V spot on a russian one): the latin key at
+// that spot, so ctrl-v pastes, ctrl-f finds and ctrl-t opens a tab whatever the layout. a layout that has its
+// own latin letter there (azerty, dvorak) keeps it, and typing is never touched: only a chord is read this way
+pub fn chord_key(key: &Key, physical: PhysicalKey, mods: ModifiersState) -> Option<&'static str> {
+  let Key::Character(c) = key else { return None };
+  if !mods.control_key() || c.is_ascii() {
+    return None;
+  }
+  let PhysicalKey::Code(code) = physical else { return None };
+  let (_, plain, shifted) = SPOTS.iter().find(|s| s.0 == code)?;
+  Some(if mods.shift_key() { shifted } else { plain })
+}
 
 impl App {
+  // a key press from the window: its text and the key it names
+  pub(super) fn on_key_event(&mut self, ev: &KeyEvent) {
+    let text = ev.text.as_deref();
+    match chord_key(&ev.logical_key, ev.physical_key, self.mods) {
+      Some(c) => self.on_key(Key::Character(c), text),
+      None => self.on_key(ev.logical_key.as_ref(), text),
+    }
+  }
+
   pub(super) fn key_insert(&mut self, key: Key<&str>, text: Option<&str>) {
     // an Enter that commits an IME candidate is not a send (the ext's isComposing / keyCode 229 guard): the
     // half-typed line stays in the box
@@ -544,5 +602,42 @@ impl App {
       }
       _ => {}
     }
+  }
+}
+
+#[cfg(test)]
+mod chord_tests {
+  use super::*;
+
+  const CTRL: ModifiersState = ModifiersState::CONTROL;
+
+  fn chord(c: &str, code: KeyCode, mods: ModifiersState) -> Option<&'static str> {
+    chord_key(&Key::Character(c.into()), PhysicalKey::Code(code), mods)
+  }
+
+  #[test]
+  fn ctrl_on_a_cyrillic_or_greek_layout_is_the_latin_key_at_that_spot() {
+    assert_eq!(chord("м", KeyCode::KeyV, CTRL), Some("v"));
+    assert_eq!(chord("с", KeyCode::KeyC, CTRL), Some("c"));
+    assert_eq!(chord("ψ", KeyCode::KeyC, CTRL), Some("c"), "greek");
+    assert_eq!(chord("א", KeyCode::KeyT, CTRL), Some("t"), "hebrew");
+    assert_eq!(chord("б", KeyCode::Comma, CTRL), Some(","), "ctrl-, opens settings");
+    assert_eq!(chord("ж", KeyCode::Semicolon, CTRL), Some(";"), "ctrl-; opens the picker");
+    // redo is ctrl-shift-z: the shifted letter, as a latin layout names it
+    assert_eq!(chord("Я", KeyCode::KeyZ, CTRL | ModifiersState::SHIFT), Some("Z"));
+  }
+
+  #[test]
+  fn nothing_else_is_rewritten() {
+    // a latin letter is the layout's own word (azerty's ctrl-a sits on the Q spot)
+    assert_eq!(chord("a", KeyCode::KeyQ, CTRL), None);
+    // typing is typing: no ctrl, no change; alt alone neither
+    assert_eq!(chord("м", KeyCode::KeyV, ModifiersState::empty()), None);
+    assert_eq!(chord("м", KeyCode::KeyV, ModifiersState::ALT), None);
+    // a spot with no latin twin, and a key with no place at all
+    assert_eq!(chord("ё", KeyCode::Backquote, CTRL), None);
+    let unknown = PhysicalKey::Unidentified(winit::keyboard::NativeKeyCode::Unidentified);
+    assert_eq!(chord_key(&Key::Character("м".into()), unknown, CTRL), None);
+    assert_eq!(chord_key(&Key::Named(NamedKey::Enter), PhysicalKey::Code(KeyCode::KeyV), CTRL), None);
   }
 }

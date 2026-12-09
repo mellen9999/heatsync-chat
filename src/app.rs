@@ -1127,8 +1127,7 @@ impl ApplicationHandler<NetEvent> for App {
       }
       WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
         self.hide_tip();
-        let (k, t) = (event.logical_key.as_ref(), event.text.as_deref());
-        self.on_key(k, t);
+        self.on_key_event(&event);
       }
       _ => {}
     }
