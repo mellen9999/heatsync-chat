@@ -48,6 +48,12 @@ pub(super) fn needs_twitch(what: &str) -> String {
   let said = crate::i18n::lookup_in(crate::i18n::current(), &key).unwrap_or(what);
   f("app.feed.needs_twitch", &[("what", said), ("allow", allow_it())])
 }
+// youtube's permission opens google's consent page, so it is never opened for the user: the line points at the
+// account menu and nothing happens until they choose it there
+pub(super) fn youtube_menu() -> String {
+  let menu = format!("ctrl-l → {}", t("app.pop.allow_youtube"));
+  f("app.pop.youtube_needs", &[("allow", &menu)])
+}
 pub(super) fn try_again() -> &'static str {
   t("app.feed.try_again")
 }

@@ -498,8 +498,7 @@ impl App {
         self.net.send(Cmd::Relink("mod"));
       }
       Err(Fail::YtPermission) => {
-        self.say(f("app.pop.youtube_needs", &[("allow", super::feed::allow_it())]));
-        self.net.send(Cmd::AllowYoutubePosting);
+        self.say(super::feed::youtube_menu());
       }
       Err(Fail::Other(e)) => self.say(f("mod.failed", &[("verb", verb.word()), ("err", &e)])),
     }
@@ -547,6 +546,21 @@ mod tests {
   fn typed(app: &mut App, s: &str) {
     app.line.set_text(s.into());
     app.send();
+  }
+
+  #[test]
+  fn a_youtube_permission_failure_opens_nothing_by_itself() {
+    let (mut app, mut rx) = room();
+    while rx.try_recv().is_ok() {}
+    app.on_mod_done(Done {
+      platform: Platform::Youtube,
+      chan: "forsen".into(),
+      verb: Verb::Ban,
+      login: "bob".into(),
+      msg_id: None,
+      res: Err(Fail::YtPermission),
+    });
+    assert!(rx.try_recv().is_err(), "no command, so no consent page");
   }
 
   #[test]

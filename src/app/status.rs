@@ -206,7 +206,8 @@ impl App {
         self.lapsed();
         self.say(t("app.login_first_ctrl_l"))
       }
-      Err(Fail::Relink | Fail::YtPermission) => {
+      Err(Fail::YtPermission) => self.say(super::feed::youtube_menu()),
+      Err(Fail::Relink) => {
         self.say(super::feed::needs_twitch("chat modes"));
         self.net.send(Cmd::Relink("mod"));
       }
@@ -322,6 +323,13 @@ mod tests {
     assert_eq!(asked(&mut rx), ["forsen slow mode on (60s)"]);
     app.on_net(NetEvent::ModesDone { chan: "forsen".into(), set: on(Mode::Slow, Some(60)), res: Err(Fail::Relink) });
     assert_eq!(asked(&mut rx), ["relink mod"]);
+    // youtube's permission is never opened for them
+    app.on_net(NetEvent::ModesDone {
+      chan: "forsen".into(),
+      set: on(Mode::Slow, Some(60)),
+      res: Err(Fail::YtPermission),
+    });
+    assert!(asked(&mut rx).is_empty());
     // typed: /slowoff
     app.close_screen();
     app.line.set_text("/slowoff".into());
