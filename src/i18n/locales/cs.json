@@ -1830,8 +1830,6 @@
  "settings.show_nsfw.tip": "sexuální obrázky a emotky (označené moderací). skryto za tlačítkem zobrazit, když vyp.",
  "settings.show_violence.label": "zobrazit násilí",
  "settings.show_violence.tip": "gore a násilí. skryto za tlačítkem zobrazit, když vyp.",
- "settings.show_weapons.label": "zobrazit zbraně",
- "settings.show_weapons.tip": "zbraně. skryto za tlačítkem zobrazit, když vyp.",
  "settings.streamer.label": "režim streamera",
  "settings.streamer.tip": "skryje text whisperů, náhledy odkazů a text popupů a ztlumí zvuky, aby se na streamu neukázalo nic soukromého. auto = zap., dokud běží obs. mezerník s nebo klik na skrytý řádek zobrazí tab whisperů pro tuto relaci",
  "settings.streamer_sounds.label": "ponechat zvuky",

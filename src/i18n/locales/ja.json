@@ -1808,8 +1808,6 @@
  "settings.show_nsfw.tip": "性的な画像とエモート (モデレーションがフラグ付け)。オフの時は表示ボタンの後ろに隠す",
  "settings.show_violence.label": "暴力を表示",
  "settings.show_violence.tip": "グロと暴力。オフの時は表示ボタンの後ろに隠す",
- "settings.show_weapons.label": "武器を表示",
- "settings.show_weapons.tip": "武器。オフの時は表示ボタンの後ろに隠す",
  "settings.streamer.label": "配信者モード",
  "settings.streamer.tip": "whisper の本文、リンクプレビュー、ポップアップの本文を隠し、音をミュートして、配信に私的な内容を出さない。auto = obs 実行中はオン。space s か非表示行のクリックで、このセッションの whisper タブを表示",
  "settings.streamer_sounds.label": "音を維持",

@@ -1830,8 +1830,6 @@
  "settings.show_nsfw.tip": "poze și emote-uri sexuale (marcate de moderare). ascunse în spatele unui buton arată când e oprit",
  "settings.show_violence.label": "arată violență",
  "settings.show_violence.tip": "gore și violență. ascunse în spatele unui buton arată când e oprit",
- "settings.show_weapons.label": "arată arme",
- "settings.show_weapons.tip": "arme. ascunse în spatele unui buton arată când e oprit",
  "settings.streamer.label": "mod streamer",
  "settings.streamer.tip": "ascunde textul whisper-urilor, previzualizările de linkuri și textul popup-urilor, și oprește sunetele, ca nimic privat să nu apară pe stream. auto = pornit cât rulează obs. space s sau un click pe o linie ascunsă arată tabul whisper-uri în această sesiune",
  "settings.streamer_sounds.label": "păstrează sunetele",

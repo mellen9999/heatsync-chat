@@ -15,6 +15,7 @@ one section per tag, newest first, from the commit subjects. a release needs its
 - fix(window): the first window is never taller than the screen it opens on, so the box you type in stays above the taskbar at 125% and 150% scale
 - fix(keys): ctrl shortcuts work on a cyrillic, greek or hebrew layout: ctrl-v pastes, ctrl-f finds
 - fix(keys): vi normal-mode letters work on a cyrillic, greek or hebrew layout, read from the physical key
+- fix(settings): the weapons switch and /weapons are gone, heatsync never flags weapons so they did nothing; a saved value stays
 - fix(logs): a channel named for a windows device (con, nul, com1) gets a folder there, so one such room no longer stops every chat log
 
 ## 0.4.57 · 2026-12-08

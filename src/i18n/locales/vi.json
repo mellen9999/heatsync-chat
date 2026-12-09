@@ -1808,8 +1808,6 @@
  "settings.show_nsfw.tip": "ảnh và emote tình dục (do kiểm duyệt gắn cờ). ẩn sau nút hiện khi tắt",
  "settings.show_violence.label": "hiện bạo lực",
  "settings.show_violence.tip": "máu me và bạo lực. ẩn sau nút hiện khi tắt",
- "settings.show_weapons.label": "hiện vũ khí",
- "settings.show_weapons.tip": "vũ khí. ẩn sau nút hiện khi tắt",
  "settings.streamer.label": "chế độ streamer",
  "settings.streamer.tip": "ẩn nội dung whisper, xem trước liên kết và chữ popup, và tắt âm, để không có gì riêng tư hiện trên stream. auto = bật khi obs đang chạy. space s hoặc bấm vào dòng đã ẩn sẽ hiện tab whisper trong phiên này",
  "settings.streamer_sounds.label": "giữ âm thanh",

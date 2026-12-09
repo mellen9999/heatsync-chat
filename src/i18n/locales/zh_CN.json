@@ -1808,8 +1808,6 @@
  "settings.show_nsfw.tip": "色情图片和表情（由审核标记）。关闭时隐藏在显示按钮后",
  "settings.show_violence.label": "显示暴力",
  "settings.show_violence.tip": "血腥和暴力。关闭时隐藏在显示按钮后",
- "settings.show_weapons.label": "显示武器",
- "settings.show_weapons.tip": "武器。关闭时隐藏在显示按钮后",
  "settings.streamer.label": "主播模式",
  "settings.streamer.tip": "隐藏悄悄话文字、链接预览和弹窗文字，并静音声音，这样直播中不会显示私密内容。auto = obs 运行时开启。space s 或点击已隐藏的消息，可在本次会话显示悄悄话标签页",
  "settings.streamer_sounds.label": "保留声音",

@@ -1819,8 +1819,6 @@
  "settings.show_nsfw.tip": "immagini ed emote sessuali (segnalate dalla moderazione). nascoste dietro un pulsante mostra quando off",
  "settings.show_violence.label": "mostra violenza",
  "settings.show_violence.tip": "gore e violenza. nascosti dietro un pulsante mostra quando off",
- "settings.show_weapons.label": "mostra armi",
- "settings.show_weapons.tip": "armi. nascoste dietro un pulsante mostra quando off",
  "settings.streamer.label": "modalità streamer",
  "settings.streamer.tip": "nasconde testo dei whisper, anteprime link e testo dei popup, e silenzia i suoni, così niente di privato appare in stream. auto = on mentre obs è in esecuzione. space s o un clic su una riga nascosta mostra il tab whisper per questa sessione",
  "settings.streamer_sounds.label": "tieni i suoni",

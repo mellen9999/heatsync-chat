@@ -1819,8 +1819,6 @@
  "settings.show_nsfw.tip": "seksuaaliset kuvat ja emotet (moderoinnin merkitsemät). piilotettu näytä-napin taakse kun off",
  "settings.show_violence.label": "näytä väkivalta",
  "settings.show_violence.tip": "gore ja väkivalta. piilotettu näytä-napin taakse kun off",
- "settings.show_weapons.label": "näytä aseet",
- "settings.show_weapons.tip": "aseet. piilotettu näytä-napin taakse kun off",
  "settings.streamer.label": "streamaajatila",
  "settings.streamer.tip": "piilottaa whisper-tekstin, linkkien esikatselut ja ponnahdusten tekstin sekä mykistää äänet, jotta mitään yksityistä ei näy streamissa. auto = päällä kun obs on käynnissä. space s tai klikkaus piilotettuun riviin näyttää whisper-välilehden tässä istunnossa",
  "settings.streamer_sounds.label": "säilytä äänet",

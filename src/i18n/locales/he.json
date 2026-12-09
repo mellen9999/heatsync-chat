@@ -1830,8 +1830,6 @@
  "settings.show_nsfw.tip": "תמונות ואימוג'ים מיניים (מסומנים על ידי מודרציה). מוסתר מאחורי כפתור הצג כשכבוי",
  "settings.show_violence.label": "הצג אלימות",
  "settings.show_violence.tip": "gore ואלימות. מוסתר מאחורי כפתור הצג כשכבוי",
- "settings.show_weapons.label": "הצג נשק",
- "settings.show_weapons.tip": "נשק. מוסתר מאחורי כפתור הצג כשכבוי",
  "settings.streamer.label": "מצב סטרימר",
  "settings.streamer.tip": "מסתיר טקסט whisper, תצוגות מקדימות של קישורים וטקסט חלונות קופצים, ומשתיק צלילים, כך שדבר פרטי לא יוצג ב-stream. auto = פעיל כל עוד obs רץ. space s או קליק על שורה מוסתרת מציג את לשונית whispers להפעלה זו",
  "settings.streamer_sounds.label": "השאר צלילים",

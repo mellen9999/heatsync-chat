@@ -203,7 +203,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 86] = [
+pub static DEFS: [Def; 85] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -1140,18 +1140,8 @@ pub static DEFS: [Def; 86] = [
     fx: Fx::Content,
     wire: Wire::None,
   },
-  Def {
-    id: "show_weapons",
-    cmd: Some("/weapons"),
-    cat: Cat::Filters,
-    section: "content",
-    label: "show weapons",
-    tip: "weapons. hidden behind a show button when off",
-    alias: "viewer_show_weapon weapon cw content warning sensitive",
-    ctl: pill!(show_weapons),
-    fx: Fx::Content,
-    wire: Wire::None,
-  },
+  // no show_weapons row: the server never flags weapons (sub-score ignored, migration 360 stripped the labels), so the
+  // pill did nothing while reading as a filter. Settings::show_weapons, Cat::Weapons and any stored value stay.
   Def {
     id: "show_drugs",
     cmd: Some("/drugs"),
@@ -1532,5 +1522,13 @@ mod tests {
     assert!(switch_for("/zoom").is_none());
     assert!(switch_for("/hideword").is_none());
     assert!(by_cmd("/nope").is_none());
+  }
+
+  // the server never flags weapons, so no row, no /weapons; the stored value and the category stay
+  #[test]
+  fn weapons_has_no_row_but_keeps_its_value() {
+    assert!(DEFS.iter().all(|d| d.id != "show_weapons"));
+    assert!(by_cmd("/weapons").is_none());
+    assert!(!crate::model::settings::Settings::default().show_weapons);
   }
 }

@@ -1819,8 +1819,6 @@
  "settings.show_nsfw.tip": "σεξουαλικές εικόνες και emotes (σημαίνονται από τον συντονισμό). κρυμμένα πίσω από κουμπί show όταν είναι off",
  "settings.show_violence.label": "εμφάνιση βίας",
  "settings.show_violence.tip": "αίμα και βία. κρυμμένα πίσω από κουμπί show όταν είναι off",
- "settings.show_weapons.label": "εμφάνιση όπλων",
- "settings.show_weapons.tip": "όπλα. κρυμμένα πίσω από κουμπί show όταν είναι off",
  "settings.streamer.label": "λειτουργία streamer",
  "settings.streamer.tip": "κρύβει το κείμενο whisper, τις προεπισκοπήσεις συνδέσμων και το κείμενο popup, και σιγάζει τους ήχους, ώστε τίποτα ιδιωτικό να μη φαίνεται στο stream. auto = on όσο τρέχει το obs. το space s ή κλικ σε κρυφή γραμμή δείχνει την καρτέλα whispers για αυτή τη συνεδρία",
  "settings.streamer_sounds.label": "κράτημα ήχων",

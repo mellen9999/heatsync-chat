@@ -1819,8 +1819,6 @@
  "settings.show_nsfw.tip": "сексуални снимки и emotes (маркирани от модерацията). скрити зад бутон за показване, когато е изкл.",
  "settings.show_violence.label": "покажи насилие",
  "settings.show_violence.tip": "кръв и насилие. скрити зад бутон за показване, когато е изкл.",
- "settings.show_weapons.label": "покажи оръжия",
- "settings.show_weapons.tip": "оръжия. скрити зад бутон за показване, когато е изкл.",
  "settings.streamer.label": "режим стриймър",
  "settings.streamer.tip": "скрива текста на whispers, прегледите на линкове и текста на изскачащите, и заглушава звуците, за да не излиза нищо лично в стрийма. auto = вкл. докато obs работи. space s или клик на скрит ред показва таба whispers за тази сесия",
  "settings.streamer_sounds.label": "пази звуците",

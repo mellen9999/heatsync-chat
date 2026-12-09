@@ -1819,8 +1819,6 @@
  "settings.show_nsfw.tip": "seksuele afbeeldingen en emotes (gemarkeerd door moderatie). verborgen achter een toon-knop als uit",
  "settings.show_violence.label": "toon geweld",
  "settings.show_violence.tip": "gore en geweld. verborgen achter een toon-knop als uit",
- "settings.show_weapons.label": "toon wapens",
- "settings.show_weapons.tip": "wapens. verborgen achter een toon-knop als uit",
  "settings.streamer.label": "streamermodus",
  "settings.streamer.tip": "verbergt whispertekst, linkvoorbeelden en popuptekst, en dempt geluiden, zodat niets privés op stream te zien is. auto = aan zolang obs draait. spatie s of een klik op een verborgen regel toont de whispers-tab voor deze sessie",
  "settings.streamer_sounds.label": "geluiden houden",

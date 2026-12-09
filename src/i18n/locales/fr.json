@@ -1819,8 +1819,6 @@
  "settings.show_nsfw.tip": "images et emotes sexuelles (signalées par la modération). masquées derrière un bouton afficher si off",
  "settings.show_violence.label": "afficher la violence",
  "settings.show_violence.tip": "gore et violence. masqués derrière un bouton afficher si off",
- "settings.show_weapons.label": "afficher les armes",
- "settings.show_weapons.tip": "armes. masquées derrière un bouton afficher si off",
  "settings.streamer.label": "mode streamer",
  "settings.streamer.tip": "masque le texte des chuchotements, les aperçus de liens et le texte des popups, et coupe les sons, pour que rien de privé n'apparaisse en stream. auto = activé tant qu'obs tourne. espace s ou un clic sur une ligne masquée affiche l'onglet chuchotements pour cette session",
  "settings.streamer_sounds.label": "garder les sons",

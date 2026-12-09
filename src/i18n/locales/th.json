@@ -1808,8 +1808,6 @@
  "settings.show_nsfw.tip": "รูปและอีโมตเกี่ยวกับเพศ (ที่การดูแลติดธง) ซ่อนไว้หลังปุ่มแสดงเมื่อปิด",
  "settings.show_violence.label": "แสดงความรุนแรง",
  "settings.show_violence.tip": "ภาพเลือดและความรุนแรง ซ่อนไว้หลังปุ่มแสดงเมื่อปิด",
- "settings.show_weapons.label": "แสดงอาวุธ",
- "settings.show_weapons.tip": "อาวุธ ซ่อนไว้หลังปุ่มแสดงเมื่อปิด",
  "settings.streamer.label": "โหมดสตรีมเมอร์",
  "settings.streamer.tip": "ซ่อนข้อความกระซิบ พรีวิวลิงก์ และข้อความป๊อปอัป และปิดเสียง เพื่อไม่ให้เรื่องส่วนตัวโผล่บนสตรีม auto = เปิดขณะ obs ทำงาน space s หรือคลิกที่ข้อความที่ซ่อนจะแสดงแท็บกระซิบในเซสชันนี้",
  "settings.streamer_sounds.label": "เก็บเสียงไว้",

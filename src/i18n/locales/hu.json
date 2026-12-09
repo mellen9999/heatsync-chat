@@ -1819,8 +1819,6 @@
  "settings.show_nsfw.tip": "szexuális képek és emote-ok (a moderáció megjelöli). kikapcsolva egy mutat gomb mögé rejtve",
  "settings.show_violence.label": "erőszak mutatása",
  "settings.show_violence.tip": "véres és erőszakos tartalom. kikapcsolva egy mutat gomb mögé rejtve",
- "settings.show_weapons.label": "fegyverek mutatása",
- "settings.show_weapons.tip": "fegyverek. kikapcsolva egy mutat gomb mögé rejtve",
  "settings.streamer.label": "streamer mód",
  "settings.streamer.tip": "elrejti a whisper szövegét, a link előnézeteket és a felugrók szövegét, és némítja a hangokat, hogy semmi privát ne látsszon az adásban. auto = be, amíg az obs fut. a space s vagy egy rejtett sorra kattintás erre a munkamenetre mutatja a whisperek tabot",
  "settings.streamer_sounds.label": "hangok megtartása",

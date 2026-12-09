@@ -1819,8 +1819,6 @@
  "settings.show_nsfw.tip": "cinsel resimler ve emote'lar (moderasyonca işaretlenen). kapalıyken bir göster düğmesinin arkasında gizlenir",
  "settings.show_violence.label": "şiddeti göster",
  "settings.show_violence.tip": "gore ve şiddet. kapalıyken bir göster düğmesinin arkasında gizlenir",
- "settings.show_weapons.label": "silahları göster",
- "settings.show_weapons.tip": "silahlar. kapalıyken bir göster düğmesinin arkasında gizlenir",
  "settings.streamer.label": "yayıncı modu",
  "settings.streamer.tip": "fısıltı metnini, link önizlemelerini ve popup metnini gizler, sesleri kısar, böylece yayında özel hiçbir şey görünmez. auto = obs çalışırken açık. space s veya gizli satıra tıklamak bu oturum için fısıltılar sekmesini gösterir",
  "settings.streamer_sounds.label": "sesleri koru",

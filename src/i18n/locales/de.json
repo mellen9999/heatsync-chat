@@ -1819,8 +1819,6 @@
  "settings.show_nsfw.tip": "sexuelle Bilder und Emotes (von der Moderation markiert). hinter einem Zeigen-Button versteckt, wenn aus",
  "settings.show_violence.label": "gewalt zeigen",
  "settings.show_violence.tip": "gore und gewalt. hinter einem Zeigen-Button versteckt, wenn aus",
- "settings.show_weapons.label": "waffen zeigen",
- "settings.show_weapons.tip": "waffen. hinter einem Zeigen-Button versteckt, wenn aus",
  "settings.streamer.label": "streamer-Modus",
  "settings.streamer.tip": "blendet Flüstertext, Link-Vorschauen und Popup-Text aus und schaltet Töne stumm, damit nichts Privates im Stream erscheint. auto = an, solange obs läuft. space s oder ein Klick auf eine verborgene Zeile zeigt den Flüstern-Tab für diese Sitzung",
  "settings.streamer_sounds.label": "töne behalten",

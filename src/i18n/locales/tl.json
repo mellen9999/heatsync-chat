@@ -1819,8 +1819,6 @@
  "settings.show_nsfw.tip": "mga sekswal na larawan at emote (na-flag ng moderation). nakatago sa likod ng show button kapag off",
  "settings.show_violence.label": "ipakita ang karahasan",
  "settings.show_violence.tip": "gore at karahasan. nakatago sa likod ng show button kapag off",
- "settings.show_weapons.label": "ipakita ang armas",
- "settings.show_weapons.tip": "armas. nakatago sa likod ng show button kapag off",
  "settings.streamer.label": "streamer mode",
  "settings.streamer.tip": "itinatago ang text ng whisper, preview ng link at text ng popup, at ini-mute ang mga tunog, para walang pribadong lumabas sa stream. auto = on habang tumatakbo ang obs. ang space s o click sa nakatagong linya ay nagpapakita ng whispers tab sa session na ito",
  "settings.streamer_sounds.label": "panatilihin ang tunog",

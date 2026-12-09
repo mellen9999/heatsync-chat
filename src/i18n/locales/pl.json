@@ -1830,8 +1830,6 @@
  "settings.show_nsfw.tip": "obrazy i emotki o charakterze seksualnym (oznaczone przez moderację). gdy wył., ukryte za przyciskiem pokaż",
  "settings.show_violence.label": "pokaż przemoc",
  "settings.show_violence.tip": "gore i przemoc. gdy wył., ukryte za przyciskiem pokaż",
- "settings.show_weapons.label": "pokaż broń",
- "settings.show_weapons.tip": "broń. gdy wył., ukryta za przyciskiem pokaż",
  "settings.streamer.label": "tryb streamera",
  "settings.streamer.tip": "ukrywa tekst whisperów, podglądy linków i tekst popupów oraz wycisza dźwięki, żeby nic prywatnego nie pokazało się na streamie. auto = wł. gdy działa obs. spacja s lub klik na ukrytą linię pokazuje kartę whisperów w tej sesji",
  "settings.streamer_sounds.label": "zachowaj dźwięki",

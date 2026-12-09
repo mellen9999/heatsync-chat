@@ -1819,8 +1819,6 @@
  "settings.show_nsfw.tip": "seksuelle billeder og emotes (markeret af moderering). skjult bag en vis-knap når fra",
  "settings.show_violence.label": "vis vold",
  "settings.show_violence.tip": "gore og vold. skjult bag en vis-knap når fra",
- "settings.show_weapons.label": "vis våben",
- "settings.show_weapons.tip": "våben. skjult bag en vis-knap når fra",
  "settings.streamer.label": "streamer-tilstand",
  "settings.streamer.tip": "skjuler whisper-tekst, link-forhåndsvisninger og popup-tekst, og gør lyde tavse, så intet privat vises på stream. auto = til mens obs kører. mellemrum s eller et klik på en skjult linje viser whispers-fanen for denne session",
  "settings.streamer_sounds.label": "behold lyde",

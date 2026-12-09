@@ -1819,8 +1819,6 @@
  "settings.show_nsfw.tip": "imagens e emotes sexuais (sinalizados pela moderação). escondido atrás de um botão mostrar quando desligado",
  "settings.show_violence.label": "mostrar violência",
  "settings.show_violence.tip": "gore e violência. escondido atrás de um botão mostrar quando desligado",
- "settings.show_weapons.label": "mostrar armas",
- "settings.show_weapons.tip": "armas. escondido atrás de um botão mostrar quando desligado",
  "settings.streamer.label": "modo streamer",
  "settings.streamer.tip": "oculta o texto de sussurros, pré-visualizações de links e texto de popups, e silencia sons, para nada privado aparecer na stream. auto = ligado enquanto o obs corre. espaço s ou um clique numa linha oculta mostra o separador de sussurros nesta sessão",
  "settings.streamer_sounds.label": "manter sons",

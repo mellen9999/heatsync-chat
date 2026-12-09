@@ -1808,8 +1808,6 @@
  "settings.show_nsfw.tip": "gambar dan emote seksual (ditandai moderasi). disembunyikan di balik tombol tampilkan saat off",
  "settings.show_violence.label": "tampilkan kekerasan",
  "settings.show_violence.tip": "gore dan kekerasan. disembunyikan di balik tombol tampilkan saat off",
- "settings.show_weapons.label": "tampilkan senjata",
- "settings.show_weapons.tip": "senjata. disembunyikan di balik tombol tampilkan saat off",
  "settings.streamer.label": "mode streamer",
  "settings.streamer.tip": "menyembunyikan teks whisper, pratinjau tautan dan teks popup, dan membisukan suara, agar tidak ada yang privat tampil di stream. auto = aktif saat obs berjalan. space s atau klik pada baris tersembunyi menampilkan tab whispers untuk sesi ini",
  "settings.streamer_sounds.label": "pertahankan suara",

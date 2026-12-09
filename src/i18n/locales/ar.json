@@ -1863,8 +1863,6 @@
  "settings.show_nsfw.tip": "صور وإيموتس جنسية (يوسمها الإشراف). مخفية خلف زر عرض عند الإيقاف",
  "settings.show_violence.label": "عرض العنف",
  "settings.show_violence.tip": "دماء وعنف. مخفية خلف زر عرض عند الإيقاف",
- "settings.show_weapons.label": "عرض الأسلحة",
- "settings.show_weapons.tip": "أسلحة. مخفية خلف زر عرض عند الإيقاف",
  "settings.streamer.label": "وضع الستريمر",
  "settings.streamer.tip": "يخفي نص الهمسات ومعاينات الروابط ونص النوافذ المنبثقة، ويكتم الأصوات، فلا يظهر شيء خاص في البث. auto = مفعّل أثناء تشغيل obs. space s أو النقر على سطر مخفي يُظهر تبويب الهمسات لهذه الجلسة",
  "settings.streamer_sounds.label": "إبقاء الأصوات",

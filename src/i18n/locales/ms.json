@@ -1808,8 +1808,6 @@
  "settings.show_nsfw.tip": "gambar dan emote seksual (ditanda oleh moderasi). disorok di sebalik butang papar bila off",
  "settings.show_violence.label": "papar keganasan",
  "settings.show_violence.tip": "gore dan keganasan. disorok di sebalik butang papar bila off",
- "settings.show_weapons.label": "papar senjata",
- "settings.show_weapons.tip": "senjata. disorok di sebalik butang papar bila off",
  "settings.streamer.label": "mod penstrim",
  "settings.streamer.tip": "menyorok teks whisper, pratonton pautan dan teks popup, dan menyenyapkan bunyi, supaya tiada yang peribadi muncul di strim. auto = hidup semasa obs berjalan. space s atau klik pada baris tersorok memaparkan tab whisper untuk sesi ini",
  "settings.streamer_sounds.label": "kekalkan bunyi",

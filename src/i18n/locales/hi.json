@@ -1819,8 +1819,6 @@
  "settings.show_nsfw.tip": "यौन तस्वीरें और इमोट (मॉडरेशन ने फ़्लैग किए)। off होने पर show बटन के पीछे छिपे",
  "settings.show_violence.label": "हिंसा दिखाओ",
  "settings.show_violence.tip": "गोर और हिंसा। off होने पर show बटन के पीछे छिपा",
- "settings.show_weapons.label": "हथियार दिखाओ",
- "settings.show_weapons.tip": "हथियार। off होने पर show बटन के पीछे छिपा",
  "settings.streamer.label": "स्ट्रीमर मोड",
  "settings.streamer.tip": "whisper का टेक्स्ट, लिंक प्रीव्यू और पॉपअप टेक्स्ट छिपाता है और आवाज़ें म्यूट करता है, ताकि स्ट्रीम पर कुछ निजी न दिखे। auto = obs चलने पर चालू। space s या छिपी लाइन पर क्लिक इस सेशन के लिए whispers टैब दिखाता है",
  "settings.streamer_sounds.label": "आवाज़ें रखो",

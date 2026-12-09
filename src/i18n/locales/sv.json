@@ -1819,8 +1819,6 @@
  "settings.show_nsfw.tip": "sexuella bilder och emotes (flaggade av moderering). dolt bakom en visa-knapp när av",
  "settings.show_violence.label": "visa våld",
  "settings.show_violence.tip": "gore och våld. dolt bakom en visa-knapp när av",
- "settings.show_weapons.label": "visa vapen",
- "settings.show_weapons.tip": "vapen. dolt bakom en visa-knapp när av",
  "settings.streamer.label": "streamerläge",
  "settings.streamer.tip": "döljer viskningstext, länkförhandsvisningar och popuptext, och tystar ljud, så inget privat syns på streamen. auto = på medan obs körs. space s eller ett klick på en dold rad visar viskningsfliken för den här sessionen",
  "settings.streamer_sounds.label": "behåll ljud",

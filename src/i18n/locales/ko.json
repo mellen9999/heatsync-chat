@@ -1808,8 +1808,6 @@
  "settings.show_nsfw.tip": "성적인 사진과 이모트 (모더레이션이 표시한 것). 꺼져 있으면 표시 버튼 뒤에 숨김",
  "settings.show_violence.label": "폭력 표시",
  "settings.show_violence.tip": "고어와 폭력. 꺼져 있으면 표시 버튼 뒤에 숨김",
- "settings.show_weapons.label": "무기 표시",
- "settings.show_weapons.tip": "무기. 꺼져 있으면 표시 버튼 뒤에 숨김",
  "settings.streamer.label": "스트리머 모드",
  "settings.streamer.tip": "whisper 텍스트, 링크 미리보기, 팝업 텍스트를 숨기고 소리를 음소거하여 방송에 비공개 내용이 안 보임. auto = obs 실행 중에 켜짐. space s 또는 숨긴 줄 클릭으로 이번 세션 동안 whisper 탭 표시",
  "settings.streamer_sounds.label": "소리 유지",
