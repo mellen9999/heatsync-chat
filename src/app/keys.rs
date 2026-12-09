@@ -56,11 +56,35 @@ pub fn chord_key(key: &Key, physical: PhysicalKey, mods: ModifiersState) -> Opti
   Some(if mods.shift_key() { shifted } else { plain })
 }
 
+// vi normal mode on a non-latin layout: a bare letter key (or , . ; /) whose layout letter is not latin is the
+// latin key at that spot, so h j k l, w b e, dd and the rest work on a russian, greek or hebrew layout. a
+// shifted punctuation key is left alone (its us twin is a different symbol); ctrl/alt chords are `chord_key`'s
+pub fn normal_key(key: &Key, physical: PhysicalKey, mods: ModifiersState) -> Option<&'static str> {
+  let Key::Character(c) = key else { return None };
+  if mods.control_key() || mods.alt_key() || mods.super_key() || c.is_ascii() {
+    return None;
+  }
+  let PhysicalKey::Code(code) = physical else { return None };
+  let (_, plain, shifted) = SPOTS.iter().find(|s| s.0 == code)?;
+  // shifted: a letter's capital, never punctuation (its plain and shifted spots are the same string here)
+  match (mods.shift_key(), plain == shifted) {
+    (false, _) => Some(plain),
+    (true, false) => Some(shifted),
+    (true, true) => None,
+  }
+}
+
 impl App {
   // a key press from the window: its text and the key it names
   pub(super) fn on_key_event(&mut self, ev: &KeyEvent) {
     let text = ev.text.as_deref();
-    match chord_key(&ev.logical_key, ev.physical_key, self.mods) {
+    if let Some(c) = chord_key(&ev.logical_key, ev.physical_key, self.mods) {
+      return self.on_key(Key::Character(c), text);
+    }
+    // typing is never rewritten: only normal mode with no text field up, and not while a printable key
+    // starts the message (type to start)
+    let commands = self.mode == Mode::Normal && !self.wants_text() && !(self.set.type_start && self.hidden());
+    match normal_key(&ev.logical_key, ev.physical_key, self.mods).filter(|_| commands) {
       Some(c) => self.on_key(Key::Character(c), text),
       None => self.on_key(ev.logical_key.as_ref(), text),
     }
@@ -639,5 +663,45 @@ mod chord_tests {
     let unknown = PhysicalKey::Unidentified(winit::keyboard::NativeKeyCode::Unidentified);
     assert_eq!(chord_key(&Key::Character("м".into()), unknown, CTRL), None);
     assert_eq!(chord_key(&Key::Named(NamedKey::Enter), PhysicalKey::Code(KeyCode::KeyV), CTRL), None);
+  }
+
+  const NONE: ModifiersState = ModifiersState::empty();
+
+  fn normal(c: &str, code: KeyCode, mods: ModifiersState) -> Option<&'static str> {
+    normal_key(&Key::Character(c.into()), PhysicalKey::Code(code), mods)
+  }
+
+  #[test]
+  fn normal_mode_letters_are_the_latin_key_at_that_spot_on_a_non_latin_layout() {
+    assert_eq!(normal("о", KeyCode::KeyJ, NONE), Some("j"), "russian j");
+    assert_eq!(normal("р", KeyCode::KeyH, NONE), Some("h"));
+    assert_eq!(normal("л", KeyCode::KeyK, NONE), Some("k"));
+    assert_eq!(normal("д", KeyCode::KeyL, NONE), Some("l"));
+    assert_eq!(normal("ξ", KeyCode::KeyJ, NONE), Some("j"), "greek");
+    assert_eq!(normal("ח", KeyCode::KeyJ, NONE), Some("j"), "hebrew");
+    assert_eq!(normal("п", KeyCode::KeyG, ModifiersState::SHIFT), Some("G"), "G jumps to the end");
+    assert_eq!(normal("ю", KeyCode::Period, NONE), Some("."));
+  }
+
+  #[test]
+  fn normal_mode_leaves_everything_else_alone() {
+    // a latin letter is the layout's own (azerty, dvorak)
+    assert_eq!(normal("j", KeyCode::KeyJ, NONE), None);
+    // chords belong to chord_key, not here
+    assert_eq!(normal("о", KeyCode::KeyJ, ModifiersState::CONTROL), None);
+    assert_eq!(normal("о", KeyCode::KeyJ, ModifiersState::ALT), None);
+    // a shifted punctuation key is a different symbol than its us twin
+    assert_eq!(normal("Б", KeyCode::Comma, ModifiersState::SHIFT), None);
+    // no place on the keyboard, no latin twin, not a character
+    assert_eq!(normal("ё", KeyCode::Backquote, NONE), None);
+    assert_eq!(
+      normal_key(
+        &Key::Character("о".into()),
+        PhysicalKey::Unidentified(winit::keyboard::NativeKeyCode::Unidentified),
+        NONE
+      ),
+      None
+    );
+    assert_eq!(normal_key(&Key::Named(NamedKey::Enter), PhysicalKey::Code(KeyCode::KeyJ), NONE), None);
   }
 }
