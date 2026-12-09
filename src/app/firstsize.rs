@@ -60,4 +60,32 @@ mod tests {
       assert_eq!(fit(Some(bad)), LogicalSize::new(420.0, 800.0), "{bad:?}");
     }
   }
+
+  // at every scale a laptop runs at, the window the first launch gets holds the box you type in whole, under the chat
+  #[test]
+  fn the_box_you_type_in_sits_inside_the_first_window_at_every_scale() {
+    for (dpi, screen) in [
+      (1.0, (1366.0, 768.0)),
+      (1.25, (1536.0, 864.0)),
+      (1.5, (1280.0, 720.0)),
+      (2.0, (1920.0, 1080.0)),
+      (1.0, (3840.0, 2160.0)),
+    ] {
+      let (net, _rx) = super::super::Net::tap();
+      let mut app = super::super::App::new(net, vec!["forsen".into()], false);
+      app.dpi = dpi;
+      app.res.set_scale(app.scale());
+      let size = fit(Some(screen));
+      app.resized((size.width * dpi as f64).round() as i32, (size.height * dpi as f64).round() as i32);
+      app.redraw();
+      let (bar, chat, input) = (app.bar(), app.chat_area(), app.input_area());
+      let at =
+        format!("{dpi}x on {screen:?}: bar {bar:?} chat {chat:?} box {input:?} in {}x{}", app.canvas.w, app.canvas.h);
+      assert!(input.h > 0 && chat.h > 0, "{at}");
+      assert!(input.y >= bar.bottom() && input.bottom() <= app.canvas.h, "{at}");
+      assert_eq!(chat.bottom(), input.y, "{at}");
+      // and the window itself is inside the screen: its height in logical px, plus a title bar
+      assert!(size.height + 40.0 <= screen.1 * 0.9 || size.height == 800.0, "{at}");
+    }
+  }
 }
