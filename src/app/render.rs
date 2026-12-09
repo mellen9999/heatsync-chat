@@ -119,12 +119,12 @@ impl App {
       let typed = &self.line.text;
       let legs: Vec<Platform> = self.legs().into_iter().map(|l| l.0).collect();
       let over = match (prompt, legs.is_empty()) {
-        (None, false) => typed.char_indices().nth(crate::model::sendto::limit(&legs)).map_or(typed.len(), |(i, _)| i),
+        (None, false) => crate::model::sendto::over_at(&legs, typed),
         _ => usize::MAX,
       };
       // near the cap, a n/limit counter (ext #hs-mc-charcount): yellow close to it, red past it
       let count = match (prompt, legs.is_empty()) {
-        (None, false) => crate::model::sendto::count(typed, crate::model::sendto::limit(&legs)),
+        (None, false) => crate::model::sendto::counter(&legs, typed, crate::model::sendto::limit(&legs)),
         _ => None,
       };
       let count_ink =

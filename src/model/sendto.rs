@@ -126,6 +126,44 @@ pub fn limit(legs: &[Platform]) -> usize {
   legs.iter().map(|p| p.max_chars()).min().unwrap_or(500)
 }
 
+// kick takes 500 grapheme clusters AND 2048 utf-8 bytes (docs.kick.com/apis/chat)
+const KICK_BYTES: usize = 2048;
+
+// what a trimmed line costs against `p`'s cap, in that cap's own units (send-limits.vectors.json): twitch and
+// youtube count characters; kick counts grapheme clusters, its byte ceiling folded in as bytes * 500 / 2048 rounded
+// up, so cost > cap means too long for either reason
+pub fn cost(p: Platform, text: &str) -> usize {
+  if p != Platform::Kick {
+    return text.chars().count();
+  }
+  let cap = p.max_chars();
+  let g = super::line::breaks(text).count().saturating_sub(1);
+  // within the byte ceiling the byte share is at most the cap, so the graphemes decide
+  g.max((text.len() * cap).div_ceil(KICK_BYTES))
+}
+
+// how long the trimmed text counts against `limit(legs)`: the cap minus the room left on the tightest leg
+pub fn length(legs: &[Platform], text: &str) -> usize {
+  let text = text.trim();
+  let lim = limit(legs);
+  match legs.iter().map(|p| p.max_chars() as isize - cost(*p, text) as isize).min() {
+    Some(room) => (lim as isize - room).max(0) as usize,
+    None => text.chars().count(),
+  }
+}
+
+// byte offset where the words go red: the longest prefix still within `limit(legs)`, cut on a grapheme. past
+// the end when nothing is over
+pub fn over_at(legs: &[Platform], text: &str) -> usize {
+  let lim = limit(legs);
+  if length(legs, text) <= lim {
+    return text.len();
+  }
+  let cuts: Vec<usize> = super::line::breaks(text).collect();
+  let n = cuts.partition_point(|&b| length(legs, &text[..b]) <= lim);
+  cuts.get(n.saturating_sub(1)).copied().unwrap_or(0)
+}
+
 // where a line stands against the cap once the counter shows: close to it, or past it
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Fill {
@@ -135,14 +173,14 @@ pub enum Fill {
 
 // the "n/limit" counter (ext charCountLabel): silent until the line is within a tenth of the cap, then
 // the count of what goes on the wire (trimmed, as sent) in characters, not bytes: an é or an emoji is one.
-// `Near` up to the cap, `Over` past it
-pub fn count(text: &str, limit: usize) -> Option<(String, Fill)> {
+// `Near` up to the cap, `Over` past it. counted for the legs a send reaches, each the way its platform counts (kick: graphemes + bytes)
+pub fn counter(legs: &[Platform], text: &str, limit: usize) -> Option<(String, Fill)> {
   let text = text.trim();
-  // bytes only ever overcount characters: a short line is settled without counting
+  // bytes only ever overcount what is counted: a short line is settled without counting
   if limit == 0 || text.len() * 10 <= limit * 9 {
     return None;
   }
-  let n = text.chars().count();
+  let n = length(legs, text);
   (n * 10 > limit * 9).then(|| (format!("{n}/{limit}"), if n > limit { Fill::Over } else { Fill::Near }))
 }
 
@@ -172,7 +210,7 @@ mod tests {
 
   #[test]
   fn the_counter_wakes_within_a_tenth_of_the_cap_and_counts_characters_trimmed() {
-    let n = |len: usize, limit| count(&"a".repeat(len), limit);
+    let n = |len: usize, limit| counter(&[], &"a".repeat(len), limit);
     assert_eq!(n(450, 500), None, "exactly nine tenths is still quiet");
     assert_eq!(n(451, 500), Some(("451/500".into(), Fill::Near)));
     assert_eq!(n(500, 500), Some(("500/500".into(), Fill::Near)), "at the cap is not over");
@@ -181,12 +219,56 @@ mod tests {
     assert_eq!(n(180, 200), None);
     assert_eq!(n(0, 500), None);
     // what is sent is trimmed: the spaces around it are not counted
-    assert_eq!(count(&format!("  {}  ", "a".repeat(451)), 500).unwrap().0, "451/500");
-    assert_eq!(count(&format!("  {}  ", "a".repeat(400)), 500), None);
+    assert_eq!(counter(&[], &format!("  {}  ", "a".repeat(451)), 500).unwrap().0, "451/500");
+    assert_eq!(counter(&[], &format!("  {}  ", "a".repeat(400)), 500), None);
     // characters, not bytes: 451 two-byte letters and 451 emoji are each 451
-    assert_eq!(count(&"é".repeat(451), 500).unwrap().0, "451/500");
-    assert_eq!(count(&"😂".repeat(451), 500).unwrap().0, "451/500");
-    assert_eq!(count(&"😂".repeat(300), 500), None, "1200 bytes, 300 characters");
+    assert_eq!(counter(&[], &"é".repeat(451), 500).unwrap().0, "451/500");
+    assert_eq!(counter(&[], &"😂".repeat(451), 500).unwrap().0, "451/500");
+    assert_eq!(counter(&[], &"😂".repeat(300), 500), None, "1200 bytes, 300 characters");
+  }
+
+  const LIMITS: &str = include_str!("send-limits.vectors.json");
+
+  fn text_of(c: &serde_json::Value) -> String {
+    c["parts"]
+      .as_array()
+      .unwrap()
+      .iter()
+      .map(|p| p["s"].as_str().unwrap().repeat(p["n"].as_u64().unwrap() as usize))
+      .collect()
+  }
+
+  #[test]
+  fn every_send_limit_vector_costs_the_same() {
+    let all: serde_json::Value = serde_json::from_str(LIMITS).unwrap();
+    let cases = all["cases"].as_array().unwrap();
+    assert!(cases.len() >= 15);
+    for c in cases {
+      for k in c.as_object().unwrap().keys() {
+        assert!(
+          ["name", "platform", "parts", "cost", "tooLong"].contains(&k.as_str()),
+          "{}: unknown field {k}",
+          c["name"]
+        );
+      }
+      let p = Platform::from_name(c["platform"].as_str().unwrap()).unwrap();
+      let t = text_of(c);
+      assert_eq!(cost(p, &t), c["cost"].as_u64().unwrap() as usize, "{}", c["name"]);
+      assert_eq!(cost(p, &t) > p.max_chars(), c["tooLong"].as_bool().unwrap(), "{}", c["name"]);
+    }
+  }
+
+  #[test]
+  fn kick_lines_count_by_graphemes_and_bytes_in_the_composer() {
+    let fam = "👨\u{200d}👩\u{200d}👧\u{200d}👦";
+    assert_eq!(length(&[Kick], &"😀".repeat(300)), 300);
+    assert!(counter(&[Kick], &"😀".repeat(300), 500).is_none(), "1200 bytes, 300 graphemes: quiet");
+    assert_eq!(counter(&[Kick], &fam.repeat(82), 500), Some(("501/500".into(), Fill::Over)), "bytes decide");
+    assert_eq!(over_at(&[Kick], &"a".repeat(10)), 10, "nothing over");
+    assert_eq!(over_at(&[Kick], &fam.repeat(82)), fam.len() * 81, "the 82nd family is the one over");
+    assert_eq!(over_at(&[Kick], &format!("{}x", "a".repeat(500))), 500);
+    // the tightest leg still decides
+    assert_eq!(length(&[Twitch, Youtube], &"a".repeat(150)), 150);
   }
 
   const FILE: &str = include_str!("send-targets.vectors.json");
@@ -251,6 +333,13 @@ mod tests {
     let sum = ring::digest::digest(&ring::digest::SHA256, FILE.as_bytes());
     let hex: String = sum.as_ref().iter().map(|b| format!("{b:02x}")).collect();
     assert_eq!(hex, include_str!("send-targets.vectors.sha256").trim(), "run scripts/sync-emote-vectors.sh");
+  }
+
+  #[test]
+  fn the_vendored_send_limits_vectors_are_the_ones_synced() {
+    let sum = ring::digest::digest(&ring::digest::SHA256, LIMITS.as_bytes());
+    let hex: String = sum.as_ref().iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(hex, include_str!("send-limits.vectors.sha256").trim(), "run scripts/sync-emote-vectors.sh");
   }
 
   #[test]
