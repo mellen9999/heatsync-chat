@@ -9,12 +9,26 @@ const MAX_CHAN: usize = 64;
 const MAX_LINE: usize = 1200;
 
 // the folder name a channel gets: letters, digits, `_` and `-` stay; everything else (`/`, `.`, NUL,
-// control characters, spaces) becomes `_`, so it can't climb out of the logs folder or hide. never empty
+// control characters, spaces) becomes `_`, so it can't climb out of the logs folder or hide. never empty.
+// windows keeps a few names for devices (con, nul, com1…): a folder of one can't be made there, and the
+// writer would stop for every channel, so those get a `~` after them (a character no other name can end in)
 pub fn chan_dir(chan: &str) -> String {
   let s: String =
     chan.chars().take(MAX_CHAN).map(|c| if c.is_alphanumeric() || c == '_' || c == '-' { c } else { '_' }).collect();
   let s = s.to_lowercase();
-  if s.is_empty() { "_".into() } else { s }
+  if s.is_empty() {
+    "_".into()
+  } else if device(&s) {
+    s + "~"
+  } else {
+    s
+  }
+}
+
+fn device(s: &str) -> bool {
+  let b = s.as_bytes();
+  matches!(s, "con" | "prn" | "aux" | "nul")
+    || (b.len() == 4 && (s.starts_with("com") || s.starts_with("lpt")) && matches!(b[3], b'1'..=b'9'))
 }
 
 // one line from any text: control characters, line breaks and the marks that reorder text become
@@ -123,6 +137,18 @@ mod tests {
     assert_eq!(chan_dir("Forsen"), "forsen");
     assert_eq!(chan_dir("some_chan-1"), "some_chan-1");
     assert_eq!(chan_dir(&"x".repeat(500)).chars().count(), MAX_CHAN);
+  }
+
+  // a channel named for a windows device (kick slugs and twitch names can be) is still a folder there
+  #[test]
+  fn a_channel_named_for_a_windows_device_is_still_a_folder() {
+    for bad in ["con", "CON", "nul", "Aux", "prn", "com1", "COM9", "lpt3"] {
+      let d = chan_dir(bad);
+      assert_eq!(d, format!("{}~", bad.to_lowercase()), "{bad}");
+    }
+    for fine in ["com", "com0", "com10", "lpt", "console", "nulls", "xcon", "aux_", "forsen"] {
+      assert_eq!(chan_dir(fine), fine, "{fine}");
+    }
   }
 
   #[test]
