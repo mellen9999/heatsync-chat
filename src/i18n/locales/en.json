@@ -1363,6 +1363,7 @@
  "net1.irc.reconnecting_unsent": "twitch is reconnecting, so that wasn't sent",
  "net1.irc.redeem": "◆ channel point redeem",
  "net1.irc.unreachable": "can't reach twitch",
+ "net1.kick.links_off": "links are off in this chat",
  "net1.log_in_first": "log in first (ctrl-l)",
  "net1.log_in_send": "log in to send (ctrl-l)",
  "net1.log_in_upload": "log in to upload (ctrl-l)",

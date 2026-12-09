@@ -1363,6 +1363,7 @@
  "net1.irc.reconnecting_unsent": "twitch återansluter, så det skickades inte",
  "net1.irc.redeem": "◆ channel point-inlösen",
  "net1.irc.unreachable": "kan inte nå twitch",
+ "net1.kick.links_off": "länkar är avstängda i den här chatten",
  "net1.log_in_first": "logga in först (ctrl-l)",
  "net1.log_in_send": "logga in för att skicka (ctrl-l)",
  "net1.log_in_upload": "logga in för att ladda upp (ctrl-l)",

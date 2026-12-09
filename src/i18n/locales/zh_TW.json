@@ -1353,6 +1353,7 @@
  "net1.irc.reconnecting_unsent": "twitch 正在重新連線，所以該則未送出",
  "net1.irc.redeem": "◆ 頻道點數兌換",
  "net1.irc.unreachable": "無法連線 twitch",
+ "net1.kick.links_off": "此聊天室已停用連結",
  "net1.log_in_first": "請先登入（ctrl-l）",
  "net1.log_in_send": "登入後才能傳送（ctrl-l）",
  "net1.log_in_upload": "登入後才能上傳（ctrl-l）",

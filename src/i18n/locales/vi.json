@@ -1353,6 +1353,7 @@
  "net1.irc.reconnecting_unsent": "twitch đang kết nối lại, nên tin đó chưa được gửi",
  "net1.irc.redeem": "◆ đổi điểm kênh",
  "net1.irc.unreachable": "không kết nối được twitch",
+ "net1.kick.links_off": "liên kết đang tắt trong chat này",
  "net1.log_in_first": "đăng nhập trước (ctrl-l)",
  "net1.log_in_send": "đăng nhập để gửi (ctrl-l)",
  "net1.log_in_upload": "đăng nhập để tải lên (ctrl-l)",

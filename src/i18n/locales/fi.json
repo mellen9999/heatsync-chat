@@ -1363,6 +1363,7 @@
  "net1.irc.reconnecting_unsent": "twitch yhdistyy uudelleen, joten tuota ei lähetetty",
  "net1.irc.redeem": "◆ kanavapisteiden lunastus",
  "net1.irc.unreachable": "twitchiä ei tavoiteta",
+ "net1.kick.links_off": "linkit ovat pois käytöstä tässä chatissa",
  "net1.log_in_first": "kirjaudu ensin (ctrl-l)",
  "net1.log_in_send": "kirjaudu lähettääksesi (ctrl-l)",
  "net1.log_in_upload": "kirjaudu ladataksesi (ctrl-l)",

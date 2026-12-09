@@ -1373,6 +1373,7 @@
  "net1.irc.reconnecting_unsent": "twitch se znovu připojuje, takže to nebylo odesláno",
  "net1.irc.redeem": "◆ uplatnění channel pointů",
  "net1.irc.unreachable": "twitch není dostupný",
+ "net1.kick.links_off": "odkazy jsou v tomto chatu vypnuté",
  "net1.log_in_first": "nejdřív se přihlas (ctrl-l)",
  "net1.log_in_send": "přihlas se pro odesílání (ctrl-l)",
  "net1.log_in_upload": "přihlas se pro nahrávání (ctrl-l)",

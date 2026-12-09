@@ -1363,6 +1363,7 @@
  "net1.irc.reconnecting_unsent": "το twitch επανασυνδέεται, οπότε αυτό δεν στάλθηκε",
  "net1.irc.redeem": "◆ εξαργύρωση channel points",
  "net1.irc.unreachable": "το twitch δεν είναι προσβάσιμο",
+ "net1.kick.links_off": "οι σύνδεσμοι είναι απενεργοποιημένοι σε αυτή τη συνομιλία",
  "net1.log_in_first": "συνδέσου πρώτα (ctrl-l)",
  "net1.log_in_send": "συνδέσου για αποστολή (ctrl-l)",
  "net1.log_in_upload": "συνδέσου για ανέβασμα (ctrl-l)",

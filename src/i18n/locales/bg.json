@@ -1363,6 +1363,7 @@
  "net1.irc.reconnecting_unsent": "twitch се свързва пак, така че това не е изпратено",
  "net1.irc.redeem": "◆ осребряване на channel points",
  "net1.irc.unreachable": "няма връзка с twitch",
+ "net1.kick.links_off": "връзките са изключени в този чат",
  "net1.log_in_first": "влез първо (ctrl-l)",
  "net1.log_in_send": "влез, за да пращаш (ctrl-l)",
  "net1.log_in_upload": "влез, за да качваш (ctrl-l)",

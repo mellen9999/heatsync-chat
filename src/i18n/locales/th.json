@@ -1353,6 +1353,7 @@
  "net1.irc.reconnecting_unsent": "twitch กำลังเชื่อมต่อใหม่ ข้อความนั้นจึงไม่ได้ส่ง",
  "net1.irc.redeem": "◆ แลกพอยต์ช่อง",
  "net1.irc.unreachable": "เชื่อมต่อ twitch ไม่ได้",
+ "net1.kick.links_off": "แชทนี้ปิดการส่งลิงก์",
  "net1.log_in_first": "ล็อกอินก่อน (ctrl-l)",
  "net1.log_in_send": "ล็อกอินเพื่อส่ง (ctrl-l)",
  "net1.log_in_upload": "ล็อกอินเพื่ออัปโหลด (ctrl-l)",

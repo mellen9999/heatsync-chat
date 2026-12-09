@@ -1353,6 +1353,7 @@
  "net1.irc.reconnecting_unsent": "twitch に再接続中のため送信されませんでした",
  "net1.irc.redeem": "◆ チャンネルポイント交換",
  "net1.irc.unreachable": "twitch に接続できません",
+ "net1.kick.links_off": "このチャットではリンクが無効です",
  "net1.log_in_first": "先にログイン (ctrl-l)",
  "net1.log_in_send": "送信にはログイン (ctrl-l)",
  "net1.log_in_upload": "アップロードにはログイン (ctrl-l)",

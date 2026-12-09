@@ -1363,6 +1363,7 @@
  "net1.irc.reconnecting_unsent": "kumokonekta ulit ang twitch, kaya hindi naipadala iyon",
  "net1.irc.redeem": "◆ redeem ng channel point",
  "net1.irc.unreachable": "hindi maabot ang twitch",
+ "net1.kick.links_off": "naka-off ang mga link sa chat na ito",
  "net1.log_in_first": "mag-log in muna (ctrl-l)",
  "net1.log_in_send": "mag-log in para magpadala (ctrl-l)",
  "net1.log_in_upload": "mag-log in para mag-upload (ctrl-l)",

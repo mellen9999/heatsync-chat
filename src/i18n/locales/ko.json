@@ -1353,6 +1353,7 @@
  "net1.irc.reconnecting_unsent": "twitch 재연결 중이라 전송되지 않음",
  "net1.irc.redeem": "◆ 채널 포인트 리딤",
  "net1.irc.unreachable": "twitch에 연결 불가",
+ "net1.kick.links_off": "이 채팅은 링크가 꺼져 있음",
  "net1.log_in_first": "먼저 로그인 (ctrl-l)",
  "net1.log_in_send": "전송하려면 로그인 (ctrl-l)",
  "net1.log_in_upload": "업로드하려면 로그인 (ctrl-l)",

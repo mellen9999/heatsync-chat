@@ -1363,6 +1363,7 @@
  "net1.irc.reconnecting_unsent": "twitch se reconnecte, donc ceci n'a pas été envoyé",
  "net1.irc.redeem": "◆ échange de points de chaîne",
  "net1.irc.unreachable": "twitch injoignable",
+ "net1.kick.links_off": "les liens sont désactivés dans ce chat",
  "net1.log_in_first": "connecte-toi d'abord (ctrl-l)",
  "net1.log_in_send": "connecte-toi pour envoyer (ctrl-l)",
  "net1.log_in_upload": "connecte-toi pour envoyer un fichier (ctrl-l)",

@@ -1363,6 +1363,7 @@
  "net1.irc.reconnecting_unsent": "twitch verbindt opnieuw, dus dat is niet verstuurd",
  "net1.irc.redeem": "◆ channel point-inwisseling",
  "net1.irc.unreachable": "twitch niet bereikbaar",
+ "net1.kick.links_off": "links staan uit in deze chat",
  "net1.log_in_first": "log eerst in (ctrl-l)",
  "net1.log_in_send": "log in om te versturen (ctrl-l)",
  "net1.log_in_upload": "log in om te uploaden (ctrl-l)",

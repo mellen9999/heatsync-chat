@@ -1363,6 +1363,7 @@
  "net1.irc.reconnecting_unsent": "twitch si sta riconnettendo, quindi non è stato inviato",
  "net1.irc.redeem": "◆ riscatto punti canale",
  "net1.irc.unreachable": "twitch non raggiungibile",
+ "net1.kick.links_off": "i link sono disattivati in questa chat",
  "net1.log_in_first": "accedi prima (ctrl-l)",
  "net1.log_in_send": "accedi per inviare (ctrl-l)",
  "net1.log_in_upload": "accedi per caricare (ctrl-l)",

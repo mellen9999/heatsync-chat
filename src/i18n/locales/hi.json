@@ -1363,6 +1363,7 @@
  "net1.irc.reconnecting_unsent": "twitch फिर जुड़ रहा है, इसलिए वो नहीं गया",
  "net1.irc.redeem": "◆ चैनल पॉइंट रिडीम",
  "net1.irc.unreachable": "twitch तक नहीं पहुँच पा रहे",
+ "net1.kick.links_off": "इस चैट में लिंक बंद हैं",
  "net1.log_in_first": "पहले लॉग इन करो (ctrl-l)",
  "net1.log_in_send": "भेजने के लिए लॉग इन करो (ctrl-l)",
  "net1.log_in_upload": "अपलोड के लिए लॉग इन करो (ctrl-l)",

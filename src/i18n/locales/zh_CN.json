@@ -1353,6 +1353,7 @@
  "net1.irc.reconnecting_unsent": "twitch 正在重连，所以未发送",
  "net1.irc.redeem": "◆ 频道点数兑换",
  "net1.irc.unreachable": "无法连接 twitch",
+ "net1.kick.links_off": "此聊天已禁止链接",
  "net1.log_in_first": "请先登录 (ctrl-l)",
  "net1.log_in_send": "登录后可发送 (ctrl-l)",
  "net1.log_in_upload": "登录后可上传 (ctrl-l)",

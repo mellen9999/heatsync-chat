@@ -1363,6 +1363,7 @@
  "net1.irc.reconnecting_unsent": "twitch verbindet neu, das wurde nicht gesendet",
  "net1.irc.redeem": "◆ kanalpunkte-einlösung",
  "net1.irc.unreachable": "twitch nicht erreichbar",
+ "net1.kick.links_off": "links sind in diesem chat aus",
  "net1.log_in_first": "zuerst anmelden (ctrl-l)",
  "net1.log_in_send": "melde dich zum Senden an (ctrl-l)",
  "net1.log_in_upload": "melde dich zum Hochladen an (ctrl-l)",

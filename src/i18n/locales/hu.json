@@ -1363,6 +1363,7 @@
  "net1.irc.reconnecting_unsent": "a twitch újracsatlakozik, így az nem ment el",
  "net1.irc.redeem": "◆ channel point beváltás",
  "net1.irc.unreachable": "a twitch nem érhető el",
+ "net1.kick.links_off": "a linkek ki vannak kapcsolva ebben a chatben",
  "net1.log_in_first": "előbb lépj be (ctrl-l)",
  "net1.log_in_send": "lépj be a küldéshez (ctrl-l)",
  "net1.log_in_upload": "lépj be a feltöltéshez (ctrl-l)",

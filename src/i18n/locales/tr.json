@@ -1363,6 +1363,7 @@
  "net1.irc.reconnecting_unsent": "twitch yeniden bağlanıyor, o yüzden gönderilmedi",
  "net1.irc.redeem": "◆ kanal puanı kullanımı",
  "net1.irc.unreachable": "twitch'e ulaşılamıyor",
+ "net1.kick.links_off": "bu sohbette bağlantılar kapalı",
  "net1.log_in_first": "önce giriş yap (ctrl-l)",
  "net1.log_in_send": "göndermek için giriş yap (ctrl-l)",
  "net1.log_in_upload": "yüklemek için giriş yap (ctrl-l)",

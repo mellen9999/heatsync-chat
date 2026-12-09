@@ -1373,6 +1373,7 @@
  "net1.irc.reconnecting_unsent": "twitch מתחבר מחדש, אז זה לא נשלח",
  "net1.irc.redeem": "◆ מימוש channel point",
  "net1.irc.unreachable": "לא ניתן להגיע ל-twitch",
+ "net1.kick.links_off": "קישורים כבויים בצ'אט הזה",
  "net1.log_in_first": "התחבר תחילה (ctrl-l)",
  "net1.log_in_send": "התחבר כדי לשלוח (ctrl-l)",
  "net1.log_in_upload": "התחבר כדי להעלות (ctrl-l)",

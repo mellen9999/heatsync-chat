@@ -1353,6 +1353,7 @@
  "net1.irc.reconnecting_unsent": "twitch menyambung ulang, jadi itu tidak terkirim",
  "net1.irc.redeem": "◆ tukar poin channel",
  "net1.irc.unreachable": "twitch tidak terjangkau",
+ "net1.kick.links_off": "tautan dimatikan di chat ini",
  "net1.log_in_first": "masuk dulu (ctrl-l)",
  "net1.log_in_send": "masuk untuk mengirim (ctrl-l)",
  "net1.log_in_upload": "masuk untuk mengunggah (ctrl-l)",

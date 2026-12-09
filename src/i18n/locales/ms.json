@@ -1353,6 +1353,7 @@
  "net1.irc.reconnecting_unsent": "twitch sedang menyambung semula, jadi itu tak dihantar",
  "net1.irc.redeem": "◆ tebus channel point",
  "net1.irc.unreachable": "tak dapat capai twitch",
+ "net1.kick.links_off": "pautan dimatikan dalam sembang ini",
  "net1.log_in_first": "log masuk dahulu (ctrl-l)",
  "net1.log_in_send": "log masuk untuk hantar (ctrl-l)",
  "net1.log_in_upload": "log masuk untuk muat naik (ctrl-l)",

@@ -1373,6 +1373,7 @@
  "net1.irc.reconnecting_unsent": "twitch se reconectează, deci asta nu s-a trimis",
  "net1.irc.redeem": "◆ răscumpărare puncte de canal",
  "net1.irc.unreachable": "twitch nu poate fi accesat",
+ "net1.kick.links_off": "linkurile sunt dezactivate în acest chat",
  "net1.log_in_first": "conectează-te mai întâi (ctrl-l)",
  "net1.log_in_send": "conectează-te ca să trimiți (ctrl-l)",
  "net1.log_in_upload": "conectează-te ca să încarci (ctrl-l)",

@@ -1403,6 +1403,7 @@
  "net1.irc.reconnecting_unsent": "twitch يعيد الاتصال، فلم تُرسل تلك",
  "net1.irc.redeem": "◆ استبدال نقاط القناة",
  "net1.irc.unreachable": "تعذّر الوصول إلى twitch",
+ "net1.kick.links_off": "الروابط غير مسموحة في هذه الدردشة",
  "net1.log_in_first": "سجّل الدخول أولًا (ctrl-l)",
  "net1.log_in_send": "سجّل الدخول للإرسال (ctrl-l)",
  "net1.log_in_upload": "سجّل الدخول للرفع (ctrl-l)",

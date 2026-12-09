@@ -1373,6 +1373,7 @@
  "net1.irc.reconnecting_unsent": "twitch łączy się ponownie, więc to nie poszło",
  "net1.irc.redeem": "◆ wykup punktów kanału",
  "net1.irc.unreachable": "brak połączenia z twitch",
+ "net1.kick.links_off": "linki są wyłączone na tym czacie",
  "net1.log_in_first": "zaloguj się najpierw (ctrl-l)",
  "net1.log_in_send": "zaloguj się, by wysyłać (ctrl-l)",
  "net1.log_in_upload": "zaloguj się, by wysyłać pliki (ctrl-l)",

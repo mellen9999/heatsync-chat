@@ -1373,6 +1373,7 @@
  "net1.irc.reconnecting_unsent": "twitch sa pripája znova, takže to sa neodoslalo",
  "net1.irc.redeem": "◆ uplatnenie channel pointov",
  "net1.irc.unreachable": "twitch je nedostupný",
+ "net1.kick.links_off": "odkazy sú v tomto čete vypnuté",
  "net1.log_in_first": "najskôr sa prihlás (ctrl-l)",
  "net1.log_in_send": "prihlás sa na odosielanie (ctrl-l)",
  "net1.log_in_upload": "prihlás sa na nahrávanie (ctrl-l)",

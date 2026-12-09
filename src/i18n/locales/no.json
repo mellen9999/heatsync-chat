@@ -1363,6 +1363,7 @@
  "net1.irc.reconnecting_unsent": "twitch kobler til på nytt, så det ble ikke sendt",
  "net1.irc.redeem": "◆ channel point-innløsning",
  "net1.irc.unreachable": "får ikke kontakt med twitch",
+ "net1.kick.links_off": "lenker er av i denne chatten",
  "net1.log_in_first": "logg inn først (ctrl-l)",
  "net1.log_in_send": "logg inn for å sende (ctrl-l)",
  "net1.log_in_upload": "logg inn for å laste opp (ctrl-l)",

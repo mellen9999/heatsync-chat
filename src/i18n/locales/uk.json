@@ -1373,6 +1373,7 @@
  "net1.irc.reconnecting_unsent": "twitch перепідключається, тож це не надіслано",
  "net1.irc.redeem": "◆ обмін channel points",
  "net1.irc.unreachable": "twitch недоступний",
+ "net1.kick.links_off": "посилання вимкнено в цьому чаті",
  "net1.log_in_first": "спочатку увійди (ctrl-l)",
  "net1.log_in_send": "увійди, щоб надсилати (ctrl-l)",
  "net1.log_in_upload": "увійди, щоб завантажувати (ctrl-l)",
