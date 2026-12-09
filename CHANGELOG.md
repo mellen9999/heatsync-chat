@@ -2,6 +2,11 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.59 · 2026-12-09
+
+- feat(marks): kick and youtube lines wear the flame for a heatsync user, asked by their own account id
+- fix(send): a reply to a feed you can't send on goes out where you can, as a plain line with the @name, and says so
+
 ## 0.4.58 · 2026-12-09
 
 - feat(irc): a twitch gif line's gifs tag draws the gif, no waiting on heatsync
