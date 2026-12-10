@@ -2,6 +2,11 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.61 · 2026-12-09
+
+- feat(pings): no pings from a person: their lines show, but never ping you, synced with your account
+- feat(whispers): the arrow on a whisper row is drawn 1.5x — at the text size it was a hairline; the row keeps its height
+
 ## 0.4.60 · 2026-12-09
 
 - fix(input): an overlay two spaces after its emote stacks in the box too, as the sent line and the extension draw it
