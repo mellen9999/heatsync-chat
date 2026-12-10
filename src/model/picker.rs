@@ -286,6 +286,8 @@ pub struct Picker {
   pub note: String,
   // the picked gif has rested long enough to play
   pub hot: bool,
+  // the chip the pointer rests on: the footer says what it does
+  pub over_chip: Option<usize>,
   // bumps on changes that repaint without moving `shown`
   rev: u32,
   // indices into `items` that pass the filter, still in section order
@@ -350,6 +352,7 @@ impl Picker {
       emoji_items: Vec::new(),
       note: String::new(),
       hot: false,
+      over_chip: None,
       rev: 0,
       shown: Vec::new(),
       epoch: 0,
@@ -633,6 +636,16 @@ impl Picker {
   }
 
   // changes that repaint without moving what's shown (the note, a gif starting to play, the text)
+  // the pointer moved over (or off) a chip: true when the footer changes
+  pub fn chip_over(&mut self, at: Option<usize>) -> bool {
+    let moved = self.over_chip != at;
+    if moved {
+      self.over_chip = at;
+      self.rev += 1;
+    }
+    moved
+  }
+
   pub fn rev(&self) -> u32 {
     self.rev
   }

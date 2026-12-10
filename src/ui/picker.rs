@@ -372,6 +372,7 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
 
   // hint row: what's selected, then the keys that work now
   let keys = match p.focus {
+    _ if p.over_chip == Some(4) => t("ui.picker.here_tip"),
     _ if p.up.as_ref().is_some_and(|u| u.typing()) => t("ui.picker.keys_upload_typing"),
     _ if p.up.is_some() => t("ui.picker.keys_upload_wait"),
     Focus::Search if emoji => t("ui.picker.keys_search_emoji"),

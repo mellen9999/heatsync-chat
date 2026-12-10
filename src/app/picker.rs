@@ -183,6 +183,11 @@ impl App {
     let g = self.picker_geo();
     let (x, y) = self.pointer;
     let Some(p) = &mut self.picker else { return };
+    let chip = p.view.chips.iter().position(|r| r.w > 0 && r.contains(x, y));
+    if p.chip_over(chip) {
+      self.wake();
+      return;
+    }
     if g.grid.contains(x, y)
       && let Some(i) = p.cell_at(x - g.grid.x, y - g.grid.y, g.m)
     {
