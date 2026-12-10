@@ -42,7 +42,7 @@ impl App {
     let mut rows: Vec<_> = self.whisper.timeline.iter().map(|w| whisper::message(w, hide)).collect();
     for t in &self.whisper.typing {
       let mut m = Message::system(crate::util::time::now_ms(), Platform::Twitch, format!("{} …", t.name));
-      m.color = theme::DIM;
+      m.color = theme::dim();
       m.id = row_id(&t.id);
       rows.push(m);
     }

@@ -13,7 +13,7 @@ fn body(text: &mut Text, p: &Pin, wrap: f32) -> TextLayout {
   let s = format!("{label}{}: {}", p.nick, p.text);
   let (a, b) = (label.len(), label.len() + p.nick.len());
   let spans =
-    [Span { range: 0..a, ink: Ink(theme::DIM), bold: false }, Span { range: a..b, ink: Ink(p.color), bold: true }];
+    [Span { range: 0..a, ink: Ink(theme::dim()), bold: false }, Span { range: a..b, ink: Ink(p.color), bold: true }];
   text.layout(&s, &spans, &[], wrap)
 }
 
@@ -36,14 +36,14 @@ pub fn height(text: &mut Text, p: &Pin, width: i32, open: bool) -> i32 {
 }
 
 pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, p: &Pin, open: bool) {
-  c.fill(area, theme::BLACK);
+  c.fill(area, theme::bg());
   let x = hide_rect(text, area);
   // folded: one line, cut at the × instead of wrapping
   let wrap = if open { (area.w - x.w) as f32 } else { f32::MAX };
   let l = body(text, p, wrap);
   let clip = Rect::new(area.x, area.y, area.w - x.w, area.h);
   text.draw(&l, c, area.x as f32 + theme::PAD_X, area.y as f32, clip, |_, _| {});
-  let hide = text.layout(HIDE, &[Span { range: 0..HIDE.len(), ink: Ink(theme::WHITE), bold: true }], &[], f32::MAX);
+  let hide = text.layout(HIDE, &[Span { range: 0..HIDE.len(), ink: Ink(theme::fg()), bold: true }], &[], f32::MAX);
   text.draw(&hide, c, x.x as f32, x.y as f32, x, |_, _| {});
 }
 
@@ -58,7 +58,7 @@ mod tests {
       id: "1".into(),
       msg_id: "".into(),
       nick: "bob".into(),
-      color: theme::WHITE,
+      color: theme::fg(),
       text: "word ".repeat(80).trim().into(),
       at: 0,
     };

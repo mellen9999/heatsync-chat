@@ -322,7 +322,7 @@ fn headless_feed_markup_draws_bold_and_underline() {
   let rules = (24..90)
     .filter(|&y| {
       let row = &c.px[(y * c.w) as usize..((y + 1) * c.w) as usize];
-      row.chunk_by(|a, b| a == b).any(|run| run[0] == theme::WHITE && run.len() >= 24)
+      row.chunk_by(|a, b| a == b).any(|run| run[0] == theme::fg() && run.len() >= 24)
     })
     .count();
   assert_eq!(rules, 3, "one rule on the first post's line, two for the wrapped run");

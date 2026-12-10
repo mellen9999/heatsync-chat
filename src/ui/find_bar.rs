@@ -25,11 +25,11 @@ pub fn height(line_px: i32) -> i32 {
 
 // returns the caret rect (window px) for the input method
 pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, b: &FindBar) -> Rect {
-  c.fill(area, theme::BLACK);
-  c.outline(area, area, theme::WHITE);
+  c.fill(area, theme::bg());
+  c.outline(area, area, theme::fg());
   let inner = Rect::new(area.x + 1, area.y + 1, (area.w - 2).max(0), (area.h - 2).max(0));
-  let dim = |s: &str| [Span { range: 0..s.len(), ink: Ink(theme::DIM), bold: false }];
-  let hint = |s: &str| [Span { range: 0..s.len(), ink: Ink(theme::WHITE), bold: false }];
+  let dim = |s: &str| [Span { range: 0..s.len(), ink: Ink(theme::dim()), bold: false }];
+  let hint = |s: &str| [Span { range: 0..s.len(), ink: Ink(theme::fg()), bold: false }];
   let nw = if b.note.is_empty() {
     0
   } else {
@@ -48,7 +48,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, b: &FindBar) -> Rect {
     text.draw(&l, c, ox, inner.y as f32, clip, |_, _| {});
   } else {
     let pick = b.pick.clone().filter(|_| b.preedit.is_empty());
-    super::form::put_picked(c, text, &shown, pick, (ox as i32, inner.y), theme::WHITE, clip);
+    super::form::put_picked(c, text, &shown, pick, (ox as i32, inner.y), theme::fg(), clip);
     let l = text.layout(&shown, &[], &[], f32::MAX);
     underline(c, &l, at..at + b.preedit.len(), ox, inner.y as f32, clip);
   }
@@ -60,7 +60,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, b: &FindBar) -> Rect {
   };
   let caret = Rect::new((ox + x) as i32, inner.y, 2, inner.h);
   if b.focused {
-    c.fill(caret.intersect(clip), theme::WHITE);
+    c.fill(caret.intersect(clip), theme::fg());
   }
   caret
 }
@@ -86,10 +86,10 @@ mod tests {
     };
     draw(&mut c, &mut text, area, &bar("", false, ""));
     // the box: white corners and edges even without the keys (the site's), nothing outside it
-    assert_eq!(c.px[(10 * 300) as usize], theme::WHITE);
-    assert_eq!(c.px[(10 * 300 + 299) as usize], theme::WHITE);
-    assert!((0..300).all(|x| c.px[(9 * 300 + x) as usize] == theme::BLACK));
-    assert!((0..300).all(|x| c.px[(area.bottom() * 300 + x) as usize] == theme::BLACK));
+    assert_eq!(c.px[(10 * 300) as usize], theme::fg());
+    assert_eq!(c.px[(10 * 300 + 299) as usize], theme::fg());
+    assert!((0..300).all(|x| c.px[(9 * 300 + x) as usize] == theme::bg()));
+    assert!((0..300).all(|x| c.px[(area.bottom() * 300 + x) as usize] == theme::bg()));
     // the placeholder is white like the site's, and the caret is not there while the keys are elsewhere
     // (antialiasing may keep every pixel off pure white: its brightest reaches well past dim's 0x80)
     let peak = (11..10 + area.h - 1)
@@ -97,12 +97,12 @@ mod tests {
       .map(|(x, y)| c.px[(y * 300 + x) as usize] & 255)
       .max();
     assert!(peak.unwrap_or(0) >= 0xc0, "the placeholder tops out at {peak:?}: dim");
-    assert!((250..299).all(|x| (11..10 + area.h - 1).all(|y| c.px[(y * 300 + x) as usize] == theme::BLACK)));
+    assert!((250..299).all(|x| (11..10 + area.h - 1).all(|y| c.px[(y * 300 + x) as usize] == theme::bg())));
     // focused: a white box and a caret
     let caret = draw(&mut c, &mut text, area, &bar("/fo+/", true, "2 found"));
-    assert_eq!(c.px[(10 * 300) as usize], theme::WHITE);
-    assert!(caret.x > theme::PAD_X as i32 && c.px[(caret.y * 300 + caret.x) as usize] == theme::WHITE);
+    assert_eq!(c.px[(10 * 300) as usize], theme::fg());
+    assert!(caret.x > theme::PAD_X as i32 && c.px[(caret.y * 300 + caret.x) as usize] == theme::fg());
     // the count sits at the right edge
-    assert!((250..299).any(|x| (11..10 + area.h - 1).any(|y| c.px[(y * 300 + x) as usize] != theme::BLACK)));
+    assert!((250..299).any(|x| (11..10 + area.h - 1).any(|y| c.px[(y * 300 + x) as usize] != theme::bg())));
   }
 }

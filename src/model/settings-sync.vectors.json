@@ -69,6 +69,7 @@
     "tabOpensEmoteList": {"type":"bool","scope":"sync","default":false},
     "tabPosition": {"type":"enum","scope":"sync","default":"top","options":["top","right","bottom","left"]},
     "textBadges": {"type":"bool","scope":"sync","default":false},
+    "theme": {"type":"text","scope":"sync","default":"heatsync","maxLen":80},
     "thirdPartyBadges": {"type":"bool","scope":"sync","default":true},
     "timestampFormat": {"type":"enum","scope":"sync","default":"24h","options":["24h","12h"]},
     "timestamps": {"type":"bool","scope":"sync","default":false},
@@ -79,7 +80,7 @@
     "ytShowSuggestions": {"type":"bool","scope":"sync","default":false},
     "zebra": {"type":"bool","scope":"sync","default":false}
   },
-  "local": ["hs_auto_claim_points","hs_checkin","hs_dim_timeouts","hs_emoji_size","hs_emote_size","hs_golive_mode","hs_mod_toolbar_buttons","hs_notifications","hs_push_on","hs_readable_names","hs_remember_sent","hs_spellcheck","hs_sr_announce","hs_streamer_mode","hs_streamer_sounds","hs_ui_locale","viewer_show_drug","viewer_show_gore","viewer_show_hate","viewer_show_sexual","viewer_show_weapon"],
+  "local": ["hs_auto_claim_points","hs_checkin","hs_dim_timeouts","hs_emoji_size","hs_emote_size","hs_golive_mode","hs_mod_toolbar_buttons","hs_notifications","hs_page_bg","hs_push_on","hs_readable_names","hs_remember_sent","hs_spellcheck","hs_sr_announce","hs_streamer_mode","hs_streamer_sounds","hs_ui_locale","viewer_show_drug","viewer_show_gore","viewer_show_hate","viewer_show_sexual","viewer_show_weapon"],
   "retired": ["automodAllCaps","automodRegex","bigEmoteLines","bttvBadges","channelVolumeKick","channelVolumeTwitch","channelVolumeYouTube","chatterinoBadges","compactChatInput","crashTelemetry","crossFollowTwitchNotify","customPresets","debugLogging","emoteProviderPriority","emoteSpaceAfter","emoteWysiwyg","ffzBadges","hideChatHeader","highlightMentions","keywordHighlights","lineHeight","nativeVisible","partialLinksEnabled","rightClickBlockMode","showCosmetics","ytFeedShelves"],
   "deviceLocal": ["platformFilters"],
   "largeKeys": ["chatFilterRules"],
@@ -110,6 +111,7 @@
     {"ext":"suggestInventoryEmotes","site":"suggestInventoryEmotes","samples":[true,false]},
     {"ext":"tabOpensEmoteList","site":"tabOpensEmoteList","samples":[true,false]},
     {"ext":"textBadges","site":"textBadges","samples":[true,false]},
+    {"ext":"theme","site":"theme","samples":["heatsync","gruvbox","hs1:000000.ffffff.ff0000.00ff00.ffff00.8888ff.ff00ff.00ffff"]},
     {"ext":"thirdPartyBadges","site":"thirdPartyBadges","samples":[true,false]},
     {"ext":"timestampFormat","site":"timestampFormat","samples":["24h","12h"]},
     {"ext":"timestamps","site":"chatTimestamps","samples":[true,false]},
@@ -128,6 +130,7 @@
     "the site has the same idea under another key and does not auto-sync it (docs/SETTINGS-SYNC-MAP.md class 3)": ["banReasons","confirmBan","dimTimeouts","emojiScale","emoteScale","platformBadges"],
     "the site's own pages, nav and live-grid state": ["liveGridSort","navTabOrder","navTabsHidden","platformFilters"],
     "the extension syncs emote favorites over its own channel (emote_favorites), not through ui_state": ["emoteFavorites"],
-    "account privacy switches the server holds; the extension has no such rows": ["delist_channel_logs","hide_chat_logs","hide_chatter_stats","ownNameAlerts","public_cross_platform"]
+    "account privacy switches the server holds; the extension has no such rows": ["delist_channel_logs","hide_chat_logs","hide_chatter_stats","ownNameAlerts","public_cross_platform"],
+    "follow event filters the server applies before a line is sent (shared/follow-event-filters.ts): which followed channels and games show lines; every client obeys without reading them": ["followEventChannels","followEventGames"]
   }
 }

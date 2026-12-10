@@ -151,7 +151,7 @@ fn olive_rows(app: &App) -> Vec<u32> {
   let (c, r) = (&app.canvas, app.chat_area());
   let probe = r.x + r.w * 3 / 4;
   (r.y..r.bottom())
-    .filter(|&y| c.px[(y * c.w + probe) as usize] == theme::FILL_OLIVE)
+    .filter(|&y| c.px[(y * c.w + probe) as usize] == theme::fill_olive())
     .flat_map(|y| (r.x..r.right()).map(move |x| c.px[(y * c.w + x) as usize]))
     .collect()
 }
@@ -194,9 +194,9 @@ fn a_7tv_row_reads_white_words_on_a_yellow_label_and_no_empty_name_head() {
   // and no blank where the name would be: the first word starts at the row's own padding
   let (c, r) = (&app.canvas, app.chat_area());
   let left = (r.y..r.bottom())
-    .filter(|&y| c.px[(y * c.w + r.x + r.w * 3 / 4) as usize] == theme::FILL_OLIVE)
+    .filter(|&y| c.px[(y * c.w + r.x + r.w * 3 / 4) as usize] == theme::fill_olive())
     .flat_map(|y| (r.x + 4..r.right()).map(move |x| (x, y)))
-    .filter(|&(x, y)| c.px[(y * c.w + x) as usize] != theme::FILL_OLIVE)
+    .filter(|&(x, y)| c.px[(y * c.w + x) as usize] != theme::fill_olive())
     .map(|(x, _)| x - r.x)
     .min()
     .unwrap();

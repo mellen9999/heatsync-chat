@@ -207,7 +207,7 @@ impl Ls {
     }
     // what the rule being typed would have caught, under the add row
     for (said, at) in &self.peek.rows {
-      lines.push(L::Tint { a: said.clone(), b: at.clone(), ink: theme::DIM });
+      lines.push(L::Tint { a: said.clone(), b: at.clone(), ink: theme::dim() });
       marks.push(Target::None);
     }
     (lines, marks)

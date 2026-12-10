@@ -436,7 +436,7 @@ mod tests {
       let r = app.bar_hits[at];
       let y = r.bottom() - 2;
       (r.x..r.right())
-        .filter(|&x| app.canvas.px[(y * app.canvas.w + x) as usize] & 0xffffff == crate::ui::theme::WHITE)
+        .filter(|&x| app.canvas.px[(y * app.canvas.w + x) as usize] & 0xffffff == crate::ui::theme::fg())
         .count()
     };
     let t = app.temp_at().unwrap();

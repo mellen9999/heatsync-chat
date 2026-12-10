@@ -109,13 +109,13 @@ pub(super) fn put_picked(
   let Some(r) = pick else { return put(c, t, s, at, ink, false, clip) };
   let width = |t: &mut Text, to: usize| t.layout(&s[..to], &[], &[], f32::MAX).full_width();
   let (x0, x1) = (width(t, r.start), width(t, r.end));
-  c.fill(Rect::new(at.0 + x0 as i32, at.1, (x1 - x0).ceil() as i32, line).intersect(clip), theme::WHITE);
+  c.fill(Rect::new(at.0 + x0 as i32, at.1, (x1 - x0).ceil() as i32, line).intersect(clip), theme::fg());
   let span = |range: std::ops::Range<usize>, ink: u32| Span { range, ink: Ink(ink), bold: false };
   let mut spans = Vec::new();
   if r.start > 0 {
     spans.push(span(0..r.start, ink));
   }
-  spans.push(span(r.clone(), theme::BLACK));
+  spans.push(span(r.clone(), theme::bg()));
   if r.end < s.len() {
     spans.push(span(r.end..s.len(), ink));
   }
@@ -124,12 +124,12 @@ pub(super) fn put_picked(
 }
 
 pub(super) fn boxed(c: &mut Canvas, r: Rect, bg: u32) {
-  c.fill(r, theme::WHITE);
+  c.fill(r, theme::fg());
   c.fill(Rect::new(r.x + 1, r.y + 1, r.w - 2, r.h - 2), bg);
 }
 
 pub(super) fn button(c: &mut Canvas, t: &mut Text, r: Rect, label: &str, on: bool, line: i32) {
-  let (bg, fg) = if on { (theme::WHITE, theme::BLACK) } else { (theme::BLACK, theme::WHITE) };
+  let (bg, fg) = if on { (theme::fg(), theme::bg()) } else { (theme::bg(), theme::fg()) };
   boxed(c, r, bg);
   // a translation can outgrow the box: elide it rather than spill over the edge
   let label = &t.elide(label, r.w - 4);
@@ -142,39 +142,39 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
   let line = t.line_px as i32;
   let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
   let g = geo(area, line, em, f.acts.len());
-  c.fill(area, theme::BLACK);
-  boxed(c, g.panel, theme::BLACK);
+  c.fill(area, theme::bg());
+  boxed(c, g.panel, theme::bg());
   let title = t.elide(title, g.panel.w - 2 * PAD);
-  put(c, t, &title, g.title, theme::WHITE, true, g.panel);
+  put(c, t, &title, g.title, theme::fg(), true, g.panel);
   let mut caret = Rect::new(g.fields[0].x, g.fields[0].y, 1, line);
   #[allow(clippy::needless_range_loop)] // i walks four parallel tables
   for i in 0..3 {
     let on = f.focus == i;
-    put(c, t, LABELS[i], g.labels[i], theme::WHITE, on, g.panel);
+    put(c, t, LABELS[i], g.labels[i], theme::fg(), on, g.panel);
     let r = g.fields[i];
-    boxed(c, r, theme::BLACK);
+    boxed(c, r, theme::bg());
     let inner = Rect::new(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
     let ln = &f.fields[i];
     let at_y = r.y + (r.h - line) / 2;
     if ln.text.is_empty() {
       let h = t.elide(hold(i), inner.w - 2 * PAD);
-      put(c, t, &h, (r.x + PAD, at_y), theme::DIM, false, inner);
+      put(c, t, &h, (r.x + PAD, at_y), theme::dim(), false, inner);
     }
     // scroll the text so the caret stays inside the box
     let cx = t.layout(&ln.text[..ln.cursor], &[], &[], f32::MAX).full_width().ceil() as i32;
     let shift = (cx - (inner.w - 2 * PAD)).max(0);
-    put_picked(c, t, &ln.text, ln.selection(), (r.x + PAD - shift, at_y), theme::WHITE, inner);
+    put_picked(c, t, &ln.text, ln.selection(), (r.x + PAD - shift, at_y), theme::fg(), inner);
     if on {
       caret = Rect::new(r.x + PAD - shift + cx, at_y, 2, line);
-      c.fill(caret.intersect(inner), theme::WHITE);
+      c.fill(caret.intersect(inner), theme::fg());
     }
   }
   // the error or the welcome hint wraps onto its second line; past that it is elided
   let room = g.panel.w - 2 * PAD;
   let (words, ink) = match (f.err, f.welcome) {
-    (Some(e), _) => (e, theme::RED),
-    (None, true) => (t_("ui.form.welcome"), theme::DIM),
-    _ => ("", theme::DIM),
+    (Some(e), _) => (e, theme::red()),
+    (None, true) => (t_("ui.form.welcome"), theme::dim()),
+    _ => ("", theme::dim()),
   };
   if !words.is_empty() {
     let l = t.layout(words, &[], &[], room as f32);
@@ -192,7 +192,7 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
   button(c, t, g.ok, go, hover == Some(Hit::Ok), line);
   button(c, t, g.cancel, t_("ui.form.cancel"), hover == Some(Hit::Cancel), line);
   let hint = t.elide_keys(t_(if f.acts.is_empty() { "ui.form.hint_fields" } else { "ui.form.hint_buttons" }), room);
-  put(c, t, &hint, g.hint, theme::DIM, false, g.panel);
+  put(c, t, &hint, g.hint, theme::dim(), false, g.panel);
   (caret, g.panel)
 }
 

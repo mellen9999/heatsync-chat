@@ -29,11 +29,11 @@ pub struct Bar {
 pub fn bar(heat: u32) -> Option<Bar> {
   let (glyph, ink) = match heat {
     0..5 => return None,
-    5..20 => ("\u{258e}", theme::WHITE),
-    20..50 => ("\u{258d}", theme::WHITE),
-    50..100 => ("\u{258d}", theme::YELLOW),
-    100..1000 => ("\u{258c}", theme::YELLOW),
-    _ => ("\u{258a}", theme::RED),
+    5..20 => ("\u{258e}", theme::fg()),
+    20..50 => ("\u{258d}", theme::fg()),
+    50..100 => ("\u{258d}", theme::yellow()),
+    100..1000 => ("\u{258c}", theme::yellow()),
+    _ => ("\u{258a}", theme::red()),
   };
   Some(Bar { glyph, ink })
 }
@@ -140,19 +140,19 @@ mod tests {
     let ladder = [
       (0, None),
       (4, None),
-      (5, Some(("\u{258e}", theme::WHITE))),
-      (19, Some(("\u{258e}", theme::WHITE))),
-      (20, Some(("\u{258d}", theme::WHITE))),
-      (49, Some(("\u{258d}", theme::WHITE))),
-      (50, Some(("\u{258d}", theme::YELLOW))),
-      (99, Some(("\u{258d}", theme::YELLOW))),
-      (100, Some(("\u{258c}", theme::YELLOW))),
-      (200, Some(("\u{258c}", theme::YELLOW))),
-      (500, Some(("\u{258c}", theme::YELLOW))),
-      (999, Some(("\u{258c}", theme::YELLOW))),
-      (1000, Some(("\u{258a}", theme::RED))),
-      (5000, Some(("\u{258a}", theme::RED))),
-      (u32::MAX, Some(("\u{258a}", theme::RED))),
+      (5, Some(("\u{258e}", theme::fg()))),
+      (19, Some(("\u{258e}", theme::fg()))),
+      (20, Some(("\u{258d}", theme::fg()))),
+      (49, Some(("\u{258d}", theme::fg()))),
+      (50, Some(("\u{258d}", theme::yellow()))),
+      (99, Some(("\u{258d}", theme::yellow()))),
+      (100, Some(("\u{258c}", theme::yellow()))),
+      (200, Some(("\u{258c}", theme::yellow()))),
+      (500, Some(("\u{258c}", theme::yellow()))),
+      (999, Some(("\u{258c}", theme::yellow()))),
+      (1000, Some(("\u{258a}", theme::red()))),
+      (5000, Some(("\u{258a}", theme::red()))),
+      (u32::MAX, Some(("\u{258a}", theme::red()))),
     ];
     for (heat, want) in ladder {
       assert_eq!(bar(heat), want.map(|(glyph, ink)| Bar { glyph, ink }), "{heat}");

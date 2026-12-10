@@ -458,7 +458,7 @@ impl ChatView {
   fn reword(r: &mut Row) {
     let Some(run) = r.msg.x.as_deref().and_then(|x| x.run.as_deref()) else { return };
     r.msg.body = run.text().into();
-    r.msg.color = if run.red() { theme::RED } else { theme::GREEN };
+    r.msg.color = if run.red() { theme::red() } else { theme::green() };
     Self::touch(r);
   }
 

@@ -79,7 +79,7 @@ fn plan(
     }
   };
   let width = |text: &mut Text, label: &str, bold: bool| {
-    text.layout(label, &[Span { range: 0..label.len(), ink: Ink(theme::WHITE), bold }], &[], f32::MAX).width().ceil()
+    text.layout(label, &[Span { range: 0..label.len(), ink: Ink(theme::fg()), bold }], &[], f32::MAX).width().ceil()
       as i32
   };
   let mut out = Plan {
@@ -150,7 +150,7 @@ pub fn draw(
   mode: (&[Seg], &str),
   hot: Hot,
 ) -> Vec<Rect> {
-  c.fill(area, theme::BLACK);
+  c.fill(area, theme::bg());
   let line = text.line_px as i32;
   let step = line + 1;
   let top = area.y == 0;
@@ -162,14 +162,14 @@ pub fn draw(
   } else {
     // on the left the edge is its right side, on the right its left side
     let left = area.x == 0;
-    c.fill(Rect::new(if left { area.right() - 1 } else { area.x }, area.y, 1, area.h), theme::WHITE);
+    c.fill(Rect::new(if left { area.right() - 1 } else { area.x }, area.y, 1, area.h), theme::fg());
     Rect::new(if left { area.x } else { area.x + 1 }, area.y, area.w - 1, area.h)
   };
   let p = plan(text, inner, column, tabs, hot.update.map(|u| u.0), hot.mark);
   if !column {
     for k in 0..area.h / step {
       let y = if top { inner.y + k * step + line } else { inner.y + k * step - 1 };
-      c.fill(Rect::new(area.x, y, area.w, 1), theme::WHITE);
+      c.fill(Rect::new(area.x, y, area.w, 1), theme::fg());
     }
   }
   let mut hits = Vec::with_capacity(tabs.len() + 3);
@@ -178,39 +178,39 @@ pub fn draw(
   let cell = |c: &mut Canvas, text: &mut Text, r: Rect, label: &str, ink: u32, bold: bool, on: bool| {
     let l = text.layout(
       label,
-      &[Span { range: 0..label.len(), ink: Ink(if on { theme::BLACK } else { ink }), bold }],
+      &[Span { range: 0..label.len(), ink: Ink(if on { theme::bg() } else { ink }), bold }],
       &[],
       f32::MAX,
     );
     if on {
-      c.fill(r.intersect(inner), theme::WHITE);
+      c.fill(r.intersect(inner), theme::fg());
     }
     text.draw(&l, c, r.x as f32, r.y as f32, inner, |_, _| {});
   };
   for (i, (t, (r, label))) in tabs.iter().zip(&p.tabs).enumerate() {
     let (r, rev) = (*r, t.active || hot.tab == Some(i));
     // a fully-read tab is #808080 text on pure black; something waiting is its call colour. never a grey fill
-    let ink = if t.unread { t.hot } else { theme::DIM };
+    let ink = if t.unread { t.hot } else { theme::dim() };
     cell(c, text, r, label, ink, t.unread || t.active, rev);
     if t.live {
-      dot(c, Rect::new(r.right() - d - 2, r.y + (r.h - d) / 2, d, d).intersect(inner), d, theme::RED);
+      dot(c, Rect::new(r.right() - d - 2, r.y + (r.h - d) / 2, d, d).intersect(inner), d, theme::red());
     }
     if t.temp && !t.cursor {
       // under the name, not the padding
       let pad = text.layout(" ", &[], &[], f32::MAX).width().ceil() as i32;
       let u =
         Rect::new(r.x + pad, r.bottom() - 2, (r.w - 2 * pad - if t.live && !column { d + 2 } else { 0 }).max(1), 1);
-      c.fill(u.intersect(inner), if rev { theme::BLACK } else { theme::WHITE });
+      c.fill(u.intersect(inner), if rev { theme::bg() } else { theme::fg() });
     }
     if t.cursor {
       let u = Rect::new(r.x + 2, r.bottom() - 2, (r.w - 4).max(1), 1);
-      c.fill(u.intersect(inner), if rev { theme::BLACK } else { theme::WHITE });
+      c.fill(u.intersect(inner), if rev { theme::bg() } else { theme::fg() });
     }
     hits.push(r);
     // a row of tabs is split by a 1px white line after each one (the site's and the ext's bordered
     // tabs): "quin69 999+ ●" ran into the next name. a column puts each tab on its own row already
     if !column {
-      c.fill(Rect::new(r.right(), r.y, 1, line).intersect(inner), theme::WHITE);
+      c.fill(Rect::new(r.right(), r.y, 1, line).intersect(inner), theme::fg());
     }
   }
   // the three buttons: same width, each glyph centered on its own ink (the gear comes from a fallback
@@ -221,15 +221,15 @@ pub fn draw(
     hits.push(r);
     // boxed like the site's `+` `cfg` buttons: a 1px white line after each, none in a column
     if !column {
-      c.fill(Rect::new(r.right(), r.y, 1, line).intersect(inner), theme::WHITE);
+      c.fill(Rect::new(r.right(), r.y, 1, line).intersect(inner), theme::fg());
     }
   }
   if let (Some((r, label)), Some((_, on))) = (&p.update, hot.update) {
-    cell(c, text, *r, label, theme::YELLOW, true, on);
+    cell(c, text, *r, label, theme::yellow(), true, on);
     hits.push(*r);
   }
   if let Some((r, label)) = &p.mark {
-    cell(c, text, *r, label, theme::GREEN, true, false);
+    cell(c, text, *r, label, theme::green(), true, false);
   }
   let (mut x, mut y) = p.end;
   // the mode line: after the buttons on a row, wrapped under them in a column
@@ -272,7 +272,7 @@ fn dot(c: &mut Canvas, r: Rect, d: i32, ink: u32) {
 
 // one glyph bold in the middle of `r` by its drawn pixels, not its font's line box. hover reverses it
 fn icon(c: &mut Canvas, text: &mut Text, r: Rect, glyph: &str, on: bool) {
-  let (bg, ink) = if on { (theme::WHITE, theme::BLACK) } else { (theme::BLACK, theme::WHITE) };
+  let (bg, ink) = if on { (theme::fg(), theme::bg()) } else { (theme::bg(), theme::fg()) };
   let l = text.layout(glyph, &[Span { range: 0..glyph.len(), ink: Ink(ink), bold: true }], &[], f32::MAX);
   let mut s = Canvas::new(r.w.max(l.width().ceil() as i32), r.h);
   s.fill(s.bounds(), bg);
@@ -316,7 +316,7 @@ mod tests {
       count,
       active: false,
       unread: false,
-      hot: theme::WHITE,
+      hot: theme::fg(),
       cursor: false,
       live,
       temp: false,
@@ -338,8 +338,8 @@ mod tests {
     let hits = draw(&mut c, &mut text, Rect::new(0, 0, w, h), false, &tabs, (&[], ""), none);
     for r in &hits[..tabs.len()] {
       let x = r.right();
-      assert!((0..line).all(|y| c.px[(y * w + x) as usize] == theme::WHITE), "a white line at x={x} after the tab");
-      assert!((0..line).all(|y| c.px[(y * w + x - 1) as usize] != theme::WHITE || r.w == 0), "the line is 1px");
+      assert!((0..line).all(|y| c.px[(y * w + x) as usize] == theme::fg()), "a white line at x={x} after the tab");
+      assert!((0..line).all(|y| c.px[(y * w + x - 1) as usize] != theme::fg() || r.w == 0), "the line is 1px");
     }
     for p in hits[..tabs.len()].windows(2) {
       assert_eq!(p[1].x, p[0].right() + 1, "the next tab starts after the line, so the line is no tab's");
@@ -358,7 +358,7 @@ mod tests {
     let mut on = tab("active", "", false);
     on.active = true;
     let mut unread = tab("unread", "3", false);
-    (unread.unread, unread.hot) = (true, theme::RED);
+    (unread.unread, unread.hot) = (true, theme::red());
     let mut cursor = tab("cursor", "", false);
     cursor.cursor = true;
     let mut temp = tab("temp", "", false);
@@ -369,8 +369,8 @@ mod tests {
     // every cell's corner, where no letter reaches, is the ground: black, or white when reversed
     for (i, r) in hits[..tabs.len()].iter().enumerate() {
       let ground = c.px[(r.y * w + r.x) as usize] & 0xffffff;
-      assert!(ground == theme::BLACK || ground == theme::WHITE, "tab {i} sits on {ground:06x}");
-      assert_eq!(ground == theme::WHITE, i == 1 || i == 3, "only the active and the hovered tab are reversed");
+      assert!(ground == theme::bg() || ground == theme::fg(), "tab {i} sits on {ground:06x}");
+      assert_eq!(ground == theme::fg(), i == 1 || i == 3, "only the active and the hovered tab are reversed");
     }
     // a read tab's letters are #808080 at their brightest, never white, on black
     let r = hits[0];
@@ -405,17 +405,17 @@ mod tests {
     let tabs = [tab("forsen", "", false)];
     let none = Hot { tab: None, plus: false, gear: false, keys: false, update: None, mark: None };
     let hits = draw(&mut c, &mut text, Rect::new(0, 0, w, h), false, &tabs, (&[], ""), none);
-    assert!((0..w).all(|x| c.px[((h - 1) * w + x) as usize] == theme::WHITE), "the edge line under the tabs");
-    assert!((0..w).any(|x| c.px[((h - 2) * w + x) as usize] != theme::WHITE), "the tabs sit above it");
+    assert!((0..w).all(|x| c.px[((h - 1) * w + x) as usize] == theme::fg()), "the edge line under the tabs");
+    assert!((0..w).any(|x| c.px[((h - 2) * w + x) as usize] != theme::fg()), "the tabs sit above it");
     for r in &hits[1..4] {
       let x = r.right();
-      assert!((0..line).all(|y| c.px[(y * w + x) as usize] == theme::WHITE), "a line after the button at x={x}");
+      assert!((0..line).all(|y| c.px[(y * w + x) as usize] == theme::fg()), "a line after the button at x={x}");
     }
     // at the bottom of the window the edge is the top of the bar
     let mut c = Canvas::new(w, h + 10);
     let none = Hot { tab: None, plus: false, gear: false, keys: false, update: None, mark: None };
     draw(&mut c, &mut text, Rect::new(0, 10, w, h), false, &tabs, (&[], ""), none);
-    assert!((0..w).all(|x| c.px[(10 * w + x) as usize] == theme::WHITE), "the edge line over the tabs");
+    assert!((0..w).all(|x| c.px[(10 * w + x) as usize] == theme::fg()), "the edge line over the tabs");
   }
 
   fn none() -> Hot<'static> {
@@ -439,8 +439,8 @@ mod tests {
     assert!(hits.iter().any(|r| r.y == 0) && hits.iter().any(|r| r.y == line + 1), "tabs on both lines");
     assert!(hits[..4].windows(2).all(|p| p[1].y == p[0].y && p[1].x > p[0].x || p[1].y > p[0].y && p[1].x == 0));
     // a white line closes each line of tabs
-    assert!((0..w).all(|x| c.px[(line * w + x) as usize] == theme::WHITE), "line between");
-    assert!((0..w).all(|x| c.px[((h - 1) * w + x) as usize] == theme::WHITE), "edge line");
+    assert!((0..w).all(|x| c.px[(line * w + x) as usize] == theme::fg()), "line between");
+    assert!((0..w).all(|x| c.px[((h - 1) * w + x) as usize] == theme::fg()), "edge line");
   }
 
   // one tab keeps a one-line bar, and a tab wider than the bar sits alone on its line, clipped

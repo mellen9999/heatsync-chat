@@ -24,10 +24,10 @@ const SIMULCAST_MS: i64 = 30 * 60_000;
 // the label's colour on the row's fill (tokens `labels`): every stream line wears olive's yellow
 fn color(t: Tone) -> u32 {
   match t {
-    Tone::Online | Tone::Switch | Tone::Offline | Tone::Moment | Tone::Pred => theme::LABEL_OLIVE,
-    Tone::Raid => theme::LABEL_PURPLE,
-    Tone::Gift => theme::LABEL_NAVY,
-    Tone::Redeem => theme::LABEL_TEAL,
+    Tone::Online | Tone::Switch | Tone::Offline | Tone::Moment | Tone::Pred => theme::label_olive(),
+    Tone::Raid => theme::label_purple(),
+    Tone::Gift => theme::label_navy(),
+    Tone::Redeem => theme::label_teal(),
   }
 }
 
@@ -56,7 +56,7 @@ fn row(l: &Line, color: u32, user_id: Option<Box<str>>) -> Message {
   m.user_id = user_id.unwrap_or_default();
   let mut tail = vec![Seg { text: format!(" {}", l.verb).into(), ink, bold: false }];
   if !l.game.is_empty() {
-    tail.push(Seg { text: l.game.clone(), ink: theme::WHITE, bold: false });
+    tail.push(Seg { text: l.game.clone(), ink: theme::fg(), bold: false });
   }
   let opens = l.tone == Tone::Online;
   m.x = Some(Box::new(Extra {
@@ -317,14 +317,14 @@ impl App {
   pub(super) fn say_emote_edits(&mut self, ch: &str, said: Vec<Said>) {
     let seg = |(text, emote): (String, bool)| Seg {
       text: text.into(),
-      ink: if emote { theme::WHITE } else { theme::LABEL_OLIVE },
+      ink: if emote { theme::fg() } else { theme::label_olive() },
       bold: false,
     };
     for s in said {
       let mut m = Message::status(now_ms(), "");
       m.kind = MsgKind::Event;
       m.nick = s.who.into();
-      m.color = theme::WHITE;
+      m.color = theme::fg();
       let x = m.extra();
       x.head = s.head.into_iter().map(seg).collect();
       x.tail = s.tail.into_iter().map(seg).collect();

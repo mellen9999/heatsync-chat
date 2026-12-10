@@ -67,7 +67,7 @@ impl App {
       v.resize(w);
       v.invalidate();
     }
-    self.canvas.fill(self.canvas.bounds(), crate::ui::theme::BLACK);
+    self.canvas.fill(self.canvas.bounds(), crate::ui::theme::bg());
     self.pin_bar.sig = Default::default();
     self.pred_bar.sig = Default::default();
     self.find.sig = None;

@@ -77,20 +77,20 @@ impl App {
         let (w, h) = (w as i32, h as i32);
         let (x, y) = tip::place(p.at, w + 2 * PAD, h + 2 * PAD, bounds);
         let r = Rect::new(x, y, w + 2 * PAD, h + 2 * PAD);
-        c.fill(r, theme::BLACK);
+        c.fill(r, theme::bg());
         blit_layer(c, &f.rgba, (w as u32, h as u32), (w, h), Rect::new(x + PAD, y + PAD, w, h), r);
-        c.outline(r, r, theme::WHITE);
+        c.outline(r, r, theme::fg());
         Some(r)
       }
       What::Words(t) => {
-        let spans = [Span { range: 0..t.len(), ink: Ink(theme::WHITE), bold: false }];
+        let spans = [Span { range: 0..t.len(), ink: Ink(theme::fg()), bold: false }];
         let l = self.res.text.layout(t, &spans, &[], 480.0);
         let (w, h) = (l.width().ceil() as i32 + 4 * PAD, l.height().ceil() as i32 + 2 * PAD);
         let (x, y) = tip::place(p.at, w, h, bounds);
         let r = Rect::new(x, y, w, h);
-        c.fill(r, theme::BLACK);
+        c.fill(r, theme::bg());
         self.res.text.draw(&l, c, (x + 2 * PAD) as f32, (y + PAD) as f32, r, |_, _| {});
-        c.dashed(r, r, theme::CYAN);
+        c.dashed(r, r, theme::cyan());
         Some(r)
       }
     }

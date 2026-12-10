@@ -105,10 +105,10 @@ impl App {
     let v = View {
       hint: "",
       nick: &nick,
-      color: theme::MAGENTA,
+      color: theme::magenta(),
       pronouns: None,
       plus: None,
-      tag: ("", theme::WHITE),
+      tag: ("", theme::fg()),
       rows: &card.rows,
       note: None,
       mine: None,
@@ -150,7 +150,7 @@ mod tests {
       }
     }
     assert!(!hits.is_empty() && hits.iter().all(|h| &*h.1 == "rust"), "the url's #frag is no tag");
-    assert!(app.canvas.inked(theme::MAGENTA) > 0, "drawn magenta");
+    assert!(app.canvas.inked(theme::magenta()) > 0, "drawn magenta");
     app.pointer = hits[0].0;
     app.tip_hover();
     assert!(app.tag.peek.is_some() && app.tag.due.is_some(), "rests first");
@@ -162,7 +162,7 @@ mod tests {
     let card = tagcard::card(&serde_json::json!({"name": "rust", "post_count": 3, "follower_count": 1}), now_ms());
     app.on_net(NetEvent::TagCard("rust".into(), Ok(card)));
     let r = app.draw_tag_peek().expect("the card");
-    assert_eq!(app.canvas.px[(r.y * app.canvas.w + r.x) as usize], theme::WHITE, "square, 1px white border");
+    assert_eq!(app.canvas.px[(r.y * app.canvas.w + r.x) as usize], theme::fg(), "square, 1px white border");
     // off the tag: gone; back on it: shown at once, nothing asked
     app.pointer = (area.x + 1, area.bottom() - 1);
     app.tip_hover();

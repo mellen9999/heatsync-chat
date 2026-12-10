@@ -13,35 +13,47 @@ pub(super) struct Fill {
   pub label: u32,
 }
 
-const OLIVE: Fill = Fill { bg: theme::FILL_OLIVE, label: theme::LABEL_OLIVE };
-const PURPLE: Fill = Fill { bg: theme::FILL_PURPLE, label: theme::LABEL_PURPLE };
-const NAVY: Fill = Fill { bg: theme::FILL_NAVY, label: theme::LABEL_NAVY };
-const GREEN: Fill = Fill { bg: theme::FILL_GREEN, label: theme::LABEL_GREEN };
-const TEAL: Fill = Fill { bg: theme::FILL_TEAL, label: theme::LABEL_TEAL };
-const RED: Fill = Fill { bg: theme::MENTION_BG, label: theme::LABEL_RED };
+fn olive() -> Fill {
+  Fill { bg: theme::fill_olive(), label: theme::label_olive() }
+}
+fn purple() -> Fill {
+  Fill { bg: theme::fill_purple(), label: theme::label_purple() }
+}
+fn navy() -> Fill {
+  Fill { bg: theme::fill_navy(), label: theme::label_navy() }
+}
+fn green() -> Fill {
+  Fill { bg: theme::fill_green(), label: theme::label_green() }
+}
+fn teal() -> Fill {
+  Fill { bg: theme::fill_teal(), label: theme::label_teal() }
+}
+fn red() -> Fill {
+  Fill { bg: theme::mention_bg(), label: theme::label_red() }
+}
 
 // the ext's order (rowFill): for-you, a rule, new people, the broadcaster's voice, support, then a stream
 // line (olive, its label yellow)
 pub(super) fn of(m: &Message, look: u8) -> Option<Fill> {
   let x = m.x.as_deref();
   if m.has(flag::ALERT) || x.is_some_and(|x| x.held.is_some()) {
-    return Some(RED);
+    return Some(red());
   }
   if look & filter::MARKED != 0 {
-    return Some(Fill { bg: theme::rule_fill(filter::mark_ink(look)), label: theme::LABEL_RED });
+    return Some(Fill { bg: theme::rule_fill(filter::mark_slot(look)), label: theme::label_red() });
   }
   let n = m.notice();
   if m.has(flag::FIRST) || n == Notice::Raid || x.is_some_and(|x| x.intro) {
-    return Some(PURPLE);
+    return Some(purple());
   }
   if m.has(flag::HIGHLIGHTED) || matches!(n, Notice::Announce | Notice::Redeem) || x.is_some_and(|x| !x.fx.is_empty()) {
-    return Some(TEAL);
+    return Some(teal());
   }
   if n == Notice::ModAnniv {
-    return Some(GREEN);
+    return Some(green());
   }
   if n != Notice::Plain {
-    return Some(NAVY);
+    return Some(navy());
   }
-  (m.kind == Kind::Event).then_some(OLIVE)
+  (m.kind == Kind::Event).then(olive)
 }

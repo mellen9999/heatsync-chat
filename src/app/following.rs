@@ -522,7 +522,7 @@ mod tests {
     app.toggle_following();
     app.on_net(NetEvent::Following(Ok(streams())));
     app.redraw();
-    let white = crate::ui::theme::WHITE;
+    let white = crate::ui::theme::fg();
     assert!(app.canvas.inked(white) > 400, "the picked row is a white bar");
     assert_eq!(app.following.tip(Some(0)), "hello");
   }

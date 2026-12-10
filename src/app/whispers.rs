@@ -58,7 +58,7 @@ impl ToastLine {
       f("app.whispers.toast", &[("name", &self.name), ("text", &self.snippet), ("more", &more)])
     };
     let mut m = Message::system(self.ts, Platform::Twitch, line);
-    m.color = theme::CYAN;
+    m.color = theme::cyan();
     m.id = self.id.clone();
     m
   }
@@ -335,7 +335,7 @@ impl App {
           id: "".into(),
           name: login.clone(),
           login,
-          color: crate::ui::theme::WHITE,
+          color: crate::ui::theme::fg(),
         });
         match text {
           // ext: opens the conversation and points /r at it
@@ -660,13 +660,13 @@ mod tests {
     let wollip =
       Who { via: Via::Twitch, id: "9".into(), login: "wollip".into(), name: "Wollip".into(), color: 0xffffff };
     app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip.clone()) });
-    assert_eq!(last_line(&app), ("→ Wollip: hey there".into(), theme::CYAN));
+    assert_eq!(last_line(&app), ("→ Wollip: hey there".into(), theme::cyan()));
     assert_eq!(app.tabs[chat].view.len(), before + 1, "the bare notice is gone: one row");
     // /r goes the same way
     typed(&mut app, "/r and again");
     let key = app.whisper.timeline.iter().last().unwrap().key;
     app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip.clone()) });
-    assert_eq!(last_line(&app), ("→ Wollip: and again".into(), theme::CYAN));
+    assert_eq!(last_line(&app), ("→ Wollip: and again".into(), theme::cyan()));
     // streamer mode: who, never what, and the line is redone when it flips
     app.streamer.on = true;
     app.toasts_rebuild();
@@ -681,6 +681,6 @@ mod tests {
     let rows = app.tabs[tab].view.len();
     app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip) });
     assert_eq!(app.tabs[tab].view.len(), rows);
-    assert_ne!(last_line(&app).1, theme::CYAN);
+    assert_ne!(last_line(&app).1, theme::cyan());
   }
 }

@@ -157,11 +157,11 @@ impl App {
   // a feed post as a chat line: its kind's edge (ext injectInlineNotif), no ▲
   pub(super) fn inline_line(&self, p: &Post) -> Message {
     let edge = if p.thread_op {
-      theme::MAGENTA
+      theme::magenta()
     } else if p.is_op {
-      theme::RED
+      theme::red()
     } else {
-      theme::CYAN
+      theme::cyan()
     };
     let mut m = post::message(p, self.my_name().as_deref(), false);
     if let Some(x) = &mut m.x {

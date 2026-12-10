@@ -110,8 +110,8 @@ impl App {
       // the picture view is no place to type (ext): the box steps aside
       let hidden = self.hidden() || self.img_view.is_some();
       let tag = match prompt {
-        Some(_) if self.find.on => vec![(t("app.render.tag_find"), crate::ui::theme::YELLOW)],
-        Some(_) => vec![(t("app.render.tag_path"), crate::ui::theme::YELLOW)],
+        Some(_) if self.find.on => vec![(t("app.render.tag_find"), crate::ui::theme::yellow())],
+        Some(_) => vec![(t("app.render.tag_path"), crate::ui::theme::yellow())],
         None => self.send_tag(),
       };
       let reply = self.reply.as_ref().filter(|_| prompt.is_none()).map(|r| &*r.nick);
@@ -128,7 +128,7 @@ impl App {
         _ => None,
       };
       let count_ink =
-        |f| if f == crate::model::sendto::Fill::Over { crate::ui::theme::RED } else { crate::ui::theme::YELLOW };
+        |f| if f == crate::model::sendto::Fill::Over { crate::ui::theme::red() } else { crate::ui::theme::yellow() };
       let bar = input_bar::Bar {
         line: prompt.unwrap_or(&self.line),
         mode: if prompt.is_some() { Mode::Insert } else { self.mode },
@@ -136,7 +136,7 @@ impl App {
         hint: &hint,
         // the thread, mentions and whispers hints are lists of keys: they stay on one line
         keys: prompt.is_none() && (self.chain_shown() || matches!(self.kind(), Kind::Mentions | Kind::Whispers)),
-        hint_ink: locked.map_or(crate::ui::theme::WHITE, Self::lock_ink),
+        hint_ink: locked.map_or(crate::ui::theme::fg(), Self::lock_ink),
         over,
         count: count.as_ref().map(|(t, f)| (t.as_str(), count_ink(*f))),
         link: if prompt.is_none() && self.me.is_none() && hint.starts_with(login_hint()) {
@@ -219,10 +219,10 @@ impl App {
         .map(|(&i, count)| {
           let t = &self.tabs[i];
           let hot = match t.kind {
-            Kind::Mentions => crate::ui::theme::RED,
-            Kind::Whispers => crate::ui::theme::CYAN,
-            _ if t.event => crate::ui::theme::YELLOW,
-            _ => crate::ui::theme::WHITE,
+            Kind::Mentions => crate::ui::theme::red(),
+            Kind::Whispers => crate::ui::theme::cyan(),
+            _ if t.event => crate::ui::theme::yellow(),
+            _ => crate::ui::theme::fg(),
           };
           // a tab something took over reads `← back` while you look at it (ext takeover.js)
           let back = (t.under.is_some() || self.img_view.is_some()) && i == self.active;
@@ -370,7 +370,7 @@ impl App {
         // no tab, no view to animate: a time left from the last one would ask for a frame for ever
         self.next_anim = None;
         if dirty.is_some() {
-          canvas.fill(area, crate::ui::theme::BLACK);
+          canvas.fill(area, crate::ui::theme::bg());
           dirty = add(dirty, area);
           full = true;
         }

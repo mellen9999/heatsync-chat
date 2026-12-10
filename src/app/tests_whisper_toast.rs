@@ -35,7 +35,7 @@ fn a_whisper_on_another_tab_toasts_its_name_and_first_80_chars() {
   assert_eq!(got.len(), before + 1);
   assert_eq!(got.last().unwrap(), &format!("Bob whispered: {}", "x".repeat(80)));
   let m = a.tabs[a.active].view.msgs().next_back().unwrap();
-  assert_eq!((m.kind, m.color), (MsgKind::System, theme::CYAN));
+  assert_eq!((m.kind, m.color), (MsgKind::System, theme::cyan()));
 }
 
 #[test]

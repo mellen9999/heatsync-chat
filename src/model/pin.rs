@@ -52,7 +52,7 @@ pub fn parse(v: &Value) -> Option<Pin> {
   }
   let login = v.get("username").and_then(Value::as_str).unwrap_or("");
   let nick = clean(v.get("display_name").and_then(Value::as_str).unwrap_or(login), MAX_NAME);
-  let color = v.get("color").and_then(Value::as_str).and_then(color::parse_hex).map_or(theme::WHITE, color::readable);
+  let color = v.get("color").and_then(Value::as_str).and_then(color::parse_hex).map_or(theme::fg(), color::readable);
   let at = v.get("pinned_at").and_then(Value::as_i64).unwrap_or(0);
   let msg_id = v.get("message_id").and_then(Value::as_str).filter(|m| m.len() <= MAX_MSG_ID).unwrap_or("");
   Some(Pin { id: id.into(), msg_id: msg_id.into(), nick, color, text, at })
@@ -136,7 +136,7 @@ mod tests {
     assert!(parse(&json!({"id": "x"})).is_none());
     assert!(parse(&json!({"id": ["x"], "content": "x"})).is_none());
     // a bad color falls back to white, never garbage
-    assert_eq!(parse(&json!({"id": "x", "content": "x", "color": "red"})).unwrap().color, theme::WHITE);
+    assert_eq!(parse(&json!({"id": "x", "content": "x", "color": "red"})).unwrap().color, theme::fg());
   }
 
   #[test]

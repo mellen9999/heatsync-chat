@@ -90,14 +90,14 @@ impl Mark {
     }
   }
 
-  pub const fn ink(self) -> u32 {
+  pub fn ink(self) -> u32 {
     match self {
       Mark::Twitch => theme::TWITCH,
-      Mark::Kick => theme::GREEN,
+      Mark::Kick => theme::green(),
       // youtube's red is trade dress we may not borrow: its letter is plain white like any neutral label (the site's PLATFORM_MARK_COLORS)
-      Mark::Youtube => theme::WHITE,
+      Mark::Youtube => theme::fg(),
       Mark::Heatsync => theme::HEATSYNC,
-      Mark::Unknown => theme::YELLOW,
+      Mark::Unknown => theme::yellow(),
     }
   }
 }
@@ -121,7 +121,7 @@ mod tests {
   // youtube's red is trade dress we may not borrow: the site draws its mark white, so does the box's tag
   #[test]
   fn youtubes_mark_is_drawn_white_never_its_red() {
-    assert_eq!(Mark::Youtube.ink(), theme::WHITE);
+    assert_eq!(Mark::Youtube.ink(), theme::fg());
   }
 
   // a status line is the app's own voice: no platform said it, heatsync did not carry it, so no mark

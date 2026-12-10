@@ -123,10 +123,10 @@ impl Avatars {
 // the stand-in while the picture loads or when there is none: the first letter, and a color picked
 // from the login (the ext's six-color hash, in the ansi palette)
 pub fn tile(login: &str, nick: &str) -> (char, u32) {
-  const INKS: [u32; 6] = [theme::WHITE, theme::BLUE, theme::GREEN, theme::YELLOW, theme::RED, theme::MAGENTA];
+  let inks = [theme::fg(), theme::blue(), theme::green(), theme::yellow(), theme::red(), theme::magenta()];
   let h = login.bytes().fold(0u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32));
   let first = nick.chars().next().map_or('?', |c| c.to_uppercase().next().unwrap_or(c));
-  (first, INKS[h as usize % INKS.len()])
+  (first, inks[h as usize % inks.len()])
 }
 
 #[cfg(test)]
@@ -237,7 +237,9 @@ mod tests {
   fn the_stand_in_is_an_ansi_initial() {
     let (c, ink) = tile("bob", "bob");
     assert_eq!(c, 'B');
-    assert!([theme::WHITE, theme::BLUE, theme::GREEN, theme::YELLOW, theme::RED, theme::MAGENTA].contains(&ink));
+    assert!(
+      [theme::fg(), theme::blue(), theme::green(), theme::yellow(), theme::red(), theme::magenta()].contains(&ink)
+    );
     assert_eq!(tile("x", "").0, '?');
     assert_eq!(tile("bob", "bob"), tile("bob", "Bob"));
   }

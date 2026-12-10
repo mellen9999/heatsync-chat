@@ -89,7 +89,7 @@ pub fn draw(c: &mut Canvas, t: &mut Text, win: Rect, card: Rect, target: Option<
   t.line_px = line * SCALE;
   let lay = |t: &mut Text, g: char| {
     let s = g.to_string();
-    t.layout(&s, &[Span { range: 0..s.len(), ink: Ink(theme::YELLOW), bold: true }], &[], f32::MAX)
+    t.layout(&s, &[Span { range: 0..s.len(), ink: Ink(theme::yellow()), bold: true }], &[], f32::MAX)
   };
   let (mut gw, mut gh) = (0, 0);
   for g in GLYPHS {

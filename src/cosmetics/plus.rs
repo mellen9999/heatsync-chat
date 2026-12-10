@@ -12,9 +12,9 @@ pub fn months(since: i64, now: i64) -> i64 {
 
 pub fn ink(since: i64, now: i64) -> u32 {
   match months(since, now) {
-    m if m >= 60 => theme::YELLOW,
-    m if m >= 36 => theme::WHITE,
-    _ => theme::DIM,
+    m if m >= 60 => theme::yellow(),
+    m if m >= 36 => theme::fg(),
+    _ => theme::dim(),
   }
 }
 
@@ -25,10 +25,10 @@ mod tests {
   #[test]
   fn tenure_walks_the_palette_ramp() {
     let now = 100 * MONTH_MS;
-    assert_eq!(ink(now, now), theme::DIM);
-    assert_eq!(ink(now - 35 * MONTH_MS, now), theme::DIM);
-    assert_eq!(ink(now - 36 * MONTH_MS, now), theme::WHITE);
-    assert_eq!(ink(now - 60 * MONTH_MS, now), theme::YELLOW);
+    assert_eq!(ink(now, now), theme::dim());
+    assert_eq!(ink(now - 35 * MONTH_MS, now), theme::dim());
+    assert_eq!(ink(now - 36 * MONTH_MS, now), theme::fg());
+    assert_eq!(ink(now - 60 * MONTH_MS, now), theme::yellow());
     // a clock behind the server's: no negative tenure
     assert_eq!(months(now + MONTH_MS, now), 0);
   }

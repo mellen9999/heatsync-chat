@@ -1,50 +1,176 @@
-// ansi 0-7 + the three sanctioned grays/brand tokens. nothing else paints
-pub const BLACK: u32 = 0x000000;
-pub const RED: u32 = 0xff0000;
-pub const GREEN: u32 = 0x00ff00;
-pub const YELLOW: u32 = 0xffff00;
-pub const BLUE: u32 = 0x8888ff;
-pub const MAGENTA: u32 = 0xff00ff;
-pub const CYAN: u32 = 0x00ffff;
-pub const WHITE: u32 = 0xffffff;
-pub const ZEBRA: u32 = 0x444444;
-pub const DIM: u32 = 0x808080;
-// dim text on a zebra stripe, where #808080 sinks into the gray (the reply line)
-pub const DIM_STRIPE: u32 = 0xbcbcbc;
+// the palette. the eight slots (bg fg red green yellow blue magenta cyan) and what is derived from them (zebra, dim,
+// the event fills) are a runtime theme: `set` swaps it, every paint reads it through the fns below. the default is
+// heatsync's ansi 0-7 + #444444 zebra + #808080 dim (`theme_engine::preset("heatsync")`, checked against the
+// brand tokens below). brand marks and sizes are fixed: they are never themed
+use crate::ui::theme_engine::Theme;
+
 pub const HEATSYNC: u32 = 0xff8700;
 pub const TWITCH: u32 = 0xc8a8ff;
 // the tile behind a channel's own ffz mod badge (ext HS_MOD_GREEN): ffz's art is a glyph on transparency
 pub const MOD_BADGE: u32 = 0x00ad03;
-// a line that pings you (ext --hs-mention-bg): a solid fill like the rest below, so it never takes a stripe
-pub const MENTION_BG: u32 = 0x5f0000;
-
-// filled rows (heatsync shared/brand/tokens.json `fills`, `labels`, `row`): a notification row is a solid fill
-// from the dim set, the dim twin of what it means. body text on one is white; the label keeps `LABEL_*`
-pub const FILL_OLIVE: u32 = 0x808000; // stream events
-pub const FILL_PURPLE: u32 = 0x800080; // new people, first messages
-pub const FILL_NAVY: u32 = 0x000080; // support: subs, gifts, cheers
-pub const FILL_TEAL: u32 = 0x008080; // channel points + the broadcaster's voice
-pub const FILL_MAROON: u32 = 0x800000; // a rule's red
-pub const FILL_GREEN: u32 = 0x008000; // a rule's green
-pub const LABEL_OLIVE: u32 = YELLOW;
-pub const LABEL_GREEN: u32 = WHITE; // mod anniversaries
-pub const LABEL_PURPLE: u32 = WHITE;
-pub const LABEL_NAVY: u32 = BLUE;
-pub const LABEL_TEAL: u32 = CYAN;
-pub const LABEL_RED: u32 = WHITE; // the mention fill and every rule fill
 // the black plate a sender's name sits on, wider than the name by this much each side (tokens row.cutPadX)
 pub const CUT_PAD_X: u16 = 4;
 
-// a rule's colour (one of the eight) -> its row fill (tokens ruleFill): the dim twin, white = the zebra gray
-pub fn rule_fill(ink: u32) -> u32 {
+// slots in the store: the eight, zebra, dim, dim_stripe, the six fills (olive purple navy teal maroon green), mention
+const N: usize = 18;
+const ZEBRA: usize = 8;
+const DIM: usize = 9;
+const DIM_STRIPE: usize = 10;
+const FILL: usize = 11;
+const MENTION: usize = 17;
+
+fn flat(t: &Theme) -> [u32; N] {
+  let mut a = [0; N];
+  a[..8].copy_from_slice(&t.base);
+  (a[ZEBRA], a[DIM], a[DIM_STRIPE], a[MENTION]) = (t.zebra, t.dim, t.dim_stripe, t.mention);
+  a[FILL..FILL + 6].copy_from_slice(&t.fills);
+  a
+}
+
+// heatsync's own values, spelled out so the store can start as a static; a test holds them to the engine
+const DEFAULT: [u32; N] = [
+  0x000000, 0xffffff, 0xff0000, 0x00ff00, 0xffff00, 0x8888ff, 0xff00ff, 0x00ffff, 0x444444, 0x808080, 0xbcbcbc,
+  0x808000, 0x800080, 0x000080, 0x008080, 0x800000, 0x008000, 0x5f0000,
+];
+
+// one global in the app; a thread of its own in tests, so a test that sets a theme cannot recolour another
+#[cfg(not(test))]
+mod store {
+  use super::{DEFAULT, N};
+  use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
+
+  static PAL: [AtomicU32; N] = {
+    let mut a = [const { AtomicU32::new(0) }; N];
+    let mut i = 0;
+    while i < N {
+      a[i] = AtomicU32::new(DEFAULT[i]);
+      i += 1;
+    }
+    a
+  };
+
+  pub fn get(i: usize) -> u32 {
+    PAL[i].load(Relaxed)
+  }
+
+  pub fn put(v: [u32; N]) {
+    for (c, v) in PAL.iter().zip(v) {
+      c.store(v, Relaxed)
+    }
+  }
+}
+
+#[cfg(test)]
+mod store {
+  use super::{DEFAULT, N};
+  use std::cell::Cell;
+
+  thread_local!(static PAL: Cell<[u32; N]> = const { Cell::new(DEFAULT) });
+
+  pub fn get(i: usize) -> u32 {
+    PAL.with(|p| p.get()[i])
+  }
+
+  pub fn put(v: [u32; N]) {
+    PAL.with(|p| p.set(v))
+  }
+}
+
+/// make `t` the palette. the caller re-lays-out what it drew (`Fx::Look`)
+pub fn set(t: &Theme) {
+  store::put(flat(t));
+}
+
+// the ground (the site's --bg) and the text on it (--fg)
+pub fn bg() -> u32 {
+  store::get(0)
+}
+pub fn fg() -> u32 {
+  store::get(1)
+}
+pub fn red() -> u32 {
+  store::get(2)
+}
+pub fn green() -> u32 {
+  store::get(3)
+}
+pub fn yellow() -> u32 {
+  store::get(4)
+}
+pub fn blue() -> u32 {
+  store::get(5)
+}
+pub fn magenta() -> u32 {
+  store::get(6)
+}
+pub fn cyan() -> u32 {
+  store::get(7)
+}
+pub fn zebra() -> u32 {
+  store::get(ZEBRA)
+}
+pub fn dim() -> u32 {
+  store::get(DIM)
+}
+// dim text on a zebra stripe, where the dim grey sinks into the stripe (the reply line)
+pub fn dim_stripe() -> u32 {
+  store::get(DIM_STRIPE)
+}
+// a line that pings you (ext --hs-mention-bg): a solid fill like the rest below, so it never takes a stripe
+pub fn mention_bg() -> u32 {
+  store::get(MENTION)
+}
+
+// filled rows (heatsync shared/brand/tokens.json `fills`, `labels`, `row`): a notification row is a solid fill
+// from the dim set, the dim twin of what it means. body text on one is the text colour; the label keeps `label_*`
+pub fn fill_olive() -> u32 {
+  store::get(FILL) // stream events
+}
+pub fn fill_purple() -> u32 {
+  store::get(FILL + 1) // new people, first messages
+}
+pub fn fill_navy() -> u32 {
+  store::get(FILL + 2) // support: subs, gifts, cheers
+}
+pub fn fill_teal() -> u32 {
+  store::get(FILL + 3) // channel points + the broadcaster's voice
+}
+pub fn fill_maroon() -> u32 {
+  store::get(FILL + 4) // a rule's red
+}
+pub fn fill_green() -> u32 {
+  store::get(FILL + 5) // a rule's green
+}
+pub fn label_olive() -> u32 {
+  yellow()
+}
+pub fn label_green() -> u32 {
+  fg() // mod anniversaries
+}
+pub fn label_purple() -> u32 {
+  fg()
+}
+pub fn label_navy() -> u32 {
+  blue()
+}
+pub fn label_teal() -> u32 {
+  cyan()
+}
+pub fn label_red() -> u32 {
+  fg() // the mention fill and every rule fill
+}
+
+// a rule's colour, as its place in the rule palette (red green yellow blue magenta cyan, then the text colour) -> its
+// row fill: the dim twin, the text colour = the zebra gray
+pub fn rule_fill(ink: usize) -> u32 {
   match ink {
-    RED => FILL_MAROON,
-    GREEN => FILL_GREEN,
-    YELLOW => FILL_OLIVE,
-    BLUE => FILL_NAVY,
-    MAGENTA => FILL_PURPLE,
-    CYAN => FILL_TEAL,
-    _ => ZEBRA,
+    0 => fill_maroon(),
+    1 => fill_green(),
+    2 => fill_olive(),
+    3 => fill_navy(),
+    4 => fill_purple(),
+    5 => fill_teal(),
+    _ => zebra(),
   }
 }
 
@@ -111,43 +237,58 @@ mod tests {
     let hex = |v: &serde_json::Value| u32::from_str_radix(v.as_str().unwrap().trim_start_matches('#'), 16).unwrap();
     let f = &t["fills"];
     for (k, mine) in [
-      ("olive", FILL_OLIVE),
-      ("purple", FILL_PURPLE),
-      ("navy", FILL_NAVY),
-      ("teal", FILL_TEAL),
-      ("maroon", FILL_MAROON),
-      ("green", FILL_GREEN),
+      ("olive", fill_olive()),
+      ("purple", fill_purple()),
+      ("navy", fill_navy()),
+      ("teal", fill_teal()),
+      ("maroon", fill_maroon()),
+      ("green", fill_green()),
     ] {
       assert_eq!(hex(&f[k]), mine, "fill {k}");
     }
-    assert_eq!(hex(&t["mention"]["bg"]), MENTION_BG);
-    assert_eq!(hex(&t["zebra"]), ZEBRA);
+    assert_eq!(hex(&t["mention"]["bg"]), mention_bg());
+    assert_eq!(hex(&t["zebra"]), zebra());
     let label = |n: &str| hex(&t["palette"][t["labels"][n].as_str().unwrap()]);
     for (k, mine) in [
-      ("olive", LABEL_OLIVE),
-      ("purple", LABEL_PURPLE),
-      ("navy", LABEL_NAVY),
-      ("teal", LABEL_TEAL),
-      ("green", LABEL_GREEN),
+      ("olive", label_olive()),
+      ("purple", label_purple()),
+      ("navy", label_navy()),
+      ("teal", label_teal()),
+      ("green", label_green()),
     ] {
       assert_eq!(label(k), mine, "label {k}");
     }
-    assert_eq!(label("red"), LABEL_RED);
+    assert_eq!(label("red"), label_red());
     assert_eq!(t["row"]["cutPadX"].as_str(), Some("4px"));
-    for (name, ink) in [
-      ("red", RED),
-      ("green", GREEN),
-      ("yellow", YELLOW),
-      ("blue", BLUE),
-      ("magenta", MAGENTA),
-      ("cyan", CYAN),
-      ("white", WHITE),
-    ] {
+    for (name, ink) in [("red", 0), ("green", 1), ("yellow", 2), ("blue", 3), ("magenta", 4), ("cyan", 5), ("white", 6)]
+    {
       let want = match t["ruleFill"][name].as_str().unwrap() {
-        "zebra" => ZEBRA,
+        "zebra" => zebra(),
         fill => hex(&f[fill]),
       };
       assert_eq!(rule_fill(ink), want, "rule {name}");
     }
+  }
+
+  // the static the store starts from is what the engine derives for heatsync
+  #[test]
+  fn the_default_palette_is_the_engines_heatsync() {
+    use crate::ui::theme_engine::preset;
+    assert_eq!(flat(&preset("heatsync")), DEFAULT);
+  }
+
+  #[test]
+  fn set_swaps_every_reader_and_a_test_thread_keeps_its_own() {
+    use crate::ui::theme_engine::preset;
+    set(&preset("gruvbox"));
+    assert_eq!((bg(), fg(), red()), (0x282828, 0xebdbb2, 0xfb5441));
+    assert_eq!(
+      (zebra(), fill_olive(), mention_bg()),
+      (preset("gruvbox").zebra, preset("gruvbox").fills[0], preset("gruvbox").mention)
+    );
+    assert_eq!(flat(&preset("gruvbox"))[..8], preset("gruvbox").base);
+    std::thread::spawn(|| assert_eq!(bg(), 0x000000)).join().unwrap();
+    set(&preset("heatsync"));
+    assert_eq!((bg(), fg(), zebra(), dim()), (0, 0xffffff, 0x444444, 0x808080));
   }
 }

@@ -221,6 +221,8 @@ mod tests_tabkeys;
 #[cfg(test)]
 mod tests_tabs;
 #[cfg(test)]
+mod tests_theme;
+#[cfg(test)]
 mod tests_tour;
 #[cfg(test)]
 mod tests_typestart;
@@ -238,6 +240,7 @@ mod tests_ytgone;
 mod tests_ytmod;
 #[cfg(test)]
 mod tests_ytstill;
+mod theme;
 mod tickets;
 mod tip;
 mod tour;
@@ -632,6 +635,7 @@ impl App {
     let welcome = tabs.is_empty();
     let set = Settings::load();
     crate::i18n::apply(set.language as usize);
+    crate::ui::theme::set(&set.theme());
     let acct = crate::model::sync::Acct::new(&set);
     crate::heatsync::content::set_shown(set.content());
     crate::model::filter::edit(|f| {

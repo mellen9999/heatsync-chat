@@ -148,9 +148,9 @@ impl App {
         vec![(tag, ink)]
       }
       many => {
-        let mut v: Vec<Piece> = vec![("[", theme::WHITE)];
+        let mut v: Vec<Piece> = vec![("[", theme::fg())];
         v.extend(many.iter().map(|p| (letter(*p).1, letter(*p).2)));
-        v.push(("] ", theme::WHITE));
+        v.push(("] ", theme::fg()));
         v
       }
     }

@@ -5,23 +5,23 @@ use super::theme;
 
 pub fn chip(role: &str) -> Option<(&'static str, u32)> {
   Some(match role {
-    "broadcaster" => ("bc", theme::RED),
+    "broadcaster" => ("bc", theme::red()),
     "moderator" => ("mod", theme::MOD_BADGE),
-    "vip" => ("vip", theme::MAGENTA),
-    "subscriber" => ("sub", theme::MAGENTA),
-    "predictions" => ("pred", theme::BLUE),
-    "premium" => ("prime", theme::BLUE),
-    "admin" => ("admin", theme::YELLOW),
-    "staff" => ("staff", theme::YELLOW),
-    "global_mod" => ("gmod", theme::WHITE),
+    "vip" => ("vip", theme::magenta()),
+    "subscriber" => ("sub", theme::magenta()),
+    "predictions" => ("pred", theme::blue()),
+    "premium" => ("prime", theme::blue()),
+    "admin" => ("admin", theme::yellow()),
+    "staff" => ("staff", theme::yellow()),
+    "global_mod" => ("gmod", theme::fg()),
     "partner" => ("ptnr", theme::TWITCH),
-    "bits-leader" => ("bits", theme::YELLOW),
-    "sub-gifter" | "sub_gifter" => ("gift", theme::MAGENTA),
-    "artist" => ("art", theme::YELLOW),
-    "turbo" => ("turbo", theme::MAGENTA),
-    "founder" => ("fdr", theme::MAGENTA),
-    "og" => ("og", theme::GREEN),
-    "verified" => ("vrfd", theme::GREEN),
+    "bits-leader" => ("bits", theme::yellow()),
+    "sub-gifter" | "sub_gifter" => ("gift", theme::magenta()),
+    "artist" => ("art", theme::yellow()),
+    "turbo" => ("turbo", theme::magenta()),
+    "founder" => ("fdr", theme::magenta()),
+    "og" => ("og", theme::green()),
+    "verified" => ("vrfd", theme::green()),
     _ => return None,
   })
 }
@@ -30,8 +30,8 @@ pub fn chip(role: &str) -> Option<(&'static str, u32)> {
 // verified draw nothing there (the server sends no picture for them)
 pub fn youtube_chip(role: &str) -> Option<(&'static str, u32)> {
   match role {
-    "broadcaster" | "owner" => Some(("\u{2606}", theme::YELLOW)),
-    "moderator" => Some(("\u{2694}", theme::BLUE)),
+    "broadcaster" | "owner" => Some(("\u{2606}", theme::yellow())),
+    "moderator" => Some(("\u{2694}", theme::blue())),
     _ => None,
   }
 }
@@ -53,9 +53,9 @@ mod tests {
 
   #[test]
   fn youtube_draws_owner_and_moderator_only() {
-    assert_eq!(youtube_chip("broadcaster"), Some(("\u{2606}", theme::YELLOW)));
+    assert_eq!(youtube_chip("broadcaster"), Some(("\u{2606}", theme::yellow())));
     assert_eq!(youtube_chip("owner"), youtube_chip("broadcaster"));
-    assert_eq!(youtube_chip("moderator"), Some(("\u{2694}", theme::BLUE)));
+    assert_eq!(youtube_chip("moderator"), Some(("\u{2694}", theme::blue())));
     assert_eq!((youtube_chip("member"), youtube_chip("verified")), (None, None));
   }
 

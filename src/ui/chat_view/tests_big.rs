@@ -380,7 +380,7 @@ fn only_plain_chat_rows_draw_big() {
   effect.extra().fx = "simmer".into();
   let mut event = said("pic");
   event.kind = Kind::Event;
-  event.color = theme::GREEN;
+  event.color = theme::green();
   let rows = [
     ("first message", flagged(flag::FIRST)),
     ("highlight", flagged(flag::HIGHLIGHTED)),

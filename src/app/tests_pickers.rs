@@ -885,7 +885,7 @@ fn headless_picker_emoji_tab() {
   assert!(app.picker.as_ref().unwrap().len() > 1900, "the whole table");
   app.redraw();
   dump_frame(&app);
-  assert!(app.canvas.px.iter().filter(|&&p| p != crate::ui::theme::BLACK).count() > 2000, "glyphs are drawn");
+  assert!(app.canvas.px.iter().filter(|&&p| p != crate::ui::theme::bg()).count() > 2000, "glyphs are drawn");
   // search: best match first, the footer names it as :shortcode:
   app.picker_key(Key::Character("/"), Some("/"));
   for c in ["s", "m", "i", "l", "e"] {

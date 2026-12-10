@@ -233,7 +233,7 @@ fn a_pick_draws_reversed_and_a_click_through_the_row_does_not() {
   let white = |v: &mut ChatView, res: &mut Res| {
     let mut c = Canvas::new(400, 100);
     v.draw(&mut c, res, AREA, AREA);
-    c.inked(theme::WHITE)
+    c.inked(theme::fg())
   };
   let y = y_of(&res, 0);
   v.stale = true;

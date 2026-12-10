@@ -65,6 +65,7 @@ impl App {
       let blank = |t: &str| matches!(t.trim(), "" | "[]");
       let mine = match key {
         sync::PAINTS => self.res.cosmetics.hidden.to_json(),
+        sync::THEME => self.set.theme_wire(),
         _ => filter::with(|f| match key {
           sync::REASONS => f.reasons_text(),
           _ => f.rules().json(),
@@ -76,6 +77,12 @@ impl App {
       }
       if key == sync::PAINTS {
         if !self.paints_in(&value) {
+          self.acct.ignored += 1;
+        }
+        continue;
+      }
+      if key == sync::THEME {
+        if !self.theme_in(&value) {
           self.acct.ignored += 1;
         }
         continue;

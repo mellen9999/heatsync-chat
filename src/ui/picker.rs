@@ -146,8 +146,8 @@ fn draw_chips(c: &mut Canvas, text: &mut super::text::Text, p: &Picker, row: Rec
     let w = text.layout(name, &[], &[], 100_000.0).full_width().ceil() as i32 + 2 * TAB_PAD;
     let r = Rect::new(x, row.y, w, row.h);
     let on = p.prefs.is_on(i);
-    c.fill(r, if on { theme::WHITE } else { theme::BLACK });
-    let ink = Ink(if on { theme::BLACK } else { theme::DIM });
+    c.fill(r, if on { theme::fg() } else { theme::bg() });
+    let ink = Ink(if on { theme::bg() } else { theme::dim() });
     let l = text.layout(name, &[Span { range: 0..name.len(), ink, bold: on }], &[], 100_000.0);
     text.draw(&l, c, (r.x + TAB_PAD) as f32, r.y as f32, r, |_, _| {});
     out[i] = r;
@@ -157,7 +157,7 @@ fn draw_chips(c: &mut Canvas, text: &mut super::text::Text, p: &Picker, row: Rec
 }
 
 fn blit(c: &mut Canvas, images: &mut Images, text: &mut Text, a: &Anim) -> Option<u32> {
-  c.fill(a.inner.intersect(a.clip), if a.on { theme::WHITE } else { theme::BLACK });
+  c.fill(a.inner.intersect(a.clip), if a.on { theme::fg() } else { theme::bg() });
   let (f, w, h, ms) = images.frame(a.id)?;
   let (w, h) = (w as i32, h as i32);
   c.rgba(a.inner.x + (a.inner.w - w) / 2, a.inner.y + (a.inner.h - h) / 2, w, h, &f.rgba, a.inner.intersect(a.clip));
@@ -171,7 +171,7 @@ fn blit(c: &mut Canvas, images: &mut Images, text: &mut Text, a: &Anim) -> Optio
 // reversed on the picked tile, one letter at the app's own text size, square
 fn draw_mark(c: &mut Canvas, text: &mut Text, inner: Rect, clip: Rect, letter: char, on: bool) {
   let s = letter.to_string();
-  let (bg, fg) = if on { (theme::WHITE, theme::BLACK) } else { (theme::BLACK, theme::WHITE) };
+  let (bg, fg) = if on { (theme::fg(), theme::bg()) } else { (theme::bg(), theme::fg()) };
   let l = text.layout(&s, &[Span { range: 0..s.len(), ink: Ink(fg), bold: true }], &[], 100_000.0);
   let (w, h) = (l.full_width().ceil() as i32 + 2, l.height().ceil() as i32);
   let r = Rect::new(inner.right() - w, inner.bottom() - h, w, h).intersect(clip);
@@ -222,7 +222,7 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
   anims.clear();
   visible.clear();
   let mut next: Option<u32> = None;
-  c.fill(area, theme::BLACK);
+  c.fill(area, theme::bg());
 
   // filter row
   // the upload form, while it is open, has this row: its question (dim), then what is typed
@@ -232,14 +232,14 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
   s.push_str(preedit);
   let (shown, spans) = if !ask.is_empty() {
     let t = format!("{ask}{s}");
-    let dim = Span { range: 0..ask.len(), ink: Ink(theme::DIM), bold: false };
+    let dim = Span { range: 0..ask.len(), ink: Ink(theme::dim()), bold: false };
     (t, vec![dim])
   } else if s.is_empty() {
     let hint = t(if p.tab == Tab::Gifs { "ui.picker.hint_gifs" } else { "ui.picker.hint_filter" });
-    (hint.to_owned(), vec![Span { range: 0..hint.len(), ink: Ink(theme::DIM), bold: false }])
+    (hint.to_owned(), vec![Span { range: 0..hint.len(), ink: Ink(theme::dim()), bold: false }])
   } else if p.sel_all {
     // the box's text is picked (a reopened picker): reversed, and the next key replaces it
-    (s.clone(), vec![Span { range: 0..s.len(), ink: Ink(theme::BLACK), bold: false }])
+    (s.clone(), vec![Span { range: 0..s.len(), ink: Ink(theme::bg()), bold: false }])
   } else {
     (s.clone(), Vec::new())
   };
@@ -249,7 +249,7 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
   let tabs = tab_rects(text, g.search);
   let room = Rect::new(g.search.x, g.search.y, (tabs[0].x - g.search.x - 4).max(0), g.search.h);
   if p.sel_all && ask.is_empty() && !s.is_empty() {
-    c.fill(Rect::new(ox as i32, g.search.y, l.full_width().ceil() as i32, g.search.h).intersect(room), theme::WHITE);
+    c.fill(Rect::new(ox as i32, g.search.y, l.full_width().ceil() as i32, g.search.h).intersect(room), theme::fg());
   }
   text.draw(&l, c, ox, oy, room, |_, _| {});
   if !preedit.is_empty() {
@@ -258,16 +258,16 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
   let shown_is_hint = ask.is_empty() && s.is_empty();
   if p.focus == Focus::Search && p.up.as_ref().is_none_or(|u| u.typing()) {
     let x = ox as i32 + if shown_is_hint { 0 } else { l.full_width().ceil() as i32 };
-    c.fill(Rect::new(x, g.search.y, 2, g.search.h).intersect(room), theme::WHITE);
+    c.fill(Rect::new(x, g.search.y, 2, g.search.h).intersect(room), theme::fg());
   }
   for (t, r) in Tab::ALL.into_iter().zip(tabs) {
     let on = t == p.tab;
-    c.fill(r, if on { theme::WHITE } else { theme::BLACK });
-    let ink = Ink(if on { theme::BLACK } else { theme::DIM });
+    c.fill(r, if on { theme::fg() } else { theme::bg() });
+    let ink = Ink(if on { theme::bg() } else { theme::dim() });
     let tl = text.layout(t.label(), &[Span { range: 0..t.label().len(), ink, bold: on }], &[], 100_000.0);
     text.draw(&tl, c, (r.x + TAB_PAD) as f32, r.y as f32, r, |_, _| {});
   }
-  c.fill(Rect::new(g.search.x, g.search.bottom(), g.search.w, 1), theme::DIM);
+  c.fill(Rect::new(g.search.x, g.search.bottom(), g.search.w, 1), theme::dim());
   let chips = draw_chips(c, text, p, g.chips);
 
   // grid: only rows intersecting the view are walked
@@ -283,7 +283,7 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
         continue;
       }
       let label = format!("{} {}", b.sec.label(), b.range.len());
-      let span = Span { range: 0..label.len(), ink: Ink(theme::WHITE), bold: true };
+      let span = Span { range: 0..label.len(), ink: Ink(theme::fg()), bold: true };
       let hl = text.layout(&label, &[span], &[], 100_000.0);
       text.draw(&hl, c, ox, top as f32, g.grid, |_, _| {});
       let r0 = ((g.grid.y - cells_y) / row_h).max(0) as usize;
@@ -300,12 +300,12 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
           let clip = cell.intersect(g.grid);
           let on = i == p.sel;
           if on {
-            c.fill(clip, theme::WHITE);
+            c.fill(clip, theme::fg());
           }
           let inner = Rect::new(cell.x + GAP / 2, cell.y + GAP / 2, cell.w - GAP, cell.h - GAP);
           if emoji {
             // the glyph centered in its cell; the font draws its own colors, a plain-text fallback goes dark on the pick
-            let ink = Ink(if on { theme::BLACK } else { theme::WHITE });
+            let ink = Ink(if on { theme::bg() } else { theme::fg() });
             // U+FE0F asks for the color font even for a glyph the monospace font has a text form of
             let glyph = if it.url.contains('\u{fe0f}') { it.url.to_string() } else { format!("{}\u{fe0f}", it.url) };
             let span = Span { range: 0..glyph.len(), ink, bold: false };
@@ -318,7 +318,7 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
             continue;
           }
           if !gifs && blocked.contains(&it.name, &it.url) {
-            c.dashed(inner, clip, if on { theme::BLACK } else { theme::WHITE });
+            c.dashed(inner, clip, if on { theme::bg() } else { theme::fg() });
             continue;
           }
           // a gif holds its first frame; only the picked one, once it has rested, plays
@@ -337,7 +337,7 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
             }
           }
           if gifs && images.failed(id) {
-            c.dashed(inner, clip, if on { theme::BLACK } else { theme::WHITE });
+            c.dashed(inner, clip, if on { theme::bg() } else { theme::fg() });
             continue;
           }
           let mark = if gifs { None } else { it.verdict.mark() };
@@ -365,7 +365,7 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
       _ if emoji => t("ui.picker.empty_emoji"),
       _ => t("ui.picker.empty_emotes"),
     };
-    let span = Span { range: 0..msg.len(), ink: Ink(theme::DIM), bold: false };
+    let span = Span { range: 0..msg.len(), ink: Ink(theme::dim()), bold: false };
     let l = text.layout(msg, &[span], &[], 100_000.0);
     text.draw(&l, c, ox, g.grid.y as f32, g.grid, |_, _| {});
   }
@@ -404,11 +404,11 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
     format!("{name}  {keys}")
   };
   let spans = [
-    Span { range: 0..name.len(), ink: Ink(theme::WHITE), bold: true },
-    Span { range: name.len()..t.len(), ink: Ink(theme::DIM), bold: false },
+    Span { range: 0..name.len(), ink: Ink(theme::fg()), bold: true },
+    Span { range: name.len()..t.len(), ink: Ink(theme::dim()), bold: false },
   ];
   let l = text.layout(&t, &spans, &[], 100_000.0);
-  c.fill(g.foot, theme::BLACK);
+  c.fill(g.foot, theme::bg());
   text.draw(&l, c, ox, g.foot.y as f32, g.foot, |_, _| {});
   p.view = View {
     key: Some(key),
@@ -448,7 +448,7 @@ mod tests {
     assert!(draw(&mut c, &mut res, area, &mut p, "").is_some());
     let first = res.images.take_wanted().len();
     assert!(first > 0 && first <= 12 * 10, "{first}");
-    assert!(c.px.iter().any(|&p| p != theme::BLACK));
+    assert!(c.px.iter().any(|&p| p != theme::bg()));
     // scrolled deep: a fresh window of cells, still bounded
     let g = geo_of(area, &res, Tab::Emotes);
     p.scroll_by(10_000, g.m, g.grid.h);
@@ -476,18 +476,18 @@ mod tests {
     let [stv, ffz, hs, exact, here] = p.view.chips;
     assert!(stv.w > 0 && stv.y == g.chips.y && stv.bottom() <= g.grid.y && ffz.x >= stv.right());
     let at = |r: Rect| c.px[(r.y * c.w + r.x) as usize];
-    assert_eq!((at(stv), at(ffz), at(hs), at(exact)), (theme::WHITE, theme::BLACK, theme::WHITE, theme::WHITE));
+    assert_eq!((at(stv), at(ffz), at(hs), at(exact)), (theme::fg(), theme::bg(), theme::fg(), theme::fg()));
     assert_eq!(geo_of(area, &res, Tab::Gifs).chips.h, 0);
     // `here` sits after exact, off = black; on it is white and the provider chips are gone
     assert!(here.w > 0 && here.x >= exact.right());
-    assert_eq!(at(here), theme::BLACK);
+    assert_eq!(at(here), theme::bg());
     p.prefs.here = true;
     let mut c = Canvas::new(400, 300);
     draw(&mut c, &mut res, area, &mut p, "");
     let [stv, ffz, hs, exact, here] = p.view.chips;
     assert_eq!((stv.w, ffz.w, hs.w), (0, 0, 0));
     let at = |r: Rect| c.px[(r.y * c.w + r.x) as usize];
-    assert_eq!((at(exact), at(here)), (theme::WHITE, theme::WHITE));
+    assert_eq!((at(exact), at(here)), (theme::fg(), theme::fg()));
     assert!(exact.x < here.x && exact.x <= g.chips.x + theme::PAD_X as i32);
   }
 
@@ -517,9 +517,9 @@ mod tests {
         .filter(|&(x, y)| c.px[(y * c.w + x) as usize] == ink)
         .count()
     };
-    assert!(count(corner(1), theme::WHITE) > 0, "white letter on a plain tile");
-    assert_eq!(count(corner(2), theme::WHITE), 0, "a tile everyone sees as it is has none");
-    assert!(count(corner(0), theme::BLACK) > 0, "reversed on the picked tile: a black letter on white");
+    assert!(count(corner(1), theme::fg()) > 0, "white letter on a plain tile");
+    assert_eq!(count(corner(2), theme::fg()), 0, "a tile everyone sees as it is has none");
+    assert!(count(corner(0), theme::bg()) > 0, "reversed on the picked tile: a black letter on white");
   }
 
   #[test]

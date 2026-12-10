@@ -162,7 +162,7 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
   if b.edit {
     let a = s.len();
     s.push_str(t("ui.input.editing"));
-    spans.push(Span { range: a..s.len(), ink: Ink(theme::DIM), bold: false });
+    spans.push(Span { range: a..s.len(), ink: Ink(theme::dim()), bold: false });
   }
   if let Some(nick) = b.reply {
     let a = s.len();
@@ -170,7 +170,7 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
     s.push('@');
     s.push_str(nick);
     s.push(' ');
-    spans.push(Span { range: a..s.len(), ink: Ink(theme::DIM), bold: false });
+    spans.push(Span { range: a..s.len(), ink: Ink(theme::dim()), bold: false });
   }
   let at = s.len();
   let mut pre = 0..0;
@@ -184,7 +184,7 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
     }
     let lead = at + link_len(b);
     if lead > at {
-      spans.push(Span { range: at..lead, ink: Ink(theme::WHITE), bold: false });
+      spans.push(Span { range: at..lead, ink: Ink(theme::fg()), bold: false });
     }
     spans.push(Span { range: lead..s.len(), ink: Ink(b.hint_ink), bold: false });
   } else {
@@ -222,7 +222,7 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
     plain(&mut s, &mut pre, i..t.len(), &mut pending);
     for (r, at) in runs.iter().filter(|(r, _)| r.end > b.over) {
       let from = at + r.start.max(b.over) - r.start;
-      spans.push(Span { range: from..at + r.len(), ink: Ink(theme::RED), bold: false });
+      spans.push(Span { range: from..at + r.len(), ink: Ink(theme::red()), bold: false });
     }
   }
   Laid { l: text.layout(&s, &spans, &boxes, room), at, pre, runs }
@@ -351,7 +351,7 @@ pub fn height(text: &mut Text, b: &Bar, width: i32) -> i32 {
 
 // composition underline (vt320 underline attr): one row under every line the range spans
 pub fn underline(c: &mut Canvas, l: &TextLayout, range: std::ops::Range<usize>, ox: f32, oy: f32, clip: Rect) {
-  underline_in(c, l, range, ox, oy, clip, theme::WHITE)
+  underline_in(c, l, range, ox, oy, clip, theme::fg())
 }
 
 // the same in `ink` (a reversed row draws black on its white)
@@ -380,7 +380,7 @@ pub fn underline_in(
 // returns the caret rect (window px) so the input method can park its candidate window there, when an
 // animated chip next changes frame (ms), and where the typed text landed (for clicks)
 pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b: &Bar) -> (Rect, Option<u32>, Hit) {
-  c.fill(area, theme::BLACK);
+  c.fill(area, theme::bg());
   let g = layout(text, b, area.w);
   let l = &g.l;
   let (cx, cy0, cy1, on_chip) = caret(b, &g);
@@ -394,7 +394,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   if b.mode == Mode::Normal
     && let Some((_, _, bw, _)) = on_chip.and_then(|k| chip_box(l, k))
   {
-    c.fill(Rect::new(x, y, bw.ceil() as i32, h).intersect(area), theme::WHITE);
+    c.fill(Rect::new(x, y, bw.ceil() as i32, h).intersect(area), theme::fg());
   }
   let mut next: Option<u32> = None;
   let (now, k) = (images.clock_ms(), images.scale());
@@ -435,11 +435,11 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
     let clip = r.intersect(area);
     if b.link_on {
       let s = &b.hint[..link_len(b)];
-      let black = text.layout(s, &[Span { range: 0..s.len(), ink: Ink(theme::BLACK), bold: false }], &[], f32::MAX);
-      c.fill(clip, theme::WHITE);
+      let black = text.layout(s, &[Span { range: 0..s.len(), ink: Ink(theme::bg()), bold: false }], &[], f32::MAX);
+      c.fill(clip, theme::fg());
       text.draw(&black, c, r.x as f32, r.y as f32, clip, |_, _| {});
     } else {
-      c.fill(Rect::new(r.x, r.bottom() - 1, r.w, 1).intersect(area), theme::WHITE);
+      c.fill(Rect::new(r.x, r.bottom() - 1, r.w, 1).intersect(area), theme::fg());
     }
   }
   if !b.label.is_empty() {
@@ -456,7 +456,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   }
   if !b.showcmd.is_empty() {
     let sl =
-      text.layout(b.showcmd, &[Span { range: 0..b.showcmd.len(), ink: Ink(theme::DIM), bold: false }], &[], f32::MAX);
+      text.layout(b.showcmd, &[Span { range: 0..b.showcmd.len(), ink: Ink(theme::dim()), bold: false }], &[], f32::MAX);
     let x = upload_button(area, text.line_px as i32).x as f32 - sl.full_width() - theme::PAD_X - cw;
     text.draw(&sl, c, x, area.y as f32, area, |_, _| {});
   }
@@ -466,7 +466,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
     Mode::Insert => {
       let r = Rect::new(x, y, CURSOR_W, h).intersect(area);
       if !r.is_empty() {
-        c.fill(r, theme::WHITE);
+        c.fill(r, theme::fg());
       }
     }
     // on a chip the block is drawn under it; over the hint, the mode line says normal
@@ -486,9 +486,9 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
       };
       let r = Rect::new(x, y, w.ceil() as i32, h).intersect(area);
       if !r.is_empty() {
-        c.fill(r, theme::WHITE);
+        c.fill(r, theme::fg());
         if let Some(s) = ch.filter(|g| !g.trim().is_empty()) {
-          let span = Span { range: 0..s.len(), ink: Ink(theme::BLACK), bold: false };
+          let span = Span { range: 0..s.len(), ink: Ink(theme::bg()), bold: false };
           let gl = text.layout(s, &[span], &[], 1000.0);
           text.draw(&gl, c, x as f32, y as f32, r, |_, _| {});
         }
@@ -496,14 +496,14 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
     }
   }
   let btn = button(area, text.line_px as i32);
-  let (bg, art) = if b.picker_on { (theme::WHITE, &b.logo.black) } else { (theme::BLACK, &b.logo.color) };
+  let (bg, art) = if b.picker_on { (theme::fg(), &b.logo.black) } else { (theme::bg(), &b.logo.color) };
   c.fill(btn, bg);
   if let Some((d, f)) = art.as_ref().and_then(|d| Some((d, d.frames.first()?))) {
     let (w, h) = (d.w as i32, d.h as i32);
     c.rgba(btn.x + (btn.w - w) / 2, btn.y + (btn.h - h) / 2, w, h, &f.rgba, btn);
   }
   let up = upload_button(area, text.line_px as i32);
-  let (bg, fg) = if b.upload_on { (theme::WHITE, theme::BLACK) } else { (theme::BLACK, theme::WHITE) };
+  let (bg, fg) = if b.upload_on { (theme::fg(), theme::bg()) } else { (theme::bg(), theme::fg()) };
   c.fill(up, bg);
   // a big bold plus (the ext's image icon is an svg; glyphs only here), drawn square from two bars
   let arm = (up.h * 3 / 5).max(5) | 1;
@@ -527,7 +527,7 @@ mod tests {
       target: &[],
       hint: "",
       keys: false,
-      hint_ink: theme::DIM,
+      hint_ink: theme::dim(),
       link: 0,
       link_on: false,
       reply: None,
@@ -568,7 +568,7 @@ mod tests {
     let area = Rect::new(0, 0, 400, 40);
     let line = typed(3);
     let mut imgs = Images::new(1.0);
-    for ink in [theme::YELLOW, theme::RED] {
+    for ink in [theme::yellow(), theme::red()] {
       let mut c = Canvas::new(400, 40);
       draw(&mut c, &mut t, &mut imgs, area, &bar(&line, &logo, Some(("460/500", ink))));
       let lp = t.line_px as i32;
@@ -578,7 +578,7 @@ mod tests {
     }
     let mut c = Canvas::new(400, 40);
     draw(&mut c, &mut t, &mut imgs, area, &bar(&line, &logo, None));
-    assert_eq!(c.inked(theme::YELLOW) + c.inked(theme::RED), 0, "no counter, none drawn");
+    assert_eq!(c.inked(theme::yellow()) + c.inked(theme::red()), 0, "no counter, none drawn");
   }
 
   #[test]
@@ -592,6 +592,6 @@ mod tests {
       height(&mut t, &bar(&line, &logo, count), 300) <= one_row
     };
     let n = (1..200).take_while(|&n| fits(None, n)).last().expect("some fit");
-    assert!(fits(None, n) && !fits(Some(("460/500", theme::YELLOW)), n), "the counter's room is kept clear");
+    assert!(fits(None, n) && !fits(Some(("460/500", theme::yellow())), n), "the counter's room is kept clear");
   }
 }

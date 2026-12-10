@@ -157,16 +157,16 @@ impl<T: Copy> Menu<T> {
     let y = self.anchor.1.min(bounds.bottom() - h).max(bounds.y);
     let r = Rect::new(x, y, w, h);
     self.rect = r;
-    c.fill(r, theme::WHITE);
-    c.fill(Rect::new(x + 1, y + 1, w - 2, h - 2), theme::BLACK);
+    c.fill(r, theme::fg());
+    c.fill(Rect::new(x + 1, y + 1, w - 2, h - 2), theme::bg());
     if let Some(head) = &self.head {
-      let l = text.layout(head, &[Span { range: 0..head.len(), ink: Ink(theme::DIM), bold: false }], &[], 1000.0);
+      let l = text.layout(head, &[Span { range: 0..head.len(), ink: Ink(theme::dim()), bold: false }], &[], 1000.0);
       let row = Rect::new(x + 1, y + 1, w - 2, line);
       text.draw(&l, c, (row.x + PAD) as f32, row.y as f32, row, |_, _| {});
     }
     let view = Rect::new(x + 1, y + 1 + head_h, w - 2, view_h);
     for (i, words) in foot_lines.iter().enumerate() {
-      let l = text.layout(words, &[Span { range: 0..words.len(), ink: Ink(theme::DIM), bold: false }], &[], 1000.0);
+      let l = text.layout(words, &[Span { range: 0..words.len(), ink: Ink(theme::dim()), bold: false }], &[], 1000.0);
       let row = Rect::new(x + 1, view.bottom() + i as i32 * line, w - 2, line);
       text.draw(
         &l,
@@ -185,9 +185,9 @@ impl<T: Copy> Menu<T> {
       }
       let on = i == self.at;
       if on {
-        c.fill(row, theme::WHITE);
+        c.fill(row, theme::fg());
       }
-      let ink = if on { theme::BLACK } else { theme::WHITE };
+      let ink = if on { theme::bg() } else { theme::fg() };
       let l = text.layout(label, &[Span { range: 0..label.len(), ink: Ink(ink), bold: false }], &[], 1000.0);
       text.draw(&l, c, (full.x + PAD) as f32, full.y as f32, row, |_, _| {});
       if let Some(u) = self.hot.and_then(|h| h(&self.items[i].0)).and_then(|k| key_at(label, k)) {
@@ -218,7 +218,7 @@ mod tests {
     assert_eq!(m.row_at(r.x + 5, r.y + 1 + 2 * line + 2, line), None, "the note is not pickable");
     // dim ink was drawn under the rows
     let under = (r.y + 2 * line + 2..r.bottom() - 1)
-      .any(|y| (r.x..r.right()).any(|x| c.px[(y * 420 + x) as usize] != theme::BLACK));
+      .any(|y| (r.x..r.right()).any(|x| c.px[(y * 420 + x) as usize] != theme::bg()));
     assert!(under);
   }
 

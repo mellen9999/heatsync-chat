@@ -139,7 +139,7 @@ fn cursor_of(v: &Value) -> Option<Box<str>> {
 
 // the time at the head of every row (utc: the archive's own days, and the permalink's)
 fn stamp(ts: i64) -> Seg {
-  Seg { text: format!("{} ", utc_stamp(ts)).into(), ink: theme::DIM, bold: false }
+  Seg { text: format!("{} ", utc_stamp(ts)).into(), ink: theme::dim(), bold: false }
 }
 
 fn unescape(s: &str, out: &mut String) {

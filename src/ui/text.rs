@@ -37,7 +37,7 @@ impl Ink {
 
 impl Default for Ink {
   fn default() -> Self {
-    Ink(theme::WHITE)
+    Ink(theme::fg())
   }
 }
 
@@ -370,7 +370,7 @@ impl Text {
     for r in sel.iter() {
       let (x, y) = ((ox + r[0]).floor() as i32, (oy + r[1]).floor() as i32);
       let (w, h) = ((ox + r[2]).ceil() as i32 - x, (oy + r[3]).ceil() as i32 - y);
-      c.fill(Rect::new(x, y, w, h).intersect(clip), theme::WHITE);
+      c.fill(Rect::new(x, y, w, h).intersect(clip), theme::fg());
     }
     if glyphs.len() > GLYPH_CACHE_MAX {
       glyphs.clear();
@@ -406,16 +406,16 @@ impl Text {
         if ink & Ink::REVERSE != 0 && !self_reverse {
           let (x, y0, y1) = (ox + gr.offset(), oy + m.block_min_coord, oy + m.block_max_coord);
           let bar = Rect::new(x.floor() as i32, y0.floor() as i32, gr.advance().ceil() as i32, (y1 - y0).ceil() as i32);
-          c.fill(bar.intersect(clip), theme::WHITE);
+          c.fill(bar.intersect(clip), theme::fg());
         }
         let on = lit.as_ref().is_some_and(|r| {
           let at = run.text_range();
           r.start <= at.start && at.end <= r.end
         });
         let ink = if self_reverse || on {
-          theme::BLACK
+          theme::bg()
         } else if ink & Ink::LIFT != 0 && self_stripe {
-          theme::DIM_STRIPE
+          theme::dim_stripe()
         } else {
           ink & 0xff_ffff
         };
@@ -454,7 +454,7 @@ impl Text {
           if painted && !hit {
             continue;
           }
-          let ink = if hit { theme::BLACK } else { ink };
+          let ink = if hit { theme::bg() } else { ink };
           let fx = (ox + g.x).floor();
           let glyph = glyphs.get(&key(&g)).and_then(Option::as_ref);
           let Some(gl) = glyph else { continue };

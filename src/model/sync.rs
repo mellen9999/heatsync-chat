@@ -28,7 +28,14 @@ pub const REASONS: &str = "modBanReasons";
 // the people whose heatsync paint you hid: an array of paint ids on the wire, kept as its json text here. the
 // ext's maxLen is 3000 characters of json; a longer list stays on this device
 pub const PAINTS: &str = "hiddenPaintUsers";
-const TEXTS: [(&str, usize); 3] = [(RULES, 32 * 1024), (REASONS, crate::model::reasons::MAX_TEXT), (PAINTS, 3000)];
+// the colour theme: one short string, a preset id or an `hs1:` code (the site's `theme`, 80 characters at most)
+pub const THEME: &str = "theme";
+const TEXTS: [(&str, usize); 4] = [
+  (RULES, 32 * 1024),
+  (REASONS, crate::model::reasons::MAX_TEXT),
+  (PAINTS, 3000),
+  (THEME, crate::model::settings::THEME_MAX),
+];
 // the ext's default for hiddenTabs: what a list that was never written means
 const HIDDEN_DEFAULT: [&str; 3] = ["pinned", "modlog", "discover"];
 
@@ -359,6 +366,11 @@ impl Acct {
     out
   }
 
+  // what the account last held for a free-text key, if it has said
+  pub fn text_synced(&self, key: &str) -> Option<&str> {
+    self.texts.get(key)?.synced.as_deref()
+  }
+
   // you changed a free-text setting: send it with the next patch
   pub fn text_queue(&mut self, key: &'static str, value: String, now: i64) {
     if text_cap(key).is_some_and(|cap| value.len() <= cap) {
@@ -592,6 +604,9 @@ mod tests {
     assert_eq!(json!([]), fx[PAINTS]["default"]);
     assert_eq!(text_cap(PAINTS), Some(3000));
     assert_eq!(json!(crate::model::reasons::Reasons::default().text()), fx[REASONS]["default"]);
+    // the theme: the account's default is the house look, written as the settings file's default writes it
+    assert_eq!(json!(Settings::default().theme_wire()), fx[THEME]["default"]);
+    assert_eq!(text_cap(THEME), fx[THEME]["maxLen"].as_u64().map(|n| n as usize));
   }
 
   #[test]

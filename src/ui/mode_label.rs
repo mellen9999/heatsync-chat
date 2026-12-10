@@ -53,7 +53,7 @@ pub fn spans(s: &[Seg]) -> Vec<Span> {
     .map(|&(t, bold)| {
       let r = at..at + t.len();
       at = r.end;
-      Span { range: r, ink: Ink(theme::DIM), bold }
+      Span { range: r, ink: Ink(theme::dim()), bold }
     })
     .collect()
 }

@@ -236,7 +236,7 @@ fn keys_lines(vi: bool, cols: usize) -> (Vec<L>, Vec<Target>) {
         _ => r.keys.to_owned(),
       };
       let row = |a: String, b: String| {
-        if r.vi && !vi { L::Tint { a, b, ink: theme::DIM } } else { L::Row { a, b, pill: None } }
+        if r.vi && !vi { L::Tint { a, b, ink: theme::dim() } } else { L::Row { a, b, pill: None } }
       };
       if a.chars().count() + 2 + does.chars().count() <= cols {
         lines.push(row(a, does.to_owned()));
@@ -244,7 +244,7 @@ fn keys_lines(vi: bool, cols: usize) -> (Vec<L>, Vec<Target>) {
       }
       lines.push(row(a, String::new()));
       for part in wrap(does, cols.saturating_sub(lead + 2)) {
-        lines.push(L::Tint { a: format!("{:1$}{part}", "", lead + 2), b: String::new(), ink: theme::DIM });
+        lines.push(L::Tint { a: format!("{:1$}{part}", "", lead + 2), b: String::new(), ink: theme::dim() });
       }
     }
   }
@@ -328,7 +328,7 @@ fn settings_lines(q: &str, set: &Settings) -> (Vec<L>, Vec<Target>) {
     };
     // a row with nothing to do yet reads dim, and says when it will
     lines.push(if d.idle(set) {
-      L::Tint { a: d.label_t().to_owned(), b: f("settings.screen.custom_only", &[("value", &b)]), ink: theme::DIM }
+      L::Tint { a: d.label_t().to_owned(), b: f("settings.screen.custom_only", &[("value", &b)]), ink: theme::dim() }
     } else {
       L::Row { a: d.label_t().to_owned(), b, pill }
     });
@@ -441,6 +441,7 @@ impl App {
       Fx::PingFile => self.ping_file_follow(),
       Fx::SentHistory => self.sent_follow(),
       Fx::Font => self.font_follow(true),
+      Fx::Theme => self.theme_follow(),
       Fx::Lang => {
         crate::i18n::apply(self.set.language as usize);
         self.res.apply_look(&self.set);
@@ -483,6 +484,9 @@ impl App {
       ));
     }
     let to = if matches!(arg.to_lowercase().as_str(), "off" | "none") { "" } else { arg };
+    if d.fx == Fx::Theme && !self.theme_typed(to) {
+      return;
+    }
     let mut next = self.set;
     if !(w.put)(&mut next, to) {
       return self.say(f("settings.screen.words_bad", &[("label", d.label_t())]));
@@ -499,6 +503,9 @@ impl App {
     self.set = next;
     self.applied(d.fx);
     self.set.save();
+    if d.fx == Fx::Theme {
+      self.theme_clamped(to);
+    }
   }
 
   // /modbuttons <names>: the toolbar's buttons, replaced as typed; nothing typed says what is picked
@@ -765,6 +772,8 @@ impl App {
         Ctl::Buttons(..) if adjust.is_none() => self.list_open(Kind::Buttons),
         // the font row picks from the installed families
         Ctl::Text(..) if adjust.is_none() && d.fx == Fx::Font => self.fonts_open(),
+        // the theme code row copies the code
+        Ctl::Text(..) if adjust.is_none() && d.fx == Fx::Theme => self.theme_copy(),
         // the other words rows live in a slash command: leave with it ready to finish
         Ctl::Text(..) if adjust.is_none() => {
           self.close_screen();
@@ -1035,7 +1044,7 @@ mod tests {
     let dim = |set: &Settings| {
       let (lines, targets) = settings_lines("custom sound file", set);
       let at = targets.iter().position(|t| matches!(t, Target::Def(d) if d.id == "ping_file")).unwrap();
-      matches!(&lines[at], L::Tint { ink, .. } if *ink == theme::DIM)
+      matches!(&lines[at], L::Tint { ink, .. } if *ink == theme::dim())
     };
     assert!(dim(&set), "the ping is picked: the file does nothing yet");
     set.ping_sound = PingSound::Custom;

@@ -56,7 +56,7 @@ impl App {
     let w = self.body().w;
     self.pin_bar.h = pin.as_ref().map_or(0, |p| pin_bar::height(&mut self.res.text, p, w, self.pin_bar.open));
     let area = Rect { h: self.pin_bar.h.max(old), ..self.pin_area() };
-    self.canvas.fill(area, theme::BLACK);
+    self.canvas.fill(area, theme::bg());
     let bar = self.pin_area();
     if let Some(p) = &pin {
       pin_bar::draw(&mut self.canvas, &mut self.res.text, bar, p, self.pin_bar.open);

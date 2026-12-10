@@ -143,7 +143,7 @@ fn text_of(v: &Value, k: &str) -> Option<String> {
 
 // the colour a whisper row stores for a name: readable, or white when the server sent none
 fn color_of(v: &Value, k: &str) -> u32 {
-  v.get(k).and_then(Value::as_str).and_then(color::parse_hex).map_or(theme::WHITE, color::readable)
+  v.get(k).and_then(Value::as_str).and_then(color::parse_hex).map_or(theme::fg(), color::readable)
 }
 
 // a `whisper:new` frame or one row of GET /api/whispers/:id. `me` is our twitch id (0 = unknown);
@@ -161,7 +161,7 @@ pub fn parse(v: &Value, me: u64, other: Option<&Who>) -> Option<Whisper> {
     let login = text_of(v, "to_twitch_login").map(|l| l.to_lowercase());
     let login: Box<str> = login.map_or_else(|| other.map_or("".into(), |o| o.login.clone()), Into::into);
     let name = other.map_or_else(|| login.clone(), |o| o.name.clone());
-    Who { via: Via::Twitch, id, login, name, color: other.map_or(theme::WHITE, |o| o.color) }
+    Who { via: Via::Twitch, id, login, name, color: other.map_or(theme::fg(), |o| o.color) }
   } else {
     let login: Box<str> = text_of(v, "from_twitch_login").unwrap_or_default().to_lowercase().into();
     let name = text_of(v, "from_twitch_display")
@@ -447,9 +447,9 @@ pub fn fail_text(fail: &Fail) -> String {
 // `hide`: streamer mode keeps the words off the row (who and when stay)
 pub fn message(w: &Whisper, hide: bool) -> Message {
   // the arrow is plain text in either direction, as the site draws it (orange is the [H] mark's alone)
-  let arrow = theme::WHITE;
+  let arrow = theme::fg();
   let (to_name, to_ink) =
-    if w.out { (w.who.name.clone(), w.who.color) } else { (t("chat2.whisper.you").into(), theme::WHITE) };
+    if w.out { (w.who.name.clone(), w.who.color) } else { (t("chat2.whisper.you").into(), theme::fg()) };
   let mut body = if hide { super::streamer::hidden().to_string() } else { w.text.to_string() };
   let mut flags = if w.out { flag::BRAND } else { flag::HIGHLIGHTED };
   match &w.status {
@@ -479,7 +479,7 @@ pub fn message(w: &Whisper, hide: bool) -> Message {
     m.user_id = w.who.id.clone();
   }
   m.nick = if w.out { t("chat2.whisper.you").into() } else { w.who.name.clone() };
-  m.color = if w.out { theme::WHITE } else { w.who.color };
+  m.color = if w.out { theme::fg() } else { w.who.color };
   m.body = body.into();
   m.x = Some(Box::new(Extra {
     chan: "".into(),
@@ -701,7 +701,7 @@ mod tests {
     let x = m.x.unwrap();
     assert_eq!(&*x.tail[3].text, "Bob");
     assert_eq!(&*x.tail[1].text, theme::WHISPER_ARROW);
-    assert_eq!(x.tail[1].ink & 0xff_ffff, theme::WHITE, "the arrow is plain text, not orange");
+    assert_eq!(x.tail[1].ink & 0xff_ffff, theme::fg(), "the arrow is plain text, not orange");
     assert!(
       x.tail[1].ink & crate::ui::text::Ink::BIG != 0,
       "the arrow is drawn big: at the text size it was a hairline"
@@ -714,7 +714,7 @@ mod tests {
     w.status = Status::Sent;
     assert_eq!(&*message(&w, false).user_id, "42", "their name wears their paint");
     let m = message(&w, false);
-    assert_eq!(m.x.as_ref().unwrap().tail[1].ink & 0xff_ffff, theme::WHITE, "and not cyan the other way");
+    assert_eq!(m.x.as_ref().unwrap().tail[1].ink & 0xff_ffff, theme::fg(), "and not cyan the other way");
     assert!(m.has(flag::HIGHLIGHTED));
     assert_eq!(&*m.nick, "Bob");
     assert_eq!(&*m.x.unwrap().tail[3].text, "you");

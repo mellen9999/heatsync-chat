@@ -9,7 +9,6 @@ use crate::model::nopings::NoPings;
 use crate::model::reasons::Reasons;
 use crate::model::rules::{INKS, Judged, Line, Old, Rules, Verdict};
 use crate::store;
-use crate::ui::theme;
 use crate::util::sound::{Preset, Voice};
 
 // a line's verdict bits
@@ -22,11 +21,11 @@ pub const MARKED: u8 = 4;
 const INK_SHIFT: u32 = 3;
 const INK_MASK: u8 = 7 << INK_SHIFT;
 
-// the ink a marked line's edge is drawn in
-pub fn mark_ink(look: u8) -> u32 {
+// a marked line's place in the rule palette (rules::INKS): the plain highlight is the last-but-one, cyan
+pub fn mark_slot(look: u8) -> usize {
   match (look & INK_MASK) >> INK_SHIFT {
-    0 => theme::CYAN,
-    n => INKS.get(usize::from(n) - 1).copied().unwrap_or(theme::CYAN),
+    0 => 5,
+    n => (usize::from(n) - 1).min(INKS.len() - 1),
   }
 }
 
@@ -686,14 +685,14 @@ mod tests {
     };
     assert!(f.set_rules_text(&rule("#ff0000", "forsen")));
     let at = |f: &Filters, chan: &str| f.judge(&line("a", "gg"), chan, 0, &HashSet::new(), &mut Box::from(""));
-    assert_eq!(mark_ink(at(&f, "forsen")), theme::RED);
+    assert_eq!(mark_slot(at(&f, "forsen")), 0, "red");
     assert_eq!(at(&f, "forsen") & MARKED, MARKED);
     assert_eq!(at(&f, "xqc"), 0, "another channel: no mark");
     // a rule with no colour of its own is the plain highlight
-    assert_eq!(mark_ink(MARKED), theme::CYAN);
+    assert_eq!(mark_slot(MARKED), 5, "cyan");
     // every palette colour comes back as itself
-    for (i, c) in INKS.iter().enumerate() {
-      assert_eq!(mark_ink(MARKED | (i as u8 + 1) << INK_SHIFT), *c);
+    for i in 0..INKS.len() {
+      assert_eq!(mark_slot(MARKED | (i as u8 + 1) << INK_SHIFT), i);
     }
     // the sound is the rule's, for a said line in its channel only
     assert!(f.set_rules_text(&rule("#ff0000", "all").replace("\"color\"", "\"sound\":\"chime\",\"color\"")));

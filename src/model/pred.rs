@@ -87,12 +87,12 @@ fn text(v: Option<&Value>, max: usize) -> Box<str> {
 // the ext's outcomeColor, in our palette: pink magenta, blue and anything unknown white
 fn ink(name: &str) -> u32 {
   match name {
-    "PINK" | "PURPLE" => theme::MAGENTA,
-    "GREEN" => theme::GREEN,
-    "TEAL" | "LIGHT_BLUE" => theme::CYAN,
-    "YELLOW" | "BROWN" => theme::YELLOW,
-    "RED" => theme::RED,
-    _ => theme::WHITE,
+    "PINK" | "PURPLE" => theme::magenta(),
+    "GREEN" => theme::green(),
+    "TEAL" | "LIGHT_BLUE" => theme::cyan(),
+    "YELLOW" | "BROWN" => theme::yellow(),
+    "RED" => theme::red(),
+    _ => theme::fg(),
   }
 }
 
@@ -407,7 +407,7 @@ mod tests {
     let p = parse(&v, NOW).unwrap().unwrap();
     assert_eq!((&*p.title, p.state, p.window), ("Who wins?", State::Active, 120));
     assert_eq!((p.points(), p.users(), p.pct(0), p.pct(1)), (4000, 5, 75, 25));
-    assert_eq!((p.outcomes[0].ink, p.outcomes[1].ink), (theme::WHITE, theme::MAGENTA));
+    assert_eq!((p.outcomes[0].ink, p.outcomes[1].ink), (theme::fg(), theme::magenta()));
     assert_eq!(p.when(NOW), "1:30");
     // the clock changes when it crosses a whole second
     assert_eq!(p.tick_in(NOW), Some(1000));
@@ -481,7 +481,7 @@ mod tests {
     let p = parse(&answer(json!([e]), json!([]), json!([])), NOW).unwrap().unwrap();
     assert!(p.title.starts_with("ab z") && p.title.chars().count() == MAX_TITLE);
     assert_eq!((p.outcomes.len(), p.window, p.points(), p.users()), (MAX_OUTCOMES, 1800, u64::MAX, 0));
-    assert!(p.pct(0) <= 100 && p.outcomes[0].ink == theme::WHITE);
+    assert!(p.pct(0) <= 100 && p.outcomes[0].ink == theme::fg());
     // nothing bet yet: no division by zero
     let mut z = ev("ACTIVE", &t);
     z["outcomes"][0]["totalPoints"] = json!(0);

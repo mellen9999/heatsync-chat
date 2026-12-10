@@ -25,7 +25,7 @@ impl App {
 
   // red = out of the room, yellow = a rule of the room
   pub(super) fn lock_ink(l: Lock) -> u32 {
-    if l.out() { theme::RED } else { theme::YELLOW }
+    if l.out() { theme::red() } else { theme::yellow() }
   }
 
   fn lock_changed(&mut self) {
@@ -123,13 +123,13 @@ mod tests {
   #[test]
   fn a_timeout_aimed_at_you_fills_the_box_and_holds_the_send() {
     let (mut app, mut rx) = boot(&["forsen"]);
-    assert_eq!(app.canvas.inked(theme::RED), 0);
+    assert_eq!(app.canvas.inked(theme::red()), 0);
     // someone else's timeout is not ours
     twitch(&mut app, "forsen", Chat::ClearUser { login: "other".into(), secs: Some(60) });
     assert!(app.lock_here().is_none());
     twitch(&mut app, "forsen", Chat::ClearUser { login: "mellen".into(), secs: Some(90) });
     assert!(app.hint().starts_with("you are timed out · "), "{}", app.hint());
-    let red = app.canvas.inked(theme::RED);
+    let red = app.canvas.inked(theme::red());
     assert!(red > 0, "the lock is drawn red");
     app.line.set_text("hello".into());
     app.send();
@@ -160,7 +160,7 @@ mod tests {
     let (mut app, mut rx) = boot(&["forsen"]);
     twitch(&mut app, "forsen", Chat::ClearUser { login: "mellen".into(), secs: None });
     assert_eq!(app.hint(), "you are banned from this channel");
-    assert!(app.canvas.inked(theme::RED) > 0);
+    assert!(app.canvas.inked(theme::red()) > 0);
     app.line.set_text("hi".into());
     app.send();
     assert!(sent_a_line(&mut rx), "unbans never tell us, so twitch decides");
@@ -175,8 +175,8 @@ mod tests {
     let (mut app, _rx) = boot(&["forsen"]);
     twitch(&mut app, "forsen", Chat::Lock(Cause::Subs));
     assert_eq!(app.hint(), "subscribers-only — sub to chat here");
-    assert_eq!(app.canvas.inked(theme::RED), 0);
-    assert!(app.canvas.inked(theme::YELLOW) > 0, "a room rule is yellow");
+    assert_eq!(app.canvas.inked(theme::red()), 0);
+    assert!(app.canvas.inked(theme::yellow()) > 0, "a room rule is yellow");
     twitch(&mut app, "forsen", Chat::Room { id: "1".into(), modes: vec![Set::new(Mode::Subs, None)] });
     assert!(app.lock_here().is_none());
     assert!(app.hint().starts_with("type to chat"));

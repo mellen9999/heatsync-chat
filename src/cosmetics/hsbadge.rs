@@ -8,18 +8,19 @@ use crate::ui::theme;
 pub struct Def {
   pub id: &'static str,
   pub glyph: &'static str,
-  pub ink: u32,
+  // a fn: the badge wears the theme's colour, read when it is drawn
+  pub ink: fn() -> u32,
 }
 
 pub static CATALOGUE: [Def; 8] = [
-  Def { id: "staff", glyph: "■", ink: theme::WHITE },
-  Def { id: "plus_24m", glyph: "★", ink: theme::MAGENTA },
-  Def { id: "plus_12m", glyph: "★", ink: theme::YELLOW },
-  Def { id: "plus_6m", glyph: "◆", ink: theme::GREEN },
-  Def { id: "plus_3m", glyph: "◆", ink: theme::CYAN },
-  Def { id: "plus_1m", glyph: "◇", ink: theme::CYAN },
-  Def { id: "ember", glyph: "▲", ink: theme::RED },
-  Def { id: "early_supporter", glyph: "●", ink: theme::BLUE },
+  Def { id: "staff", glyph: "■", ink: theme::fg },
+  Def { id: "plus_24m", glyph: "★", ink: theme::magenta },
+  Def { id: "plus_12m", glyph: "★", ink: theme::yellow },
+  Def { id: "plus_6m", glyph: "◆", ink: theme::green },
+  Def { id: "plus_3m", glyph: "◆", ink: theme::cyan },
+  Def { id: "plus_1m", glyph: "◇", ink: theme::cyan },
+  Def { id: "ember", glyph: "▲", ink: theme::red },
+  Def { id: "early_supporter", glyph: "●", ink: theme::blue },
 ];
 
 impl std::fmt::Debug for Def {

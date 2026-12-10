@@ -135,7 +135,7 @@ impl App {
   pub(super) fn draw_img_view(&mut self) -> Option<Rect> {
     let area = self.chat_area();
     let id = self.img_view.as_ref()?.id;
-    self.canvas.fill(area, theme::BLACK);
+    self.canvas.fill(area, theme::bg());
     self.next_anim = None;
     if self.res.images.failed(id) {
       self.img_close();

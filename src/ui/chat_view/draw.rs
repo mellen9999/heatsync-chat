@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 // the letter of a name's picture that is not here: colored text in a 1px box of that color, on black
 pub(super) fn stand_in(c: &mut Canvas, text: &mut Text, r: Rect, ch: char, ink: u32, clip: Rect) {
-  c.fill(r.intersect(clip), theme::BLACK);
+  c.fill(r.intersect(clip), theme::bg());
   c.outline(r, clip, ink);
   let mut buf = [0u8; 4];
   let t: &str = ch.encode_utf8(&mut buf);
@@ -32,7 +32,7 @@ pub(super) fn stand_in(c: &mut Canvas, text: &mut Text, r: Rect, ch: char, ink: 
 // an emoji as big as the emote slot it sits in, centered (an overlay emote goes on top)
 pub fn emoji_glyph(c: &mut Canvas, text: &mut Text, r: Rect, g: &str, clip: Rect) {
   let k = ((r.h as f32 / text.font_px).round() as u16).max(1);
-  let spans = [Span { range: 0..g.len(), ink: Ink(theme::WHITE), bold: false }];
+  let spans = [Span { range: 0..g.len(), ink: Ink(theme::fg()), bold: false }];
   let l = text.layout_at(g, &spans, &[], f32::MAX, text.line_px, (0..g.len(), k));
   let (x, y) = (r.x as f32 + (r.w as f32 - l.full_width()) / 2.0, r.y as f32 + (r.h as f32 - l.height()) / 2.0);
   text.draw(&l, c, x, y, r.intersect(clip), |_, _| {});
@@ -42,15 +42,15 @@ pub fn emoji_glyph(c: &mut Canvas, text: &mut Text, r: Rect, g: &str, clip: Rect
 pub(super) fn play_mark(c: &mut Canvas, r: Rect, clip: Rect) {
   let side = (r.w.min(r.h) / 3).clamp(12, 48);
   let sq = Rect::new(r.x + (r.w - side) / 2, r.y + (r.h - side) / 2, side, side);
-  c.fill(sq.intersect(clip), theme::BLACK);
-  c.outline(sq, clip, theme::WHITE);
+  c.fill(sq.intersect(clip), theme::bg());
+  c.outline(sq, clip, theme::fg());
   // a right-pointing triangle, half the square tall, drawn one row at a time
   let th = side / 2;
   let tw = th * 7 / 8;
   let (x0, y0) = (sq.x + (side - tw) / 2 + 1, sq.y + (side - th) / 2);
   for i in 0..th {
     let len = tw * (th - (2 * i - th + 1).abs()) / th;
-    c.fill(Rect::new(x0, y0 + i, len.max(1), 1).intersect(clip), theme::WHITE);
+    c.fill(Rect::new(x0, y0 + i, len.max(1), 1).intersect(clip), theme::fg());
   }
 }
 
@@ -186,11 +186,11 @@ impl ChatView {
   // draw rows bottom-up into `area`, touching only pixels inside `clip`
   pub fn draw(&mut self, c: &mut Canvas, res: &mut Res, area: Rect, clip: Rect) {
     let clip = clip.intersect(area);
-    c.fill(clip, theme::BLACK);
+    c.fill(clip, theme::bg());
     self.anims.retain(|a| a.rect.intersect(clip).is_empty());
     self.name_anims.retain(|a| a.rect.intersect(clip).is_empty());
     if self.rows.is_empty() && !self.empty.is_empty() {
-      let spans = [Span { range: 0..self.empty.len(), ink: Ink(theme::DIM), bold: false }];
+      let spans = [Span { range: 0..self.empty.len(), ink: Ink(theme::dim()), bold: false }];
       let l = res.text.layout(&self.empty, &spans, &[], (self.width - MARK_W) as f32 - 2.0 * theme::PAD_X);
       res.text.draw(&l, c, (area.x + MARK_W) as f32 + theme::PAD_X, area.y as f32, clip, |_, _| {});
       return;
@@ -216,7 +216,7 @@ impl ChatView {
       }
       if newer && seam.is_some_and(|s| r.seq <= s) {
         seam = None;
-        c.fill(Rect::new(area.x, bottom, area.w, 1).intersect(clip), theme::RED);
+        c.fill(Rect::new(area.x, bottom, area.w, 1).intersect(clip), theme::red());
       }
       if r.height == 0 || (r.laid.is_none() && bottom - r.height < clip.bottom()) {
         let laid = layout_row(res, &self.channel, &r.msg, r.look, w, o);
@@ -231,28 +231,28 @@ impl ChatView {
         let stripe = zebra && r.seq % 2 == 0 && fill.is_none();
         let (seq, picked) = (r.seq, self.selected == Some(r.seq));
         let bg = match (fill, stripe) {
-          _ if picked => theme::WHITE,
+          _ if picked => theme::fg(),
           (Some(f), _) => f.bg,
-          (None, true) => theme::ZEBRA,
-          (None, false) => theme::BLACK,
+          (None, true) => theme::zebra(),
+          (None, false) => theme::bg(),
         };
-        if bg != theme::BLACK {
+        if bg != theme::bg() {
           c.fill(row.intersect(clip), bg);
         }
         if fill.is_some() && below_filled && !picked {
-          c.fill(Rect::new(area.x, bottom - 1, area.w, 1).intersect(clip), theme::BLACK);
+          c.fill(Rect::new(area.x, bottom - 1, area.w, 1).intersect(clip), theme::bg());
         }
         // a fill is the row's signal (ext), so it takes no edge of its own; only your own whisper's white edge
         // and the session-first glow ride on top of one
         let mark = if r.msg.has(flag::BRAND) {
-          Some(theme::WHITE)
+          Some(theme::fg())
         } else if fill.is_some() {
-          (r.msg.has(flag::NEW) && self.glow).then_some(theme::YELLOW)
+          (r.msg.has(flag::NEW) && self.glow).then_some(theme::yellow())
         } else if r.msg.x.as_ref().is_some_and(|x| x.returning) {
           // back after a long absence: the ext's low-key bar (.is-returning), over the session-first glow
-          Some(theme::WHITE)
+          Some(theme::fg())
         } else if r.msg.has(flag::NEW) && self.glow {
-          Some(theme::YELLOW)
+          Some(theme::yellow())
         } else {
           r.msg.x.as_ref().map(|x| x.edge).filter(|&e| e != 0)
         };
@@ -275,24 +275,24 @@ impl ChatView {
             let rect =
               Rect::new((x0 + fx).round() as i32, top + ft.round() as i32, fw.round() as i32, (fb - ft).round() as i32);
             let lit = hot == Some((seq, range.start)) && !picked;
-            let f = if picked { &Frame::Chip(theme::BLACK) } else { f };
+            let f = if picked { &Frame::Chip(theme::bg()) } else { f };
             // a chip or button on a fill sits on a black plate, so its colour reads
             if fill.is_some() && !picked && matches!(f, Frame::Hold | Frame::Bits | Frame::Chip(_)) {
-              c.fill(rect.intersect(clip), theme::BLACK);
+              c.fill(rect.intersect(clip), theme::bg());
             }
             if lit && matches!(f, Frame::Button | Frame::Hold) {
               // an inline button under the pointer: reversed, white behind black words
-              c.fill(rect.intersect(clip), theme::WHITE);
+              c.fill(rect.intersect(clip), theme::fg());
               lit_range = Some(range.clone());
             }
             match f {
-              Frame::Held => c.dashed(rect, clip, theme::CYAN),
+              Frame::Held => c.dashed(rect, clip, theme::cyan()),
               // a plain underlined word: the ext's 1px box is gone, hover reverses it
               Frame::Button => {
-                let ink = if lit || picked { theme::BLACK } else { theme::WHITE };
+                let ink = if lit || picked { theme::bg() } else { theme::fg() };
                 c.fill(Rect::new(rect.x, rect.bottom() - 1, rect.w, 1).intersect(clip), ink);
               }
-              Frame::Hold => c.outline(rect, clip, theme::YELLOW),
+              Frame::Hold => c.outline(rect, clip, theme::yellow()),
               Frame::Bits => c.outline(rect, clip, theme::TWITCH),
               Frame::Chip(ink) => c.outline(rect, clip, *ink),
             }
@@ -308,7 +308,7 @@ impl ChatView {
               fw.round() as i32 + 2 * laid.cut,
               (fb - ft).round() as i32,
             );
-            c.fill(plate.intersect(clip), theme::BLACK);
+            c.fill(plate.intersect(clip), theme::bg());
           }
           let anims = &mut self.anims;
           let name_anims = &mut self.name_anims;
@@ -336,7 +336,7 @@ impl ChatView {
               stills.push(rect);
             }
             if eb.blocked {
-              c.dashed(rect, clip, theme::WHITE);
+              c.dashed(rect, clip, theme::fg());
               return;
             }
             // a name's picture not yet drawable (loading, failed, none): its stand-in
@@ -366,7 +366,7 @@ impl ChatView {
           // the pick's boxes are this row's alone: the emoji and art passes below must not fill them again
           let picks = std::mem::take(&mut text.sel);
           // a feed post's underlined runs: the line under the words (black on a picked row's white)
-          let rule = if picked { theme::BLACK } else { theme::WHITE };
+          let rule = if picked { theme::bg() } else { theme::fg() };
           for u in &laid.unders {
             underline_in(c, &laid.layout, u.clone(), x, top as f32, clip, rule);
           }
@@ -412,7 +412,7 @@ impl ChatView {
                 }
                 name_anims.push(NameAnim {
                   rect: Rect::new(ax, ay, aw, ah),
-                  bg: if laid.cut > 0 && !picked { theme::BLACK } else { bg },
+                  bg: if laid.cut > 0 && !picked { theme::bg() } else { bg },
                   key,
                   smooth,
                 });

@@ -182,7 +182,7 @@ impl App {
     };
     let mut rows = Vec::with_capacity(names.len());
     for ((name, pic), mark) in names.iter().zip(pics).zip(marks) {
-      let mut row = Row { img: None, name, ink: theme::WHITE, bold: false, args: "", desc: "", mark: None };
+      let mut row = Row { img: None, name, ink: theme::fg(), bold: false, args: "", desc: "", mark: None };
       match kind {
         Kind::Emote => {
           row.img = pic.or_else(|| self.box_url(name)).map(|u| self.res.images.id(&u, EMOTE_PX));
@@ -190,7 +190,7 @@ impl App {
         }
         Kind::People => {
           let who = self.res.chatters.person(platform, name.trim_start_matches('@'), true);
-          row.ink = who.map_or(theme::WHITE, |w| w.color);
+          row.ink = who.map_or(theme::fg(), |w| w.color);
           row.bold = true;
         }
         Kind::Command => {

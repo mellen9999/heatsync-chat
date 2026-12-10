@@ -302,9 +302,9 @@ mod tests {
     let rows = |app: &mut App| app.tabs[tab].chat().len();
     assert_eq!(rows(&mut app), 1);
     assert_eq!(state(&mut app, tab), Some(State::Open));
-    let yellow = app.canvas.px.iter().filter(|&&p| p == crate::ui::theme::YELLOW).count();
+    let yellow = app.canvas.px.iter().filter(|&&p| p == crate::ui::theme::yellow()).count();
     let at = button(&mut app, tab, true).expect("an allow button on the row");
-    assert!(app.canvas.px.iter().filter(|&&p| p == crate::ui::theme::YELLOW).count() > yellow, "drawn in yellow");
+    assert!(app.canvas.px.iter().filter(|&&p| p == crate::ui::theme::yellow()).count() > yellow, "drawn in yellow");
     assert!(button(&mut app, tab, false).is_some_and(|d| d.0 > at.0), "deny right of allow");
     app.pointer = at;
     app.click();

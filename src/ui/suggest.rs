@@ -11,9 +11,9 @@ pub fn tip(c: &mut Canvas, text: &mut Text, input: Rect, s: &str) -> Rect {
   let l = text.layout(s, &[], &[], (input.w as f32 - 2.0 * theme::PAD_X - 2.0).max(1.0));
   let w = ((l.full_width() + 2.0 * theme::PAD_X).ceil() as i32 + 2).min(input.w);
   let r = Rect::new(input.x, input.y - line - 2, w, line + 2);
-  c.fill(r, theme::WHITE);
+  c.fill(r, theme::fg());
   let inner = Rect::new(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-  c.fill(inner, theme::BLACK);
+  c.fill(inner, theme::bg());
   text.draw(&l, c, inner.x as f32 + theme::PAD_X, inner.y as f32, inner, |_, _| {});
   r
 }
@@ -103,8 +103,8 @@ pub fn list(
   }
   let h = used + 2;
   let r = Rect::new(input.x, input.y - h, input.w, h);
-  c.fill(r, theme::WHITE);
-  c.fill(Rect::new(r.x + 1, r.y + 1, r.w - 2, r.h - 2), theme::BLACK);
+  c.fill(r, theme::fg());
+  c.fill(Rect::new(r.x + 1, r.y + 1, r.w - 2, r.h - 2), theme::bg());
   let mut hits = Vec::with_capacity(shown);
   let mut y = r.y + 1;
   for (k, row) in rows.iter().enumerate().skip(first).take(shown) {
@@ -113,9 +113,9 @@ pub fn list(
     y += rh;
     let on = k == hot.unwrap_or(sel);
     if on {
-      c.fill(cell, theme::WHITE);
+      c.fill(cell, theme::fg());
     }
-    let fg = |ink| if on { theme::BLACK } else { ink };
+    let fg = |ink| if on { theme::bg() } else { ink };
     let one = (text.line_px as i32).max(images.px(PREVIEW) as i32 + 2);
     let mut x = cell.x as f32 + theme::PAD_X;
     if let Some(id) = row.img {
@@ -138,19 +138,19 @@ pub fn list(
       let a = s.len() + 1;
       s.push(' ');
       s.push_str(row.args);
-      spans.push(Span { range: a..s.len(), ink: Ink(fg(theme::DIM)), bold: false });
+      spans.push(Span { range: a..s.len(), ink: Ink(fg(theme::dim())), bold: false });
     }
     let ty = cell.y as f32 + (one as f32 - text.line_px) / 2.0;
     let l = text.layout(&s, &spans, &[], f32::MAX);
     text.draw(&l, c, x, ty, cell, |_, _| {});
     // what the command does: beside it when it fits, else on the line under it (dim, indented past the name)
     if !row.desc.is_empty() {
-      let span = [Span { range: 0..row.desc.len(), ink: Ink(fg(theme::DIM)), bold: false }];
+      let span = [Span { range: 0..row.desc.len(), ink: Ink(fg(theme::dim())), bold: false }];
       let d = text.layout(row.desc, &span, &[], f32::MAX);
       if let Some(lines) = &two[k] {
         let dx = cell.x as f32 + theme::PAD_X * 3.0;
         for (i, part) in lines.iter().enumerate() {
-          let span = [Span { range: 0..part.len(), ink: Ink(fg(theme::DIM)), bold: false }];
+          let span = [Span { range: 0..part.len(), ink: Ink(fg(theme::dim())), bold: false }];
           let l = text.layout(part, &span, &[], f32::MAX);
           text.draw(&l, c, dx, (cell.y + one + i as i32 * line_px) as f32, cell, |_, _| {});
         }
@@ -162,7 +162,7 @@ pub fn list(
     // white on black at the right end, reversed with the row when it is the pick
     if let Some(m) = row.mark {
       let s = m.to_string();
-      let span = [Span { range: 0..s.len(), ink: Ink(fg(theme::WHITE)), bold: true }];
+      let span = [Span { range: 0..s.len(), ink: Ink(fg(theme::fg())), bold: true }];
       let l = text.layout(&s, &span, &[], f32::MAX);
       text.draw(&l, c, cell.right() as f32 - theme::PAD_X - l.full_width(), ty, cell, |_, _| {});
     }
@@ -179,14 +179,14 @@ mod tests {
   #[test]
   fn a_long_description_stays_off_the_boxs_edge() {
     let mut c = Canvas::new(300, 200);
-    c.fill(c.bounds(), theme::BLACK);
+    c.fill(c.bounds(), theme::bg());
     let mut t = Text::new(1.0);
     let mut im = Images::new(1.0);
     let rows = [
       Row {
         img: None,
         name: "/dm",
-        ink: theme::WHITE,
+        ink: theme::fg(),
         bold: false,
         args: "<user> [text]",
         desc: "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
@@ -195,7 +195,7 @@ mod tests {
       Row {
         img: None,
         name: "/r",
-        ink: theme::WHITE,
+        ink: theme::fg(),
         bold: false,
         args: "<text>",
         desc: "answer the last whisper or dm",
@@ -206,7 +206,7 @@ mod tests {
     let cell = hits[0].1;
     for y in cell.y..cell.bottom() {
       for x in (cell.right() - theme::PAD_X as i32 + 1)..(cell.right() - 1) {
-        assert_eq!(c.px[(y * c.w + x) as usize], theme::BLACK, "text reached the edge at {x},{y}");
+        assert_eq!(c.px[(y * c.w + x) as usize], theme::bg(), "text reached the edge at {x},{y}");
       }
     }
   }
@@ -216,13 +216,13 @@ mod tests {
   #[test]
   fn long_words_take_a_second_line_and_the_pick_stays_in_view() {
     let mut c = Canvas::new(300, 400);
-    c.fill(c.bounds(), theme::BLACK);
+    c.fill(c.bounds(), theme::bg());
     let mut t = Text::new(1.0);
     let mut im = Images::new(1.0);
     let line = t.line_px as i32;
     let long = "heatsync dm, needs a follow back from them";
     let mk =
-      |name, desc| Row { img: None, name, ink: theme::WHITE, bold: false, args: "<user> [text]", desc, mark: None };
+      |name, desc| Row { img: None, name, ink: theme::fg(), bold: false, args: "<user> [text]", desc, mark: None };
     let rows: Vec<Row> = (0..8).map(|i| if i % 2 == 0 { mk("/dm", long) } else { mk("/w", "whisper") }).collect();
     let input = Rect::new(0, 390, 300, 10);
     let (r, hits) = list(&mut c, &mut t, &mut im, input, 0, &rows, (0, None));
@@ -236,7 +236,7 @@ mod tests {
     let cell = hits[0].1;
     assert!(
       (cell.y + one..cell.bottom())
-        .any(|y| (cell.x..cell.right()).any(|x| c.px[(y * 300 + x) as usize] != theme::BLACK))
+        .any(|y| (cell.x..cell.right()).any(|x| c.px[(y * 300 + x) as usize] != theme::bg()))
     );
     // a small room: the picked row is still among those shown
     for sel in 0..rows.len() {

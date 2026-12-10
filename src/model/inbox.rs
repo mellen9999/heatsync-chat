@@ -41,9 +41,9 @@ impl What {
   // the row's edge, as the ext colors them: a mention red, a reply cyan, a fixed report green
   fn ink(self) -> u32 {
     match self {
-      What::Mention => theme::RED,
-      What::Reply => theme::CYAN,
-      What::Fixed => theme::GREEN,
+      What::Mention => theme::red(),
+      What::Reply => theme::cyan(),
+      What::Fixed => theme::green(),
     }
   }
 }
@@ -120,7 +120,7 @@ fn build(what: What, at: i64, post: &str, text: &str) -> Message {
   m.nick = "heatsync".into();
   m.login = "heatsync".into();
   // white, the extension's brand ink: orange is the [H] mark's alone
-  m.color = theme::WHITE;
+  m.color = theme::fg();
   m.body = text.into();
   m.x = Some(Box::new(Extra {
     head: Box::new([Seg { text: Mark::Heatsync.tag_sp().into(), ink: Mark::Heatsync.ink(), bold: true }]),
@@ -166,7 +166,7 @@ mod tests {
   #[test]
   fn a_notification_row_names_heatsync_in_white() {
     let m = parse(&json!({"kind": "reply", "message_id": "x1", "content": "lol"}), 5).unwrap();
-    assert_eq!(message(&m).color, crate::ui::theme::WHITE);
+    assert_eq!(message(&m).color, crate::ui::theme::fg());
   }
 
   #[test]
@@ -220,7 +220,7 @@ mod tests {
     assert_eq!((&*m.nick, m.ts, post_of(&m), is_row(&m)), ("heatsync", 1_700_000_000_000, Some("ab12"), true));
     let back = restore(&m.id, &m.body).unwrap();
     assert_eq!((&*back.id, &*back.body, post_of(&back)), (&*m.id, &*m.body, Some("ab12")));
-    assert_eq!(back.x.as_ref().map(|x| x.edge), Some(theme::CYAN));
+    assert_eq!(back.x.as_ref().map(|x| x.edge), Some(theme::cyan()));
     // no post: a row, nothing to open
     let none = message(&parse(&json!({"kind": "feedback_fixed"}), 7).unwrap());
     assert!(is_row(&none) && post_of(&none).is_none());

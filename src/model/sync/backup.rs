@@ -45,7 +45,8 @@ fn bridged() -> Vec<(String, String)> {
 // the rows only this app has, by id: a switch, a choice, the zoom, the tab bar's side and counter
 fn own() -> impl Iterator<Item = &'static Def> {
   DEFS.iter().filter(|d| {
-    d.wire == Wire::None && matches!(d.ctl, Ctl::Pill(..) | Ctl::Pick(..) | Ctl::Zoom | Ctl::Side | Ctl::Counter)
+    d.wire == Wire::None
+      && (matches!(d.ctl, Ctl::Pill(..) | Ctl::Pick(..) | Ctl::Zoom | Ctl::Side | Ctl::Counter) || d.id == "theme_code")
   })
 }
 
@@ -56,6 +57,8 @@ fn own_value(d: &Def, s: &Settings) -> Option<Value> {
     Ctl::Zoom => json!(s.zoom),
     Ctl::Side => json!(s.tab_side.name()),
     Ctl::Counter => json!(s.tab_counter.name()),
+    // your own colours: the code is nothing private, and a custom theme is lost without it
+    Ctl::Text(w) if d.id == "theme_code" => json!((w.get)(s)),
     _ => return None,
   })
 }
@@ -122,6 +125,7 @@ fn take_own(d: &Def, v: &Value, s: &mut Settings) -> bool {
       ok
     }),
     (Ctl::Side, Value::String(n)) => Side::parse(n).filter(|v| v.name() == n).map(|v| s.tab_side = v).is_some(),
+    (Ctl::Text(w), Value::String(code)) if d.id == "theme_code" => (w.put)(s, code),
     (Ctl::Counter, Value::String(n)) => {
       Counter::parse(n).filter(|v| v.name() == n).map(|v| s.tab_counter = v).is_some()
     }

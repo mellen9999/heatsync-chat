@@ -114,14 +114,14 @@ impl App {
     let mut all: Option<Rect> = None;
     for (label, x, y) in spots.iter().filter(|(l, ..)| l.starts_with(&typed)) {
       let shown = &label[typed.len()..];
-      let spans = [Span { range: 0..shown.len(), ink: Ink(theme::BLACK), bold: true }];
+      let spans = [Span { range: 0..shown.len(), ink: Ink(theme::bg()), bold: true }];
       let l = text.layout(shown, &spans, &[], 200.0);
       let (w, ht) = (l.full_width().ceil() as i32 + 4, text.line_px as i32);
       let r = Rect::new(*x - w / 2, *y - ht / 2, w, ht).intersect(Rect::new(0, 0, canvas.w, canvas.h));
       // a black rim, so a plate on a white (picked) line still reads as a plate
       let rim = Rect::new(r.x - 1, r.y - 1, r.w + 2, r.h + 2);
-      canvas.fill(rim, theme::BLACK);
-      canvas.fill(r, theme::WHITE);
+      canvas.fill(rim, theme::bg());
+      canvas.fill(r, theme::fg());
       text.draw(&l, canvas, (r.x + 2) as f32, r.y as f32, r, |_, _| {});
       all = Some(all.map_or(rim, |a| crate::ui::union(a, rim)));
     }

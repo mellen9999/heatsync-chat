@@ -122,7 +122,7 @@ impl Import {
       }
       let a = format!("[{}] {label}", if self.picked.contains(&f.login) { 'x' } else { ' ' });
       lines.push(if f.live {
-        L::Tint { a, b: t("settings.import.live").into(), ink: theme::GREEN }
+        L::Tint { a, b: t("settings.import.live").into(), ink: theme::green() }
       } else {
         L::Row { a, b: String::new(), pill: None }
       });
@@ -531,7 +531,7 @@ mod tests {
     key(&mut app, Key::Character("j"));
     app.redraw();
     crate::bench::dump(&app.canvas);
-    assert!(app.canvas.inked(theme::WHITE) > 400, "the picked row is a white bar");
-    assert!(app.canvas.inked(theme::GREEN) > 20, "live rows read green");
+    assert!(app.canvas.inked(theme::fg()) > 400, "the picked row is a white bar");
+    assert!(app.canvas.inked(theme::green()) > 20, "live rows read green");
   }
 }

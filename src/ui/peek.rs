@@ -36,16 +36,16 @@ pub fn draw(
   let (w, h) = (lw + left + 2 * PAD + 2, lh.max(side) + 2 * PAD + 2);
   let (x, y) = place(at, w, h, bounds);
   let r = Rect::new(x, y, w, h);
-  c.fill(r, theme::WHITE);
+  c.fill(r, theme::fg());
   let inner = Rect::new(x + 1, y + 1, w - 2, h - 2);
-  c.fill(inner, theme::BLACK);
+  c.fill(inner, theme::bg());
   if let Some((rgba, pw, ph)) = avatar {
     let sq = Rect::new(inner.x + PAD, inner.y + PAD, side, side);
     // fit inside the square, its own shape kept
     let k = (side - 2) as f32 / pw.max(ph) as f32;
     let dst = (((pw as f32 * k) as i32).max(1), ((ph as f32 * k) as i32).max(1));
     blit_layer(c, rgba, (pw, ph), dst, sq, inner);
-    c.outline(sq, inner, theme::WHITE);
+    c.outline(sq, inner, theme::fg());
   }
   text.draw(&layout, c, (inner.x + PAD + left) as f32, (inner.y + PAD) as f32, inner, |_, _| {});
   r
@@ -64,7 +64,7 @@ mod tests {
     let v = View {
       hint: "",
       nick: "bob",
-      color: theme::GREEN,
+      color: theme::green(),
       pronouns: Some("he/him"),
       plus: None,
       tag: ("[T] ", theme::TWITCH),
@@ -76,12 +76,12 @@ mod tests {
     // near the right edge: pulled back in
     let r = draw(&mut c, &mut text, bounds, (590, 200), &v, None, 40);
     assert!(r.x >= 0 && r.right() <= 600 && r.y >= bounds.y && r.bottom() <= bounds.bottom());
-    assert_eq!(c.px[(r.y * 600 + r.x) as usize], theme::WHITE);
-    assert_eq!(c.px[((r.y + 1) * 600 + r.x + 1) as usize], theme::BLACK);
+    assert_eq!(c.px[(r.y * 600 + r.x) as usize], theme::fg());
+    assert_eq!(c.px[((r.y + 1) * 600 + r.x + 1) as usize], theme::bg());
     // the name is drawn in its color
     let green = (r.y..r.bottom())
       .flat_map(|y| (r.x..r.right()).map(move |x| (x, y)))
-      .any(|(x, y)| c.px[(y * 600 + x) as usize] == theme::GREEN);
+      .any(|(x, y)| c.px[(y * 600 + x) as usize] == theme::green());
     assert!(green);
   }
 }

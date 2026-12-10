@@ -12,7 +12,6 @@ use serde_json::{Value, json};
 
 use crate::model::automod::{Pat, safe_regex, scan, word_at};
 use crate::model::message::{Kind, Message, Platform, flag};
-use crate::ui::theme;
 use crate::util::sound::Preset;
 
 // the ext syncs the setting only up to this size
@@ -379,9 +378,9 @@ struct Compiled {
   test: Test,
 }
 
-// the colours a rule can light a line in
-pub const INKS: [u32; 7] =
-  [theme::RED, theme::GREEN, theme::YELLOW, theme::BLUE, theme::MAGENTA, theme::CYAN, theme::WHITE];
+// the colours a rule can light a line in: heatsync's ansi set, whatever the theme. a rule names a place in
+// this list (`theme::rule_fill` takes that place), so a theme change never reaches a rule
+pub const INKS: [u32; 7] = [0xff0000, 0x00ff00, 0xffff00, 0x8888ff, 0xff00ff, 0x00ffff, 0xffffff];
 
 // the ext's picker gives any #rrggbb. this window paints ansi 0-7 only, so a rule's colour is the nearest of
 // the seven that show on black (squared distance in rgb); one nearer black than any of them is too dark to
@@ -400,7 +399,7 @@ fn ink_of(v: Option<&Value>) -> Option<u32> {
     sq(r, cr) + sq(g, cg) + sq(b, cb)
   };
   let best = INKS.iter().copied().min_by_key(|&c| dist(c))?;
-  (dist(best) < dist(theme::BLACK)).then_some(best)
+  (dist(best) < dist(0x000000)).then_some(best)
 }
 
 #[derive(Clone, Debug)]
@@ -879,16 +878,16 @@ mod tests {
   fn a_rules_colour_lands_on_the_nearest_palette_colour() {
     let ink = |c: &str| in_chan(&rules(&[lit(Some(c), None)]), &line("a", "gg"), "").ink;
     // the palette itself, and the ext's own default
-    assert_eq!(ink("#ffff00"), Some(theme::YELLOW));
-    assert_eq!(ink("#FF0000"), Some(theme::RED));
-    assert_eq!(ink("#00ff00"), Some(theme::GREEN));
-    assert_eq!(ink("#0ff"), Some(theme::CYAN), "short form");
-    assert_eq!(ink("#ff00ff80"), Some(theme::MAGENTA), "alpha is dropped");
+    assert_eq!(ink("#ffff00"), Some(theme::yellow()));
+    assert_eq!(ink("#FF0000"), Some(theme::red()));
+    assert_eq!(ink("#00ff00"), Some(theme::green()));
+    assert_eq!(ink("#0ff"), Some(theme::cyan()), "short form");
+    assert_eq!(ink("#ff00ff80"), Some(theme::magenta()), "alpha is dropped");
     // anything else is clamped, never passed through
-    assert_eq!(ink("#ff8800"), Some(theme::YELLOW));
-    assert_eq!(ink("#0000ff"), Some(theme::BLUE));
-    assert_eq!(ink("#f8f8f8"), Some(theme::WHITE));
-    assert_eq!(ink("#aa0000"), Some(theme::RED));
+    assert_eq!(ink("#ff8800"), Some(theme::yellow()));
+    assert_eq!(ink("#0000ff"), Some(theme::blue()));
+    assert_eq!(ink("#f8f8f8"), Some(theme::fg()));
+    assert_eq!(ink("#aa0000"), Some(theme::red()));
     // too dark to see on black, not a colour, hostile: the default look, no colour of its own
     for bad in
       ["#000000", "#050505", "red", "", "#12", "#12345", "#gggggg", "ff0000", "#ff0000ff00", "#\u{0}\u{0}\u{0}"]
@@ -904,7 +903,7 @@ mod tests {
     assert_eq!((j.verdict, j.ink), (Verdict::Mark, None));
     // the first highlight that matches gives the colour, as in the ext
     let r = rules(&[lit(Some("#ff0000"), None), lit(Some("#00ff00"), None)]);
-    assert_eq!(in_chan(&r, &line("a", "gg"), "").ink, Some(theme::RED));
+    assert_eq!(in_chan(&r, &line("a", "gg"), "").ink, Some(theme::red()));
     // a hide rule has no colour
     let mut h = rule("hide", "keyword", "gg");
     h["color"] = json!("#ff0000");
@@ -937,9 +936,9 @@ mod tests {
     let mut here = lit(Some("#ff0000"), None);
     here["scope"] = json!("forsen");
     let r = rules(&[lit(Some("#00ff00"), None), here.clone()]);
-    assert_eq!(in_chan(&r, &line("a", "gg"), "forsen").ink, Some(theme::GREEN));
+    assert_eq!(in_chan(&r, &line("a", "gg"), "forsen").ink, Some(theme::green()));
     let r = rules(&[here]);
-    assert_eq!(in_chan(&r, &line("a", "gg"), "forsen").ink, Some(theme::RED));
+    assert_eq!(in_chan(&r, &line("a", "gg"), "forsen").ink, Some(theme::red()));
     assert_eq!(in_chan(&r, &line("a", "gg"), "xqc").verdict, Verdict::Pass);
   }
 

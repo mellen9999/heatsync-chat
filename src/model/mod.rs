@@ -80,6 +80,7 @@ pub mod rules;
 pub mod runs;
 pub mod saved;
 pub mod schema;
+pub mod scheme;
 pub mod season_variants;
 pub mod seen;
 pub mod sendto;

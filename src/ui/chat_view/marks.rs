@@ -60,7 +60,7 @@ pub(super) fn marks(
 fn flame(res: &Res, s: &mut String, spans: &mut Vec<Span>, ib: &mut Vec<InlineBox>) {
   let a = s.len();
   s.push_str(FLAME);
-  spans.push(Span { range: a..s.len(), ink: Ink(crate::ui::theme::WHITE), bold: false });
+  spans.push(Span { range: a..s.len(), ink: Ink(crate::ui::theme::fg()), bold: false });
   ib.push(gap(s.len(), res.images.px(3)));
 }
 
@@ -99,7 +99,7 @@ pub(super) fn after_name(res: &mut Res, uid: &PaintId, s: &mut String, spans: &m
     ib.push(gap(s.len(), res.images.px(4)));
     let a = s.len();
     s.push_str(d.glyph);
-    spans.push(Span { range: a..s.len(), ink: Ink(d.ink), bold: false });
+    spans.push(Span { range: a..s.len(), ink: Ink((d.ink)()), bold: false });
     ib.push(gap(s.len(), res.images.px(2)));
   }
 }

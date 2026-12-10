@@ -43,7 +43,7 @@ pub(super) fn chips(
       s.push(' ');
     }
     let a = s.len();
-    let dim = if r.mine { theme::BLACK | Ink::REVERSE } else { theme::DIM | Ink::LIFT };
+    let dim = if r.mine { theme::bg() | Ink::REVERSE } else { theme::dim() | Ink::LIFT };
     let img = r.url.as_deref().map(|u| res.images.id(u, PIC_PX)).filter(|&id| !res.images.failed(id));
     let mut boxed = None;
     if let Some(img) = img {
@@ -54,7 +54,7 @@ pub(super) fn chips(
         img,
         zw: Vec::new(),
         zw_words: Vec::new(),
-        bg: r.mine.then_some(theme::WHITE),
+        bg: r.mine.then_some(theme::fg()),
         word: (0, 0),
         blocked: false,
         stand_in: None,
@@ -69,7 +69,7 @@ pub(super) fn chips(
   }
   if shown < list.len() {
     s.push(' ');
-    word(s, spans, &format!("+{}", list.len() - shown), theme::DIM | Ink::LIFT);
+    word(s, spans, &format!("+{}", list.len() - shown), theme::dim() | Ink::LIFT);
   }
   spots
 }

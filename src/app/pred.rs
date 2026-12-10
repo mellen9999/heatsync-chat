@@ -123,7 +123,7 @@ impl App {
     let old = self.pred_bar.h;
     self.pred_bar.h = if b.is_some() { self.res.text.line_px as i32 } else { 0 };
     let area = Rect { h: self.pred_bar.h.max(old), ..self.pred_area() };
-    self.canvas.fill(area, crate::ui::theme::BLACK);
+    self.canvas.fill(area, crate::ui::theme::bg());
     let bar = self.pred_area();
     if let Some(b) = &b {
       pred_bar::draw(&mut self.canvas, &mut self.res.text, bar, b);

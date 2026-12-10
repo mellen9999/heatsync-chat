@@ -114,13 +114,13 @@ impl Ctx<'_> {
   }
 
   fn width(&mut self, s: &str, bold: bool) -> i32 {
-    let l = self.text.layout(s, &[Span { range: 0..s.len(), ink: Ink(theme::WHITE), bold }], &[], f32::MAX);
+    let l = self.text.layout(s, &[Span { range: 0..s.len(), ink: Ink(theme::fg()), bold }], &[], f32::MAX);
     l.full_width().ceil() as i32
   }
 }
 
 pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut State) {
-  c.fill(area, theme::BLACK);
+  c.fill(area, theme::bg());
   let line = text.line_px as i32;
   let em = text.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
   let mut cx = Ctx { c, text };
@@ -128,7 +128,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
   // that ends "y resets · any other key keeps") takes the lines it needs from the list, never cut short
   let tip_l = cx.text.layout(
     v.tip,
-    &[Span { range: 0..v.tip.len(), ink: Ink(theme::DIM), bold: false }],
+    &[Span { range: 0..v.tip.len(), ink: Ink(theme::dim()), bold: false }],
     &[],
     (area.w - 2 * PAD) as f32,
   );
@@ -140,26 +140,26 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
   let top = Rect::new(area.x, area.y, area.w, line);
   let mut x = area.x + PAD;
   let title = cx.fit(v.title, area.w * 2 / 3 - PAD);
-  x += cx.put(&title, x, top, theme::WHITE, true);
+  x += cx.put(&title, x, top, theme::fg(), true);
   if !v.badge.is_empty() {
     x += em;
     let w = cx.width(v.badge, false);
-    cx.c.fill(Rect::new(x - em / 2, top.y, w + em, top.h), theme::WHITE);
-    x += cx.put(v.badge, x, top, theme::BLACK, false) + em / 2;
+    cx.c.fill(Rect::new(x - em / 2, top.y, w + em, top.h), theme::fg());
+    x += cx.put(v.badge, x, top, theme::bg(), false) + em / 2;
   }
   x += 2 * em;
   if let Some((q, typing, hint, mark)) = v.search {
     if q.is_empty() && !typing {
       let hint = cx.fit(hint, area.right() - x - PAD);
-      cx.put(&hint, x, top, theme::DIM, false);
+      cx.put(&hint, x, top, theme::dim(), false);
     } else {
-      x += cx.put(mark, x, top, theme::DIM, false);
+      x += cx.put(mark, x, top, theme::dim(), false);
       let at = (x, top.y);
       let w = cx.text.layout(q, &[], &[], f32::MAX).full_width().ceil() as i32;
-      super::form::put_picked(cx.c, cx.text, q, v.pick.clone(), at, theme::WHITE, top);
+      super::form::put_picked(cx.c, cx.text, q, v.pick.clone(), at, theme::fg(), top);
       x += w;
       if typing {
-        cx.put("█", x, top, theme::WHITE, false);
+        cx.put("█", x, top, theme::fg(), false);
       }
     }
   }
@@ -181,15 +181,15 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
     let (a, b, pill, ink) = match l {
       L::Head(h) => {
         let h = cx.fit(h, r.w - 2 * PAD);
-        cx.put(&h, r.x + PAD, r, theme::WHITE, true);
+        cx.put(&h, r.x + PAD, r, theme::fg(), true);
         continue;
       }
-      L::Row { a, b, pill } => (a, b, *pill, theme::WHITE),
+      L::Row { a, b, pill } => (a, b, *pill, theme::fg()),
       L::Tint { a, b, ink } => (a, b, None, *ink),
     };
     let sel = k == st.at;
     if sel {
-      cx.c.fill(r, theme::WHITE);
+      cx.c.fill(r, theme::fg());
     }
     st.hits.push((r, k));
     // a value in the right-hand column never takes the label's room: it gets what is left after the whole
@@ -201,8 +201,8 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
       b.clone()
     };
     let b = &b;
-    let dim = if ink == theme::WHITE { theme::DIM } else { ink };
-    let (fg, bg) = if sel { (theme::BLACK, theme::WHITE) } else { (ink, theme::BLACK) };
+    let dim = if ink == theme::fg() { theme::dim() } else { ink };
+    let (fg, bg) = if sel { (theme::bg(), theme::fg()) } else { (ink, theme::bg()) };
     // the label keeps what the right-hand part (the pill, the value, or the value's column) leaves it
     let left = r.x + PAD + em;
     let right = match (pill, v.col) {
@@ -220,10 +220,10 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
         let pr = Rect::new(r.right() - PAD - w, r.y, w, line);
         // on = reverse video; the picked row is already reversed, so there it flips back
         let (pfg, pbg) = match (on, sel) {
-          (true, false) => (theme::BLACK, theme::WHITE),
-          (true, true) => (theme::WHITE, theme::BLACK),
-          (false, false) => (theme::DIM, bg),
-          (false, true) => (theme::BLACK, bg),
+          (true, false) => (theme::bg(), theme::fg()),
+          (true, true) => (theme::fg(), theme::bg()),
+          (false, false) => (theme::dim(), bg),
+          (false, true) => (theme::bg(), bg),
         };
         if pbg != bg {
           cx.c.fill(pr, pbg);
@@ -233,11 +233,11 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
       (None, Some(col)) => {
         let x = r.x + PAD + em + col as i32 * em;
         let b = cx.fit(b, r.right() - PAD - x);
-        cx.put(&b, x, r, if sel { theme::BLACK } else { dim }, false);
+        cx.put(&b, x, r, if sel { theme::bg() } else { dim }, false);
       }
       (None, None) => {
         let w = cx.width(b, false);
-        cx.put(b, r.right() - PAD - w, r, if sel { theme::BLACK } else { dim }, false);
+        cx.put(b, r.right() - PAD - w, r, if sel { theme::bg() } else { dim }, false);
       }
     }
   }
@@ -246,7 +246,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
   cx.text.draw(&tip_l, cx.c, (tip_r.x + PAD) as f32, tip_r.y as f32, tip_r, |_, _| {});
   let keys_r = Rect::new(area.x, area.bottom() - line, area.w, line);
   let keys = cx.text.elide_keys(v.keys, area.w - 2 * PAD);
-  cx.put(&keys, keys_r.x + PAD, keys_r, theme::DIM, false);
+  cx.put(&keys, keys_r.x + PAD, keys_r, theme::dim(), false);
 }
 
 #[cfg(test)]
@@ -313,7 +313,7 @@ mod tests {
     draw(&mut c, &mut text, area, &v, &mut s);
     let line = text.line_px as i32;
     // the picked row is white-on-black reversed: its left edge is white
-    assert_eq!(c.px[((area.y + line + line / 2 + line) * 400 + 1) as usize], theme::WHITE);
+    assert_eq!(c.px[((area.y + line + line / 2 + line) * 400 + 1) as usize], theme::fg());
     assert_eq!(s.hit(5, area.y + 2 * line + line / 2), Some(1));
     assert_eq!(s.hit(5, area.y + line + 2), None);
     assert_eq!(s.hit(5, area.y + 3 * line + 2), Some(2));
@@ -325,7 +325,7 @@ mod tests {
     let mut text = Text::new(1.0);
     let line = text.line_px as i32;
     let ink_in = |c: &Canvas, y0: i32, y1: i32| {
-      (y0..y1).flat_map(|y| (0..300).map(move |x| (x, y))).any(|(x, y)| c.px[(y * 300 + x) as usize] != theme::BLACK)
+      (y0..y1).flat_map(|y| (0..300).map(move |x| (x, y))).any(|(x, y)| c.px[(y * 300 + x) as usize] != theme::bg())
     };
     let shot = |text: &mut Text, tip: &str| {
       let v = View { title: "settings", badge: "", search: None, pick: None, lines: &[], tip, keys: "esc", col: None };
@@ -349,7 +349,7 @@ mod tests {
     let w = 420;
     let cols = ((w - 12 - 2 * em) as f32 / adv).floor() as usize;
     let a = format!("{:6}{}", "", "x".repeat(cols - 6));
-    let l = vec![L::Tint { a, b: String::new(), ink: theme::DIM }];
+    let l = vec![L::Tint { a, b: String::new(), ink: theme::dim() }];
     let shot = |text: &mut Text, w: i32| {
       let v = View { title: "keys", badge: "", search: None, pick: None, lines: &l, tip: "", keys: "", col: None };
       let mut c = Canvas::new(w, 200);
@@ -384,8 +384,8 @@ mod tests {
         .filter(|&(x, y)| c.px[(y * 300 + x) as usize] == ink)
         .count()
     };
-    assert!(on(&tagged, theme::WHITE) > on(&bare, theme::WHITE) + 4 * line as usize, "a white block was drawn");
-    assert!(on(&tagged, theme::BLACK) > 0 && on(&bare, theme::WHITE) > 0);
+    assert!(on(&tagged, theme::fg()) > on(&bare, theme::fg()) + 4 * line as usize, "a white block was drawn");
+    assert!(on(&tagged, theme::bg()) > 0 && on(&bare, theme::fg()) > 0);
   }
 
   // a narrow window: a long value (a file path) gives way, the label (what the row does) stays whole

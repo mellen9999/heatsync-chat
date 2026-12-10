@@ -93,12 +93,12 @@ pub fn line(h: &Hold) -> Message {
   m.login = h.sender_login.clone();
   m.user_id = h.sender_id.clone();
   m.nick = h.sender_name.clone();
-  m.color = theme::WHITE;
-  let seg = |t: &str, bold| Seg { text: t.into(), ink: theme::YELLOW, bold };
+  m.color = theme::fg();
+  let seg = |t: &str, bold| Seg { text: t.into(), ink: theme::yellow(), bold };
   m.x = Some(Box::new(Extra {
     chan: "".into(),
     head: Box::new([seg(t("chat1.held.head"), true), seg(&format!("  {}\n", h.why), false)]),
-    edge: theme::YELLOW,
+    edge: theme::yellow(),
     held: Some(Box::new(Row { id: h.id.clone(), held_at: h.held_at, state: State::Open })),
     ..Extra::default()
   }));

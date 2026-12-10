@@ -762,7 +762,7 @@ async fn twitch_history(
       .get("other_color")
       .and_then(Value::as_str)
       .and_then(crate::model::color::parse_hex)
-      .map_or(theme::WHITE, crate::model::color::readable);
+      .map_or(theme::fg(), crate::model::color::readable);
     let who = Who { via: Via::Twitch, id: id.clone().into(), login, name, color };
     let Some((items, cursor)) = convo_page(http, token, &who, Some(me), None).await else { continue };
     all.extend(items);
@@ -799,13 +799,13 @@ fn dm_person(c: &Value) -> Option<Who> {
     .get("user_color")
     .and_then(Value::as_str)
     .and_then(crate::model::color::parse_hex)
-    .map_or(theme::WHITE, crate::model::color::readable);
+    .map_or(theme::fg(), crate::model::color::readable);
   Some(Who { via: Via::Heatsync, id, login, name, color })
 }
 
 async fn send(http: &reqwest::Client, token: &str, login: &str, id: Option<Box<str>>, text: &str) -> Result<Who, Fail> {
   let who = match id {
-    Some(id) => Who { via: Via::Twitch, id, login: login.into(), name: login.into(), color: theme::WHITE },
+    Some(id) => Who { via: Via::Twitch, id, login: login.into(), name: login.into(), color: theme::fg() },
     None => resolve(http, login).await?,
   };
   let req = http
@@ -831,7 +831,7 @@ pub(super) async fn resolve(http: &reqwest::Client, login: &str) -> Result<Who, 
         id: id.into(),
         login: login.into(),
         name: name.chars().take(100).collect::<String>().into(),
-        color: theme::WHITE,
+        color: theme::fg(),
       })
     }
     _ => Err(Fail::Other(t("net1.social.resolve_failed").into())),
@@ -850,7 +850,7 @@ async fn send_dm(
   send: &str,
 ) -> Result<(Who, Option<Box<str>>), Fail> {
   let who = match id {
-    Some(id) => Who { via: Via::Heatsync, id, login: login.into(), name: login.into(), color: theme::WHITE },
+    Some(id) => Who { via: Via::Heatsync, id, login: login.into(), name: login.into(), color: theme::fg() },
     None => {
       let body = json!({ "platform": platform.name(), "login": login }).to_string();
       let (status, v) = call(authed(http, token, "/api/card", body)).await;
@@ -861,7 +861,7 @@ async fn send_dm(
       let Some(id) = info.profile_id else {
         return Err(Fail::Other(f("net1.social.not_on_heatsync", &[("login", login)]).into()));
       };
-      let color = info.color.map_or(theme::WHITE, crate::model::color::readable);
+      let color = info.color.map_or(theme::fg(), crate::model::color::readable);
       Who { via: Via::Heatsync, id, login: login.into(), name: login.into(), color }
     }
   };

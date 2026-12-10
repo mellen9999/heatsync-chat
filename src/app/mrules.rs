@@ -150,11 +150,11 @@ impl App {
     m.flags = flag::ALERT;
     m.login = h.user.to_lowercase().into();
     m.nick = h.user.clone();
-    m.color = theme::WHITE;
+    m.color = theme::fg();
     m.body = h.snippet.clone();
     m.x = Some(Box::new(Extra {
       chan: h.channel.clone(),
-      head: Box::new([Seg { text: t("mod.mrules.tag").into(), ink: theme::CYAN, bold: false }]),
+      head: Box::new([Seg { text: t("mod.mrules.tag").into(), ink: theme::cyan(), bold: false }]),
       ..Extra::default()
     }));
     self.tabs[i].chat().push(m);

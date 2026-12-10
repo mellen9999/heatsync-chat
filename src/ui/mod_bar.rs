@@ -82,19 +82,19 @@ pub fn place(text: &mut Text, area: Rect, top: i32, mask: u16, copy: bool, reply
 }
 
 pub fn draw(c: &mut Canvas, text: &mut Text, bar: &Bar, hover: Option<usize>) {
-  c.fill(bar.rect, theme::BLACK);
-  c.outline(bar.rect, bar.rect, theme::DIM);
+  c.fill(bar.rect, theme::bg());
+  c.outline(bar.rect, bar.rect, theme::dim());
   for i in 0..bar.n {
     let r = bar.cell[i];
     if i + 1 < bar.n {
-      c.fill(Rect::new(r.right(), r.y, 1, r.h), theme::DIM);
+      c.fill(Rect::new(r.right(), r.y, 1, r.h), theme::dim());
     }
     let on = hover == Some(i);
     if on {
-      c.fill(r, theme::WHITE);
+      c.fill(r, theme::fg());
     }
     let label = bar.label(i);
-    let ink = if on { theme::BLACK } else { theme::WHITE };
+    let ink = if on { theme::bg() } else { theme::fg() };
     let l = text.layout(label, &[Span { range: 0..label.len(), ink: Ink(ink), bold: false }], &[], f32::MAX);
     let ty = r.y + (r.h - l.height().ceil() as i32) / 2;
     text.draw(&l, c, (r.x + PAD_X) as f32, ty as f32, r, |_, _| {});
@@ -154,10 +154,10 @@ mod tests {
     let mut c = Canvas::new(300, 60);
     let bar = place(&mut t, Rect::new(0, 0, 300, 60), 0, 0b11, false, false).unwrap();
     draw(&mut c, &mut t, &bar, None);
-    let plain = c.inked(theme::WHITE);
-    assert!(plain > 0 && c.px.contains(&theme::DIM));
+    let plain = c.inked(theme::fg());
+    assert!(plain > 0 && c.px.contains(&theme::dim()));
     draw(&mut c, &mut t, &bar, Some(0));
     let r = bar.cell[0];
-    assert!(c.inked(theme::WHITE) >= (r.w * r.h) as usize / 2, "that cell is a white block");
+    assert!(c.inked(theme::fg()) >= (r.w * r.h) as usize / 2, "that cell is a white block");
   }
 }

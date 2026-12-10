@@ -80,19 +80,19 @@ fn the_question_mark_button_sits_by_the_gear_and_opens_the_key_map() {
     (gear.right() + 1, gear.y, gear.w, gear.h),
     "the gear's twin, past its 1px box line"
   );
-  assert_eq!(px(&app, keys.x, keys.y), theme::BLACK, "quiet at rest");
+  assert_eq!(px(&app, keys.x, keys.y), theme::bg(), "quiet at rest");
   // the pointer on it lights it like the gear: white, with black ink
   app.pointer = mid(keys);
   app.bar_hover();
   app.redraw();
   assert!(app.hover.keys && !app.hover.gear);
-  assert_eq!(px(&app, keys.x, keys.y), theme::WHITE, "hover reverses it");
+  assert_eq!(px(&app, keys.x, keys.y), theme::fg(), "hover reverses it");
   dump(&app, "keys_button_hover");
   app.click();
   assert!(app.screen_is(Page::Keys), "a click opens the key map");
   app.redraw();
-  assert_eq!(px(&app, keys.x, keys.y), theme::WHITE, "lit while its screen is open");
-  assert_eq!(px(&app, gear.x, gear.y), theme::BLACK, "the gear is not");
+  assert_eq!(px(&app, keys.x, keys.y), theme::fg(), "lit while its screen is open");
+  assert_eq!(px(&app, gear.x, gear.y), theme::bg(), "the gear is not");
   // the gear swaps to settings, the ? swaps back, and a second click on its own closes it
   app.pointer = mid(gear);
   app.click();
@@ -120,7 +120,9 @@ fn the_key_map_marks_the_vi_rows_and_dims_them_until_vi_is_on() {
     lines.iter().find(|l| matches!(l, L::Row { a, .. } | L::Tint { a, .. } if a.ends_with(keys)))
   }
   // vi off: the vi rows are dim tints and say vi; the plain ones do not
-  assert!(matches!(find(&lines, "ctrl-w"), Some(L::Tint { a, ink, .. }) if a.starts_with("vi") && *ink == theme::DIM));
+  assert!(
+    matches!(find(&lines, "ctrl-w"), Some(L::Tint { a, ink, .. }) if a.starts_with("vi") && *ink == theme::dim())
+  );
   assert!(lines.iter().any(|l| matches!(l, L::Head(h) if h == "a picked line · vi")), "a whole group says it once");
   assert!(lines.iter().any(|l| matches!(l, L::Head(h) if h == "chat")), "a mixed group keeps its name");
   assert!(
@@ -159,7 +161,7 @@ fn the_empty_box_offers_log_in_as_a_button_while_logged_out() {
   app.input_hover();
   app.redraw();
   assert!(app.hover.link);
-  assert_eq!(px(&app, r.x + 1, r.y + 1), theme::WHITE, "hover is white");
+  assert_eq!(px(&app, r.x + 1, r.y + 1), theme::fg(), "hover is white");
   dump(&app, "login_link_hover");
   app.pointer = (r.x, r.y - 40);
   app.input_hover();

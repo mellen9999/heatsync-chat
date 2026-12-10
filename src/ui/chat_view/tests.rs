@@ -99,7 +99,7 @@ fn painted_name_draws_shaded_and_only_the_name() {
   m.kind = Kind::Chat;
   m.user_id = "42".into();
   m.nick = "wwwwwwwwwwww".into();
-  m.color = theme::GREEN;
+  m.color = theme::green();
   m.body = "wwwwwwwwwwww".into();
   let mut v = ChatView::new(10, "c".into());
   v.zebra = false;
@@ -375,7 +375,7 @@ fn a_youtube_superchat_row_wears_the_support_fill() {
     )
     .unwrap()
   };
-  assert_eq!(fill::of(&line("superchat"), 0).map(|f| f.bg), Some(theme::FILL_NAVY));
+  assert_eq!(fill::of(&line("superchat"), 0).map(|f| f.bg), Some(theme::fill_navy()));
   assert!(fill::of(&line("text"), 0).is_none(), "a plain line gets none");
 }
 
@@ -481,7 +481,7 @@ fn a_hit_is_drawn_in_reverse_video() {
   v.resize(400);
   v.push(said("bob", "hello world"));
   let (mut c, area) = (Canvas::new(400, 60), Rect::new(0, 0, 400, 60));
-  let white = |c: &Canvas| c.px.iter().filter(|&&p| p == theme::WHITE).count();
+  let white = |c: &Canvas| c.px.iter().filter(|&&p| p == theme::fg()).count();
   v.draw(&mut c, &mut res, area, area);
   let plain = white(&c);
   v.set_search("hello", &mut res, 60);
@@ -498,21 +498,21 @@ fn the_picked_line_is_drawn_reversed() {
   v.resize(400);
   v.push(said("bob", "hello world"));
   let (mut c, area) = (Canvas::new(400, 60), Rect::new(0, 0, 400, 60));
-  let white = |c: &Canvas| c.px.iter().filter(|&&p| p == theme::WHITE).count();
+  let white = |c: &Canvas| c.px.iter().filter(|&&p| p == theme::fg()).count();
   v.draw(&mut c, &mut res, area, area);
   let before = white(&c);
   v.select_move(-1, &mut res, 60);
   assert!(v.selected().is_some());
-  c.fill(area, theme::BLACK);
+  c.fill(area, theme::bg());
   v.draw(&mut c, &mut res, area, area);
   // most of the line is a white fill, not a 1px edge; the words are dark shades on it
   let line = res.text.line_px as usize;
   assert!(white(&c) > before + 400 * line / 2, "{} vs {before}", white(&c));
-  let words = c.px.iter().filter(|&&p| p != theme::WHITE && p != 0).count();
+  let words = c.px.iter().filter(|&&p| p != theme::fg() && p != 0).count();
   assert!(words > 0, "the words are antialiased dark shades on the white");
   crate::bench::dump(&c);
   v.deselect();
-  c.fill(area, theme::BLACK);
+  c.fill(area, theme::bg());
   v.draw(&mut c, &mut res, area, area);
   assert!(white(&c) < before + 400, "unpicked, the fill goes away");
 }
@@ -685,7 +685,8 @@ fn a_stream_line_s_name_answers_the_pointer_and_a_notice_does_not() {
   ev.login = "xqc".into();
   ev.nick = "xQc".into();
   ev.x = Some(Box::new(crate::model::message::Extra {
-    tail: vec![crate::model::message::Seg { text: " switched to forsen".into(), ink: theme::CYAN, bold: false }].into(),
+    tail: vec![crate::model::message::Seg { text: " switched to forsen".into(), ink: theme::cyan(), bold: false }]
+      .into(),
     ..Default::default()
   }));
   let got = hits(ev, &mut res);
@@ -698,13 +699,13 @@ fn a_stream_line_s_name_answers_the_pointer_and_a_notice_does_not() {
 fn names_in_words_wear_their_color_and_answer_the_pointer() {
   let mut res = Res::new(1.0);
   let mut alice = said("alice", "x");
-  alice.color = theme::GREEN;
+  alice.color = theme::green();
   res.chatters.heard(&alice);
   let mut v = ChatView::new(10, "c".into());
   v.zebra = false;
   v.resize(700);
   let mut m = said("bob", "hi alice, welcome @carol you what https://alice.example/x");
-  m.color = theme::MAGENTA;
+  m.color = theme::magenta();
   v.push(m);
   let area = Rect::new(0, 0, 700, 200);
   let mut c = Canvas::new(700, 200);
@@ -713,7 +714,7 @@ fn names_in_words_wear_their_color_and_answer_the_pointer() {
     let mut seen: Vec<(Option<Box<str>>, u32)> = Vec::new();
     for x in (0..700).step_by(2) {
       if let Some(h) = (150..200).find_map(|y| v.who_at(area, x, y, res)) {
-        let k = h.mention.map(|n| (Some(n.login), n.color)).unwrap_or((None, theme::MAGENTA));
+        let k = h.mention.map(|n| (Some(n.login), n.color)).unwrap_or((None, theme::magenta()));
         if !seen.contains(&k) {
           seen.push(k);
         }
@@ -726,16 +727,16 @@ fn names_in_words_wear_their_color_and_answer_the_pointer() {
   let got = who(&mut v, &mut res);
   assert_eq!(
     got,
-    vec![(None, theme::MAGENTA), (Some("alice".into()), theme::GREEN), (Some("carol".into()), theme::WHITE)]
+    vec![(None, theme::magenta()), (Some("alice".into()), theme::green()), (Some("carol".into()), theme::fg())]
   );
-  assert!(c.inked(theme::GREEN) > 20, "alice is drawn green");
+  assert!(c.inked(theme::green()) > 20, "alice is drawn green");
   assert_eq!(res.chatters.take_wanted(), vec![(Platform::Twitch, "carol".into())]);
   // the answer arrives: carol's lines are laid out again in her color
-  res.chatters.learned(Platform::Twitch, "carol", theme::CYAN, None);
+  res.chatters.learned(Platform::Twitch, "carol", theme::cyan(), None);
   v.touch_person(Platform::Twitch, "carol");
   v.draw(&mut c, &mut res, area, area);
-  assert!(who(&mut v, &mut res).contains(&(Some("carol".into()), theme::CYAN)));
-  assert!(c.inked(theme::CYAN) > 20);
+  assert!(who(&mut v, &mut res).contains(&(Some("carol".into()), theme::cyan())));
+  assert!(c.inked(theme::cyan()) > 20);
   // a deleted line stays dim: no colors, nothing to hover
   v.clear_msg("");
   let mut gone = said("bob", "hi alice");
@@ -795,12 +796,12 @@ fn a_reply_headers_name_is_a_mention() {
     seen
   };
   // unknown: white, and a lookup is asked for
-  assert_eq!(ids(&mut v, &mut res), vec![("nl_kripp".into(), theme::WHITE)]);
+  assert_eq!(ids(&mut v, &mut res), vec![("nl_kripp".into(), theme::fg())]);
   assert_eq!(res.chatters.take_wanted(), vec![(Platform::Twitch, "nl_kripp".into())]);
-  res.chatters.learned(Platform::Twitch, "nl_kripp", theme::CYAN, None);
+  res.chatters.learned(Platform::Twitch, "nl_kripp", theme::cyan(), None);
   v.touch_person(Platform::Twitch, "nl_kripp");
   v.draw(&mut c, &mut res, area, area);
-  assert_eq!(ids(&mut v, &mut res), vec![("nl_kripp".into(), theme::CYAN)]);
+  assert_eq!(ids(&mut v, &mut res), vec![("nl_kripp".into(), theme::cyan())]);
 }
 
 #[test]
@@ -847,12 +848,12 @@ fn a_channel_owner_answers_the_pointer_by_bare_name_without_speaking() {
       .find_map(|x| (0..200).find_map(|y| v.who_at(area, x, y, res)?.mention))
       .map(|n| (n.login, n.color))
   };
-  assert_eq!(hit(&mut v, &mut res), Some(("nl_kripp".into(), theme::WHITE)));
+  assert_eq!(hit(&mut v, &mut res), Some(("nl_kripp".into(), theme::fg())));
   // their color lands from the lookup
-  res.chatters.learned(Platform::Twitch, "nl_kripp", theme::CYAN, None);
+  res.chatters.learned(Platform::Twitch, "nl_kripp", theme::cyan(), None);
   v.touch_person(Platform::Twitch, "nl_kripp");
   v.draw(&mut c, &mut res, area, area);
-  assert_eq!(hit(&mut v, &mut res), Some(("nl_kripp".into(), theme::CYAN)));
+  assert_eq!(hit(&mut v, &mut res), Some(("nl_kripp".into(), theme::cyan())));
 }
 
 #[test]
@@ -864,7 +865,7 @@ fn a_painted_mention_is_drawn_from_its_bitmap() {
   .unwrap();
   let mut alice = said("alice", "x");
   alice.user_id = "42".into();
-  alice.color = theme::GREEN;
+  alice.color = theme::green();
   res.chatters.heard(&alice);
   let mut v = ChatView::new(10, "c".into());
   v.zebra = false;
@@ -875,7 +876,7 @@ fn a_painted_mention_is_drawn_from_its_bitmap() {
   v.draw(&mut c, &mut res, area, area);
   // their cosmetics are asked for, and alice is plain green meanwhile
   assert_eq!(res.cosmetics.take_wanted(), vec![PaintId::Twitch(42)]);
-  let green = |c: &Canvas| c.inked(theme::GREEN);
+  let green = |c: &Canvas| c.inked(theme::green());
   assert!(green(&c) > 20);
   res
     .cosmetics
@@ -1084,7 +1085,7 @@ fn the_look_picks_name_colors_and_dimming() {
   assert_ne!(look.ink(0x0000ff), 0x0000ff, "readable lifts dark blue");
   assert_eq!(Look { readable: false, ..look }.ink(0x0000ff), 0x0000ff, "off: as sent");
   let mut res = Res::new(1.0);
-  res.chatters.learned(Platform::Twitch, "carol", theme::CYAN, None);
+  res.chatters.learned(Platform::Twitch, "carol", theme::cyan(), None);
   let mut m = said("bob", "hi @carol");
   m.flags |= flag::CLEARED;
   let seen = |res: &mut Res| layout_row(res, "c", &m, 0, 600, NO_OPTS).mentions.len();
@@ -1128,12 +1129,12 @@ fn a_cleared_line_on_a_stripe_dims_to_the_lifted_grey() {
   // the brightest grey the body paints on the stripe rows: the lifted dim is #bcbcbc, the plain dim #808080
   let mut top = 0;
   for y in 0..120usize {
-    if c.px[y * 400 + 390] != theme::ZEBRA {
+    if c.px[y * 400 + 390] != theme::zebra() {
       continue;
     }
     for x in 40..380usize {
       let p = c.px[y * 400 + x];
-      if p >> 16 == (p >> 8) & 0xff && p >> 16 == p & 0xff && p != theme::ZEBRA {
+      if p >> 16 == (p >> 8) & 0xff && p >> 16 == p & 0xff && p != theme::zebra() {
         top = top.max(p & 0xff);
       }
     }
@@ -1162,21 +1163,21 @@ fn alert_lines_get_the_mention_fill_and_copies_keep_their_room() {
   v.draw(&mut c, &mut res, area, area);
   let edge = |y: usize| c.px[y * 400];
   // newest line sits at the bottom, on the dark red fill; the one above it stays black
-  assert_eq!(edge(70), theme::MENTION_BG);
-  assert_eq!(edge(50), theme::BLACK);
+  assert_eq!(edge(70), theme::mention_bg());
+  assert_eq!(edge(50), theme::bg());
   // a filled row skips the zebra: the mention stays the one dark red, the plain row above still stripes
   v.zebra = true;
   res.look.zebra = true;
   v.draw(&mut c, &mut res, area, area);
   let (ping, plain_row) = (c.px[70 * 400 + 200], c.px[50 * 400 + 200]);
-  assert_eq!(ping, theme::MENTION_BG);
-  assert!([theme::BLACK, theme::ZEBRA].contains(&plain_row), "{plain_row:06x}");
+  assert_eq!(ping, theme::mention_bg());
+  assert!([theme::bg(), theme::zebra()].contains(&plain_row), "{plain_row:06x}");
   // a copied line draws a room tag and head/tail segs around the name
   let mut x = plain("c", "hi");
   x.x = Some(Box::new(Extra {
     chan: "forsen".into(),
-    head: Box::new([Seg { text: ">>1 ".into(), ink: theme::YELLOW, bold: true }]),
-    tail: Box::new([Seg { text: " 5".into(), ink: theme::WHITE, bold: false }]),
+    head: Box::new([Seg { text: ">>1 ".into(), ink: theme::yellow(), bold: true }]),
+    tail: Box::new([Seg { text: " 5".into(), ink: theme::fg(), bold: false }]),
     edge: 0,
     paint: None,
     pic: None,
@@ -1201,11 +1202,11 @@ fn home_in_a_chat_puts_the_oldest_line_at_the_top_of_the_view_not_above_it() {
   }
   let area = Rect::new(0, 0, 400, 100);
   let mut c = Canvas::new(400, 100);
-  let ink = |c: &Canvas, y0: usize, y1: usize| (y0 * 400..y1 * 400).any(|i| c.px[i] != theme::BLACK);
+  let ink = |c: &Canvas, y0: usize, y1: usize| (y0 * 400..y1 * 400).any(|i| c.px[i] != theme::bg());
   v.take_paint(&mut res, 100);
   v.scroll_to_top(&mut res);
   v.take_paint(&mut res, 100);
-  c.px.fill(theme::BLACK);
+  c.px.fill(theme::bg());
   v.draw(&mut c, &mut res, area, area);
   assert!(ink(&c, 0, 20), "the oldest line is the first thing drawn, the view is not blank");
   assert!(ink(&c, 80, 100), "and the view is full below it");
@@ -1230,7 +1231,7 @@ fn a_chat_read_at_its_top_never_scrolls_out_above_it_as_the_ring_trims() {
   }
   let area = Rect::new(0, 0, 400, 100);
   let mut c = Canvas::new(400, 100);
-  let ink = |c: &Canvas, y0: usize, y1: usize| (y0 * 400..y1 * 400).any(|i| c.px[i] != theme::BLACK);
+  let ink = |c: &Canvas, y0: usize, y1: usize| (y0 * 400..y1 * 400).any(|i| c.px[i] != theme::bg());
   v.take_paint(&mut res, 100);
   v.scroll_to_top(&mut res);
   v.take_paint(&mut res, 100);
@@ -1239,7 +1240,7 @@ fn a_chat_read_at_its_top_never_scrolls_out_above_it_as_the_ring_trims() {
     v.push(plain(&format!("p{i}"), &format!("post {i}")));
     v.take_paint(&mut res, 100);
   }
-  c.px.fill(theme::BLACK);
+  c.px.fill(theme::bg());
   v.draw(&mut c, &mut res, area, area);
   assert!(ink(&c, 0, 20) && ink(&c, 80, 100), "the view still shows the oldest held lines, not blank space");
   assert!(v.jump().is_some_and(|n| n <= v.len()), "no more unread than lines held: {:?}", v.jump());
@@ -1275,7 +1276,7 @@ fn a_top_list_reads_from_the_first_row_and_scrolls_down() {
   }
   let area = Rect::new(0, 0, 400, 100);
   let mut c = Canvas::new(400, 100);
-  let ink = |c: &Canvas, y0: usize, y1: usize| (y0 * 400..y1 * 400).any(|i| c.px[i] != theme::BLACK);
+  let ink = |c: &Canvas, y0: usize, y1: usize| (y0 * 400..y1 * 400).any(|i| c.px[i] != theme::bg());
   assert!(matches!(v.take_paint(&mut res, 100), Paint::Full));
   v.draw(&mut c, &mut res, area, area);
   // first post at the very top, and a short list hangs from the top too
@@ -1511,15 +1512,15 @@ fn event_rows_wear_their_color() {
   let rows: Vec<i32> = v.rows.iter().map(|r| r.height).collect();
   let y0 = area.bottom() - rows.iter().sum::<i32>();
   // support is navy (sub, milestone), the plain cheer stays black, redeem + announce are the broadcaster's teal
-  assert_eq!(at(0, y0 + 2), theme::FILL_NAVY);
-  assert_eq!(at(0, y0 + rows[0] + 2), theme::FILL_NAVY);
+  assert_eq!(at(0, y0 + 2), theme::fill_navy());
+  assert_eq!(at(0, y0 + rows[0] + 2), theme::fill_navy());
   // (the plain cheer carries only the session-first glow)
-  assert!(![theme::FILL_NAVY, theme::FILL_TEAL].contains(&at(MARK_W + 1, y0 + rows[0] + rows[1] + 2)));
-  assert_eq!(at(0, y0 + rows[..3].iter().sum::<i32>() + 2), theme::FILL_TEAL);
-  assert_eq!(at(MARK_W + 1, y0 + rows[..4].iter().sum::<i32>() + 2), theme::FILL_TEAL);
+  assert!(![theme::fill_navy(), theme::fill_teal()].contains(&at(MARK_W + 1, y0 + rows[0] + rows[1] + 2)));
+  assert_eq!(at(0, y0 + rows[..3].iter().sum::<i32>() + 2), theme::fill_teal());
+  assert_eq!(at(MARK_W + 1, y0 + rows[..4].iter().sum::<i32>() + 2), theme::fill_teal());
   // two filled rows touching are split by a 1px black line; the teal pair here, the navy pair above
-  assert_eq!(at(0, y0 + rows[0] - 1), theme::BLACK);
-  assert_eq!(at(0, y0 + rows[..4].iter().sum::<i32>() - 1), theme::BLACK);
+  assert_eq!(at(0, y0 + rows[0] - 1), theme::bg());
+  assert_eq!(at(0, y0 + rows[..4].iter().sum::<i32>() - 1), theme::bg());
   let count = |ink| c.px.iter().filter(|&&p| p == ink).count();
   assert!(count(theme::TWITCH) > 60, "the bits box and its words");
   // the sub's words keep navy's blue label, not the dim of a plain notice
@@ -1527,13 +1528,13 @@ fn event_rows_wear_their_color() {
   let lit = c.px.iter().filter(|&&p| (p & 255) > 0xa0 && (p >> 16 & 255) > 0x30 && (p >> 16 & 255) < 0x90).count();
   assert!(lit > 20, "{lit} light blue px");
   // the redeem's words are teal's cyan label
-  assert!(count(theme::CYAN) > 20);
+  assert!(count(theme::cyan()) > 20);
   // the announcement: its chip's box is a cyan line across the chip on a black plate, past the edge
   let y4 = y0 + rows[..4].iter().sum::<i32>();
-  let boxed = (y4..y4 + rows[4]).any(|y| (MARK_W + 1..c.w).filter(|&x| at(x, y) == theme::CYAN).count() >= 40);
+  let boxed = (y4..y4 + rows[4]).any(|y| (MARK_W + 1..c.w).filter(|&x| at(x, y) == theme::cyan()).count() >= 40);
   assert!(boxed, "the announce chip is boxed");
   // no row of these is magenta any more: fills, not rings
-  assert_eq!(count(theme::MAGENTA), 0);
+  assert_eq!(count(theme::magenta()), 0);
 }
 
 // a line sent through heatsync.org wears [H] in heatsync orange even with platform tags off
@@ -1565,7 +1566,7 @@ fn a_heatsync_send_wears_its_tag() {
 fn relayed(p: Platform, badges: &[(&str, &str)]) -> Message {
   let mut m = said("bob", "hi");
   m.platform = p;
-  m.color = theme::RED;
+  m.color = theme::red();
   m.badges = badges.iter().map(|(a, b)| ((*a).into(), (*b).into())).collect();
   m
 }
@@ -1629,7 +1630,7 @@ fn drawn(res: &mut Res, m: Message, colors: [u32; 2]) -> (usize, usize) {
   (c.inked(colors[0]), c.inked(colors[1]))
 }
 
-// pixels of the periwinkle (theme::BLUE) ink at any shade: blue well over red, red = green. the
+// pixels of the periwinkle (theme::blue()) ink at any shade: blue well over red, red = green. the
 // exact-channel `inked` can't say it (its channels are neither 0 nor 255)
 fn periwinkle(m: Message, res: &mut Res) -> usize {
   let mut v = ChatView::new(10, "c".into());
@@ -1649,8 +1650,9 @@ fn periwinkle(m: Message, res: &mut Res) -> usize {
 #[test]
 fn kick_role_chips_are_drawn_in_their_colors() {
   let mut res = Res::new(1.0);
-  let plain = drawn(&mut res, relayed(Platform::Kick, &[]), [theme::MAGENTA, theme::GREEN]);
-  let dressed = drawn(&mut res, relayed(Platform::Kick, &[("vip", "1"), ("og", "1")]), [theme::MAGENTA, theme::GREEN]);
+  let plain = drawn(&mut res, relayed(Platform::Kick, &[]), [theme::magenta(), theme::green()]);
+  let dressed =
+    drawn(&mut res, relayed(Platform::Kick, &[("vip", "1"), ("og", "1")]), [theme::magenta(), theme::green()]);
   assert!(dressed.0 > plain.0 + 10, "vip is magenta");
   assert!(dressed.1 > plain.1 + 10, "og is green");
 }
@@ -1661,7 +1663,7 @@ fn youtube_lines_wear_a_star_and_swords_and_nothing_for_members() {
   let m = relayed(Platform::Youtube, &[("broadcaster", "1"), ("moderator", "1"), ("member", "1"), ("verified", "1")]);
   let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
   assert_eq!((l.boxes.len(), l.nick.start), (0, "\u{2606}\u{2694}".len()));
-  let yellow = |res: &mut Res, m| drawn(res, m, [theme::YELLOW, theme::YELLOW]).0;
+  let yellow = |res: &mut Res, m| drawn(res, m, [theme::yellow(), theme::yellow()]).0;
   let plain = relayed(Platform::Youtube, &[]);
   assert!(yellow(&mut res, m.clone()) > yellow(&mut res, plain.clone()), "the owner's star is yellow");
   assert!(periwinkle(m, &mut res) > periwinkle(plain, &mut res), "the moderator's swords are blue");
@@ -1858,16 +1860,16 @@ fn heat_bars_follow_the_ladder_and_draw_in_its_colors() {
   let ink = |res: &mut Res, heat, c| {
     res.heats.put("bob", heat);
     let mut m = m.clone();
-    m.color = theme::BLUE;
+    m.color = theme::blue();
     drawn(res, m, [c, c]).0
   };
   let base = |res: &mut Res, c| ink(res, 0, c);
-  let (w0, y0, r0) = (base(&mut res, theme::WHITE), base(&mut res, theme::YELLOW), base(&mut res, theme::RED));
-  assert!(ink(&mut res, 10, theme::WHITE) > w0, "cold is white");
-  assert_eq!(ink(&mut res, 10, theme::YELLOW), y0, "and not yellow");
-  assert!(ink(&mut res, 100, theme::YELLOW) > y0, "warm is yellow");
-  assert!(ink(&mut res, 5000, theme::RED) > r0, "blowing up is red");
-  assert_eq!(ink(&mut res, 5000, theme::YELLOW), y0, "and not yellow");
+  let (w0, y0, r0) = (base(&mut res, theme::fg()), base(&mut res, theme::yellow()), base(&mut res, theme::red()));
+  assert!(ink(&mut res, 10, theme::fg()) > w0, "cold is white");
+  assert_eq!(ink(&mut res, 10, theme::yellow()), y0, "and not yellow");
+  assert!(ink(&mut res, 100, theme::yellow()) > y0, "warm is yellow");
+  assert!(ink(&mut res, 5000, theme::red()) > r0, "blowing up is red");
+  assert_eq!(ink(&mut res, 5000, theme::yellow()), y0, "and not yellow");
 }
 
 // a picked heatsync badge sits after the name and takes the flame's place; unknown ids draw nothing
@@ -2105,7 +2107,7 @@ fn a_plus_member_has_a_tenure_plus_after_the_name_and_never_beside_an_at_name() 
   use crate::cosmetics::{Cosmetic, id::PaintId};
   let mut res = Res::new(1.0);
   let mut m = marked("42");
-  m.color = theme::BLUE;
+  m.color = theme::blue();
   // grey ink at any shade up to the dim's own (antialiased glyphs rarely land exactly on #808080)
   let dim = |res: &mut Res, m: &Message| {
     let mut v = ChatView::new(10, "c".into());
@@ -2136,7 +2138,7 @@ fn a_plus_member_has_a_tenure_plus_after_the_name_and_never_beside_an_at_name() 
   // someone else writing @bob: no + in their words
   let mut other = said("al", "@bob hi");
   other.user_id = "7".into();
-  other.color = theme::BLUE;
+  other.color = theme::blue();
   let a = dim(&mut res, &other);
   assert_eq!(a, dim(&mut Res::new(1.0), &other), "an @name in the words never sprouts one");
 }
@@ -2236,20 +2238,20 @@ fn a_posts_bold_is_heavier_and_its_underline_is_a_rule_under_the_run() {
   let rule = |c: &Canvas, ink: u32| {
     (0..c.h).any(|y| {
       let row = &c.px[(y * c.w) as usize..((y + 1) * c.w) as usize];
-      let inside = ink == theme::WHITE || row.iter().filter(|&&p| p == theme::WHITE).count() > 300;
+      let inside = ink == theme::fg() || row.iter().filter(|&&p| p == theme::fg()).count() > 300;
       inside && row.chunk_by(|a, b| a == b).any(|run| run[0] == ink && run.len() >= 24)
     })
   };
   let (plain, bold, under) = (draw("hello", false), draw("**hello**", false), draw("*hello*", false));
-  assert!(count(&bold, theme::WHITE) > count(&plain, theme::WHITE), "heavier");
-  assert!(!rule(&plain, theme::WHITE) && !rule(&bold, theme::WHITE), "no rule without the mark");
-  assert!(rule(&under, theme::WHITE), "the underline");
-  assert!(count(&under, theme::WHITE) > count(&plain, theme::WHITE) + 20, "the rule is a row of pixels");
+  assert!(count(&bold, theme::fg()) > count(&plain, theme::fg()), "heavier");
+  assert!(!rule(&plain, theme::fg()) && !rule(&bold, theme::fg()), "no rule without the mark");
+  assert!(rule(&under, theme::fg()), "the underline");
+  assert!(count(&under, theme::fg()) > count(&plain, theme::fg()) + 20, "the rule is a row of pixels");
   // `_` inside a name is no mark
-  assert!(!rule(&draw("snake_case_name", false), theme::WHITE));
+  assert!(!rule(&draw("snake_case_name", false), theme::fg()));
   // a picked row is white: its rule is black on it, and a plain picked row has none
-  assert!(rule(&draw("*hello*", true), theme::BLACK));
-  assert!(!rule(&draw("hello", true), theme::BLACK));
+  assert!(rule(&draw("*hello*", true), theme::bg()));
+  assert!(!rule(&draw("hello", true), theme::bg()));
 }
 
 fn read_view(n: usize) -> (ChatView, Res, Canvas, Rect) {
@@ -2268,11 +2270,11 @@ fn the_last_read_line_is_drawn_above_what_came_after() {
   let (mut v, mut res, mut c, area) = read_view(3);
   v.take_paint(&mut res, 200);
   v.draw(&mut c, &mut res, area, area);
-  assert!(lines_of(&c, theme::RED).is_empty(), "nothing set: nothing drawn");
+  assert!(lines_of(&c, theme::red()).is_empty(), "nothing set: nothing drawn");
   v.mark_read();
   v.take_paint(&mut res, 200);
   v.draw(&mut c, &mut res, area, area);
-  assert!(lines_of(&c, theme::RED).is_empty(), "nothing came after yet");
+  assert!(lines_of(&c, theme::red()).is_empty(), "nothing came after yet");
   v.push(said("eve", "new one"));
   v.push(said("eve", "new two"));
   let h = v.height_at(3, &mut res) + v.height_at(4, &mut res);
@@ -2280,14 +2282,14 @@ fn the_last_read_line_is_drawn_above_what_came_after() {
   let Paint::Append { shift } = v.take_paint(&mut res, 200) else { panic!("appends while pinned") };
   c.scroll_up(area, shift);
   v.draw(&mut c, &mut res, area, Rect::new(0, 200 - shift, 400, shift));
-  assert_eq!(lines_of(&c, theme::RED), [200 - h], "on the seam, 1px");
-  c.fill(area, theme::BLACK);
+  assert_eq!(lines_of(&c, theme::red()), [200 - h], "on the seam, 1px");
+  c.fill(area, theme::bg());
   v.draw(&mut c, &mut res, area, area);
-  assert_eq!(lines_of(&c, theme::RED), [200 - h]);
+  assert_eq!(lines_of(&c, theme::red()), [200 - h]);
   v.clear_read();
-  c.fill(area, theme::BLACK);
+  c.fill(area, theme::bg());
   v.draw(&mut c, &mut res, area, area);
-  assert!(lines_of(&c, theme::RED).is_empty(), "cleared");
+  assert!(lines_of(&c, theme::red()).is_empty(), "cleared");
 }
 
 // it moves only when the tab is left again, and only from the bottom
@@ -2322,7 +2324,7 @@ fn the_last_read_line_hides_when_its_line_is_trimmed() {
   assert!(!v.has_read_line());
   let (mut c, area) = (Canvas::new(400, 200), Rect::new(0, 0, 400, 200));
   v.draw(&mut c, &mut res, area, area);
-  assert!(lines_of(&c, theme::RED).is_empty());
+  assert!(lines_of(&c, theme::red()).is_empty());
 }
 
 // the jump key brings the line into view from far up the scrollback
@@ -2336,7 +2338,7 @@ fn jumping_to_the_last_read_line_shows_it() {
   v.take_paint(&mut res, 200);
   assert!(v.jump_read(&mut res));
   v.draw(&mut c, &mut res, area, area);
-  assert_eq!(lines_of(&c, theme::RED).len(), 1, "on screen");
+  assert_eq!(lines_of(&c, theme::red()).len(), 1, "on screen");
   v.clear_read();
   assert!(!v.jump_read(&mut res));
 }
@@ -2352,9 +2354,9 @@ fn jumping_to_a_last_read_line_at_the_top_does_not_scroll_out_above_the_chat() {
   }
   v.take_paint(&mut res, 200);
   assert!(v.jump_read(&mut res));
-  c.px.fill(theme::BLACK);
+  c.px.fill(theme::bg());
   v.draw(&mut c, &mut res, area, area);
-  let top_ink = (0..400 * 20).any(|i| c.px[i] != theme::BLACK);
+  let top_ink = (0..400 * 20).any(|i| c.px[i] != theme::bg());
   assert!(top_ink, "the oldest line is at the top of the view");
 }
 
@@ -2392,7 +2394,7 @@ fn a_shared_chat_line_wears_a_cyan_chip_that_names_its_room_once_known() {
   let m = tagged(|x| x.shared = "222".into());
   let bare = lay(&mut res, &m);
   assert_eq!(bare.frames.len(), 1);
-  assert!(matches!(bare.frames[0].1, Frame::Chip(ink) if ink == theme::CYAN));
+  assert!(matches!(bare.frames[0].1, Frame::Chip(ink) if ink == theme::cyan()));
   assert_eq!(res.rooms.take_wanted(), vec![Box::<str>::from("222")], "the room's name is asked for, once");
   lay(&mut res, &m);
   assert!(res.rooms.take_wanted().is_empty());
@@ -2402,9 +2404,9 @@ fn a_shared_chat_line_wears_a_cyan_chip_that_names_its_room_once_known() {
   assert!(named.layout.full_width() > bare.layout.full_width() + 40.0);
   // drawn: cyan words and box on the shared line, none on another
   let (c, _) = painted(vec![m.clone()], 30);
-  assert!(c.inked(theme::CYAN) > 40);
+  assert!(c.inked(theme::cyan()) > 40);
   let (plain_c, _) = painted(vec![said("amy", "hi")], 30);
-  assert_eq!(plain_c.inked(theme::CYAN), 0);
+  assert_eq!(plain_c.inked(theme::cyan()), 0);
   crate::bench::dump(&c);
 }
 
@@ -2416,12 +2418,12 @@ fn edge_at(c: &Canvas, y: i32) -> u32 {
 #[test]
 fn a_message_effect_wears_a_chip_naming_it_on_a_teal_fill() {
   let (plain, _) = painted(vec![said("bob", "hello")], 30);
-  assert_eq!((plain.inked(theme::MAGENTA), edge_at(&plain, 10)), (0, theme::BLACK));
+  assert_eq!((plain.inked(theme::magenta()), edge_at(&plain, 10)), (0, theme::bg()));
   let fx = |name: &str| tagged(|x| x.fx = name.into());
   let (c, mut res) = painted(vec![fx("rainbow-eclipse")], 30);
-  assert!(c.inked(theme::CYAN) > 40, "chip words and box in teal's label colour");
-  assert_eq!(edge_at(&c, 10), theme::FILL_TEAL, "the row's fill");
-  assert!(matches!(lay(&mut res, &fx("simmer")).frames[0].1, Frame::Chip(ink) if ink == theme::CYAN));
+  assert!(c.inked(theme::cyan()) > 40, "chip words and box in teal's label colour");
+  assert_eq!(edge_at(&c, 10), theme::fill_teal(), "the row's fill");
+  assert!(matches!(lay(&mut res, &fx("simmer")).frames[0].1, Frame::Chip(ink) if ink == theme::cyan()));
   // the chip carries the effect's name, so a longer name makes a wider chip
   let w = |res: &mut Res, name: &str| lay(res, &fx(name)).layout.full_width();
   assert!(w(&mut res, "cosmic-abyss") > w(&mut res, "simmer"));
@@ -2432,10 +2434,10 @@ fn a_message_effect_wears_a_chip_naming_it_on_a_teal_fill() {
 fn an_intro_wears_a_new_here_chip_on_a_purple_fill() {
   let intro = tagged(|x| x.intro = true);
   let (c, mut res) = painted(vec![intro.clone()], 30);
-  assert!(c.inked(theme::WHITE) > 40, "chip words and box");
-  assert_eq!(edge_at(&c, 10), theme::FILL_PURPLE, "the row's fill");
+  assert!(c.inked(theme::fg()) > 40, "chip words and box");
+  assert_eq!(edge_at(&c, 10), theme::fill_purple(), "the row's fill");
   let laid = lay(&mut res, &intro);
-  assert!(matches!(laid.frames[0].1, Frame::Chip(ink) if ink == theme::WHITE));
+  assert!(matches!(laid.frames[0].1, Frame::Chip(ink) if ink == theme::fg()));
   assert!(laid.layout.full_width() > lay(&mut res, &said("bob", "hello world")).layout.full_width() + 40.0);
 }
 
@@ -2447,14 +2449,14 @@ fn a_returning_chatter_gets_a_white_edge_that_a_fill_still_outranks() {
     (c.px[row], c.px[row + 1], c.px[row + MARK_W as usize])
   };
   let (c, _) = painted(vec![tagged(|x| x.returning = true)], 30);
-  assert_eq!(edge(&c), (theme::WHITE, theme::WHITE, theme::BLACK), "MARK_W wide");
+  assert_eq!(edge(&c), (theme::fg(), theme::fg(), theme::bg()), "MARK_W wide");
   let (c, _) = painted(vec![said("bob", "hello")], 30);
-  assert_eq!(edge(&c).0, theme::BLACK);
+  assert_eq!(edge(&c).0, theme::bg());
   // a first message is the purple fill, whatever else it is
   let mut both = tagged(|x| x.returning = true);
   both.flags |= flag::FIRST;
   let (c, _) = painted(vec![both], 60);
-  assert_eq!(edge(&c).0, theme::FILL_PURPLE);
+  assert_eq!(edge(&c).0, theme::fill_purple());
   // over the session-first glow, as in the ext
   let mut v = ChatView::new(50, "c".into());
   v.resize(400);
@@ -2463,7 +2465,7 @@ fn a_returning_chatter_gets_a_white_edge_that_a_fill_still_outranks() {
   let (mut c, mut res, area) = (Canvas::new(400, 30), Res::new(1.0), Rect::new(0, 0, 400, 30));
   v.draw(&mut c, &mut res, area, area);
   assert!(v.rows[0].msg.has(flag::NEW));
-  assert_eq!(edge(&c).0, theme::WHITE);
+  assert_eq!(edge(&c).0, theme::fg());
 }
 
 #[test]
@@ -2474,7 +2476,7 @@ fn a_first_message_says_so_above_the_line_in_the_exts_words() {
   let (a, b) = (lay(&mut res, &said("bob", "hello")), lay(&mut res, &first));
   assert!(b.layout.height() > a.layout.height() + res.text.line_px / 2.0, "a line of its own");
   let (c, _) = painted(vec![first.clone()], 60);
-  assert!(c.inked(theme::MAGENTA) > 200, "the label's words, and the edge");
+  assert!(c.inked(theme::magenta()) > 200, "the label's words, and the edge");
   // a notice or a stream line is nobody's first message
   let mut notice = Message::system(1, Platform::Twitch, "x");
   notice.flags |= flag::FIRST;
@@ -2520,10 +2522,10 @@ fn a_mod_anniversary_wears_the_green_fill_with_a_white_label() {
   m.system = Some("amy is celebrating 6 months as a mod!".into());
   m.extra().notice = Notice::ModAnniv;
   let f = super::fill::of(&m, 0).expect("filled");
-  assert_eq!((f.bg, f.label), (0x008000, theme::WHITE));
+  assert_eq!((f.bg, f.label), (0x008000, theme::fg()));
   let mut sub = said("amy", "");
   sub.extra().notice = Notice::Bits;
-  assert_eq!(super::fill::of(&sub, 0).unwrap().bg, theme::FILL_NAVY);
+  assert_eq!(super::fill::of(&sub, 0).unwrap().bg, theme::fill_navy());
 }
 
 // every brand row side by side with plain chat (zebra on): HSC_DUMP=x.ppm writes the frame
@@ -2534,23 +2536,23 @@ fn brand_rows_each_wear_their_fill_and_plain_chat_none() {
   let stream = |tone_ink: u32, verb: &str, game: &str, n: Notice, opens: bool| {
     let mut m = said("streamer", "");
     m.kind = Kind::Event;
-    m.color = theme::GREEN;
+    m.color = theme::green();
     let x = m.extra();
     x.notice = n;
     x.opens = opens;
     x.tail = vec![
       Seg { text: format!(" {verb}").into(), ink: tone_ink, bold: false },
-      Seg { text: game.into(), ink: theme::WHITE, bold: false },
+      Seg { text: game.into(), ink: theme::fg(), bold: false },
     ]
     .into();
     m
   };
   let mut mention = said("amy", "hey @mellen check https://a.example/x");
   mention.flags |= flag::ALERT;
-  mention.color = theme::MAGENTA;
+  mention.color = theme::magenta();
   let mut first = said("newbie", "hi chat");
   first.flags |= flag::FIRST;
-  first.color = theme::YELLOW;
+  first.color = theme::yellow();
   let mut sub = said("sub", "so hyped");
   sub.system = Some("sub subscribed with prime".into());
   sub.extra().notice = Notice::Sub;
@@ -2562,9 +2564,9 @@ fn brand_rows_each_wear_their_fill_and_plain_chat_none() {
   let rows = vec![
     said("plain", "ordinary chat"),
     said("plain", "ordinary chat again"),
-    stream(theme::LABEL_OLIVE, "went live \u{2014} ", "just chatting", Notice::Plain, true),
-    stream(theme::LABEL_OLIVE, "switched to ", "minecraft", Notice::Plain, false),
-    stream(theme::LABEL_PURPLE, "raided with 40 viewers", "", Notice::Raid, false),
+    stream(theme::label_olive(), "went live \u{2014} ", "just chatting", Notice::Plain, true),
+    stream(theme::label_olive(), "switched to ", "minecraft", Notice::Plain, false),
+    stream(theme::label_purple(), "raided with 40 viewers", "", Notice::Raid, false),
     first,
     sub,
     announce,
@@ -2599,22 +2601,22 @@ fn brand_rows_each_wear_their_fill_and_plain_chat_none() {
   let want = [
     None,
     None,
-    Some(theme::FILL_OLIVE),
-    Some(theme::FILL_OLIVE),
-    Some(theme::FILL_PURPLE),
-    Some(theme::FILL_PURPLE),
-    Some(theme::FILL_NAVY),
-    Some(theme::FILL_TEAL),
-    Some(theme::FILL_TEAL),
-    Some(theme::MENTION_BG),
-    Some(theme::MENTION_BG),
-    Some(theme::FILL_GREEN),
+    Some(theme::fill_olive()),
+    Some(theme::fill_olive()),
+    Some(theme::fill_purple()),
+    Some(theme::fill_purple()),
+    Some(theme::fill_navy()),
+    Some(theme::fill_teal()),
+    Some(theme::fill_teal()),
+    Some(theme::mention_bg()),
+    Some(theme::mention_bg()),
+    Some(theme::fill_green()),
     None,
   ];
   for (i, (got, want)) in bgs.iter().zip(want).enumerate() {
     match want {
       Some(w) => assert_eq!(*got, w, "row {i}"),
-      None => assert!([theme::BLACK, theme::ZEBRA].contains(got), "row {i} is plain: {got:06x}"),
+      None => assert!([theme::bg(), theme::zebra()].contains(got), "row {i} is plain: {got:06x}"),
     }
   }
 }
@@ -2721,11 +2723,11 @@ fn a_notice_row_is_regular_weight_like_the_sites() {
   let area = Rect::new(0, 0, 900, 40);
   let mut c = Canvas::new(900, 40);
   v.draw(&mut c, &mut res, area, area);
-  let navy = theme::FILL_NAVY;
-  let row = c.px.iter().filter(|p| **p != navy && **p != theme::BLACK).count();
+  let navy = theme::fill_navy();
+  let row = c.px.iter().filter(|p| **p != navy && **p != theme::bg()).count();
   // the same words, regular, on the same fill
   let l =
-    res.text.layout(body, &[Span { range: 0..body.len(), ink: Ink(theme::LABEL_NAVY), bold: false }], &[], f32::MAX);
+    res.text.layout(body, &[Span { range: 0..body.len(), ink: Ink(theme::label_navy()), bold: false }], &[], f32::MAX);
   let mut r = Canvas::new(900, 40);
   r.fill(r.bounds(), navy);
   let rb = r.bounds();
@@ -2739,7 +2741,7 @@ fn a_notice_row_is_regular_weight_like_the_sites() {
 #[test]
 fn an_outgoing_whisper_row_has_a_white_edge_and_aligns_with_an_incoming_one() {
   use crate::model::whisper::{Status, Via, Whisper, Who};
-  let who = Who { via: Via::Twitch, id: "1".into(), login: "bob".into(), name: "Bob".into(), color: theme::GREEN };
+  let who = Who { via: Via::Twitch, id: "1".into(), login: "bob".into(), name: "Bob".into(), color: theme::green() };
   let row = |out: bool| {
     let w = Whisper {
       key: 1,
@@ -2762,11 +2764,11 @@ fn an_outgoing_whisper_row_has_a_white_edge_and_aligns_with_an_incoming_one() {
   };
   let (out, inc) = (row(true), row(false));
   let edge = |c: &Canvas, ink: u32| (0..40usize).any(|y| (0..MARK_W as usize).all(|x| c.px[y * 400 + x] == ink));
-  assert!(edge(&out, theme::WHITE), "a white edge on your own whisper");
+  assert!(edge(&out, theme::fg()), "a white edge on your own whisper");
   assert!(!out.px.contains(&theme::HEATSYNC), "no orange anywhere on it");
   let first_ink = |c: &Canvas| {
     (MARK_W as usize..400usize)
-      .find(|&x| (0..40usize).any(|y| ![theme::BLACK, theme::ZEBRA, theme::FILL_TEAL].contains(&c.px[y * 400 + x])))
+      .find(|&x| (0..40usize).any(|y| ![theme::bg(), theme::zebra(), theme::fill_teal()].contains(&c.px[y * 400 + x])))
   };
   assert!(first_ink(&out).is_some(), "text is drawn past the edge column");
   assert_eq!(first_ink(&out), first_ink(&inc), "text starts where an incoming row's does");
@@ -2777,7 +2779,7 @@ fn an_outgoing_whisper_row_has_a_white_edge_and_aligns_with_an_incoming_one() {
 fn a_whisper_arrow_is_drawn_big_and_the_row_keeps_its_height() {
   use crate::model::whisper::{Status, Via, Whisper, Who};
   use parley::PositionedLayoutItem;
-  let who = Who { via: Via::Twitch, id: "1".into(), login: "bob".into(), name: "Bob".into(), color: theme::GREEN };
+  let who = Who { via: Via::Twitch, id: "1".into(), login: "bob".into(), name: "Bob".into(), color: theme::green() };
   let w = Whisper { key: 1, ext: "".into(), ts: 1, out: false, who, text: "hi".into(), status: Status::Sent };
   let mut res = Res::new(1.0);
   let font = res.text.font_px;

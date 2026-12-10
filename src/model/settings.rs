@@ -10,6 +10,8 @@ use crate::util::sound::Preset;
 pub const PATH_MAX: usize = 240;
 // the longest font family name: the ext's customFontName allows 64 too
 pub const FONT_MAX: usize = 64;
+// the longest theme code (`hs1:` + eight hex colours): the engine's own cap
+pub const THEME_MAX: usize = crate::ui::theme_engine::CODE_MAX_LEN;
 
 pub const ZOOM_MIN: u16 = 90;
 pub const ZOOM_MAX: u16 = 300;
@@ -114,6 +116,11 @@ choice! {
   Language { Auto = "auto", Ar = "ar", Bg = "bg", Cs = "cs", Da = "da", De = "de", El = "el", En = "en", Es = "es", Fi = "fi", Fr = "fr", He = "he", Hi = "hi", Hu = "hu", Id = "id", It = "it", Ja = "ja", Ko = "ko", Ms = "ms", Nl = "nl", No = "no", Pl = "pl", PtBr = "pt_br", PtPt = "pt_pt", Ro = "ro", Ru = "ru", Sk = "sk", Sv = "sv", Th = "th", Tl = "tl", Tr = "tr", Uk = "uk", Vi = "vi", ZhCn = "zh_cn", ZhTw = "zh_tw" }
 }
 choice! {
+  // the colour theme: a preset (the same ids, in the same order, as ui::theme_engine::PRESETS) or your own eight colours
+  // (`theme_custom`, an `hs1:` code). the default is the house look
+  Scheme { Heatsync = "heatsync", Soft = "soft", Gruvbox = "gruvbox", Nord = "nord", Dracula = "dracula", Solarized = "solarized", Tokyonight = "tokyonight", Catppuccin = "catppuccin", Custom = "custom" }
+}
+choice! {
   // the clock on a timestamped line (ext timestampFormat)
   TimeFmt { H24 = "24h", H12 = "12h" }
 }
@@ -206,6 +213,9 @@ pub struct Settings {
   // monospace, today's font. the ext has fontFamily + customFontName; they stay there (a font on one computer is
   // not on another)
   pub font_family: Inline<FONT_MAX>,
+  // the colour theme, and the code of your own (model/scheme.rs). follows your account
+  pub theme: Scheme,
+  pub theme_custom: Inline<THEME_MAX>,
   pub animate_emotes: Animate,
   pub right_click: RightClick,
   // a timed-out or banned person's lines go dim (ext hs_dim_timeouts). default on
@@ -342,6 +352,8 @@ impl Default for Settings {
       big_emote_lines: false,
       line_height: LineHeight::L20,
       font_family: Inline::new(),
+      theme: Scheme::Heatsync,
+      theme_custom: Inline::new(),
       animate_emotes: Animate::Always,
       right_click: RightClick::Menu,
       dim_timeouts: true,
@@ -843,6 +855,8 @@ mod tests {
         big_emote_lines: false,
         line_height: LineHeight::L20,
         font_family: Inline::new(),
+        theme: Scheme::Heatsync,
+        theme_custom: Inline::new(),
         animate_emotes: Animate::Always,
         right_click: RightClick::Menu,
         dim_timeouts: true,
@@ -927,7 +941,8 @@ mod tests {
           set(&mut s, v)
         }
         Ctl::Buttons(_, set) => set(&mut s, 0b101),
-        Ctl::Text(w) => assert!((w.put)(&mut s, "Some Words.wav")),
+        // the theme code takes a code, not words
+        Ctl::Text(w) => assert!((w.put)(&mut s, if d.id == "theme_code" { "nord" } else { "Some Words.wav" })),
         _ => {}
       }
     }

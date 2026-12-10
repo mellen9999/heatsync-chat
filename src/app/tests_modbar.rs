@@ -254,9 +254,9 @@ fn headless_modbar_look() {
   app.redraw();
   let b = bar(&app).expect("on a line");
   over(&mut app, b, "10m");
-  assert!(app.canvas.px.iter().any(|&p| p & 0xffffff == theme::DIM), "the edge is drawn");
+  assert!(app.canvas.px.iter().any(|&p| p & 0xffffff == theme::dim()), "the edge is drawn");
   let r = b.cell[2];
-  assert_eq!(app.canvas.px[(r.y + 1) as usize * app.canvas.w as usize + r.x as usize + 1] & 0xffffff, theme::WHITE);
+  assert_eq!(app.canvas.px[(r.y + 1) as usize * app.canvas.w as usize + r.x as usize + 1] & 0xffffff, theme::fg());
   crate::bench::dump(&app.canvas);
   // a line arriving while the strip shows scrolls the chat: no ghost of the strip is left behind
   app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "cy", "z9")));
@@ -265,7 +265,7 @@ fn headless_modbar_look() {
   let mut seen = 0;
   for y in a.y..a.bottom() {
     for x in b.rect.x..b.rect.right() {
-      if app.canvas.px[y as usize * app.canvas.w as usize + x as usize] & 0xffffff == theme::DIM
+      if app.canvas.px[y as usize * app.canvas.w as usize + x as usize] & 0xffffff == theme::dim()
         && !b2.rect.contains(x, y)
       {
         seen += 1;
@@ -385,18 +385,18 @@ fn white_on_black_and_the_hovered_arrow_inverts() {
   let r = b.cell[b.n - 1];
   let at = |app: &App, x: i32, y: i32| app.canvas.px[y as usize * app.canvas.w as usize + x as usize] & 0xffffff;
   // resting: black ground, white arrow, a thin edge
-  assert_eq!(at(&app, r.x + 1, r.y + 1), theme::BLACK);
-  assert!(app.canvas.px.contains(&theme::DIM));
+  assert_eq!(at(&app, r.x + 1, r.y + 1), theme::bg());
+  assert!(app.canvas.px.contains(&theme::dim()));
   let lit = |app: &App, ink: u32| {
     (r.y..r.bottom()).flat_map(|y| (r.x..r.right()).map(move |x| (x, y))).filter(|&(x, y)| at(app, x, y) == ink).count()
   };
-  let plain = lit(&app, theme::WHITE);
+  let plain = lit(&app, theme::fg());
   assert!(plain > 0, "the arrow is white");
   // under the pointer: a white block with the arrow black
   over(&mut app, b, "\u{21aa}");
   assert!(app.modbar.shown.unwrap().1.is_some());
-  assert!(lit(&app, theme::WHITE) > (r.w * r.h) as usize / 2, "a white block");
-  assert!(lit(&app, theme::BLACK) > 0, "the arrow black on it");
+  assert!(lit(&app, theme::fg()) > (r.w * r.h) as usize / 2, "a white block");
+  assert!(lit(&app, theme::bg()) > 0, "the arrow black on it");
   crate::bench::dump(&app.canvas);
 }
 

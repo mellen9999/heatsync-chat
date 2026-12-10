@@ -257,7 +257,7 @@ impl App {
     let v = View {
       hint: "",
       nick: &p.nick,
-      color: if p.color == 0 { theme::WHITE } else { p.color },
+      color: if p.color == 0 { theme::fg() } else { p.color },
       pronouns: pronouns.as_deref(),
       plus,
       tag: tag(p.platform),

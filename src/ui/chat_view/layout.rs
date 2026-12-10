@@ -82,7 +82,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   // a filled row writes its words white and its chips in the fill's label colour
   let fill = fill::of(m, look);
   let ink_of = |c: u32| fill.map_or(c, |f| f.label);
-  let dim_ink = if fill.is_some() { theme::WHITE } else { theme::DIM };
+  let dim_ink = if fill.is_some() { theme::fg() } else { theme::dim() };
   let (ts, tags) = (ts && res.look.timestamps, tags && res.look.tags);
   // a line from someone who was timed out or banned
   let cleared = m.has(flag::CLEARED) && res.look.dim_timeouts;
@@ -106,16 +106,16 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   let mut frames = Vec::new();
   // an announcement opens with the ext's `announce` chip (::before on the row)
   if m.notice() == Notice::Announce {
-    chip(&mut s, &mut spans, &mut frames, t("ui.chat.chip_announce"), ink_of(theme::YELLOW), true);
+    chip(&mut s, &mut spans, &mut frames, t("ui.chat.chip_announce"), ink_of(theme::yellow()), true);
   }
   // the twitch tags the row wears as chips before everything else (ext ::before): `new here` for an intro,
   // `fx:name` for a message effect, `shared` / `shared:name` for a line said in a partner's room
   if let Some(x) = x {
     if x.intro {
-      chip(&mut s, &mut spans, &mut frames, t("ui.chat.chip_new_here"), ink_of(theme::MAGENTA), true);
+      chip(&mut s, &mut spans, &mut frames, t("ui.chat.chip_new_here"), ink_of(theme::magenta()), true);
     }
     if !x.fx.is_empty() {
-      chip(&mut s, &mut spans, &mut frames, &f("ui.chat.chip_fx", &[("name", &x.fx)]), ink_of(theme::MAGENTA), false);
+      chip(&mut s, &mut spans, &mut frames, &f("ui.chat.chip_fx", &[("name", &x.fx)]), ink_of(theme::magenta()), false);
     }
     if !x.shared.is_empty() {
       let named = res.rooms.login(&x.shared).map(|n| f("ui.chat.chip_shared_in", &[("room", n)]));
@@ -124,7 +124,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
         &mut spans,
         &mut frames,
         named.as_deref().unwrap_or(t("ui.chat.chip_shared")),
-        ink_of(theme::CYAN),
+        ink_of(theme::cyan()),
         false,
       );
     }
@@ -169,7 +169,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       dim(&mut s, &mut spans, &words);
     }
     // the reply line's dim stays readable on a zebra stripe
-    for sp in spans.iter_mut().filter(|sp| sp.range.start >= r0 && sp.ink.0 == theme::DIM) {
+    for sp in spans.iter_mut().filter(|sp| sp.range.start >= r0 && sp.ink.0 == theme::dim()) {
       sp.ink.0 |= Ink::LIFT;
     }
     hdr = r0..s.len();
@@ -179,7 +179,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   if m.has(flag::FIRST) && m.kind.said() {
     let a = s.len();
     s.push_str(t("ui.chat.first_message"));
-    spans.push(Span { range: a..s.len(), ink: Ink(ink_of(theme::MAGENTA)), bold: true });
+    spans.push(Span { range: a..s.len(), ink: Ink(ink_of(theme::magenta())), bold: true });
     s.push('\n');
   }
   if ts {
@@ -320,7 +320,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       // cleared line draw over its ink; underline is a line drawn under the run
       for (r, st) in styled {
         match st {
-          Style::Bold => spans.push(Span { range: r, ink: Ink(theme::WHITE), bold: true }),
+          Style::Bold => spans.push(Span { range: r, ink: Ink(theme::fg()), bold: true }),
           Style::Under => unders.push(r),
         }
       }
@@ -337,7 +337,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       for (r, _) in &link_runs {
         spans.push(Span {
           range: r.clone(),
-          ink: Ink(if fill.is_some() { theme::WHITE } else { theme::BLUE }),
+          ink: Ink(if fill.is_some() { theme::fg() } else { theme::blue() }),
           bold: false,
         });
         if fill.is_some() {
@@ -347,8 +347,8 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     }
     let ink = match (cleared, m.kind) {
       // a cleared line's dim reads on a zebra stripe the way the reply line's does
-      (true, _) => Some(if dim_ink == theme::DIM { dim_ink | Ink::LIFT } else { dim_ink }),
-      (_, Kind::Action) => Some(if fill.is_some() { theme::WHITE } else { name_ink }),
+      (true, _) => Some(if dim_ink == theme::dim() { dim_ink | Ink::LIFT } else { dim_ink }),
+      (_, Kind::Action) => Some(if fill.is_some() { theme::fg() } else { name_ink }),
       _ => None,
     };
     if let Some(c) = ink {
@@ -357,7 +357,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     words_at = b0..s.len();
     refs = post_refs(&s, b0);
     for (r, _) in &refs {
-      spans.push(Span { range: r.clone(), ink: Ink(theme::YELLOW), bold: false });
+      spans.push(Span { range: r.clone(), ink: Ink(theme::yellow()), bold: false });
     }
     // magenta #tags (ext .hs-hashtag), never inside a link or a person's name
     if !cleared {
@@ -371,7 +371,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       tags = crate::model::tagcard::find(&s, b0);
       tags.retain(|(r, _)| r.end <= words_at.end && !taken(r));
       for (r, _) in &tags {
-        spans.push(Span { range: r.clone(), ink: Ink(theme::MAGENTA), bold: false });
+        spans.push(Span { range: r.clone(), ink: Ink(theme::magenta()), bold: false });
       }
     }
     mentions.splice(0..0, reply);
@@ -381,7 +381,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       mentions.clear();
     }
     for n in &mut mentions {
-      n.color = if fill.is_some() { theme::WHITE } else { res.look.ink(n.color) };
+      n.color = if fill.is_some() { theme::fg() } else { res.look.ink(n.color) };
       n.art = n.paint.as_ref().filter(|_| fill.is_none()).and_then(|id| res.cosmetics.paint(id));
       let tag = if n.art.is_some() { Ink::PAINTED } else { 0 };
       spans.push(Span { range: n.range.clone(), ink: Ink(n.color | tag), bold: true });
@@ -390,7 +390,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       s.push(' ');
       let a = s.len();
       s.push_str(&p.tag);
-      spans.push(Span { range: a..s.len(), ink: Ink(theme::CYAN), bold: false });
+      spans.push(Span { range: a..s.len(), ink: Ink(theme::cyan()), bold: false });
       media = a..s.len();
       if p.inline {
         post_media(
@@ -554,19 +554,19 @@ pub(super) fn held_row(
   s.push('\n');
   match &h.state {
     State::Busy => {
-      text(s, t("ui.chat.resolving"), theme::YELLOW);
+      text(s, t("ui.chat.resolving"), theme::yellow());
     }
     State::Ended(e) => {
-      text(s, &e.text(), theme::YELLOW);
+      text(s, &e.text(), theme::yellow());
     }
     State::Open | State::Failed(_) => {
       if let State::Failed(why) = &h.state {
-        text(s, why, theme::RED);
+        text(s, why, theme::red());
         s.push(' ');
       }
-      let allow = text(s, t("ui.chat.allow"), theme::WHITE);
+      let allow = text(s, t("ui.chat.allow"), theme::fg());
       s.push(' ');
-      let deny = text(s, t("ui.chat.deny"), theme::WHITE);
+      let deny = text(s, t("ui.chat.deny"), theme::fg());
       frames.push((allow.clone(), Frame::Hold));
       frames.push((deny.clone(), Frame::Hold));
       return (allow, deny);
@@ -600,7 +600,7 @@ pub(super) fn post_media(
     s.push(' ');
     s.push_str(b);
     s.push(' ');
-    spans.push(Span { range: a..s.len(), ink: Ink(theme::WHITE), bold: false });
+    spans.push(Span { range: a..s.len(), ink: Ink(theme::fg()), bold: false });
     frames.push((a..s.len(), Frame::Button));
     a..s.len()
   };
@@ -610,7 +610,7 @@ pub(super) fn post_media(
     s.push(' ');
     s.push_str(h);
     s.push(' ');
-    spans.push(Span { range: a..s.len(), ink: Ink(theme::WHITE), bold: false });
+    spans.push(Span { range: a..s.len(), ink: Ink(theme::fg()), bold: false });
     frames.push((a..s.len(), Frame::Held));
     if let Some(b) = &p.button {
       s.push(' ');
@@ -690,7 +690,7 @@ pub(super) fn hits(
   words: std::ops::Range<usize>,
   spans: &mut Vec<Span>,
 ) {
-  let ink = Ink(theme::BLACK | Ink::REVERSE);
+  let ink = Ink(theme::bg() | Ink::REVERSE);
   if f.user() {
     if !nick.is_empty() {
       spans.push(Span { range: nick.clone(), ink, bold: true });
@@ -796,7 +796,7 @@ pub(super) fn card(
     s.push(' ');
     s.push_str(h);
     s.push(' ');
-    spans.push(Span { range: a..s.len(), ink: Ink(theme::WHITE), bold: false });
+    spans.push(Span { range: a..s.len(), ink: Ink(theme::fg()), bold: false });
     frames.push((a..s.len(), Frame::Held));
     s.push(' ');
   } else if let Some(t) = &c.p.thumb {
@@ -830,18 +830,18 @@ pub(super) fn card(
     // ext .hs-log-embed: where and when, dim; the speaker in their color; what they said
     let when =
       if c.p.ts > 0 { format!(" {}", clock(c.p.ts, res.look.twelve, res.look.seconds)) } else { String::new() };
-    part(s, &format!("{}{when} ", c.p.place), theme::DIM, false);
+    part(s, &format!("{}{when} ", c.p.place), theme::dim(), false);
     let ink =
       if c.p.color == 0 { crate::model::color::default_for(&c.p.author.to_ascii_lowercase()) } else { c.p.color };
     part(s, &c.p.author, crate::model::color::readable(ink), true);
-    part(s, &format!(": {}", c.p.title), theme::WHITE, false);
+    part(s, &format!(": {}", c.p.title), theme::fg(), false);
   } else {
-    part(s, &format!("[{}]", c.p.site), theme::CYAN, false);
+    part(s, &format!("[{}]", c.p.site), theme::cyan(), false);
     if !c.p.title.is_empty() {
-      part(s, &format!(" {}", c.p.title), theme::WHITE, false);
+      part(s, &format!(" {}", c.p.title), theme::fg(), false);
     }
     if !c.p.author.is_empty() {
-      part(s, &format!(" · {}", c.p.author), theme::DIM, false);
+      part(s, &format!(" · {}", c.p.author), theme::dim(), false);
     }
   }
   links.push(Link { range: 0..0, url: c.url.to_string() });

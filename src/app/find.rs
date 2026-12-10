@@ -109,7 +109,7 @@ impl App {
     let old = self.find.h;
     self.find.h = if wanted { find_bar::height(self.res.text.line_px as i32) } else { 0 };
     let area = Rect { h: self.find.h.max(old), ..self.find_area() };
-    self.canvas.fill(area, crate::ui::theme::BLACK);
+    self.canvas.fill(area, crate::ui::theme::bg());
     if wanted {
       let bar = find_bar::FindBar {
         text,

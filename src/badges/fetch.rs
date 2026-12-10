@@ -109,7 +109,7 @@ pub fn ffz_room(v: &Value) -> TwitchSet {
       pick("mod_urls").or_else(|| room.get("moderator_badge").and_then(Value::as_str)),
       crate::ui::theme::MOD_BADGE,
     ),
-    ("vip", pick("vip_badge"), crate::ui::theme::BLACK),
+    ("vip", pick("vip_badge"), crate::ui::theme::bg()),
   ];
   for (set, url, bg) in rows {
     let Some(url) = url else { continue };

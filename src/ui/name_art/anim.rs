@@ -77,7 +77,7 @@ impl Filler {
       BaseKind::Repeating => bands_lut(stops),
       _ => lut_of(&wrapped(stops)),
     };
-    let stripe = if stops.len() > 1 { stops.iter().map(|s| s.1).collect() } else { vec![stops[0].1, theme::WHITE] };
+    let stripe = if stops.len() > 1 { stops.iter().map(|s| s.1).collect() } else { vec![stops[0].1, theme::fg()] };
     Filler { base: base.clone(), lut, wrap, stripe }
   }
 
@@ -149,7 +149,7 @@ impl Filler {
         } else {
           0.8 * (0.62 - t) / 0.12
         };
-        mix(base, theme::WHITE, a)
+        mix(base, theme::fg(), a)
       }
       Kind::Stripes => {
         // 5px bands at 45 degrees, the box-sized tile sliding along x by one period per loop
@@ -173,7 +173,7 @@ impl Filler {
         };
         let under = dot(13.0, 11.0, 4.0 - 26.0 * p, 3.0 + 22.0 * p, 0.5, 0.9, 0.667);
         let over = dot(9.0, 7.0, -27.0 * p, 21.0 * p, 0.7, 1.1, 1.0);
-        mix(mix(base, theme::WHITE, under), theme::WHITE, over)
+        mix(mix(base, theme::fg(), under), theme::fg(), over)
       }
       _ => self.rest(x, y, w, h),
     }
@@ -270,7 +270,7 @@ pub struct AnimArt {
 }
 
 fn glyph_boxes(text: &mut Text, nick: &str, w: usize) -> Vec<(usize, usize)> {
-  let spans = |n: usize| [Span { range: 0..n, ink: Ink(theme::WHITE), bold: true }];
+  let spans = |n: usize| [Span { range: 0..n, ink: Ink(theme::fg()), bold: true }];
   let mut cuts = vec![0usize];
   for (i, _) in nick.char_indices().skip(1).take(63) {
     let x = text.layout(&nick[..i], &spans(i), &[], 1e5).full_width().round() as usize;
@@ -339,7 +339,7 @@ impl AnimArt {
           &alpha,
           wu,
           hu,
-          &[sh(a, 0.0, 0.0, 0xff << 24 | theme::CYAN), sh(b, 0.0, 0.0, 0xff << 24 | theme::MAGENTA)],
+          &[sh(a, 0.0, 0.0, 0xff << 24 | theme::cyan()), sh(b, 0.0, 0.0, 0xff << 24 | theme::magenta())],
         )
       };
       [g(-2.0, 2.0), g(2.0, -2.0), g(-1.0, 1.0)].map(beneath)
@@ -696,7 +696,7 @@ mod tests {
   fn build(f: &Fx, motion: bool) -> (AnimArt, Scratch) {
     let mut text = Text::new(1.0);
     let w =
-      text.layout("mellen", &[Span { range: 0..6, ink: Ink(theme::WHITE), bold: true }], &[], 1e5).full_width().ceil()
+      text.layout("mellen", &[Span { range: 0..6, ink: Ink(theme::fg()), bold: true }], &[], 1e5).full_width().ceil()
         as i32;
     (AnimArt::build(&mut text, "mellen", w, f, motion, 0xffffff), Scratch::new())
   }
@@ -879,7 +879,7 @@ mod tests {
   fn twirl_turns_each_letter_alone_with_its_own_delay() {
     let f = fx(json!([{"id": "twirl", "speed": 1}]), json!(null));
     let mut text = Text::new(1.0);
-    let spans = [Span { range: 0..8, ink: Ink(theme::WHITE), bold: true }];
+    let spans = [Span { range: 0..8, ink: Ink(theme::fg()), bold: true }];
     let w = text.layout("ennortix", &spans, &[], 1e5).full_width().ceil() as i32;
     let art = AnimArt::build(&mut text, "ennortix", w, &f, true, 0xffffff);
     assert_eq!(art.boxes.len(), 8, "one cell per glyph");
@@ -948,7 +948,7 @@ mod tests {
   fn a_letter_turns_about_its_own_center() {
     let f = fx(json!([{"id": "twirl", "speed": 1}]), json!(null));
     let mut text = Text::new(1.0);
-    let spans = [Span { range: 0..2, ink: Ink(theme::WHITE), bold: true }];
+    let spans = [Span { range: 0..2, ink: Ink(theme::fg()), bold: true }];
     // two glyphs: the second sits well right of the origin, so a wrong pivot would throw it off the sprite
     let w = text.layout("ee", &spans, &[], 1e5).full_width().ceil() as i32;
     let art = AnimArt::build(&mut text, "ee", w, &f, true, 0xffffff);

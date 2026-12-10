@@ -245,7 +245,7 @@ pub fn parse(v: &Value) -> Option<Post> {
   Some(Post {
     id: id.into(),
     user: clamp(user, MAX_NAME).into(),
-    color: name("user_color").and_then(color::parse_hex).map_or(theme::WHITE, color::readable),
+    color: name("user_color").and_then(color::parse_hex).map_or(theme::fg(), color::readable),
     anon,
     mark,
     paint,
@@ -273,11 +273,11 @@ pub fn parse(v: &Value) -> Option<Post> {
 // the site's heat ladder (ext heatLadder): white, white bold, yellow, yellow bold, red bold
 pub fn tier(heat: u32) -> (u32, bool) {
   match heat {
-    1000.. => (theme::RED, true),
-    250.. => (theme::YELLOW, true),
-    50.. => (theme::YELLOW, false),
-    10.. => (theme::WHITE, true),
-    _ => (theme::WHITE, false),
+    1000.. => (theme::red(), true),
+    250.. => (theme::yellow(), true),
+    50.. => (theme::yellow(), false),
+    10.. => (theme::fg(), true),
+    _ => (theme::fg(), false),
   }
 }
 
@@ -312,14 +312,14 @@ pub fn message(p: &Post, me: Option<&str>, signed_in: bool) -> Message {
   let own = me.is_some_and(|m| m.eq_ignore_ascii_case(&p.user));
   // ext palette: >>id yellow (mention), [OP] red, the OP in their own thread magenta, [RE] cyan (reply)
   let tag = if p.thread_op {
-    ("[OP] ", theme::MAGENTA)
+    ("[OP] ", theme::magenta())
   } else if p.is_op {
-    ("[OP] ", theme::RED)
+    ("[OP] ", theme::red())
   } else {
-    ("[RE] ", theme::CYAN)
+    ("[RE] ", theme::cyan())
   };
   let mut head = vec![
-    Seg { text: format!(">>{} ", short(&p.id)).into(), ink: theme::YELLOW, bold: false },
+    Seg { text: format!(">>{} ", short(&p.id)).into(), ink: theme::yellow(), bold: false },
     Seg { text: tag.0.into(), ink: tag.1, bold: true },
   ];
   if let Some(mk) = p.mark {
@@ -330,10 +330,10 @@ pub fn message(p: &Post, me: Option<&str>, signed_in: bool) -> Message {
     tail.push(heat_seg(p.heat));
   }
   if signed_in && !own {
-    tail.push(Seg { text: " ▲".into(), ink: if p.voted { theme::WHITE } else { theme::DIM }, bold: p.voted });
+    tail.push(Seg { text: " ▲".into(), ink: if p.voted { theme::fg() } else { theme::dim() }, bold: p.voted });
   }
   if p.replies > 0 {
-    tail.push(Seg { text: format!(" ↩{}", p.replies).into(), ink: theme::DIM, bold: false });
+    tail.push(Seg { text: format!(" ↩{}", p.replies).into(), ink: theme::dim(), bold: false });
   }
   let mut m = Message::system(p.ts, Platform::Twitch, "");
   m.kind = Kind::Chat;
@@ -344,7 +344,7 @@ pub fn message(p: &Post, me: Option<&str>, signed_in: bool) -> Message {
     m.user_id = n.to_string().into();
   }
   m.nick = if p.anon { t("chat2.post.anonymous").into() } else { p.user.clone() };
-  m.color = if p.anon { theme::WHITE } else { p.color };
+  m.color = if p.anon { theme::fg() } else { p.color };
   // the words with their **bold** and *underline* markers cut out; the runs ride on the line (model::markup)
   let (words, marks): (Box<str>, Vec<Mark>) = match markup::parse(&p.text) {
     Some((w, marks)) => (w.into(), marks),
@@ -528,10 +528,10 @@ mod tests {
     p.voted = true;
     let tail = message(&p, Some("alice"), true).x.unwrap().tail;
     let up = tail.iter().find(|s| s.text.contains('▲')).expect("the arrow");
-    assert_eq!((up.ink, up.bold), (theme::WHITE, true));
+    assert_eq!((up.ink, up.bold), (theme::fg(), true));
     p.voted = false;
     let tail = message(&p, Some("alice"), true).x.unwrap().tail;
-    assert_eq!(tail.iter().find(|s| s.text.contains('▲')).unwrap().ink, theme::DIM);
+    assert_eq!(tail.iter().find(|s| s.text.contains('▲')).unwrap().ink, theme::dim());
   }
 
   #[test]
@@ -553,11 +553,11 @@ mod tests {
 
   #[test]
   fn heat_ladder_and_text() {
-    assert_eq!(tier(0), (theme::WHITE, false));
-    assert_eq!(tier(10), (theme::WHITE, true));
-    assert_eq!(tier(50), (theme::YELLOW, false));
-    assert_eq!(tier(250), (theme::YELLOW, true));
-    assert_eq!(tier(5000), (theme::RED, true));
+    assert_eq!(tier(0), (theme::fg(), false));
+    assert_eq!(tier(10), (theme::fg(), true));
+    assert_eq!(tier(50), (theme::yellow(), false));
+    assert_eq!(tier(250), (theme::yellow(), true));
+    assert_eq!(tier(5000), (theme::red(), true));
     assert_eq!(heat_text(999), "999");
     assert_eq!(heat_text(1000), "1k");
     assert_eq!(heat_text(1234), "1.2k");
@@ -571,7 +571,7 @@ mod tests {
     let tail: String = x.tail.iter().map(|s| &*s.text).collect();
     assert_eq!(tail, " 1.5k° ▲ ↩3");
     assert!(!tail.contains('🔥'));
-    assert_eq!(x.edge, theme::RED);
+    assert_eq!(x.edge, theme::red());
     // your own post has no ▲; logged out has none either
     let own = message(&p, Some("BOB"), true);
     assert!(!own.x.unwrap().tail.iter().any(|s| s.text.contains('▲')));
@@ -702,10 +702,10 @@ mod tests {
       let x = message(&parse(&v).unwrap(), None, false).x.unwrap();
       (x.head[0].ink, x.head[1].ink)
     };
-    assert_eq!(ink(json!({"base36_id": "2o", "content": "x", "username": "a"})), (theme::YELLOW, theme::RED));
+    assert_eq!(ink(json!({"base36_id": "2o", "content": "x", "username": "a"})), (theme::yellow(), theme::red()));
     let re = json!({"base36_id": "2p", "content": "x", "username": "b", "reply_to": "2o"});
-    assert_eq!(ink(re).1, theme::CYAN);
+    assert_eq!(ink(re).1, theme::cyan());
     let own = json!({"base36_id": "2q", "content": "x", "username": "a", "reply_to": "2o", "is_thread_op": true});
-    assert_eq!(ink(own).1, theme::MAGENTA);
+    assert_eq!(ink(own).1, theme::magenta());
   }
 }

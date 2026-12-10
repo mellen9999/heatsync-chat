@@ -26,9 +26,9 @@ pub fn rect(text: &mut Text, area: Rect, unread: usize) -> Rect {
 }
 
 pub fn draw(c: &mut Canvas, text: &mut Text, r: Rect, unread: usize, hover: bool) {
-  let (bg, ink) = if hover { (theme::WHITE, theme::BLACK) } else { (theme::BLACK, theme::YELLOW) };
+  let (bg, ink) = if hover { (theme::fg(), theme::bg()) } else { (theme::bg(), theme::yellow()) };
   c.fill(r, bg);
-  c.outline(r, r, if hover { theme::WHITE } else { theme::YELLOW });
+  c.outline(r, r, if hover { theme::fg() } else { theme::yellow() });
   let s = label(unread);
   let l = text.layout(&s, &[Span { range: 0..s.len(), ink: Ink(ink), bold: true }], &[], f32::MAX);
   text.draw(&l, c, (r.x + PAD_X) as f32, (r.y + PAD_Y) as f32, r, |_, _| {});
@@ -58,8 +58,8 @@ mod tests {
     let mut c = Canvas::new(300, 120);
     let r = rect(&mut t, Rect::new(0, 0, 300, 120), 3);
     draw(&mut c, &mut t, r, 3, false);
-    assert!(c.inked(theme::YELLOW) > 0 && c.inked(theme::WHITE) == 0);
+    assert!(c.inked(theme::yellow()) > 0 && c.inked(theme::fg()) == 0);
     draw(&mut c, &mut t, r, 3, true);
-    assert!(c.inked(theme::WHITE) > (r.w * r.h) as usize / 2 && c.inked(theme::YELLOW) == 0, "white chip, no yellow");
+    assert!(c.inked(theme::fg()) > (r.w * r.h) as usize / 2 && c.inked(theme::yellow()) == 0, "white chip, no yellow");
   }
 }

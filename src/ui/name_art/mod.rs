@@ -246,7 +246,7 @@ pub struct Cov {
 }
 
 pub fn coverage(text: &mut Text, nick: &str, w: i32) -> Cov {
-  let layout = text.layout(nick, &[Span { range: 0..nick.len(), ink: Ink(theme::WHITE), bold: true }], &[], 1e5);
+  let layout = text.layout(nick, &[Span { range: 0..nick.len(), ink: Ink(theme::fg()), bold: true }], &[], 1e5);
   let (w, h) = (w.max(1), (text.line_px as i32).max(1));
   let mut cov = Canvas::new(w, h);
   let area = Rect::new(0, 0, w, h);
@@ -330,10 +330,8 @@ mod tests {
   }
 
   fn width(text: &mut Text, nick: &str) -> i32 {
-    text
-      .layout(nick, &[Span { range: 0..nick.len(), ink: Ink(theme::WHITE), bold: true }], &[], 1e5)
-      .full_width()
-      .ceil() as i32
+    text.layout(nick, &[Span { range: 0..nick.len(), ink: Ink(theme::fg()), bold: true }], &[], 1e5).full_width().ceil()
+      as i32
   }
 
   // mean color of the opaque pixels in columns x0..x1
@@ -356,7 +354,7 @@ mod tests {
   fn gradient_shades_the_glyphs_left_red_right_blue() {
     let mut t = Text::new(1.0);
     let w = width(&mut t, "wwwwwwww");
-    let a = build(&mut t, "wwwwwwww", w, theme::WHITE, &grad(), None);
+    let a = build(&mut t, "wwwwwwww", w, theme::fg(), &grad(), None);
     assert_eq!((a.w, a.rgba.len() as i32), (w, w * a.h * 4));
     let (l, r) = (mean(&a, 0, w / 4), mean(&a, 3 * w / 4, w));
     assert!(l[0] > 180 && l[2] < 80, "left {l:?}");
@@ -369,7 +367,7 @@ mod tests {
     let w = width(&mut t, "iii");
     let p = paint(json!({"id": "S", "function": "linear-gradient", "stops": [],
       "shadows": [{"x_offset": 0, "y_offset": 0, "radius": 4, "color": 0xff0000ffu32 as i32}]}));
-    let a = build(&mut t, "iii", w, theme::GREEN, &p, None);
+    let a = build(&mut t, "iii", w, theme::green(), &p, None);
     // some pixel is faint red halo (not on a glyph), and the opaque ones are the green name
     let halo = a.rgba.chunks(4).any(|p| p[3] > 8 && p[3] < 200 && p[0] > p[1]);
     assert!(halo);
@@ -384,10 +382,10 @@ mod tests {
     let p = paint(json!({"id": "I", "function": "url", "image_url": "https://cdn.7tv.app/paint/X/1x.webp"}));
     // 2x1 picture: left red, right blue
     let px = [255, 0, 0, 255, 0, 0, 255, 255];
-    let a = build(&mut t, "mmmm", w, theme::WHITE, &p, Some((&px, 2, 1)));
+    let a = build(&mut t, "mmmm", w, theme::fg(), &p, Some((&px, 2, 1)));
     assert!(mean(&a, 0, w / 3)[0] > 200);
     assert!(mean(&a, 2 * w / 3, w)[2] > 200);
-    let plain = build(&mut t, "mmmm", w, theme::GREEN, &p, None);
+    let plain = build(&mut t, "mmmm", w, theme::green(), &p, None);
     assert!(mean(&plain, 0, w)[1] > 200);
   }
 

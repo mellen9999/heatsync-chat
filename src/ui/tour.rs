@@ -127,21 +127,21 @@ pub fn draw(
   let card = &CARDS[tour.at];
   // a card that changes the look leaves the chat showing around it
   if !tour.see_through() {
-    c.fill(area, theme::BLACK);
+    c.fill(area, theme::bg());
   }
-  boxed(c, g.panel, theme::BLACK);
+  boxed(c, g.panel, theme::bg());
   let head = f(
     "settings.tour.counter",
     &[("n", &(tour.at + 1).to_string()), ("total", &CARDS.len().to_string()), ("title", tr(card.title))],
   );
-  put(c, t, &head, g.title, theme::WHITE, true, g.panel);
+  put(c, t, &head, g.title, theme::fg(), true, g.panel);
   for (i, l) in words.iter().enumerate() {
-    put(c, t, l, (g.lines.0, g.lines.1 + i as i32 * line), theme::WHITE, false, g.panel);
+    put(c, t, l, (g.lines.0, g.lines.1 + i as i32 * line), theme::fg(), false, g.panel);
   }
   if !tour.rows().is_empty() {
     for (i, (label, on)) in sw.rows.iter().enumerate() {
       let hot = tour.row == i || under == Some(Hit::Row(i));
-      let (bg, fg) = if hot { (theme::WHITE, theme::BLACK) } else { (theme::BLACK, theme::WHITE) };
+      let (bg, fg) = if hot { (theme::fg(), theme::bg()) } else { (theme::bg(), theme::fg()) };
       let r = g.rows[i];
       boxed(c, r, bg);
       let at_y = r.y + (r.h - line) / 2;
@@ -152,7 +152,7 @@ pub fn draw(
     }
     // what the picked switch does, in plain words: "vi mode" alone tells a newcomer nothing
     let l =
-      t.layout(sw.tip, &[Span { range: 0..sw.tip.len(), ink: Ink(theme::DIM), bold: false }], &[], g.tip.w as f32);
+      t.layout(sw.tip, &[Span { range: 0..sw.tip.len(), ink: Ink(theme::dim()), bold: false }], &[], g.tip.w as f32);
     t.draw(&l, c, g.tip.x as f32, g.tip.y as f32, g.tip, |_, _| {});
   }
   let word = tr(if tour.last() { "settings.tour.done" } else { "settings.tour.next" });
@@ -168,7 +168,7 @@ pub fn draw(
   });
   // whole `·` groups give way before the card's edge cuts a word
   let hint = t.elide_keys(hint, g.panel.w - 2 * PAD);
-  put(c, t, &hint, g.hint, theme::DIM, false, g.panel);
+  put(c, t, &hint, g.hint, theme::dim(), false, g.panel);
   super::tour_arrow::draw(c, t, area, g.panel, target);
 }
 
@@ -235,7 +235,7 @@ mod tests {
       draw(&mut c, &mut text, area, &tour, &Switches { rows: &rows, tip }, (0, 0), None);
       (g.tip.y..g.tip.bottom())
         .flat_map(|y| (g.tip.x..g.tip.right()).map(move |x| (x, y)))
-        .any(|(x, y)| c.px[(y * 420 + x) as usize] == theme::DIM)
+        .any(|(x, y)| c.px[(y * 420 + x) as usize] == theme::dim())
     };
     assert!(ink_in_tip("vim keys on the message box, space then a key for the chat"));
     assert!(!ink_in_tip(""));

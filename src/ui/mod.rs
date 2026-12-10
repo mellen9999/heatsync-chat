@@ -22,6 +22,7 @@ pub mod suggest;
 pub mod tab_bar;
 pub mod text;
 pub mod theme;
+pub mod theme_engine;
 pub mod tip;
 pub mod tour;
 pub mod tour_arrow;

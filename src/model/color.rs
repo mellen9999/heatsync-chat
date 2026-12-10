@@ -51,7 +51,7 @@ fn luminance(rgb: u32) -> f32 {
 
 fn min_luminance() -> f32 {
   // 3:1 against the zebra stripe, expressed as a floor against black
-  let ratio = 3.0 * (luminance(theme::ZEBRA) + 0.05) / 0.05;
+  let ratio = 3.0 * (luminance(theme::zebra()) + 0.05) / 0.05;
   ratio * 0.05 - 0.05
 }
 
@@ -108,7 +108,7 @@ pub fn readable(rgb: u32) -> u32 {
     }
     lt += 0.02;
   }
-  theme::WHITE
+  theme::fg()
 }
 
 #[cfg(test)]

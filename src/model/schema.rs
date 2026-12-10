@@ -73,6 +73,8 @@ pub enum Fx {
   Font,
   // the language changed: every word is looked up again and all text is laid out again
   Lang,
+  // the colour theme changed: the palette is swapped and everything drawn again, saying what the clamp changed
+  Theme,
   // holiday emotes first flipped on: the open room's season copies are asked for now
   Holiday,
   // the picker's here chip flipped (by the chip, alt+h or the account): the open picker follows
@@ -125,6 +127,15 @@ pub struct Words {
   // whether a value can stick, in plain words if not. asked before it is kept; empty always passes
   pub check: fn(&str) -> Result<(), &'static str>,
 }
+
+// the theme's code: a preset id or an `hs1:` code. a bad one is said plainly by the app (app/theme.rs) before the put
+static THEME_CODE: Words = Words {
+  usage: "<code|off>",
+  get: |s| s.theme_code(),
+  put: |s, v| s.set_theme_code(v),
+  show: |v| v,
+  check: |_| Ok(()),
+};
 
 static FONT: Words = Words {
   usage: "<family|off>",
@@ -203,7 +214,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 85] = [
+pub static DEFS: [Def; 87] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -238,6 +249,34 @@ pub static DEFS: [Def; 85] = [
     alias: "locale translation lang idioma sprache langue",
     ctl: pick!(language, Language),
     fx: Fx::Lang,
+    wire: Wire::None,
+  },
+  Def {
+    id: "theme",
+    cmd: Some("/theme"),
+    cat: Cat::Display,
+    section: "theme",
+    label: "theme",
+    tip: "the colours of everything: a preset, or custom for your own. dark only: a light pick is darkened so text stays readable. /theme gruvbox",
+    alias: "colors colours palette scheme skin dark gruvbox nord dracula solarized catppuccin tokyonight",
+    ctl: Ctl::Pick(
+      &crate::model::settings::Scheme::CHOICE,
+      |s| s.theme as usize,
+      |s, i| s.pick_scheme(crate::model::settings::Scheme::ALL[i]),
+    ),
+    fx: Fx::Theme,
+    wire: Wire::None,
+  },
+  Def {
+    id: "theme_code",
+    cmd: Some("/themecode"),
+    cat: Cat::Display,
+    section: "theme",
+    label: "theme code",
+    tip: "one short code is the whole theme. enter copies it; paste one with /themecode hs1:… to wear someone else's. follows your account",
+    alias: "share paste copy hs1 custom hex background text",
+    ctl: Ctl::Text(&THEME_CODE),
+    fx: Fx::Theme,
     wire: Wire::None,
   },
   Def {

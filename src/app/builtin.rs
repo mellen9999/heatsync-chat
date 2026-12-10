@@ -251,10 +251,10 @@ mod tests {
     assert_eq!(
       rows[1..],
       [
-        ("message from amy deleted".into(), theme::RED),
-        ("bob timed out for 600s".into(), theme::GREEN),
-        ("cat was permanently banned".into(), theme::RED),
-        ("chat cleared".into(), theme::RED),
+        ("message from amy deleted".into(), theme::red()),
+        ("bob timed out for 600s".into(), theme::green()),
+        ("cat was permanently banned".into(), theme::red()),
+        ("chat cleared".into(), theme::red()),
       ]
     );
     assert!(app.tabs[i].view.msgs().next().unwrap().has(flag::CLEARED));

@@ -128,7 +128,7 @@ fn the_toast_names_the_sender_and_never_the_words() {
   assert_eq!(got.len(), before + 1);
   assert_eq!(got.last().unwrap(), "whisper from Bob ×2");
   let m = a.tabs[a.active].view.msgs().next_back().unwrap();
-  assert_eq!((m.kind, m.color), (MsgKind::System, theme::CYAN));
+  assert_eq!((m.kind, m.color), (MsgKind::System, theme::cyan()));
 }
 
 #[test]

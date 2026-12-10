@@ -1183,11 +1183,11 @@ pub(super) enum Removed<'a> {
 
 pub(super) fn removed(p: Platform, what: Removed) -> Message {
   let (text, ink) = match what {
-    Removed::Line("") => (t("app.net.removed_line").to_owned(), theme::RED),
-    Removed::Line(who) => (f("app.net.removed_line_of", &[("who", who)]), theme::RED),
-    Removed::User(who, Some(s)) => (f("app.net.timed_out", &[("who", who), ("secs", &s.to_string())]), theme::GREEN),
-    Removed::User(who, None) => (f("app.net.banned", &[("who", who)]), theme::RED),
-    Removed::All => (t("app.net.cleared").to_owned(), theme::RED),
+    Removed::Line("") => (t("app.net.removed_line").to_owned(), theme::red()),
+    Removed::Line(who) => (f("app.net.removed_line_of", &[("who", who)]), theme::red()),
+    Removed::User(who, Some(s)) => (f("app.net.timed_out", &[("who", who), ("secs", &s.to_string())]), theme::green()),
+    Removed::User(who, None) => (f("app.net.banned", &[("who", who)]), theme::red()),
+    Removed::All => (t("app.net.cleared").to_owned(), theme::red()),
   };
   let run = match what {
     Removed::User(who, secs) => Some(Box::new(crate::model::runs::Run::new(who, &text, secs.is_none()))),

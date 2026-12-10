@@ -69,7 +69,7 @@ pub struct Tip {
 // the source chip for an emote: `owned` = in your own heatsync set, `hs` = a heatsync inventory
 pub fn source(url: &str, owned: bool, hs: bool, blocked: bool) -> (&'static str, Chip) {
   if blocked {
-    return (t("ui.tip.blocked"), Chip::Border(theme::RED));
+    return (t("ui.tip.blocked"), Chip::Border(theme::red()));
   }
   if owned {
     return (t("ui.tip.inventory"), Chip::Plain);
@@ -77,17 +77,17 @@ pub fn source(url: &str, owned: bool, hs: bool, blocked: bool) -> (&'static str,
   let host = url::host(url).unwrap_or("").to_ascii_lowercase();
   let by = |d: &str| host == d || host.ends_with(&format!(".{d}"));
   if hs || by("heatsync.org") {
-    ("heatsync", Chip::Border(theme::WHITE))
+    ("heatsync", Chip::Border(theme::fg()))
   } else if by("7tv.app") {
-    ("7tv", Chip::Border(theme::CYAN))
+    ("7tv", Chip::Border(theme::cyan()))
   } else if by("betterttv.net") {
-    ("bttv", Chip::Border(theme::RED))
+    ("bttv", Chip::Border(theme::red()))
   } else if by("frankerfacez.com") {
     ("ffz", Chip::Plain)
   } else if by("jtvnw.net") {
     ("twitch", Chip::Border(theme::TWITCH))
   } else if by("kick.com") {
-    ("kick", Chip::Border(theme::GREEN))
+    ("kick", Chip::Border(theme::green()))
   } else {
     (t("ui.tip.unknown"), Chip::Plain)
   }
@@ -108,11 +108,11 @@ pub fn place(at: (i32, i32), w: i32, h: i32, bounds: Rect) -> (i32, i32) {
 // unknown stay white
 fn piece_ink(url: &str, hs: bool) -> u32 {
   match source(url, false, hs, false).0 {
-    "7tv" => theme::CYAN,
-    "bttv" => theme::RED,
+    "7tv" => theme::cyan(),
+    "bttv" => theme::red(),
     "twitch" => theme::TWITCH,
-    "kick" => theme::GREEN,
-    _ => theme::WHITE,
+    "kick" => theme::green(),
+    _ => theme::fg(),
   }
 }
 
@@ -163,17 +163,17 @@ impl Tip {
       text.push_str(t);
     };
     if self.pieces.len() == 1 {
-      push(&mut text, &self.name, theme::WHITE, true);
+      push(&mut text, &self.name, theme::fg(), true);
       return (text, spans);
     }
     for (i, p) in self.pieces.iter().take(NAMED_MAX).enumerate() {
       if i > 0 {
-        push(&mut text, " + ", theme::WHITE, false);
+        push(&mut text, " + ", theme::fg(), false);
       }
       push(&mut text, &p.name, piece_ink(&p.url, p.hs), i == 0);
     }
     if self.pieces.len() > NAMED_MAX {
-      push(&mut text, &f("ui.tip.more", &[("n", &(self.pieces.len() - NAMED_MAX).to_string())]), theme::WHITE, false);
+      push(&mut text, &f("ui.tip.more", &[("n", &(self.pieces.len() - NAMED_MAX).to_string())]), theme::fg(), false);
     }
     (text, spans)
   }
@@ -254,7 +254,7 @@ impl Tip {
     let (_, nl) = self.nl.as_ref()?;
     let (nw, nh) = (nl.full_width().ceil() as i32, nl.height().ceil() as i32);
     let chip_ink = match self.chip {
-      Chip::Plain => theme::BLACK,
+      Chip::Plain => theme::bg(),
       Chip::Border(col) => col,
     };
     let label = self.label;
@@ -270,8 +270,8 @@ impl Tip {
     let (x, y) = place(self.anchor, w, h, bounds);
     let r = Rect::new(x, y, w, h);
 
-    c.fill(r, theme::WHITE);
-    c.fill(Rect::new(x + 1, y + 1, w - 2, h - 2), theme::BLACK);
+    c.fill(r, theme::fg());
+    c.fill(Rect::new(x + 1, y + 1, w - 2, h - 2), theme::bg());
     let mut ty = y + 1 + PAD;
     let mut ms: Option<u32> = None;
     if pw > 0 {
@@ -292,10 +292,10 @@ impl Tip {
     text.draw(nl, c, (x + 1 + (w - 2 - nw) / 2) as f32, ty as f32, inner, |_, _| {});
     let chip = Rect::new(x + 1, y + h - 1 - line, w - 2, line);
     match self.chip {
-      Chip::Plain => c.fill(chip, theme::WHITE),
+      Chip::Plain => c.fill(chip, theme::fg()),
       Chip::Border(col) => {
         c.fill(chip, col);
-        c.fill(Rect::new(chip.x + 1, chip.y + 1, chip.w - 2, chip.h - 2), theme::BLACK);
+        c.fill(Rect::new(chip.x + 1, chip.y + 1, chip.w - 2, chip.h - 2), theme::bg());
       }
     }
     let lw = cl.full_width();
@@ -311,11 +311,11 @@ mod tests {
   #[test]
   fn sources_read_off_the_host() {
     let s = |u, o, h, b| source(u, o, h, b);
-    assert_eq!(s("https://cdn.7tv.app/emote/x/1x.webp", false, false, false), ("7tv", Chip::Border(theme::CYAN)));
+    assert_eq!(s("https://cdn.7tv.app/emote/x/1x.webp", false, false, false), ("7tv", Chip::Border(theme::cyan())));
     assert_eq!(s("https://cdn.betterttv.net/emote/x/1x.webp", false, false, false).0, "bttv");
     assert_eq!(s("https://cdn.frankerfacez.com/emote/9/1", false, false, false), ("ffz", Chip::Plain));
     assert_eq!(s("https://static-cdn.jtvnw.net/emoticons/v2/1/default/dark/1.0", false, false, false).0, "twitch");
-    assert_eq!(s("https://cdn.7tv.app/emote/x/1x.webp", false, true, false), ("heatsync", Chip::Border(theme::WHITE)));
+    assert_eq!(s("https://cdn.7tv.app/emote/x/1x.webp", false, true, false), ("heatsync", Chip::Border(theme::fg())));
     assert_eq!(s("https://cdn.heatsync.org/e.png", false, false, false).0, "heatsync");
     assert_eq!(s("https://cdn.7tv.app.evil.example/x", false, false, false).0, "unknown");
     // yours, and blocked, outrank the host
@@ -349,7 +349,7 @@ mod tests {
     // 1px white border around black
     assert_eq!(
       (c.px[(r.y * 600 + r.x) as usize], c.px[((r.y + 3) * 600 + r.x + 3) as usize]),
-      (theme::WHITE, theme::BLACK)
+      (theme::fg(), theme::bg())
     );
   }
 
@@ -396,10 +396,10 @@ mod tests {
     let (text, spans) = t.compose();
     assert_eq!(text, "Kappa + frozen0 + wide");
     let ink = |i: usize| (&text[spans[i].range.clone()], spans[i].ink.0, spans[i].bold);
-    assert_eq!(ink(0), ("Kappa", theme::CYAN, true));
-    assert_eq!(ink(1), (" + ", theme::WHITE, false));
-    assert_eq!(ink(2), ("frozen0", theme::RED, false));
-    assert_eq!(ink(4), ("wide", theme::WHITE, false));
+    assert_eq!(ink(0), ("Kappa", theme::cyan(), true));
+    assert_eq!(ink(1), (" + ", theme::fg(), false));
+    assert_eq!(ink(2), ("frozen0", theme::red(), false));
+    assert_eq!(ink(4), ("wide", theme::fg(), false));
     // a lone emote is just its name
     let one = Tip::new("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", false, false, false, (0, 0), &[]);
     assert_eq!(one.compose().0, "Kappa");

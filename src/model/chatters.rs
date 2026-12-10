@@ -9,7 +9,10 @@ use std::ops::Range;
 
 use super::message::{Message, Platform};
 use crate::cosmetics::id::PaintId;
-use crate::ui::theme;
+
+// a person with no colour of their own yet (a channel owner known only by key): white until their lookup lands.
+// a marker, not the theme's text colour, so it means the same whatever the theme
+const NO_COLOUR: u32 = 0xffffff;
 
 // names tracked per platform before the table sheds some
 const CAP: usize = 5000;
@@ -193,7 +196,7 @@ impl Chatters {
         if map.len() >= CAP {
           shed(map);
         }
-        map.insert(l.into(), Chatter { color: theme::WHITE, paint: None, spoke: false, host: true });
+        map.insert(l.into(), Chatter { color: NO_COLOUR, paint: None, spoke: false, host: true });
       }
     }
   }
@@ -231,7 +234,7 @@ impl Chatters {
       Some(_) => None,
       None if at => {
         self.ask(p, l);
-        Some(Person { color: theme::WHITE, paint: None })
+        Some(Person { color: NO_COLOUR, paint: None })
       }
       None => None,
     }
@@ -250,7 +253,7 @@ impl Chatters {
     let l = lower(name, &mut buf)?;
     match self.by[slot(p)].get(l) {
       // a channel owner we only know by key is a white placeholder until their lookup lands
-      Some(c) if c.spoke || c.paint.is_some() || c.color != theme::WHITE => {
+      Some(c) if c.spoke || c.paint.is_some() || c.color != NO_COLOUR => {
         Some(Person { color: c.color, paint: c.paint.clone() })
       }
       _ => {
@@ -354,7 +357,7 @@ mod tests {
     }
     // not a chatter: a bare word is text, `@word` is white and asks
     assert_eq!(c.person(Platform::Twitch, "carol", false), None);
-    assert_eq!(c.person(Platform::Twitch, "carol", true).unwrap().color, theme::WHITE);
+    assert_eq!(c.person(Platform::Twitch, "carol", true).unwrap().color, NO_COLOUR);
     assert_eq!(c.take_wanted(), [(Platform::Twitch, "carol".into())]);
     // asked once, not again
     c.person(Platform::Twitch, "carol", true);

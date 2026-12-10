@@ -53,7 +53,7 @@ fn headless_stream_everywhere() {
   }
   app.redraw();
   let has = |rgb| app.canvas.px.contains(&rgb);
-  assert!(has(0x00ff00) && has(crate::ui::theme::YELLOW), "the name in its color, the verb in yellow");
+  assert!(has(0x00ff00) && has(crate::ui::theme::yellow()), "the name in its color, the verb in yellow");
   crate::bench::dump(&app.canvas);
 }
 
@@ -858,7 +858,7 @@ fn headless_live_tab_has_a_red_dot() {
     let r = app.bar_hits[at];
     (r.y..r.bottom())
       .flat_map(|y| (r.x..r.right()).map(move |x| (x, y)))
-      .filter(|&(x, y)| app.canvas.px[(y * app.canvas.w + x) as usize] & 0xffffff == crate::ui::theme::RED)
+      .filter(|&(x, y)| app.canvas.px[(y * app.canvas.w + x) as usize] & 0xffffff == crate::ui::theme::red())
       .count()
   };
   assert_eq!((red(&mut app, forsen), red(&mut app, xqc)), (0, 0));
@@ -870,7 +870,7 @@ fn headless_live_tab_has_a_red_dot() {
   let r = app.bar_hits[at];
   let rows: Vec<i32> = (r.y..r.bottom())
     .filter(|&y| {
-      (r.x..r.right()).any(|x| app.canvas.px[(y * app.canvas.w + x) as usize] & 0xffffff == crate::ui::theme::RED)
+      (r.x..r.right()).any(|x| app.canvas.px[(y * app.canvas.w + x) as usize] & 0xffffff == crate::ui::theme::red())
     })
     .collect();
   let (top, bot) = (rows[0] - r.y, r.bottom() - 1 - rows[rows.len() - 1]);

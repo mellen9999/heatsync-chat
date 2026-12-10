@@ -172,17 +172,17 @@ mod tests {
     app.pointer = (r.x + 3, r.y + 3);
     assert!(app.jump_hover());
     app.redraw();
-    assert_eq!(app.canvas.px[((r.y + 2) * app.canvas.w + r.x + 2) as usize], theme::WHITE, "hover is white");
+    assert_eq!(app.canvas.px[((r.y + 2) * app.canvas.w + r.x + 2) as usize], theme::fg(), "hover is white");
     assert!(!app.jump_hover(), "no change, no redraw asked");
     app.tabs[app.active].view.scroll_to_bottom();
     app.redraw();
     assert!(app.jump.shown.is_none() && app.tabs[app.active].view.jump().is_none());
     let (cx, cy) = (r.x + r.w / 2, r.y + 1);
-    assert_ne!(app.canvas.px[(cy * app.canvas.w + cx) as usize], theme::WHITE, "the chip is gone");
+    assert_ne!(app.canvas.px[(cy * app.canvas.w + cx) as usize], theme::fg(), "the chip is gone");
   }
 
   fn px_yellow_edge(app: &App, r: Rect) -> bool {
-    app.canvas.px[(r.y * app.canvas.w + r.x + r.w / 2) as usize] == theme::YELLOW
+    app.canvas.px[(r.y * app.canvas.w + r.x + r.w / 2) as usize] == theme::yellow()
   }
 
   #[test]

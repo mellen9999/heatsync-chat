@@ -587,7 +587,7 @@ fn words_past_the_limit_draw_red() {
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
-  let red = |app: &App| app.canvas.inked(crate::ui::theme::RED);
+  let red = |app: &App| app.canvas.inked(crate::ui::theme::red());
   // as typed: the cursor at the end, so the end is in view
   let typed = |app: &mut App, t: String| {
     app.line.set_text(t);
@@ -605,7 +605,7 @@ fn words_past_the_limit_draw_red() {
 // there, red past it; the line keeps clear of it; youtube's tighter cap counts on a tab that sends there
 #[test]
 fn the_counter_wakes_near_the_cap_yellow_then_red() {
-  use crate::ui::theme::{RED, YELLOW};
+  use crate::ui::theme::{red, yellow};
   let (net, _rx) = Net::tap();
   let mut app = App::new(net, vec!["forsen".into(), "kick:xqc yt:@kripparrian".into()], false);
   app.dpi = 1.0;
@@ -633,27 +633,27 @@ fn the_counter_wakes_near_the_cap_yellow_then_red() {
       .count()
   };
   typed(&mut app, "a".repeat(100));
-  assert_eq!((inked(&app, YELLOW), inked(&app, RED)), (0, 0), "far from the cap: nothing");
+  assert_eq!((inked(&app, yellow()), inked(&app, red())), (0, 0), "far from the cap: nothing");
   typed(&mut app, "a ".repeat(225));
-  assert_eq!((inked(&app, YELLOW), inked(&app, RED)), (0, 0), "nine tenths exactly is quiet");
+  assert_eq!((inked(&app, yellow()), inked(&app, red())), (0, 0), "nine tenths exactly is quiet");
   typed(&mut app, "a".repeat(460));
-  assert!(inked(&app, YELLOW) > 20 && inked(&app, RED) == 0, "close to the cap: yellow");
+  assert!(inked(&app, yellow()) > 20 && inked(&app, red()) == 0, "close to the cap: yellow");
   crate::bench::dump(&app.canvas);
   typed(&mut app, "a".repeat(501));
-  assert!(inked(&app, RED) > 20, "past the cap: red");
+  assert!(inked(&app, red()) > 20, "past the cap: red");
   // characters, not bytes: 300 euro signs are 900 bytes and nowhere near the cap. (not emoji: a colour-emoji
   // font draws its own yellow, which the counter's yellow would be mistaken for)
   typed(&mut app, "€".repeat(300));
-  assert_eq!((inked(&app, YELLOW), inked(&app, RED)), (0, 0));
+  assert_eq!((inked(&app, yellow()), inked(&app, red())), (0, 0));
   // a merged tab that sends to youtube too counts against its 200
   let merged = app.tabs.iter().position(|t| t.name.as_ref() != "forsen" && !t.sources.is_empty()).unwrap();
   app.active = merged;
   assert!(app.toggle_send(crate::model::message::Platform::Youtube), "youtube switched on beside kick");
   typed(&mut app, "a".repeat(190));
-  assert!(inked(&app, YELLOW) > 20, "190 of youtube's 200");
+  assert!(inked(&app, yellow()) > 20, "190 of youtube's 200");
   // the path prompt and an empty box are no place for it
   typed(&mut app, String::new());
-  assert_eq!(inked(&app, YELLOW), 0);
+  assert_eq!(inked(&app, yellow()), 0);
 }
 
 // one word longer than the box wraps inside itself, so its end (and the red past the limit) is on screen
@@ -669,7 +669,7 @@ fn one_long_word_wraps_and_its_end_shows() {
   app.input_dirty = true;
   app.redraw();
   crate::bench::dump(&app.canvas);
-  assert!(app.canvas.inked(crate::ui::theme::RED) > 0, "the tail past 500 is in view");
+  assert!(app.canvas.inked(crate::ui::theme::red()) > 0, "the tail past 500 is in view");
 }
 
 // an overlay typed after a lone emoji stacks on it in the box too (🏙 fog0), like a chat line:

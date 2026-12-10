@@ -62,35 +62,35 @@ pub fn head(text: &mut Text, v: &View) -> (String, Vec<Span>) {
   };
   put(&mut s, v.nick, v.color, true);
   if let Some(p) = v.pronouns {
-    put(&mut s, " ", theme::WHITE, false);
-    put(&mut s, p, theme::DIM, false);
+    put(&mut s, " ", theme::fg(), false);
+    put(&mut s, p, theme::dim(), false);
   }
   if let Some(ink) = v.plus {
-    put(&mut s, " ", theme::WHITE, false);
+    put(&mut s, " ", theme::fg(), false);
     put(&mut s, "+", ink, true);
   }
-  put(&mut s, "  ", theme::WHITE, false);
+  put(&mut s, "  ", theme::fg(), false);
   put(&mut s, v.tag.0.trim_end(), v.tag.1, true);
   if !v.hint.is_empty() {
-    put(&mut s, "   ", theme::WHITE, false);
-    put(&mut s, v.hint, theme::DIM, false);
+    put(&mut s, "   ", theme::fg(), false);
+    put(&mut s, v.hint, theme::dim(), false);
   }
   s.push('\n');
   for (label, value) in v.rows {
-    put(&mut s, &padded(text, label, col, cell), theme::DIM, false);
-    put(&mut s, value, theme::WHITE, false);
+    put(&mut s, &padded(text, label, col, cell), theme::dim(), false);
+    put(&mut s, value, theme::fg(), false);
     s.push('\n');
   }
   if let Some(n) = v.note {
-    put(&mut s, n, theme::DIM, false);
+    put(&mut s, n, theme::dim(), false);
     s.push('\n');
   }
   if let Some(n) = v.mine {
-    put(&mut s, &padded(text, mine, col, cell), theme::DIM, false);
+    put(&mut s, &padded(text, mine, col, cell), theme::dim(), false);
     let shown: String = n.chars().take(NOTE_SHOWN).collect();
-    put(&mut s, &shown, theme::WHITE, false);
+    put(&mut s, &shown, theme::fg(), false);
     if shown.len() < n.len() {
-      put(&mut s, "…", theme::DIM, false);
+      put(&mut s, "…", theme::dim(), false);
     }
     s.push('\n');
   }
@@ -106,11 +106,16 @@ pub fn draw<T: Copy>(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, menu
     spans.push(Span { range: a..s.len(), ink: Ink(ink), bold });
   };
   s.push('\n');
-  put(&mut s, if v.recent.is_empty() { t("ui.card.none_seen") } else { t("ui.card.this_session") }, theme::DIM, false);
+  put(
+    &mut s,
+    if v.recent.is_empty() { t("ui.card.none_seen") } else { t("ui.card.this_session") },
+    theme::dim(),
+    false,
+  );
   s.push('\n');
   for (when, body) in v.recent {
-    put(&mut s, &format!("{when} "), theme::DIM, false);
-    put(&mut s, &one_line(body), theme::WHITE, false);
+    put(&mut s, &format!("{when} "), theme::dim(), false);
+    put(&mut s, &one_line(body), theme::fg(), false);
     s.push('\n');
   }
   let line = text.line_px as i32;
@@ -119,9 +124,9 @@ pub fn draw<T: Copy>(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, menu
   let menu_h = line * menu.items.len() as i32 + 2;
   let h = (layout.height().ceil() as i32 + 2 * PAD + 2 + menu_h).min(area.h - 8);
   let r = Rect::new(area.x + (area.w - w) / 2, area.y + 8, w, h);
-  c.fill(r, theme::WHITE);
+  c.fill(r, theme::fg());
   let inner = Rect::new(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-  c.fill(inner, theme::BLACK);
+  c.fill(inner, theme::bg());
   text.draw(&layout, c, (inner.x + PAD) as f32, (inner.y + PAD) as f32, inner, |_, _| {});
   // the actions sit under the text, inside the box
   let top = inner.y + PAD + layout.height().ceil() as i32;
@@ -160,7 +165,7 @@ mod tests {
     let v = View {
       hint: "",
       nick: "bob",
-      color: theme::GREEN,
+      color: theme::green(),
       pronouns: Some("she/they"),
       plus: None,
       tag: ("[T] ", theme::TWITCH),
@@ -173,13 +178,13 @@ mod tests {
     let (s, spans) = head(&mut text, &v);
     assert!(s.starts_with("bob she/they  [T]\n"), "{s:?}");
     let p = spans.iter().find(|sp| &s[sp.range.clone()] == "she/they").expect("a span of its own");
-    assert_eq!((p.ink.0, p.bold), (theme::DIM, false));
+    assert_eq!((p.ink.0, p.bold), (theme::dim(), false));
     assert!(head(&mut text, &View { pronouns: None, ..v }).0.starts_with("bob  [T]\n"));
     // a plus member: a bold `+` in their tenure color after the pronouns (ext card-render plusBadge)
-    let (s, spans) = head(&mut text, &View { plus: Some(theme::DIM), ..v });
+    let (s, spans) = head(&mut text, &View { plus: Some(theme::dim()), ..v });
     assert!(s.starts_with("bob she/they +  [T]\n"), "{s:?}");
     let p = spans.iter().find(|sp| &s[sp.range.clone()] == "+").expect("a span of its own");
-    assert_eq!((p.ink.0, p.bold), (theme::DIM, true));
+    assert_eq!((p.ink.0, p.bold), (theme::dim(), true));
   }
 
   #[test]
@@ -192,7 +197,7 @@ mod tests {
     let v = View {
       hint: "esc closes",
       nick: "Bob",
-      color: theme::GREEN,
+      color: theme::green(),
       pronouns: Some("he/they"),
       plus: None,
       tag: ("[T] ", theme::TWITCH),
@@ -205,9 +210,9 @@ mod tests {
     let r = draw(&mut c, &mut text, area, &v, &mut menu);
     assert!(r.x >= 0 && r.right() <= 800 && r.y >= area.y && r.bottom() <= area.bottom());
     // 1px white border, black inside, nothing outside
-    assert_eq!(c.px[(r.y * 800 + r.x) as usize], theme::WHITE);
-    assert_eq!(c.px[((r.y + 1) * 800 + r.x + 1) as usize], theme::BLACK);
-    assert_eq!(c.px[(area.y * 800 + 2) as usize], theme::BLACK);
+    assert_eq!(c.px[(r.y * 800 + r.x) as usize], theme::fg());
+    assert_eq!(c.px[((r.y + 1) * 800 + r.x + 1) as usize], theme::bg());
+    assert_eq!(c.px[(area.y * 800 + 2) as usize], theme::bg());
     // the action rows sit inside the box, last row near its bottom
     let line = text.line_px as i32;
     let last = r.bottom() - 2 - line / 2;
