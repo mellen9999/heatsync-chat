@@ -180,6 +180,11 @@ impl Wire {
   }
 }
 
+// settings with no row on the settings screen: another control owns them. the picker's here chip is the only switch
+// for picker_room_only (alt+h, a click); it flips and saves the same setting, so the key, /pickerhere, the file, the
+// presets and the account sync all stay
+const NO_ROW: [&str; 1] = ["picker_room_only"];
+
 // the key part for a section's name: its letters and digits, joined by underscores
 fn section_key(s: &str) -> String {
   s.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join("_")
@@ -1406,6 +1411,11 @@ impl Def {
     }
   }
 
+  // whether the settings screen draws it
+  pub fn has_row(&self) -> bool {
+    !NO_ROW.contains(&self.id)
+  }
+
   // every word of the query must appear in the label, tip, section, category, key or alias (the ext's search)
   pub fn matches(&self, query: &str) -> bool {
     let hay = format!(
@@ -1443,6 +1453,17 @@ mod tests {
         assert!(!d.none_t().is_empty(), "{}", d.id);
       }
     }
+  }
+
+  // the picker's here chip is the only control for picker_room_only: no row, but the setting, its command and its
+  // account key stay
+  #[test]
+  fn picker_room_only_has_no_row_but_keeps_its_setting() {
+    let d = def("picker_room_only").unwrap();
+    assert!(!d.has_row());
+    assert_eq!(d.cmd, Some("/pickerhere"));
+    assert_eq!(d.wire, Wire::Bool("pickerRoomOnly"));
+    assert!(DEFS.iter().filter(|d| !d.has_row()).count() == NO_ROW.len());
   }
 
   #[test]

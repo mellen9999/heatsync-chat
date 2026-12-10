@@ -283,7 +283,7 @@ fn settings_lines(q: &str, set: &Settings) -> (Vec<L>, Vec<Target>) {
   let mut lines = Vec::new();
   let mut targets = Vec::new();
   let mut last = None;
-  for d in DEFS.iter().filter(|d| d.matches(q)) {
+  for d in DEFS.iter().filter(|d| d.has_row() && d.matches(q)) {
     if last != Some((d.cat, d.section)) {
       last = Some((d.cat, d.section));
       lines.push(L::Head(f("settings.screen.head", &[("cat", d.cat.title()), ("section", d.section_t())])));
@@ -987,7 +987,7 @@ mod tests {
     let (lines, targets) = settings_lines("", &Settings::default());
     assert_eq!(lines.len(), targets.len());
     let rows = targets.iter().filter(|t| matches!(t, Target::Def(_))).count();
-    assert_eq!(rows, DEFS.len());
+    assert_eq!(rows, DEFS.iter().filter(|d| d.has_row()).count());
     // reset sits last, away from where the cursor starts
     assert!(!matches!(&lines[0], L::Head(h) if h == "reset"));
     assert!(matches!(&lines[lines.len() - 2], L::Head(h) if h == "reset"));
