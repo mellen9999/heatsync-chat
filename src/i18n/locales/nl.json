@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: relay is vol, later opnieuw",
  "app.net.yt_not_live": "youtube: nu niet live",
+ "app.net.yt_upcoming": "youtube: nog niet live, de chat is open",
  "app.no_channel_to_watch": "geen kanaal om hier te kijken",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "notitie verwijderd",

@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: รีเลย์เต็ม จะลองใหม่ภายหลัง",
  "app.net.yt_not_live": "youtube: ตอนนี้ไม่ได้ไลฟ์",
+ "app.net.yt_upcoming": "youtube: ยังไม่ไลฟ์ แชทเปิดอยู่",
  "app.no_channel_to_watch": "ไม่มีช่องให้ดูที่นี่",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "ลบโน้ตแล้ว",

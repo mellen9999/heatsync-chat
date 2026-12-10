@@ -681,3 +681,64 @@ fn an_untouched_tab_follows_the_live_feed_and_a_choice_ignores_it() {
   type_and_send(&mut app, "c");
   assert_eq!(who(&mut rx), [Platform::Twitch], "kick is live, twitch was chosen");
 }
+
+// /watch and space w play a stream that is on: the send focus when it is, else the first live feed in the tab's
+// order, else the focus as before. a youtube waiting room (chat open, broadcast not started) is none of those
+//   cargo test -j2 --release headless_watch_plays_a_live_leg
+#[test]
+fn headless_watch_plays_a_live_leg() {
+  use crate::model::video;
+  let (net, mut rx) = Net::tap();
+  let mut app = App::new(net, vec!["forsen kick:xqc yt:@abc".into()], false);
+  app.on_net(NetEvent::Me(Some(me())));
+  let played = |rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>| {
+    std::iter::from_fn(|| rx.try_recv().ok())
+      .filter_map(|c| if let Cmd::Play(u) = c { Some(u) } else { None })
+      .collect::<Vec<_>>()
+  };
+  let url = |p, k: &str| -> Box<str> { video::stream(p, k).unwrap().into() };
+  while rx.try_recv().is_ok() {}
+  // a waiting room: chat connected, no live dot, and nothing in the tab is on
+  app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "upcoming".into() });
+  assert!(!app.live.has(Platform::Youtube, "@abc"), "upcoming is not live");
+  app.watch_here();
+  assert_eq!(played(&mut rx), [url(Platform::Twitch, "forsen")], "nothing live: the focus, as before");
+  // the show starts
+  app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "connected".into() });
+  assert!(app.live.has(Platform::Youtube, "@abc"));
+  // kick is live; youtube was picked to send to and is the box's focus, but it is not on: kick plays
+  app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "not-live".into() });
+  app.live_mark(Platform::Kick, "xqc", true);
+  assert!(app.toggle_send(Platform::Youtube));
+  let i = app.active;
+  app.tabs[i].target = 2;
+  assert_eq!(app.tabs[i].focus(&app.live), 2, "the box still speaks as youtube");
+  app.watch_here();
+  assert_eq!(played(&mut rx), [url(Platform::Kick, "xqc")], "the live feed, not the focus that is off");
+  // the focus is live: it plays, even with an earlier feed live too
+  app.live_mark(Platform::Twitch, "forsen", true);
+  app.live_mark(Platform::Youtube, "@abc", true);
+  app.watch_here();
+  assert_eq!(played(&mut rx), [url(Platform::Youtube, "@abc")], "the focus, while it is on");
+}
+
+// a youtube waiting room's `upcoming` keeps the leg connected without lighting it: no dot, the channel's emotes
+// asked for as on `connected`, and the status line said once
+#[test]
+fn headless_upcoming_connects_without_the_dot() {
+  let (net, mut rx) = Net::tap();
+  let mut app = App::new(net, vec!["yt:@abc".into()], false);
+  while rx.try_recv().is_ok() {}
+  app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "upcoming".into() });
+  assert!(!app.live.has(Platform::Youtube, "@abc"));
+  let asked: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+  assert!(
+    asked.iter().any(|c| matches!(c, Cmd::LegEmotes((Platform::Youtube, k), true) if &**k == "@abc")),
+    "emotes asked"
+  );
+  let said = |app: &App| app.tabs[app.active].view.len();
+  let before = said(&app);
+  app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "connected".into() });
+  assert!(app.live.has(Platform::Youtube, "@abc"), "connected lights it");
+  assert_eq!(said(&app), before, "connected says nothing");
+}

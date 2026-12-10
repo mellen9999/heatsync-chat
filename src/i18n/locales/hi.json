@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: रिले भरा है, बाद में फिर कोशिश होगी",
  "app.net.yt_not_live": "youtube: अभी लाइव नहीं",
+ "app.net.yt_upcoming": "youtube: अभी लाइव नहीं हुआ, चैट खुली है",
  "app.no_channel_to_watch": "यहाँ देखने को कोई चैनल नहीं",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "नोट हटाया",

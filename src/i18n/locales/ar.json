@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: المرحّل ممتلئ، سنعيد المحاولة لاحقًا",
  "app.net.yt_not_live": "youtube: لا بث مباشر الآن",
+ "app.net.yt_upcoming": "youtube: لم يبدأ البث بعد، الدردشة مفتوحة",
  "app.no_channel_to_watch": "لا قناة للمشاهدة هنا",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "حُذفت الملاحظة",

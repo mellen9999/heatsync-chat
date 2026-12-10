@@ -1131,8 +1131,10 @@ impl App {
       }
       NetEvent::YtStatus { key, status } => {
         match &*status {
-          "connected" => {
-            self.live_mark(Platform::Youtube, &key, true);
+          // `upcoming` is chat connected with the broadcast not started: everything `connected` does for the
+          // leg except the live dot
+          "connected" | "upcoming" => {
+            self.live_mark(Platform::Youtube, &key, &*status == "connected");
             // a tab opened by `@handle` has no channel id until its stream is live: its channel's emotes
             // are asked for now (net/chan_emotes.rs), when there are lines to draw them on
             if key.starts_with('@') && !self.tabs_with(Platform::Youtube, &key).is_empty() {
@@ -1147,6 +1149,7 @@ impl App {
           "ended" => t("app.net.yt_ended"),
           "chat-off" => t("app.net.yt_chat_off"),
           "no-slot" => t("app.net.yt_no_slot"),
+          "upcoming" => t("app.net.yt_upcoming"),
           _ => return,
         };
         for i in self.tabs_with(Platform::Youtube, &key) {

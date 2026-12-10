@@ -57,7 +57,7 @@ impl App {
 
   // space w: the channel this tab sends to
   pub(super) fn watch_here(&mut self) {
-    match self.tabs.get(self.active).filter(|t| !t.sources.is_empty()).map(|t| t.focus(&self.live)) {
+    match self.tabs.get(self.active).filter(|t| !t.sources.is_empty()).map(|t| t.watch_leg(&self.live)) {
       Some(n) => self.watch(self.active, n),
       None => self.say(t("app.no_channel_to_watch")),
     }

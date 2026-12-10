@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: relay je plné, skúsime neskôr",
  "app.net.yt_not_live": "youtube: teraz nevysiela",
+ "app.net.yt_upcoming": "youtube: ešte nevysiela, chat je otvorený",
  "app.no_channel_to_watch": "tu nie je kanál na sledovanie",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "poznámka zmazaná",

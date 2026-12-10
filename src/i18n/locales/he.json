@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: הריליי מלא, ננסה שוב מאוחר יותר",
  "app.net.yt_not_live": "youtube: לא בלייב כרגע",
+ "app.net.yt_upcoming": "youtube: עוד לא בלייב, הצ'אט פתוח",
  "app.no_channel_to_watch": "אין ערוץ לצפייה כאן",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "ההערה נמחקה",

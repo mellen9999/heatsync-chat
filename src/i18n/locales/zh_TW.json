@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line}（{key}）",
  "app.net.yt_no_slot": "youtube: 中繼已滿，稍後重試",
  "app.net.yt_not_live": "youtube: 目前未開播",
+ "app.net.yt_upcoming": "youtube: 尚未開播，聊天室已開放",
  "app.no_channel_to_watch": "這裡沒有可觀看的頻道",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "備註已刪除",

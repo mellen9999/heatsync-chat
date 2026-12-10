@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: le relais est plein, nouvel essai plus tard",
  "app.net.yt_not_live": "youtube: pas en direct actuellement",
+ "app.net.yt_upcoming": "youtube: pas encore en direct, le chat est ouvert",
  "app.no_channel_to_watch": "aucune chaîne à regarder ici",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "note supprimée",

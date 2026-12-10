@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: relay is full, retrying later",
  "app.net.yt_not_live": "youtube: not live right now",
+ "app.net.yt_upcoming": "youtube: not live yet, chat is open",
  "app.no_channel_to_watch": "no channel to watch here",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "note deleted",

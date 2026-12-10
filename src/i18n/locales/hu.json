@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: a relay tele van, később újrapróbáljuk",
  "app.net.yt_not_live": "youtube: most nem él",
+ "app.net.yt_upcoming": "youtube: még nem él, a chat nyitva van",
  "app.no_channel_to_watch": "itt nincs megnézhető csatorna",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "jegyzet törölve",

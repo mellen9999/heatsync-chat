@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: relay er fuldt, prøver igen senere",
  "app.net.yt_not_live": "youtube: ikke live lige nu",
+ "app.net.yt_upcoming": "youtube: ikke live endnu, chatten er åben",
  "app.no_channel_to_watch": "ingen kanal at se her",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "note slettet",

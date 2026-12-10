@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: puno ang relay, susubukan ulit mamaya",
  "app.net.yt_not_live": "youtube: hindi live ngayon",
+ "app.net.yt_upcoming": "youtube: hindi pa live, bukas ang chat",
  "app.no_channel_to_watch": "walang channel na mapapanood dito",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "nabura ang note",

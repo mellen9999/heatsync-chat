@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: リレーが満杯です、後で再試行します",
  "app.net.yt_not_live": "youtube: 現在配信中ではありません",
+ "app.net.yt_upcoming": "youtube: まだ配信前、チャットは開いています",
  "app.no_channel_to_watch": "ここに視聴するチャンネルなし",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "メモを削除した",

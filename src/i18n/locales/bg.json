@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: релето е пълно, опитваме пак по-късно",
  "app.net.yt_not_live": "youtube: не е на живо в момента",
+ "app.net.yt_upcoming": "youtube: още не е на живо, чатът е отворен",
  "app.no_channel_to_watch": "няма канал за гледане тук",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "бележката е изтрита",

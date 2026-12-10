@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: relay penuh, cuba lagi nanti",
  "app.net.yt_not_live": "youtube: tidak live sekarang",
+ "app.net.yt_upcoming": "youtube: belum live, sembang dibuka",
  "app.no_channel_to_watch": "tiada saluran untuk ditonton di sini",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "nota dipadam",

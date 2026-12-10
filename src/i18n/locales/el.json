@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: το relay είναι γεμάτο, νέα προσπάθεια αργότερα",
  "app.net.yt_not_live": "youtube: δεν είναι live τώρα",
+ "app.net.yt_upcoming": "youtube: δεν είναι ακόμα live, το chat είναι ανοιχτό",
  "app.no_channel_to_watch": "κανένα κανάλι για θέαση εδώ",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "η σημείωση διαγράφηκε",

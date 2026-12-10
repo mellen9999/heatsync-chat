@@ -72,6 +72,14 @@ impl Tab {
     let legs = self.legs(&[], live, None);
     if legs.contains(&self.target) { self.target } else { legs.first().copied().unwrap_or(0) }
   }
+
+  // the source /watch and space w play: the send focus while its stream is live, else the first live one in the
+  // tab's order, else the focus (a stream that is not on has no better answer than the one the box speaks as)
+  pub(super) fn watch_leg(&self, live: &Live) -> usize {
+    let focus = self.focus(live);
+    let on = |i: usize| self.sources.get(i).is_some_and(|s| live.has(s.0, &s.1));
+    if on(focus) { focus } else { (0..self.sources.len()).find(|&i| on(i)).unwrap_or(focus) }
+  }
 }
 
 // what one feed is sent: twitch takes /me itself, kick and youtube get the bare words; a reply threads on its

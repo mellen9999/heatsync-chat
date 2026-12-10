@@ -252,6 +252,7 @@
  "app.net.yt_line": "{line} ({key})",
  "app.net.yt_no_slot": "youtube: relay on täynnä, yritetään myöhemmin",
  "app.net.yt_not_live": "youtube: ei livenä juuri nyt",
+ "app.net.yt_upcoming": "youtube: ei vielä livenä, chat on auki",
  "app.no_channel_to_watch": "täällä ei ole katsottavaa kanavaa",
  "app.no_channel_to_sub": "no channel to subscribe to here",
  "app.notes.deleted": "muistiinpano poistettu",
