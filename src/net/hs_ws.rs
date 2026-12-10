@@ -759,6 +759,9 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
     "mute:added" | "mute:removed" | "mute:expired" | "mute:cleared" => {
       super::mutes::frame(v, ty).and_then(|m| send(NetEvent::MuteSync(m)))
     }
+    "pingignore:added" | "pingignore:removed" => {
+      super::mutes::ping_frame(v, ty).and_then(|m| send(NetEvent::MuteSync(m)))
+    }
     "seen:update" => {
       use crate::model::unseen::{Surface, at};
       // `inbox` (the site's dm badge time) is none of ours: it parses to nothing

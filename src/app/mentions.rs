@@ -39,6 +39,11 @@ impl App {
     if m.kind.said() && self.plat_silenced(p, room) {
       return;
     }
+    // one gate for every ping: a blocked person, or one on no pings, never pings you (their line still shows).
+    // no mention edge, no rule highlight, no sound, no popup, nothing in the mentions tab
+    if !filter::sender_may_ping(m) {
+      return;
+    }
     let muted = self.pings.muted(p, room);
     // a shared-chat line already taken in from another room: this copy is that room's to show, not a second ping
     let again = self.mentions.again(m);
@@ -48,9 +53,7 @@ impl App {
     if let Some((voice, own)) = cue.sound.filter(|_| !muted && !pinged) {
       crate::util::sound::mention(voice, own.unwrap_or_else(|| self.set.mention_volume.percent()), now_ms());
     }
-    // a blocked person never pings you (a highlight rule with notify on is a ping too, and line_cue has
-    // already left a blocked person out)
-    if !(self.mentions.hit(m) || cue.notify) || crate::model::filter::with(|f| f.is_blocked(m.platform, &m.login)) {
+    if !(self.mentions.hit(m) || cue.notify) {
       return;
     }
     m.flags |= flag::ALERT;
@@ -85,9 +88,9 @@ impl App {
 
   // what a highlight rule gives a live line (ext playFilterRuleSound): its sound at its own volume, else at the
   // mention volume, and a ping into the mentions tab when the rule says notify. nothing for backlog, your own
-  // lines or a blocked person; a line a hide rule takes judges to nothing. the sound is held back in streamer mode
+  // lines or a person who may not ping you; a line a hide rule takes judges to nothing. the sound is held back in streamer mode
   pub(super) fn line_cue(&self, room: &str, m: &Message) -> Cue {
-    if m.has(flag::HISTORY) || m.has(flag::OWN) || filter::with(|f| f.is_blocked(m.platform, &m.login)) {
+    if m.has(flag::HISTORY) || m.has(flag::OWN) || !filter::sender_may_ping(m) {
       return Cue::default();
     }
     let mut cue = filter::with(|f| f.rule_cue(m, room));

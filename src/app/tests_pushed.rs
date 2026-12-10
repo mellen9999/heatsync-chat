@@ -258,6 +258,7 @@ fn a_block_lifted_elsewhere_leaves_but_your_own_stay() {
     mutes: vec![],
     blocks: blocks.iter().map(|b| (*b).into()).collect(),
     blocks_known: known,
+    pings: None,
   };
   // a failed block read says nothing
   app.on_net(NetEvent::Lists(lists(&[], false)));

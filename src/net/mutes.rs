@@ -1,7 +1,8 @@
-// your mute and block lists on heatsync (ext background.js: fetchServerMutes, fetchServerBlocks,
+// your mute, block and no-ping lists on heatsync (ext background.js: fetchServerMutes, fetchServerBlocks,
 // syncMuteToServer). mutes sync both ways while you are logged in; blocks are only read from the
-// server (the ext never writes them there), so a block made here stays on this machine
-use crate::i18n::f;
+// server (the ext never writes them there), so a block made here stays on this machine. the no-ping list
+// (/api/ping-ignores) rides the same queue and socket: its changes go out in order with the mutes
+use crate::i18n::{f, t};
 use crate::model::ident;
 use serde_json::{Value, json};
 
@@ -25,6 +26,9 @@ fn parts(key: &str) -> (&str, Option<&'static str>) {
 pub enum Op {
   Add { name: Box<str>, until: Option<i64> },
   Remove(Box<str>),
+  // no pings from a person / pings allowed again (`name` is a platform key, "twitch:bob")
+  NoPing(Box<str>),
+  AllowPing(Box<str>),
 }
 
 // the server's lists, to merge into ours
@@ -33,6 +37,8 @@ pub struct Lists {
   pub blocks: Vec<Box<str>>,
   // the block list answered (an empty `blocks` is then the truth, not a failed read)
   pub blocks_known: bool,
+  // the no-ping list, platform keys (None = it did not answer: an older server, or offline)
+  pub pings: Option<Vec<Box<str>>>,
 }
 
 // a change another device (or heatsync.org) made, pushed over the websocket
@@ -40,6 +46,9 @@ pub enum Sync {
   Added(Box<str>, Option<i64>),
   Removed(Box<str>),
   Cleared,
+  // a no-ping entry added / lifted on another device
+  PingAdded(Box<str>),
+  PingRemoved(Box<str>),
 }
 
 fn bearer(http: &reqwest::Client, token: &str, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
@@ -61,7 +70,10 @@ const TRIES: u32 = 4;
 fn judge(op: &Op, status: u16) -> Result<(), Fail> {
   match status {
     200..=299 => Ok(()),
-    404 if matches!(op, Op::Remove(_)) => Ok(()),
+    404 if matches!(op, Op::Remove(_) | Op::AllowPing(_)) => Ok(()),
+    // a server that does not have the no-ping list yet: the entry stays here and goes up at a later login
+    404 | 405 if matches!(op, Op::NoPing(_)) => Ok(()),
+    409 if matches!(op, Op::NoPing(_)) => Err(Fail::Give(t("net2.mutes.ping_full").into())),
     408 | 425 | 429 | 500.. => Err(Fail::Retry(http::plain_status(status))),
     _ => Err(Fail::Give(http::plain_status(status))),
   }
@@ -80,6 +92,18 @@ async fn send_one(http: &reqwest::Client, token: &str, op: &Op) -> Result<(), Fa
       bearer(http, token, reqwest::Method::POST, "/api/mutes")
         .header("content-type", "application/json")
         .body(body.to_string())
+    }
+    Op::NoPing(name) => {
+      let (user, platform) = parts(name);
+      let body = json!({ "username": user, "platform": platform });
+      bearer(http, token, reqwest::Method::POST, "/api/ping-ignores")
+        .header("content-type", "application/json")
+        .body(body.to_string())
+    }
+    Op::AllowPing(name) => {
+      let (user, platform) = parts(name);
+      let path = format!("/api/ping-ignores/{user}?platform={}", platform.unwrap_or_default());
+      bearer(http, token, reqwest::Method::DELETE, &path)
     }
     Op::Remove(name) => {
       let (user, platform) = parts(name);
@@ -104,6 +128,7 @@ fn gave_up(op: &Op, why: &str) -> String {
   match op {
     Op::Add { name, .. } => f("net2.mutes.mute_failed", &[("name", name), ("why", why)]),
     Op::Remove(name) => f("net2.mutes.unmute_failed", &[("name", name), ("why", why)]),
+    Op::NoPing(name) | Op::AllowPing(name) => f("net2.mutes.ping_failed", &[("name", name), ("why", why)]),
   }
 }
 
@@ -160,17 +185,19 @@ async fn json(r: reqwest::RequestBuilder) -> Option<Value> {
 }
 
 pub async fn load(http: reqwest::Client, token: String, out: Out) {
-  let (m, b) = tokio::join!(
+  let (m, b, p) = tokio::join!(
     json(bearer(&http, &token, reqwest::Method::GET, "/api/mutes")),
     json(bearer(&http, &token, reqwest::Method::GET, "/api/user/blocks")),
+    json(bearer(&http, &token, reqwest::Method::GET, "/api/ping-ignores")),
   );
-  if m.is_none() && b.is_none() {
+  if m.is_none() && b.is_none() && p.is_none() {
     return;
   }
   out.send(NetEvent::Lists(Lists {
     mutes: m.as_ref().map(mutes_of).unwrap_or_default(),
     blocks: b.as_ref().map(blocks_of).unwrap_or_default(),
     blocks_known: b.is_some(),
+    pings: p.as_ref().map(pings_of),
   }));
 }
 
@@ -194,6 +221,24 @@ pub fn mutes_of(v: &Value) -> Vec<(Box<str>, Option<i64>)> {
 pub fn blocks_of(v: &Value) -> Vec<Box<str>> {
   let rows = v.get("blocked_users").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
   rows.iter().take(5000).filter_map(who).collect()
+}
+
+// the no-ping list: `{ "ignores": [{ "username", "platform" }] }`. an entry is a login on one platform, so a row
+// with no known platform is dropped
+pub fn pings_of(v: &Value) -> Vec<Box<str>> {
+  let rows = v.get("ignores").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+  rows.iter().take(crate::model::nopings::MAX).filter_map(ping_key).collect()
+}
+
+fn ping_key(e: &Value) -> Option<Box<str>> {
+  e.get("platform").and_then(Value::as_str).and_then(crate::model::message::Platform::from_name)?;
+  who(e)
+}
+
+// ws frames: pingignore:added / pingignore:removed
+pub fn ping_frame(v: &Value, ty: &str) -> Option<Sync> {
+  let k = ping_key(v)?;
+  Some(if ty == "pingignore:added" { Sync::PingAdded(k) } else { Sync::PingRemoved(k) })
 }
 
 // ws frames: mute:added / mute:removed / mute:expired / mute:cleared
@@ -340,7 +385,7 @@ mod tests {
           c.fetch_add(1, Ordering::Relaxed);
           match op {
             Op::Remove(_) => Err(Fail::Retry("heatsync is having trouble, try again soon".into())),
-            Op::Add { .. } => Ok(()),
+            _ => Ok(()),
           }
         }
       },
@@ -350,6 +395,37 @@ mod tests {
     let said = said(&orx);
     assert_eq!(said.len(), 1, "{said:?}");
     assert!(said[0].contains("unmute of bob") && said[0].contains("next login"), "{}", said[0]);
+  }
+
+  // the no-ping list: a login on one platform, never a bare name
+  #[test]
+  fn the_no_ping_list_and_its_frames() {
+    let v = json!({ "ignores": [{ "username": "Bob", "platform": "twitch" }, { "username": "al", "platform": "kick" },
+      { "username": "nobody" }, { "username": "x", "platform": "myspace" }] });
+    assert_eq!(pings_of(&v), vec![Box::<str>::from("twitch:bob"), "kick:al".into()]);
+    assert!(pings_of(&json!({})).is_empty());
+    assert!(matches!(
+      ping_frame(&json!({ "type": "pingignore:added", "username": "Bob", "platform": "youtube" }), "pingignore:added"),
+      Some(Sync::PingAdded(k)) if &*k == "youtube:bob"
+    ));
+    assert!(matches!(
+      ping_frame(&json!({ "username": "bob", "platform": "twitch" }), "pingignore:removed"),
+      Some(Sync::PingRemoved(k)) if &*k == "twitch:bob"
+    ));
+    assert!(ping_frame(&json!({ "username": "bob" }), "pingignore:added").is_none(), "no platform, no entry");
+  }
+
+  // a server without the list yet leaves the entry here; a full list is said; lifting what is gone is done
+  #[test]
+  fn the_no_ping_answers() {
+    let (add, del) = (Op::NoPing("twitch:bob".into()), Op::AllowPing("twitch:bob".into()));
+    assert_eq!(judge(&add, 200), Ok(()));
+    assert_eq!(judge(&add, 404), Ok(()));
+    assert_eq!(judge(&del, 404), Ok(()));
+    assert!(matches!(judge(&add, 409), Err(Fail::Give(w)) if w.contains("full")));
+    assert!(matches!(judge(&add, 503), Err(Fail::Retry(_))));
+    assert!(matches!(judge(&add, 401), Err(Fail::Give(_))));
+    assert_eq!(parts("twitch:bob"), ("bob", Some("twitch")));
   }
 
   #[test]

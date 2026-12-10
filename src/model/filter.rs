@@ -5,6 +5,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
 use crate::model::message::{Message, Platform, flag};
+use crate::model::nopings::NoPings;
 use crate::model::reasons::Reasons;
 use crate::model::rules::{INKS, Judged, Line, Old, Rules, Verdict};
 use crate::store;
@@ -70,6 +71,8 @@ pub struct Filters {
   // lowercase login → when the mute ends (None = until you lift it)
   mutes: HashMap<Box<str>, Option<i64>>,
   blocks: HashSet<Box<str>>,
+  // people whose lines never ping you (model::nopings)
+  pings: NoPings,
   // entries that came from the account's server lists (not typed here): they leave with the login
   synced_mutes: HashSet<Box<str>>,
   synced_blocks: HashSet<Box<str>>,
@@ -156,7 +159,8 @@ impl Filters {
     if self.is_muted(m.platform, &who, now) {
       look |= MUTED;
     }
-    if ruled.verdict == Verdict::Mark {
+    // a person on no pings never lights a highlight rule's edge either
+    if ruled.verdict == Verdict::Mark && !self.pings.has(m.platform, &who) {
       let at = ruled.ink.and_then(|c| INKS.iter().position(|&i| i == c)).map_or(0, |i| i as u8 + 1);
       look |= MARKED | at << INK_SHIFT;
     }
@@ -241,6 +245,20 @@ impl Filters {
     !self.blocks.is_empty() && self.blocked(&ukey(Some(p), login))
   }
 
+  // the one gate in front of every ping (mention edge, highlight rule, sound, popup, mentions tab): a blocked
+  // person never pings you, nor does one on no pings. their lines still show
+  pub fn may_ping(&self, p: Platform, login: &str) -> bool {
+    !self.is_blocked(p, login) && !self.pings.has(p, login)
+  }
+
+  pub fn no_pings(&self) -> &NoPings {
+    &self.pings
+  }
+
+  pub fn no_pings_mut(&mut self) -> &mut NoPings {
+    &mut self.pings
+  }
+
   // when the soonest timed mute ends, so the view can be redone then
   pub fn next_expiry(&self, now: i64) -> Option<i64> {
     self.mutes.values().flatten().copied().filter(|&e| e > now).min()
@@ -302,7 +320,8 @@ impl Filters {
     let (m, b) = (std::mem::take(&mut self.synced_mutes), std::mem::take(&mut self.synced_blocks));
     self.mutes.retain(|k, _| !m.contains(k));
     self.blocks.retain(|k| !b.contains(k));
-    self.mutes.len() + self.blocks.len() != n
+    let pings = self.pings.drop_synced();
+    self.mutes.len() + self.blocks.len() != n || pings
   }
 
   // the account's block list is the whole truth for the blocks it gave us: one it no longer holds goes (yours,
@@ -426,6 +445,7 @@ impl Filters {
             f.set_rule_file(id, Some(path));
           }
         }
+        "noping" | "snoping" => f.pings.parse_line(kind, rest),
         "block" => _ = f.block(rest),
         "sblock" => _ = f.block_synced(rest),
         "mute" | "smute" => {
@@ -475,6 +495,7 @@ impl Filters {
         None => s.push_str(&format!("{tag} {name} -\n")),
       }
     }
+    s.push_str(&self.pings.render());
     s
   }
 
@@ -492,6 +513,11 @@ impl Filters {
       eprintln!("save filters: {e}");
     }
   }
+}
+
+// may this line's sender ping you? (see Filters::may_ping)
+pub fn sender_may_ping(m: &Message) -> bool {
+  with(|f| f.may_ping(m.platform, &m.login))
 }
 
 // the chat views read the rules on every new line; the ui thread owns them, so they live in one place

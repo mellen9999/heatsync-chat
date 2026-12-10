@@ -264,18 +264,22 @@ impl App {
       }
       n
     });
-    if added > 0 {
+    // the no-ping list: the account's entries in, ours it lacks up
+    let pings = self.on_ping_list(&l);
+    if added > 0 || pings {
       self.saved();
     }
   }
 
   // a mute changed on another device
   pub(super) fn on_mute_sync(&mut self, s: Sync) {
-    filter::edit(|f| match s {
-      Sync::Added(n, until) => _ = f.mute_synced(&n, until),
-      Sync::Removed(n) => _ = f.unmute(&n),
+    filter::edit(|f| match &s {
+      Sync::Added(n, until) => _ = f.mute_synced(n, *until),
+      Sync::Removed(n) => _ = f.unmute(n),
       Sync::Cleared => f.clear_mutes(),
+      Sync::PingAdded(_) | Sync::PingRemoved(_) => {}
     });
+    self.on_ping_sync(&s);
     self.saved();
   }
 }

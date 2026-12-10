@@ -88,6 +88,9 @@ pub enum Act {
   Whisper,
   Mute,
   Unmute,
+  // no pings from them / pings allowed again
+  NoPings,
+  AllowPings,
   Block,
   Unblock,
   // feed posts: your vote, your bookmark, your own post's edit and delete (asked first), and a chat
@@ -410,6 +413,8 @@ impl App {
         self.mute(&filter::ukey(Some(who.platform), &who.login), Some(now_ms() + DEFAULT_MUTE_MS))
       }
       (Act::Unmute, Some(who), _) => self.unmute(&filter::ukey(Some(who.platform), &who.login)),
+      (Act::NoPings, Some(who), _) => self.no_pings(&filter::ukey(Some(who.platform), &who.login), true),
+      (Act::AllowPings, Some(who), _) => self.no_pings(&filter::ukey(Some(who.platform), &who.login), false),
       (Act::Block, Some(who), _) => self.block(&filter::ukey(Some(who.platform), &who.login)),
       (Act::Unblock, Some(who), _) => self.unblock(&filter::ukey(Some(who.platform), &who.login)),
       _ => {}
@@ -470,8 +475,15 @@ impl App {
       rows.push((Act::Whisper, t("app.pop.whisper").into()));
     }
     let key = filter::ukey(Some(w.platform), &w.login);
-    let (muted, blocked) = filter::with(|f| (f.muted(&key, now_ms()), f.blocked(&key)));
+    let (muted, blocked, quiet) =
+      filter::with(|f| (f.muted(&key, now_ms()), f.blocked(&key), f.no_pings().has(w.platform, &w.login)));
     rows.push(if muted { (Act::Unmute, t("app.pop.unmute").into()) } else { (Act::Mute, t("app.pop.mute").into()) });
+    let who = [("user", &*w.nick)];
+    rows.push(if quiet {
+      (Act::AllowPings, f("app.pop.allow_pings", &who))
+    } else {
+      (Act::NoPings, f("app.pop.no_pings", &who))
+    });
     rows.push(if blocked {
       (Act::Unblock, t("app.emote.unblock").into())
     } else {

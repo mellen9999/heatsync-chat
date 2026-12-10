@@ -65,6 +65,7 @@ mod modsuite;
 mod modtools;
 mod mrules;
 mod net_events;
+mod nopings;
 mod notes;
 mod overlay;
 mod own_wait;
@@ -157,6 +158,8 @@ mod tests_mentions;
 mod tests_modbar;
 #[cfg(test)]
 mod tests_mrules;
+#[cfg(test)]
+mod tests_nopings;
 #[cfg(test)]
 mod tests_nuke;
 #[cfg(test)]

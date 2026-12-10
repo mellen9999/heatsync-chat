@@ -210,9 +210,9 @@ impl App {
     self.wake();
   }
 
-  // the toast for a whisper or dm that landed off the whispers tab. a blocked person gets none
+  // the toast for a whisper or dm that landed off the whispers tab. a blocked person, or one on no pings, gets none
   fn whisper_heard(&mut self, w: &Whisper) {
-    if crate::model::filter::with(|f| f.is_blocked(crate::model::message::Platform::Twitch, &w.who.login)) {
+    if !crate::model::filter::with(|f| f.may_ping(crate::model::message::Platform::Twitch, &w.who.login)) {
       return;
     }
     if self.set.whisper_toast {

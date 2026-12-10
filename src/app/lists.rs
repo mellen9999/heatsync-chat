@@ -89,6 +89,7 @@ impl Kind {
 enum Del {
   Unmute(String),
   Unblock(String),
+  AllowPings(String),
   Unhide(String),
   Reason(String),
   // its number in /rule list
@@ -146,6 +147,12 @@ impl Ls {
           })
           .collect();
         v.extend(fl.blocks_sorted().iter().map(|n| item(n, t("settings.lists.blocked"), Del::Unblock(n.clone()))));
+        v.extend(
+          fl.no_pings()
+            .sorted()
+            .into_iter()
+            .map(|n| item(n, t("settings.lists.no_pings"), Del::AllowPings(n.to_owned()))),
+        );
         v.extend(self.hidden.iter().map(|n| item(n, t("settings.lists.hidden"), Del::Unhide(n.to_string()))));
         v
       }
@@ -310,6 +317,13 @@ impl App {
     match item.del {
       Del::Unmute(n) => self.list_run(Cmd::Unmute(n)),
       Del::Unblock(n) => self.list_run(Cmd::Unblock(n)),
+      Del::AllowPings(n) => {
+        self.no_pings(&n, false);
+        let said = self.said();
+        if let Some(l) = self.ls() {
+          l.msg = said;
+        }
+      }
       Del::Unhide(n) => {
         self.list_run(Cmd::Hide(n.clone(), false));
         if let Some(l) = self.ls() {
