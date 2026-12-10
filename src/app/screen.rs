@@ -628,6 +628,9 @@ impl App {
   // ---- keys and the mouse ----
 
   pub(super) fn screen_key(&mut self, key: Key<&str>, text: Option<&str>) {
+    if let Some(s) = self.screen.as_mut() {
+      s.st.reveal();
+    }
     // the reset question takes the next key: y does it, anything else keeps
     if let Some(s) = self.screen.as_mut().filter(|s| s.ask_reset) {
       s.ask_reset = false;
@@ -813,7 +816,7 @@ impl App {
     if let Some(i) = s.st.hit(x, y)
       && i != s.st.at
     {
-      s.st.at = i;
+      s.st.point(i);
       self.wake();
     }
   }
@@ -822,17 +825,17 @@ impl App {
     let (x, y) = self.pointer;
     let Some(s) = &mut self.screen else { return };
     if let Some(i) = s.st.hit(x, y) {
-      s.st.at = i;
+      s.st.point(i);
       self.screen_pick(None);
     }
     self.screen_changed();
   }
 
-  // 3 rows a notch, the way the chat scrolls; up (px > 0) goes toward the top
+  // 3 lines a notch, the way the chat scrolls; up (px > 0) goes toward the top. it moves the view and leaves the
+  // pick where it is: only a key scrolls to the pick
   pub(super) fn screen_wheel(&mut self, px: i32) {
     let Some(s) = &mut self.screen else { return };
-    let (lines, _) = s.lines(&self.set);
-    s.st.shift(&lines, if px > 0 { -3 } else { 3 });
+    s.st.wheel(px, self.res.text.line_px as i32);
     self.wake();
   }
 

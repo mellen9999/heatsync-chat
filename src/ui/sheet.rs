@@ -25,6 +25,13 @@ pub struct State {
   pub at: usize,
   pub scroll: usize,
   hits: Vec<(Rect, usize)>,
+  // the pick the view last made room for: the draw scrolls to the pick only when it is not this one, so only a
+  // keyboard move (or a fresh screen) scrolls; the wheel and the pointer's own pick never do. None = not yet
+  seen: Option<usize>,
+  // the furthest the list can scroll (lines), as of the last draw
+  max: usize,
+  // wheel pixels not yet worth a line
+  carry: i32,
 }
 
 fn row(lines: &[L], i: usize) -> bool {
@@ -61,6 +68,30 @@ impl State {
   pub fn last(&mut self, lines: &[L]) {
     self.at = lines.len().saturating_sub(1);
     self.settle(lines);
+  }
+
+  // the next draw scrolls to the pick even if it did not move (any key)
+  pub fn reveal(&mut self) {
+    self.seen = None;
+  }
+
+  // the pointer picks row `i`, which is on screen already: the view stays where it is
+  pub fn point(&mut self, i: usize) {
+    self.at = i;
+    self.seen = Some(i);
+  }
+
+  // the wheel: `px` > 0 goes toward the top. moves the view, never the pick. `line` = px per line
+  pub fn wheel(&mut self, px: i32, line: i32) {
+    self.carry += px;
+    let lines = self.carry / line.max(1);
+    self.carry -= lines * line.max(1);
+    let to = (self.scroll as i32 - lines).clamp(0, self.max as i32) as usize;
+    if to != self.scroll {
+      self.scroll = to;
+      // the rows drawn are not where they were: no hit until the next draw says where they are now
+      self.hits.clear();
+    }
   }
 
   // a row the pointer is over
@@ -169,12 +200,16 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
   let n = v.lines.len();
   // keep the pick on screen, with its heading when it is the first row of a section
   let lead = if st.at > 0 && matches!(v.lines[st.at - 1], L::Head(_)) { st.at - 1 } else { st.at };
-  if lead < st.scroll {
-    st.scroll = lead;
-  } else if st.at >= st.scroll + fit {
-    st.scroll = st.at + 1 - fit;
+  if st.seen != Some(st.at) {
+    if lead < st.scroll {
+      st.scroll = lead;
+    } else if st.at >= st.scroll + fit {
+      st.scroll = st.at + 1 - fit;
+    }
+    st.seen = Some(st.at);
   }
-  st.scroll = st.scroll.min(n.saturating_sub(fit));
+  st.max = n.saturating_sub(fit);
+  st.scroll = st.scroll.min(st.max);
   st.hits.clear();
   for (k, l) in v.lines.iter().enumerate().skip(st.scroll).take(fit) {
     let r = Rect::new(body.x, body.y + (k - st.scroll) as i32 * line, body.w, line);

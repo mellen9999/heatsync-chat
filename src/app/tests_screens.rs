@@ -909,3 +909,90 @@ fn headless_hidden_paints_follow_the_account() {
   tick(&mut app);
   assert_eq!(sent(&mut asked)[0]["hiddenPaintUsers"], json!(["5"]));
 }
+
+// a settings screen in a short window, drawn: the list is far taller than the room
+fn tall_settings() -> App {
+  let (net, _asked) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into()], false);
+  app.canvas.resize(640, 240);
+  app.relayout_body();
+  app.open_screen(screen::Page::Settings);
+  app.redraw();
+  app
+}
+
+// the (x, y) of the middle of the row drawn for line `k`, if it is on screen
+fn row_spot(app: &App, k: usize) -> Option<(i32, i32)> {
+  let st = &app.screen.as_ref()?.st;
+  (0..app.canvas.h).find(|&y| st.hit(20, y) == Some(k)).map(|y| (20, y + 1))
+}
+
+// the wheel moves the view and nothing else; a 1px pointer move after it picks the row actually under the
+// pointer and never scrolls (it used to pick through stale rows, and the pick pulled the view back)
+#[test]
+fn headless_settings_wheel_then_a_pointer_nudge_does_not_scroll() {
+  let mut app = tall_settings();
+  let at0 = app.screen.as_ref().unwrap().st.at;
+  for _ in 0..4 {
+    app.screen_wheel(-(app.res.text.line_px as i32) * 3);
+    app.redraw();
+  }
+  let (scroll, at) = {
+    let st = &app.screen.as_ref().unwrap().st;
+    (st.scroll, st.at)
+  };
+  assert!(scroll >= 12, "four notches scroll the view 12 lines: {scroll}");
+  assert_eq!(at, at0, "the wheel leaves the pick alone");
+  // the pointer rests on a row, then moves 1px
+  let k = (scroll..).find(|&k| row_spot(&app, k).is_some_and(|_| app.screen.as_ref().unwrap().st.at != k)).unwrap();
+  let (x, y) = row_spot(&app, k).unwrap();
+  app.pointer_to(x, y);
+  app.hover_flush();
+  app.redraw();
+  app.pointer_to(x + 1, y);
+  app.hover_flush();
+  app.redraw();
+  let st = &app.screen.as_ref().unwrap().st;
+  assert_eq!(st.scroll, scroll, "a pointer move never scrolls");
+  assert_eq!(st.at, st.hit(x + 1, y).unwrap(), "the hovered row is the one under the pointer");
+  assert_eq!(st.at, k);
+  // the wheel again, then the nudge before the next draw: the rows moved, so nothing is hit by the old spots
+  app.screen_wheel(app.res.text.line_px as i32 * 3);
+  app.pointer_to(x, y);
+  app.hover_flush();
+  assert_eq!(app.screen.as_ref().unwrap().st.at, k, "stale rows pick nothing");
+  app.redraw();
+  assert_eq!(app.screen.as_ref().unwrap().st.scroll, scroll - 3);
+}
+
+// keys still scroll the pick into view, down and back up, and so does a key after the wheel left it behind
+#[test]
+fn headless_settings_j_and_k_scroll_the_pick_into_view() {
+  let mut app = tall_settings();
+  let key = |app: &mut App, k: &'static str| {
+    app.screen_key(Key::Character(k), Some(k));
+    app.redraw();
+  };
+  for _ in 0..40 {
+    key(&mut app, "j");
+    let at = app.screen.as_ref().unwrap().st.at;
+    assert!(row_spot(&app, at).is_some(), "row {at} is on screen after j");
+  }
+  assert!(app.screen.as_ref().unwrap().st.scroll > 0);
+  for _ in 0..40 {
+    key(&mut app, "k");
+    let at = app.screen.as_ref().unwrap().st.at;
+    assert!(row_spot(&app, at).is_some(), "row {at} is on screen after k");
+  }
+  assert_eq!(app.screen.as_ref().unwrap().st.scroll, 0, "back at the top");
+  // wheel away, then j: the pick comes back into view
+  for _ in 0..6 {
+    app.screen_wheel(-(app.res.text.line_px as i32) * 3);
+  }
+  app.redraw();
+  let at = app.screen.as_ref().unwrap().st.at;
+  assert!(row_spot(&app, at).is_none(), "the wheel left the pick off screen");
+  key(&mut app, "j");
+  let at = app.screen.as_ref().unwrap().st.at;
+  assert!(row_spot(&app, at).is_some(), "a key brings the pick back");
+}
