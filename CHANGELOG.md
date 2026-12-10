@@ -2,6 +2,11 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.63 · 2026-12-10
+
+- fix(settings): the mouse wheel scrolls the list and moving the pointer never scrolls it back; only keys move the view to the selection (settings, keys, blocked, following, fonts and every other list)
+- fix(tabs): a tab reads as its bare name (`drdisrespect`, not `yt:@drdisrespect`); saved tabs and `/join yt:@x` keep working
+
 ## 0.4.62 · 2026-12-10
 
 - feat(theme): themes. eight presets (heatsync, soft, gruvbox, nord, dracula, solarized, tokyonight, catppuccin) or your own eight colours, in settings › theme, `/theme` and `/themecode`. the window recolours live, a light pick is darkened so text stays readable and says so, and enter on the code row copies a code you can share. it follows your account
