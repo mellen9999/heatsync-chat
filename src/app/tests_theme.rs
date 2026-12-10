@@ -202,3 +202,39 @@ fn the_account_theme_comes_in_and_a_pick_goes_up_once() {
   app.on_net(NetEvent::UiState(inb));
   assert_eq!(app.set.theme_code(), "dracula");
 }
+
+// a feed post and an inbox row made before a theme change: marks, edge and no-colour name take the new palette
+#[test]
+fn rows_made_before_a_theme_change_recolour_with_it() {
+  use crate::model::{inbox, post};
+  use serde_json::json;
+  let (mut app, _rx) = boot();
+  let p = post::parse(&json!({
+    "base36_id": "00abc1", "username": "bob", "user_id": "7", "content": "hi",
+    "created_at": "2026-01-02T03:04:05Z", "heat": 1500, "reply_count": 3, "user_vote": 1,
+  }))
+  .unwrap();
+  let note = inbox::parse(&json!({"kind": "reply", "message_id": "x1", "content": "lol"}), 5).unwrap();
+  let v = &mut app.tabs[app.active].view;
+  v.push(post::message(&p, Some("alice"), true));
+  v.push(inbox::message(&note));
+  let was_edge = |v: &crate::ui::chat_view::ChatView| {
+    v.shown_msgs().filter_map(|m| m.x.as_ref().map(|x| x.edge)).collect::<Vec<_>>()
+  };
+  assert_eq!(was_edge(&app.tabs[app.active].view), [0xff0000, 0x00ffff], "heat tier red, a reply cyan");
+  app.text_to(crate::model::schema::def("theme_code").unwrap(), "gruvbox");
+  let v = &app.tabs[app.active].view;
+  let g = crate::ui::theme_engine::preset("gruvbox");
+  assert_eq!(was_edge(v), [g.base[2], g.base[7]], "edges follow");
+  let rows: Vec<_> = v.shown_msgs().filter(|m| m.x.as_ref().is_some_and(|x| x.edge != 0)).collect();
+  let (post_row, note_row) = (rows[0], rows[1]);
+  assert_eq!(note_row.color, g.base[1], "the notification's name is the text colour");
+  let x = post_row.x.as_ref().unwrap();
+  assert_eq!(x.head[0].ink, g.base[4], ">>id yellow");
+  assert_eq!(x.head[1].ink, g.base[2], "[OP] red");
+  assert!(x.tail.iter().any(|s| s.ink == g.dim), "the reply count wears the dim grey");
+  assert!(
+    note_row.x.as_ref().unwrap().head.iter().any(|s| s.ink == crate::ui::theme::HEATSYNC),
+    "the brand mark stays"
+  );
+}

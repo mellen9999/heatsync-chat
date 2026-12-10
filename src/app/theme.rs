@@ -26,7 +26,14 @@ fn say_of(notes: &[Note]) -> String {
 impl App {
   // the palette is the setting's; every row, bar and screen reads it as it is drawn next
   pub(super) fn theme_follow(&mut self) {
+    let was = theme::was();
     theme::set(&self.set.theme());
+    // what rows, the prediction banner and the pinned list stored of the old palette moves to the new one
+    for v in self.tabs.iter_mut().flat_map(Tab::views) {
+      v.recolour(&was);
+    }
+    self.pred_bar.preds.recolour(&was);
+    self.pinned.posts.iter_mut().for_each(|p| p.color = was.name(p.color));
     self.res.apply_look(&self.set);
     self.relayout_where(None);
     // every bar and strip draws again on the new ground, not just what changed

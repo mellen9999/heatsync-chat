@@ -76,6 +76,29 @@ mod store {
   }
 }
 
+/// the palette as it was, taken before a theme change: carries a colour a row stored (its mark, its edge, a dim
+/// stamp) over to the same slot of the new palette. only the eight, the dim and the stripe dim are slots; any
+/// other value (a person's own colour) is not ours and stays as it is
+pub struct Was([u32; N]);
+
+pub fn was() -> Was {
+  Was(std::array::from_fn(store::get))
+}
+
+impl Was {
+  /// `c` in the colours now in use, if it was one of the slots' colours then. the flag bits above rgb are kept
+  pub fn now(&self, c: u32) -> u32 {
+    let rgb = c & 0xff_ffff;
+    let slot = (0..DIM_STRIPE + 1).find(|&i| self.0[i] == rgb);
+    slot.map_or(c, |i| c & !0xff_ffff | store::get(i))
+  }
+
+  /// a name's stored colour: only the text colour (a line with none of its own) moves; a chosen colour is content
+  pub fn name(&self, c: u32) -> u32 {
+    if c == self.0[1] { fg() } else { c }
+  }
+}
+
 /// make `t` the palette. the caller re-lays-out what it drew (`Fx::Look`)
 pub fn set(t: &Theme) {
   store::put(flat(t));
@@ -275,6 +298,21 @@ mod tests {
   fn the_default_palette_is_the_engines_heatsync() {
     use crate::ui::theme_engine::preset;
     assert_eq!(flat(&preset("heatsync")), DEFAULT);
+  }
+
+  #[test]
+  fn was_carries_a_stored_slot_colour_to_the_new_palette_and_leaves_a_chosen_one() {
+    use crate::ui::text::Ink;
+    use crate::ui::theme_engine::preset;
+    let was = was();
+    set(&preset("gruvbox"));
+    assert_eq!(
+      (was.now(0xff0000), was.now(0x808080), was.now(0xbcbcbc)),
+      (0xfb5441, preset("gruvbox").dim, preset("gruvbox").dim_stripe)
+    );
+    assert_eq!(was.now(Ink::BIG | 0xffffff) & 0xff_ffff, 0xebdbb2);
+    assert_eq!(was.now(Ink::BIG | 0xffffff) & !0xff_ffff, Ink::BIG, "the flags stay");
+    assert_eq!((was.now(0x123456), was.name(0xff0000), was.name(0xffffff)), (0x123456, 0xff0000, 0xebdbb2));
   }
 
   #[test]

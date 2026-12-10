@@ -363,6 +363,12 @@ impl Preds {
     }
   }
 
+  // a theme changed: each outcome's ink takes the new palette
+  pub fn recolour(&mut self, was: &crate::ui::theme::Was) {
+    let outcomes = self.map.values_mut().filter_map(|e| e.pred.as_mut()?.as_mut()).flat_map(|p| p.outcomes.iter_mut());
+    outcomes.for_each(|o| o.ink = was.now(o.ink));
+  }
+
   // ask again now (r), unless a request is already out
   pub fn expire(&mut self, chan: &str) {
     if let Some(e) = self.map.get_mut(chan).filter(|e| !e.inflight) {
@@ -399,6 +405,20 @@ mod tests {
   fn iso(ms: i64) -> String {
     use crate::util::time::{utc_day, utc_stamp};
     format!("{}T{}Z", utc_day(ms), &utc_stamp(ms)[6..])
+  }
+
+  // a banner already up when the theme changes takes the new palette's colours
+  #[test]
+  fn an_open_prediction_recolours_with_the_theme() {
+    let v = answer(json!([ev("ACTIVE", &iso(NOW - 30_000))]), json!([]), json!([]));
+    let mut preds = Preds::default();
+    preds.got("forsen", Ok(parse(&v, NOW).unwrap()));
+    let was = theme::was();
+    theme::set(&crate::ui::theme_engine::preset("gruvbox"));
+    preds.recolour(&was);
+    let o = &preds.get("forsen").unwrap().pred.as_ref().unwrap().as_ref().unwrap().outcomes;
+    assert_eq!((o[0].ink, o[1].ink), (theme::fg(), theme::magenta()));
+    assert_eq!(o[1].ink, 0xd3869b);
   }
 
   #[test]

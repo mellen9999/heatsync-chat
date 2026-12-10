@@ -420,6 +420,18 @@ impl ChatView {
     self.rows.iter().filter(|r| !r.hidden() && r.msg.kind.said()).map(|r| &r.msg)
   }
 
+  /// a theme changed: what the rows stored of the old palette (a mark's ink, an edge, a no-colour name) takes
+  /// the new one, so a feed, inbox or whisper row made before it recolours with the rest. laid out again by the caller
+  pub fn recolour(&mut self, was: &crate::ui::theme::Was) {
+    for r in &mut self.rows {
+      r.msg.color = was.name(r.msg.color);
+      if let Some(x) = r.msg.x.as_mut() {
+        x.edge = was.now(x.edge);
+        x.head.iter_mut().chain(x.tail.iter_mut()).for_each(|s| s.ink = was.now(s.ink));
+      }
+    }
+  }
+
   pub fn push(&mut self, mut msg: Message) {
     // seen is marked even with the glow off, so toggling it on doesn't light up regulars
     if msg.kind.said() && msg.system.is_none() {
