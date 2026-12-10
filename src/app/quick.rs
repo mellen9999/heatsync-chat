@@ -1,6 +1,7 @@
 // the ext's small composer commands: /set, /tab, /user, /lclear (the faces live in model::quick)
 use super::App;
 use super::pop::Subject;
+use super::tabs::spec_of;
 use crate::i18n::{f, t};
 use crate::model::ident;
 use crate::model::message::Platform;
@@ -46,7 +47,7 @@ impl App {
     let hit = self
       .tabs
       .iter()
-      .position(|t| t.name.eq_ignore_ascii_case(&q) || t.sources.iter().any(|s| s.1.eq_ignore_ascii_case(&q)));
+      .position(|t| t.name.eq_ignore_ascii_case(&q) || t.kind == Kind::Chat && spec_of(t).answers_to(&q));
     match hit {
       Some(i) if self.visible(i) => self.select(i),
       Some(_) => self.say(f("app.tab_hidden", &[("name", &q), ("key", &q)])),

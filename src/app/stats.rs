@@ -52,18 +52,16 @@ impl App {
   // /summary: the active channel tab's
   pub(super) fn summary_here(&mut self) {
     match self.tabs.get(self.active).filter(|t| !t.sources.is_empty()) {
-      Some(t) => {
-        let name = t.name.clone();
-        self.summary_open(name);
-      }
+      Some(_) => self.summary_open(self.active),
       None => self.say(t("app.stats.needs_tab")),
     }
   }
 
-  pub(super) fn summary_open(&mut self, tab: Box<str>) {
+  pub(super) fn summary_open(&mut self, i: usize) {
+    let Some((uid, name)) = self.tabs.get(i).map(|t| (t.uid, t.name.clone())) else { return };
     self.open_screen(Page::Summary);
     if let Some(s) = &mut self.screen {
-      s.of = tab;
+      (s.of, s.of_tab) = (name, uid);
     }
     self.summary_refresh();
   }
@@ -71,7 +69,7 @@ impl App {
   // the screen's lines, read fresh from the count
   pub(super) fn summary_refresh(&mut self) {
     let Some(s) = self.screen.as_ref().filter(|s| s.page() == Page::Summary) else { return };
-    let tab = self.tabs.iter().find(|t| t.name == s.of);
+    let tab = self.tabs.iter().find(|t| t.uid == s.of_tab);
     let (title, lines) = summary(&s.of, tab.map(|t| &t.stats), self.res.look.twelve);
     if let Some(s) = &mut self.screen {
       (s.shown, s.title) = (lines, title);

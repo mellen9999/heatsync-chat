@@ -60,6 +60,8 @@ pub struct Screen {
   pub(super) fonts: Vec<String>,
   // the summary: whose (tab name), and its title and lines as last read
   pub(super) of: Box<str>,
+  // the summary's tab by its uid: two tabs can read the same (a twitch `x` and a kick `x`)
+  pub(super) of_tab: u64,
   // the settings screen is asking "reset everything to defaults?": y does it, any other key keeps
   pub(super) ask_reset: bool,
   // the same for taking the settings backup in
@@ -157,6 +159,7 @@ impl Screen {
       ls: None,
       fonts: Vec::new(),
       of: "".into(),
+      of_tab: 0,
       ask_reset: false,
       ask_import: None,
       title: String::new(),

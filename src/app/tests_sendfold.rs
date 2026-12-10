@@ -114,7 +114,7 @@ impl Run {
       .collect::<Vec<_>>()
       .join(" ");
     let (net, _rx) = Net::tap();
-    let first: Box<str> = tab.split(' ').next().unwrap_or_default().into();
+    let first: Box<str> = crate::model::chan::Spec::from_line(&tab).unwrap().label().into();
     let mut a = App::new(net, vec![tab.into()], false);
     a.dpi = 1.0;
     a.res.set_scale(a.scale());

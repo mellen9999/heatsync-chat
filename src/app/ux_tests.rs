@@ -326,11 +326,11 @@ fn open_adds_a_links_tabs_and_skips_what_is_open() {
   assert!(said(&app).contains("isn't a heatsync.org/m/ link") && names(&app) == ["forsen"]);
   // forsen is open: only its kick leg is new; asmon and the youtube channel id are added
   typed(&mut app, "/layout https://heatsync.org/m/t:forsen,k:forsen+t:asmon+y:UC8yh-UI81uUteMDSOwQyx1g");
-  assert!(said(&app).starts_with("added 3 tabs: kick:forsen, asmon, yt:UC8yh-UI81uUteMDSOwQyx1g"), "{}", said(&app));
+  assert!(said(&app).starts_with("added 3 tabs: forsen, asmon, UC8yh-UI81uUteMDSOwQyx1g"), "{}", said(&app));
   assert!(!said(&app).contains("skipped"));
-  assert_eq!(names(&app), ["forsen", "kick:forsen", "asmon", "yt:UC8yh-UI81uUteMDSOwQyx1g"]);
+  assert_eq!(names(&app), ["forsen", "forsen", "asmon", "UC8yh-UI81uUteMDSOwQyx1g"]);
   // the first new tab is the one you land on
-  assert_eq!(&*app.tabs[app.active].name, "kick:forsen");
+  assert_eq!(&*app.tabs[app.active].name, "forsen");
   // again: nothing new
   typed(&mut app, "/open t:forsen+t:asmon");
   assert_eq!(said(&app), "already open");

@@ -161,8 +161,7 @@ impl App {
       }
       (Target::Summary, None) => {
         if let Some(i) = self.tabs_with(Platform::Twitch, &chan).first() {
-          let name = self.tabs[*i].name.clone();
-          self.summary_open(name);
+          self.summary_open(*i);
         }
       }
       (Target::BlockedTerms, None) => self.blocked_open(chan),

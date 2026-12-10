@@ -1,6 +1,8 @@
 // the whole app headless, part 3: streams, tabs, threads, line menus and chat logs
 
+use super::tabs::spec_of;
 use super::*;
+use crate::model::chan::Spec;
 use crate::model::message::Message;
 use crate::net::Cmd;
 use winit::keyboard::Key;
@@ -784,7 +786,7 @@ fn headless_tab_sync() {
   app.tabs[xqc].view.push(Message::system(0, Platform::Twitch, "kept"));
   let kept = app.tabs[xqc].view.len();
   while asked.try_recv().is_ok() {}
-  let names = |app: &App| app.channel_specs().iter().map(|s| s.name()).collect::<Vec<_>>();
+  let names = |app: &App| app.channel_specs().iter().map(|s| s.label()).collect::<Vec<_>>();
   let push = |app: &mut App, v: serde_json::Value| app.on_net(NetEvent::TabSync(frame(&v).unwrap()));
   push(
     &mut app,
@@ -795,7 +797,7 @@ fn headless_tab_sync() {
       {"id": "yt-2", "youtube": "lofigirl"},
     ]}),
   );
-  assert_eq!(names(&app), ["xqc", "kick:trainwreckstv", "yt:@lofigirl"]);
+  assert_eq!(names(&app), ["xqc", "trainwreckstv", "lofigirl"]);
   let xqc = app.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
   assert_eq!(app.tabs[xqc].view.len(), kept, "an open tab keeps its lines");
   let cmds: Vec<Cmd> = std::iter::from_fn(|| asked.try_recv().ok()).collect();
@@ -808,9 +810,9 @@ fn headless_tab_sync() {
   );
   // a list read before that one, landing after it, is dropped
   push(&mut app, json!({"type": "multichat:config", "rev": 4, "channels": [{"id": "forsen", "twitch": "forsen"}]}));
-  assert_eq!(names(&app), ["xqc", "kick:trainwreckstv", "yt:@lofigirl"]);
+  assert_eq!(names(&app), ["xqc", "trainwreckstv", "lofigirl"]);
   // a tab closed here goes up, with what the other client stored riding along
-  let lofi = app.tabs.iter().position(|t| &*t.name == "yt:@lofigirl").unwrap();
+  let lofi = app.tabs.iter().position(|t| &*t.name == "lofigirl").unwrap();
   app.remove_tab(lofi);
   let sent: Vec<_> = std::iter::from_fn(|| asked.try_recv().ok())
     .filter_map(|c| if let Cmd::Hs(HsCmd::TabSync(l)) = c { Some(l) } else { None })
@@ -826,7 +828,7 @@ fn headless_tab_sync() {
   // logged out: the account's lists no longer reach the tabs
   app.on_net(NetEvent::Me(None));
   push(&mut app, json!({"type": "multichat:config", "rev": 9, "channels": []}));
-  assert_eq!(names(&app), ["xqc", "kick:trainwreckstv"]);
+  assert_eq!(names(&app), ["xqc", "trainwreckstv"]);
 }
 
 // a live channel's tab carries a red dot (ext data-live): the poll asks for the open twitch and kick
@@ -1027,7 +1029,7 @@ fn a_kick_only_tab_wears_its_channels_sub_art() {
   let (net, _asked) = Net::tap();
   let mut app = App::new(net, vec!["kick:xqc".into()], false);
   app.on_net(NetEvent::KickBadges("xqc".into(), vec![(1, "https://files.kick.com/a/1".into())]));
-  let i = app.tabs.iter().position(|t| &*t.name == "kick:xqc").unwrap();
+  let i = app.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
   let room = app.tabs[i].view.channel.clone();
   assert_eq!(app.res.badges.kick_sub(&room, 3), Some("https://files.kick.com/a/1"));
   app.remove_tab(i);
@@ -1057,4 +1059,36 @@ fn headless_edit_form_follows_its_tab() {
   app.open_form(Some(at(&app, "shroud").unwrap()));
   app.remove_tab(at(&app, "shroud").unwrap());
   assert!(app.form.is_none(), "a form for a gone tab closes");
+}
+
+// the bar, the edit title and /tab read a tab by its bare name, never the saved `kick:` / `yt:` form; two tabs that
+// read the same stay two tabs (the summary follows the tab, not its name)
+//   cargo test --release headless_tab_labels
+#[test]
+fn headless_tab_labels() {
+  const UC: &str = "UC8yh-UI81uUteMDSOwQyx1g";
+  let (net, _asked) = Net::tap();
+  let lines = ["forsen", "kick:slug", "yt:@drdisrespect", &format!("yt:{UC}"), "mix kick:other yt:@mixyt"];
+  let mut app = App::new(net, lines.iter().map(|l| (*l).into()).collect(), false);
+  let names: Vec<_> = app.tabs.iter().filter(|t| !t.sources.is_empty()).map(|t| t.name.to_string()).collect();
+  assert_eq!(names, ["forsen", "slug", "drdisrespect", UC, "mix"]);
+  let saved: Vec<_> = app.tabs.iter().filter(|t| !t.sources.is_empty()).map(|t| spec_of(t).line()).collect();
+  assert_eq!(saved, lines, "what is saved keeps its prefixes");
+  // /tab takes the bare name and every prefixed form
+  for q in ["slug", "kick:slug", "drdisrespect", "yt:@drdisrespect", "@drdisrespect", "other", "yt:@mixyt"] {
+    let want = app.tabs.iter().position(|t| spec_of(t).answers_to(q)).unwrap();
+    app.select(0);
+    app.goto_tab(q);
+    assert_eq!(app.active, want, "{q}");
+  }
+  // a twitch and a kick tab of one name: the summary opens the tab asked for
+  app.add_tab(&Spec::from_line("kick:forsen").unwrap());
+  let (tw, ki) = (app.tabs.iter().position(|t| &*t.name == "forsen").unwrap(), app.tabs.len() - 1);
+  assert_ne!(tw, ki);
+  assert_eq!((&*app.tabs[tw].name, &*app.tabs[ki].name), ("forsen", "forsen"));
+  app.tabs[ki].stats.ended = true;
+  app.summary_open(ki);
+  assert_eq!(app.screen.as_ref().unwrap().of_tab, app.tabs[ki].uid);
+  app.summary_refresh();
+  assert_eq!(app.screen.as_ref().unwrap().title, "forsen stream ended", "the kick tab's count, not the twitch tab's");
 }

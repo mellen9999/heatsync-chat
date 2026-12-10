@@ -180,9 +180,19 @@ impl Spec {
     Ok(Spec { twitch, kick, youtube })
   }
 
-  // the tab's name: its first feed (`forsen`, `kick:slug`, `yt:@handle`)
-  pub fn name(&self) -> String {
-    self.tokens().into_iter().next().unwrap_or_default()
+  // what a tab is called on screen: its first feed, bare (`forsen`, `slug`, `handle`, or the `UC…` id: nothing
+  // here knows a channel's name). the platform is the lines' own tile, never a prefix. the saved form is `line`
+  pub fn label(&self) -> String {
+    [&self.twitch, &self.kick, &self.youtube].into_iter().find(|s| !s.is_empty()).map_or("", |s| bare(s)).to_owned()
+  }
+
+  // does `q` (lowercase, as typed) mean this tab: its label, a saved token (`kick:slug`, `yt:@handle`), or any
+  // feed's key with or without its `@`
+  pub fn answers_to(&self, q: &str) -> bool {
+    let q = q.trim_start_matches('@');
+    self.label().eq_ignore_ascii_case(q)
+      || self.tokens().iter().any(|t| t.eq_ignore_ascii_case(q))
+      || [&self.twitch, &self.kick, &self.youtube].into_iter().any(|k| !k.is_empty() && bare(k).eq_ignore_ascii_case(q))
   }
 
   // the spec of feeds already running, dropping any that would not survive a restart
@@ -447,7 +457,8 @@ mod tests {
     ] {
       assert_eq!(yt_key(typed), Ok(UC.into()), "{typed}");
     }
-    assert_eq!(Spec::parse("", "", UC).unwrap().name(), format!("yt:{UC}"));
+    assert_eq!(Spec::parse("", "", UC).unwrap().label(), UC, "no channel name known: the id");
+    assert_eq!(Spec::parse("", "", UC).unwrap().line(), format!("yt:{UC}"), "saved as it was");
     assert_eq!(Spec::from_line(&format!("yt:{UC}")), Spec::parse("", "", UC));
     assert_eq!(Spec::parse("", "", "UCabcdefghijklmnopqrstuvw"), Err(Err::YtHandle), "25 chars");
     assert_eq!(Spec::parse("", "", "UCabcdefghijklmnopqrstu"), Err(Err::YtHandle), "23 chars");
@@ -472,13 +483,39 @@ mod tests {
   }
 
   #[test]
+  fn a_tab_reads_as_a_bare_name_while_its_saved_line_keeps_the_prefixes() {
+    const UC: &str = "UC8yh-UI81uUteMDSOwQyx1g";
+    let cases = [
+      (sp("forsen", "", ""), "forsen", "forsen"),
+      (sp("", "slug", ""), "slug", "kick:slug"),
+      (sp("", "", "@drdisrespect"), "drdisrespect", "yt:@drdisrespect"),
+      (sp("", "", UC), UC, "yt:UC8yh-UI81uUteMDSOwQyx1g"),
+      // merged: the first feed names it, the line keeps all three
+      (sp("a", "b", "@cde"), "a", "a kick:b yt:@cde"),
+      (sp("", "b", "@cde"), "b", "kick:b yt:@cde"),
+    ];
+    for (s, label, line) in cases {
+      assert_eq!((s.label().as_str(), s.line().as_str()), (label, line));
+      assert_eq!(Spec::from_line(line), Ok(s), "the saved form still loads");
+    }
+    assert_eq!(Spec::default().label(), "");
+  }
+
+  #[test]
+  fn a_tab_answers_to_its_bare_name_and_to_every_saved_token() {
+    let m = sp("a", "b", "@cde");
+    for q in ["a", "b", "cde", "@cde", "kick:b", "yt:@cde", "A"] {
+      assert!(m.answers_to(q), "{q}");
+    }
+    assert!(!m.answers_to("kick:a") && !m.answers_to("zzz"));
+  }
+
+  #[test]
   fn line_roundtrip() {
     for s in [sp("forsen", "", ""), sp("", "xqc", ""), sp("a", "b", "@c33"), sp("", "k", "@yy_y"), sp("", "", "@abc")] {
       assert_eq!(Spec::from_line(&s.line()), Ok(s.clone()));
     }
-    assert_eq!(sp("a", "b", "@cde").name(), "a");
-    assert_eq!(sp("", "b", "@cde").name(), "kick:b");
-    assert_eq!(sp("", "", "@cde").name(), "yt:@cde");
+    assert_eq!(sp("a", "b", "@cde").line(), "a kick:b yt:@cde");
     // old saved tabs are single words
     assert_eq!(Spec::from_line("forsen"), Ok(sp("forsen", "", "")));
     assert_eq!(Spec::from_line("kick:xqc"), Ok(sp("", "xqc", "")));

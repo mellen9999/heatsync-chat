@@ -154,6 +154,6 @@ fn a_kick_removal_folds_the_same_way() {
   for who in ["a", "b"] {
     a.on_net(NetEvent::RelayClear { platform: Platform::Kick, key: "xqc".into(), login: who.into(), secs: Some(30) });
   }
-  let i = a.tabs.iter().position(|t| &*t.name == "kick:xqc").unwrap();
+  let i = a.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
   assert_eq!(a.tabs[i].view.bodies(), ["▸ 2 people timed out"]);
 }

@@ -134,7 +134,7 @@ pub(super) fn make_tab(net: &crate::net::Net, spec: &Spec) -> Tab {
   let mut view = ChatView::new(SCROLLBACK, first);
   view.tags = tags(&sources);
   view.filtered = true;
-  Tab::new(spec.name().into(), Kind::Chat, view, sources)
+  Tab::new(spec.label().into(), Kind::Chat, view, sources)
 }
 
 impl Tab {
@@ -343,7 +343,7 @@ impl App {
     let w = self.body().w;
     let t = &mut self.tabs[i];
     let first = new.first().map_or(Box::from(""), |s| s.1.clone());
-    t.name = spec.name().into();
+    t.name = spec.label().into();
     t.target = 0;
     // a feed the tab no longer has takes its lines with it (the view stays when the first feed's key does:
     // `xqc kick:xqc` edited to `kick:xqc` keeps the kick lines, not the twitch ones)
@@ -429,7 +429,7 @@ impl App {
     let mut names: Vec<String> = Vec::new();
     for spec in &specs {
       if let Some(s) = layout_link::fresh(spec, &have) {
-        names.push(s.name());
+        names.push(s.label());
         have.push(s.clone());
         self.push_tab(&s);
       }
@@ -587,10 +587,7 @@ impl App {
     self.close_form();
     match act {
       Act::Summary => {
-        if let Some(t) = self.tabs.get(tab) {
-          let name = t.name.clone();
-          self.summary_open(name);
-        }
+        self.summary_open(tab);
       }
       Act::Pred => chan.into_iter().for_each(|c| self.pred_open(c)),
       Act::Status => chan.into_iter().for_each(|c| self.status_open(c)),

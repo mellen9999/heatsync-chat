@@ -116,7 +116,7 @@ pub fn spec(o: &Raw) -> Spec {
 }
 
 fn has_feed(s: &Spec) -> bool {
-  !s.name().is_empty()
+  !s.label().is_empty()
 }
 
 // one entry of the account's list. `tab`: it has a tab here (false: nothing this app can open, or a feed an

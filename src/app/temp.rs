@@ -111,7 +111,7 @@ impl App {
       return if self.visible(i) {
         self.select(i)
       } else {
-        self.say(f("app.tab_hidden", &[("name", &spec.name()), ("key", &sources_of(spec)[0].1)]))
+        self.say(f("app.tab_hidden", &[("name", &spec.label()), ("key", &sources_of(spec)[0].1)]))
       };
     }
     self.drop_temp_if(|_| true);
@@ -269,7 +269,7 @@ mod tests {
     assert!(played(&mut rx).is_empty(), "off");
     app.set.live_click_watch = true;
     app.popup_clicked(Click::Live(Platform::Kick, "big".into()));
-    assert_eq!(&*app.tabs[app.active].name, "kick:big");
+    assert_eq!(&*app.tabs[app.active].name, "big");
     assert_eq!(played(&mut rx), ["https://kick.com/big"]);
     // a switched game opens and never plays
     app.popup_clicked(Click::Channel(Platform::Twitch, "small".into()));
@@ -309,9 +309,9 @@ mod tests {
     assert_eq!((&*app.tabs[t].name, app.active), ("xqc", t));
     assert_eq!(saved(&app), ["forsen"]);
     let n = app.tabs.len();
-    look(&mut app, "kick:big");
+    look(&mut app, "big");
     assert_eq!(app.tabs.len(), n, "one slot");
-    assert_eq!(&*app.tabs[app.temp_at().unwrap()].name, "kick:big");
+    assert_eq!(&*app.tabs[app.temp_at().unwrap()].name, "big");
     assert!(app.tabs.iter().all(|t| &*t.name != "xqc"));
     assert_eq!(saved(&app), ["forsen"]);
   }
@@ -401,8 +401,8 @@ mod tests {
     app.save_tabs();
     app.tab_sync_push();
     assert_eq!(saved(&app), ["forsen"]);
-    assert_eq!(app.channel_specs().iter().map(|s| s.name()).collect::<Vec<_>>(), ["forsen"]);
-    assert!(app.other_specs(None).iter().all(|s| s.name() != "xqc"), "not in /share either");
+    assert_eq!(app.channel_specs().iter().map(|s| s.label()).collect::<Vec<_>>(), ["forsen"]);
+    assert!(app.other_specs(None).iter().all(|s| s.label() != "xqc"), "not in /share either");
     let sent: Vec<String> = std::iter::from_fn(|| rx.try_recv().ok())
       .filter_map(|c| if let Cmd::Hs(HsCmd::TabSync(l)) = c { Some(format!("{l:?}")) } else { None })
       .collect();
