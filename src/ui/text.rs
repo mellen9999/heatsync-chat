@@ -30,6 +30,9 @@ impl Ink {
   pub const REVERSE: u32 = 1 << 25;
   // dim that lifts to the lighter gray when drawn on a zebra stripe (`Text::stripe`)
   pub const LIFT: u32 = 1 << 26;
+  // a mark that reads too small at the text size (a whisper's →): drawn BIG_K× bigger, the line keeps its height
+  pub const BIG: u32 = 1 << 27;
+  pub const BIG_K: f32 = 1.5;
 }
 
 impl Default for Ink {
@@ -319,6 +322,11 @@ impl Text {
       b.push(StyleProperty::Brush(s.ink), s.range.clone());
       if s.bold {
         b.push(StyleProperty::FontWeight(FontWeight::BOLD), s.range.clone());
+      }
+      if s.ink.0 & Ink::BIG != 0 {
+        b.push(StyleProperty::FontSize(self.font_px * Ink::BIG_K), s.range.clone());
+        // its box shrinks by the same factor, so the bigger glyph never pushes the line taller
+        b.push(StyleProperty::LineHeight(LineHeight::Absolute(line / Ink::BIG_K)), s.range.clone());
       }
     }
     // every emoji cluster goes to the emoji font: left to fallback, the monospace's own text-style ❤ ☺ 1 won, and a

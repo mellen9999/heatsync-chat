@@ -2771,3 +2771,37 @@ fn an_outgoing_whisper_row_has_a_white_edge_and_aligns_with_an_incoming_one() {
   assert!(first_ink(&out).is_some(), "text is drawn past the edge column");
   assert_eq!(first_ink(&out), first_ink(&inc), "text starts where an incoming row's does");
 }
+
+// a whisper's arrow is drawn big (it was a hairline at the text size), and the row stays as tall as any other
+#[test]
+fn a_whisper_arrow_is_drawn_big_and_the_row_keeps_its_height() {
+  use crate::model::whisper::{Status, Via, Whisper, Who};
+  use parley::PositionedLayoutItem;
+  let who = Who { via: Via::Twitch, id: "1".into(), login: "bob".into(), name: "Bob".into(), color: theme::GREEN };
+  let w = Whisper { key: 1, ext: "".into(), ts: 1, out: false, who, text: "hi".into(), status: Status::Sent };
+  let mut res = Res::new(1.0);
+  let font = res.text.font_px;
+  let row = lay(&mut res, &crate::model::whisper::message(&w, false));
+  let plain = lay(&mut res, &said("bob", "hi"));
+  let sizes = |l: &TextLayout| -> Vec<(String, f32)> {
+    l.lines()
+      .flat_map(|ln| ln.items().collect::<Vec<_>>())
+      .filter_map(|it| match it {
+        PositionedLayoutItem::GlyphRun(g) => {
+          let r = g.run();
+          Some((r.text_range().len().to_string(), r.font_size()))
+        }
+        _ => None,
+      })
+      .collect()
+  };
+  let big = sizes(&row.layout).iter().filter(|(_, px)| *px > font).count();
+  assert_eq!(big, 1, "one run, the arrow, is drawn bigger than the text: {:?}", sizes(&row.layout));
+  assert!(sizes(&row.layout).iter().any(|(_, px)| (*px - font * crate::ui::text::Ink::BIG_K).abs() < 0.01));
+  assert_eq!(
+    row.layout.height(),
+    plain.layout.height(),
+    "the row is as tall as a plain one: {:?}",
+    (row.layout.len(), plain.layout.len())
+  );
+}

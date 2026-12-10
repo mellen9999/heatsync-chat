@@ -240,6 +240,10 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       let a = s.len();
       s.push_str(&m.body);
       spans.push(Span { range: a..s.len(), ink: Ink(m.color), bold: false });
+      // your own whisper told back (`→ name: text`): its arrow drawn big, like the whisper row's
+      if m.body.starts_with(theme::WHISPER_ARROW) {
+        spans.push(Span { range: a..a + theme::WHISPER_ARROW.len(), ink: Ink(m.color | Ink::BIG), bold: true });
+      }
     }
   } else {
     for g in x.map_or(&[][..], |x| &x.head) {

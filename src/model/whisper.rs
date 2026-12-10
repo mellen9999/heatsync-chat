@@ -486,7 +486,10 @@ pub fn message(w: &Whisper, hide: bool) -> Message {
     head: Box::new([Seg { text: brand.into(), ink, bold: true }]),
     branded: true,
     tail: Box::new([
-      Seg { text: " → ".into(), ink: arrow, bold: true },
+      Seg { text: " ".into(), ink: arrow, bold: true },
+      // the arrow alone is drawn big: big spaces round it read as a hole in the line
+      Seg { text: theme::WHISPER_ARROW.into(), ink: arrow | crate::ui::text::Ink::BIG, bold: true },
+      Seg { text: " ".into(), ink: arrow, bold: true },
       Seg { text: to_name.to_string().into(), ink: to_ink, bold: true },
     ]),
     edge: 0,
@@ -696,8 +699,14 @@ mod tests {
     assert!(m.user_id.is_empty(), "your own side is just \"you\": no paint");
     assert!(m.has(flag::BRAND) && !m.has(flag::ALERT));
     let x = m.x.unwrap();
-    assert_eq!(&*x.tail[1].text, "Bob");
-    assert_eq!(x.tail[0].ink, theme::WHITE, "the arrow is plain text, not orange");
+    assert_eq!(&*x.tail[3].text, "Bob");
+    assert_eq!(&*x.tail[1].text, theme::WHISPER_ARROW);
+    assert_eq!(x.tail[1].ink & 0xff_ffff, theme::WHITE, "the arrow is plain text, not orange");
+    assert!(
+      x.tail[1].ink & crate::ui::text::Ink::BIG != 0,
+      "the arrow is drawn big: at the text size it was a hairline"
+    );
+    assert!(x.tail[0].ink & crate::ui::text::Ink::BIG == 0, "its spaces are not");
     w.status = Status::Failed(Fail::Relink);
     let m = message(&w, false);
     assert!(m.has(flag::ALERT) && m.body.contains("re-link"));
@@ -705,10 +714,10 @@ mod tests {
     w.status = Status::Sent;
     assert_eq!(&*message(&w, false).user_id, "42", "their name wears their paint");
     let m = message(&w, false);
-    assert_eq!(m.x.as_ref().unwrap().tail[0].ink, theme::WHITE, "and not cyan the other way");
+    assert_eq!(m.x.as_ref().unwrap().tail[1].ink & 0xff_ffff, theme::WHITE, "and not cyan the other way");
     assert!(m.has(flag::HIGHLIGHTED));
     assert_eq!(&*m.nick, "Bob");
-    assert_eq!(&*m.x.unwrap().tail[1].text, "you");
+    assert_eq!(&*m.x.unwrap().tail[3].text, "you");
     assert_eq!(key_of("w7"), Some(7));
     assert_eq!(key_of("x7"), None);
   }

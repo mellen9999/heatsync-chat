@@ -50,7 +50,8 @@ impl ToastLine {
     let more = if self.n > 1 { format!(" ×{}", self.n) } else { String::new() };
     // streamer mode: who, never what
     let line = if self.out {
-      if hide { format!("→ {}", self.name) } else { format!("→ {}: {}", self.name, self.snippet) }
+      let a = theme::WHISPER_ARROW;
+      if hide { format!("{a} {}", self.name) } else { format!("{a} {}: {}", self.name, self.snippet) }
     } else if hide {
       f("app.whispers.toast_from", &[("name", &self.name), ("more", &more)])
     } else {
