@@ -5,6 +5,7 @@ one section per tag, newest first, from the commit subjects. a release needs its
 ## 0.4.62 · 2026-12-10
 
 - feat(theme): themes. eight presets (heatsync, soft, gruvbox, nord, dracula, solarized, tokyonight, catppuccin) or your own eight colours, in settings › theme, `/theme` and `/themecode`. the window recolours live, a light pick is darkened so text stays readable and says so, and enter on the code row copies a code you can share. it follows your account
+- fix(theme): text on the alternate-row stripe stays readable in every theme (solarized's stripe was too light for its text)
 - fix(theme): feed, inbox, whisper and prediction rows made before a theme change recolour with it
 - fix(youtube): a scheduled stream is connected but not live: no live dot until it starts, and `/watch` plays a live channel
 - fix(settings): the picker's here chip (alt-h) is the one control for only-this-room emotes; the duplicate settings row is gone

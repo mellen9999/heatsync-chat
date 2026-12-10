@@ -19,6 +19,7 @@ pub const CODE_MAX_LEN: usize = 80;
 const FILL_K: u32 = 128;
 const MENTION_K: u32 = 95;
 const ZEBRA_ON_BLACK: u32 = 0x444444;
+const FG_ON_ZEBRA_MIN_RATIO: f64 = 4.5;
 const DIM_ON_BLACK: u32 = 0x808080;
 const DIM_STRIPE_ON_STRIPE: u32 = 0xbcbcbc;
 
@@ -185,8 +186,10 @@ fn pure(c: u32) -> u32 {
   if l > 0.5 { from_hsl(h, s, 0.5) } else { c }
 }
 
-fn zebra_on(bg: u32) -> u32 {
-  let want = luminance(bg) + luminance(ZEBRA_ON_BLACK);
+fn zebra_on(bg: u32, fg: u32) -> u32 {
+  let cap = (luminance(fg) + 0.05) / FG_ON_ZEBRA_MIN_RATIO - 0.05;
+  let full = luminance(bg) + luminance(ZEBRA_ON_BLACK);
+  let want = full.min(cap);
   let [r, g, b] = rgb(bg);
   let at = |f: f64| to_hex(r + (255.0 - r) * f, g + (255.0 - g) * f, b + (255.0 - b) * f);
   let (mut lo, mut hi) = (0.0, 1.0);
@@ -194,7 +197,16 @@ fn zebra_on(bg: u32) -> u32 {
     let mid = (lo + hi) / 2.0;
     if luminance(at(mid)) < want { lo = mid } else { hi = mid }
   }
-  at(hi)
+  let mut out = at(hi);
+  // capped: rounding to a byte can tip the stripe under the ratio, so step back down
+  if want < full {
+    let mut f = hi;
+    while contrast(fg, out) < FG_ON_ZEBRA_MIN_RATIO && f > 0.0 {
+      out = at(f);
+      f -= 0.001;
+    }
+  }
+  out
 }
 
 fn grey_on(base: u32, ground: u32, ratio: f64) -> u32 {
@@ -212,7 +224,7 @@ fn grey_on(base: u32, ground: u32, ratio: f64) -> u32 {
 /// the eight in, everything out. the eight must already be clamped (or a preset)
 pub fn derive(base: Base8) -> Theme {
   let [bg, fg, red, green, yellow, blue, magenta, cyan] = base;
-  let zebra = zebra_on(bg);
+  let zebra = zebra_on(bg, fg);
   let dim = grey_on(DIM_ON_BLACK, bg, contrast(DIM_ON_BLACK, 0));
   let dim_stripe = grey_on(DIM_STRIPE_ON_STRIPE, zebra, contrast(DIM_STRIPE_ON_STRIPE, ZEBRA_ON_BLACK));
   let fill = |accent: u32, label: u32, ratio: f64, k0: u32| {
@@ -409,6 +421,7 @@ mod tests {
     assert_eq!(c["accentMinRatio"].as_f64(), Some(ACCENT_MIN_RATIO));
     assert_eq!(c["fillLabelMinRatio"].as_f64(), Some(FILL_LABEL_MIN_RATIO));
     assert_eq!(c["fillFgMinRatio"].as_f64(), Some(FILL_FG_MIN_RATIO));
+    assert_eq!(c["fgOnZebraMinRatio"].as_f64(), Some(FG_ON_ZEBRA_MIN_RATIO));
     assert_eq!(c["nameMinRatio"].as_f64(), Some(NAME_MIN_RATIO));
     assert_eq!(c["codePrefix"].as_str(), Some(CODE_PREFIX));
     assert_eq!(c["codeMaxLen"].as_u64(), Some(CODE_MAX_LEN as u64));
@@ -440,6 +453,25 @@ mod tests {
       let want: Vec<&str> = case["notes"].as_array().unwrap().iter().map(|n| n.as_str().unwrap()).collect();
       let got: Vec<String> = notes.iter().map(|n| n.english()).collect();
       assert_eq!(got, want, "{name}: notes");
+      let codes: Vec<(String, Option<String>)> = case["noteCodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| (c["code"].as_str().unwrap().to_string(), c["slot"].as_str().map(String::from)))
+        .collect();
+      let mine: Vec<(String, Option<String>)> = notes
+        .iter()
+        .map(|n| {
+          let (code, slot) = match n {
+            Note::NotAColour(s) => ("slot-bad", Some(*s)),
+            Note::BgDarkened => ("bg-darkened", None),
+            Note::FgLightened => ("fg-lightened", None),
+            Note::AccentLightened(s) => ("accent-lightened", Some(*s)),
+          };
+          (code.to_string(), slot.map(|s| SLOTS[s].to_string()))
+        })
+        .collect();
+      assert_eq!(mine, codes, "{name}: note codes");
     }
   }
 
