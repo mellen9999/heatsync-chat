@@ -618,6 +618,7 @@ impl App {
       NetEvent::FollowChange(c) => self.on_follow_change(c),
       NetEvent::ModesDone { chan, set, res } => self.on_modes_done(chan, set, res),
       NetEvent::StreamInfo { chan, info } => self.on_stream_info(chan, info),
+      NetEvent::KickLeg { slug, streamer } => self.on_kick_leg(&slug, streamer),
       NetEvent::Pred { chan, res } => self.on_pred(chan, res),
       NetEvent::Suite { chan, cmd, res } => self.on_suite(chan, cmd, res),
       NetEvent::Chan { chan, cmd, res } => self.on_chan_tools(chan, cmd, res),

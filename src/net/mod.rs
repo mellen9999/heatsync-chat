@@ -22,6 +22,7 @@ pub mod inventory;
 pub mod irc;
 mod joins;
 mod kick;
+mod kickleg;
 mod kicksend;
 mod lanes;
 mod links;
@@ -526,6 +527,11 @@ pub enum NetEvent {
     chan: Box<str>,
     info: Option<crate::model::status::Info>,
   },
+  // a kick channel's answer to "is it a streamer" (None = kick did not say), for a tab leg nobody typed
+  KickLeg {
+    slug: Box<str>,
+    streamer: Option<bool>,
+  },
   // a twitch channel's prediction (Err = no sensible answer)
   Pred {
     chan: Box<str>,
@@ -690,6 +696,8 @@ pub enum Cmd {
   Modes(Box<str>, crate::model::modes::Set),
   // a twitch channel's stream, for /status
   StreamInfo(Box<str>),
+  // is this kick channel a streamer (a tab's guessed kick leg)
+  KickLeg(Box<str>),
   // a twitch channel's prediction, for the banner and /predictions
   Pred(Box<str>),
   // twitch's mod suite in a room (by login): warn, shoutout, shield mode
@@ -1043,6 +1051,7 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
           watch("linked channels", links::discover(http.clone(), ch, tab, out.clone()), out.clone());
         }
       }
+      Cmd::KickLeg(slug) => watch("kick leg", kickleg::ask(http.clone(), slug, out.clone()), out.clone()),
       Cmd::Part(ch) => {
         open.part(&ch);
         let _ = stv_tx.send(seventv::Cmd::Unwatch(ch.clone()));

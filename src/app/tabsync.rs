@@ -59,6 +59,7 @@ impl App {
       self.tab_sync_push();
     }
     self.net.send(Cmd::Hs(HsCmd::TabPull));
+    self.ask_guessed_kicks();
   }
 
   // your tabs changed here (save_tabs): they go to the account
@@ -111,6 +112,7 @@ impl App {
     let _ = store::write(SAVED, &self.tabsync.saved(&user));
     self.lay_tabs(&want);
     self.pull_targets();
+    self.ask_guessed_kicks();
     self.input_dirty = true;
   }
 

@@ -13,6 +13,7 @@ use std::collections::VecDeque;
 use serde_json::{Map, Value, json};
 
 use crate::model::chan::{self, Spec};
+use crate::model::kick_leg;
 use crate::model::message::Platform;
 use crate::model::sendto::Targets;
 use crate::model::tab_legs;
@@ -183,6 +184,22 @@ impl TabSync {
     self.pending.clear();
     self.set_list(f.list);
     Some(self.tabs())
+  }
+
+  // the kick channels the account's tabs hold that nobody typed (the twitch name, no `kickExplicit`): each one
+  // is asked of heatsync, and a conclusive no takes it off (model/kick_leg.rs)
+  pub fn guessed_kicks(&self) -> Vec<Box<str>> {
+    let on = |r: &Raw, k| truthy(r.get(k));
+    self
+      .list
+      .iter()
+      .filter(|e| e.tab)
+      .filter(|e| {
+        let (twitch, kick) = (text(&e.raw, "twitch"), text(&e.raw, "kick"));
+        kick_leg::guessed(&kick_leg::Entry { twitch, kick, explicit: on(&e.raw, "kickExplicit") })
+      })
+      .map(|e| text(&e.raw, "kick").to_ascii_lowercase().into())
+      .collect()
   }
 
   // what the account says a tab sends to (the ext's `sendTargets` in its entry); untouched when it has none
@@ -374,6 +391,17 @@ fn retarget(raw: &Raw, t: &Spec, others: &[&str]) -> Raw {
     if !now.is_empty() || raw.contains_key(k) {
       r.insert(k.into(), Value::String(wire));
     }
+    // a kick leg put on here was asked for; one taken off takes its explicit mark and send choice with it
+    if k == "kick" {
+      if now.is_empty() {
+        r.remove("kickExplicit");
+        if let Some(o) = r.get_mut("sendTargets").and_then(Value::as_object_mut) {
+          o.remove("kick");
+        }
+      } else {
+        r.insert("kickExplicit".into(), Value::Bool(true));
+      }
+    }
   }
   if let Some(m) = more_for(raw, t, false) {
     r.insert("more".into(), m);
@@ -401,6 +429,9 @@ fn fresh(t: &Spec, ids: &[&str], now_ms: i64) -> Raw {
   r.insert("id".into(), id.into());
   r.insert("twitch".into(), t.twitch.clone().into());
   r.insert("kick".into(), t.kick.clone().into());
+  if !t.kick.is_empty() {
+    r.insert("kickExplicit".into(), true.into());
+  }
   r.insert("youtube".into(), yt_wire(&t.youtube).into());
   if let Some(m) = more_for(&r, t, true) {
     r.insert("more".into(), m);
@@ -554,11 +585,11 @@ mod tests {
       {"id": "ch", "twitch": "ch", "youtube": "https://www.youtube.com/c/someone"},
     ]);
     s.inbound("me", fr(list, None));
-    // kick added to forsen
+    // kick added to forsen: typed here, so marked as asked for (no client judges it a guess)
     let out = s.outbound(&[sp("forsen", "forsen", ""), sp("ch", "", "")], 0).unwrap();
     assert_eq!(
       out[0],
-      json!({"id": "forsen", "twitch": "forsen", "kick": "forsen", "youtube": "", "sendTargets": {"kick": false}})
+      json!({"id": "forsen", "twitch": "forsen", "kick": "forsen", "kickExplicit": true, "youtube": "", "sendTargets": {"kick": false}})
     );
     // twitch renamed on the entry with a feed we can't read: the id follows twitch, the UC leg stays
     let out = s.outbound(&[sp("forsen", "forsen", ""), sp("ch2", "", "")], 0).unwrap();

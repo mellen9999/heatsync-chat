@@ -3,7 +3,13 @@
 // kick lets anyone hold a name: a streamer's tab grew a leg onto an empty room. a leg is GUESSED when it carries the
 // twitch name and was not typed (`kickExplicit` absent); a guessed leg stays only if that kick channel is a streamer
 // (/api/live/info `streamer`). a typed leg, or one whose name differs (a linked account), is never judged
-#![allow(dead_code)] // the rule lands with its vectors; the call from the live-info answer comes with the tab edit
+
+use serde_json::Value;
+
+// /api/live/info's `streamer` for a kick channel: true, false, or None when kick did not say (a maybe, never a no)
+pub fn streamer(v: &Value) -> Option<bool> {
+  v.get("streamer").and_then(Value::as_bool)
+}
 
 // a tab entry as far as this rule reads it
 pub struct Entry<'a> {
@@ -30,7 +36,15 @@ pub fn keep(e: &Entry, streamer: Option<bool>, adopt: bool) -> bool {
 #[cfg(test)]
 mod tests {
   use super::*;
-  use serde_json::Value;
+  use serde_json::json;
+
+  #[test]
+  fn only_a_stated_answer_is_one() {
+    assert_eq!(streamer(&json!({"streamer": true})), Some(true));
+    assert_eq!(streamer(&json!({"streamer": false})), Some(false));
+    assert_eq!(streamer(&json!({"isLive": false})), None);
+    assert_eq!(streamer(&json!({"streamer": "no"})), None);
+  }
 
   const FILE: &str = include_str!("kick-leg.vectors.json");
 

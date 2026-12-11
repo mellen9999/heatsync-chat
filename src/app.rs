@@ -49,6 +49,7 @@ mod input;
 mod inventory;
 mod jump;
 mod keys;
+mod kickleg;
 mod layout;
 mod link;
 mod lists;
@@ -492,6 +493,8 @@ pub struct App {
   ui_get_at: Option<Instant>,
   // your channel tabs as the account holds them (tabsync.rs)
   tabsync: crate::model::tabsync::TabSync,
+  // the guessed kick legs asked of heatsync this run (kickleg.rs)
+  kick_asked: std::collections::HashSet<Box<str>>,
   // input-method composition, and the window's side of it
   ime: Ime,
   ime_win: ime::ImeWin,
@@ -769,6 +772,7 @@ impl App {
       hs_authed: false,
       hs_uid: None,
       tabsync: Default::default(),
+      kick_asked: Default::default(),
       ui_get_at: None,
       ime: Ime::default(),
       ime_win: Default::default(),
