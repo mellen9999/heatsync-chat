@@ -139,7 +139,10 @@ fn step(
   if let Some(p) = s.get("picks").and_then(Value::as_object) {
     for (word, a) in p {
       let a = a.as_str().ok_or("pick alias")?;
-      picks.put(word, Some(Rec { url: url(a).into(), zero_width: w.emote(a)?.zw, provider: "7tv" }));
+      let em = w.emote(a)?;
+      // a pick carries the provider of the emote it was made from: a platform's own is never a pick it can ship
+      let provider = ["twitch", "kick", "youtube"].into_iter().find(|p| *p == em.p).unwrap_or("7tv");
+      picks.put(word, Some(Rec { url: url(a).into(), zero_width: em.zw, provider }));
     }
   }
   let text = match s.get("textRepeat") {
@@ -205,5 +208,5 @@ fn the_box_agrees_with_the_law_on_every_send_step_it_can_say() {
   // steps into `said`
   let n = |k| cannot.get(&k).copied().unwrap_or(0);
   let split = (said, n(Cannot::Edit), n(Cannot::HsGlobal), n(Cannot::KickOwn), n(Cannot::KickOverflow));
-  assert_eq!(split, (21, 7, 0, 1, 1), "the sending split moved");
+  assert_eq!(split, (25, 7, 0, 1, 1), "the sending split moved");
 }

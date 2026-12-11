@@ -98,7 +98,12 @@ impl<'a> Draft<'a> {
     {
       return e(x, From::Native);
     }
-    if let Some(r) = picks.and_then(|p| if fold { p.get_fold(word) } else { p.get(word) }) {
+    // a platform's emote you cannot use is no pick, whatever put it in the draft (a click on someone else's twitch
+    // emote): the platform sends that word as text, and so does your own line. the one you can use answered above
+    let held = picks
+      .and_then(|p| if fold { p.get_fold(word) } else { p.get(word) })
+      .filter(|r| !matches!(r.provider, "twitch" | "kick" | "youtube"));
+    if let Some(r) = held {
       return Some(((r.url.clone(), (0, 0), r.zero_width), From::Pick));
     }
     if let Some(x) = self.me.and_then(|id| self.personal.peek_as(id, word, fold)) {

@@ -253,5 +253,5 @@ fn the_apps_drawing_path_agrees_with_the_law_on_every_read_case_it_can_say() {
   // exact, so a quietly shrinking set fails. each reason is a gap with a name: closing one moves its
   // cases into `said`
   let n = |k| cannot.get(&k).copied().unwrap_or(0);
-  assert_eq!((said, n(Cannot::HsGlobal), n(Cannot::TwoOfOneName)), (26, 1, 0), "the drawing split moved");
+  assert_eq!((said, n(Cannot::HsGlobal), n(Cannot::TwoOfOneName)), (28, 1, 0), "the drawing split moved");
 }
