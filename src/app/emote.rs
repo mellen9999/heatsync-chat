@@ -355,6 +355,7 @@ mod tests {
       scope: Scope::Channel,
       over: Vec::new(),
       mods: Vec::new(),
+      fx: Vec::new(),
     }
   }
 

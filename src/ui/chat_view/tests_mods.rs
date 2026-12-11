@@ -289,3 +289,128 @@ fn a_hover_names_the_modifiers_on_the_emote() {
   // a word that is no modifier is not named
   assert_eq!(hover(&mut res, "pic w!!").1, Vec::<String>::new());
 }
+
+// the hover popup's picture: the emote under its line's modifiers, blown up. the popup is drawn from the hit
+// the line reports, so it previews what the line draws
+fn popup(res: &mut Res, body: &str) -> (Canvas, crate::ui::tip::Tip) {
+  let (_, mut v) = drawn(res, body);
+  let area = Rect::new(0, 0, 400, 140);
+  let hit = (0..400).step_by(2).find_map(|x| (0..140).find_map(|y| v.emote_at(area, x, y, res))).unwrap();
+  let (bounds, mut c) = (Rect::new(0, 0, 600, 440), Canvas::new(600, 440));
+  let mut t = crate::ui::tip::Tip::new(&hit.name, &hit.url, false, false, false, (300, 300), &hit.over)
+    .with_mods(hit.mods)
+    .with_fx(hit.fx);
+  // opens on chat's own copy blown up, then the big rung sharpens it
+  t.draw(&mut c, res, bounds).expect("chat's copy is on screen");
+  for (id, url, h) in res.images.take_wanted() {
+    // the big rung is the test picture at 4x
+    let w = if url.contains("4x") { 112 } else { 28 };
+    let rgba: Vec<u8> = (0..w * w)
+      .flat_map(|i| {
+        let (x, y) = (i % w * 28 / w, i / w * 28 / w);
+        let p = if y < 7 {
+          BLUE
+        } else if x < 14 {
+          RED
+        } else {
+          GREEN
+        };
+        [(p >> 16) as u8, (p >> 8) as u8, p as u8, 255]
+      })
+      .collect();
+    let frame = Frame { rgba: rgba.into(), delay_ms: 0 };
+    res.images.loaded(id, h, Ok(Decoded { w, h: w, frames: vec![frame] }));
+  }
+  let mut c = Canvas::new(600, 440);
+  t.draw(&mut c, res, bounds).expect("the popup paints once the picture is in");
+  (c, t)
+}
+
+// where each colour sits in the picture's box, as a fraction of it, and the box
+fn shape(c: &Canvas) -> ([(f32, f32); 3], (i32, i32)) {
+  let (w, h) = size(c);
+  let b = [RED, GREEN, BLUE].map(|k| at(c, k));
+  let (l, t) = (b.iter().map(|b| b.0).min().unwrap(), b.iter().map(|b| b.1).min().unwrap());
+  let mid = |b: (i32, i32, i32, i32)| {
+    (((b.0 + b.2) as f32 / 2.0 + 0.5 - l as f32) / w as f32, ((b.1 + b.3) as f32 / 2.0 + 0.5 - t as f32) / h as f32)
+  };
+  (b.map(mid), (w, h))
+}
+
+// every modifier the line draws, the popup previews the same way: same proportions, same turn, same mirror
+#[test]
+fn the_popup_previews_the_emote_as_the_line_draws_it() {
+  let mut res = room(1);
+  for body in [
+    "pic",
+    "pic w!",
+    "w! pic",
+    "pic ffzWide",
+    "pic ffzW",
+    "pic ffzTall",
+    "pic h!",
+    "pic x!",
+    "pic ffzX",
+    "pic v!",
+    "pic y!",
+    "pic ffzY",
+    "pic r!",
+    "pic l!",
+    "pic r! r!",
+    "pic r! h!",
+    "pic w! r!",
+    "pic ffzTall ffzX",
+    "pic w!h!v!",
+    "pic h! h!",
+    "pic z!",
+  ] {
+    let (line, _) = (drawn(&mut res, body).0, ());
+    let (pop, _) = popup(&mut res, body);
+    let ((lc, (lw, lh)), (pc, (pw, ph))) = (shape(&line), shape(&pop));
+    // the popup is the chat's size times a whole number
+    assert!((pw - 4 * lw).abs() <= 4 && (ph - 4 * lh).abs() <= 4, "{body}: {lw}x{lh} in chat, {pw}x{ph} in the popup");
+    for (i, (l, p)) in lc.iter().zip(&pc).enumerate() {
+      assert!(
+        (l.0 - p.0).abs() < 0.05 && (l.1 - p.1).abs() < 0.05,
+        "{body}: colour {i} sits at {l:?} in chat, {p:?} in the popup"
+      );
+    }
+  }
+}
+
+// a recolouring modifier tints the popup's picture the way it tints the line's: the picture's red half
+// comes out the colour the modifiers' own filter gives it, in both
+#[test]
+fn the_popup_tints_like_the_line() {
+  let mut res = room(1);
+  res.look.animate_emotes = false;
+  let count = |c: &Canvas, k: u32| c.px.iter().filter(|&&p| p == k).count();
+  for body in ["pic c!", "pic ffzCursed", "pic ffzHyper", "pic p!", "pic c!#ff8700", "pic ffzCursed ffzX"] {
+    let mut fx = crate::emotes::mods::Fx::default();
+    body.split(' ').skip(1).for_each(|w| assert!(fx.add(w), "{body}"));
+    let [r, g, b, _] = fx.ink(0.0).expect("a recolour").of([0xc8, 0x0a, 0x0a, 255]);
+    let want = (r as u32) << 16 | (g as u32) << 8 | b as u32;
+    assert_ne!(want, RED, "{body}");
+    assert!(count(&drawn(&mut res, body).0, want) > 150, "{body}: the line");
+    assert!(count(&popup(&mut res, body).0, want) > 2000, "{body}: the popup");
+  }
+}
+
+// a moving modifier moves the popup's picture too, inside the popup, and asks for the next frame
+#[test]
+fn the_popup_moves_a_moving_emote() {
+  let mut res = room(1);
+  res.look.animate_emotes = true;
+  let (mut c, mut t) = popup(&mut res, "pic ffzSpin");
+  let (r, ms) = t.draw(&mut c, &mut res, Rect::new(0, 0, 600, 440)).unwrap();
+  assert!(ms.is_some_and(|m| m <= 33), "a repaint is due for the move");
+  assert!(
+    [RED, GREEN, BLUE]
+      .iter()
+      .all(|&k| (r.y..r.bottom()).any(|y| (r.x..r.right()).any(|x| c.px[(y * 600 + x) as usize] == k)))
+  );
+  // held still when animation is off
+  res.look.animate_emotes = false;
+  let (mut c, mut t) = popup(&mut res, "pic ffzSpin");
+  assert!(t.draw(&mut c, &mut res, Rect::new(0, 0, 600, 440)).unwrap().1.is_none());
+}

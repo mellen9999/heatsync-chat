@@ -5,11 +5,12 @@
 // black, 1px white border. the big rung comes through the image cache and is released when the
 // popup closes
 use super::canvas::{Canvas, Rect};
-use super::chat_view::{Layer, blit_layer};
+use super::chat_view::{Layer, blit_fx_at, blit_layer};
 use super::res::{EMOTE_PX, Res};
 use super::text::{Ink, Span, TextLayout};
 use super::theme;
 use crate::emotes::block::Scope;
+use crate::emotes::mods::Fx;
 use crate::i18n::{f, t};
 use crate::images::{ImgId, url};
 
@@ -60,6 +61,8 @@ pub struct Tip {
   pieces: Vec<Piece>,
   // the modifier words on it, as typed, in the order they act (the ext's `tooltip-mod` chips)
   mods: Vec<Box<str>>,
+  // what they do to each piece (0 = the base), the line's own: the picture previews the emote as the line draws it
+  fx: Vec<(u8, Fx)>,
   // per piece, made once per fit so a repaint allocates nothing
   pics: Vec<Pic>,
   fit: (u16, u32),
@@ -141,6 +144,7 @@ impl Tip {
       ids: Vec::new(),
       pieces,
       mods: Vec::new(),
+      fx: Vec::new(),
       pics: Vec::new(),
       fit: (0, 0),
       nl: None,
@@ -151,6 +155,12 @@ impl Tip {
   // the modifier words the emote wears: named after it on the name line
   pub fn with_mods(mut self, mods: Vec<Box<str>>) -> Self {
     self.mods = mods;
+    self
+  }
+
+  // the turn, stretch and tint the modifiers give each piece, as the line draws them
+  pub fn with_fx(mut self, fx: Vec<(u8, Fx)>) -> Self {
+    self.fx = fx;
     self
   }
 
@@ -215,7 +225,8 @@ impl Tip {
   // paints the popup inside `bounds`. None = not yet (not even the chat copy of the picture is in).
   // Some((rect, ms until the next animated frame))
   pub fn draw(&mut self, c: &mut Canvas, res: &mut Res, bounds: Rect) -> Option<(Rect, Option<u32>)> {
-    let Res { text, images, .. } = res;
+    let Res { text, images, look, .. } = res;
+    let play = look.animate_emotes;
     let line = text.line_px as i32;
     let scale = images.px(1000) as f32 / 1000.0;
     // the picture fits the window: 4x unless that would not leave room for the text rows
@@ -263,13 +274,18 @@ impl Tip {
     }
     let n = (th / images.px(EMOTE_PX) as i32).min(max_w / cw_max).max(1);
     let (mut pw, mut ph) = (0, 0);
-    for pr in &self.pics {
+    for (i, pr) in self.pics.iter().enumerate() {
       let big = pick(images, pr);
       if !images.failed(big)
         && let Some((_, cw, ch, _)) = images.frame(pr.chat)
       {
-        pw = pw.max(cw as i32 * n);
-        ph = ph.max(ch as i32 * n);
+        // the room a piece takes under its modifiers, as the line's slot does (turned, stretched)
+        let (w, h) = match self.fx.iter().find(|f| f.0 as usize == i) {
+          Some((_, fx)) => fx.size((cw * n as u32, ch * n as u32)),
+          None => (cw * n as u32, ch * n as u32),
+        };
+        pw = pw.max(w as i32);
+        ph = ph.max(h as i32);
       }
     }
 
@@ -303,14 +319,21 @@ impl Tip {
     let mut ms: Option<u32> = None;
     if pw > 0 {
       let pic = Rect::new(x + 1 + (w - 2 - pw) / 2, ty, pw, ph);
-      for pr in &self.pics {
+      let (now, k) = (images.clock_ms(), images.scale() * n as f32);
+      for (i, pr) in self.pics.iter().enumerate() {
         let Some((_, cw, ch, _)) = images.frame(pr.chat) else { continue };
         let big = pick(images, pr);
         let Some((f, w, h, m)) = (if images.frame(big).is_some() { images.frame(big) } else { images.frame(pr.chat) })
         else {
           continue;
         };
-        blit_layer(c, &f.rgba, (w, h), (cw as i32 * n, ch as i32 * n), pic, r);
+        match self.fx.iter().find(|f| f.0 as usize == i) {
+          Some((_, fx)) => {
+            let base = (cw * n as u32, ch * n as u32);
+            blit_fx_at(c, &f.rgba, (w, h), base, fx, pic, r, (now, play, k), &mut ms);
+          }
+          None => blit_layer(c, &f.rgba, (w, h), (cw as i32 * n, ch as i32 * n), pic, r),
+        }
         ms = ms.into_iter().chain(m).min();
       }
       ty += ph + gap;

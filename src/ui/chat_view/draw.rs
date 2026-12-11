@@ -136,6 +136,24 @@ pub fn blit_fx(
   fx: &Fx,
   rect: Rect,
   clip: Rect,
+  at: (u64, bool, f32),
+  next: &mut Option<u32>,
+) {
+  blit_fx_at(c, rgba, (w, h), (w, h), fx, rect, clip, at, next);
+}
+
+// the same, for a picture drawn `base` big before its modifiers act (the hover popup blows the chat's size
+// up, so its sharper picture is w×h but its room is the chat's times the zoom). the turn, stretch and tint
+// are the line's own: the popup previews what the line draws. `k` then counts the zoom too
+#[allow(clippy::too_many_arguments)]
+pub fn blit_fx_at(
+  c: &mut Canvas,
+  rgba: &[u8],
+  (w, h): (u32, u32),
+  base: (u32, u32),
+  fx: &Fx,
+  rect: Rect,
+  clip: Rect,
   (now, play, k): (u64, bool, f32),
   next: &mut Option<u32>,
 ) {
@@ -143,7 +161,7 @@ pub fn blit_fx(
   if fx.motion().is_some() && play {
     *next = Some(next.map_or(MOVE_MS, |n| n.min(MOVE_MS)));
   }
-  let (dw, dh) = fx.size((w, h));
+  let (dw, dh) = fx.size(base);
   let fit = (rect.w as f32 / dw.max(1) as f32).min(rect.h as f32 / dh.max(1) as f32).min(1.0);
   let (dw, dh) = ((dw as f32 * fit).round() as i32, (dh as f32 * fit).round() as i32);
   let at = (rect.x + (rect.w - dw) / 2, rect.y + (rect.h - dh) / 2);
@@ -154,13 +172,14 @@ pub fn blit_fx(
     c.rgba_turned(at, (w as i32, h as i32), (dw, dh), rgba, clip, fx.turn(), fx.mirror(), ink);
     return;
   }
-  // the canvas from the picture: the move in its own frame, then its turn and stretch, then the slot
+  // the canvas from the picture: its size to the base, the move in the base's frame, then its turn and
+  // stretch, then the slot
   let mid = (at.0 as f32 + dw as f32 / 2.0, at.1 as f32 + dh as f32 / 2.0);
-  let map = Affine::shift(mid.0, mid.1).then_from(Affine::scale(fit, fit)).then_from(fx.map()).then_from(pose.map(
-    (w as f32, h as f32),
-    k,
-    fx.grows_up(),
-  ));
+  let map = Affine::shift(mid.0, mid.1)
+    .then_from(Affine::scale(fit, fit))
+    .then_from(fx.map())
+    .then_from(pose.map((base.0 as f32, base.1 as f32), k, fx.grows_up()))
+    .then_from(Affine::scale(base.0 as f32 / w.max(1) as f32, base.1 as f32 / h.max(1) as f32));
   if let Some(inv) = map.inverse() {
     c.rgba_mapped(&inv, (w as i32, h as i32), rgba, rect.intersect(clip), ink);
   }

@@ -57,6 +57,8 @@ pub struct EmoteHit {
   pub over: Vec<Layer>,
   // the modifier words on it, as typed (`w!`, `ffzX`), for the hover popup to name
   pub mods: Vec<Box<str>>,
+  // what they do to each layer of it (0 = the base), as the line draws it: the popup previews the same
+  pub fx: Vec<(u8, Fx)>,
 }
 
 // one piece of a stacked emote
@@ -348,7 +350,7 @@ mod tests_select;
 mod visual;
 mod words;
 
-pub use draw::{blit_fx, blit_layer, emoji_glyph};
+pub use draw::{blit_fx, blit_fx_at, blit_layer, emoji_glyph};
 use layout::layout_row;
 
 impl ChatView {
