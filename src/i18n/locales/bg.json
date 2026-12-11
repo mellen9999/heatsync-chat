@@ -2017,5 +2017,8 @@
  "settings.lists.keys.follows": "j k движение · интервал превключва · / търси",
  "settings.fe.hidden": "редовете за събития от {channel} са скрити. върни ги от настройки › събития на стрийма",
  "settings.fe.failed_save": "не се запази, опитай пак",
- "settings.lists.keys.search": "enter запазва търсенето · esc го изчиства"
+ "settings.lists.keys.search": "enter запазва търсенето · esc го изчиства",
+ "chat1.inbox.plus_payment_failed": "плащането за plus не мина. обнови картата си, за да запазиш plus",
+ "chat1.inbox.plus_ending": "plus свършва на {date}. поднови, за да го запазиш",
+ "chat1.inbox.plus_ended": "plus свърши на {date}. поднови, за да си го върнеш"
 }

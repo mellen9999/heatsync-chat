@@ -2017,5 +2017,8 @@
  "settings.lists.keys.follows": "j k liikkuu · väli vaihtaa · / hakee",
  "settings.fe.hidden": "kanavan {channel} tapahtumarivit on piilotettu. peru asetuksissa › striimitapahtumat",
  "settings.fe.failed_save": "tallennus epäonnistui, yritä uudelleen",
- "settings.lists.keys.search": "enter säilyttää haun · esc tyhjentää sen"
+ "settings.lists.keys.search": "enter säilyttää haun · esc tyhjentää sen",
+ "chat1.inbox.plus_payment_failed": "plus-maksusi ei mennyt läpi. päivitä korttisi pitääksesi plussan",
+ "chat1.inbox.plus_ending": "plussasi päättyy {date}. uusi se pitääksesi sen",
+ "chat1.inbox.plus_ended": "plussasi päättyi {date}. uusi se saadaksesi sen takaisin"
 }

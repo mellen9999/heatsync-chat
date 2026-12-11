@@ -2017,5 +2017,8 @@
  "settings.lists.keys.follows": "j k bewegen · leertaste schaltet · / sucht",
  "settings.fe.hidden": "ereigniszeilen von {channel} sind ausgeblendet. rückgängig in den einstellungen › Stream-Events",
  "settings.fe.failed_save": "speichern fehlgeschlagen, versuch es nochmal",
- "settings.lists.keys.search": "enter behält die suche · esc löscht sie"
+ "settings.lists.keys.search": "enter behält die suche · esc löscht sie",
+ "chat1.inbox.plus_payment_failed": "deine plus-zahlung ist nicht durchgegangen. aktualisiere deine karte, um plus zu behalten",
+ "chat1.inbox.plus_ending": "dein plus endet am {date}. verlängere, um es zu behalten",
+ "chat1.inbox.plus_ended": "dein plus ist am {date} abgelaufen. verlängere, um es zurückzubekommen"
 }

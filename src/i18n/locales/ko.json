@@ -2005,5 +2005,8 @@
  "settings.lists.keys.follows": "j k 이동 · 스페이스 전환 · / 검색",
  "settings.fe.hidden": "{channel}의 이벤트 줄을 숨겼습니다. 설정 › 스트림 이벤트에서 되돌릴 수 있습니다",
  "settings.fe.failed_save": "저장하지 못했어요. 다시 해 보세요",
- "settings.lists.keys.search": "enter 검색 유지 · esc 지우기"
+ "settings.lists.keys.search": "enter 검색 유지 · esc 지우기",
+ "chat1.inbox.plus_payment_failed": "plus 결제가 되지 않았어요. plus를 유지하려면 카드를 업데이트하세요",
+ "chat1.inbox.plus_ending": "plus가 {date}에 끝나요. 유지하려면 갱신하세요",
+ "chat1.inbox.plus_ended": "plus가 {date}에 끝났어요. 되찾으려면 갱신하세요"
 }

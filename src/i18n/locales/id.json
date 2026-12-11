@@ -2005,5 +2005,8 @@
  "settings.lists.keys.follows": "j k pindah · spasi mengganti · / mencari",
  "settings.fe.hidden": "baris peristiwa dari {channel} disembunyikan. batalkan di pengaturan › event siaran",
  "settings.fe.failed_save": "gagal menyimpan, coba lagi",
- "settings.lists.keys.search": "enter menyimpan pencarian · esc menghapusnya"
+ "settings.lists.keys.search": "enter menyimpan pencarian · esc menghapusnya",
+ "chat1.inbox.plus_payment_failed": "pembayaran plus kamu tidak berhasil. perbarui kartumu agar plus tetap aktif",
+ "chat1.inbox.plus_ending": "plus kamu berakhir pada {date}. perpanjang agar tetap aktif",
+ "chat1.inbox.plus_ended": "plus kamu berakhir pada {date}. perpanjang untuk mendapatkannya kembali"
 }

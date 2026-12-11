@@ -18,7 +18,12 @@ pub enum What {
   Mention,
   Reply,
   Fixed,
+  // plus is in trouble: a payment failed, it ends soon, it ended. opens heatsync.org/plus, never a post
+  Plus,
 }
+
+// where a plus notice points: fixed here, never taken from the frame
+pub const PLUS_URL: &str = "https://heatsync.org/plus";
 
 impl What {
   fn key(self) -> char {
@@ -26,6 +31,7 @@ impl What {
       What::Mention => 'm',
       What::Reply => 'r',
       What::Fixed => 'f',
+      What::Plus => 'p',
     }
   }
 
@@ -34,6 +40,7 @@ impl What {
       "m" => What::Mention,
       "r" => What::Reply,
       "f" => What::Fixed,
+      "p" => What::Plus,
       _ => return None,
     })
   }
@@ -44,6 +51,7 @@ impl What {
       What::Mention => theme::red(),
       What::Reply => theme::cyan(),
       What::Fixed => theme::green(),
+      What::Plus => theme::yellow(),
     }
   }
 }
@@ -68,6 +76,19 @@ fn valid_post(s: &str) -> bool {
 // "anonymous: …" when the sender hid their name
 fn who(anon: bool, text: &str) -> String {
   if anon { f("chat1.inbox.anon", &[("text", text)]) } else { text.to_string() }
+}
+
+// a plus notice's words: its three codes only, and the day it names (utc) when it names one. any other code is no row
+fn plus_text(v: &Value) -> Option<String> {
+  let day =
+    v.get("until").and_then(Value::as_str).and_then(crate::util::time::parse_iso).map(crate::util::time::utc_day);
+  let date = day.as_deref().unwrap_or("");
+  Some(match v.get("code").and_then(Value::as_str)? {
+    "payment_failed" => t("chat1.inbox.plus_payment_failed").to_string(),
+    "ending" => f("chat1.inbox.plus_ending", &[("date", date)]),
+    "ended" => f("chat1.inbox.plus_ended", &[("date", date)]),
+    _ => return None,
+  })
 }
 
 // a `notification:new` frame; None = not a kind that becomes a row
@@ -97,6 +118,7 @@ pub fn parse(v: &Value, at: i64) -> Option<Item> {
     }
     // the id it carries is a report's, not a post's
     "feedback_fixed" => (What::Fixed, if content.is_empty() { t("chat1.inbox.fixed").into() } else { content }, None),
+    "plus" => (What::Plus, plus_text(v)?, None),
     _ => return None,
   };
   Some(Item { at, what, post, text: text.into() })
@@ -152,6 +174,11 @@ pub fn is_row(m: &Message) -> bool {
   split(&m.id).is_some()
 }
 
+// is this row a plus notice (it opens the plus page)
+pub fn is_plus(m: &Message) -> bool {
+  split(&m.id).is_some_and(|s| s.0 == What::Plus)
+}
+
 // the post a row opens in the feed, if it has one
 pub fn post_of(m: &Message) -> Option<&str> {
   split(&m.id).map(|s| s.2).filter(|p| !p.is_empty())
@@ -189,6 +216,30 @@ mod tests {
     assert_eq!(&*a.unwrap().text, "anonymous: yo");
     let a = parse(&json!({"kind": "reply", "from_username": "Anonymous"}), 5);
     assert_eq!(&*a.unwrap().text, "anonymous: replied to you");
+  }
+
+  #[test]
+  fn a_plus_notice_reads_in_plain_words_and_opens_the_plus_page() {
+    let f = |code: &str, until: Value| {
+      parse(&json!({"kind": "plus", "code": code, "until": until, "url": "https://evil.example"}), 9)
+    };
+    assert_eq!(
+      &*f("payment_failed", json!(null)).unwrap().text,
+      "your plus payment didn't go through. update your card to keep plus"
+    );
+    let e = f("ending", json!("2026-12-12T08:00:00.000Z")).unwrap();
+    assert_eq!((e.what, e.post.clone(), &*e.text), (What::Plus, None, "your plus ends 2026-12-12. renew to keep it"));
+    assert_eq!(
+      &*f("ended", json!("2026-12-09T00:00:00Z")).unwrap().text,
+      "your plus ended 2026-12-09. renew to get it back"
+    );
+    // a code we do not know, or none, is no row
+    assert!(f("refund", json!(null)).is_none() && parse(&json!({"kind": "plus"}), 1).is_none());
+    // the row survives the mentions file and says what it is
+    let m = message(&e);
+    assert!(is_row(&m) && is_plus(&m) && post_of(&m).is_none());
+    assert!(restore(&m.id, &m.body).is_some_and(|r| is_plus(&r)));
+    assert_eq!(PLUS_URL, "https://heatsync.org/plus");
   }
 
   #[test]

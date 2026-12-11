@@ -2017,5 +2017,8 @@
  "settings.lists.keys.follows": "j k चलाते हैं · स्पेस बदलता है · / खोजता है",
  "settings.fe.hidden": "{channel} की इवेंट लाइनें छिपी हैं। वापस लेने के लिए सेटिंग › स्ट्रीम इवेंट",
  "settings.fe.failed_save": "सेव नहीं हो सका, फिर कोशिश करें",
- "settings.lists.keys.search": "enter खोज रखता है · esc उसे मिटाता है"
+ "settings.lists.keys.search": "enter खोज रखता है · esc उसे मिटाता है",
+ "chat1.inbox.plus_payment_failed": "आपका plus भुगतान नहीं हो पाया। plus बनाए रखने के लिए अपना कार्ड अपडेट करें",
+ "chat1.inbox.plus_ending": "आपका plus {date} को खत्म होगा। रखने के लिए नवीनीकरण करें",
+ "chat1.inbox.plus_ended": "आपका plus {date} को खत्म हो गया। वापस पाने के लिए नवीनीकरण करें"
 }

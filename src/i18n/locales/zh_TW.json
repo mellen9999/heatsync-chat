@@ -2005,5 +2005,8 @@
  "settings.lists.keys.follows": "j k 移動 · 空白鍵切換 · / 搜尋",
  "settings.fe.hidden": "已隱藏 {channel} 的事件列。可在設定 › 實況事件中復原",
  "settings.fe.failed_save": "儲存失敗，請重試",
- "settings.lists.keys.search": "enter 保留搜尋 · esc 清除"
+ "settings.lists.keys.search": "enter 保留搜尋 · esc 清除",
+ "chat1.inbox.plus_payment_failed": "你的 plus 付款沒有成功。更新信用卡以保留 plus",
+ "chat1.inbox.plus_ending": "你的 plus 將在 {date} 結束。續訂以保留",
+ "chat1.inbox.plus_ended": "你的 plus 已在 {date} 結束。續訂以恢復"
 }

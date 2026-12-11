@@ -2005,5 +2005,8 @@
  "settings.lists.keys.follows": "j k เลื่อน · เว้นวรรคสลับ · / ค้นหา",
  "settings.fe.hidden": "ซ่อนบรรทัดเหตุการณ์จาก {channel} แล้ว ยกเลิกได้ที่ตั้งค่า › เหตุการณ์สตรีม",
  "settings.fe.failed_save": "บันทึกไม่ได้ ลองอีกครั้ง",
- "settings.lists.keys.search": "enter เก็บคำค้นไว้ · esc ล้างคำค้น"
+ "settings.lists.keys.search": "enter เก็บคำค้นไว้ · esc ล้างคำค้น",
+ "chat1.inbox.plus_payment_failed": "การชำระเงิน plus ของคุณไม่สำเร็จ อัปเดตบัตรเพื่อใช้ plus ต่อ",
+ "chat1.inbox.plus_ending": "plus ของคุณจะหมดอายุวันที่ {date} ต่ออายุเพื่อใช้ต่อ",
+ "chat1.inbox.plus_ended": "plus ของคุณหมดอายุเมื่อ {date} ต่ออายุเพื่อรับกลับคืน"
 }

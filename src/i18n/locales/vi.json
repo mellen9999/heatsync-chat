@@ -2005,5 +2005,8 @@
  "settings.lists.keys.follows": "j k di chuyển · phím cách bật tắt · / tìm kiếm",
  "settings.fe.hidden": "dòng sự kiện từ {channel} đã bị ẩn. hoàn tác trong cài đặt › sự kiện stream",
  "settings.fe.failed_save": "không lưu được, thử lại",
- "settings.lists.keys.search": "enter giữ lại tìm kiếm · esc xóa nó"
+ "settings.lists.keys.search": "enter giữ lại tìm kiếm · esc xóa nó",
+ "chat1.inbox.plus_payment_failed": "thanh toán plus của bạn không thành công. cập nhật thẻ để giữ plus",
+ "chat1.inbox.plus_ending": "plus của bạn kết thúc vào {date}. gia hạn để giữ lại",
+ "chat1.inbox.plus_ended": "plus của bạn đã kết thúc vào {date}. gia hạn để lấy lại"
 }

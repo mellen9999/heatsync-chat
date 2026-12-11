@@ -2029,5 +2029,8 @@
  "settings.lists.keys.follows": "j k מזיזים · רווח מחליף · / מחפש",
  "settings.fe.hidden": "שורות האירועים מ-{channel} מוסתרות. ביטול בהגדרות › אירועי סטרים",
  "settings.fe.failed_save": "השמירה נכשלה, נסה שוב",
- "settings.lists.keys.search": "enter שומר את החיפוש · esc מנקה אותו"
+ "settings.lists.keys.search": "enter שומר את החיפוש · esc מנקה אותו",
+ "chat1.inbox.plus_payment_failed": "התשלום עבור plus לא עבר. עדכן את הכרטיס כדי לשמור על plus",
+ "chat1.inbox.plus_ending": "ה-plus שלך מסתיים ב-{date}. חדש כדי לשמור עליו",
+ "chat1.inbox.plus_ended": "ה-plus שלך הסתיים ב-{date}. חדש כדי לקבל אותו בחזרה"
 }

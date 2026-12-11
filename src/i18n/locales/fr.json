@@ -2017,5 +2017,8 @@
  "settings.lists.keys.follows": "j k déplacent · espace bascule · / cherche",
  "settings.fe.hidden": "les lignes d'événements de {channel} sont masquées. annule dans paramètres › events de stream",
  "settings.fe.failed_save": "échec de l'enregistrement, réessaie",
- "settings.lists.keys.search": "enter garde la recherche · esc l'efface"
+ "settings.lists.keys.search": "enter garde la recherche · esc l'efface",
+ "chat1.inbox.plus_payment_failed": "le paiement de ton plus n'a pas abouti. mets ta carte à jour pour garder plus",
+ "chat1.inbox.plus_ending": "ton plus se termine le {date}. renouvelle-le pour le garder",
+ "chat1.inbox.plus_ended": "ton plus s'est terminé le {date}. renouvelle-le pour le retrouver"
 }

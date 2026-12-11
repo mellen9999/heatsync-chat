@@ -256,6 +256,29 @@ fn enter_on_a_notification_opens_its_post_in_the_feed() {
 }
 
 #[test]
+fn a_plus_notice_is_a_row_that_survives_a_restart_and_a_bad_code_is_dropped() {
+  fresh();
+  let mut a = app();
+  login(&mut a, "mellen");
+  notif(
+    &mut a,
+    json!({"kind": "plus", "code": "ending", "until": "2026-12-12T08:00:00.000Z", "url": "https://x.example"}),
+  );
+  notif(&mut a, json!({"kind": "plus", "code": "refund"}));
+  assert_eq!(
+    rows(&a).iter().map(|r| r.0.as_str()).collect::<Vec<_>>(),
+    ["your plus ends 2026-12-12. renew to keep it"]
+  );
+  a.mentions_flush();
+  let (net, _rx) = Net::tap();
+  let mut b = App::new(net, vec!["forsen".into()], false);
+  login(&mut b, "mellen");
+  let tab = b.tab_of(Kind::Mentions).unwrap();
+  let m = b.tabs[tab].view.msgs().next().unwrap();
+  assert!(crate::model::inbox::is_plus(m) && crate::model::inbox::post_of(m).is_none());
+}
+
+#[test]
 fn notification_rows_survive_a_restart_as_history_and_the_next_look_reads_them() {
   fresh();
   let mut a = app();

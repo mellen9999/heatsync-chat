@@ -2017,5 +2017,8 @@
  "settings.lists.keys.follows": "j k bewegen · spatie wisselt · / zoekt",
  "settings.fe.hidden": "gebeurtenisregels van {channel} zijn verborgen. ongedaan maken in instellingen › streamevents",
  "settings.fe.failed_save": "opslaan mislukt, probeer opnieuw",
- "settings.lists.keys.search": "enter houdt de zoekopdracht · esc wist haar"
+ "settings.lists.keys.search": "enter houdt de zoekopdracht · esc wist haar",
+ "chat1.inbox.plus_payment_failed": "je plus-betaling is niet gelukt. werk je kaart bij om plus te houden",
+ "chat1.inbox.plus_ending": "je plus eindigt op {date}. verleng om het te houden",
+ "chat1.inbox.plus_ended": "je plus is geëindigd op {date}. verleng om het terug te krijgen"
 }

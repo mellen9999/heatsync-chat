@@ -2029,5 +2029,8 @@
  "settings.lists.keys.follows": "j k mută · spațiu comută · / caută",
  "settings.fe.hidden": "rândurile de evenimente de la {channel} sunt ascunse. anulează în setări › evenimente stream",
  "settings.fe.failed_save": "nu s-a putut salva, încearcă din nou",
- "settings.lists.keys.search": "enter păstrează căutarea · esc o șterge"
+ "settings.lists.keys.search": "enter păstrează căutarea · esc o șterge",
+ "chat1.inbox.plus_payment_failed": "plata pentru plus nu a trecut. actualizează cardul ca să păstrezi plus",
+ "chat1.inbox.plus_ending": "plus-ul tău se termină pe {date}. reînnoiește-l ca să îl păstrezi",
+ "chat1.inbox.plus_ended": "plus-ul tău s-a terminat pe {date}. reînnoiește-l ca să îl recapeți"
 }

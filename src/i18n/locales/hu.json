@@ -2017,5 +2017,8 @@
  "settings.lists.keys.follows": "j k mozgat · szóköz vált · / keres",
  "settings.fe.hidden": "{channel} eseménysorai el vannak rejtve. visszavonás: beállítások › stream-események",
  "settings.fe.failed_save": "nem sikerült menteni, próbáld újra",
- "settings.lists.keys.search": "enter megtartja a keresést · esc törli"
+ "settings.lists.keys.search": "enter megtartja a keresést · esc törli",
+ "chat1.inbox.plus_payment_failed": "a plus fizetésed nem ment át. frissítsd a kártyád, hogy megtartsd a plust",
+ "chat1.inbox.plus_ending": "a plusod lejár: {date}. újítsd meg, hogy megtartsd",
+ "chat1.inbox.plus_ended": "a plusod lejárt: {date}. újítsd meg, hogy visszakapd"
 }

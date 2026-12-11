@@ -2017,5 +2017,8 @@
  "settings.lists.keys.follows": "j k flyttar · mellanslag växlar · / söker",
  "settings.fe.hidden": "händelserader från {channel} är dolda. ångra i inställningar › streamhändelser",
  "settings.fe.failed_save": "kunde inte spara, försök igen",
- "settings.lists.keys.search": "enter behåller sökningen · esc rensar den"
+ "settings.lists.keys.search": "enter behåller sökningen · esc rensar den",
+ "chat1.inbox.plus_payment_failed": "din plus-betalning gick inte igenom. uppdatera ditt kort för att behålla plus",
+ "chat1.inbox.plus_ending": "din plus slutar {date}. förnya för att behålla den",
+ "chat1.inbox.plus_ended": "din plus tog slut {date}. förnya för att få tillbaka den"
 }

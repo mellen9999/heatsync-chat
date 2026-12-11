@@ -2065,5 +2065,8 @@
  "settings.lists.keys.follows": "j k تنقّل · المسافة تبدّل · / بحث",
  "settings.fe.hidden": "أسطر أحداث {channel} مخفية. للتراجع: الإعدادات › أحداث البث",
  "settings.fe.failed_save": "تعذر الحفظ، حاول مرة أخرى",
- "settings.lists.keys.search": "enter يُبقي البحث · esc يمسحه"
+ "settings.lists.keys.search": "enter يُبقي البحث · esc يمسحه",
+ "chat1.inbox.plus_payment_failed": "لم تتم عملية دفع plus. حدّث بطاقتك للاحتفاظ بـ plus",
+ "chat1.inbox.plus_ending": "ينتهي plus الخاص بك في {date}. جدّد للاحتفاظ به",
+ "chat1.inbox.plus_ended": "انتهى plus الخاص بك في {date}. جدّد لاستعادته"
 }

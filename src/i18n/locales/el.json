@@ -2017,5 +2017,8 @@
  "settings.lists.keys.follows": "j k κίνηση · κενό εναλλάσσει · / αναζήτηση",
  "settings.fe.hidden": "οι γραμμές συμβάντων από {channel} κρύφτηκαν. αναίρεση στις ρυθμίσεις › stream events",
  "settings.fe.failed_save": "δεν αποθηκεύτηκε, δοκίμασε ξανά",
- "settings.lists.keys.search": "enter κρατά την αναζήτηση · esc την καθαρίζει"
+ "settings.lists.keys.search": "enter κρατά την αναζήτηση · esc την καθαρίζει",
+ "chat1.inbox.plus_payment_failed": "η πληρωμή για το plus δεν πέρασε. ενημέρωσε την κάρτα σου για να κρατήσεις το plus",
+ "chat1.inbox.plus_ending": "το plus σου λήγει στις {date}. ανανέωσε για να το κρατήσεις",
+ "chat1.inbox.plus_ended": "το plus σου έληξε στις {date}. ανανέωσε για να το πάρεις πίσω"
 }

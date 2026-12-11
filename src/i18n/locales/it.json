@@ -2017,5 +2017,8 @@
  "settings.lists.keys.follows": "j k muovono · spazio alterna · / cerca",
  "settings.fe.hidden": "le righe di eventi di {channel} sono nascoste. annulla in impostazioni › eventi stream",
  "settings.fe.failed_save": "salvataggio non riuscito, riprova",
- "settings.lists.keys.search": "enter tiene la ricerca · esc la cancella"
+ "settings.lists.keys.search": "enter tiene la ricerca · esc la cancella",
+ "chat1.inbox.plus_payment_failed": "il pagamento del tuo plus non è andato a buon fine. aggiorna la carta per tenere plus",
+ "chat1.inbox.plus_ending": "il tuo plus finisce il {date}. rinnovalo per tenerlo",
+ "chat1.inbox.plus_ended": "il tuo plus è finito il {date}. rinnovalo per riaverlo"
 }

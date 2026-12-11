@@ -2017,5 +2017,8 @@
  "settings.lists.keys.follows": "j k move · space toggles · / searches",
  "settings.fe.hidden": "event lines from {channel} are hidden. undo in chat settings › stream events",
  "settings.fe.failed_save": "could not save, try again",
- "settings.lists.keys.search": "enter keeps the search · esc clears it"
+ "settings.lists.keys.search": "enter keeps the search · esc clears it",
+ "chat1.inbox.plus_payment_failed": "your plus payment didn't go through. update your card to keep plus",
+ "chat1.inbox.plus_ending": "your plus ends {date}. renew to keep it",
+ "chat1.inbox.plus_ended": "your plus ended {date}. renew to get it back"
 }

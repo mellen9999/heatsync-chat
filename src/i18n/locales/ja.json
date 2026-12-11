@@ -2005,5 +2005,8 @@
  "settings.lists.keys.follows": "j k で移動 · スペースで切替 · / で検索",
  "settings.fe.hidden": "{channel} のイベント行を非表示にしました。設定 › 配信イベント で戻せます",
  "settings.fe.failed_save": "保存できませんでした。もう一度試してください",
- "settings.lists.keys.search": "enter で検索を残す · esc で消す"
+ "settings.lists.keys.search": "enter で検索を残す · esc で消す",
+ "chat1.inbox.plus_payment_failed": "plusの支払いが通りませんでした。plusを続けるにはカードを更新してください",
+ "chat1.inbox.plus_ending": "plusは{date}に終了します。続けるには更新してください",
+ "chat1.inbox.plus_ended": "plusは{date}に終了しました。戻すには更新してください"
 }

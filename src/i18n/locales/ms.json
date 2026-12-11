@@ -2005,5 +2005,8 @@
  "settings.lists.keys.follows": "j k gerak · ruang togol · / cari",
  "settings.fe.hidden": "baris acara daripada {channel} disembunyikan. buat asal di tetapan › acara stream",
  "settings.fe.failed_save": "tidak dapat disimpan, cuba lagi",
- "settings.lists.keys.search": "enter kekalkan carian · esc kosongkannya"
+ "settings.lists.keys.search": "enter kekalkan carian · esc kosongkannya",
+ "chat1.inbox.plus_payment_failed": "bayaran plus anda tidak berjaya. kemas kini kad anda untuk kekalkan plus",
+ "chat1.inbox.plus_ending": "plus anda tamat pada {date}. perbaharui untuk kekalkannya",
+ "chat1.inbox.plus_ended": "plus anda tamat pada {date}. perbaharui untuk mendapatkannya semula"
 }

@@ -2029,5 +2029,8 @@
  "settings.lists.keys.follows": "j k przesuwa · spacja przełącza · / szuka",
  "settings.fe.hidden": "wiersze zdarzeń z {channel} są ukryte. cofnij w ustawieniach › zdarzenia streamu",
  "settings.fe.failed_save": "nie udało się zapisać, spróbuj ponownie",
- "settings.lists.keys.search": "enter zachowuje szukanie · esc je czyści"
+ "settings.lists.keys.search": "enter zachowuje szukanie · esc je czyści",
+ "chat1.inbox.plus_payment_failed": "płatność za plus nie przeszła. zaktualizuj kartę, aby zachować plus",
+ "chat1.inbox.plus_ending": "twój plus kończy się {date}. odnów go, aby go zachować",
+ "chat1.inbox.plus_ended": "twój plus skończył się {date}. odnów go, aby go odzyskać"
 }

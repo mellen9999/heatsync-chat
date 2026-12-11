@@ -2029,5 +2029,8 @@
  "settings.lists.keys.follows": "j k двигают · пробел переключает · / ищет",
  "settings.fe.hidden": "строки событий {channel} скрыты. вернуть можно в настройках › события стрима",
  "settings.fe.failed_save": "не удалось сохранить, попробуй ещё раз",
- "settings.lists.keys.search": "enter оставляет поиск · esc очищает его"
+ "settings.lists.keys.search": "enter оставляет поиск · esc очищает его",
+ "chat1.inbox.plus_payment_failed": "платёж за plus не прошёл. обнови карту, чтобы сохранить plus",
+ "chat1.inbox.plus_ending": "твой plus закончится {date}. продли, чтобы сохранить его",
+ "chat1.inbox.plus_ended": "твой plus закончился {date}. продли, чтобы вернуть его"
 }

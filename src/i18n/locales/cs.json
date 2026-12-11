@@ -2029,5 +2029,8 @@
  "settings.lists.keys.follows": "j k pohyb · mezerník přepíná · / hledá",
  "settings.fe.hidden": "řádky událostí z {channel} jsou skryté. vrátíš je v nastavení › události streamu",
  "settings.fe.failed_save": "nepodařilo se uložit, zkus to znovu",
- "settings.lists.keys.search": "enter nechá hledání · esc ho smaže"
+ "settings.lists.keys.search": "enter nechá hledání · esc ho smaže",
+ "chat1.inbox.plus_payment_failed": "platba za plus neprošla. aktualizuj kartu, aby sis plus ponechal",
+ "chat1.inbox.plus_ending": "tvůj plus končí {date}. obnov ho, aby ti zůstal",
+ "chat1.inbox.plus_ended": "tvůj plus skončil {date}. obnov ho, abys ho měl zpět"
 }

@@ -2017,5 +2017,8 @@
  "settings.lists.keys.follows": "j k flytter · mellemrum skifter · / søger",
  "settings.fe.hidden": "begivenhedslinjer fra {channel} er skjult. fortryd i indstillinger › stream-events",
  "settings.fe.failed_save": "kunne ikke gemme, prøv igen",
- "settings.lists.keys.search": "enter beholder søgningen · esc rydder den"
+ "settings.lists.keys.search": "enter beholder søgningen · esc rydder den",
+ "chat1.inbox.plus_payment_failed": "din plus-betaling gik ikke igennem. opdater dit kort for at beholde plus",
+ "chat1.inbox.plus_ending": "din plus slutter {date}. forny for at beholde den",
+ "chat1.inbox.plus_ended": "din plus sluttede {date}. forny for at få den tilbage"
 }

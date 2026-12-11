@@ -328,6 +328,9 @@ impl App {
     let Some(m) = t.view.selected() else { return };
     // a heatsync notification: its post opens in the feed
     if inbox::is_row(m) {
+      if inbox::is_plus(m) {
+        return self.open_link(inbox::PLUS_URL);
+      }
       return match inbox::post_of(m).map(Box::<str>::from) {
         Some(post) => self.notif_open(&post),
         None => self.say(crate::i18n::t("app.mentions.nothing_to_open")),

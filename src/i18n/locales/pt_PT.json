@@ -2017,5 +2017,8 @@
  "settings.lists.keys.follows": "j k movem · espaço alterna · / pesquisa",
  "settings.fe.hidden": "as linhas de eventos de {channel} estão ocultas. anula em definições › eventos da stream",
  "settings.fe.failed_save": "não foi possível guardar, tenta de novo",
- "settings.lists.keys.search": "enter mantém a pesquisa · esc limpa-a"
+ "settings.lists.keys.search": "enter mantém a pesquisa · esc limpa-a",
+ "chat1.inbox.plus_payment_failed": "o pagamento do teu plus não passou. atualiza o teu cartão para manteres o plus",
+ "chat1.inbox.plus_ending": "o teu plus termina em {date}. renova para o manteres",
+ "chat1.inbox.plus_ended": "o teu plus terminou em {date}. renova para o teres de volta"
 }

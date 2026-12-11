@@ -2029,5 +2029,8 @@
  "settings.lists.keys.follows": "j k рухають · пробіл перемикає · / шукає",
  "settings.fe.hidden": "рядки подій {channel} приховані. повернути можна в налаштуваннях › події стріму",
  "settings.fe.failed_save": "не вдалося зберегти, спробуй ще раз",
- "settings.lists.keys.search": "enter залишає пошук · esc очищає його"
+ "settings.lists.keys.search": "enter залишає пошук · esc очищає його",
+ "chat1.inbox.plus_payment_failed": "платіж за plus не пройшов. онови картку, щоб зберегти plus",
+ "chat1.inbox.plus_ending": "твій plus закінчується {date}. подовж, щоб зберегти його",
+ "chat1.inbox.plus_ended": "твій plus закінчився {date}. подовж, щоб повернути його"
 }
