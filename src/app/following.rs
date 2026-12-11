@@ -225,9 +225,14 @@ impl App {
     let now: HashSet<(Platform, Box<str>)> = rows.iter().flat_map(|l| l.legs.iter().cloned()).collect();
     let Some(prev) = self.following.seen.replace(now.clone()) else { return Vec::new() };
     self.youtube_sign_offs(&prev, &now, crate::util::clock::now());
+    // signed out, the channels hidden on this device stay quiet (the account's list is the server's to apply)
+    let hidden = |l: &Live| {
+      let (p, c) = l.primary();
+      self.me.is_none() && crate::model::followevents::key(*p, c).is_some_and(|k| !self.fe.device.shown(&k))
+    };
     rows
       .iter()
-      .filter(|l| !l.legs.iter().any(|g| prev.contains(g)))
+      .filter(|l| !l.legs.iter().any(|g| prev.contains(g)) && !hidden(l))
       .map(|l| Line::went_live(l.primary().0, &l.primary().1, &l.game))
       .collect()
   }
@@ -717,5 +722,24 @@ mod tests {
     app.local_follows.remove("abc123");
     app.following_kept_changed();
     assert!(app.following.list.rows().is_empty() && app.following_due().is_none_or(|_| app.screen_is(Page::Following)));
+  }
+
+  // signed out, a channel this device hides stays quiet in the poll's went-live lines; the others are told
+  #[test]
+  fn signed_out_the_poll_stays_quiet_about_channels_this_device_hides() {
+    let (mut app, _asked) = app();
+    app.me = None;
+    app.local_follows.add("abc123", "small");
+    app.on_net(NetEvent::Following(Ok(streams())));
+    app.fe.device = crate::model::followevents::Channels { only: false, list: vec!["newk".into(), "kick/newk".into()] };
+    let more = following::parse(Some(&json!([
+      {"platform": "kick", "username": "newk", "displayName": "NewK", "category": "Slots", "viewerCount": 5},
+      {"platform": "kick", "username": "other", "displayName": "Other", "category": "Slots", "viewerCount": 5},
+    ])));
+    let mut rows = streams();
+    rows.extend(more);
+    app.on_net(NetEvent::Following(Ok(rows)));
+    let t = told(&app);
+    assert!(t.iter().any(|n| n == "other") && !t.iter().any(|n| n == "newk"), "{t:?}");
   }
 }

@@ -542,7 +542,7 @@ impl App {
     };
     // a went-live / game / offline line has one thing to do: stop that channel's event lines
     if t.view.selected_event().is_some() {
-      if let Some(label) = self.hide_events_label().filter(|_| self.me.is_some()) {
+      if let Some(label) = self.hide_events_label() {
         self.overlay =
           Some(Overlay::Pop(Pop { menu: Menu::new(vec![(Act::HideEvents, label)], at), subject: None, todo: None }));
         self.pop_changed();

@@ -864,6 +864,7 @@ impl App {
           self.say(f("app.logged_in_as", &[("name", &m.username)]));
           // what was followed on this device while signed out goes to the account
           self.merge_local_follows();
+          self.fe_merge_device();
         }
         // logged out, or another account over this one: their mentions are not the next one's
         if me.is_none() || (switched && self.me.is_some()) {

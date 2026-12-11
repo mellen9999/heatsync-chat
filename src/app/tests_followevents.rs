@@ -131,19 +131,74 @@ fn a_went_live_line_offers_to_hide_its_channels_events_and_the_server_takes_it()
   assert!(v.msgs().any(|m| m.body.contains("xqc")), "and the line says so");
 }
 
-#[test]
-fn signed_out_the_line_has_no_menu() {
-  let (mut app, mut rx) = boot();
-  app.on_stream(live("xqc"));
+// right-click down the chat until a line's menu opens
+fn open_menu(app: &mut App) -> bool {
   app.redraw();
   let area = app.chat_area();
   for y in (area.y..area.bottom()).step_by(2) {
     app.tabs[app.active].view.deselect();
     (app.overlay, app.pointer) = (None, (area.x + 200, y));
     app.right_click();
-    assert!(app.pop().is_none());
+    if app.pop().is_some() {
+      return true;
+    }
   }
+  false
+}
+
+// no account to hold the rule: the same menu keeps the channel on this device, its lines go, and nothing is asked
+#[test]
+fn signed_out_the_menu_hides_the_channel_on_this_device_and_asks_nobody() {
+  let (mut app, mut rx) = boot();
+  app.on_stream(live("xqc"));
+  assert!(open_menu(&mut app));
+  let labels: Vec<String> = app.pop().unwrap().menu.items.iter().map(|i| i.1.clone()).collect();
+  assert_eq!(labels, ["hide events from xqc"]);
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  assert!(ops(&mut rx).is_empty(), "no account: nothing goes out");
+  assert_eq!(app.fe.device.list, ["xqc"]);
+  assert!(crate::store::read("followeventshidden").is_some_and(|t| t.contains("xqc")), "kept in a file");
+  let v = &app.tabs[app.active].view;
+  assert!(!v.msgs().any(|m| m.hideable()), "its event lines are gone");
+  assert!(v.msgs().any(|m| m.body.contains("hidden on this device")), "and the line says where");
+}
+
+// the settings screen signed out is the list of what this device hides, each row one press from shown again
+#[test]
+fn signed_out_the_screen_lists_what_this_device_hides_and_a_toggle_shows_it_again() {
+  let (mut app, mut rx) = boot();
+  app.fe.device = Channels { only: false, list: vec!["xqc".into(), "kick/trainwreck".into()] };
+  open(&mut app);
+  assert!(ops(&mut rx).is_empty(), "nothing to load with no account");
+  let r = rows(&app);
+  assert!(r.contains(&"xqc [ ]".to_owned()) && r.contains(&"kick/trainwreck [ ]".to_owned()), "{r:?}");
+  go_to(&mut app, "xqc");
+  press(&mut app, " ");
+  assert_eq!(app.fe.device.list, ["kick/trainwreck"]);
   assert!(ops(&mut rx).is_empty());
+  go_to(&mut app, "kick/trainwreck");
+  press(&mut app, "c");
+  assert!(app.fe.device.list.is_empty(), "check all shows every one again");
+  assert!(crate::store::read("followeventshidden").is_some_and(|t| t == "[]"));
+}
+
+// a login: what the device hid goes to the account one channel at a time, and what the account took leaves the device
+#[test]
+fn a_login_moves_the_hidden_channels_to_the_account_and_a_refusal_keeps_the_rest() {
+  let (mut app, mut rx) = boot();
+  app.fe.device = Channels { only: false, list: vec!["xqc".into(), "kick/trainwreck".into()] };
+  app.me = Some(me());
+  app.fe_merge_device();
+  let sent = ops(&mut rx);
+  assert!(
+    matches!(sent.as_slice(), [Op::Merge(k)] if k.iter().map(|k| &**k).collect::<Vec<_>>() == ["xqc", "kick/trainwreck"])
+  );
+  // the account took the first, then refused: the second waits for the next login
+  app.on_net(NetEvent::FollowEvents(Ok(Got::Merged(vec!["xqc".into()]))));
+  assert_eq!(app.fe.device.list, ["kick/trainwreck"]);
+  assert!(app.tabs[app.active].view.msgs().any(|m| m.body.contains("1 hidden channels moved")));
+  app.on_net(NetEvent::FollowEvents(Ok(Got::Merged(vec!["kick/trainwreck".into()]))));
+  assert!(app.fe.device.list.is_empty() && crate::store::read("followeventshidden").is_none());
 }
 
 #[test]

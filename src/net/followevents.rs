@@ -20,6 +20,8 @@ pub enum Op {
   Games(Vec<String>),
   // the row menu: stop this channel's event lines
   Hide(Platform, Box<str>),
+  // a login: the channels hidden on this device (list keys) go to the account's list, one at a time
+  Merge(Vec<Box<str>>),
 }
 
 // why the follow list did not come: twitch not linked, twitch needs linking again, or just no answer
@@ -54,6 +56,8 @@ pub enum Got {
   },
   // the row menu's hide landed
   Hidden(Box<str>),
+  // the device's keys the account took (the rest stay on the device for the next login)
+  Merged(Vec<Box<str>>),
 }
 
 pub async fn run(http: reqwest::Client, token: Option<String>, op: Op, out: Out) {
@@ -90,19 +94,37 @@ async fn ask(http: &reqwest::Client, token: &str, op: Op) -> Result<Got, Fail> {
     }
     Op::Channels(c) => put(http, token, fe::CHANNELS_KEY, c.value()).await,
     Op::Games(g) => put(http, token, fe::GAMES_KEY, json!(g)).await,
-    Op::Hide(p, channel) => {
-      let body = json!({ "platform": p.name(), "channel": &*channel }).to_string();
-      let req = http
-        .post(format!("{ORIGIN}/api/follow-events/hide"))
-        .bearer_auth(token)
-        .header("content-type", "application/json")
-        .body(body);
-      match call(req).await.0 {
-        200..=299 => Ok(Got::Hidden(channel)),
-        s => Err(fail(s)),
+    Op::Hide(p, channel) => match hide(http, token, p, &channel).await {
+      200..=299 => Ok(Got::Hidden(channel)),
+      s => Err(fail(s)),
+    },
+    Op::Merge(keys) => {
+      let mut done: Vec<Box<str>> = Vec::new();
+      for k in keys {
+        let Some((p, channel)) = fe::split_key(&k) else {
+          // not a key the account takes: nothing to move, nothing to keep
+          done.push(k);
+          continue;
+        };
+        match hide(http, token, p, channel).await {
+          200..=299 => done.push(k),
+          // a full list, a limit, an old server: the rest wait for the next login
+          _ => break,
+        }
       }
+      Ok(Got::Merged(done))
     }
   }
+}
+
+async fn hide(http: &reqwest::Client, token: &str, p: Platform, channel: &str) -> u16 {
+  let body = json!({ "platform": p.name(), "channel": channel }).to_string();
+  let req = http
+    .post(format!("{ORIGIN}/api/follow-events/hide"))
+    .bearer_auth(token)
+    .header("content-type", "application/json")
+    .body(body);
+  call(req).await.0
 }
 
 async fn put(http: &reqwest::Client, token: &str, key: &str, value: Value) -> Result<Got, Fail> {

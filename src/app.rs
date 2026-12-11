@@ -734,7 +734,7 @@ impl App {
       pushed: Default::default(),
       mrules: Vec::new(),
       mrules_read: false,
-      fe: Default::default(),
+      fe: followevents::State::kept(),
       peek_at: None,
       pacer: Default::default(),
       pace_due: None,

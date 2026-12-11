@@ -16,6 +16,8 @@ use super::message::Platform;
 pub const CHANNELS_KEY: &str = "followEventChannels";
 pub const GAMES_KEY: &str = "followEventGames";
 pub const MAX_CHANNELS: usize = 3000;
+// the channels hidden on this device while signed out (the ext's hs_follow_hidden_device): a short list, no mode
+pub const DEVICE_MAX: usize = 300;
 pub const MAX_GAMES: usize = 200;
 pub const MAX_GAME_LEN: usize = 100;
 const MAX_KEY_LEN: usize = 48;
@@ -109,6 +111,32 @@ impl Channels {
       }
     }
     (list.len() <= MAX_CHANNELS).then_some(Channels { only: self.only, list })
+  }
+}
+
+// the device's hidden list as the file holds it: a json array of channel keys, only real keys, once each
+pub fn device_parse(text: &str) -> Channels {
+  let Ok(Value::Array(rows)) = serde_json::from_str::<Value>(text) else { return Channels::default() };
+  let mut list: Vec<String> = Vec::new();
+  for k in rows.iter().filter_map(Value::as_str).filter_map(clean_key) {
+    if !list.contains(&k) && list.len() < DEVICE_MAX {
+      list.push(k);
+    }
+  }
+  Channels { only: false, list }
+}
+
+pub fn device_text(c: &Channels) -> String {
+  json!(c.list).to_string()
+}
+
+// a list key back to the platform and channel the account's hide route takes
+pub fn split_key(k: &str) -> Option<(Platform, &str)> {
+  match k.split_once('/') {
+    None => Some((Platform::Twitch, k)),
+    Some(("kick", c)) => Some((Platform::Kick, c)),
+    Some(("youtube", c)) => Some((Platform::Youtube, c)),
+    _ => None,
   }
 }
 
@@ -246,6 +274,20 @@ mod tests {
     let full = Channels { only: false, list: names };
     assert_eq!(full.set(&["one_more"], false, false), None);
     assert!(full.set(&["c1"], true, false).is_some());
+  }
+
+  #[test]
+  fn the_device_list_is_a_plain_array_of_real_keys_and_keys_split_back_to_a_platform() {
+    let c = device_parse(r#"["A","a","kick/B","bad name",3,"youtube/c"]"#);
+    assert_eq!(c, all(&["a", "kick/b", "youtube/c"]));
+    assert_eq!(device_parse(&device_text(&c)), c);
+    assert_eq!(device_parse("{}"), Channels::default());
+    assert_eq!(device_parse("not json"), Channels::default());
+    let many = json!((0..DEVICE_MAX + 5).map(|i| format!("c{i}")).collect::<Vec<_>>()).to_string();
+    assert_eq!(device_parse(&many).list.len(), DEVICE_MAX);
+    assert_eq!(split_key("xqc"), Some((Platform::Twitch, "xqc")));
+    assert_eq!(split_key("kick/b"), Some((Platform::Kick, "b")));
+    assert_eq!(split_key("tiktok/b"), None);
   }
 
   #[test]

@@ -330,7 +330,15 @@ fn headless_stream_line_is_not_a_chat_line() {
     app.right_click();
     let id = app.tabs[chat].view.selected().map(|m| m.id.clone());
     assert!(id.as_deref() != Some(""), "the stream line was picked at y {y}");
-    assert_eq!(app.pop().is_some(), id.is_some(), "a menu only for a picked line (y {y})");
+    // a picked line has its menu; the stream line has only the one that hides its channel's events (kept on this
+    // device when signed out); the rest of the pane has none
+    match app.pop() {
+      Some(p) if id.is_none() => {
+        let labels: Vec<&str> = p.menu.items.iter().map(|i| i.1.as_str()).collect();
+        assert_eq!(labels, ["hide events from xqc"], "y {y}");
+      }
+      p => assert_eq!(p.is_some(), id.is_some(), "a menu only for a picked line (y {y})"),
+    }
     picked.extend(id);
   }
   assert!(picked.iter().any(|i| &**i == "a1") && picked.iter().any(|i| &**i == "a2"), "{picked:?}");

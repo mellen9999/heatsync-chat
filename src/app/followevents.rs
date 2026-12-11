@@ -11,6 +11,7 @@ use crate::i18n::{f, t};
 use crate::model::followevents::{self as fe, Channels, MAX_CHANNELS, Row};
 use crate::net::followevents::{Fail, Got, Op, Why};
 use crate::net::{Cmd, social};
+use crate::store;
 use crate::ui::sheet::L;
 use crate::ui::theme;
 
@@ -26,6 +27,18 @@ pub(super) struct State {
   want_channels: bool,
   want_games: bool,
   signed_in: bool,
+  // signed out: the channels hidden on this device (kept in DEVICE, moved to the account at login)
+  pub device: Channels,
+}
+
+// the file the device's hidden channels are kept in
+const DEVICE: &str = "followeventshidden";
+
+impl State {
+  // what the device kept from last time
+  pub(super) fn kept() -> State {
+    State { device: store::read(DEVICE).map(|t| fe::device_parse(&t)).unwrap_or_default(), ..State::default() }
+  }
 }
 
 // one selectable line of the screen
@@ -68,7 +81,7 @@ impl View {
   // what is said where the list would be, when it can't be
   fn status(&self) -> Option<&'static str> {
     if !self.st.signed_in {
-      return Some(t("app.login_first_ctrl_l"));
+      return Some(t("settings.fe.device_note"));
     }
     match &self.st.follows {
       None => Some(t("settings.fe.loading")),
@@ -139,13 +152,18 @@ impl App {
 
   // logged out, or another account over this one: its lists are not the next one's
   pub(super) fn fe_forget(&mut self) {
-    self.fe = State::default();
+    self.fe = State { device: std::mem::take(&mut self.fe.device), ..State::default() };
     self.fe_sync();
   }
 
   pub(super) fn fe_sync(&mut self) {
     let mut st = self.fe.clone();
     st.signed_in = self.me.is_some();
+    // signed out the checklist is the channels hidden on this device: each one a row to show again
+    if self.me.is_none() {
+      st.channels = st.device.clone();
+      st.follows = Some(Ok(Vec::new()));
+    }
     if let Some(l) = self.ls() {
       l.fe.st = st;
     }
@@ -196,6 +214,10 @@ impl App {
         self.fe_hidden_done(&channel);
         return;
       }
+      Ok(Got::Merged(done)) => {
+        self.fe_merged(done);
+        return;
+      }
       Err(why) => {
         // only a failed write leaves the screen ahead of the server; a failed read or hide changes nothing here
         let was_write = std::mem::take(&mut self.fe.busy);
@@ -241,6 +263,7 @@ impl App {
   fn fe_apply(&mut self, next: Option<Channels>) {
     match next {
       None => self.fe_note(f("settings.fe.full", &[("n", &fe::MAX_CHANNELS.to_string())])),
+      Some(c) if self.me.is_none() => self.fe_device_set(c),
       Some(c) => {
         self.fe.channels = c;
         self.fe.want_channels = true;
@@ -251,12 +274,28 @@ impl App {
   }
 
   fn fe_toggle(&mut self, key: &str) {
-    let on = self.fe.channels.shown(key);
-    self.fe_apply(self.fe.channels.set(&[key], !on, false));
+    let mine = if self.me.is_none() { &self.fe.device } else { &self.fe.channels };
+    let on = mine.shown(key);
+    self.fe_apply(mine.set(&[key], !on, false));
+  }
+
+  // signed out the hidden list is the device's: kept in a file, and a hide is only ever "hidden" (no mode)
+  fn fe_device_set(&mut self, c: Channels) {
+    self.fe.device = Channels { only: false, list: c.list };
+    let _ = store::write(DEVICE, &fe::device_text(&self.fe.device));
+    self.fe_sync();
+    self.wake();
   }
 
   // check all / uncheck all: what the search shows, or everything when nothing is typed
   fn fe_all(&mut self, shown: bool) {
+    // signed out there is only the hidden list: check all shows every one of them again, uncheck all has nothing to do
+    if self.me.is_none() {
+      if shown {
+        self.fe_device_set(Channels::default());
+      }
+      return;
+    }
     let Some(v) = self.ls().map(|l| l.fe.clone()) else { return };
     let typed = !v.query.trim().is_empty();
     let rows = v.shown();
@@ -370,17 +409,37 @@ impl App {
     else {
       return;
     };
+    let Some(key) = fe::key(p, &channel) else { return };
     if self.me.is_none() {
-      return self.say(t("app.login_first_ctrl_l"));
-    }
-    if fe::key(p, &channel).is_none() {
-      return;
+      // no account to hold the rule: this device does, and the lines already here go
+      return match self.fe.device.set(&[&key], false, false).filter(|c| c.list.len() <= fe::DEVICE_MAX) {
+        Some(c) => {
+          self.fe_device_set(c);
+          self.fe_drop_lines(&channel);
+          self.say(f("settings.fe.hidden_device", &[("channel", channel.trim_start_matches('@'))]));
+        }
+        None => self.say(f("settings.fe.full", &[("n", &fe::DEVICE_MAX.to_string())])),
+      };
     }
     self.net.send(Cmd::Social(social::Cmd::FollowEvents(Op::Hide(p, channel.into()))));
   }
 
   // the server took the channel off: its lines already here go, and the toast says how to take it back
   fn fe_hidden_done(&mut self, channel: &str) {
+    let name = channel.trim_start_matches('@');
+    self.fe_drop_lines(name);
+    // a read of the list as the server now holds it
+    if self.ls().is_some() {
+      self.fe_load();
+    } else {
+      self.fe.follows = None;
+    }
+    self.say(f("settings.fe.hidden", &[("channel", name)]));
+    self.wake();
+  }
+
+  // a channel's event lines already in the tabs leave them
+  fn fe_drop_lines(&mut self, channel: &str) {
     let name = channel.trim_start_matches('@');
     for tab in &mut self.tabs {
       let v = tab.chat();
@@ -390,14 +449,30 @@ impl App {
         v.reload(keep);
       }
     }
-    // a read of the list as the server now holds it
+  }
+
+  // a login: the channels hidden on this device go to the account's list
+  pub(super) fn fe_merge_device(&mut self) {
+    if !self.fe.device.list.is_empty() {
+      let keys = self.fe.device.list.iter().map(|k| k.as_str().into()).collect();
+      self.net.send(Cmd::Social(social::Cmd::FollowEvents(Op::Merge(keys))));
+    }
+  }
+
+  fn fe_merged(&mut self, done: Vec<Box<str>>) {
+    if done.is_empty() {
+      return;
+    }
+    self.fe.device.list.retain(|k| !done.iter().any(|d| **d == **k));
+    if self.fe.device.list.is_empty() {
+      store::remove(DEVICE);
+    } else {
+      let _ = store::write(DEVICE, &fe::device_text(&self.fe.device));
+    }
+    self.say(f("settings.fe.merged", &[("n", &done.len().to_string())]));
     if self.ls().is_some() {
       self.fe_load();
-    } else {
-      self.fe.follows = None;
     }
-    self.say(f("settings.fe.hidden", &[("channel", name)]));
-    self.wake();
   }
 
   pub(super) fn hide_events_label(&self) -> Option<String> {
