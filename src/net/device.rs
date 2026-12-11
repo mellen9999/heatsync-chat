@@ -97,7 +97,16 @@ impl Keep {
     if !force && !grant::due(&g, now_ms()) {
       return Fresh::Token(g);
     }
-    match grant::renew(http, origin, self.p, &g).await {
+    // no refresh token to renew with: the token is used while it lives, then it is a sign-in again
+    let renewed = if g.refresh.is_empty() {
+      if !force && g.expires > now_ms() {
+        return Fresh::Token(g);
+      }
+      Renewed::Refused
+    } else {
+      grant::renew(http, origin, self.p, &g).await
+    };
+    match renewed {
       Renewed::Ok(n) => {
         if grant::save(self.p, &n).is_err() {
           eprintln!("saving the renewed {} sign-in failed", self.p.name());
@@ -245,6 +254,24 @@ mod tests {
     assert!(seen.iter().any(|e| matches!(e, NetEvent::Grant(Platform::Twitch, None))));
     assert!(seen.iter().any(|e| matches!(e, NetEvent::Status(s) if s.contains("sign in again"))), "told plainly");
     assert_eq!(k.fresh_at(&c, "http://127.0.0.1:1", None).await, Fresh::None);
+  }
+
+  // no refresh token: used while it lives (nothing asked), then the sign-in is over with a word
+  #[tokio::test]
+  async fn a_token_with_no_refresh_is_used_until_it_ends_and_then_it_is_a_sign_in_again() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let c = reqwest::Client::new();
+    let mut live = grant("access-token-1", now_ms() + 60_000);
+    live.refresh = String::new();
+    let (k, rx, _) = keep(Platform::Kick, Some(live.clone()));
+    // inside the early window but alive: still the token, and heatsync is never asked (the origin is dead)
+    assert_eq!(k.fresh_at(&c, "http://127.0.0.1:1", None).await, Fresh::Token(live.clone()));
+    // spent: gone, told plainly
+    live.expires = 1;
+    let (k, rx2, _) = keep(Platform::Kick, Some(live));
+    assert_eq!(k.fresh_at(&c, "http://127.0.0.1:1", None).await, Fresh::Gone);
+    assert!(rx2.try_iter().any(|e| matches!(e, NetEvent::Status(s) if s.contains("sign in again"))));
+    drop(rx);
   }
 
   #[tokio::test]

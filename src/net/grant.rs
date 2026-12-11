@@ -84,7 +84,8 @@ pub fn parse_grant(p: Platform, v: &Value) -> Option<Grant> {
   let login = s("login")?.to_lowercase();
   let grant = Grant {
     access: s("access_token").filter(|t| token_ok(t))?.to_owned(),
-    refresh: s("refresh_token").filter(|t| token_ok(t))?.to_owned(),
+    // a platform that gives no refresh token sends '': the sign-in lasts until it expires, then it is asked for again
+    refresh: s("refresh_token").filter(|t| t.is_empty() || token_ok(t))?.to_owned(),
     expires: expiry(g)?,
     user_id: id_of(g.get("user_id"))?,
     login: login_ok(p, &login).then_some(login)?,
@@ -112,7 +113,7 @@ pub fn due(g: &Grant, now: i64) -> bool {
 // the grant on disk; a file that does not read as one is gone as far as we are concerned
 pub fn load(p: Platform) -> Option<Grant> {
   let g: Grant = serde_json::from_str(&store::read_capped(file(p)?, 16 << 10)?).ok()?;
-  (token_ok(&g.access) && token_ok(&g.refresh) && login_ok(p, &g.login)).then_some(g)
+  (token_ok(&g.access) && (g.refresh.is_empty() || token_ok(&g.refresh)) && login_ok(p, &g.login)).then_some(g)
 }
 
 pub fn save(p: Platform, g: &Grant) -> Result<(), String> {
@@ -273,6 +274,17 @@ mod tests {
     assert!(parse_refresh(&old, &json!({ "access_token": "newaccess1234" })).is_none(), "no end, no refresh");
   }
 
+  // a platform with no refresh token sends '': the grant is whole, and survives the disk
+  #[test]
+  fn a_grant_with_no_refresh_token_is_still_a_grant() {
+    let mut v = good("twitch");
+    v["grant"]["refresh_token"] = json!("");
+    let g = parse_grant(Platform::Twitch, &v).unwrap();
+    assert_eq!(g.refresh, "");
+    v["grant"].as_object_mut().unwrap().remove("refresh_token");
+    assert!(parse_grant(Platform::Twitch, &v).is_none(), "left out is not the same as empty");
+  }
+
   #[test]
   fn only_the_platforms_refusal_is_for_good() {
     let old = held();
@@ -280,7 +292,13 @@ mod tests {
     assert!(matches!(verdict(200, &ok, &old), Renewed::Ok(_)));
     assert_eq!(verdict(401, &json!({ "error_code": "refresh_refused" }), &old), Renewed::Refused);
     // a bare 401, a 5xx, a 200 with junk: heatsync or the network having a moment, never a lost grant
-    for (code, v) in [(401, json!({})), (503, json!({})), (200, json!({ "x": 1 })), (429, ok.clone())] {
+    for (code, v) in [
+      (401, json!({})),
+      (502, json!({ "error_code": "upstream" })),
+      (503, json!({})),
+      (200, json!({ "x": 1 })),
+      (429, ok.clone()),
+    ] {
       assert!(matches!(verdict(code, &v, &old), Renewed::Failed(_)), "{code}");
     }
   }
