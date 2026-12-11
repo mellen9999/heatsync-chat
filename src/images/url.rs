@@ -1,6 +1,6 @@
 // image host allowlist: https only, no userinfo, bare host, exact or dot-suffix match.
 // (the `kick.com:@evil.com` bypass is why userinfo is rejected outright)
-const HOSTS: [&str; 10] = [
+const HOSTS: [&str; 11] = [
   "7tv.app",
   "7tv.io",
   "betterttv.net",
@@ -11,6 +11,8 @@ const HOSTS: [&str; 10] = [
   "static-cdn.jtvnw.net",
   "heatsync.org",
   "fourtf.com",
+  // twitch cheermote art, the one host heatsync hands out for it (model/cheermotes.rs)
+  "d3aqoihi2n8ty8.cloudfront.net",
 ];
 const MAX_URL: usize = 2048;
 
@@ -100,6 +102,8 @@ mod tests {
     assert!(!allowed("https://7tv.app.evil.com/x"));
     assert!(!allowed("https://cdn.7tv.app/x\n"));
     assert!(!allowed("https://cdn.7tv.app:8443/x"));
+    assert!(allowed("https://d3aqoihi2n8ty8.cloudfront.net/actions/cheer/dark/static/1/1.png"));
+    assert!(!allowed("https://evil.cloudfront.net/x.png") && !allowed("https://cloudfront.net/x.png"));
   }
 
   #[test]

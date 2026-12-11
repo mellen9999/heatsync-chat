@@ -7,6 +7,7 @@ pub mod chan;
 pub mod chantools;
 pub mod chatgif;
 pub mod chatters;
+pub mod cheermotes;
 pub mod color;
 pub mod complete;
 pub mod delivered;

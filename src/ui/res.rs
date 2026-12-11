@@ -125,6 +125,8 @@ pub struct Res {
   pub variants: crate::model::season_variants::Variants,
   // who the names in message text mean (their color, paint)
   pub chatters: Chatters,
+  // twitch cheer words drawn as their art, per room (model/cheermotes.rs)
+  pub cheers: crate::model::cheermotes::Cheers,
   pub logo: Logo,
   pub look: Look,
   // your own twitch look per room, lent to your kick and youtube lines
@@ -161,6 +163,7 @@ impl Res {
       favorites: Default::default(),
       variants: Default::default(),
       chatters: Chatters::default(),
+      cheers: Default::default(),
       previews: Default::default(),
       media: true,
       links: true,

@@ -22,6 +22,8 @@ pub const MAX_MARKS: usize = 64;
 pub enum Style {
   Bold,
   Under,
+  // bold in this colour: a cheer's amount (never made by a post's markup)
+  Ink(u32),
 }
 
 // a styled run of the cleaned text, in bytes

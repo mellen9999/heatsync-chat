@@ -331,6 +331,8 @@ mod tests;
 #[cfg(test)]
 mod tests_big;
 #[cfg(test)]
+mod tests_cheer;
+#[cfg(test)]
 mod tests_gif;
 #[cfg(test)]
 mod tests_mods;

@@ -21,6 +21,7 @@ mod cardclip;
 mod cardlive;
 mod chain;
 mod chantools;
+mod cheers;
 mod chips;
 mod clip;
 mod complete;

@@ -443,6 +443,7 @@ impl App {
         }
         self.take_picks(&mut m);
         self.ticket_picks(&mut m);
+        self.ask_cheers(ch, &m);
         self.scan_mention(Platform::Twitch, ch, &mut m);
         self.hs_origin(Platform::Twitch, ch, &mut m);
         self.logs_live(Platform::Twitch, ch, &m);
@@ -705,6 +706,7 @@ impl App {
       NetEvent::Gifs { epoch, q, res } => self.on_gifs(epoch, q, res),
       NetEvent::Catalog { epoch, stv, ffz } => self.on_catalog(epoch, stv, ffz),
       NetEvent::Variants { season, found } => self.on_variants(season, found),
+      NetEvent::Cheermotes { room, art } => self.on_cheermotes(&room, art),
       NetEvent::PickerSearch { epoch, pages } => self.on_picker_search(epoch, pages),
       NetEvent::FeedLive(p) => {
         let mine = self.my_name().is_some_and(|n| n.eq_ignore_ascii_case(&p.user));

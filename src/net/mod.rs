@@ -6,6 +6,7 @@ pub mod blocked;
 mod catalog;
 mod chan_emotes;
 pub mod chantools;
+mod cheermotes;
 mod clip;
 mod cosmetics;
 pub mod dmdel;
@@ -212,6 +213,11 @@ pub enum NetEvent {
     block: bool,
     name: Box<str>,
     hashes: Vec<String>,
+  },
+  // a twitch room's cheermote art (None: nothing usable came, ask again later)
+  Cheermotes {
+    room: Box<str>,
+    art: Option<crate::model::cheermotes::Art>,
   },
   // holiday emotes first: what the route said of the names asked (a name it left out is not here)
   Variants {
@@ -720,6 +726,8 @@ pub enum Cmd {
   Emote(emote_ops::EmoteCmd),
   // holiday emotes first: the season's own picture of these names (at most 100)
   Variants(crate::law::Season, Vec<Box<str>>),
+  // a twitch room's cheermote art
+  Cheermotes(Box<str>),
   // the inventory screen: list, rename, move, remove, undo, restore, sets, share, import
   Inventory(inventory::Op),
   // search the 7tv / ffz catalogs for tab-complete: the word, the ask's number, which page, from whom
@@ -1194,6 +1202,7 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       Cmd::Catalog { q, epoch, page, stv, ffz } => {
         watch("emote search", catalog::run(http.clone(), q, epoch, page, (stv, ffz), out.clone()), out.clone());
       }
+      Cmd::Cheermotes(room) => watch("cheermotes", cheermotes::run(http.clone(), room, out.clone()), out.clone()),
       Cmd::Variants(season, names) => {
         watch("holiday emotes", variants::run(http.clone(), season, names, out.clone()), out.clone())
       }

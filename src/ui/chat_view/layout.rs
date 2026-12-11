@@ -325,6 +325,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
         match st {
           Style::Bold => spans.push(Span { range: r, ink: Ink(theme::fg()), bold: true }),
           Style::Under => unders.push(r),
+          Style::Ink(c) => spans.push(Span { range: r, ink: Ink(c), bold: true }),
         }
       }
       unders.sort_by_key(|r| r.start);

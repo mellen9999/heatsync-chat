@@ -8,7 +8,8 @@ use super::{EmoteBox, Mention, Words};
 use crate::emotes::mods::Fx;
 use crate::emotes::only::{self, BIG_SCALE};
 use crate::images::{ImgId, url};
-use crate::model::message::Message;
+use crate::model::markup::Style;
+use crate::model::message::{Message, Platform};
 use crate::ui::res::Res;
 use crate::ui::text;
 use parley::InlineBox;
@@ -67,6 +68,22 @@ fn pic(res: &mut Res, url: &str, px: u16, scaled: bool) -> ImgId {
   res.images.id(url, px)
 }
 
+// a cheer word's art at the size this display draws an emote (the 1x, 2x or 4x file) and its amount. only a twitch
+// line tagged with bits is read, and only when its room's art is here (the app asks for it, app/cheers.rs)
+fn cheer_art(res: &mut Res, room: &str, m: &Message, word: &str) -> Option<(Box<str>, u32)> {
+  if m.platform != Platform::Twitch || m.x.as_ref().is_none_or(|x| x.bits == 0) || word.len() > 40 {
+    return None;
+  }
+  let rung = match res.images.px(res.look.emote_px()) {
+    ..=28 => 0,
+    29..=56 => 1,
+    _ => 2,
+  };
+  let animated = res.look.animate_emotes;
+  let hit = res.cheers.art(&room.to_ascii_lowercase())?.word(word)?;
+  Some((hit.tier.art(rung, animated)?.into(), hit.amount))
+}
+
 // the words of the line at `scale` times the emote height (1 = usual). also what each word was drawn as
 #[allow(clippy::too_many_arguments)]
 fn lay_words(
@@ -105,6 +122,8 @@ fn lay_words(
   // an emote still to come wait here
   let binds = bindings(res, chan, m, fold, px);
   let mut ahead = Fx::default();
+  // cheer words drawn as art so far on this line
+  let mut cheers = 0;
   for (i, word) in m.body.split(' ').enumerate() {
     let (a, b) = (at, at + word.len());
     at = b + 1;
@@ -129,6 +148,12 @@ fn lay_words(
       }
     }
     let (found, blocked) = look(res, chan, m, (a, b), word, px);
+    // a twitch cheer word on a line twitch tagged with bits: its art, then its amount
+    let mut cheer = if found.is_none() && cheers < crate::model::cheermotes::MAX_PER_LINE {
+      cheer_art(res, chan, m, word)
+    } else {
+      None
+    };
     match found {
       // a blocked overlay just vanishes; a blocked base keeps its slot
       Some((_, _, true, _)) if (prev_emote || emoji.is_some()) && blocked => continue,
@@ -197,6 +222,33 @@ fn lay_words(
         });
         settle(ib, boxes, layer, under, std::mem::take(&mut ahead));
         prev_emote = true;
+      }
+      None if let Some((url, amount)) = cheer.take() => {
+        cheers += 1;
+        read.push(only::Kind::Text);
+        ahead = Fx::default();
+        if !first {
+          s.push(' ');
+        }
+        let img = res.images.id(&url, px);
+        let w = res.images.width(img, (0, 0));
+        emoji = None;
+        ib.push(inline(boxes.len(), s.len(), w, res.images.px(px)));
+        boxes.push(EmoteBox {
+          img,
+          zw: Vec::new(),
+          zw_words: Vec::new(),
+          bg: None,
+          word: (a as u32, b as u32),
+          blocked: false,
+          stand_in: None,
+          glyph: None,
+          fx: Vec::new(),
+        });
+        let p0 = s.len();
+        s.push_str(&amount.to_string());
+        styled.push((p0..s.len(), Style::Ink(crate::model::cheermotes::ink(amount))));
+        prev_emote = false;
       }
       None => {
         // modifiers wait for an emote, never for a later one past text
