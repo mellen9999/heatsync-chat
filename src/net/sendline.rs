@@ -1,7 +1,7 @@
 // a chat line from the box to its feed: twitch over irc, kick and youtube through heatsync
 use tokio::sync::mpsc;
 
-use super::standing::{Refusal, Standing, hold};
+use super::standing::{Refusal, Standing};
 use super::{Cmd, NetEvent, Out, irc, session};
 use crate::model::message::Platform;
 
@@ -15,7 +15,7 @@ pub(super) fn send_line(
   let Cmd::Send { platform, chan, text, reply, send } = c else { return };
   // no login, or one not checked yet: the leg waits here and says why, rather than reach a feed that can only
   // refuse it in its own words (which told a signed-in person to log in)
-  if let Some(why) = hold(standing.get(), platform) {
+  if let Some(why) = standing.hold(platform) {
     out.send(NetEvent::NotSent(Refusal { send, platform, chan, why }));
     return;
   }

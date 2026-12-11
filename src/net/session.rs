@@ -7,7 +7,9 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 use tokio::time::{Instant, sleep_until};
 
 use super::auth::{self, Chat, Check, Provider};
+use super::device::Keep;
 use super::emote_ops::{self, EmoteCmd};
+use super::grant;
 use super::hs_ws;
 use super::http::Refused;
 use super::irc::{self, Creds};
@@ -18,6 +20,8 @@ use super::{NetEvent, Out};
 use crate::model::message::{Message, Platform};
 use crate::store;
 use crate::util::time::now_ms;
+
+mod grants;
 
 const TOKEN: &str = "token";
 // /api/auth/check slides the session once <24h is left; checking this often keeps it alive forever
@@ -55,6 +59,10 @@ pub enum Cmd {
   Link(Provider, &'static str),
   // give up a sign-in that's waiting on the browser
   CancelLogin,
+  // sign in with a platform only to send there: no heatsync account (see device.rs)
+  DeviceLogin(Provider),
+  // end that sign-in
+  DeviceLogout(Platform),
   // twitch irc turned this chat token down: get a fresh one
   ChatRefused(String),
   Logout,
@@ -125,6 +133,37 @@ struct State {
   lanes: Lanes,
   // what sends ask before they go (see standing.rs)
   standing: Standing,
+  // the sign-ins made only to send (no heatsync account), and the one waiting on the browser
+  twitch_g: Keep,
+  kick_g: Keep,
+  dev: Option<DevWaiting>,
+  // when the twitch sign-in is next checked (None = there is none to check)
+  grant_next: Option<Instant>,
+  grant_fails: u32,
+  // irc is logged in with the twitch sign-in, and the token twitch last turned down (with when, so a token that
+  // is refused again at once is dropped, not renewed in a loop)
+  irc_grant: bool,
+  // the heatsync login says twitch is not linked to it: a send-only twitch sign-in may carry chat
+  twitch_unlinked: bool,
+  grant_refused: Option<String>,
+  grant_refused_at: Option<Instant>,
+}
+
+// a send-only sign-in waiting on the browser
+struct DevWaiting {
+  provider: Provider,
+  task: tokio::task::JoinHandle<Result<grant::Grant, String>>,
+}
+
+// the browser's answer for it (pends forever while none is waiting)
+async fn dev_result(w: &mut Option<DevWaiting>) -> Result<grant::Grant, String> {
+  match w {
+    Some(w) => (&mut w.task).await.unwrap_or_else(|e| {
+      eprintln!("sign-in task: {e}");
+      Err(t("net1.session.login_stopped").into())
+    }),
+    None => std::future::pending().await,
+  }
 }
 
 // emote ops run in the order asked, off the loop
@@ -182,7 +221,7 @@ pub async fn run(
     irc,
     hs,
     hs_as: None,
-    out,
+    out: out.clone(),
     token,
     irc_as: None,
     login: None,
@@ -195,6 +234,15 @@ pub async fn run(
     probed: None,
     post_asked: false,
     lanes: Lanes::default(),
+    twitch_g: Keep::load(Platform::Twitch, out.clone(), standing.clone()),
+    kick_g: Keep::load(Platform::Kick, out.clone(), standing.clone()),
+    dev: None,
+    grant_next: None,
+    grant_fails: 0,
+    irc_grant: false,
+    twitch_unlinked: false,
+    grant_refused: None,
+    grant_refused_at: None,
     standing,
   };
   st.standing.set(if st.token.is_some() { Who::Checking } else { Who::Out });
@@ -207,7 +255,11 @@ pub async fn run(
   // irc waits for one identity answer before its first connect: no stored login is an answer now, a stored
   // one answers when its first step ends, whatever the outcome (see `settle`)
   let mut booted = st.token.is_none();
-  if booted {
+  // a sign-in made to send is checked first (twitch asks that of every app that holds a token): the answer is the
+  // login irc waits for
+  if booted && st.twitch_g.has() {
+    st.grant_next = Some(Instant::now());
+  } else if booted {
     let _ = st.irc.send(irc::Cmd::Login(None));
   }
   loop {
@@ -220,6 +272,9 @@ pub async fn run(
           Some(cur) => st.start_login(provider, pack, Some(cur)),
         },
         Some(Cmd::CancelLogin) => st.cancel_login(t("net1.session.login_cancelled")),
+        Some(Cmd::DeviceLogin(provider)) => st.start_device(provider),
+        Some(Cmd::DeviceLogout(p)) => st.device_out(p),
+        Some(Cmd::ChatRefused(bad)) if st.grant_refused_by_twitch(&bad) => {}
         Some(Cmd::ChatRefused(bad)) => {
           if st.chat_refused(&bad) {
             next = Instant::now() + if st.refusals <= 1 { Duration::ZERO } else { retry_in(st.refusals) };
@@ -329,6 +384,11 @@ pub async fn run(
           next = Instant::now();
         }
       }
+      res = dev_result(&mut st.dev), if st.dev.is_some() => st.device_done(res).await,
+      _ = sleep_until(st.grant_next.unwrap_or_else(Instant::now)), if st.grant_next.is_some() => {
+        st.grant_next = None;
+        st.grant_tick().await;
+      }
       _ = sleep_until(next), if st.token.is_some() => {
         next = Instant::now() + st.tick().await;
         if !std::mem::replace(&mut booted, true) {
@@ -436,6 +496,9 @@ impl State {
     if self.irc_as.take().is_some() {
       let _ = self.irc.send(irc::Cmd::Login(None));
     }
+    self.irc_grant = false;
+    self.twitch_unlinked = false;
+    self.back_to_grant();
     if self.hs_as.take().is_some() {
       let _ = self.hs.send(hs_ws::Cmd::Auth(None));
     }
@@ -463,8 +526,17 @@ impl State {
 
   // stop a sign-in that's waiting (`say` is what the user hears; "" = nothing)
   fn cancel_login(&mut self, say: &str) {
-    let Some(w) = self.login.take() else { return };
-    w.task.abort();
+    let dev = self.dev.take();
+    let w = self.login.take();
+    if let Some(d) = &dev {
+      d.task.abort();
+    }
+    if let Some(w) = &w {
+      w.task.abort();
+    }
+    if dev.is_none() && w.is_none() {
+      return;
+    }
     self.out.send(NetEvent::LoginWait(false));
     if !say.is_empty() {
       self.out.status(say);
@@ -639,6 +711,8 @@ impl State {
   fn chat_answer(&mut self, step: Step) -> Result<(), String> {
     match step {
       Step::Login(token, nick) => {
+        self.irc_grant = false;
+        self.twitch_unlinked = false;
         let now = Some((token.clone(), nick.clone()));
         if self.irc_as != now {
           self.irc_as = now;
@@ -650,10 +724,13 @@ impl State {
         Ok(())
       }
       Step::Unlinked => {
-        // no twitch linked: drop a twitch login left from before
+        // no twitch linked: drop a twitch login left from before (a sign-in made to send, if there is one, takes over)
         if self.irc_as.take().is_some() {
           let _ = self.irc.send(irc::Cmd::Login(None));
         }
+        self.irc_grant = false;
+        self.twitch_unlinked = true;
+        self.back_to_grant();
         self.chat_due = false;
         self.standing.set(Who::In);
         Ok(())
@@ -684,6 +761,12 @@ impl State {
   }
 
   fn kick(&mut self, chan: Box<str>, text: String, reply: Option<Box<str>>, send: Option<Box<str>>) {
+    // no heatsync login but a sign-in made to send: the line goes straight to kick
+    if self.token.is_none() && self.kick_g.has() {
+      let job =
+        kick_direct_job(self.http.clone(), self.kick_g.clone(), chan.clone(), text, reply, send, self.out.clone());
+      return self.lanes.run(&format!("kick/{chan}"), job);
+    }
     let job = kick_job(self.http.clone(), self.token.clone(), chan.clone(), text, reply, send, self.out.clone());
     self.lanes.run(&format!("kick/{chan}"), job);
   }
@@ -738,7 +821,26 @@ async fn kick_job(
     None => Some(Refused { why: t("net1.log_in_send").to_owned(), unsent: true, link: false }),
     Some(t) => super::kicksend::send(&http, t, &chan, &text, reply.as_deref(), send.as_deref()).await.err(),
   };
-  leg_done(&out, send.as_deref(), Platform::Kick, &chan, refused.as_ref());
+  kick_done(&out, send, chan, refused);
+}
+
+// a kick line straight to kick, for a person with no heatsync account
+async fn kick_direct_job(
+  http: reqwest::Client,
+  keep: Keep,
+  chan: Box<str>,
+  text: String,
+  reply: Option<Box<str>>,
+  send: Option<Box<str>>,
+  out: Out,
+) {
+  let refused = super::kickdirect::send(&http, &keep, &chan, &text, reply.as_deref()).await.err();
+  kick_done(&out, send, chan, refused);
+}
+
+// what a kick leg's end means to the app, whichever way it went out
+fn kick_done(out: &Out, send: Option<Box<str>>, chan: Box<str>, refused: Option<Refused>) {
+  leg_done(out, send.as_deref(), Platform::Kick, &chan, refused.as_ref());
   // a line that got through frees the box; a refusal only speaks when its words name a lasting reason
   let told = match refused.as_ref() {
     None => Some(None),
@@ -796,19 +898,20 @@ mod tests {
   use std::sync::atomic::{AtomicBool, Ordering};
   use tokio::sync::mpsc::unbounded_channel;
 
-  type Rig = (State, std::sync::mpsc::Receiver<NetEvent>, UnboundedReceiver<irc::Cmd>);
+  pub(super) type Rig = (State, std::sync::mpsc::Receiver<NetEvent>, UnboundedReceiver<irc::Cmd>);
 
-  fn rig() -> Rig {
+  pub(super) fn rig() -> Rig {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let (itx, irx) = unbounded_channel();
     let (htx, _hrx) = unbounded_channel();
     let (otx, orx) = std::sync::mpsc::channel();
+    let standing = Standing::default();
     let st = State {
       http: reqwest::Client::new(),
       irc: itx,
       hs: htx,
       hs_as: None,
-      out: Out::Pipe(otx),
+      out: Out::Pipe(otx.clone()),
       token: Some("a.b.c".into()),
       irc_as: None,
       login: None,
@@ -821,7 +924,16 @@ mod tests {
       probed: None,
       post_asked: false,
       lanes: Lanes::default(),
-      standing: Standing::default(),
+      twitch_g: Keep::load(Platform::Twitch, Out::Pipe(otx.clone()), standing.clone()),
+      kick_g: Keep::load(Platform::Kick, Out::Pipe(otx.clone()), standing.clone()),
+      dev: None,
+      grant_next: None,
+      grant_fails: 0,
+      irc_grant: false,
+      twitch_unlinked: false,
+      grant_refused: None,
+      grant_refused_at: None,
+      standing,
     };
     (st, orx, irx)
   }
@@ -880,7 +992,7 @@ mod tests {
     assert!(st.chat_only(), "then back to the chat retries");
   }
 
-  fn said(rx: &std::sync::mpsc::Receiver<NetEvent>) -> Vec<String> {
+  pub(super) fn said(rx: &std::sync::mpsc::Receiver<NetEvent>) -> Vec<String> {
     rx.try_iter().filter_map(|e| if let NetEvent::Status(s) = e { Some(s) } else { None }).collect()
   }
 

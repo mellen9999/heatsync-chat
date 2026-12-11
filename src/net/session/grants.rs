@@ -1,0 +1,306 @@
+// the send-only sign-ins (no heatsync account) as the session task runs them: the browser step, signing out, the
+// twitch check, and what irc and kick sends take from them. device.rs keeps the sign-ins themselves
+use std::time::Duration;
+
+use tokio::time::Instant;
+
+use super::{DevWaiting, State, retry_in};
+use crate::i18n::{f, t};
+use crate::model::message::Platform;
+use crate::net::NetEvent;
+use crate::net::auth::{self, Provider};
+use crate::net::device::{self, Fresh, Keep};
+use crate::net::grant::{self, Valid};
+use crate::net::irc::{self, Creds};
+use crate::net::standing::Sendable;
+
+impl State {
+  pub(super) fn keep(&self, p: Platform) -> Option<&Keep> {
+    match p {
+      Platform::Twitch => Some(&self.twitch_g),
+      Platform::Kick => Some(&self.kick_g),
+      Platform::Youtube => None,
+    }
+  }
+
+  // a sign-in only to send: the browser step, off to the side like the heatsync one. youtube has none
+  pub(super) fn start_device(&mut self, provider: Provider) {
+    if provider.platform().is_none() {
+      return self.out.status(device::youtube_words());
+    }
+    self.cancel_login("");
+    self.out.status(f("net1.grant.finish", &[("platform", provider.name())]));
+    eprintln!("sign-in: opening the browser");
+    let http = self.http.clone();
+    let task = tokio::spawn(async move { auth::device_login(&http, provider).await });
+    self.dev = Some(DevWaiting { provider, task });
+    self.out.send(NetEvent::LoginWait(true));
+  }
+
+  // the browser came back: keep the grant (on disk first), and twitch is checked and put on irc at once
+  pub(super) async fn device_done(&mut self, res: Result<grant::Grant, String>) {
+    let Some(w) = self.dev.take() else { return };
+    self.out.send(NetEvent::LoginWait(false));
+    let (Some(p), Ok(g)) = (w.provider.platform(), &res) else {
+      if let Err(e) = res {
+        eprintln!("sign-in failed: {e}");
+        self.out.status(f("net1.session.login_failed", &[("why", &e)]));
+      }
+      return;
+    };
+    let Some(keep) = self.keep(p).cloned() else { return };
+    if !keep.put(g.clone()).await {
+      self.out.status(t("net1.session.not_saved"));
+    }
+    keep.welcome(g);
+    if p == Platform::Twitch {
+      self.grant_fails = 0;
+      self.grant_refused = None;
+      self.grant_refused_at = None;
+      self.grant_next = Some(Instant::now());
+    }
+  }
+
+  // sign out of sending on a platform: gone at once for sends, then off disk, and twitch's token revoked there
+  pub(super) fn device_out(&mut self, p: Platform) {
+    let Some(keep) = self.keep(p).cloned() else { return };
+    let was_irc = p == Platform::Twitch && std::mem::take(&mut self.irc_grant);
+    if p == Platform::Twitch {
+      self.grant_next = None;
+    }
+    self.standing.set_sendable(p, Sendable::No);
+    if was_irc {
+      self.irc_as = None;
+      let _ = self.irc.send(irc::Cmd::Login(None));
+    }
+    let http = self.http.clone();
+    tokio::spawn(async move {
+      if let Some(g) = keep.take().await {
+        if p == Platform::Twitch {
+          grant::revoke_twitch(&http, &g.access).await;
+        }
+        keep.said_out();
+      }
+    });
+  }
+
+  // twitch turned the token irc was given down. true = it was a send-only sign-in's, which is handled here: renewed
+  // once; refused again straight after, it is dropped (a renewal that does not help would only loop)
+  pub(super) fn grant_refused_by_twitch(&mut self, bad: &str) -> bool {
+    if !self.irc_grant || self.irc_as.as_ref().is_none_or(|(t, _)| t != bad) {
+      return false;
+    }
+    let again = self.grant_refused_at.is_some_and(|at| at.elapsed() < Duration::from_secs(120));
+    self.grant_refused_at = Some(Instant::now());
+    self.irc_as = None;
+    self.irc_grant = false;
+    self.grant_next = None;
+    if again {
+      self.out.status(device::dropped(Platform::Twitch));
+      self.device_out(Platform::Twitch);
+    } else {
+      self.standing.set_sendable(Platform::Twitch, Sendable::Checking);
+      self.grant_refused = Some(bad.to_owned());
+      self.grant_next = Some(Instant::now());
+    }
+    true
+  }
+
+  // with no heatsync login (or one without twitch), irc runs on the send-only sign-in, if there is one
+  pub(super) fn back_to_grant(&mut self) {
+    if self.twitch_g.has() {
+      self.grant_next = Some(Instant::now());
+    }
+  }
+
+  // irc takes the sign-in's token: a new login, or (same name) just the renewed token for the next connect
+  fn grant_irc(&mut self, g: &grant::Grant) {
+    let now = Some((g.access.clone(), g.login.clone()));
+    if self.irc_as == now {
+      return;
+    }
+    let same = self.irc_grant && self.irc_as.as_ref().is_some_and(|(_, n)| *n == g.login);
+    self.irc_as = now;
+    self.irc_grant = true;
+    let _ = self.irc.send(if same {
+      irc::Cmd::Renew(g.access.clone())
+    } else {
+      irc::Cmd::Login(Some(Creds { token: g.access.clone(), nick: g.login.clone() }))
+    });
+  }
+
+  fn grant_off(&mut self) {
+    if std::mem::take(&mut self.irc_grant) {
+      self.irc_as = None;
+      let _ = self.irc.send(irc::Cmd::Login(None));
+    }
+  }
+
+  // the twitch sign-in's turn: renew it when it is near its end, ask twitch whether it still stands (at start and
+  // hourly: twitch's rule), and give irc the token when no heatsync login is carrying chat
+  pub(super) async fn grant_tick(&mut self) {
+    let keep = self.twitch_g.clone();
+    let refused = self.grant_refused.take();
+    let held = match keep.fresh(&self.http, refused.as_deref()).await {
+      Fresh::Token(g) => g,
+      Fresh::None | Fresh::Gone => return self.grant_off_and_settle(),
+      Fresh::Offline(why) => return self.grant_retry(&why),
+    };
+    let g = match grant::validate_twitch(&self.http, &held.access).await {
+      Valid::No => match keep.fresh(&self.http, Some(&held.access)).await {
+        Fresh::Token(g) => g,
+        Fresh::None | Fresh::Gone => return self.grant_off_and_settle(),
+        Fresh::Offline(why) => return self.grant_retry(&why),
+      },
+      Valid::Yes | Valid::Unknown => held,
+    };
+    self.grant_fails = 0;
+    // a heatsync session that carries twitch chat keeps it; this sign-in is only kept fresh meanwhile
+    if self.token.is_none() || self.twitch_unlinked {
+      self.grant_irc(&g);
+    }
+    keep.ready();
+    let end = Duration::from_millis((g.expires - crate::util::time::now_ms() - 5 * 60_000).max(60_000) as u64);
+    self.grant_next = Some(Instant::now() + end.min(grant::VALIDATE_EVERY));
+  }
+
+  // the sign-in is gone: irc is anonymous again unless a heatsync login has chat, and the boot answer is given
+  fn grant_off_and_settle(&mut self) {
+    self.grant_off();
+    self.grant_next = None;
+    if self.token.is_none() {
+      self.settle();
+    }
+  }
+
+  fn grant_retry(&mut self, why: &str) {
+    self.grant_fails = self.grant_fails.saturating_add(1);
+    let wait = retry_in(self.grant_fails);
+    crate::net::retrying(&self.out, why, self.grant_fails, wait);
+    self.grant_next = Some(Instant::now() + wait);
+    if self.irc_as.is_none() {
+      self.settle();
+    }
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::super::tests::{rig, said};
+  use super::super::*;
+  use crate::net::standing::{Sendable, Why};
+  use crate::util::time::now_ms;
+
+  fn tok(access: &str) -> grant::Grant {
+    grant::Grant {
+      access: access.into(),
+      refresh: "refresh-token-1".into(),
+      expires: now_ms() + 3_600_000,
+      login: "mellen".into(),
+      user_id: "7".into(),
+    }
+  }
+
+  fn irc_cmds(irc: &mut UnboundedReceiver<irc::Cmd>) -> Vec<String> {
+    std::iter::from_fn(|| irc.try_recv().ok())
+      .map(|c| match c {
+        irc::Cmd::Login(Some(c)) => format!("login {} {}", c.nick, c.token),
+        irc::Cmd::Login(None) => "anon".into(),
+        irc::Cmd::Renew(t) => format!("renew {t}"),
+        _ => "?".into(),
+      })
+      .collect()
+  }
+
+  // a sign-in made only to send runs twitch chat: a login, then only the new token while the name is the same
+  // (no reconnect an hour into a chat), and a different name is a new login
+  #[tokio::test]
+  async fn a_send_only_twitch_sign_in_logs_irc_in_and_a_renewal_only_swaps_the_token() {
+    let (mut st, _out, mut irc) = rig();
+    st.token = None;
+    st.grant_irc(&tok("access-token-1"));
+    st.grant_irc(&tok("access-token-1"));
+    st.grant_irc(&tok("access-token-2"));
+    assert_eq!(irc_cmds(&mut irc), ["login mellen access-token-1", "renew access-token-2"]);
+    assert!(st.irc_grant);
+    let other = grant::Grant { login: "other".into(), ..tok("access-token-3") };
+    st.grant_irc(&other);
+    assert_eq!(irc_cmds(&mut irc), ["login other access-token-3"]);
+    st.grant_off();
+    assert_eq!(irc_cmds(&mut irc), ["anon"]);
+    assert!(!st.irc_grant && st.irc_as.is_none());
+  }
+
+  // twitch turning the sign-in's token down: renewed once and asked about again; refused again straight after, the
+  // sign-in is dropped (a renewal that cannot help must not loop), and a refusal of a heatsync token is not its business
+  #[tokio::test]
+  async fn twitch_refusing_a_send_only_token_renews_once_then_drops_the_sign_in() {
+    let (mut st, out, mut irc) = rig();
+    st.token = None;
+    st.standing.set(Who::Out);
+    st.twitch_g.put(tok("access-token-1")).await;
+    st.grant_irc(&tok("access-token-1"));
+    irc_cmds(&mut irc);
+    assert!(!st.grant_refused_by_twitch("some-heatsync-token"), "not ours");
+    assert!(st.grant_refused_by_twitch("access-token-1"));
+    assert_eq!(st.grant_refused.as_deref(), Some("access-token-1"));
+    assert!(st.grant_next.is_some() && !st.irc_grant && st.irc_as.is_none());
+    assert_eq!(st.standing.sendable(Platform::Twitch), Sendable::Checking);
+    // the renewed token goes in, and twitch refuses that too
+    st.grant_irc(&tok("access-token-2"));
+    assert!(st.grant_refused_by_twitch("access-token-2"));
+    assert!(st.grant_next.is_none() && st.irc_as.is_none());
+    for _ in 0..50 {
+      if !st.twitch_g.has() {
+        break;
+      }
+      tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    assert!(!st.twitch_g.has(), "dropped for good");
+    assert!(said(&out).iter().any(|s| s.contains("sign in again")), "and the person is told");
+    assert_eq!(st.standing.hold(Platform::Twitch), Some(Why::Out));
+  }
+
+  // the heatsync login going away hands twitch chat back to the sign-in made to send; logging out of
+  // sending hands it back to anonymous reading and takes the name off
+  #[tokio::test]
+  async fn logging_out_of_heatsync_falls_back_to_the_send_only_sign_in_and_signing_out_of_it_reads_anonymously() {
+    let (mut st, _out, mut irc) = rig();
+    st.twitch_g.put(tok("access-token-1")).await;
+    st.forget("bye");
+    assert!(st.grant_next.is_some(), "twitch is checked and put on irc again");
+    st.grant_next = None;
+    st.grant_irc(&tok("access-token-1"));
+    irc_cmds(&mut irc);
+    st.device_out(Platform::Twitch);
+    assert_eq!(irc_cmds(&mut irc), ["anon"]);
+    assert!(st.grant_next.is_none() && !st.irc_grant);
+    assert_eq!(st.standing.sendable(Platform::Twitch), Sendable::No);
+  }
+
+  #[tokio::test]
+  async fn a_failed_send_only_sign_in_says_why_and_youtube_says_it_needs_a_heatsync_login() {
+    let (mut st, out, _irc) = rig();
+    st.dev = Some(DevWaiting { provider: Provider::Kick, task: tokio::spawn(std::future::pending()) });
+    st.device_done(Err("login timed out".into())).await;
+    assert_eq!(said(&out), ["couldn't log in: login timed out"]);
+    assert!(st.dev.is_none() && !st.kick_g.has());
+    st.start_device(Provider::Youtube);
+    assert_eq!(said(&out), [t("net1.grant.youtube")]);
+    assert!(st.dev.is_none());
+  }
+
+  #[tokio::test]
+  async fn a_finished_send_only_sign_in_is_kept_announced_and_twitch_is_checked_at_once() {
+    let (mut st, out, _irc) = rig();
+    st.dev = Some(DevWaiting { provider: Provider::Twitch, task: tokio::spawn(std::future::pending()) });
+    st.device_done(Ok(tok("access-token-1"))).await;
+    assert!(st.twitch_g.has() && st.grant_next.is_some());
+    assert!(said(&out).contains(&"sending as mellen on twitch, no account".to_string()));
+    assert_eq!(grant::load(Platform::Twitch).map(|g| g.login), Some("mellen".into()));
+    // a sign-in waiting on the browser is cancelled like the heatsync one
+    st.dev = Some(DevWaiting { provider: Provider::Kick, task: tokio::spawn(std::future::pending()) });
+    st.cancel_login("");
+    assert!(st.dev.is_none());
+  }
+}

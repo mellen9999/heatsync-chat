@@ -12,7 +12,7 @@ use super::http::{self, Refused};
 const MAX_REPLY: usize = 64 << 10;
 
 // the waits before the second and the third try
-const BACKOFF: [Duration; 2] = [Duration::from_millis(750), Duration::from_millis(1500)];
+pub(super) const BACKOFF: [Duration; 2] = [Duration::from_millis(750), Duration::from_millis(1500)];
 
 pub async fn send(
   http: &reqwest::Client,
@@ -35,10 +35,10 @@ pub async fn send(
 }
 
 // one go: Err(why, whether a second go could help)
-type Go = Result<(), (Refused, bool)>;
+pub(super) type Go = Result<(), (Refused, bool)>;
 
 // `again` until it lands, gives up, or may have landed, waiting between tries
-async fn retrying<F, Fut>(waits: &[Duration], mut again: F) -> Result<(), Refused>
+pub(super) async fn retrying<F, Fut>(waits: &[Duration], mut again: F) -> Result<(), Refused>
 where
   F: FnMut() -> Fut,
   Fut: Future<Output = Go>,
@@ -115,7 +115,7 @@ fn turned_down(code: u16, v: &Value) -> (Refused, bool) {
 
 // kick's own refusal of a line, from the body heatsync passes along (cut at 200 chars, so often not whole json):
 // its words in ours, plus whether it is the room's rule. an unreadable body is the bare status line
-fn refusal(status: u16, raw: &str) -> (String, bool) {
+pub(super) fn refusal(status: u16, raw: &str) -> (String, bool) {
   let said = kick_said(raw);
   if said.is_empty() {
     return (http::plain_status(status), false);

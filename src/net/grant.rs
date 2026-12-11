@@ -1,0 +1,340 @@
+// a sign-in for sending with no heatsync account: the platform's own token for this person, kept on this machine
+// only (the config folder, owner-only like the login). heatsync hands it over once, at the end of the browser step,
+// and keeps nothing. refreshing and the twitch check go through here; sending reads the token from here.
+// one file per platform (`grant-twitch`, `grant-kick`), written whole and atomically (store::write_secret)
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::time::Duration;
+
+use super::http;
+use crate::model::ident;
+use crate::model::message::Platform;
+use crate::store;
+
+const MAX_REPLY: usize = 64 << 10;
+// a token this close to its end is renewed first: a send never meets one that dies on the way
+const EARLY_MS: i64 = 5 * 60_000;
+// heatsync's public twitch app id (it is in every sign-in address): twitch's revoke asks for it
+const TWITCH_APP: &str = "sg83a8lhh4pqoas0u9runkijxmz2ds";
+const TWITCH_ID: &str = "https://id.twitch.tv/oauth2";
+// twitch asks every app that holds a token to check it at start and then hourly
+pub const VALIDATE_EVERY: Duration = Duration::from_secs(3600);
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Grant {
+  pub access: String,
+  pub refresh: String,
+  // unix ms; 0 = unknown, which reads as due
+  pub expires: i64,
+  // the platform's own name for the person (lowercase for twitch irc)
+  pub login: String,
+  pub user_id: String,
+}
+
+// the token is a secret: a log line or a `{:?}` never carries it
+impl std::fmt::Debug for Grant {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    f.debug_struct("Grant").field("login", &self.login).field("expires", &self.expires).finish_non_exhaustive()
+  }
+}
+
+// the file a platform's grant lives in; youtube has none (it sends only through a heatsync login)
+pub fn file(p: Platform) -> Option<&'static str> {
+  match p {
+    Platform::Twitch => Some("grant-twitch"),
+    Platform::Kick => Some("grant-kick"),
+    Platform::Youtube => None,
+  }
+}
+
+fn token_ok(t: &str) -> bool {
+  (8..=2048).contains(&t.len()) && t.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.~+/=".contains(&b))
+}
+
+fn login_ok(p: Platform, l: &str) -> bool {
+  match p {
+    Platform::Twitch => ident::twitch_room(l),
+    _ => (1..=64).contains(&l.len()) && !l.chars().any(|c| c.is_control() || c.is_whitespace()),
+  }
+}
+
+// a platform's id as the server writes it, a number or a string of digits
+fn id_of(v: Option<&Value>) -> Option<String> {
+  let s = match v? {
+    Value::Number(n) => n.as_u64()?.to_string(),
+    Value::String(s) => s.clone(),
+    _ => return None,
+  };
+  (!s.is_empty() && s.len() <= 20 && s.bytes().all(|b| b.is_ascii_digit())).then_some(s)
+}
+
+fn expiry(v: &Value) -> Option<i64> {
+  crate::util::time::parse_iso(v.get("expires_at")?.as_str()?)
+}
+
+// `{ grant: { platform, access_token, refresh_token, expires_at, login, user_id } }`: the answer to the one-time
+// code of a device sign-in. anything that is not exactly this is no grant
+pub fn parse_grant(p: Platform, v: &Value) -> Option<Grant> {
+  file(p)?;
+  let g = v.get("grant")?;
+  if g.get("platform")?.as_str()? != p.name() {
+    return None;
+  }
+  let s = |k: &str| g.get(k).and_then(Value::as_str);
+  let login = s("login")?.to_lowercase();
+  let grant = Grant {
+    access: s("access_token").filter(|t| token_ok(t))?.to_owned(),
+    refresh: s("refresh_token").filter(|t| token_ok(t))?.to_owned(),
+    expires: expiry(g)?,
+    user_id: id_of(g.get("user_id"))?,
+    login: login_ok(p, &login).then_some(login)?,
+  };
+  Some(grant)
+}
+
+// the answer of a refresh: new tokens for the same person. a refresh token left out stays the old one
+fn parse_refresh(old: &Grant, v: &Value) -> Option<Grant> {
+  let s = |k: &str| v.get(k).and_then(Value::as_str);
+  Some(Grant {
+    access: s("access_token").filter(|t| token_ok(t))?.to_owned(),
+    refresh: s("refresh_token").filter(|t| token_ok(t)).unwrap_or(&old.refresh).to_owned(),
+    expires: expiry(v)?,
+    login: old.login.clone(),
+    user_id: old.user_id.clone(),
+  })
+}
+
+// is it time to renew this token?
+pub fn due(g: &Grant, now: i64) -> bool {
+  g.expires <= now.saturating_add(EARLY_MS)
+}
+
+// the grant on disk; a file that does not read as one is gone as far as we are concerned
+pub fn load(p: Platform) -> Option<Grant> {
+  let g: Grant = serde_json::from_str(&store::read_capped(file(p)?, 16 << 10)?).ok()?;
+  (token_ok(&g.access) && token_ok(&g.refresh) && login_ok(p, &g.login)).then_some(g)
+}
+
+pub fn save(p: Platform, g: &Grant) -> Result<(), String> {
+  let name = file(p).ok_or("no grant")?;
+  store::write_secret(name, &serde_json::to_string(g).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+}
+
+pub fn forget(p: Platform) {
+  if let Some(n) = file(p) {
+    store::remove(n);
+  }
+}
+
+// what a renewal came to
+#[derive(Debug, PartialEq)]
+pub enum Renewed {
+  Ok(Grant),
+  // the platform refused the refresh token for good: the grant is dead, sign in again
+  Refused,
+  // no answer, or one that is not an answer: nothing is lost, ask again later
+  Failed(String),
+}
+
+pub async fn renew(client: &reqwest::Client, origin: &str, p: Platform, g: &Grant) -> Renewed {
+  let sent = client
+    .post(format!("{origin}/api/cli/platform/refresh"))
+    .header("content-type", "application/json")
+    .timeout(Duration::from_secs(15))
+    .body(json!({ "platform": p.name(), "refresh_token": g.refresh }).to_string())
+    .send()
+    .await;
+  let r = match sent {
+    Ok(r) => r,
+    Err(e) => return Renewed::Failed(http::offline("heatsync", e)),
+  };
+  let status = r.status().as_u16();
+  let v = http::read_json(r, MAX_REPLY).await.unwrap_or(Value::Null);
+  verdict(status, &v, g)
+}
+
+fn verdict(status: u16, v: &Value, old: &Grant) -> Renewed {
+  if status == 401 && v.get("error_code").and_then(Value::as_str) == Some("refresh_refused") {
+    return Renewed::Refused;
+  }
+  match parse_refresh(old, v) {
+    Some(g) if (200..300).contains(&status) => Renewed::Ok(g),
+    _ => Renewed::Failed(http::plain_status(status)),
+  }
+}
+
+// twitch's own word on a token
+#[derive(Debug, PartialEq)]
+pub enum Valid {
+  Yes,
+  // twitch says it is no good (expired, or revoked on twitch's side)
+  No,
+  // could not ask: say nothing, ask again at the next hour
+  Unknown,
+}
+
+pub async fn validate_twitch(client: &reqwest::Client, token: &str) -> Valid {
+  let sent = client
+    .get(format!("{TWITCH_ID}/validate"))
+    .header("authorization", format!("OAuth {token}"))
+    .timeout(Duration::from_secs(10))
+    .send()
+    .await;
+  match sent.map(|r| r.status().as_u16()) {
+    Ok(200) => Valid::Yes,
+    Ok(401) => Valid::No,
+    Ok(_) | Err(_) => Valid::Unknown,
+  }
+}
+
+// signing out of twitch ends the token there too, so a copy that leaked is no use. best effort: the local
+// file is already gone, and a token that was not revoked still expires on its own
+pub async fn revoke_twitch(client: &reqwest::Client, token: &str) {
+  let body = format!("client_id={TWITCH_APP}&token={token}");
+  let sent = client
+    .post(format!("{TWITCH_ID}/revoke"))
+    .header("content-type", "application/x-www-form-urlencoded")
+    .timeout(Duration::from_secs(10))
+    .body(body)
+    .send()
+    .await;
+  if let Err(e) = sent {
+    eprintln!("twitch revoke: {e}");
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use tokio::io::{AsyncReadExt, AsyncWriteExt};
+  use tokio::net::TcpListener;
+
+  fn good(p: &str) -> Value {
+    json!({ "grant": { "platform": p, "access_token": "access-token-aa", "refresh_token": "refresh-token-aa",
+      "expires_at": "2026-12-11T20:00:00.000Z", "login": "Mellen_TV", "user_id": 12345 } })
+  }
+
+  fn held() -> Grant {
+    parse_grant(Platform::Twitch, &good("twitch")).unwrap()
+  }
+
+  #[test]
+  fn a_grant_reads_as_exactly_the_contract_and_nothing_looser() {
+    let g = held();
+    assert_eq!((g.login.as_str(), g.user_id.as_str()), ("mellen_tv", "12345"), "irc wants the lowercase login");
+    assert_eq!(g.expires, crate::util::time::parse_iso("2026-12-11T20:00:00.000Z").unwrap());
+    // a string id reads the same
+    let mut v = good("twitch");
+    v["grant"]["user_id"] = json!("12345");
+    assert_eq!(parse_grant(Platform::Twitch, &v), Some(g));
+    // the other platform's grant is no grant for this one
+    assert!(parse_grant(Platform::Kick, &good("twitch")).is_none());
+    assert!(parse_grant(Platform::Youtube, &good("youtube")).is_none(), "youtube has no grant");
+    for (k, bad) in [
+      ("access_token", json!("has space!!")),
+      ("access_token", json!("short")),
+      ("refresh_token", json!(7)),
+      ("expires_at", json!("tomorrow")),
+      ("login", json!("Bad Name")),
+      ("user_id", json!("12x")),
+    ] {
+      let mut v = good("twitch");
+      v["grant"][k] = bad.clone();
+      assert!(parse_grant(Platform::Twitch, &v).is_none(), "{k}: {bad}");
+    }
+    assert!(parse_grant(Platform::Twitch, &json!({ "token": "a.b.c" })).is_none(), "a plain login is no grant");
+    assert!(parse_grant(Platform::Kick, &good("kick")).is_some());
+  }
+
+  #[test]
+  fn the_token_never_reaches_a_debug_line() {
+    let said = format!("{:?}", held());
+    assert!(!said.contains("access-token-aa") && !said.contains("refresh-token-aa"), "{said}");
+  }
+
+  #[test]
+  fn a_token_is_renewed_five_minutes_before_it_ends() {
+    let g = held();
+    assert!(!due(&g, g.expires - EARLY_MS - 1));
+    assert!(due(&g, g.expires - EARLY_MS));
+    assert!(due(&g, g.expires + 1));
+    assert!(due(&Grant { expires: 0, ..g }, 1), "an unknown end is due");
+  }
+
+  #[test]
+  fn a_refresh_keeps_the_person_and_may_keep_the_old_refresh_token() {
+    let old = held();
+    let v = json!({ "access_token": "newaccess1234", "refresh_token": "newrefresh1234", "expires_at": "2026-12-11T23:00:00Z" });
+    let n = parse_refresh(&old, &v).unwrap();
+    assert_eq!((n.login.as_str(), n.user_id.as_str(), n.access.as_str()), ("mellen_tv", "12345", "newaccess1234"));
+    assert_eq!(n.refresh, "newrefresh1234");
+    let v = json!({ "access_token": "newaccess1234", "expires_at": "2026-12-11T23:00:00Z" });
+    assert_eq!(parse_refresh(&old, &v).unwrap().refresh, old.refresh);
+    assert!(parse_refresh(&old, &json!({ "access_token": "newaccess1234" })).is_none(), "no end, no refresh");
+  }
+
+  #[test]
+  fn only_the_platforms_refusal_is_for_good() {
+    let old = held();
+    let ok = json!({ "access_token": "newaccess1234", "refresh_token": "newrefresh1234", "expires_at": "2026-12-11T23:00:00Z" });
+    assert!(matches!(verdict(200, &ok, &old), Renewed::Ok(_)));
+    assert_eq!(verdict(401, &json!({ "error_code": "refresh_refused" }), &old), Renewed::Refused);
+    // a bare 401, a 5xx, a 200 with junk: heatsync or the network having a moment, never a lost grant
+    for (code, v) in [(401, json!({})), (503, json!({})), (200, json!({ "x": 1 })), (429, ok.clone())] {
+      assert!(matches!(verdict(code, &v, &old), Renewed::Failed(_)), "{code}");
+    }
+  }
+
+  #[test]
+  fn a_grant_survives_the_disk_and_a_broken_file_is_none() {
+    let g = held();
+    save(Platform::Twitch, &g).unwrap();
+    assert_eq!(load(Platform::Twitch), Some(g.clone()));
+    assert!(load(Platform::Kick).is_none());
+    store::write_secret("grant-kick", "{not json").unwrap();
+    assert!(load(Platform::Kick).is_none());
+    store::write_secret("grant-twitch", &serde_json::to_string(&Grant { access: "bad token".into(), ..g }).unwrap())
+      .unwrap();
+    assert!(load(Platform::Twitch).is_none(), "a file that fails the same checks is not trusted");
+    forget(Platform::Twitch);
+    assert!(load(Platform::Twitch).is_none());
+    assert!(save(Platform::Youtube, &held()).is_err());
+  }
+
+  // a one-shot local heatsync: the origin, and what the one request said
+  async fn serve(status: &str, body: &str) -> (String, tokio::task::JoinHandle<String>) {
+    let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", l.local_addr().unwrap());
+    let reply = format!(
+      "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+      body.len()
+    );
+    let task = tokio::spawn(async move {
+      let (mut s, _) = l.accept().await.unwrap();
+      let mut buf = vec![0u8; 4096];
+      let n = s.read(&mut buf).await.unwrap();
+      let _ = s.write_all(reply.as_bytes()).await;
+      String::from_utf8_lossy(&buf[..n]).into_owned()
+    });
+    (origin, task)
+  }
+
+  #[tokio::test]
+  async fn a_refresh_asks_the_server_with_the_platform_and_the_refresh_token() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let c = reqwest::Client::new();
+    let body =
+      r#"{"access_token":"newaccess1234","refresh_token":"newrefresh1234","expires_at":"2026-12-11T23:00:00Z"}"#;
+    let (origin, req) = serve("200 OK", body).await;
+    let got = renew(&c, &origin, Platform::Twitch, &held()).await;
+    assert!(matches!(got, Renewed::Ok(ref g) if g.access == "newaccess1234"), "{got:?}");
+    let sent = req.await.unwrap();
+    assert!(sent.starts_with("POST /api/cli/platform/refresh "), "{sent}");
+    assert!(
+      sent.contains(r#""platform":"twitch""#) && sent.contains(r#""refresh_token":"refresh-token-aa""#),
+      "{sent}"
+    );
+    let (origin, _) = serve("401 Unauthorized", r#"{"error_code":"refresh_refused"}"#).await;
+    assert_eq!(renew(&c, &origin, Platform::Kick, &held()).await, Renewed::Refused);
+  }
+}

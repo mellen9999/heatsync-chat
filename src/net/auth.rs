@@ -12,7 +12,9 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::time::{sleep, timeout};
 
+use super::grant::{self, Grant};
 use super::{ORIGIN, http};
+use crate::model::message::Platform;
 
 const WAIT: Duration = Duration::from_secs(300);
 const MAX_REQUEST: usize = 8 << 10;
@@ -92,6 +94,15 @@ impl Provider {
     }
   }
 
+  // the platform a send-only sign-in is for (youtube has none)
+  pub fn platform(self) -> Option<Platform> {
+    match self {
+      Provider::Twitch => Some(Platform::Twitch),
+      Provider::Kick => Some(Platform::Kick),
+      Provider::Youtube => None,
+    }
+  }
+
   // the server's login route. twitch has permission packs and youtube has `post` (`scopes`); kick takes none
   fn path(self) -> &'static str {
     match self {
@@ -160,6 +171,37 @@ pub async fn login(
   exchange(http, &code, &p.verifier).await
 }
 
+// the browser address of a sign-in that is only to send chat: no heatsync account, no scopes asked here (the
+// server asks the platform for what chat needs), and nothing of it kept by heatsync
+fn device_url(provider: Provider, port: u16, p: &Pkce) -> String {
+  format!("{ORIGIN}{}?intent=device&native={port}&cc={}&ns={}", provider.path(), p.challenge, p.state)
+}
+
+// the same browser step, and the answer is the platform's own token for this person, for this machine alone
+pub async fn device_login(http: &reqwest::Client, provider: Provider) -> Result<Grant, String> {
+  let platform = provider.platform().ok_or_else(|| t("net1.grant.youtube").to_string())?;
+  let p = pkce()?;
+  let listener = TcpListener::bind("127.0.0.1:0").await.map_err(no_port)?;
+  let port = listener.local_addr().map_err(no_port)?.port();
+  open_browser(&device_url(provider, port, &p))?;
+  let code = wait_for_callback(listener, &p.state, t("net1.auth.sent_page"), WAIT).await?;
+  device_exchange(http, ORIGIN, platform, &code, &p.verifier).await
+}
+
+async fn device_exchange(
+  http: &reqwest::Client,
+  origin: &str,
+  platform: Platform,
+  code: &str,
+  verifier: &str,
+) -> Result<Grant, String> {
+  let (ok, v) = exchange_reply(http, origin, code, verifier).await?;
+  match grant::parse_grant(platform, &v) {
+    Some(g) if ok => Ok(g),
+    _ => Err(words(&v, t("net1.auth.login_failed"))),
+  }
+}
+
 // the loopback: waits (up to `wait`) for the browser to bring the one-time code. anything else that
 // knocks (favicon, a port scan, a request carrying another login's state) gets nothing useful and the
 // wait goes on: a stranger on localhost can't end the login
@@ -196,19 +238,29 @@ fn no_port(e: std::io::Error) -> String {
 }
 
 async fn exchange(http: &reqwest::Client, code: &str, verifier: &str) -> Result<String, String> {
+  let (ok, v) = exchange_reply(http, ORIGIN, code, verifier).await?;
+  match v.get("token").and_then(Value::as_str) {
+    Some(t) if ok && valid_token(t) => Ok(t.to_string()),
+    _ => Err(words(&v, t("net1.auth.login_failed"))),
+  }
+}
+
+// the one-time code traded for what the server keeps behind it: (taken, the answer)
+async fn exchange_reply(
+  http: &reqwest::Client,
+  origin: &str,
+  code: &str,
+  verifier: &str,
+) -> Result<(bool, Value), String> {
   let r = http
-    .post(format!("{ORIGIN}/api/auth/native-exchange"))
+    .post(format!("{origin}/api/auth/native-exchange"))
     .header("content-type", "application/json")
     .body(json!({ "code": code, "verifier": verifier }).to_string())
     .send()
     .await
     .map_err(|e| http::offline("heatsync", e))?;
   let ok = r.status().is_success();
-  let v = body(r).await?;
-  match v.get("token").and_then(Value::as_str) {
-    Some(t) if ok && valid_token(t) => Ok(t.to_string()),
-    _ => Err(words(&v, t("net1.auth.login_failed"))),
-  }
+  Ok((ok, body(r).await?))
 }
 
 // the server's reason in our words, or `plain` when it gave none
@@ -594,6 +646,38 @@ mod tests {
       "https://heatsync.org/api/auth/kick/login?native=5&cc=c&ns=s&nl=ab12"
     );
     assert!(login_url(Provider::Twitch, 5, &p, "base", Some("ab12")).ends_with("&nl=ab12&scopes=base"));
+  }
+
+  #[test]
+  fn a_send_only_sign_in_is_asked_for_by_intent_and_never_with_scopes() {
+    let p = Pkce { verifier: "v".into(), challenge: "c".into(), state: "s".into() };
+    assert_eq!(
+      device_url(Provider::Twitch, 5, &p),
+      "https://heatsync.org/api/auth/login?intent=device&native=5&cc=c&ns=s"
+    );
+    assert_eq!(
+      device_url(Provider::Kick, 5, &p),
+      "https://heatsync.org/api/auth/kick/login?intent=device&native=5&cc=c&ns=s"
+    );
+    assert_eq!(Provider::Youtube.platform(), None, "youtube sends only with a heatsync login");
+  }
+
+  #[tokio::test]
+  async fn a_device_code_comes_back_as_the_platforms_own_token_or_a_plain_reason() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let c = reqwest::Client::new();
+    let grant = r#"{"grant":{"platform":"kick","access_token":"access-token-aa","refresh_token":"refresh-token-aa","expires_at":"2026-12-11T20:00:00Z","login":"mellen","user_id":7}}"#;
+    let o = serve("200 OK", grant).await;
+    let g = device_exchange(&c, &o, Platform::Kick, "code", "verifier").await.unwrap();
+    assert_eq!((g.login.as_str(), g.user_id.as_str()), ("mellen", "7"));
+    // the other platform's grant, a plain session token, or a refusal: no grant, and never a raw body
+    let o = serve("200 OK", grant).await;
+    assert!(device_exchange(&c, &o, Platform::Twitch, "code", "verifier").await.is_err());
+    let o = serve("200 OK", r#"{"token":"a.b.c"}"#).await;
+    assert!(device_exchange(&c, &o, Platform::Twitch, "code", "verifier").await.is_err());
+    let o = serve("400 Bad Request", r#"{"error":"invalid_code"}"#).await;
+    let why = device_exchange(&c, &o, Platform::Twitch, "code", "verifier").await.unwrap_err();
+    assert!(!why.contains('{'), "{why}");
   }
 
   #[test]

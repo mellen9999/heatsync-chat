@@ -9,12 +9,14 @@ pub mod chantools;
 mod cheermotes;
 mod clip;
 mod cosmetics;
+pub mod device;
 pub mod dmdel;
 pub mod dupe;
 pub mod emote_ops;
 pub mod followevents;
 pub mod following;
 mod font;
+pub mod grant;
 pub mod held;
 pub mod hs_ws;
 pub mod http;
@@ -24,6 +26,7 @@ pub mod inventory;
 pub mod irc;
 mod joins;
 mod kick;
+mod kickdirect;
 mod kickleg;
 mod kicksend;
 mod lanes;
@@ -194,6 +197,8 @@ pub enum NetEvent {
   Me(Option<auth::Me>),
   // a sign-in is waiting on the browser (esc gives it up) / is not any more
   LoginWait(bool),
+  // a platform sign-in kept only for sending (no heatsync account): who it is, or None once it is gone
+  Grant(Platform, Option<Box<str>>),
   // the server's blocked-emote hashes for this login
   BlockedHashes(Vec<Box<str>>),
   // your favorite emotes as the account holds them: at login, or pinned on another of your clients
@@ -686,6 +691,10 @@ pub enum Cmd {
   // sign in with this platform
   Login(auth::Provider),
   Link(auth::Provider),
+  // sign in with a platform only to send chat there: no heatsync account, the token stays on this machine
+  DeviceLogin(auth::Provider),
+  // end that sign-in for a platform (twitch's token is revoked there too)
+  DeviceLogout(Platform),
   // give up the sign-in that's waiting on the browser
   CancelLogin,
   // link youtube again, this time also asking to post chat as the user (the opt-in)
@@ -1104,6 +1113,12 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       }
       Cmd::Link(p) => {
         let _ = sess_tx.send(session::Cmd::Link(p, "base"));
+      }
+      Cmd::DeviceLogin(p) => {
+        let _ = sess_tx.send(session::Cmd::DeviceLogin(p));
+      }
+      Cmd::DeviceLogout(p) => {
+        let _ = sess_tx.send(session::Cmd::DeviceLogout(p));
       }
       Cmd::CancelLogin => {
         let _ = sess_tx.send(session::Cmd::CancelLogin);

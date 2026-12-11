@@ -397,6 +397,8 @@ pub enum Cmd {
   Part(Box<str>),
   // None = back to anonymous. either way the connection restarts under the new identity
   Login(Option<Creds>),
+  // the same login with a renewed token: kept for the next connect, no reconnect now
+  Renew(String),
   Send { chan: Box<str>, text: String, reply: Option<Reply> },
 }
 
@@ -494,6 +496,7 @@ async fn boot_wait(
           *creds = c;
           return true;
         }
+        Some(Cmd::Renew(t)) => renew(creds, t),
         Some(Cmd::Send { chan, .. }) => unsent(out, chan, t("net1.irc.reconnecting_unsent")),
         Some(c) => { apply(chans, c); }
         None => return false,
@@ -568,12 +571,20 @@ async fn run_at(
             creds = c;
             break;
           }
+          Some(Cmd::Renew(t)) => renew(&mut creds, t),
           Some(Cmd::Send { chan, .. }) => unsent(&out, chan, t("net1.irc.reconnecting_unsent")),
           Some(c) => { apply(&mut chans, c); }
           None => return,
         },
       }
     }
+  }
+}
+
+// a renewed token for the login we have (none: nothing to renew)
+fn renew(creds: &mut Option<Creds>, token: String) {
+  if let Some(c) = creds {
+    c.token = token;
   }
 }
 
@@ -711,6 +722,10 @@ async fn session(
           Some(Cmd::Login(c)) => {
             *creds = c;
             return End::Relogin;
+          }
+          Some(Cmd::Renew(t)) => {
+            renew(creds, t);
+            continue;
           }
           Some(Cmd::Send { chan, text, reply }) => {
             if creds.is_none() {

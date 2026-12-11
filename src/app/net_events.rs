@@ -1110,6 +1110,7 @@ impl App {
       NetEvent::CatchUp { platform, key, msgs } => self.on_catch_up(platform, &key, msgs),
       NetEvent::Replay { key, msgs } => self.on_replay(&key, msgs),
       NetEvent::LoginWait(on) => self.login_wait = on,
+      NetEvent::Grant(p, login) => self.on_grant(p, login),
       NetEvent::Lock(p, key, cause) => self.lock_told(p, &key, cause),
       NetEvent::Unsent(id) => self.give_back(&id),
       NetEvent::NeedsLink(p, key, why) => self.needs_link(p, &key, &why),

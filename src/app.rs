@@ -98,6 +98,7 @@ mod saved;
 mod screen;
 mod season;
 mod select;
+mod sendas;
 mod sendto;
 mod sent;
 mod stats;
@@ -503,6 +504,8 @@ pub struct App {
   kick_asked: std::collections::HashSet<Box<str>>,
   // the follows kept on this device while signed out (follow.rs)
   local_follows: crate::model::localfollow::List,
+  // who you send as where you signed in only to send (no account): see sendas.rs
+  sendas: sendas::SendAs,
   // input-method composition, and the window's side of it
   ime: Ime,
   ime_win: ime::ImeWin,
@@ -782,6 +785,7 @@ impl App {
       hs_uid: None,
       tabsync: Default::default(),
       kick_asked: Default::default(),
+      sendas: sendas::SendAs::default(),
       local_follows: store::read(follow::LOCAL).map(|t| crate::model::localfollow::List::parse(&t)).unwrap_or_default(),
       ui_get_at: None,
       ime: Ime::default(),

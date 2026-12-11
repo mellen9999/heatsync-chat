@@ -28,6 +28,9 @@ pub enum Act {
   // ask twitch for the automod permission (the hold queue in rooms you moderate)
   AllowAutomod,
   Logout,
+  // sign in with a platform only to send there (no heatsync account), and end that
+  Device(Provider),
+  DeviceOut(Platform),
   // pin this line for everyone / clear the room's pin (a line that is the pin), and "yes" to the
   // pin bar's "unpin for everyone?"
   Pin,
@@ -178,14 +181,6 @@ impl Pop {
 // how much of a long ban reason its row shows
 const REASON_SHOWN: usize = 60;
 
-// the chooser rows, plain words
-fn login_rows() -> Vec<(Act, String)> {
-  [Provider::Twitch, Provider::Kick, Provider::Youtube]
-    .into_iter()
-    .map(|p| (Act::Login(p), p.name().to_owned()))
-    .collect()
-}
-
 // "logged in as mellen (kick)"
 fn account_head(me: &Me) -> String {
   if me.platform.is_empty() {
@@ -318,7 +313,7 @@ impl App {
     let at = (b.x + b.w / 2 - 80, b.y);
     let menu = match &self.me {
       Some(me) => Menu::new(account_rows(me, !self.mod_in.is_empty()), at).titled(account_head(me)),
-      None => Menu::new(login_rows(), at).titled(t("app.pop.log_in_with")).noted(t("app.pop.log_in_gives")),
+      None => Menu::new(self.login_menu(), at).titled(t("app.pop.log_in_with")).noted(t("app.pop.log_in_gives")),
     };
     self.overlay = Some(Overlay::Pop(Pop { menu, subject: None, todo: None }));
     self.pop_changed();
@@ -372,6 +367,8 @@ impl App {
         }
       }
       (Act::Logout, ..) => self.net.send(Cmd::Logout),
+      (Act::Device(provider), ..) => self.net.send(Cmd::DeviceLogin(provider)),
+      (Act::DeviceOut(p), ..) => self.net.send(Cmd::DeviceLogout(p)),
       (Act::Pin, ..) => self.pin_selected(true),
       (Act::Unpin, ..) => self.pin_selected(false),
       (Act::UnpinYes, ..) => self.pin_clear_go(),
