@@ -2034,5 +2034,7 @@
  "chat1.inbox.plus_ending": "twój plus kończy się {date}. odnów go, aby go zachować",
  "chat1.inbox.plus_ended": "twój plus skończył się {date}. odnów go, aby go odzyskać",
  "settings.text_badges.label": "odznaki tekstowe",
- "settings.text_badges.tip": "pokazuj odznaki mod/vip/sub jako krótkie tekstowe chipy zamiast obrazków"
+ "settings.text_badges.tip": "pokazuj odznaki mod/vip/sub jako krótkie tekstowe chipy zamiast obrazków",
+ "settings.paint_builder.label": "kreator farb i scen",
+ "settings.paint_builder.tip": "stwórz własny kolor nicku lub scenę na heatsync.org, funkcja plus. enter otwiera stronę"
 }

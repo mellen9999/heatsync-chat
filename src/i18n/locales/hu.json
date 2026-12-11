@@ -2022,5 +2022,7 @@
  "chat1.inbox.plus_ending": "a plusod lejár: {date}. újítsd meg, hogy megtartsd",
  "chat1.inbox.plus_ended": "a plusod lejárt: {date}. újítsd meg, hogy visszakapd",
  "settings.text_badges.label": "szöveges jelvények",
- "settings.text_badges.tip": "a mod/vip/sub jelvényeket tömör szöveges chipekként mutatja képek helyett"
+ "settings.text_badges.tip": "a mod/vip/sub jelvényeket tömör szöveges chipekként mutatja képek helyett",
+ "settings.paint_builder.label": "festék- és jelenetszerkesztő",
+ "settings.paint_builder.tip": "készíts saját névfestéket vagy jelenetet a heatsync.org-on, plus funkció. az enter megnyitja az oldalt"
 }

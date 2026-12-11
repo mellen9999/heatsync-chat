@@ -68,6 +68,7 @@ fn get_cell(d: &Def, s: &Settings) -> Option<Cell> {
     | Ctl::Rules
     | Ctl::Reasons
     | Ctl::Buttons(..)
+    | Ctl::Link(..)
     | Ctl::Text(..) => None,
   }
 }

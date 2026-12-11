@@ -27,6 +27,7 @@ impl App {
         }
         None => self.say(f("app.quick.use_on_off", &[("label", d.label_t())])),
       },
+      Ctl::Link(url) => self.open_link(url),
       Ctl::Rules | Ctl::Reasons | Ctl::People | Ctl::Alerts | Ctl::Events | Ctl::Commands | Ctl::Buttons(..) => {
         match d.cmd {
           Some(c) => self.say(f("app.quick.is_list_cmd", &[("label", d.label_t()), ("cmd", c)])),

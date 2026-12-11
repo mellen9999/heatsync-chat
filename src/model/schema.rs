@@ -115,6 +115,8 @@ pub enum Ctl {
   Buttons(fn(&Settings) -> u16, fn(&mut Settings, u16)),
   // a few words typed as `/cmd words` (a font family, a file path): kept as typed, `off` clears them
   Text(&'static Words),
+  // a page on heatsync.org this row opens in the browser (enter): the thing lives on the site, not here
+  Link(&'static str),
 }
 
 // how a words row reads and writes its value
@@ -226,7 +228,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 89] = [
+pub static DEFS: [Def; 90] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -446,6 +448,18 @@ pub static DEFS: [Def; 89] = [
     ctl: pill!(hs_paints),
     fx: Fx::Paints,
     wire: Wire::Bool("showNamePaints"),
+  },
+  Def {
+    id: "paint_builder",
+    cmd: None,
+    cat: Cat::Display,
+    section: "cosmetics",
+    label: "paint + scene builder",
+    tip: "build your own name paint or scene on heatsync.org, a plus feature. enter opens the page",
+    alias: "paint scene builder plus custom name paint",
+    ctl: Ctl::Link("https://heatsync.org/settings/plus"),
+    fx: Fx::None,
+    wire: Wire::None,
   },
   Def {
     id: "render_inventory",
@@ -1622,5 +1636,14 @@ mod tests {
     assert!(DEFS.iter().all(|d| d.id != "show_weapons"));
     assert!(by_cmd("/weapons").is_none());
     assert!(!crate::model::settings::Settings::default().show_weapons);
+  }
+
+  // the builder lives on the site: the row only opens its page (enter), holds no value and syncs nothing
+  #[test]
+  fn the_paint_builder_row_opens_the_plus_settings_page() {
+    let d = def("paint_builder").unwrap();
+    assert!(matches!(d.ctl, Ctl::Link("https://heatsync.org/settings/plus")));
+    assert_eq!((d.cmd, d.wire), (None, Wire::None));
+    assert_eq!(d.section, def("hs_paints").unwrap().section, "beside the paints it builds");
   }
 }

@@ -2022,5 +2022,7 @@
  "chat1.inbox.plus_ending": "το plus σου λήγει στις {date}. ανανέωσε για να το κρατήσεις",
  "chat1.inbox.plus_ended": "το plus σου έληξε στις {date}. ανανέωσε για να το πάρεις πίσω",
  "settings.text_badges.label": "badges κειμένου",
- "settings.text_badges.tip": "δείξε τα badges mod/vip/sub ως σύντομα chips κειμένου αντί για εικόνες"
+ "settings.text_badges.tip": "δείξε τα badges mod/vip/sub ως σύντομα chips κειμένου αντί για εικόνες",
+ "settings.paint_builder.label": "δημιουργός χρωμάτων και σκηνών",
+ "settings.paint_builder.tip": "φτιάξε δικό σου χρώμα ή σκηνή ονόματος στο heatsync.org, λειτουργία plus. το enter ανοίγει τη σελίδα"
 }

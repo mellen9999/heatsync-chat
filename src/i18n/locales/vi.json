@@ -2010,5 +2010,7 @@
  "chat1.inbox.plus_ending": "plus của bạn kết thúc vào {date}. gia hạn để giữ lại",
  "chat1.inbox.plus_ended": "plus của bạn đã kết thúc vào {date}. gia hạn để lấy lại",
  "settings.text_badges.label": "huy hiệu dạng chữ",
- "settings.text_badges.tip": "hiện huy hiệu mod/vip/sub dưới dạng chip chữ gọn thay vì hình ảnh"
+ "settings.text_badges.tip": "hiện huy hiệu mod/vip/sub dưới dạng chip chữ gọn thay vì hình ảnh",
+ "settings.paint_builder.label": "trình tạo sơn và cảnh",
+ "settings.paint_builder.tip": "tạo sơn hoặc cảnh tên của riêng bạn trên heatsync.org, tính năng plus. enter mở trang"
 }

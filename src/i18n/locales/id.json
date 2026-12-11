@@ -2010,5 +2010,7 @@
  "chat1.inbox.plus_ending": "plus kamu berakhir pada {date}. perpanjang agar tetap aktif",
  "chat1.inbox.plus_ended": "plus kamu berakhir pada {date}. perpanjang untuk mendapatkannya kembali",
  "settings.text_badges.label": "lencana teks",
- "settings.text_badges.tip": "tampilkan lencana mod/vip/sub sebagai chip teks ringkas, bukan gambar"
+ "settings.text_badges.tip": "tampilkan lencana mod/vip/sub sebagai chip teks ringkas, bukan gambar",
+ "settings.paint_builder.label": "pembuat cat dan scene",
+ "settings.paint_builder.tip": "buat cat nama atau scene sendiri di heatsync.org, fitur plus. enter membuka halamannya"
 }

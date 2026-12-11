@@ -2010,5 +2010,7 @@
  "chat1.inbox.plus_ending": "你的 plus 將在 {date} 結束。續訂以保留",
  "chat1.inbox.plus_ended": "你的 plus 已在 {date} 結束。續訂以恢復",
  "settings.text_badges.label": "文字徽章",
- "settings.text_badges.tip": "把 mod/vip/sub 徽章顯示為簡短文字標籤，而不是圖片"
+ "settings.text_badges.tip": "把 mod/vip/sub 徽章顯示為簡短文字標籤，而不是圖片",
+ "settings.paint_builder.label": "塗裝與場景編輯器",
+ "settings.paint_builder.tip": "在 heatsync.org 製作你自己的名字塗裝或場景，plus 功能。按 enter 開啟頁面"
 }

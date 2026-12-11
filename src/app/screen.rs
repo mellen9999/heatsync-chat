@@ -302,7 +302,7 @@ fn settings_lines(q: &str, set: &Settings) -> (Vec<L>, Vec<Target>) {
         let n = crate::model::filter::with(|f| f.rules().len());
         (opens(if n == 0 { t("settings.screen.none").to_owned() } else { n.to_string() }), None)
       }
-      Ctl::Alerts | Ctl::Events | Ctl::Commands => (OPENS.to_owned(), None),
+      Ctl::Alerts | Ctl::Events | Ctl::Commands | Ctl::Link(..) => (OPENS.to_owned(), None),
       Ctl::People => {
         let (m, b) = crate::model::filter::with(|f| (f.mutes().len(), f.blocks_sorted().len()));
         (
@@ -776,6 +776,7 @@ impl App {
         Ctl::Alerts if adjust.is_none() => self.list_open(Kind::Alerts),
         Ctl::Events if adjust.is_none() => self.list_open(Kind::Follows),
         Ctl::Commands if adjust.is_none() => self.list_open(Kind::Commands),
+        Ctl::Link(url) if adjust.is_none() => self.open_link(url),
         Ctl::Buttons(..) if adjust.is_none() => self.list_open(Kind::Buttons),
         // the font row picks from the installed families
         Ctl::Text(..) if adjust.is_none() && d.fx == Fx::Font => self.fonts_open(),
@@ -794,6 +795,7 @@ impl App {
         | Ctl::Alerts
         | Ctl::Events
         | Ctl::Commands
+        | Ctl::Link(..)
         | Ctl::Buttons(..)
         | Ctl::Text(..) => {}
       },
@@ -1077,12 +1079,19 @@ mod tests {
       let (Target::Def(d), L::Row { b, .. } | L::Tint { b, .. }) = (t, l) else { continue };
       let opens = matches!(
         d.ctl,
-        Ctl::Rules | Ctl::Reasons | Ctl::People | Ctl::Alerts | Ctl::Events | Ctl::Commands | Ctl::Buttons(..)
+        Ctl::Rules
+          | Ctl::Reasons
+          | Ctl::People
+          | Ctl::Alerts
+          | Ctl::Events
+          | Ctl::Commands
+          | Ctl::Buttons(..)
+          | Ctl::Link(..)
       ) || d.fx == Fx::Font;
       assert_eq!(b.ends_with(OPENS), opens, "{}: {b:?}", d.id);
       lists += usize::from(opens);
     }
-    assert_eq!(lists, 8, "the seven lists, and the font picker");
+    assert_eq!(lists, 9, "the seven lists, the font picker and the paint builder's page");
   }
 
   #[test]

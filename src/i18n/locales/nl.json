@@ -2022,5 +2022,7 @@
  "chat1.inbox.plus_ending": "je plus eindigt op {date}. verleng om het te houden",
  "chat1.inbox.plus_ended": "je plus is geëindigd op {date}. verleng om het terug te krijgen",
  "settings.text_badges.label": "tekstbadges",
- "settings.text_badges.tip": "toon mod/vip/sub-badges als korte tekstchips in plaats van plaatjes"
+ "settings.text_badges.tip": "toon mod/vip/sub-badges als korte tekstchips in plaats van plaatjes",
+ "settings.paint_builder.label": "verf- en scènebouwer",
+ "settings.paint_builder.tip": "bouw je eigen naamverf of scène op heatsync.org, een plus-functie. enter opent de pagina"
 }

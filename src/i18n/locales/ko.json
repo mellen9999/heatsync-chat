@@ -2010,5 +2010,7 @@
  "chat1.inbox.plus_ending": "plus가 {date}에 끝나요. 유지하려면 갱신하세요",
  "chat1.inbox.plus_ended": "plus가 {date}에 끝났어요. 되찾으려면 갱신하세요",
  "settings.text_badges.label": "텍스트 배지",
- "settings.text_badges.tip": "mod/vip/sub 배지를 이미지 대신 간단한 텍스트 칩으로 표시"
+ "settings.text_badges.tip": "mod/vip/sub 배지를 이미지 대신 간단한 텍스트 칩으로 표시",
+ "settings.paint_builder.label": "페인트 + 씬 빌더",
+ "settings.paint_builder.tip": "heatsync.org에서 나만의 이름 페인트나 씬을 만드세요. plus 기능. enter로 페이지를 엽니다"
 }

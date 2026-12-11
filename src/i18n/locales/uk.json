@@ -2034,5 +2034,7 @@
  "chat1.inbox.plus_ending": "твій plus закінчується {date}. подовж, щоб зберегти його",
  "chat1.inbox.plus_ended": "твій plus закінчився {date}. подовж, щоб повернути його",
  "settings.text_badges.label": "текстові бейджі",
- "settings.text_badges.tip": "показує бейджі mod/vip/sub як короткі текстові чипи замість зображень"
+ "settings.text_badges.tip": "показує бейджі mod/vip/sub як короткі текстові чипи замість зображень",
+ "settings.paint_builder.label": "конструктор фарб і сцен",
+ "settings.paint_builder.tip": "зроби власну фарбу або сцену для ніка на heatsync.org, функція plus. enter відкриває сторінку"
 }

@@ -2010,5 +2010,7 @@
  "chat1.inbox.plus_ending": "plusは{date}に終了します。続けるには更新してください",
  "chat1.inbox.plus_ended": "plusは{date}に終了しました。戻すには更新してください",
  "settings.text_badges.label": "テキストバッジ",
- "settings.text_badges.tip": "mod/vip/sub バッジを画像ではなく簡素なテキストチップで表示"
+ "settings.text_badges.tip": "mod/vip/sub バッジを画像ではなく簡素なテキストチップで表示",
+ "settings.paint_builder.label": "ペイント・シーンビルダー",
+ "settings.paint_builder.tip": "heatsync.org で自分の名前のペイントやシーンを作れます。plus 機能。enter でページを開きます"
 }

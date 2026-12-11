@@ -2022,5 +2022,7 @@
  "chat1.inbox.plus_ending": "o teu plus termina em {date}. renova para o manteres",
  "chat1.inbox.plus_ended": "o teu plus terminou em {date}. renova para o teres de volta",
  "settings.text_badges.label": "badges de texto",
- "settings.text_badges.tip": "mostrar badges de mod/vip/sub como chips de texto curtos em vez de imagens"
+ "settings.text_badges.tip": "mostrar badges de mod/vip/sub como chips de texto curtos em vez de imagens",
+ "settings.paint_builder.label": "criador de pinturas e cenas",
+ "settings.paint_builder.tip": "cria a tua própria pintura ou cena de nome no heatsync.org, uma funcionalidade plus. enter abre a página"
 }

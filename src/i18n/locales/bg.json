@@ -2022,5 +2022,7 @@
  "chat1.inbox.plus_ending": "plus свършва на {date}. поднови, за да го запазиш",
  "chat1.inbox.plus_ended": "plus свърши на {date}. поднови, за да си го върнеш",
  "settings.text_badges.label": "текстови значки",
- "settings.text_badges.tip": "показва mod/vip/sub значките като кратки текстови чипове вместо картинки"
+ "settings.text_badges.tip": "показва mod/vip/sub значките като кратки текстови чипове вместо картинки",
+ "settings.paint_builder.label": "конструктор на бои и сцени",
+ "settings.paint_builder.tip": "направи собствена боя или сцена за името си на heatsync.org, функция на plus. enter отваря страницата"
 }

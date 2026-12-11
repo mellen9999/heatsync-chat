@@ -2022,5 +2022,7 @@
  "chat1.inbox.plus_ending": "your plus ends {date}. renew to keep it",
  "chat1.inbox.plus_ended": "your plus ended {date}. renew to get it back",
  "settings.text_badges.label": "text badges",
- "settings.text_badges.tip": "render mod/vip/sub badges as terse text chips instead of images"
+ "settings.text_badges.tip": "render mod/vip/sub badges as terse text chips instead of images",
+ "settings.paint_builder.label": "paint + scene builder",
+ "settings.paint_builder.tip": "build your own name paint or scene on heatsync.org, a plus feature. enter opens the page"
 }

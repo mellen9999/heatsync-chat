@@ -2022,5 +2022,7 @@
  "chat1.inbox.plus_ending": "din plus slutter {date}. forny for at beholde den",
  "chat1.inbox.plus_ended": "din plus sluttede {date}. forny for at få den tilbage",
  "settings.text_badges.label": "tekstbadges",
- "settings.text_badges.tip": "vis mod/vip/sub-badges som korte tekstchips i stedet for billeder"
+ "settings.text_badges.tip": "vis mod/vip/sub-badges som korte tekstchips i stedet for billeder",
+ "settings.paint_builder.label": "bygger til farver og scener",
+ "settings.paint_builder.tip": "byg din egen navnefarve eller scene på heatsync.org, en plus-funktion. enter åbner siden"
 }
