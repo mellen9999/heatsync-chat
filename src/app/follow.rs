@@ -86,6 +86,7 @@ impl App {
       f("app.follow.not_following", &[("login", login)])
     };
     let _ = store::write(LOCAL, &self.local_follows.text());
+    self.following_kept_changed();
     self.card_refresh(platform, login);
     self.feed_refollowed();
     self.say(line);

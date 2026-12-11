@@ -87,7 +87,7 @@ pub enum Cmd {
   Nuke(Vec<super::modact::Req>, String),
   Clip(Box<str>, Box<str>),
   Held(super::held::Cmd),
-  Following,
+  Following(Vec<Box<str>>),
   Import,
   Blocked(Box<str>, super::blocked::Op),
   Modes(Box<str>, crate::model::modes::Set),
@@ -348,8 +348,8 @@ pub async fn run(
         Some(Cmd::TagCard(tag)) => {
           tokio::spawn(super::tag_card(st.http.clone(), st.token.clone(), tag, st.out.clone()));
         }
-        Some(Cmd::Following) => {
-          tokio::spawn(super::following::run(st.http.clone(), st.token.clone(), st.out.clone()));
+        Some(Cmd::Following(authors)) => {
+          tokio::spawn(super::following::run(st.http.clone(), st.token.clone(), authors, st.out.clone()));
         }
         Some(Cmd::Import) => {
           tokio::spawn(super::import::run(st.http.clone(), st.token.clone(), st.out.clone()));

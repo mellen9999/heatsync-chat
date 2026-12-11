@@ -58,7 +58,8 @@ pub(super) struct Following {
 // why the screen has no rows to show, in plain words
 fn nothing(me: bool, loaded: bool, failed: Option<Fail>, q: &str, follows: Option<u64>) -> &'static str {
   match (me, failed) {
-    (false, _) => t("app.following.login"),
+    // signed out with none kept on this device: the same two lines as an account that follows nobody
+    (false, _) => t("app.following.none"),
     (_, Some(Fail::Auth)) => t("app.following.auth"),
     (_, Some(_)) if !loaded => t("app.following.unreachable"),
     _ if !loaded => t("app.following.loading"),
@@ -77,7 +78,7 @@ fn rows(f: &Following, me: bool, q: &str, now: i64) -> (Vec<L>, Vec<Target>) {
     let say = nothing(me, f.loaded, f.failed, &q, f.count);
     let mut lines = vec![L::Row { a: say.into(), b: String::new(), pill: None }];
     // follows nobody at all: the next line says how, not just that
-    if me && f.loaded && f.failed.is_none() && q.is_empty() && f.count == Some(0) {
+    if !me || (f.loaded && f.failed.is_none() && q.is_empty() && f.count == Some(0)) {
       lines.push(L::Row { a: t("app.following.none_how").into(), b: String::new(), pill: None });
     }
     let marks = vec![Target::None; lines.len()];
@@ -133,25 +134,38 @@ impl App {
   // ask for the full list (not while one ask is out)
   pub(super) fn following_ask(&mut self) {
     let now = Instant::now();
-    if self.me.is_none() || self.following.asked.is_some_and(|t| now.duration_since(t) < LOST) {
+    if !self.reads_following() || self.following.asked.is_some_and(|t| now.duration_since(t) < LOST) {
       return;
     }
     self.following.asked = Some(now);
-    self.net.send(Cmd::Following);
+    self.net.send(Cmd::Following(self.device_authors()));
+  }
+
+  // who the list is read for: the account, or (signed out) the follows kept on this device
+  pub(super) fn reads_following(&self) -> bool {
+    self.me.is_some() || !self.local_follows.is_empty()
+  }
+
+  // signed out, the ids of the follows kept on this device (the read is public, by id); signed in, none
+  fn device_authors(&self) -> Vec<Box<str>> {
+    if self.me.is_some() {
+      return Vec::new();
+    }
+    self.local_follows.entries().iter().map(|e| e.id.clone()).collect()
   }
 
   // a push says your follows changed on another device: ask at once (the caller holds the rate)
   pub(super) fn following_ask_now(&mut self) {
     if self.me.is_some() {
       self.following.asked = Some(Instant::now());
-      self.net.send(Cmd::Following);
+      self.net.send(Cmd::Following(Vec::new()));
     }
   }
 
   // when the open screen next wants a look (None = it isn't showing)
   pub(super) fn following_due(&self) -> Option<Instant> {
     let screen = self.following.tick.filter(|_| self.screen_is(Page::Following) && !self.occluded);
-    let bg = self.following.bg.filter(|_| self.me.is_some());
+    let bg = self.following.bg.filter(|_| self.reads_following());
     screen.into_iter().chain(bg).min()
   }
 
@@ -172,14 +186,32 @@ impl App {
     }
   }
 
+  // the follows kept on this device changed (signed out): the live list is asked again for the new set, and with
+  // none left it is empty
+  pub(super) fn following_kept_changed(&mut self) {
+    if self.me.is_some() {
+      return;
+    }
+    if self.local_follows.is_empty() {
+      return self.following_reset();
+    }
+    self.following.fetched = None;
+    self.following.asked = None;
+    self.following_arm();
+    if self.screen_is(Page::Following) {
+      self.following_ask();
+    }
+  }
+
   // a different login starts with nobody
   pub(super) fn following_reset(&mut self) {
     self.following = Default::default();
   }
 
-  // signed in: the background poll starts (its first answer is the baseline)
+  // signed in, or signed out with follows kept on this device: the background poll starts (its first answer is
+  // the baseline)
   pub(super) fn following_arm(&mut self) {
-    if self.following.bg.is_none() {
+    if self.following.bg.is_none() && self.reads_following() {
       self.following.bg = Some(Instant::now() + FIRST);
     }
   }
@@ -233,6 +265,10 @@ impl App {
         }
         (self.following.loaded, self.following.failed) = (true, None);
         self.following.fetched = Some(Instant::now());
+        // signed out the answer carries no count: it is the device's own list
+        if self.me.is_none() {
+          self.following.count = Some(self.local_follows.entries().len() as u64);
+        }
       }
       // the list we have stays: the screen says it could not be refreshed
       Err(f) => {
@@ -267,7 +303,7 @@ impl App {
   // the screen's rows, read fresh from the list
   pub(super) fn following_refresh(&mut self) {
     let Some(s) = self.screen.as_ref().filter(|s| s.page() == Page::Following) else { return };
-    let (lines, marks) = rows(&self.following, self.me.is_some(), &s.q.text, now_ms());
+    let (lines, marks) = rows(&self.following, self.reads_following(), &s.q.text, now_ms());
     if let Some(s) = &mut self.screen {
       (s.shown, s.marks) = (lines, marks);
       let (l, _) = s.lines(&self.set);
@@ -366,7 +402,7 @@ mod tests {
   }
 
   fn asks(asked: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> usize {
-    std::iter::from_fn(|| asked.try_recv().ok()).filter(|c| matches!(c, Cmd::Following)).count()
+    std::iter::from_fn(|| asked.try_recv().ok()).filter(|c| matches!(c, Cmd::Following(_))).count()
   }
 
   #[test]
@@ -491,7 +527,7 @@ mod tests {
     app.toggle_following();
     assert_eq!(asks(&mut asked), 0, "nobody to ask for");
     let (lines, _) = rows(&app.following, false, "", 0);
-    assert!(matches!(&lines[0], L::Row { a, .. } if a.contains("ctrl-l")));
+    assert!(matches!(&lines[0], L::Row { a, .. } if a.contains("follow anyone")));
     app.toggle_following();
     assert!(app.following_due().is_none(), "closed: nothing wakes");
     app.me = app_me();
@@ -642,5 +678,44 @@ mod tests {
     app.on_net(NetEvent::Following(Ok(yt())));
     assert_eq!(count(&app), 2);
     assert!(app.following.gone.is_empty(), "nothing kept for channels back or ended");
+  }
+
+  // signed out: who is live is read for the follows kept on this device, by id; with none kept nothing is asked and
+  // the screen says how to follow
+  #[test]
+  fn signed_out_the_live_list_is_read_for_the_follows_kept_on_this_device() {
+    let (mut app, mut asked) = app();
+    app.me = None;
+    app.following_arm();
+    assert!(app.following_due().is_none(), "nobody kept: no poll");
+    app.toggle_following();
+    assert_eq!(asks(&mut asked), 0);
+    let (lines, _) = rows(&app.following, app.reads_following(), "", now_ms());
+    let text: Vec<String> = lines
+      .iter()
+      .map(|l| match l {
+        L::Head(h) => h.to_string(),
+        L::Row { a, .. } | L::Tint { a, .. } => a.clone(),
+      })
+      .collect();
+    assert!(text[0].contains("you don't follow anyone yet") && text[1].contains("click a name"), "{text:?}");
+    app.close_screen();
+    // a follow kept here: the poll starts and the ask carries its id
+    app.local_follows.add("abc123", "small");
+    app.following_kept_changed();
+    assert!(app.following_due().is_some());
+    app.toggle_following();
+    let sent: Vec<Cmd> = std::iter::from_fn(|| asked.try_recv().ok()).collect();
+    assert!(
+      sent.iter().any(|c| matches!(c, Cmd::Following(a) if a.len() == 1 && &*a[0] == "abc123")),
+      "asked for the kept id"
+    );
+    app.on_net(NetEvent::Following(Ok(streams())));
+    assert_eq!(app.following.list.rows().len(), 3);
+    assert_eq!(app.following.count, Some(1), "the device's own count");
+    // the last one unfollowed: the list is empty again and the poll stops
+    app.local_follows.remove("abc123");
+    app.following_kept_changed();
+    assert!(app.following.list.rows().is_empty() && app.following_due().is_none_or(|_| app.screen_is(Page::Following)));
   }
 }

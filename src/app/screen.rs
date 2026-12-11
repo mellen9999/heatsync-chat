@@ -881,7 +881,8 @@ impl App {
     let shown = s.marks.iter().filter(|t| matches!(t, Target::Live(_))).count();
     let imp_title = self.import.title();
     let sv_title = self.saved.title();
-    let fol_title = self.following.title(self.me.is_some(), !s.q.text.trim().is_empty(), shown);
+    let fol_title =
+      self.following.title(self.me.is_some() || !self.local_follows.is_empty(), !s.q.text.trim().is_empty(), shown);
     let bt_title = s.bt.as_ref().map(|b| b.title(&s.q.text)).unwrap_or_default();
     let mt_title = s.mt.as_ref().map(|m| f("settings.screen.mt_title", &[("chan", &m.chan)])).unwrap_or_default();
     let inv_title = s.inv.as_ref().map(|v| v.title()).unwrap_or_default();

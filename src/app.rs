@@ -864,6 +864,7 @@ impl App {
     app.sync_plats();
     app.modlog_restore();
     app.sent_restore();
+    app.following_arm();
     if flood {
       app.flood_scene();
     }

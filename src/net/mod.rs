@@ -713,8 +713,8 @@ pub enum Cmd {
   Held(held::Cmd),
   // a #tag's hover card (signed in: whether you follow it)
   TagCard(Box<str>),
-  // who you follow that is live (heatsync)
-  Following,
+  // who you follow that is live (heatsync); signed out, the follows kept on this device (by id) are the ones read
+  Following(Vec<Box<str>>),
   // your twitch follows, the live ones marked (heatsync): /import
   Import,
   // is each of these open twitch / kick channels live (the tab's red dot)
@@ -1154,8 +1154,8 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       Cmd::TagCard(tag) => {
         let _ = sess_tx.send(session::Cmd::TagCard(tag));
       }
-      Cmd::Following => {
-        let _ = sess_tx.send(session::Cmd::Following);
+      Cmd::Following(authors) => {
+        let _ = sess_tx.send(session::Cmd::Following(authors));
       }
       Cmd::Import => {
         let _ = sess_tx.send(session::Cmd::Import);

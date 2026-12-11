@@ -14,9 +14,16 @@ pub enum Fail {
   Other,
 }
 
-pub async fn run(http: reqwest::Client, token: Option<String>, out: Out) {
+// signed out, `authors` are the follows kept on this device, by id: the site's /live/following reads them the
+// same way (public, no login). none kept = nobody to look up, so nothing is asked
+pub async fn run(http: reqwest::Client, token: Option<String>, authors: Vec<Box<str>>, out: Out) {
   let res = match token {
-    None => Err(Fail::Auth),
+    None if authors.is_empty() => Ok(Vec::new()),
+    None => {
+      let req = http.get(format!("{ORIGIN}{}", device_path(&authors))).timeout(std::time::Duration::from_secs(15));
+      let (status, v) = social::call(req).await;
+      read(status, &v)
+    }
     Some(t) => {
       let req =
         http.get(format!("{ORIGIN}/api/live/following")).bearer_auth(t).timeout(std::time::Duration::from_secs(15));
@@ -29,6 +36,12 @@ pub async fn run(http: reqwest::Client, token: Option<String>, out: Out) {
     }
   };
   out.send(NetEvent::Following(res));
+}
+
+// the public read of a device's follows: their ids, as many as the list may hold
+fn device_path(authors: &[Box<str>]) -> String {
+  let ids: Vec<&str> = authors.iter().take(crate::model::localfollow::CAP).map(|a| &**a).collect();
+  format!("/api/live/streams?authors={}", ids.join(","))
 }
 
 // the server answers 200 with an `error` and no streams when its own lookup failed: that is no answer,
@@ -53,6 +66,14 @@ fn follow_count(v: &Value) -> Option<u64> {
 mod tests {
   use super::*;
   use serde_json::json;
+
+  #[test]
+  fn a_device_reads_its_follows_by_id_in_the_public_path() {
+    let ids: Vec<Box<str>> = vec!["a1".into(), "b_2".into()];
+    assert_eq!(device_path(&ids), "/api/live/streams?authors=a1,b_2");
+    let many: Vec<Box<str>> = (0..300).map(|i| format!("u{i}").into()).collect();
+    assert_eq!(device_path(&many).matches(',').count(), crate::model::localfollow::CAP - 1);
+  }
 
   #[test]
   fn the_follow_count_is_a_plain_number_or_nothing() {

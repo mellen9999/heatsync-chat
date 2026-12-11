@@ -196,7 +196,7 @@ fn lists_asked_again_by_a_push_are_one_request_per_gap() {
   let (mut app, mut asked, _) = boot();
   sent(&mut asked);
   let blocked = |c: &Cmd| matches!(c, Cmd::Emote(EmoteCmd::Blocked));
-  let follows = |c: &Cmd| matches!(c, Cmd::Following);
+  let follows = |c: &Cmd| matches!(c, Cmd::Following(_));
   for _ in 0..300 {
     frame(&mut app, json!({"type": "follows:changed"}));
     frame(&mut app, json!({"type": "emote:blocked", "hash": "ab"}));
