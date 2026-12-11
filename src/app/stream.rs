@@ -65,6 +65,7 @@ fn row(l: &Line, color: u32, user_id: Option<Box<str>>) -> Message {
     late: l.color.is_none(),
     late_id,
     opens,
+    hideable: matches!(l.tone, Tone::Online | Tone::Offline | Tone::Switch),
     ..Extra::default()
   }));
   m

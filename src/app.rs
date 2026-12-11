@@ -35,6 +35,7 @@ mod find;
 mod firstsize;
 mod floodscene;
 mod follow;
+mod followevents;
 mod following;
 mod font;
 mod fontpick;
@@ -127,6 +128,8 @@ mod tests_favorites;
 mod tests_findbar;
 #[cfg(test)]
 mod tests_fold;
+#[cfg(test)]
+mod tests_followevents;
 #[cfg(test)]
 mod tests_font;
 #[cfg(test)]
@@ -411,6 +414,8 @@ pub struct App {
   mrules: Vec<crate::model::mrules::Rule>,
   // the first answer for this login has come
   mrules_read: bool,
+  // which followed channels show their event lines, as the account holds them (followevents.rs)
+  fe: followevents::State,
   // the soonest the next 24h preview may be asked (alert_peek.rs): the server's pace, or a refusal's wait
   peek_at: Option<Instant>,
   // youtube lines waiting their turn, and when the next one is due
@@ -725,6 +730,7 @@ impl App {
       pushed: Default::default(),
       mrules: Vec::new(),
       mrules_read: false,
+      fe: Default::default(),
       peek_at: None,
       pacer: Default::default(),
       pace_due: None,

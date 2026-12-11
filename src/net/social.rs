@@ -70,6 +70,8 @@ pub enum Cmd {
   Follow { platform: Platform, login: Box<str>, profile_id: Option<Box<str>>, want: bool },
   // the follows kept on this device (id, name) go to the account, one at a time; answers which are done
   MergeFollows(Vec<(Box<str>, Box<str>)>),
+  // which followed channels show their event lines: the checklist's load and saves, the row menu's hide
+  FollowEvents(super::followevents::Op),
   // your private note on a heatsync account (empty text clears it)
   PutNote { platform: Platform, login: Box<str>, profile_id: Box<str>, text: String },
   // the heatsync names you follow (signed in): which live feed posts are for you
@@ -154,6 +156,7 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
       }
     }
     Cmd::MentionRules(op) => super::mrules::run(http, token, op, out).await,
+    Cmd::FollowEvents(op) => super::followevents::run(http, token, op, out).await,
     Cmd::Logs(req) => archive(&http, req, &out).await,
     Cmd::Gifs { q, epoch } => gifs(&http, q, epoch, &out).await,
     Cmd::Card { platform, login, channel } => card(&http, token.as_deref(), platform, login, channel, &out).await,

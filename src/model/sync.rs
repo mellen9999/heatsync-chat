@@ -58,6 +58,7 @@ fn get_cell(d: &Def, s: &Settings) -> Option<Cell> {
     Ctl::Zoom
     | Ctl::People
     | Ctl::Alerts
+    | Ctl::Events
     | Ctl::Commands
     | Ctl::Rules
     | Ctl::Reasons

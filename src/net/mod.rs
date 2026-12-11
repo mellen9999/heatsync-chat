@@ -11,6 +11,7 @@ mod cosmetics;
 pub mod dmdel;
 pub mod dupe;
 pub mod emote_ops;
+pub mod followevents;
 pub mod following;
 mod font;
 pub mod held;
@@ -573,6 +574,8 @@ pub enum NetEvent {
     key: u64,
     res: Result<crate::model::whisper::Who, crate::model::whisper::Fail>,
   },
+  // the follow event lists: the checklist's answers and the row menu's hide
+  FollowEvents(Result<followevents::Got, followevents::Fail>),
   // heatsync stored a dm of ours: the row `key` is that dm (digits), so it can be taken back
   DmStored {
     key: u64,

@@ -107,6 +107,8 @@ pub enum Ctl {
   People,
   // the server's mention rules: opens their list screen
   Alerts,
+  // which followed channels show their event lines, and for which games: opens its list screen
+  Events,
   // your own slash commands: opens their list screen
   Commands,
   // the mod toolbar's picked buttons (a mask over model::modbar::CATALOG), typed as `/cmd x 1m ban`
@@ -219,7 +221,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 87] = [
+pub static DEFS: [Def; 88] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -1003,6 +1005,18 @@ pub static DEFS: [Def; 87] = [
     ctl: pill!(ev_game),
     fx: Fx::None,
     wire: Wire::Flag("hermesEvents", "gameSwitch"),
+  },
+  Def {
+    id: "follow_events",
+    cmd: None,
+    cat: Cat::Notifs,
+    section: "stream events",
+    label: "followed channels",
+    tip: "checked channels show their went-live, game and offline lines",
+    alias: "follow events hide channels games followed",
+    ctl: Ctl::Events,
+    fx: Fx::None,
+    wire: Wire::None,
   },
   Def {
     id: "ev_raid",

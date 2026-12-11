@@ -60,7 +60,7 @@ impl ChatView {
       }
       let top = bottom - self.height_at(i, res);
       if y >= top && y < bottom {
-        if !self.rows[i].msg.kind.said() && self.rows[i].run().is_none() {
+        if !self.rows[i].msg.kind.said() && self.rows[i].run().is_none() && !self.rows[i].msg.hideable() {
           return false;
         }
         self.selected = Some(self.rows[i].seq);

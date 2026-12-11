@@ -41,6 +41,8 @@ pub enum Act {
   BlockedTerms,
   // follow (true) / unfollow them on heatsync
   Follow(bool),
+  // stop this channel's went-live / game / offline lines (the server holds the list)
+  HideEvents,
   // /warn typed for them (the reason goes after), and a twitch shoutout
   Warn,
   Shoutout,
@@ -359,6 +361,7 @@ impl App {
       }
       (Act::BlockedTerms, Some(who), _) => self.blocked_open(who.chan),
       (Act::Follow(want), Some(who), _) => self.follow(who.platform, who.login, &who.user_id, want),
+      (Act::HideEvents, ..) => self.fe_hide_selected(),
       (Act::Warn, Some(who), _) => self.type_into_line(&format!("/warn {} ", who.login)),
       (Act::Shoutout, Some(who), _) => self.suite_run(who.chan, crate::model::modsuite::Cmd::Shoutout(who.login)),
       (Act::Vip(add), Some(who), _) => self.chan_tools_run(who.chan, crate::model::chantools::Cmd::Vip(who.login, add)),
@@ -540,6 +543,15 @@ impl App {
     else {
       return;
     };
+    // a went-live / game / offline line has one thing to do: stop that channel's event lines
+    if t.view.selected_event().is_some() {
+      if let Some(label) = self.hide_events_label().filter(|_| self.me.is_some()) {
+        self.overlay =
+          Some(Overlay::Pop(Pop { menu: Menu::new(vec![(Act::HideEvents, label)], at), subject: None, todo: None }));
+        self.pop_changed();
+      }
+      return;
+    }
     let Some(m) = t.view.selected().filter(|m| m.kind.said()) else { return };
     let (chat_tab, head) = (t.kind == Kind::Chat, m.nick.to_string());
     // a feed post: its rows, and (in the feed, a thread) the reply that answers the thread. in a chat

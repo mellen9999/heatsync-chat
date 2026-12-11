@@ -1,0 +1,224 @@
+// follow events: the row menu's "hide events from <channel>" and the settings screen that lists every followed
+// channel. the server holds the rule; these watch what goes out and what the screen shows of the answer
+use super::lists::Kind;
+use super::screen::{Page, Target};
+use super::*;
+use crate::model::followevents::Channels;
+use crate::model::stream_events::{Line, Tone};
+use crate::net::followevents::{Got, Op};
+use crate::net::{Cmd, social};
+use crate::ui::sheet::L;
+use tokio::sync::mpsc::UnboundedReceiver;
+use winit::keyboard::{Key, NamedKey};
+
+fn boot() -> (App, UnboundedReceiver<Cmd>) {
+  let (net, rx) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(720, 400);
+  (app, rx)
+}
+
+fn me() -> crate::net::auth::Me {
+  crate::net::auth::Me {
+    username: "mellen".into(),
+    platform: "twitch".into(),
+    twitch: Some("mellen".into()),
+    twitch_id: Some(1),
+    names: vec!["mellen".into()],
+    kick: None,
+    youtube: None,
+    packs: vec![],
+  }
+}
+
+// what went out to follow events, in order
+fn ops(rx: &mut UnboundedReceiver<Cmd>) -> Vec<Op> {
+  std::iter::from_fn(|| rx.try_recv().ok())
+    .filter_map(|c| match c {
+      Cmd::Social(social::Cmd::FollowEvents(op)) => Some(op),
+      _ => None,
+    })
+    .collect()
+}
+
+fn live(ch: &str) -> Line {
+  Line {
+    platform: Platform::Twitch,
+    channel: ch.into(),
+    text: format!("[{ch}] ◆ went live").into(),
+    tone: Tone::Online,
+    name: ch.into(),
+    color: None,
+    user_id: None,
+    verb: "◆ went live".into(),
+    game: "".into(),
+  }
+}
+
+fn follows(names: &[&str]) -> Got {
+  Got::Loaded {
+    follows: Ok(names.iter().map(|n| (n.to_string(), n.to_string())).collect()),
+    channels: Some(Channels::default()),
+    games: Some(vec![]),
+  }
+}
+
+fn open(app: &mut App) {
+  app.open_screen(Page::Settings);
+  let s = app.screen.as_mut().unwrap();
+  let (lines, targets) = s.lines(&app.set);
+  let at = targets.iter().position(|t| matches!(t, Target::Def(d) if d.id == "follow_events")).expect("a settings row");
+  s.st.at = at;
+  s.st.settle(&lines);
+  app.on_key(Key::Named(NamedKey::Enter), None);
+}
+
+fn rows(app: &App) -> Vec<String> {
+  let s = app.screen.as_ref().unwrap();
+  let (lines, _) = s.lines(&app.set);
+  lines
+    .into_iter()
+    .filter_map(|l| match l {
+      L::Row { a, pill, .. } => Some(format!("{a}{}", pill.map_or("", |p| if p { " [x]" } else { " [ ]" }))),
+      _ => None,
+    })
+    .collect()
+}
+
+fn press(app: &mut App, k: &'static str) {
+  app.on_key(Key::Character(k), Some(k));
+}
+
+// the row for this slot becomes the one the cursor is on
+fn go_to(app: &mut App, key: &str) {
+  let s = app.screen.as_mut().unwrap();
+  let slots = s.ls.as_ref().unwrap().fe.slots();
+  let n = slots.iter().position(|x| matches!(x, super::followevents::Slot::Chan(k) if k == key)).unwrap();
+  let (lines, _) = s.lines(&app.set);
+  s.st.at = s.lines(&app.set).1.iter().position(|t| matches!(t, Target::Item(i) if *i == n)).unwrap();
+  s.st.settle(&lines);
+}
+
+#[test]
+fn a_went_live_line_offers_to_hide_its_channels_events_and_the_server_takes_it() {
+  let (mut app, mut rx) = boot();
+  app.me = Some(me());
+  app.on_stream(live("xqc"));
+  app.redraw();
+  let area = app.chat_area();
+  let mut asked = false;
+  for y in (area.y..area.bottom()).step_by(2) {
+    app.tabs[app.active].view.deselect();
+    (app.overlay, app.pointer) = (None, (area.x + 200, y));
+    app.right_click();
+    if app.pop().is_some() {
+      asked = true;
+      break;
+    }
+  }
+  assert!(asked, "a right-click on the line opens its menu");
+  let labels: Vec<String> = app.pop().unwrap().menu.items.iter().map(|i| i.1.clone()).collect();
+  assert_eq!(labels, ["hide events from xqc"]);
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  let sent = ops(&mut rx);
+  assert!(matches!(sent.as_slice(), [Op::Hide(Platform::Twitch, c)] if &**c == "xqc"));
+  // the answer: its lines already here go
+  app.on_net(NetEvent::FollowEvents(Ok(Got::Hidden("xqc".into()))));
+  let v = &app.tabs[app.active].view;
+  assert!(!v.msgs().any(|m| m.hideable()), "its event lines are gone");
+  assert!(v.msgs().any(|m| m.body.contains("xqc")), "and the line says so");
+}
+
+#[test]
+fn signed_out_the_line_has_no_menu() {
+  let (mut app, mut rx) = boot();
+  app.on_stream(live("xqc"));
+  app.redraw();
+  let area = app.chat_area();
+  for y in (area.y..area.bottom()).step_by(2) {
+    app.tabs[app.active].view.deselect();
+    (app.overlay, app.pointer) = (None, (area.x + 200, y));
+    app.right_click();
+    assert!(app.pop().is_none());
+  }
+  assert!(ops(&mut rx).is_empty());
+}
+
+#[test]
+fn the_screen_lists_every_follow_and_a_toggle_sends_one_write_at_a_time() {
+  let (mut app, mut rx) = boot();
+  app.me = Some(me());
+  open(&mut app);
+  assert_eq!(app.screen.as_ref().unwrap().ls.as_ref().unwrap().kind, Kind::Follows);
+  assert!(matches!(ops(&mut rx).as_slice(), [Op::Load]));
+  app.on_net(NetEvent::FollowEvents(Ok(follows(&["alice", "bob", "cy"]))));
+  let r = rows(&app);
+  assert!(r.contains(&"alice [x]".to_owned()) && r.contains(&"cy [x]".to_owned()), "{r:?}");
+  // two toggles before the first answer: one write out, the second waits behind it
+  go_to(&mut app, "alice");
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  go_to(&mut app, "bob");
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  let sent = ops(&mut rx);
+  assert_eq!(sent.len(), 1, "one write at a time");
+  let Op::Channels(c) = &sent[0] else { panic!("channels") };
+  assert_eq!(c.list, ["alice"]);
+  // its answer sends what changed since, as one
+  app.on_net(NetEvent::FollowEvents(Ok(Got::Saved { channels: Some(c.clone()), games: None })));
+  let Some(Op::Channels(c)) = ops(&mut rx).pop() else { panic!("the second write") };
+  assert_eq!(c.list, ["alice", "bob"]);
+  let r = rows(&app);
+  assert!(
+    r.contains(&"alice [ ]".to_owned()) && r.contains(&"bob [ ]".to_owned()) && r.contains(&"cy [x]".to_owned()),
+    "{r:?}"
+  );
+}
+
+#[test]
+fn check_all_and_uncheck_all_act_on_what_the_search_shows() {
+  let (mut app, mut rx) = boot();
+  app.me = Some(me());
+  open(&mut app);
+  app.on_net(NetEvent::FollowEvents(Ok(follows(&["alice", "alan", "bob"]))));
+  let _ = ops(&mut rx);
+  press(&mut app, "/");
+  for c in ["a", "l"] {
+    press(&mut app, c);
+  }
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  press(&mut app, "u");
+  let Some(Op::Channels(c)) = ops(&mut rx).pop() else { panic!("a write") };
+  assert_eq!(c.list, ["alan", "alice"]);
+  assert!(!c.only);
+}
+
+#[test]
+fn a_game_is_added_and_the_failed_write_reads_the_server_back() {
+  let (mut app, mut rx) = boot();
+  app.me = Some(me());
+  open(&mut app);
+  app.on_net(NetEvent::FollowEvents(Ok(follows(&["alice"]))));
+  let _ = ops(&mut rx);
+  press(&mut app, "a");
+  for c in ["c", "h", "e", "s", "s"] {
+    press(&mut app, c);
+  }
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  let Some(Op::Games(g)) = ops(&mut rx).pop() else { panic!("a games write") };
+  assert_eq!(g, ["chess"]);
+  // the write failed: the screen asks what the server really holds
+  app.on_net(NetEvent::FollowEvents(Err(crate::net::followevents::Fail::Other)));
+  assert!(matches!(ops(&mut rx).as_slice(), [Op::Load]));
+}
+
+#[test]
+fn a_refused_load_does_not_ask_again_forever() {
+  let (mut app, mut rx) = boot();
+  app.me = Some(me());
+  open(&mut app);
+  let _ = ops(&mut rx);
+  app.on_net(NetEvent::FollowEvents(Err(crate::net::followevents::Fail::Auth)));
+  assert!(ops(&mut rx).is_empty());
+}

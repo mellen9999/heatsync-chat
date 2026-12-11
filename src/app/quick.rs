@@ -27,10 +27,12 @@ impl App {
         }
         None => self.say(f("app.quick.use_on_off", &[("label", d.label_t())])),
       },
-      Ctl::Rules | Ctl::Reasons | Ctl::People | Ctl::Alerts | Ctl::Commands | Ctl::Buttons(..) => match d.cmd {
-        Some(c) => self.say(f("app.quick.is_list_cmd", &[("label", d.label_t()), ("cmd", c)])),
-        None => self.say(f("app.quick.is_list", &[("label", d.label_t())])),
-      },
+      Ctl::Rules | Ctl::Reasons | Ctl::People | Ctl::Alerts | Ctl::Events | Ctl::Commands | Ctl::Buttons(..) => {
+        match d.cmd {
+          Some(c) => self.say(f("app.quick.is_list_cmd", &[("label", d.label_t()), ("cmd", c)])),
+          None => self.say(f("app.quick.is_list", &[("label", d.label_t())])),
+        }
+      }
       _ => match d.cmd.and_then(|c| local_cmd(&format!("{c} {val}"))) {
         Some(cmd) => self.local(cmd),
         None => self.say(f("app.quick.change_in_settings", &[("label", d.label_t())])),

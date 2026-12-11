@@ -1034,6 +1034,11 @@ impl ChatView {
     Some(&self.rows[self.index_of(self.selected?)?].msg).filter(|m| m.kind.said())
   }
 
+  // the picked went-live / game / offline line (a right-click can land on one: its menu hides that channel's events)
+  pub fn selected_event(&self) -> Option<&Message> {
+    Some(&self.rows[self.index_of(self.selected?)?].msg).filter(|m| m.hideable())
+  }
+
   pub fn deselect(&mut self) {
     self.visual_end();
     if self.selected.take().is_some() {

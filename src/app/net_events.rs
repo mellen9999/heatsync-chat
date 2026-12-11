@@ -632,6 +632,7 @@ impl App {
       NetEvent::Lists(_) | NetEvent::BlockedHashes(_) if self.me.is_none() => {}
       NetEvent::Lists(l) => self.on_lists(l),
       NetEvent::MentionRules(res) => self.on_mrules(res),
+      NetEvent::FollowEvents(res) => self.on_follow_events(res),
       NetEvent::RuleHit(h) => self.on_rule_hit(h),
       NetEvent::MuteSync(s) => self.on_mute_sync(s),
       NetEvent::ProfileColor(_)
@@ -871,6 +872,7 @@ impl App {
         }
         if me.is_none() || switched {
           self.res.emotes.forget_followers();
+          self.fe_forget();
         }
         if switched {
           self.mrules_forget();

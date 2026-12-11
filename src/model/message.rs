@@ -155,6 +155,8 @@ pub struct Extra {
   pub root: Box<str>,
   // a went-live line: a click or enter on it opens its channel (its tab, else the temp tab)
   pub opens: bool,
+  // a went-live / switched / offline line: its row menu can stop that channel's event lines (followevents.rs)
+  pub hideable: bool,
   // twitch shared chat: the room the line was said in when that is not this one (its numeric room id),
   // and the line's id there. every room in a session gets the same line under the same source id
   pub shared: Box<str>,
@@ -230,6 +232,11 @@ pub struct Message {
 }
 
 impl Message {
+  // a went-live / game / offline line: its channel's event lines can be turned off from its menu
+  pub fn hideable(&self) -> bool {
+    self.x.as_ref().is_some_and(|x| x.hideable)
+  }
+
   pub fn system(ts: i64, platform: Platform, text: impl Into<Box<str>>) -> Self {
     Message {
       id: "".into(),

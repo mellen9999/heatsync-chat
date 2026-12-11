@@ -302,7 +302,7 @@ fn settings_lines(q: &str, set: &Settings) -> (Vec<L>, Vec<Target>) {
         let n = crate::model::filter::with(|f| f.rules().len());
         (opens(if n == 0 { t("settings.screen.none").to_owned() } else { n.to_string() }), None)
       }
-      Ctl::Alerts | Ctl::Commands => (OPENS.to_owned(), None),
+      Ctl::Alerts | Ctl::Events | Ctl::Commands => (OPENS.to_owned(), None),
       Ctl::People => {
         let (m, b) = crate::model::filter::with(|f| (f.mutes().len(), f.blocks_sorted().len()));
         (
@@ -774,6 +774,7 @@ impl App {
         Ctl::Reasons if adjust.is_none() => self.list_open(Kind::Reasons),
         Ctl::People if adjust.is_none() => self.list_open(Kind::People),
         Ctl::Alerts if adjust.is_none() => self.list_open(Kind::Alerts),
+        Ctl::Events if adjust.is_none() => self.list_open(Kind::Follows),
         Ctl::Commands if adjust.is_none() => self.list_open(Kind::Commands),
         Ctl::Buttons(..) if adjust.is_none() => self.list_open(Kind::Buttons),
         // the font row picks from the installed families
@@ -787,7 +788,14 @@ impl App {
             self.type_into_line(&format!("{c} "));
           }
         }
-        Ctl::Rules | Ctl::Reasons | Ctl::People | Ctl::Alerts | Ctl::Commands | Ctl::Buttons(..) | Ctl::Text(..) => {}
+        Ctl::Rules
+        | Ctl::Reasons
+        | Ctl::People
+        | Ctl::Alerts
+        | Ctl::Events
+        | Ctl::Commands
+        | Ctl::Buttons(..)
+        | Ctl::Text(..) => {}
       },
       (Some(Target::Font(i)), None) => self.font_pick(Some(i)),
       (Some(Target::FontOff), None) => self.font_pick(None),
@@ -1067,13 +1075,14 @@ mod tests {
     let mut lists = 0;
     for (l, t) in lines.iter().zip(&targets) {
       let (Target::Def(d), L::Row { b, .. } | L::Tint { b, .. }) = (t, l) else { continue };
-      let opens =
-        matches!(d.ctl, Ctl::Rules | Ctl::Reasons | Ctl::People | Ctl::Alerts | Ctl::Commands | Ctl::Buttons(..))
-          || d.fx == Fx::Font;
+      let opens = matches!(
+        d.ctl,
+        Ctl::Rules | Ctl::Reasons | Ctl::People | Ctl::Alerts | Ctl::Events | Ctl::Commands | Ctl::Buttons(..)
+      ) || d.fx == Fx::Font;
       assert_eq!(b.ends_with(OPENS), opens, "{}: {b:?}", d.id);
       lists += usize::from(opens);
     }
-    assert_eq!(lists, 7, "the six lists, and the font picker");
+    assert_eq!(lists, 8, "the seven lists, and the font picker");
   }
 
   #[test]

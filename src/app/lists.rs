@@ -30,6 +30,8 @@ pub(super) enum Kind {
   Commands,
   // the mod toolbar's buttons: each one on or off
   Buttons,
+  // which followed channels show their event lines, and for which games (app/followevents.rs)
+  Follows,
 }
 
 impl Kind {
@@ -42,6 +44,7 @@ impl Kind {
       Kind::Alerts => "alerts",
       Kind::Commands => "commands",
       Kind::Buttons => "buttons",
+      Kind::Follows => "follows",
     }
   }
 
@@ -50,7 +53,7 @@ impl Kind {
   }
 
   fn addable(self) -> bool {
-    !matches!(self, Kind::People | Kind::Buttons)
+    !matches!(self, Kind::People | Kind::Buttons | Kind::Follows)
   }
 
   fn hint(self) -> &'static str {
@@ -127,6 +130,8 @@ pub(super) struct Ls {
   mask: u16,
   // the alerts' add box tried on the last day (alert_peek.rs)
   pub(super) peek: super::alert_peek::State,
+  // the follow events screen: what the account holds, and the search
+  pub(super) fe: super::followevents::View,
 }
 
 impl Ls {
@@ -181,6 +186,7 @@ impl Ls {
           item(&pattern, &detail, Del::Alert(r.id))
         })
         .collect(),
+      Kind::Follows => Vec::new(),
       Kind::Rules => fl
         .rules()
         .describe()
@@ -192,6 +198,9 @@ impl Ls {
   }
 
   pub(super) fn lines(&self) -> (Vec<L>, Vec<Target>) {
+    if self.kind == Kind::Follows {
+      return self.fe.lines();
+    }
     let items = self.items();
     let row = |a: String, b: String| L::Row { a, b, pill: None };
     let mut lines: Vec<L> = items.iter().map(|i| row(i.text.clone(), i.detail.clone())).collect();
@@ -227,6 +236,13 @@ impl Ls {
   }
 
   pub(super) fn keys(&self) -> &'static str {
+    if self.kind == Kind::Follows {
+      return match (self.adding, self.fe.search) {
+        (true, true) => t("settings.lists.keys.search"),
+        (true, false) => t("settings.lists.keys.add"),
+        _ => t("settings.lists.keys.follows"),
+      };
+    }
     match (self.adding, self.kind.addable()) {
       (true, _) if self.editing.is_some() => t("settings.lists.keys.edit"),
       (true, _) => t("settings.lists.keys.add"),
@@ -239,6 +255,12 @@ impl Ls {
   }
 
   pub(super) fn prompt(&self) -> String {
+    if self.kind == Kind::Follows {
+      return f(
+        "settings.lists.prompt",
+        &[("what", t(if self.fe.search { "settings.fe.search" } else { "settings.fe.game_ph" }))],
+      );
+    }
     f("settings.lists.prompt", &[("what", self.kind.adding())])
   }
 }
@@ -263,7 +285,11 @@ impl App {
         cmds,
         mask,
         peek: Default::default(),
+        fe: Default::default(),
       }));
+    }
+    if kind == Kind::Follows {
+      self.fe_load();
     }
     if kind == Kind::Alerts {
       // another device may have changed them since the last read
@@ -346,6 +372,9 @@ impl App {
   fn list_add(&mut self) {
     let Some(l) = self.ls() else { return };
     let (kind, typed, editing) = (l.kind, l.add.text.trim().to_owned(), l.editing);
+    if kind == Kind::Follows {
+      return self.fe_enter();
+    }
     if typed.is_empty() {
       return;
     }
@@ -384,7 +413,7 @@ impl App {
         Some(c) => c,
         None => return,
       },
-      Kind::People | Kind::Alerts | Kind::Commands | Kind::Buttons => return,
+      Kind::People | Kind::Alerts | Kind::Commands | Kind::Buttons | Kind::Follows => return,
     };
     // a rule that would not save stays in the box, with why, so it can be fixed
     let refused = editing.is_some() && matches!(cmd, Cmd::Usage(_));
@@ -449,6 +478,7 @@ impl App {
   // last 200 messages"), from the real matcher
   pub(super) fn list_preview(&mut self) {
     const ROWS: usize = 200;
+    self.fe_typed();
     let Some(l) = self.ls().filter(|l| l.kind == Kind::Rules && l.adding) else { return };
     let (typed, case) = (
       l.add.text.trim().to_owned(),
@@ -489,6 +519,9 @@ impl App {
 
   // enter / click on a row: a person opens their card, the add row starts typing
   pub(super) fn list_pick(&mut self, t: Target) {
+    if self.ls().is_some_and(|l| l.kind == Kind::Follows) {
+      return self.fe_pick(t);
+    }
     match t {
       Target::AddItem => self.list_start_add(),
       Target::Item(i) => {
@@ -552,6 +585,9 @@ impl App {
       }
       self.peek_sync();
       return true;
+    }
+    if l.kind == Kind::Follows {
+      return self.fe_key(key);
     }
     match key {
       Key::Character(k @ ("e" | "n" | "s" | "+" | "-" | "=")) if !ctrl && !alt && l.kind == Kind::Rules => {
