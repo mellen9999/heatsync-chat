@@ -1009,8 +1009,8 @@
  "keys.typing.05": "äldre, nyare skickade rader (med listan öppen: flytta i den)",
  "keys.typing.06": "ångra, gör om",
  "keys.typing.07": "sätt markören där",
- "keys.typing.08": "sammanslagen flik skickar till: alla flöden, sen vart och ett för sig",
- "keys.typing.09": "sammanslagen flik: skicka till twitch, kick, youtube på eller av",
+ "keys.typing.08": "flik med flera kanaler: skicka till nästa",
+ "keys.typing.09": "slå på eller av kanal 1 till 6 för sändning",
  "keys.typing.10": "radslut",
  "keys.typing.11": "hoppa ett ord",
  "keys.typing.12": "ta bort ordet före",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "blockerad (klicka för att avblockera)",
  "ui.tip.inventory": "mina",
  "ui.tip.more": " +{n} till",
- "ui.tip.unknown": "okänd"
+ "ui.tip.unknown": "okänd",
+ "chat1.chan.err.too_many": "högst 6 kanaler per flik",
+ "chat1.chan.err.too_many_youtube": "högst 2 youtube-kanaler per flik",
+ "ui.form.hint_more": "lägg till fler: ett mellanslag mellan namnen",
+ "app.input.send_to": "skicka till {name}",
+ "app.input.send_to_many": "skicka till {n}: {list}",
+ "app.input.reply_in": "svara @{user} i {chan}",
+ "app.sendto.channels.one": "{n} kanal",
+ "app.sendto.channels.other": "{n} kanaler"
 }

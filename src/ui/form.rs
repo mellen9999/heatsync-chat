@@ -174,7 +174,8 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
   let (words, ink) = match (f.err, f.welcome) {
     (Some(e), _) => (e, theme::red()),
     (None, true) => (t_("ui.form.welcome"), theme::dim()),
-    _ => ("", theme::dim()),
+    // nothing wrong: the way to add a second channel of a platform, where a person looks when typing
+    _ => (t_("ui.form.hint_more"), theme::dim()),
   };
   if !words.is_empty() {
     let l = t.layout(words, &[], &[], room as f32);
@@ -218,7 +219,10 @@ mod tests {
         "chat1.chan.err.twitch_exists",
         "chat1.chan.err.kick_exists",
         "chat1.chan.err.youtube_exists",
+        "chat1.chan.err.too_many",
+        "chat1.chan.err.too_many_youtube",
         "ui.form.welcome",
+        "ui.form.hint_more",
       ] {
         let v = crate::i18n::raw(i, k).unwrap();
         let n = t.layout(v, &[], &[], room).lines().count();
@@ -259,7 +263,17 @@ mod tests {
   // an error line is one line in the panel: at 420 wide it holds about 40 letters, and a cut error loses its advice
   #[test]
   fn the_english_errors_fit_a_narrow_panel() {
-    for k in ["empty", "invalid", "kick_exists", "reserved", "twitch_exists", "youtube_exists", "yt_handle"] {
+    for k in [
+      "empty",
+      "invalid",
+      "kick_exists",
+      "reserved",
+      "too_many",
+      "too_many_youtube",
+      "twitch_exists",
+      "youtube_exists",
+      "yt_handle",
+    ] {
       let s = t_(&format!("chat1.chan.err.{k}"));
       assert!(s.chars().count() <= 40, "{k} is {} letters, cut at 420 wide: {s}", s.chars().count());
     }

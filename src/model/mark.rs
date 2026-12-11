@@ -79,6 +79,15 @@ impl Mark {
     }
   }
 
+  // `[T2]`: the mark of a line from the second twitch channel of a tab that reads several. only a platform's own
+  // mark is numbered: [H] and [?] say nothing about which channel
+  pub fn tile(self, n: u8) -> String {
+    match self {
+      Mark::Twitch | Mark::Kick | Mark::Youtube if n > 0 => format!("[{}{n}]", self.letter()),
+      _ => self.tag().to_owned(),
+    }
+  }
+
   // `[T] `, for a segment that sits before words
   pub const fn tag_sp(self) -> &'static str {
     match self {

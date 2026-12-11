@@ -1013,8 +1013,8 @@
  "keys.typing.05": "starsze, nowsze wysłane linie (przy otwartej liście: ruch po niej)",
  "keys.typing.06": "cofnij, ponów",
  "keys.typing.07": "ustaw tam kursor",
- "keys.typing.08": "połączona karta wysyła do: wszystkich feedów, potem każdego osobno",
- "keys.typing.09": "połączona karta: wysyłaj do twitch, kick, youtube wł. lub wył.",
+ "keys.typing.08": "karta z kilkoma kanałami: wyślij do następnego",
+ "keys.typing.09": "włącz lub wyłącz kanał 1 do 6 dla wysyłania",
  "keys.typing.10": "koniec wiersza",
  "keys.typing.11": "skocz o słowo",
  "keys.typing.12": "usuń słowo przed kursorem",
@@ -1991,5 +1991,14 @@
  "ui.tip.blocked": "zablokowane (kliknij aby odblokować)",
  "ui.tip.inventory": "moje",
  "ui.tip.more": " +{n} więcej",
- "ui.tip.unknown": "nieznane"
+ "ui.tip.unknown": "nieznane",
+ "chat1.chan.err.too_many": "najwyżej 6 kanałów na kartę",
+ "chat1.chan.err.too_many_youtube": "najwyżej 2 kanałów youtube na kartę",
+ "ui.form.hint_more": "więcej: spacja między nazwami",
+ "app.input.send_to": "wyślij do {name}",
+ "app.input.send_to_many": "wyślij do {n}: {list}",
+ "app.input.reply_in": "odpowiedz @{user} na {chan}",
+ "app.sendto.channels.one": "{n} kanał",
+ "app.sendto.channels.few": "{n} kanały",
+ "app.sendto.channels.many": "{n} kanałów"
 }

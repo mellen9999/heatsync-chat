@@ -1005,8 +1005,8 @@
  "keys.typing.05": "이전, 다음 보낸 줄 (목록이 열려 있으면: 목록에서 이동)",
  "keys.typing.06": "실행 취소, 다시 실행",
  "keys.typing.07": "그 위치에 커서 놓기",
- "keys.typing.08": "병합 탭 전송 대상: 모든 피드, 그다음 각각 하나씩",
- "keys.typing.09": "병합 탭: twitch, kick, youtube 전송 켜기 또는 끄기",
+ "keys.typing.08": "채널이 여러 개인 탭: 다음 채널로 보내기",
+ "keys.typing.09": "채널 1~6 보내기 켜기 또는 끄기",
  "keys.typing.10": "줄 끝",
  "keys.typing.11": "한 단어 점프",
  "keys.typing.12": "앞 단어 삭제",
@@ -1969,5 +1969,12 @@
  "ui.tip.blocked": "차단됨 (클릭하여 해제)",
  "ui.tip.inventory": "내 것",
  "ui.tip.more": " +{n}개 더",
- "ui.tip.unknown": "알 수 없음"
+ "ui.tip.unknown": "알 수 없음",
+ "chat1.chan.err.too_many": "탭 하나에 채널 최대 6개",
+ "chat1.chan.err.too_many_youtube": "탭 하나에 youtube 채널 최대 2개",
+ "ui.form.hint_more": "더 추가: 이름 사이에 공백",
+ "app.input.send_to": "{name}에 보내기",
+ "app.input.send_to_many": "{n}개 채널에 보내기: {list}",
+ "app.input.reply_in": "{chan}의 @{user}에게 답장",
+ "app.sendto.channels.other": "{n}개 채널"
 }

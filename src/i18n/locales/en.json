@@ -1009,8 +1009,8 @@
  "keys.typing.05": "older, newer sent lines (with the list open: move in it)",
  "keys.typing.06": "undo, redo",
  "keys.typing.07": "put the cursor there",
- "keys.typing.08": "merged tab sends to: each feed, then all",
- "keys.typing.09": "merged tab: send to twitch, kick, youtube on or off",
+ "keys.typing.08": "tab with several channels: send to the next one",
+ "keys.typing.09": "turn channel 1 to 6 on or off for the send",
  "keys.typing.10": "end of line",
  "keys.typing.11": "jump a word",
  "keys.typing.12": "delete the word before",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "blocked (click to unblock)",
  "ui.tip.inventory": "inventory",
  "ui.tip.more": " +{n} more",
- "ui.tip.unknown": "unknown"
+ "ui.tip.unknown": "unknown",
+ "chat1.chan.err.too_many": "a tab holds up to 6 channels",
+ "chat1.chan.err.too_many_youtube": "a tab holds up to 2 youtube channels",
+ "ui.form.hint_more": "more than one? leave a space between names",
+ "app.input.send_to": "send to {name}",
+ "app.input.send_to_many": "send to {n}: {list}",
+ "app.input.reply_in": "reply to @{user} in {chan}",
+ "app.sendto.channels.one": "{n} channel",
+ "app.sendto.channels.other": "{n} channels"
 }

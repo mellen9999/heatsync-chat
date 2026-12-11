@@ -115,6 +115,10 @@ impl App {
         None => self.send_tag(),
       };
       let reply = self.reply.as_ref().filter(|_| prompt.is_none()).map(|r| &*r.nick);
+      // a tab that reads several channels: a chip each, and a reply to one line names its channel in the hint
+      let (leg_chips, leg_note) = if prompt.is_none() { self.leg_chips() } else { (Vec::new(), None) };
+      let reply_hint =
+        reply.is_some() && self.tabs.get(self.active).is_some_and(|t| t.multi()) && self.legs().len() == 1;
       // past what the platform takes, the words go red (ext updateCharCount)
       let typed = &self.line.text;
       let legs: Vec<Platform> = self.legs().into_iter().map(|l| l.0).collect();
@@ -146,6 +150,9 @@ impl App {
         },
         link_on: self.hover.link,
         reply,
+        reply_hint,
+        legs: &leg_chips,
+        legs_note: leg_note.as_deref(),
         edit: self.edit.is_some() && prompt.is_none(),
         blur: bf,
         preedit: self.ime.preedit(),
@@ -212,10 +219,20 @@ impl App {
         .collect();
       self.heat_due = (mode == Counter::Heat && counts.iter().any(|c| !c.is_empty()))
         .then(|| Instant::now() + Duration::from_secs(1));
+      // a tab that reads extra channels says how many after its name (` +2`, as the site's tab title does)
+      let words: Vec<String> = shown
+        .iter()
+        .zip(&counts)
+        .map(|(&i, c)| match self.tabs[i].extras() {
+          0 => c.clone(),
+          n if c.is_empty() => format!("+{n}"),
+          n => format!("+{n} {c}"),
+        })
+        .collect();
       let filt: Vec<bool> = (0..self.tabs.len()).map(|i| self.tab_filtered(i)).collect();
       let labels: Vec<TabLabel> = shown
         .iter()
-        .zip(&counts)
+        .zip(&words)
         .map(|(&i, count)| {
           let t = &self.tabs[i];
           let hot = match t.kind {

@@ -1013,8 +1013,8 @@
  "keys.typing.05": "старіші, новіші надіслані рядки (з відкритим списком: рух по ньому)",
  "keys.typing.06": "скасувати, повторити",
  "keys.typing.07": "поставити туди курсор",
- "keys.typing.08": "об’єднана вкладка шле в: усі стрічки, потім кожну окремо",
- "keys.typing.09": "об’єднана вкладка: слати в twitch, kick, youtube увімк чи вимк",
+ "keys.typing.08": "вкладка з кількома каналами: надіслати в наступний",
+ "keys.typing.09": "увімкнути або вимкнути канал 1–6 для надсилання",
  "keys.typing.10": "кінець рядка",
  "keys.typing.11": "стрибок на слово",
  "keys.typing.12": "видалити слово перед курсором",
@@ -1991,5 +1991,14 @@
  "ui.tip.blocked": "заблоковано (натисни для розблокування)",
  "ui.tip.inventory": "мої",
  "ui.tip.more": " +ще {n}",
- "ui.tip.unknown": "невідомо"
+ "ui.tip.unknown": "невідомо",
+ "chat1.chan.err.too_many": "не більше 6 каналів у вкладці",
+ "chat1.chan.err.too_many_youtube": "не більше 2 каналів youtube у вкладці",
+ "ui.form.hint_more": "додати ще: пробіл між назвами",
+ "app.input.send_to": "надіслати в {name}",
+ "app.input.send_to_many": "надіслати в канали ({n}): {list}",
+ "app.input.reply_in": "відповісти @{user} у {chan}",
+ "app.sendto.channels.one": "{n} канал",
+ "app.sendto.channels.few": "{n} канали",
+ "app.sendto.channels.many": "{n} каналів"
 }

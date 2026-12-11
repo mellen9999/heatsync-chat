@@ -212,7 +212,10 @@ impl App {
     if self.me.is_none() {
       return;
     }
-    let Some(chan) = self.tabs.get(self.active).map(|t| t.view.channel.clone()) else { return };
+    if self.tabs.get(self.active).is_none() {
+      return;
+    }
+    let chan: Box<str> = self.draft_room().into();
     let Some(id) = self.rooms.iter().find(|r| *r.0 == *chan).map(|r| r.1.clone()) else { return };
     if self.res.emotes.follower_due(&chan, now_ms()) {
       self.net.send(Cmd::Emote(crate::net::emote_ops::EmoteCmd::Followers { room: chan, id }));
@@ -376,7 +379,7 @@ impl App {
       return Vec::new();
     }
     let (d, res) = (self.draft(), &self.res);
-    let chan = self.tabs.get(self.active).map_or("", |t| &*t.view.channel);
+    let chan = self.draft_room();
     let mut vouches = Vec::new();
     let mut adds = Vec::new();
     for (name, rec) in picks.sent(text) {

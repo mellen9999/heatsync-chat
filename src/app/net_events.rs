@@ -283,6 +283,22 @@ impl App {
       }
     }
     for i in self.tabs_with(p, key) {
+      // a tab that reads several channels of this platform numbers each line with the one it came from
+      let several = self.tabs[i].sources.iter().filter(|s| s.0 == p).count() > 1;
+      let stamped: Vec<Message> = if several {
+        let t = &self.tabs[i];
+        msgs
+          .iter()
+          .cloned()
+          .map(|mut m| {
+            t.stamp(p, key, &mut m);
+            m
+          })
+          .collect()
+      } else {
+        Vec::new()
+      };
+      let msgs = if several { &stamped } else { &msgs };
       let v = self.tabs[i].chat();
       if history {
         v.prepend(msgs.clone());
@@ -290,12 +306,12 @@ impl App {
           self.wake();
         }
       } else {
-        for m in &msgs {
+        for m in msgs {
           v.push(m.clone());
         }
         // lines of a platform this tab hides still count for the stream's stats, but move nothing else
         let mut loud = false;
-        for m in &msgs {
+        for m in msgs {
           self.tally(i, key, m);
           if !self.plat_quiet(i, m) {
             loud = true;
@@ -313,17 +329,18 @@ impl App {
   // each tab's chat key draws on its kick channel's emotes and sub art, rebuilt from the tabs whenever a
   // tab's kick leg or a kick channel's sets change
   pub(super) fn route_kick(&mut self) {
-    fn kick(t: &Tab) -> Option<(&str, &str)> {
-      Some((&t.view.channel, &t.sources.iter().find(|s| s.0 == Platform::Kick)?.1))
+    // the tab's own kick channel draws in the tab's room, each extra kick channel in its own
+    fn kick(t: &Tab) -> impl Iterator<Item = (&str, &str)> {
+      (0..t.sources.len()).filter(|&i| t.sources[i].0 == Platform::Kick).map(|i| (t.room_of(i), &*t.sources[i].1))
     }
-    self.res.emotes.route_kick(self.tabs.iter().filter_map(kick));
-    self.res.badges.route_kick(self.tabs.iter().filter_map(kick));
+    self.res.emotes.route_kick(self.tabs.iter().flat_map(kick));
+    self.res.badges.route_kick(self.tabs.iter().flat_map(kick));
   }
 
   // the tabs changed: each chat key draws on its tabs' channels again
   pub(super) fn route(&mut self) {
     self.route_kick();
-    let (new, gone) = self.res.emotes.route_owner(self.tabs.iter().map(super::tabs::room));
+    let (new, gone) = self.res.emotes.route_owner(self.tabs.iter().flat_map(super::tabs::rooms));
     for l in gone {
       self.net.send(Cmd::LegEmotes(l.clone(), false));
       self.net.send(Cmd::Owner(l, false));

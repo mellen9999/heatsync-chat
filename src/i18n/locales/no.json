@@ -1009,8 +1009,8 @@
  "keys.typing.05": "eldre, nyere sendte linjer (med listen åpen: flytt i den)",
  "keys.typing.06": "angre, gjør om",
  "keys.typing.07": "sett markøren der",
- "keys.typing.08": "slått-sammen fane sender til: alle feeder, så hver for seg",
- "keys.typing.09": "slått-sammen fane: send til twitch, kick, youtube på eller av",
+ "keys.typing.08": "fane med flere kanaler: send til neste",
+ "keys.typing.09": "slå kanal 1 til 6 av eller på for sending",
  "keys.typing.10": "linjeslutt",
  "keys.typing.11": "hopp et ord",
  "keys.typing.12": "slett ordet før",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "blokkert (klikk for å fjerne blokkering)",
  "ui.tip.inventory": "inventar",
  "ui.tip.more": " +{n} til",
- "ui.tip.unknown": "ukjent"
+ "ui.tip.unknown": "ukjent",
+ "chat1.chan.err.too_many": "maks 6 kanaler per fane",
+ "chat1.chan.err.too_many_youtube": "maks 2 youtube-kanaler per fane",
+ "ui.form.hint_more": "legg til flere: mellomrom mellom navnene",
+ "app.input.send_to": "send til {name}",
+ "app.input.send_to_many": "send til {n}: {list}",
+ "app.input.reply_in": "svar til @{user} i {chan}",
+ "app.sendto.channels.one": "{n} kanal",
+ "app.sendto.channels.other": "{n} kanaler"
 }

@@ -1,9 +1,9 @@
-// a line typed in a merged tab goes to the feeds the tab sends to (one until you choose more, model::sendto): ctrl-n
-// steps each feed alone, then all; alt-t, alt-k, alt-y flip one. the choice rides in the tab's synced entry
-// (model::sendto). this file picks the feeds, builds each feed's copy of the line and folds the echoes back
-// into one row
+// a line typed in a tab that reads several channels goes to the channels the tab sends to (one until you choose
+// more, model::sendto): ctrl-n and alt-t step each channel alone; alt-shift-1 .. 6 flip one in or out. the choice
+// rides in the tab's synced entry (model::sendto). this file picks the channels, builds each channel's copy of the
+// line and folds the echoes back into one row
 use super::{App, Tab};
-use crate::i18n::f;
+use crate::i18n::{f, tn};
 use crate::model::live_dots::Live;
 use crate::model::mark::Mark;
 use crate::model::message::{Message, Platform};
@@ -52,7 +52,38 @@ fn letter(p: Platform) -> (&'static str, &'static str, u32) {
 impl Tab {
   // the leg id of source `i` (model::sendto): a primary's platform, an extra's leg key
   pub(super) fn leg_id(&self, i: usize) -> &str {
-    self.sources.get(i).map_or("", |s| s.0.name())
+    self.ids.get(i).map(|s| &**s).or_else(|| self.sources.get(i).map(|s| s.0.name())).unwrap_or("")
+  }
+
+  // the tab reads several channels of some platform: its box shows a chip per channel, not the one-letter tag
+  pub(super) fn multi(&self) -> bool {
+    [Platform::Twitch, Platform::Kick, Platform::Youtube]
+      .into_iter()
+      .any(|p| self.sources.iter().filter(|s| s.0 == p).count() > 1)
+  }
+
+  // a leg's chip: its platform's letter, numbered once the tab reads several channels of that platform
+  pub(super) fn tile(&self, i: usize) -> String {
+    let p = self.sources[i].0;
+    let n = self.sources[..=i].iter().filter(|s| s.0 == p).count();
+    let all = self.sources.iter().filter(|s| s.0 == p).count();
+    let letter = crate::model::mark::Mark::from(p).letter();
+    if all > 1 { format!("{letter}{n}") } else { letter.to_string() }
+  }
+
+  // what a leg is called in a sentence: its platform, or its channel once the tab reads several of the platform
+  pub(super) fn leg_name(&self, i: usize) -> String {
+    let (p, key) = &self.sources[i];
+    if self.sources.iter().filter(|s| s.0 == *p).count() > 1 {
+      key.trim_start_matches('@').to_owned()
+    } else {
+      p.name().to_owned()
+    }
+  }
+
+  // the leg id of the source that is `p`'s channel `chan`
+  pub(super) fn leg_of(&self, p: Platform, chan: &str) -> Option<&str> {
+    self.source_at(p, chan).map(|i| self.leg_id(i))
   }
 
   // the tab's legs in its order
@@ -93,10 +124,12 @@ impl Tab {
 
 // what one feed is sent: twitch takes /me itself, kick and youtube get the bare words; a reply threads on its
 // own platform only, and youtube (no threading) opens its copy with the author's @name
-pub(super) fn leg_line(p: Platform, text: &str, reply: Option<&Reply>) -> (String, Option<Reply>) {
+pub(super) fn leg_line(p: Platform, chan: &str, text: &str, reply: Option<&Reply>) -> (String, Option<Reply>) {
   let bare = || text.strip_prefix("/me ").map_or(text, str::trim_start);
-  let mine = reply.filter(|r| r.platform == p).map(|r| Reply {
+  // a reply threads in its own channel only: another channel of the same platform has no such line
+  let mine = reply.filter(|r| r.platform == p && (r.chan.is_empty() || *r.chan == *chan)).map(|r| Reply {
     platform: p,
+    chan: r.chan.clone(),
     id: r.id.clone(),
     nick: r.nick.clone(),
     text: r.text.clone(),
@@ -111,7 +144,7 @@ pub(super) fn leg_line(p: Platform, text: &str, reply: Option<&Reply>) -> (Strin
 impl App {
   // the feeds you are known not to send on: one a send found unlinked, or one your account is not on. none when
   // signed out (nothing sends then, and every feed reads alike)
-  fn unable(&self) -> Vec<&'static str> {
+  pub(super) fn unable(&self) -> Vec<&'static str> {
     [Platform::Twitch, Platform::Kick, Platform::Youtube]
       .into_iter()
       .filter(|p| self.lapsed.contains(p) || self.me.as_ref().is_some_and(|me| me.name_on(*p).is_none()))
@@ -122,8 +155,11 @@ impl App {
   // the feeds the box sends to: one of the tab's, or the ones you chose, plus the line being answered's own
   pub(super) fn legs(&self) -> Vec<(Platform, &str)> {
     let Some(t) = self.tabs.get(self.active) else { return Vec::new() };
-    let reply = self.reply.as_ref().map(|r| r.platform.name());
-    t.legs(&self.unable(), &self.live, reply).into_iter().map(|i| (t.sources[i].0, &*t.sources[i].1)).collect()
+    // a reply is answered in the channel of its line: its leg, else (a line from elsewhere) its platform
+    t.legs(&self.unable(), &self.live, self.reply_leg(t))
+      .into_iter()
+      .map(|i| (t.sources[i].0, &*t.sources[i].1))
+      .collect()
   }
 
   // a send answered that the account is not linked on `p` (or needs linking again). said once per room per
@@ -145,9 +181,26 @@ impl App {
     self.wake();
   }
 
+  // a chip per channel of a tab that reads several of some platform (`T1 T2 K`): lit when a send reaches it, dim
+  // when not, and a note naming how many when it is more than one
+  pub(super) fn leg_chips(&self) -> (Vec<(String, bool)>, Option<String>) {
+    let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.multi()) else {
+      return (Vec::new(), None);
+    };
+    let on = t.legs(&self.unable(), &self.live, self.reply_leg(t));
+    let chips: Vec<(String, bool)> = (0..t.sources.len()).map(|i| (t.tile(i), on.contains(&i))).collect();
+    let note = (on.len() > 1).then(|| tn("app.sendto.channels", on.len() as u64, &[]));
+    (chips, note)
+  }
+
+  // the leg of the line being answered, in `t`
+  fn reply_leg<'t>(&self, t: &'t Tab) -> Option<&'t str> {
+    self.reply.as_ref().map(|r| t.leg_of(r.platform, &r.chan).unwrap_or(r.platform.name()))
+  }
+
   // the box's tag on a merged tab: `[T] ` for one feed, `[TK] ` for several, each letter in its colour
   pub(super) fn send_tag(&self) -> Vec<Piece> {
-    if self.tabs.get(self.active).is_none_or(|t| t.sources.len() <= 1) {
+    if self.tabs.get(self.active).is_none_or(|t| t.sources.len() <= 1 || t.multi()) {
       return Vec::new();
     }
     let legs: Vec<Platform> = self.legs().into_iter().map(|(p, _)| p).collect();
@@ -166,32 +219,48 @@ impl App {
     }
   }
 
-  // ctrl-n, alt-t: the next leg alone, wrapping
-  pub(super) fn cycle_send(&mut self) {
-    let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.sources.len() > 1) else { return };
+  // ctrl-n, alt-t: the next leg alone, wrapping. false when the tab has only one channel
+  pub(super) fn cycle_send(&mut self) -> bool {
+    let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.sources.len() > 1) else {
+      return false;
+    };
     let (linked, unable, live) = (t.linked(), self.unable(), t.live_legs(&self.live));
     if let Some(next) = t.send.next_leg(&linked, &unable, &live) {
       let next = Targets::only(&linked, &next);
       self.set_send(next);
     }
+    true
   }
 
-  // alt-shift-1 .. 6, a leg's chip: that feed in or out of the send, never the last one out
-  pub(super) fn toggle_send(&mut self, p: Platform) -> bool {
+  // alt-shift-1 .. 6, a channel's chip: that channel in or out of the send, never the last one out. false when the
+  // tab has no such channel
+  pub(super) fn toggle_leg(&mut self, i: usize) -> bool {
     let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.sources.len() > 1) else {
       return false;
     };
-    let (linked, unable, live) = (t.linked(), self.unable(), t.live_legs(&self.live));
-    let leg = p.name();
-    if !linked.contains(&leg) {
+    if i >= t.sources.len() {
       return false;
     }
+    let (linked, unable, live) = (t.linked(), self.unable(), t.live_legs(&self.live));
+    let leg = t.leg_id(i);
     let on = !t.send.resolve(&linked, &unable, &live, None).iter().any(|l| l == leg);
     match t.send.toggled(&linked, &unable, &live, leg, on) {
       Some(next) => self.set_send(next),
-      None => self.say(f("app.sendto.last", &[("platform", p.name())])),
+      None => {
+        let name = t.leg_name(i);
+        self.say(f("app.sendto.last", &[("platform", &name)]))
+      }
     }
     true
+  }
+
+  // the tab's own channel of a platform, as a chip key would pick it (tests and the old by-platform switch)
+  #[cfg(test)]
+  pub(super) fn toggle_send(&mut self, p: Platform) -> bool {
+    let Some(i) = self.tabs.get(self.active).and_then(|t| t.sources.iter().position(|s| s.0 == p)) else {
+      return false;
+    };
+    self.toggle_leg(i)
   }
 
   fn set_send(&mut self, next: Targets) {
@@ -219,7 +288,7 @@ impl App {
     let other: std::collections::HashSet<Box<str>> = text.split(' ').filter(|w| means(w)).map(Into::into).collect();
     let mut tracked = Vec::with_capacity(legs.len());
     for (platform, chan) in legs {
-      let (mut text, reply) = leg_line(*platform, text, reply.as_ref());
+      let (mut text, reply) = leg_line(*platform, chan, text, reply.as_ref());
       if *platform == Platform::Kick {
         text = self.res.emotes.kickify(chan, &text, |w| other.contains(w));
       }
@@ -296,25 +365,25 @@ mod tests {
   use super::*;
 
   fn reply(p: Platform) -> Reply {
-    Reply { platform: p, id: "abc".into(), nick: "bob".into(), text: "hey".into() }
+    Reply { platform: p, chan: "".into(), id: "abc".into(), nick: "bob".into(), text: "hey".into() }
   }
 
   #[test]
   fn each_feed_gets_its_own_copy_of_a_reply() {
     let r = reply(Platform::Kick);
-    let (t, rep) = leg_line(Platform::Twitch, "gg", Some(&r));
+    let (t, rep) = leg_line(Platform::Twitch, "c", "gg", Some(&r));
     assert_eq!((t.as_str(), rep.is_none()), ("gg", true), "twitch can't thread a kick line");
-    let (t, rep) = leg_line(Platform::Kick, "gg", Some(&r));
+    let (t, rep) = leg_line(Platform::Kick, "c", "gg", Some(&r));
     assert_eq!((t.as_str(), rep.map(|r| r.id)), ("gg", Some("abc".into())));
-    let (t, rep) = leg_line(Platform::Youtube, "gg", Some(&r));
+    let (t, rep) = leg_line(Platform::Youtube, "c", "gg", Some(&r));
     assert_eq!((t.as_str(), rep.is_none()), ("@bob gg", true), "youtube has no threads: an @name");
   }
 
   #[test]
   fn a_me_line_is_bare_off_twitch() {
-    assert_eq!(leg_line(Platform::Twitch, "/me waves", None).0, "/me waves");
-    assert_eq!(leg_line(Platform::Kick, "/me waves", None).0, "waves");
-    assert_eq!(leg_line(Platform::Youtube, "/me waves", None).0, "waves");
-    assert_eq!(leg_line(Platform::Kick, "/mean", None).0, "/mean");
+    assert_eq!(leg_line(Platform::Twitch, "c", "/me waves", None).0, "/me waves");
+    assert_eq!(leg_line(Platform::Kick, "c", "/me waves", None).0, "waves");
+    assert_eq!(leg_line(Platform::Youtube, "c", "/me waves", None).0, "waves");
+    assert_eq!(leg_line(Platform::Kick, "c", "/mean", None).0, "/mean");
   }
 }

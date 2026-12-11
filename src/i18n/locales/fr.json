@@ -1009,8 +1009,8 @@
  "keys.typing.05": "lignes envoyées plus anciennes, plus récentes (liste ouverte : s'y déplacer)",
  "keys.typing.06": "annuler, rétablir",
  "keys.typing.07": "y placer le curseur",
- "keys.typing.08": "l'onglet fusionné envoie à : tous les flux, puis chacun seul",
- "keys.typing.09": "onglet fusionné : envoi vers twitch, kick, youtube on ou off",
+ "keys.typing.08": "onglet à plusieurs chaînes : envoyer à la suivante",
+ "keys.typing.09": "activer ou couper la chaîne 1 à 6 pour l'envoi",
  "keys.typing.10": "fin de ligne",
  "keys.typing.11": "sauter un mot",
  "keys.typing.12": "supprimer le mot précédent",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "bloqué (cliquer pour débloquer)",
  "ui.tip.inventory": "les miens",
  "ui.tip.more": " +{n} de plus",
- "ui.tip.unknown": "inconnu"
+ "ui.tip.unknown": "inconnu",
+ "chat1.chan.err.too_many": "6 chaînes au maximum par onglet",
+ "chat1.chan.err.too_many_youtube": "2 chaînes youtube au maximum par onglet",
+ "ui.form.hint_more": "pour en ajouter : un espace entre les noms",
+ "app.input.send_to": "envoyer à {name}",
+ "app.input.send_to_many": "envoyer à {n} : {list}",
+ "app.input.reply_in": "répondre à @{user} dans {chan}",
+ "app.sendto.channels.one": "{n} chaîne",
+ "app.sendto.channels.other": "{n} chaînes"
 }

@@ -1009,8 +1009,8 @@
  "keys.typing.05": "παλαιότερες, νεότερες σταλμένες γραμμές (με ανοιχτή λίστα: κίνηση σε αυτή)",
  "keys.typing.06": "αναίρεση, επανάληψη",
  "keys.typing.07": "τοποθέτηση του δείκτη εκεί",
- "keys.typing.08": "η συγχωνευμένη καρτέλα στέλνει σε: όλα τα feeds, μετά ξεχωριστά",
- "keys.typing.09": "συγχωνευμένη καρτέλα: αποστολή σε twitch, kick, youtube on ή off",
+ "keys.typing.08": "καρτέλα με πολλά κανάλια: αποστολή στο επόμενο",
+ "keys.typing.09": "ενεργοποίηση ή απενεργοποίηση καναλιού 1–6 για την αποστολή",
  "keys.typing.10": "τέλος γραμμής",
  "keys.typing.11": "άλμα μιας λέξης",
  "keys.typing.12": "διαγραφή της προηγούμενης λέξης",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "μπλοκαρισμένο (πάτα για ξεμπλοκάρισμα)",
  "ui.tip.inventory": "δικά μου",
  "ui.tip.more": " +{n} ακόμα",
- "ui.tip.unknown": "άγνωστο"
+ "ui.tip.unknown": "άγνωστο",
+ "chat1.chan.err.too_many": "έως 6 κανάλια ανά καρτέλα",
+ "chat1.chan.err.too_many_youtube": "έως 2 κανάλια youtube ανά καρτέλα",
+ "ui.form.hint_more": "για περισσότερα: κενό ανάμεσα στα ονόματα",
+ "app.input.send_to": "αποστολή σε {name}",
+ "app.input.send_to_many": "αποστολή σε {n}: {list}",
+ "app.input.reply_in": "απάντηση στον @{user} στο {chan}",
+ "app.sendto.channels.one": "{n} κανάλι",
+ "app.sendto.channels.other": "{n} κανάλια"
 }

@@ -38,6 +38,16 @@ impl App {
     first.into_iter().find(|p| legs.iter().any(|(l, _)| l == p)).or_else(|| self.target().map(|t| t.0))
   }
 
+  // the emote room a line written now is read in: the tab's, or the extra channel's when the line goes to one
+  pub(super) fn draft_room(&self) -> &str {
+    let Some(t) = self.tabs.get(self.active) else { return "" };
+    self
+      .leg()
+      .and_then(|p| self.legs().into_iter().find(|(l, _)| *l == p))
+      .and_then(|(p, key)| t.source_at(p, key))
+      .map_or(&*t.view.channel, |i| t.room_of(i))
+  }
+
   // what the box's words are read against: the room this line goes to, and what is yours
   pub(super) fn draft(&self) -> Draft<'_> {
     let leg = self.leg();
@@ -50,7 +60,7 @@ impl App {
       leg,
       // no room (a post, a whisper): no feeds either
       legs: if leg.is_some() { self.legs().into_iter().map(|(p, _)| p).collect() } else { Vec::new() },
-      chan: self.tabs.get(self.active).map_or("", |t| &*t.view.channel),
+      chan: self.draft_room(),
       now: now_ms(),
       fold: self.res.look.fold_emotes,
     }
@@ -101,7 +111,7 @@ impl App {
 
   // whether an emote here holds this name with this picture, and if so whether it is zero-width
   fn zw_of(&self, name: &str, url: &str) -> Option<bool> {
-    let (res, chan, me) = (&self.res, self.tabs.get(self.active).map_or("", |t| &*t.view.channel), self.own_id());
+    let (res, chan, me) = (&self.res, self.draft_room(), self.own_id());
     let e = |e: &crate::emotes::Emote| (&*e.url == url).then_some(e.zero_width);
     let owner = self.leg().map_or_else(Vec::new, |p| res.emotes.owner_all(chan, p));
     let room = self.leg().map_or_else(Vec::new, |p| res.emotes.channel_all(chan, p));

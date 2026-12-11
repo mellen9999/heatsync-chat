@@ -136,7 +136,11 @@ pub struct Peek {
 impl App {
   // the room a line belongs to, for "since when do they follow this channel"
   pub(super) fn room_of(&self, m: &Message) -> Option<Box<str>> {
-    match m.x.as_deref().map(|x| &x.chan).filter(|c| !c.is_empty()) {
+    // the room it was copied from, else the channel of the tab it came from (a tab that reads several of its
+    // platform stamps each line), else the tab's own channel of its platform
+    let x = m.x.as_deref();
+    let named = x.map(|x| &x.chan).filter(|c| !c.is_empty()).or(x.map(|x| &x.src).filter(|c| !c.is_empty()));
+    match named {
       Some(c) => Some(c.clone()),
       None => self.tabs.get(self.active)?.sources.iter().find(|s| s.0 == m.platform).map(|s| s.1.clone()),
     }

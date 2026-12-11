@@ -1009,8 +1009,8 @@
  "keys.typing.05": "mas luma, mas bagong naipadalang linya (kapag bukas ang listahan: lumipat dito)",
  "keys.typing.06": "i-undo, i-redo",
  "keys.typing.07": "ilagay doon ang cursor",
- "keys.typing.08": "ipinapadala ng pinagsamang tab sa: lahat ng feed, tapos isa-isa",
- "keys.typing.09": "pinagsamang tab: ipadala sa twitch, kick, youtube on o off",
+ "keys.typing.08": "tab na maraming channel: ipadala sa susunod",
+ "keys.typing.09": "i-on o i-off ang channel 1–6 sa pagpapadala",
  "keys.typing.10": "dulo ng linya",
  "keys.typing.11": "tumalon ng isang salita",
  "keys.typing.12": "burahin ang salita sa unahan",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "naka-block (i-click para i-unblock)",
  "ui.tip.inventory": "inventory",
  "ui.tip.more": " +{n} pa",
- "ui.tip.unknown": "hindi alam"
+ "ui.tip.unknown": "hindi alam",
+ "chat1.chan.err.too_many": "hanggang 6 channel bawat tab",
+ "chat1.chan.err.too_many_youtube": "hanggang 2 youtube channel bawat tab",
+ "ui.form.hint_more": "para magdagdag pa: espasyo sa pagitan ng mga pangalan",
+ "app.input.send_to": "ipadala sa {name}",
+ "app.input.send_to_many": "ipadala sa {n}: {list}",
+ "app.input.reply_in": "sagutin si @{user} sa {chan}",
+ "app.sendto.channels.one": "{n} channel",
+ "app.sendto.channels.other": "{n} channel"
 }

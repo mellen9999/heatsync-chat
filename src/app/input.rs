@@ -46,6 +46,20 @@ impl App {
     if let Some((unlinked, _)) = self.legs().into_iter().find(|(l, _)| me.name_on(*l).is_none()) {
       return f("app.input.not_linked", &[("platform", unlinked.name())]);
     }
+    // a tab that reads several channels says where the line goes, or whom it answers and where
+    if let Some(t) = self.tabs.get(self.active).filter(|t| t.multi()) {
+      let names: Vec<String> = self
+        .legs()
+        .iter()
+        .filter_map(|(p, k)| t.source_at(*p, k))
+        .map(|i| t.sources[i].1.trim_start_matches('@').to_owned())
+        .collect();
+      return match (&self.reply, names.as_slice()) {
+        (Some(r), [chan]) => f("app.input.reply_in", &[("user", &r.nick), ("chan", chan)]),
+        (_, [one]) => f("app.input.send_to", &[("name", one)]),
+        (_, many) => f("app.input.send_to_many", &[("n", &many.len().to_string()), ("list", &many.join(", "))]),
+      };
+    }
     match me.name_on(p) {
       Some(name) => f("app.input.lead_as", &[("lead", lead), ("name", name)]),
       None => f("app.input.not_linked", &[("platform", p.name())]),
@@ -245,7 +259,8 @@ impl App {
     // the feed of a reply this send doesn't reach: your account isn't on it, so the line goes to the feeds it can as
     // a plain line with the author's @name, and a line says where it went
     let aside = self.reply.as_ref().map(|r| r.platform).filter(|p| {
-      self.tabs.get(self.active).is_some_and(|t| t.linked().contains(&p.name())) && !legs.iter().any(|(l, _)| l == p)
+      self.tabs.get(self.active).is_some_and(|t| t.sources.iter().any(|s| s.0 == *p))
+        && !legs.iter().any(|(l, _)| l == p)
     });
     // a timeout has an end we know: say how long instead of sending a line that is sure to bounce. the feeds
     // that aren't timed out still get it, and the ones skipped are named (all of them: the words stay)

@@ -1005,8 +1005,8 @@
  "keys.typing.05": "古い、新しい送信済み行 (リスト表示中: リスト内を移動)",
  "keys.typing.06": "元に戻す、やり直し",
  "keys.typing.07": "そこにカーソルを置く",
- "keys.typing.08": "結合タブの送信先: 全フィード、次に各個別",
- "keys.typing.09": "結合タブ: twitch、kick、youtube への送信をオンかオフ",
+ "keys.typing.08": "複数チャンネルのタブ: 次のチャンネルへ送信",
+ "keys.typing.09": "チャンネル 1〜6 の送信をオンまたはオフ",
  "keys.typing.10": "行末",
  "keys.typing.11": "1単語ジャンプ",
  "keys.typing.12": "直前の単語を削除",
@@ -1969,5 +1969,12 @@
  "ui.tip.blocked": "ブロック済み (クリックで解除)",
  "ui.tip.inventory": "マイ",
  "ui.tip.more": " ほか {n} 件",
- "ui.tip.unknown": "不明"
+ "ui.tip.unknown": "不明",
+ "chat1.chan.err.too_many": "1つのタブに入れられるのは最大 6 チャンネル",
+ "chat1.chan.err.too_many_youtube": "1つのタブに入れられる youtube は最大 2 チャンネル",
+ "ui.form.hint_more": "追加するには名前の間にスペース",
+ "app.input.send_to": "{name} に送信",
+ "app.input.send_to_many": "{n} 件に送信: {list}",
+ "app.input.reply_in": "{chan} の @{user} に返信",
+ "app.sendto.channels.other": "{n} チャンネル"
 }

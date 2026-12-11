@@ -1005,8 +1005,8 @@
  "keys.typing.05": "các dòng đã gửi cũ hơn, mới hơn (khi danh sách đang mở: di chuyển trong đó)",
  "keys.typing.06": "hoàn tác, làm lại",
  "keys.typing.07": "đặt con trỏ vào đó",
- "keys.typing.08": "tab gộp gửi tới: tất cả các nguồn, rồi từng nguồn riêng",
- "keys.typing.09": "tab gộp: gửi tới twitch, kick, youtube bật hoặc tắt",
+ "keys.typing.08": "tab nhiều kênh: gửi tới kênh kế tiếp",
+ "keys.typing.09": "bật hoặc tắt kênh 1–6 khi gửi",
  "keys.typing.10": "cuối dòng",
  "keys.typing.11": "nhảy một từ",
  "keys.typing.12": "xóa từ phía trước",
@@ -1969,5 +1969,12 @@
  "ui.tip.blocked": "đã chặn (bấm để bỏ chặn)",
  "ui.tip.inventory": "của tôi",
  "ui.tip.more": " +{n} nữa",
- "ui.tip.unknown": "không rõ"
+ "ui.tip.unknown": "không rõ",
+ "chat1.chan.err.too_many": "tối đa 6 kênh mỗi tab",
+ "chat1.chan.err.too_many_youtube": "tối đa 2 kênh youtube mỗi tab",
+ "ui.form.hint_more": "thêm nữa: cách nhau bằng dấu cách",
+ "app.input.send_to": "gửi tới {name}",
+ "app.input.send_to_many": "gửi tới {n}: {list}",
+ "app.input.reply_in": "trả lời @{user} trong {chan}",
+ "app.sendto.channels.other": "{n} kênh"
 }

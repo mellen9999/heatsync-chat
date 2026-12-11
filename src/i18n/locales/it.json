@@ -1009,8 +1009,8 @@
  "keys.typing.05": "righe inviate più vecchie, più nuove (con la lista aperta: muoviti in essa)",
  "keys.typing.06": "annulla, ripeti",
  "keys.typing.07": "metti il cursore lì",
- "keys.typing.08": "il tab unito invia a: tutti i feed, poi ognuno da solo",
- "keys.typing.09": "tab unito: invia a twitch, kick, youtube on o off",
+ "keys.typing.08": "scheda con più canali: invia al successivo",
+ "keys.typing.09": "attiva o disattiva il canale da 1 a 6 per l'invio",
  "keys.typing.10": "fine riga",
  "keys.typing.11": "salta una parola",
  "keys.typing.12": "elimina la parola prima",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "bloccata (clicca per sbloccare)",
  "ui.tip.inventory": "miei",
  "ui.tip.more": " +{n} altri",
- "ui.tip.unknown": "sconosciuto"
+ "ui.tip.unknown": "sconosciuto",
+ "chat1.chan.err.too_many": "al massimo 6 canali per scheda",
+ "chat1.chan.err.too_many_youtube": "al massimo 2 canali youtube per scheda",
+ "ui.form.hint_more": "per aggiungerne: uno spazio tra i nomi",
+ "app.input.send_to": "invia a {name}",
+ "app.input.send_to_many": "invia a {n}: {list}",
+ "app.input.reply_in": "rispondi a @{user} in {chan}",
+ "app.sendto.channels.one": "{n} canale",
+ "app.sendto.channels.other": "{n} canali"
 }

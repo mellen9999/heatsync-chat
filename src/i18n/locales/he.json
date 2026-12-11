@@ -1013,8 +1013,8 @@
  "keys.typing.05": "שורות שנשלחו, ישנות, חדשות (כשהרשימה פתוחה: זוז בה)",
  "keys.typing.06": "בטל, בצע שוב",
  "keys.typing.07": "שים את הסמן שם",
- "keys.typing.08": "לשונית ממוזגת שולחת אל: כל הפידים, ואז כל אחד לחוד",
- "keys.typing.09": "לשונית ממוזגת: שליחה ל-twitch, kick, youtube פעילה או כבויה",
+ "keys.typing.08": "לשונית עם כמה ערוצים: שלח לערוץ הבא",
+ "keys.typing.09": "הפעל או כבה ערוץ 1–6 לשליחה",
  "keys.typing.10": "סוף שורה",
  "keys.typing.11": "קפוץ מילה",
  "keys.typing.12": "מחק את המילה שלפני",
@@ -1991,5 +1991,14 @@
  "ui.tip.blocked": "חסום (לחץ לביטול)",
  "ui.tip.inventory": "שלי",
  "ui.tip.more": " +{n} עוד",
- "ui.tip.unknown": "לא ידוע"
+ "ui.tip.unknown": "לא ידוע",
+ "chat1.chan.err.too_many": "עד 6 ערוצים בלשונית",
+ "chat1.chan.err.too_many_youtube": "עד 2 ערוצי יוטיוב בלשונית",
+ "ui.form.hint_more": "להוספה: רווח בין השמות",
+ "app.input.send_to": "שלח אל {name}",
+ "app.input.send_to_many": "שלח אל {n}: {list}",
+ "app.input.reply_in": "תשובה ל-@{user} ב-{chan}",
+ "app.sendto.channels.one": "ערוץ אחד",
+ "app.sendto.channels.two": "{n} ערוצים",
+ "app.sendto.channels.other": "{n} ערוצים"
 }

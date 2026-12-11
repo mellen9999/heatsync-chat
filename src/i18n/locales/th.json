@@ -1005,8 +1005,8 @@
  "keys.typing.05": "ข้อความที่ส่งเก่ากว่า ใหม่กว่า (เมื่อรายการเปิดอยู่: เลื่อนในรายการ)",
  "keys.typing.06": "เลิกทำ ทำซ้ำ",
  "keys.typing.07": "วางเคอร์เซอร์ตรงนั้น",
- "keys.typing.08": "แท็บรวมส่งไปที่: ทุกฟีด แล้วทีละฟีด",
- "keys.typing.09": "แท็บรวม: ส่งไป twitch, kick, youtube เปิดหรือปิด",
+ "keys.typing.08": "แท็บหลายช่อง: ส่งไปช่องถัดไป",
+ "keys.typing.09": "เปิดหรือปิดช่อง 1–6 สำหรับการส่ง",
  "keys.typing.10": "ท้ายบรรทัด",
  "keys.typing.11": "ข้ามหนึ่งคำ",
  "keys.typing.12": "ลบคำก่อนหน้า",
@@ -1969,5 +1969,12 @@
  "ui.tip.blocked": "ถูกบล็อก (คลิกเพื่อเลิกบล็อก)",
  "ui.tip.inventory": "คลัง",
  "ui.tip.more": " +อีก {n}",
- "ui.tip.unknown": "ไม่ทราบ"
+ "ui.tip.unknown": "ไม่ทราบ",
+ "chat1.chan.err.too_many": "หนึ่งแท็บมีได้สูงสุด 6 ช่อง",
+ "chat1.chan.err.too_many_youtube": "หนึ่งแท็บมี youtube ได้สูงสุด 2 ช่อง",
+ "ui.form.hint_more": "เพิ่มอีก: เว้นวรรคระหว่างชื่อ",
+ "app.input.send_to": "ส่งไปที่ {name}",
+ "app.input.send_to_many": "ส่งไป {n} ช่อง: {list}",
+ "app.input.reply_in": "ตอบ @{user} ใน {chan}",
+ "app.sendto.channels.other": "{n} ช่อง"
 }

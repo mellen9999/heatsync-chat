@@ -284,9 +284,11 @@ const MARK_W: i32 = 2;
 // narrowest width a row lays out at: a transient 0 (view born before the first resize) must not wrap one word per line
 const MIN_W: i32 = 160;
 
-// the room a line resolves its emotes and badges against: its own when copied into another tab
+// the room a line resolves its emotes and badges against: its own when copied into another tab, an extra
+// channel's own when the tab reads several, else the tab's
 fn room<'a>(m: &'a Message, tab: &'a str) -> &'a str {
-  m.x.as_deref().map(|x| &*x.chan).filter(|c| !c.is_empty()).unwrap_or(tab)
+  let x = m.x.as_deref();
+  x.map(|x| &*x.chan).filter(|c| !c.is_empty()).or(x.map(|x| &*x.leg).filter(|c| !c.is_empty())).unwrap_or(tab)
 }
 
 // what a row's layout depends on besides the line itself

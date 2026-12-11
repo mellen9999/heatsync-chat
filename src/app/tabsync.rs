@@ -87,7 +87,7 @@ impl App {
     self.tabs.iter().filter(|t| is_channel(t)).map(|t| (spec_of(t), t.send.clone())).collect()
   }
 
-  // the active tab's send choice changed (ctrl-n, alt-t/k/y): into its entry and up to the account
+  // the active tab's send choice changed (ctrl-n, alt-t, alt-shift-1..6): into its entry and up to the account
   pub(super) fn send_targets_up(&mut self) {
     self.tab_sync_push();
   }

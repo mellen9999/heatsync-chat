@@ -1005,8 +1005,8 @@
  "keys.typing.05": "更早、更新的已发送消息（列表打开时：在其中移动）",
  "keys.typing.06": "撤销、重做",
  "keys.typing.07": "把光标放到那里",
- "keys.typing.08": "合并标签页发送到：所有源，然后逐个单独",
- "keys.typing.09": "合并标签页：开或关发送到 twitch、kick、youtube",
+ "keys.typing.08": "多频道标签页：发送到下一个频道",
+ "keys.typing.09": "开启或关闭频道 1–6 的发送",
  "keys.typing.10": "行尾",
  "keys.typing.11": "跳过一个词",
  "keys.typing.12": "删除前一个词",
@@ -1969,5 +1969,12 @@
  "ui.tip.blocked": "已屏蔽 (点击解除)",
  "ui.tip.inventory": "我的",
  "ui.tip.more": " +{n} 项",
- "ui.tip.unknown": "未知"
+ "ui.tip.unknown": "未知",
+ "chat1.chan.err.too_many": "每个标签页最多 6 个频道",
+ "chat1.chan.err.too_many_youtube": "每个标签页最多 2 个 youtube 频道",
+ "ui.form.hint_more": "添加更多：名称之间加空格",
+ "app.input.send_to": "发送到 {name}",
+ "app.input.send_to_many": "发送到 {n} 个：{list}",
+ "app.input.reply_in": "在 {chan} 回复 @{user}",
+ "app.sendto.channels.other": "{n} 个频道"
 }

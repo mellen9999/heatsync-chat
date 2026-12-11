@@ -9,7 +9,7 @@ use crate::net::auth::Me;
 use crate::net::irc::Chat;
 use winit::keyboard::{Key, NamedKey};
 
-fn me() -> Me {
+pub(super) fn me() -> Me {
   Me {
     username: "mellen".into(),
     platform: "twitch".into(),

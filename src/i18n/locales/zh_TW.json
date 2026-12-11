@@ -1005,8 +1005,8 @@
  "keys.typing.05": "較舊、較新的已傳送行（清單開啟時：在其中移動）",
  "keys.typing.06": "復原、重做",
  "keys.typing.07": "將游標放在那裡",
- "keys.typing.08": "合併分頁傳送到：所有動態，然後逐一單獨",
- "keys.typing.09": "合併分頁：傳送到 twitch、kick、youtube 開或關",
+ "keys.typing.08": "多頻道分頁：傳送到下一個頻道",
+ "keys.typing.09": "開啟或關閉頻道 1–6 的傳送",
  "keys.typing.10": "行尾",
  "keys.typing.11": "跳一個詞",
  "keys.typing.12": "刪除前一個詞",
@@ -1969,5 +1969,12 @@
  "ui.tip.blocked": "已封鎖（點擊解除）",
  "ui.tip.inventory": "庫存",
  "ui.tip.more": " +{n} 更多",
- "ui.tip.unknown": "未知"
+ "ui.tip.unknown": "未知",
+ "chat1.chan.err.too_many": "每個分頁最多 6 個頻道",
+ "chat1.chan.err.too_many_youtube": "每個分頁最多 2 個 youtube 頻道",
+ "ui.form.hint_more": "新增更多：名稱之間加空格",
+ "app.input.send_to": "傳送到 {name}",
+ "app.input.send_to_many": "傳送到 {n} 個：{list}",
+ "app.input.reply_in": "在 {chan} 回覆 @{user}",
+ "app.sendto.channels.other": "{n} 個頻道"
 }

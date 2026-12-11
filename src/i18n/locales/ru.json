@@ -1013,8 +1013,8 @@
  "keys.typing.05": "старые, новые отправленные строки (при открытом списке: двигаться по нему)",
  "keys.typing.06": "отмена, повтор",
  "keys.typing.07": "поставить туда курсор",
- "keys.typing.08": "объединённая вкладка шлёт в: все ленты, затем каждую отдельно",
- "keys.typing.09": "объединённая вкладка: слать в twitch, kick, youtube вкл или выкл",
+ "keys.typing.08": "вкладка с несколькими каналами: отправить в следующий",
+ "keys.typing.09": "включить или выключить канал 1–6 для отправки",
  "keys.typing.10": "конец строки",
  "keys.typing.11": "прыжок на слово",
  "keys.typing.12": "удалить слово перед курсором",
@@ -1991,5 +1991,14 @@
  "ui.tip.blocked": "заблокирован (нажмите чтобы разблокировать)",
  "ui.tip.inventory": "в вашем наборе",
  "ui.tip.more": " +ещё {n}",
- "ui.tip.unknown": "неизвестно"
+ "ui.tip.unknown": "неизвестно",
+ "chat1.chan.err.too_many": "не больше 6 каналов во вкладке",
+ "chat1.chan.err.too_many_youtube": "не больше 2 каналов youtube во вкладке",
+ "ui.form.hint_more": "добавить ещё: пробел между названиями",
+ "app.input.send_to": "отправить в {name}",
+ "app.input.send_to_many": "отправить в каналы ({n}): {list}",
+ "app.input.reply_in": "ответить @{user} в {chan}",
+ "app.sendto.channels.one": "{n} канал",
+ "app.sendto.channels.few": "{n} канала",
+ "app.sendto.channels.many": "{n} каналов"
 }

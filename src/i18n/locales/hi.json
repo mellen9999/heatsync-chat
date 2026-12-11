@@ -1009,8 +1009,8 @@
  "keys.typing.05": "पुरानी, नई भेजी लाइनें (सूची खुली हो तो: उसमें हिलो)",
  "keys.typing.06": "undo, redo",
  "keys.typing.07": "कर्सर वहाँ रखो",
- "keys.typing.08": "मर्ज टैब यहाँ भेजता है: सारे फ़ीड, फिर हर एक अकेले",
- "keys.typing.09": "मर्ज टैब: twitch, kick, youtube पर भेजना चालू या बंद",
+ "keys.typing.08": "कई चैनलों वाला टैब: अगले को भेजें",
+ "keys.typing.09": "भेजने के लिए चैनल 1–6 चालू या बंद करें",
  "keys.typing.10": "पंक्ति का अंत",
  "keys.typing.11": "एक शब्द कूदो",
  "keys.typing.12": "पिछला शब्द हटाओ",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "ब्लॉक (अनब्लॉक के लिए क्लिक)",
  "ui.tip.inventory": "मेरे",
  "ui.tip.more": " +{n} और",
- "ui.tip.unknown": "अज्ञात"
+ "ui.tip.unknown": "अज्ञात",
+ "chat1.chan.err.too_many": "प्रति टैब अधिकतम 6 चैनल",
+ "chat1.chan.err.too_many_youtube": "प्रति टैब अधिकतम 2 youtube चैनल",
+ "ui.form.hint_more": "और जोड़ने के लिए: नामों के बीच स्पेस",
+ "app.input.send_to": "{name} को भेजें",
+ "app.input.send_to_many": "{n} को भेजें: {list}",
+ "app.input.reply_in": "{chan} में @{user} को जवाब",
+ "app.sendto.channels.one": "{n} चैनल",
+ "app.sendto.channels.other": "{n} चैनल"
 }

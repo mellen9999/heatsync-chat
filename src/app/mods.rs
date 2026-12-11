@@ -274,11 +274,20 @@ impl App {
       self.say(t("mod.common.login_first"));
       return None;
     }
-    let ready = |s: &&(Platform, Box<str>)| {
+    let ready = |s: &(Platform, Box<str>)| {
       s.0 != Platform::Youtube || (yt && self.live.has(s.0, &s.1) && self.can_mod(s.0, &s.1))
     };
-    let srcs: Vec<(Platform, Box<str>)> = tab.sources.iter().filter(ready).cloned().collect();
-    let left_out = yt && srcs.len() < tab.sources.len();
+    // a platform the tab reads several channels of is acted on where a send would go (its first channel when none
+    // is chosen): a ban meant for one channel never lands in the others. a platform with one channel acts as ever
+    let on = tab.legs(&self.unable(), &self.live, None);
+    let here = |i: usize| {
+      let p = tab.sources[i].0;
+      let of_p = || (0..tab.sources.len()).filter(move |&j| tab.sources[j].0 == p);
+      of_p().count() < 2 || on.contains(&i) || (!of_p().any(|j| on.contains(&j)) && of_p().next() == Some(i))
+    };
+    let srcs: Vec<(Platform, Box<str>)> =
+      (0..tab.sources.len()).filter(|&i| here(i) && ready(&tab.sources[i])).map(|i| tab.sources[i].clone()).collect();
+    let left_out = yt && (0..tab.sources.len()).filter(|&i| here(i)).count() > srcs.len();
     if left_out {
       self.say(t("mod.yt.not_ready"));
     }

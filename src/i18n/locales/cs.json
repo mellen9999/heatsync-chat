@@ -1013,8 +1013,8 @@
  "keys.typing.05": "starší, novější odeslané řádky (s otevřeným seznamem: pohyb v něm)",
  "keys.typing.06": "zpět, znovu",
  "keys.typing.07": "umístit tam kurzor",
- "keys.typing.08": "sloučený tab posílá do: všech feedů, pak každého zvlášť",
- "keys.typing.09": "sloučený tab: posílat na twitch, kick, youtube zap. nebo vyp.",
+ "keys.typing.08": "karta s více kanály: odeslat do dalšího",
+ "keys.typing.09": "zapnout nebo vypnout kanál 1 až 6 pro odesílání",
  "keys.typing.10": "konec řádku",
  "keys.typing.11": "skok o slovo",
  "keys.typing.12": "smazat slovo před kurzorem",
@@ -1991,5 +1991,14 @@
  "ui.tip.blocked": "zablokováno (klikni pro odblokování)",
  "ui.tip.inventory": "moje",
  "ui.tip.more": " +{n} dalších",
- "ui.tip.unknown": "neznámé"
+ "ui.tip.unknown": "neznámé",
+ "chat1.chan.err.too_many": "nejvýše 6 kanálů na kartě",
+ "chat1.chan.err.too_many_youtube": "nejvýše 2 kanálů youtube na kartě",
+ "ui.form.hint_more": "další přidáš mezerou mezi jména",
+ "app.input.send_to": "odeslat do {name}",
+ "app.input.send_to_many": "odeslat do {n}: {list}",
+ "app.input.reply_in": "odpovědět @{user} v {chan}",
+ "app.sendto.channels.one": "{n} kanál",
+ "app.sendto.channels.few": "{n} kanály",
+ "app.sendto.channels.other": "{n} kanálů"
 }

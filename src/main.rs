@@ -44,10 +44,17 @@ fn already_open(given: &[Box<str>]) {
 
 // the saved tabs; lines that aren't channels are kept in tabs.bak and said so in chat
 fn saved_tabs() -> Vec<Box<str>> {
-  let (good, junk): (Vec<_>, Vec<_>) =
-    store::load_tabs().into_iter().partition(|l| model::chan::Spec::from_line(l).is_ok());
-  if !junk.is_empty() {
-    store::salvage_tabs(&good, junk.len());
+  let mut good = Vec::new();
+  let mut junk = 0;
+  for l in store::load_tabs() {
+    // extras that no longer read (a hand edit, a cap) lose only themselves, never the tab
+    match [l.as_ref(), store::primary_of(&l)].into_iter().find(|c| model::chan::Spec::from_line(c).is_ok()) {
+      Some(c) => good.push(c.into()),
+      None => junk += 1,
+    }
+  }
+  if junk > 0 {
+    store::salvage_tabs(&good, junk);
   }
   good
 }

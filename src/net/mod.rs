@@ -622,11 +622,13 @@ pub fn retrying(out: &Out, why: &str, attempt: u32, wait: Duration) {
   }
 }
 
-// the line being answered: its platform, its message id, and @nick + its words for our own echo
+// the line being answered: its platform and channel, its message id, and @nick + its words for our own echo
 #[derive(Clone)]
 pub struct Reply {
   // the platform the line came from: only its own leg threads the reply
   pub platform: Platform,
+  // its channel: in a tab that reads several channels of a platform the reply goes to this one alone
+  pub chan: Box<str>,
   pub id: Box<str>,
   pub nick: Box<str>,
   pub text: Box<str>,

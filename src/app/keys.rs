@@ -1,7 +1,6 @@
 // a key went down: the open layer takes it, else the box's mode (insert types, normal is vim on the box or the chat's own keys)
 
 use super::{App, screen};
-use crate::model::message::Platform;
 use crate::model::tabs::Kind;
 use crate::model::vi::{Action, Mode, Vi};
 use crate::net::{Cmd, Reply};
@@ -59,6 +58,25 @@ pub fn chord_key(key: &Key, physical: PhysicalKey, mods: ModifiersState) -> Opti
 // vi normal mode on a non-latin layout: a bare letter key (or , . ; /) whose layout letter is not latin is the
 // latin key at that spot, so h j k l, w b e, dd and the rest work on a russian, greek or hebrew layout. a
 // shifted punctuation key is left alone (its us twin is a different symbol); ctrl/alt chords are `chord_key`'s
+// the channel chip a key names with alt and shift down: the digit 1 to 6 (index 0 to 5), or what the us layout's
+// shifted digit row types
+fn chip_of(c: &str) -> Option<usize> {
+  ["1!", "2@", "3#", "4$", "5%", "6^"].iter().position(|k| k.contains(c)).filter(|_| c.len() == 1)
+}
+
+// alt-shift with a digit key 1 to 6 by its place on the keyboard, whatever the layout types there
+fn chip_digit(physical: PhysicalKey, mods: ModifiersState) -> Option<&'static str> {
+  if !mods.alt_key() || !mods.shift_key() || mods.control_key() {
+    return None;
+  }
+  let PhysicalKey::Code(code) = physical else { return None };
+  use winit::keyboard::KeyCode::{Digit1, Digit2, Digit3, Digit4, Digit5, Digit6};
+  [(Digit1, "1"), (Digit2, "2"), (Digit3, "3"), (Digit4, "4"), (Digit5, "5"), (Digit6, "6")]
+    .iter()
+    .find(|(k, _)| *k == code)
+    .map(|(_, d)| *d)
+}
+
 pub fn normal_key(key: &Key, physical: PhysicalKey, mods: ModifiersState) -> Option<&'static str> {
   let Key::Character(c) = key else { return None };
   if mods.control_key() || mods.alt_key() || mods.super_key() || c.is_ascii() {
@@ -78,6 +96,9 @@ impl App {
   // a key press from the window: its text and the key it names
   pub(super) fn on_key_event(&mut self, ev: &KeyEvent) {
     let text = ev.text.as_deref();
+    if let Some(d) = chip_digit(ev.physical_key, self.mods) {
+      return self.on_key(Key::Character(d), None);
+    }
     if let Some(c) = chord_key(&ev.logical_key, ev.physical_key, self.mods) {
       return self.on_key(Key::Character(c), text);
     }
@@ -176,7 +197,9 @@ impl App {
       Key::Character("k") if ctrl => l.clear_to_end(),
       Key::Character("z") if ctrl => l.undo(),
       Key::Character("Z" | "y") if ctrl => l.redo(),
-      Key::Character("n") if ctrl => self.cycle_send(),
+      Key::Character("n") if ctrl => {
+        self.cycle_send();
+      }
       Key::Character(_) | Key::Named(NamedKey::Space) if !ctrl && !alt => {
         // mid-composition the input method owns the text; its commit arrives as an ime event
         if let Some(t) = text.filter(|_| self.ime.accepts_key_text()) {
@@ -222,6 +245,11 @@ impl App {
       Key::Character("l") if ctrl => self.login(),
       Key::Character("L") if ctrl => self.net.send(Cmd::Logout),
       Key::Named(NamedKey::Tab) if ctrl => self.select(self.step_tab(self.active, self.mods.shift_key())),
+      // alt-shift-1 .. 6: that channel's chip, in or out of the send (a layout that shifts the digit row to symbols
+      // still says the same: `chip_digit` names the key by where it sits)
+      Key::Character(c) if alt && !ctrl && self.mods.shift_key() && chip_of(c).is_some() => {
+        return chip_of(c).is_some_and(|n| self.toggle_leg(n));
+      }
       Key::Character(d) if alt && d.len() == 1 && d.as_bytes()[0].is_ascii_digit() => {
         let n = (d.as_bytes()[0] - b'0') as usize;
         if let Some(i) = self.nth_visible(if n == 0 { 9 } else { n - 1 }) {
@@ -232,14 +260,8 @@ impl App {
       Key::Named(NamedKey::Enter) if alt && !ctrl => return self.retry_send(),
       Key::Character("r") if alt && !ctrl => self.row_mode(),
       Key::Character("m") if alt && !ctrl => self.tab_menu_key_open(),
-      Key::Character(c @ ("t" | "k" | "y")) if alt && !ctrl => {
-        let p = match c {
-          "t" => Platform::Twitch,
-          "k" => Platform::Kick,
-          _ => Platform::Youtube,
-        };
-        return self.toggle_send(p);
-      }
+      // alt-t: the next channel alone (ctrl-n does the same)
+      Key::Character("t") if alt && !ctrl => return self.cycle_send(),
       Key::Named(NamedKey::PageDown) => self.scroll(-half * 2),
       Key::Named(NamedKey::PageUp) => self.scroll(half * 2),
       _ => return false,
@@ -459,8 +481,11 @@ impl App {
       return self.say(crate::i18n::t("keys.reply.cannot"));
     }
     let p = m.platform;
-    let reply = Reply { platform: p, id: m.id.clone(), nick: m.nick.clone(), text: m.body.clone() };
-    if let Some(i) = t.sources.iter().position(|s| s.0 == p) {
+    // the channel the line was said in: stamped when the tab reads several of its platform, else the tab's own
+    let stamped = m.x.as_deref().map(|x| &x.src).filter(|c| !c.is_empty()).cloned();
+    let chan = stamped.or_else(|| t.sources.iter().find(|s| s.0 == p).map(|s| s.1.clone())).unwrap_or_default();
+    let reply = Reply { platform: p, chan: chan.clone(), id: m.id.clone(), nick: m.nick.clone(), text: m.body.clone() };
+    if let Some(i) = t.source_at(p, &chan) {
       t.target = i;
     }
     self.reply = Some(reply);

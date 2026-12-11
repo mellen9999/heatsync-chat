@@ -5,8 +5,7 @@
 // is always asked for by a person: it is never guessed, healed or judged. in a /m/ link the extras follow the
 // primaries as `t2:<login>`, `k2:<slug>`, `y2:<id>`; a parser that only knows t, k and y skips the codes it does not
 // know, so an old client opens the same link as the tab's primaries
-#![allow(dead_code)] // the rule lands with its vectors; the tab model reads it in the next change
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use super::message::Platform;
 
@@ -102,6 +101,10 @@ fn more_items(more: Option<&Value>) -> Vec<(Platform, String)> {
 }
 
 fn collect(entry: &Value) -> (Vec<Leg>, usize) {
+  entry.as_object().map_or((Vec::new(), 0), collect_map)
+}
+
+fn collect_map(entry: &Map<String, Value>) -> (Vec<Leg>, usize) {
   let mut legs: Vec<Leg> = Vec::new();
   let mut youtube = 0;
   let mut take = |legs: &mut Vec<Leg>, platform: Platform, raw: &str| {
@@ -118,23 +121,21 @@ fn collect(entry: &Value) -> (Vec<Leg>, usize) {
     }
     legs.push(Leg { platform, key, value: value.to_owned() });
   };
-  let mut primaries = 0;
-  if entry.is_object() {
-    for p in ORDER {
-      if let Some(raw) = entry.get(p.name()).and_then(Value::as_str) {
-        take(&mut legs, p, raw);
-      }
+  for p in ORDER {
+    if let Some(raw) = entry.get(p.name()).and_then(Value::as_str) {
+      take(&mut legs, p, raw);
     }
-    primaries = legs.len();
-    for (p, v) in more_items(entry.get("more")) {
-      take(&mut legs, p, &v);
-    }
+  }
+  let primaries = legs.len();
+  for (p, v) in more_items(entry.get("more")) {
+    take(&mut legs, p, &v);
   }
   (legs, primaries)
 }
 
 // every leg of a tab, in order: the primaries (twitch, kick, youtube), then `more` as written. an extra that repeats
 // a primary or an earlier extra, a malformed item and anything past the caps is left out
+#[cfg(test)]
 pub fn legs_of(entry: &Value) -> Vec<Leg> {
   collect(entry).0
 }
@@ -142,6 +143,17 @@ pub fn legs_of(entry: &Value) -> Vec<Leg> {
 // the extra legs of a tab only (what `more` keeps)
 pub fn extras_of(entry: &Value) -> Vec<Leg> {
   let (mut legs, primaries) = collect(entry);
+  legs.split_off(primaries)
+}
+
+// `legs_of` for an entry already held as a map (no copy)
+pub fn legs_of_map(entry: &Map<String, Value>) -> Vec<Leg> {
+  collect_map(entry).0
+}
+
+// `extras_of` for an entry already held as a map
+pub fn extras_of_map(entry: &Map<String, Value>) -> Vec<Leg> {
+  let (mut legs, primaries) = collect_map(entry);
   legs.split_off(primaries)
 }
 

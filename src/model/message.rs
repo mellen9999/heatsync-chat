@@ -108,6 +108,12 @@ pub struct Seg {
 pub struct Extra {
   // the room the line came from (mentions tab): resolves its emotes/badges and shows as a tag
   pub chan: Box<str>,
+  // a tab that reads several channels of this line's platform stamps where it came from: the channel (what mod
+  // actions and replies act on), the emote room an extra channel reads against (empty for the tab's own channel of
+  // the platform: the tab's room), and the tile number its mark wears (`[T2]`; 0 = none)
+  pub src: Box<str>,
+  pub leg: Box<str>,
+  pub tile: u8,
   // drawn before the name / between the name and the colon
   pub head: Box<[Seg]>,
   pub tail: Box<[Seg]>,

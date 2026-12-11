@@ -13,7 +13,7 @@ impl App {
       return self.close_picker();
     }
     self.follower_ask();
-    let chan: Box<str> = self.tabs.get(self.active).map_or("".into(), |t| t.view.channel.clone());
+    let chan: Box<str> = self.draft_room().into();
     let item = |sec, name: &str, url: &str, w, h| Item {
       sec,
       name: name.into(),

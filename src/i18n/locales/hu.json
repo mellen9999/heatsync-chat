@@ -1009,8 +1009,8 @@
  "keys.typing.05": "régebbi, újabb elküldött sorok (nyitott listával: mozgás benne)",
  "keys.typing.06": "visszavonás, újra",
  "keys.typing.07": "kurzor odahelyezése",
- "keys.typing.08": "az összevont tab ide küld: minden feed, aztán egyenként",
- "keys.typing.09": "összevont tab: küldés twitchre, kickre, youtube-ra be vagy ki",
+ "keys.typing.08": "több csatornás fül: küldés a következőre",
+ "keys.typing.09": "az 1–6. csatorna be- vagy kikapcsolása küldéshez",
  "keys.typing.10": "sor vége",
  "keys.typing.11": "ugrás egy szót",
  "keys.typing.12": "az előtte lévő szó törlése",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "blokkolva (kattints a feloldáshoz)",
  "ui.tip.inventory": "sajátok",
  "ui.tip.more": " +{n} további",
- "ui.tip.unknown": "ismeretlen"
+ "ui.tip.unknown": "ismeretlen",
+ "chat1.chan.err.too_many": "legfeljebb 6 csatorna fülenként",
+ "chat1.chan.err.too_many_youtube": "legfeljebb 2 youtube-csatorna fülenként",
+ "ui.form.hint_more": "többet így adsz hozzá: szóköz a nevek közt",
+ "app.input.send_to": "küldés ide: {name}",
+ "app.input.send_to_many": "küldés ide ({n}): {list}",
+ "app.input.reply_in": "válasz @{user} üzenetére itt: {chan}",
+ "app.sendto.channels.one": "{n} csatorna",
+ "app.sendto.channels.other": "{n} csatorna"
 }

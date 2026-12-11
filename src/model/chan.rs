@@ -1,6 +1,8 @@
 // add/edit/remove-channel rules, ported from the ext's channel-mgmt (channelAddError, the form's
 // charset gates, tab-registry reserved ids). pure: no ui, no net
 use super::ident;
+use super::message::Platform;
+use super::tab_legs::{self, MAX_LEGS, MAX_YOUTUBE_LEGS};
 use crate::i18n::t;
 use crate::model::line::Line;
 
@@ -52,6 +54,9 @@ pub enum Err {
   TwitchExists,
   KickExists,
   YoutubeExists,
+  // more channels than a tab holds (tab_legs::MAX_LEGS), or more youtube ones than it may (MAX_YOUTUBE_LEGS)
+  TooMany,
+  TooManyYoutube,
 }
 
 impl Err {
@@ -66,17 +71,23 @@ impl Err {
       Err::TwitchExists => t("chat1.chan.err.twitch_exists"),
       Err::KickExists => t("chat1.chan.err.kick_exists"),
       Err::YoutubeExists => t("chat1.chan.err.youtube_exists"),
+      Err::TooMany => t("chat1.chan.err.too_many"),
+      Err::TooManyYoutube => t("chat1.chan.err.too_many_youtube"),
     }
   }
 }
 
-// one tab's feeds, cleaned: twitch login, kick slug, youtube `@handle` (each empty when absent)
+// one tab's feeds, cleaned: twitch login, kick slug, youtube `@handle` (each empty when absent), and `more`: the
+// extra channels the tab holds, in the order the tab keeps them (same cleaning, same platform gates)
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Spec {
   pub twitch: String,
   pub kick: String,
   pub youtube: String,
+  pub more: Vec<(Platform, String)>,
 }
+
+const ORDER: [Platform; 3] = [Platform::Twitch, Platform::Kick, Platform::Youtube];
 
 fn after<'a>(s: &'a str, host: &str) -> Option<&'a str> {
   let i = s.to_ascii_lowercase().find(host)?;
@@ -163,21 +174,112 @@ fn bare(s: &str) -> &str {
   s.trim_start_matches('@')
 }
 
+// one typed channel, cleaned and gated for its platform. empty in = empty out
+fn leg(p: Platform, raw: &str) -> Result<String, Err> {
+  let site = |n: &str| SITE_PATHS.contains(&n);
+  match p {
+    Platform::Twitch => {
+      let v = twitch_login(raw);
+      if v.is_empty() || ident::twitch_room(&v) && !site(&v) { Ok(v) } else { Err(Err::Invalid) }
+    }
+    Platform::Kick => {
+      let v = kick_slug(raw);
+      if v.is_empty() || ident::kick_slug(&v) && !site(&v) { Ok(v) } else { Err(Err::Invalid) }
+    }
+    Platform::Youtube => yt_key(raw),
+  }
+}
+
+// can this app open that channel as typed or synced (a youtube /c/ link, say, it can't)
+pub fn leg_ok(p: Platform, raw: &str) -> bool {
+  leg(p, raw).is_ok_and(|v| !v.is_empty())
+}
+
+// a field's channels: the first is the tab's own, the rest are extras. spaces or commas between
+fn words(field: &str) -> impl Iterator<Item = &str> {
+  field.split(|c: char| c.is_whitespace() || c == ',').filter(|w| !w.is_empty())
+}
+
 impl Spec {
-  // clean what was typed and apply the charset gates (twitch [a-z0-9_], kick adds `-`, 1-25)
+  // clean what was typed and apply the charset gates (twitch [a-z0-9_], kick adds `-`, 1-25). each field takes
+  // several channels, the first is the primary: the caps and the one-tab-per-channel rule hold for all of them
   pub fn parse(twitch: &str, kick: &str, youtube: &str) -> Result<Spec, Err> {
-    let (twitch, kick) = (twitch_login(twitch), kick_slug(kick));
-    let youtube = yt_key(youtube)?;
-    if twitch.is_empty() && kick.is_empty() && youtube.is_empty() {
+    let mut primary: [String; 3] = Default::default();
+    let mut more = Vec::new();
+    // youtube first: its refusals (a video link, a bare handle's shape) are the more helpful ones
+    for i in [2, 0, 1] {
+      let field = [twitch, kick, youtube][i];
+      for (n, w) in words(field).enumerate() {
+        let v = leg(ORDER[i], w)?;
+        if n == 0 {
+          primary[i] = v;
+        } else if !v.is_empty() {
+          more.push((ORDER[i], v));
+        }
+      }
+    }
+    // the groups were read youtube first: put the extras back as typed (twitch, kick, youtube)
+    more.sort_by_key(|(p, _)| ORDER.iter().position(|o| o == p));
+    let [twitch, kick, youtube] = primary;
+    let s = Spec { twitch, kick, youtube, more };
+    if s.legs().is_empty() {
       return Err(Err::Empty);
     }
-    let site = |n: &str| SITE_PATHS.contains(&n);
-    if !(twitch.is_empty() || ident::twitch_room(&twitch) && !site(&twitch))
-      || !(kick.is_empty() || ident::kick_slug(&kick) && !site(&kick))
-    {
-      return Err(Err::Invalid);
+    s.sound()?;
+    Ok(s)
+  }
+
+  // every channel of the tab: the primaries (twitch, kick, youtube), then the extras
+  pub fn legs(&self) -> Vec<(Platform, &str)> {
+    let primaries = [&self.twitch, &self.kick, &self.youtube];
+    let own = ORDER.into_iter().zip(primaries).filter(|(_, v)| !v.is_empty()).map(|(p, v)| (p, v.as_str()));
+    own.chain(self.more.iter().map(|(p, v)| (*p, v.as_str()))).collect()
+  }
+
+  // no channel twice, within the caps
+  fn sound(&self) -> Result<(), Err> {
+    let legs = self.legs();
+    let mut seen: Vec<String> = Vec::with_capacity(legs.len());
+    for (p, v) in &legs {
+      let key = tab_legs::leg_key(*p, v);
+      if seen.contains(&key) {
+        return Err(exists(*p));
+      }
+      seen.push(key);
     }
-    Ok(Spec { twitch, kick, youtube })
+    if legs.len() > MAX_LEGS {
+      return Err(Err::TooMany);
+    }
+    if legs.iter().filter(|(p, _)| *p == Platform::Youtube).count() > MAX_YOUTUBE_LEGS {
+      return Err(Err::TooManyYoutube);
+    }
+    Ok(())
+  }
+
+  // the same tab with its extras in the order `was` kept them (a channel it did not have goes last): editing a
+  // tab must not reshuffle the legs a person already ordered
+  pub fn ordered_like(mut self, was: &Spec) -> Spec {
+    let rank = |p: Platform, v: &str| {
+      let key = tab_legs::leg_key(p, v);
+      was.more.iter().position(|(wp, wv)| tab_legs::leg_key(*wp, wv) == key).unwrap_or(usize::MAX)
+    };
+    self.more.sort_by_key(|(p, v)| rank(*p, v));
+    self
+  }
+
+  // `lenient`'s tab plus the extras that would survive a restart (never a repeat, never past the caps)
+  pub fn with_more<'a>(mut self, extras: impl IntoIterator<Item = (Platform, &'a str)>) -> Spec {
+    for (p, raw) in extras {
+      let Ok(v) = leg(p, raw) else { continue };
+      if v.is_empty() {
+        continue;
+      }
+      self.more.push((p, v));
+      if self.sound().is_err() {
+        self.more.pop();
+      }
+    }
+    self
   }
 
   // what a tab is called on screen: its first feed, bare (`forsen`, `slug`, `handle`, or the `UC…` id: nothing
@@ -192,7 +294,7 @@ impl Spec {
     let q = q.trim_start_matches('@');
     self.label().eq_ignore_ascii_case(q)
       || self.tokens().iter().any(|t| t.eq_ignore_ascii_case(q))
-      || [&self.twitch, &self.kick, &self.youtube].into_iter().any(|k| !k.is_empty() && bare(k).eq_ignore_ascii_case(q))
+      || self.legs().iter().any(|(p, v)| bare(v).eq_ignore_ascii_case(q) || token(*p, v).eq_ignore_ascii_case(q))
   }
 
   // the spec of feeds already running, dropping any that would not survive a restart
@@ -201,62 +303,98 @@ impl Spec {
     let t = Spec::parse(twitch, "", "").map(|s| s.twitch).unwrap_or_default();
     let k = Spec::parse("", kick, "").map(|s| s.kick).unwrap_or_default();
     let y = Spec::parse("", "", youtube).map(|s| s.youtube).unwrap_or_default();
-    Spec { twitch: t, kick: k, youtube: y }
+    Spec { twitch: t, kick: k, youtube: y, more: Vec::new() }
   }
 
   fn tokens(&self) -> Vec<String> {
-    let mut t = Vec::with_capacity(3);
-    if !self.twitch.is_empty() {
-      t.push(self.twitch.clone());
-    }
-    if !self.kick.is_empty() {
-      t.push(format!("kick:{}", self.kick));
-    }
-    if !self.youtube.is_empty() {
-      t.push(format!("yt:{}", self.youtube));
-    }
-    t
+    let primaries = [&self.twitch, &self.kick, &self.youtube];
+    ORDER.into_iter().zip(primaries).filter(|(_, v)| !v.is_empty()).map(|(p, v)| token(p, v)).collect()
   }
 
-  // the saved form of a tab: its feeds, space separated. a lone name is the old format
+  // the saved form of a tab's own feeds, space separated. a lone name is the old format, and a build that
+  // knows no extras reads this line as the tab it was
   pub fn line(&self) -> String {
     self.tokens().join(" ")
   }
 
+  // `line` plus each extra as a `+` word (`+name`, `+kick:slug`, `+yt:@handle`): what the app keeps in memory
+  // and `store` splits into the old line and its extras file
+  pub fn full_line(&self) -> String {
+    let mut out = self.line();
+    for (p, v) in &self.more {
+      out.push_str(" +");
+      out.push_str(&token(*p, v));
+    }
+    out
+  }
+
   // parse a saved line, an argv word, or the words after /join. a bare word is twitch
   pub fn from_line(line: &str) -> Result<Spec, Err> {
-    let (mut tw, mut ki, mut yt) = (None, None, None);
+    let (mut tw, mut ki, mut yt): (Vec<&str>, Vec<&str>, Vec<&str>) = Default::default();
+    let mut extra: Vec<(Platform, &str)> = Vec::new();
     for w in line.split_whitespace() {
-      let (slot, v) = match w.split_once(':') {
-        Some(("kick", v)) => (&mut ki, v),
-        Some(("yt", v)) => (&mut yt, v),
+      if let Some(w) = w.strip_prefix('+') {
+        extra.push(match w.split_once(':') {
+          Some(("kick", v)) => (Platform::Kick, v),
+          Some(("yt", v)) => (Platform::Youtube, v),
+          Some(_) if !w.contains("://") => return Err(Err::Invalid),
+          _ => (Platform::Twitch, w),
+        });
+        continue;
+      }
+      match w.split_once(':') {
+        Some(("kick", v)) => ki.push(v),
+        Some(("yt", v)) => yt.push(v),
         Some(_) if !w.contains("://") => return Err(Err::Invalid),
-        _ => (&mut tw, w),
-      };
-      if slot.replace(v).is_some() {
-        return Err(Err::Invalid);
+        _ => tw.push(w),
       }
     }
-    Spec::parse(tw.unwrap_or(""), ki.unwrap_or(""), yt.unwrap_or(""))
+    // a second word of one platform is a second channel of it, as in the form
+    let mut spec = Spec::parse(&tw.join(" "), &ki.join(" "), &yt.join(" "))?;
+    for (p, raw) in extra {
+      let v = leg(p, raw)?;
+      if v.is_empty() {
+        return Err(Err::Invalid);
+      }
+      spec.more.push((p, v));
+    }
+    spec.sound()?;
+    Ok(spec)
   }
 
   // why this can't join `have` (the other tabs), or Ok. same rules the ext's channelAddError
-  // keeps in one place: reserved ids first, then one tab per feed
+  // keeps in one place: reserved ids first, then one tab per feed (any channel of this tab against any
+  // channel of another)
   pub fn check(&self, have: &[Spec]) -> Result<(), Err> {
     let id = if self.twitch.is_empty() { &self.kick } else { &self.twitch };
-    if !id.is_empty() && RESERVED.contains(&id.as_str()) {
+    let reserved = |p: Platform, v: &str| p != Platform::Youtube && RESERVED.contains(&v);
+    if !id.is_empty() && RESERVED.contains(&id.as_str()) || self.more.iter().any(|(p, v)| reserved(*p, v)) {
       return Err(Err::Reserved);
     }
-    if !self.twitch.is_empty() && have.iter().any(|h| h.twitch == self.twitch) {
-      return Err(Err::TwitchExists);
-    }
-    if !self.kick.is_empty() && have.iter().any(|h| h.kick == self.kick) {
-      return Err(Err::KickExists);
-    }
-    if !self.youtube.is_empty() && have.iter().any(|h| bare(&h.youtube) == bare(&self.youtube)) {
-      return Err(Err::YoutubeExists);
+    for (p, v) in self.legs() {
+      let key = tab_legs::leg_key(p, v);
+      if have.iter().any(|h| h.legs().iter().any(|(hp, hv)| tab_legs::leg_key(*hp, hv) == key)) {
+        return Err(exists(p));
+      }
     }
     Ok(())
+  }
+}
+
+fn exists(p: Platform) -> Err {
+  match p {
+    Platform::Twitch => Err::TwitchExists,
+    Platform::Kick => Err::KickExists,
+    Platform::Youtube => Err::YoutubeExists,
+  }
+}
+
+// a channel as the saved line writes it: twitch bare, the others prefixed
+fn token(p: Platform, v: &str) -> String {
+  match p {
+    Platform::Twitch => v.to_owned(),
+    Platform::Kick => format!("kick:{v}"),
+    Platform::Youtube => format!("yt:{v}"),
   }
 }
 
@@ -328,8 +466,12 @@ pub struct Form {
 impl Form {
   pub fn new(edit: Option<u64>, spec: &Spec) -> Self {
     let mut fields: [Line; 3] = Default::default();
-    for (f, v) in fields.iter_mut().zip([&spec.twitch, &spec.kick, &spec.youtube]) {
-      f.set_text(v.clone());
+    for ((f, v), p) in fields.iter_mut().zip([&spec.twitch, &spec.kick, &spec.youtube]).zip(ORDER) {
+      // a channel per word: the tab's own, then the extras it holds on this platform
+      let own = (!v.is_empty()).then_some(v.as_str());
+      let text: Vec<&str> =
+        own.into_iter().chain(spec.more.iter().filter(|(mp, _)| *mp == p).map(|(_, m)| m.as_str())).collect();
+      f.set_text(text.join(" "));
       f.end();
     }
     Self { fields, focus: 0, err: None, welcome: false, edit, acts: Vec::new() }
@@ -442,7 +584,9 @@ mod tests {
   #[test]
   fn charset_gates() {
     assert_eq!(Spec::parse("", "", ""), Err(Err::Empty));
-    assert_eq!(Spec::parse("a b", "", ""), Err(Err::Invalid));
+    // a space is a second channel now, not a bad name
+    assert_eq!(Spec::parse("a b", "", "").map(|s| s.more), Ok(vec![(Platform::Twitch, "b".into())]));
+    assert_eq!(Spec::parse("a b!", "", ""), Err(Err::Invalid));
     assert_eq!(Spec::parse("a-b", "", ""), Err(Err::Invalid));
     assert!(Spec::parse("", "a-b", "").is_ok());
     assert_eq!(Spec::parse(&"a".repeat(26), "", ""), Err(Err::Invalid));
@@ -520,8 +664,89 @@ mod tests {
     assert_eq!(Spec::from_line("forsen"), Ok(sp("forsen", "", "")));
     assert_eq!(Spec::from_line("kick:xqc"), Ok(sp("", "xqc", "")));
     assert_eq!(Spec::from_line("yt:handle"), Ok(sp("", "", "@handle")));
-    assert_eq!(Spec::from_line("a b"), Err(Err::Invalid));
     assert_eq!(Spec::from_line("nope:x"), Err(Err::Invalid));
+    assert_eq!(Spec::from_line("a a"), Err(Err::TwitchExists), "the same channel twice");
+    assert_eq!(Spec::from_line("a b kick:k"), Ok(plus("a b", "k", "")), "a second word is a second channel");
+  }
+
+  fn plus(t: &str, k: &str, y: &str) -> Spec {
+    sp(t, k, y)
+  }
+
+  #[test]
+  fn extra_channels_are_words_after_the_first_and_keep_their_order() {
+    let s = plus("a B, c", "k1 k2", "@yone");
+    assert_eq!((s.twitch.as_str(), s.kick.as_str(), s.youtube.as_str()), ("a", "k1", "@yone"));
+    let more: Vec<_> = s.more.iter().map(|(p, v)| format!("{}:{v}", p.name())).collect();
+    assert_eq!(more, ["twitch:b", "twitch:c", "kick:k2"]);
+    assert_eq!(s.legs().len(), 6);
+  }
+
+  #[test]
+  fn a_tab_holds_six_channels_and_two_youtube() {
+    assert!(Spec::parse("a b c d e f", "", "").is_ok());
+    assert_eq!(Spec::parse("a b c d e f g", "", ""), Err(Err::TooMany));
+    assert_eq!(Spec::parse("a", "k", "@yone @ytwo @ythree"), Err(Err::TooManyYoutube));
+    assert!(Spec::parse("a", "k", "@yone @ytwo").is_ok());
+    assert!(!Err::TooMany.msg().contains("chat1.") && !Err::TooManyYoutube.msg().contains("chat1."));
+  }
+
+  #[test]
+  fn the_same_channel_twice_is_refused_however_it_is_written() {
+    assert_eq!(Spec::parse("a A", "", ""), Err(Err::TwitchExists));
+    assert_eq!(Spec::parse("", "k https://kick.com/K", ""), Err(Err::KickExists));
+    assert_eq!(Spec::parse("", "", "@hhh https://www.youtube.com/@HHH"), Err(Err::YoutubeExists));
+    // the same name on two platforms is two channels
+    assert!(Spec::parse("a", "a", "").is_ok());
+  }
+
+  #[test]
+  fn extras_ride_the_in_memory_line_and_stay_out_of_the_saved_one() {
+    let s = plus("a b", "k1 k2", "@yone @ytwo");
+    assert_eq!(s.line(), "a kick:k1 yt:@yone", "an older build reads this as the tab's own feeds");
+    assert_eq!(s.full_line(), "a kick:k1 yt:@yone +b +kick:k2 +yt:@ytwo");
+    assert_eq!(Spec::from_line(&s.full_line()), Ok(s.clone()));
+    assert_eq!(Spec::from_line(&s.line()).map(|t| t.more), Ok(vec![]));
+    assert_eq!(Spec::from_line("a +a"), Err(Err::TwitchExists));
+    assert_eq!(Spec::from_line("a +nope:x"), Err(Err::Invalid));
+    assert_eq!(Spec::from_line("+b"), Err(Err::Empty), "extras need a tab to ride on");
+  }
+
+  #[test]
+  fn a_channel_of_this_tab_clashes_with_any_channel_of_another() {
+    let have = vec![plus("forsen xqc", "", ""), plus("", "k1 k2", "")];
+    assert_eq!(sp("xqc", "", "").check(&have), Err(Err::TwitchExists));
+    assert_eq!(plus("new other", "", "").check(&have), Ok(()));
+    assert_eq!(plus("new forsen", "", "").check(&have), Err(Err::TwitchExists));
+    assert_eq!(sp("", "k2", "").check(&have), Err(Err::KickExists));
+    assert_eq!(plus("new live", "", "").check(&have), Err(Err::Reserved), "an extra is no reserved id either");
+  }
+
+  #[test]
+  fn an_edit_keeps_the_order_the_extras_were_in() {
+    let was = plus("a c b", "", "");
+    let typed = plus("a b d c", "", "");
+    let got: Vec<_> = typed.ordered_like(&was).more.into_iter().map(|(_, v)| v).collect();
+    assert_eq!(got, ["c", "b", "d"]);
+  }
+
+  #[test]
+  fn a_tab_answers_to_its_extras_too() {
+    let s = plus("a b", "k1 k2", "");
+    for q in ["b", "kick:k2", "k2", "B"] {
+      assert!(s.answers_to(q), "{q}");
+    }
+    assert!(!s.answers_to("kick:b"));
+  }
+
+  #[test]
+  fn the_form_shows_extras_beside_their_platform_and_reads_them_back() {
+    let s = plus("a b", "k1 k2", "@yyy");
+    let f = Form::new(Some(1), &s);
+    assert_eq!(f.fields[0].text, "a b");
+    assert_eq!(f.fields[1].text, "k1 k2");
+    assert_eq!(f.fields[2].text, "@yyy");
+    assert_eq!(f.spec(), Ok(s));
   }
 
   #[test]

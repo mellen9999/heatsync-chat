@@ -1009,8 +1009,8 @@
  "keys.typing.05": "líneas enviadas más antiguas, más nuevas (con la lista abierta: moverse en ella)",
  "keys.typing.06": "deshacer, rehacer",
  "keys.typing.07": "poner el cursor ahí",
- "keys.typing.08": "una pestaña combinada envía a: todos los feeds, luego cada uno solo",
- "keys.typing.09": "pestaña combinada: enviar a twitch, kick, youtube sí o no",
+ "keys.typing.08": "pestaña con varios canales: enviar al siguiente",
+ "keys.typing.09": "activar o desactivar el canal 1 a 6 para el envío",
  "keys.typing.10": "fin de línea",
  "keys.typing.11": "saltar una palabra",
  "keys.typing.12": "borrar la palabra anterior",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "bloqueado (clic para desbloquear)",
  "ui.tip.inventory": "míos",
  "ui.tip.more": " +{n} más",
- "ui.tip.unknown": "desconocido"
+ "ui.tip.unknown": "desconocido",
+ "chat1.chan.err.too_many": "máximo 6 canales por pestaña",
+ "chat1.chan.err.too_many_youtube": "máximo 2 canales de youtube por pestaña",
+ "ui.form.hint_more": "para añadir más: un espacio entre nombres",
+ "app.input.send_to": "enviar a {name}",
+ "app.input.send_to_many": "enviar a {n}: {list}",
+ "app.input.reply_in": "responder a @{user} en {chan}",
+ "app.sendto.channels.one": "{n} canal",
+ "app.sendto.channels.other": "{n} canales"
 }

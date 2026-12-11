@@ -110,6 +110,11 @@ impl Targets {
     entry.insert("sendTargets".into(), Value::Object(o));
   }
 
+  // keep only the choices `keep` says yes to (a leg the tab no longer has)
+  pub fn retain(&mut self, keep: impl Fn(&str) -> bool) {
+    self.0.retain(|k, _| keep(k));
+  }
+
   fn on(&self, id: &str) -> bool {
     self.0.get(id) == Some(&true)
   }

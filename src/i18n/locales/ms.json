@@ -1005,8 +1005,8 @@
  "keys.typing.05": "baris dihantar lebih lama, lebih baru (dengan senarai terbuka: gerak di dalamnya)",
  "keys.typing.06": "buat asal, buat semula",
  "keys.typing.07": "letakkan kursor di sana",
- "keys.typing.08": "tab gabungan menghantar ke: semua suapan, kemudian setiap satu bersendirian",
- "keys.typing.09": "tab gabungan: hantar ke twitch, kick, youtube hidup atau mati",
+ "keys.typing.08": "tab berbilang saluran: hantar ke saluran seterusnya",
+ "keys.typing.09": "hidupkan atau matikan saluran 1–6 untuk hantaran",
  "keys.typing.10": "hujung baris",
  "keys.typing.11": "lompat satu perkataan",
  "keys.typing.12": "padam perkataan sebelumnya",
@@ -1969,5 +1969,12 @@
  "ui.tip.blocked": "disekat (klik untuk buka)",
  "ui.tip.inventory": "inventori",
  "ui.tip.more": " +{n} lagi",
- "ui.tip.unknown": "tidak diketahui"
+ "ui.tip.unknown": "tidak diketahui",
+ "chat1.chan.err.too_many": "maksimum 6 saluran setiap tab",
+ "chat1.chan.err.too_many_youtube": "maksimum 2 saluran youtube setiap tab",
+ "ui.form.hint_more": "tambah lagi: ruang antara nama",
+ "app.input.send_to": "hantar ke {name}",
+ "app.input.send_to_many": "hantar ke {n}: {list}",
+ "app.input.reply_in": "balas @{user} dalam {chan}",
+ "app.sendto.channels.other": "{n} saluran"
 }

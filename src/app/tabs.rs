@@ -11,6 +11,7 @@ use crate::model::chan::{Act, Cmd as ChanCmd, Form, Spec};
 use crate::model::layout_link;
 use crate::model::message::{Kind as MsgKind, Platform};
 use crate::model::settings::Side;
+use crate::model::tab_legs;
 use crate::model::tabs::Kind;
 use crate::net::Cmd;
 use crate::net::hs_ws::Cmd as HsCmd;
@@ -101,28 +102,97 @@ pub(super) fn seat_hosts(c: &mut crate::model::chatters::Chatters, sources: &[(P
   }
 }
 
-// a tab's chat key and the channels it is: what its room's emotes are routed by
-pub(super) fn room(t: &Tab) -> (&str, &[(Platform, Box<str>)]) {
-  (&t.view.channel, &t.sources)
+// the rooms a tab's emotes are routed by, each with the channels it is: the tab's chat key for its own channels,
+// and one room of its own for every extra channel (what a row from that channel reads its emotes against)
+pub(super) fn rooms(t: &Tab) -> impl Iterator<Item = (&str, &[(Platform, Box<str>)])> {
+  let own = t.extras_from();
+  let extras = (own..t.sources.len()).map(|i| (t.room_of(i), &t.sources[i..=i]));
+  std::iter::once((&*t.view.channel, &t.sources[..own])).chain(extras)
 }
 
+// the tab's channels in its order: the primaries (twitch, kick, youtube), then the extras as the tab keeps them
 pub(super) fn sources_of(s: &Spec) -> Vec<(Platform, Box<str>)> {
-  let mut v = Vec::with_capacity(3);
-  if !s.twitch.is_empty() {
-    v.push((Platform::Twitch, s.twitch.as_str().into()));
-  }
-  if !s.kick.is_empty() {
-    v.push((Platform::Kick, s.kick.as_str().into()));
-  }
-  if !s.youtube.is_empty() {
-    v.push((Platform::Youtube, s.youtube.as_str().into()));
-  }
-  v
+  s.legs().into_iter().map(|(p, v)| (p, v.into())).collect()
+}
+
+// their leg ids, parallel to `sources_of`
+pub(super) fn ids_of(s: &Spec) -> Vec<Box<str>> {
+  let primaries = s.legs().len() - s.more.len();
+  s.legs()
+    .into_iter()
+    .enumerate()
+    .map(|(i, (p, v))| if i < primaries { p.name().into() } else { tab_legs::leg_key(p, v).into() })
+    .collect()
 }
 
 pub(super) fn spec_of(t: &Tab) -> Spec {
-  let key = |p| t.sources.iter().find(|s| s.0 == p).map_or("", |s| &*s.1);
+  let own = t.extras_from();
+  let key = |p| t.sources[..own].iter().find(|s| s.0 == p).map_or("", |s| &*s.1);
   Spec::lenient(key(Platform::Twitch), key(Platform::Kick), key(Platform::Youtube))
+    .with_more(t.sources[own..].iter().map(|s| (s.0, &*s.1)))
+}
+
+impl Tab {
+  // where the tab's extra channels begin in `sources`: everything before is the tab's own (a primary has its
+  // platform's name for an id, an extra a leg key with a `:` in it)
+  pub(super) fn extras_from(&self) -> usize {
+    self.ids.iter().position(|i| i.contains(':')).unwrap_or(self.sources.len()).min(self.sources.len())
+  }
+
+  // how many extra channels the tab reads
+  pub(super) fn extras(&self) -> usize {
+    self.sources.len() - self.extras_from()
+  }
+
+  // the emote room source `i`'s lines read against: the tab's own for a primary, else the extra channel's:
+  // a twitch login (where its sets are kept), anything else its leg key
+  pub(super) fn room_of(&self, i: usize) -> &str {
+    if i < self.extras_from() {
+      &self.view.channel
+    } else if self.sources[i].0 == Platform::Twitch {
+      &self.sources[i].1
+    } else {
+      &self.ids[i]
+    }
+  }
+
+  // the source a line of `p` from `key` is: its place in `sources`
+  pub(super) fn source_at(&self, p: Platform, key: &str) -> Option<usize> {
+    self.sources.iter().position(|s| s.0 == p && &*s.1 == key)
+  }
+
+  // a line of `p` from `key` landing here: when the tab reads several channels of `p`, it is stamped with which
+  // (its channel, its emote room if an extra, its number on the mark)
+  pub(super) fn stamp(&self, p: Platform, key: &str, m: &mut crate::model::message::Message) {
+    m.x = m.x.take().map(|mut x| {
+      (x.src, x.leg, x.tile) = Default::default();
+      x
+    });
+    if self.sources.iter().filter(|s| s.0 == p).count() < 2 {
+      return;
+    }
+    let Some(i) = self.source_at(p, key) else { return };
+    let n = self.sources[..=i].iter().filter(|s| s.0 == p).count();
+    let leg = (i >= self.extras_from()).then(|| self.room_of(i));
+    let x = m.extra();
+    x.src = key.into();
+    x.tile = n.min(u8::MAX as usize) as u8;
+    x.leg = leg.unwrap_or("").into();
+  }
+
+  // a line already in the tab, numbered again after the tab's channels changed: from the channel it was stamped
+  // with, else from the tab's own channel of its platform (a line from before the tab read several)
+  pub(super) fn restamp(&self, mut m: crate::model::message::Message) -> crate::model::message::Message {
+    if m.kind == MsgKind::System {
+      return m;
+    }
+    let from = m.x.as_ref().map(|x| x.src.clone()).filter(|s| !s.is_empty());
+    let own = self.sources[..self.extras_from()].iter().find(|s| s.0 == m.platform).map(|s| s.1.clone());
+    if let Some(key) = from.or(own) {
+      self.stamp(m.platform, &key, &mut m);
+    }
+    m
+  }
 }
 
 pub(super) fn make_tab(net: &crate::net::Net, spec: &Spec) -> Tab {
@@ -134,7 +204,9 @@ pub(super) fn make_tab(net: &crate::net::Net, spec: &Spec) -> Tab {
   let mut view = ChatView::new(SCROLLBACK, first);
   view.tags = tags(&sources);
   view.filtered = true;
-  Tab::new(spec.label().into(), Kind::Chat, view, sources)
+  let mut tab = Tab::new(spec.label().into(), Kind::Chat, view, sources);
+  tab.ids = ids_of(spec);
+  tab
 }
 
 impl Tab {
@@ -149,6 +221,7 @@ impl Tab {
       unread: false,
       event: false,
       sources,
+      ids: Vec::new(),
       target: 0,
       send: Default::default(),
       under: None,
@@ -206,7 +279,7 @@ impl App {
       .tabs
       .iter()
       .filter(|t| !t.temp)
-      .map(|t| spec_of(t).line())
+      .map(|t| spec_of(t).full_line())
       .filter(|l| !l.is_empty())
       .map(Into::into)
       .collect();
@@ -338,6 +411,7 @@ impl App {
     self.live_soon();
     let was = spec_of(&self.tabs[i]).line();
     let old = std::mem::replace(&mut self.tabs[i].sources, new.clone());
+    self.tabs[i].ids = ids_of(spec);
     self.plats.rename(&was, &spec_of(&self.tabs[i]).line(), crate::model::platfilter::linked(&new));
     self.plats.save();
     let w = self.body().w;
@@ -345,17 +419,33 @@ impl App {
     let first = new.first().map_or(Box::from(""), |s| s.1.clone());
     t.name = spec.label().into();
     t.target = 0;
+    // a choice made on an extra channel the tab no longer has goes with it
+    let ids = t.ids.clone();
+    t.send.retain(|k| !k.contains(':') || ids.iter().any(|l| **l == *k));
     // a feed the tab no longer has takes its lines with it (the view stays when the first feed's key does:
-    // `xqc kick:xqc` edited to `kick:xqc` keeps the kick lines, not the twitch ones)
-    let gone: Vec<Platform> = old.iter().filter(|o| !new.contains(o)).map(|o| o.0).collect();
-    let v = t.chat();
-    if v.channel != first {
-      *v = ChatView::new(SCROLLBACK, first);
-      v.filtered = true;
-      v.resize(w);
-    } else if !gone.is_empty() {
-      let keep = v.msgs().filter(|m| m.kind == MsgKind::System || !gone.contains(&m.platform)).cloned().collect();
-      v.reload(keep);
+    // `xqc kick:xqc` edited to `kick:xqc` keeps the kick lines, not the twitch ones). an extra channel taken off a
+    // platform the tab still reads takes only its own lines. every kept line is numbered again for the new legs
+    let gone: Vec<&(Platform, Box<str>)> = old.iter().filter(|o| !new.contains(o)).collect();
+    let t = &self.tabs[i];
+    let rows: Option<Vec<crate::model::message::Message>> = (t.view.channel == first && old != new).then(|| {
+      let cv = t.under.as_ref().unwrap_or(&t.view);
+      let drops = |m: &crate::model::message::Message| {
+        m.kind != MsgKind::System
+          && gone.iter().any(|(p, key)| {
+            *p == m.platform && (!t.sources.iter().any(|s| s.0 == *p) || m.x.as_ref().is_some_and(|x| *x.src == **key))
+          })
+      };
+      cv.msgs().filter(|m| !drops(m)).cloned().map(|m| t.restamp(m)).collect()
+    });
+    let v = self.tabs[i].chat();
+    match rows {
+      Some(rows) => v.reload(rows),
+      None if v.channel != first => {
+        *v = ChatView::new(SCROLLBACK, first);
+        v.filtered = true;
+        v.resize(w);
+      }
+      None => {}
     }
     v.tags = tags(&new);
     v.relayout();
@@ -522,7 +612,11 @@ impl App {
       Ok(spec) => {
         self.close_form();
         match at {
-          Some(i) => self.edit_tab(i, &spec),
+          // the extras stay in the order they were in; one added goes last
+          Some(i) => {
+            let spec = spec.ordered_like(&spec_of(&self.tabs[i]));
+            self.edit_tab(i, &spec)
+          }
           None => self.add_tab(&spec),
         }
         // the first channel of a new install: the tour comes next
@@ -807,7 +901,7 @@ impl App {
             src
               .iter()
               .enumerate()
-              .map(|(n, (p, _))| (TabAct::Watch(n), f("app.tabs.watch_on", &[("platform", p.name())]))),
+              .map(|(n, _)| (TabAct::Watch(n), f("app.tabs.watch_on", &[("platform", &self.tabs[i].leg_name(n))]))),
           ),
         }
         v.push((TabAct::Remove, t("app.tabs.remove").into()));

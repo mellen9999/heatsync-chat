@@ -1009,8 +1009,8 @@
  "keys.typing.05": "oudere, nieuwere verzonden regels (met de lijst open: beweeg erin)",
  "keys.typing.06": "ongedaan maken, opnieuw",
  "keys.typing.07": "zet de cursor daar",
- "keys.typing.08": "samengevoegde tab verstuurt naar: alle feeds, dan elk apart",
- "keys.typing.09": "samengevoegde tab: stuur naar twitch, kick, youtube aan of uit",
+ "keys.typing.08": "tabblad met meer kanalen: verstuur naar het volgende",
+ "keys.typing.09": "kanaal 1 tot 6 aan of uit zetten voor het versturen",
  "keys.typing.10": "regeleinde",
  "keys.typing.11": "spring een woord",
  "keys.typing.12": "wis het woord ervoor",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "geblokkeerd (klik om te deblokkeren)",
  "ui.tip.inventory": "inventaris",
  "ui.tip.more": " +{n} meer",
- "ui.tip.unknown": "onbekend"
+ "ui.tip.unknown": "onbekend",
+ "chat1.chan.err.too_many": "maximaal 6 kanalen per tabblad",
+ "chat1.chan.err.too_many_youtube": "maximaal 2 youtube-kanalen per tabblad",
+ "ui.form.hint_more": "meer toevoegen: een spatie tussen de namen",
+ "app.input.send_to": "verstuur naar {name}",
+ "app.input.send_to_many": "verstuur naar {n}: {list}",
+ "app.input.reply_in": "antwoord aan @{user} in {chan}",
+ "app.sendto.channels.one": "{n} kanaal",
+ "app.sendto.channels.other": "{n} kanalen"
 }

@@ -1009,8 +1009,8 @@
  "keys.typing.05": "linhas enviadas mais antigas, mais recentes (com a lista aberta: mover nela)",
  "keys.typing.06": "anular, refazer",
  "keys.typing.07": "pôr o cursor ali",
- "keys.typing.08": "o separador unido envia para: todos os feeds, depois cada um sozinho",
- "keys.typing.09": "separador unido: enviar para twitch, kick, youtube ligado ou desligado",
+ "keys.typing.08": "separador com vários canais: enviar para o seguinte",
+ "keys.typing.09": "ativar ou desativar o canal 1 a 6 no envio",
  "keys.typing.10": "fim da linha",
  "keys.typing.11": "saltar uma palavra",
  "keys.typing.12": "apagar a palavra anterior",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "bloqueado (carrega para desbloquear)",
  "ui.tip.inventory": "meus",
  "ui.tip.more": " +{n} mais",
- "ui.tip.unknown": "desconhecido"
+ "ui.tip.unknown": "desconhecido",
+ "chat1.chan.err.too_many": "no máximo 6 canais por separador",
+ "chat1.chan.err.too_many_youtube": "no máximo 2 canais do youtube por separador",
+ "ui.form.hint_more": "para adicionar mais: um espaço entre os nomes",
+ "app.input.send_to": "enviar para {name}",
+ "app.input.send_to_many": "enviar para {n}: {list}",
+ "app.input.reply_in": "responder a @{user} em {chan}",
+ "app.sendto.channels.one": "{n} canal",
+ "app.sendto.channels.other": "{n} canais"
 }

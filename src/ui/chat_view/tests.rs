@@ -1022,6 +1022,32 @@ fn links_off_leaves_urls_plain() {
   assert!(layout_row(&mut res, "c", &m, 0, 600, NO_OPTS).links.is_empty());
 }
 
+// a tab that reads several channels of a platform numbers that platform's mark, tags switch on or off: it is which
+// channel, not decoration. [H] and an un-numbered row keep their plain mark
+#[test]
+fn a_row_of_a_tab_with_several_channels_wears_a_numbered_mark() {
+  let mut res = Res::new(1.0);
+  let row = |p: Platform, tile: u8| {
+    let mut m = Message::system(1, p, "");
+    m.kind = Kind::Chat;
+    m.login = "amy".into();
+    m.nick = "amy".into();
+    m.body = "hi".into();
+    m.extra().tile = tile;
+    m
+  };
+  let start = |res: &mut Res, m: &Message| layout_row(res, "c", m, 0, 600, NO_OPTS).nick.start;
+  assert_eq!(start(&mut res, &row(Platform::Twitch, 1)), "[T1]".len(), "the tile (the gap after it is no letter)");
+  assert_eq!(start(&mut res, &row(Platform::Twitch, 2)), "[T2]".len());
+  assert_eq!(start(&mut res, &row(Platform::Kick, 2)), "[K2]".len());
+  res.look.tags = false;
+  assert_eq!(start(&mut res, &row(Platform::Twitch, 2)), "[T2]".len(), "numbered even with platform tags off");
+  assert_eq!(start(&mut res, &row(Platform::Twitch, 0)), 0, "no number, tags off: no mark");
+  let mut sent = row(Platform::Twitch, 2);
+  sent.extra().origin = true;
+  assert_eq!(start(&mut res, &sent), "[H]".len(), "[H] says nothing of which channel");
+}
+
 // the ext tags every stream line with its platform unless that is the host's (`platformBadgesEnabled ||
 // platform !== hostPlatform`). twitch is the host here, so a kick or youtube went-live wears [K] / [Y] even in a
 // tab that shows no tags and with the platform-tags switch off; a twitch one and a chat line stay as they were

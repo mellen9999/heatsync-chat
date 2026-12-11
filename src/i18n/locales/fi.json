@@ -1009,8 +1009,8 @@
  "keys.typing.05": "vanhemmat, uudemmat lähetetyt rivit (lista auki: liiku siinä)",
  "keys.typing.06": "kumoa, tee uudelleen",
  "keys.typing.07": "siirrä kohdistin sinne",
- "keys.typing.08": "yhdistetty välilehti lähettää: kaikkiin feedeihin, sitten kuhunkin erikseen",
- "keys.typing.09": "yhdistetty välilehti: lähetä twitchiin, kickiin, youtubeen päällä tai pois",
+ "keys.typing.08": "välilehti, jossa on useita kanavia: lähetä seuraavalle",
+ "keys.typing.09": "kytke kanava 1–6 päälle tai pois lähetyksestä",
  "keys.typing.10": "rivin loppu",
  "keys.typing.11": "hyppää sana",
  "keys.typing.12": "poista edellinen sana",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "estetty (klikkaa poistaaksesi eston)",
  "ui.tip.inventory": "omat",
  "ui.tip.more": " +{n} lisää",
- "ui.tip.unknown": "tuntematon"
+ "ui.tip.unknown": "tuntematon",
+ "chat1.chan.err.too_many": "enintään 6 kanavaa per välilehti",
+ "chat1.chan.err.too_many_youtube": "enintään 2 youtube-kanavaa per välilehti",
+ "ui.form.hint_more": "lisää muita: välilyönti nimien väliin",
+ "app.input.send_to": "lähetä kanavalle {name}",
+ "app.input.send_to_many": "lähetä {n} kanavalle: {list}",
+ "app.input.reply_in": "vastaa käyttäjälle @{user} kanavalla {chan}",
+ "app.sendto.channels.one": "{n} kanava",
+ "app.sendto.channels.other": "{n} kanavaa"
 }

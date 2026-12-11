@@ -1013,8 +1013,8 @@
  "keys.typing.05": "linii trimise mai vechi, mai noi (cu lista deschisă: mută în ea)",
  "keys.typing.06": "anulează, refă",
  "keys.typing.07": "pune cursorul acolo",
- "keys.typing.08": "tabul combinat trimite la: toate fluxurile, apoi fiecare singur",
- "keys.typing.09": "tab combinat: trimite la twitch, kick, youtube pornit sau oprit",
+ "keys.typing.08": "filă cu mai multe canale: trimite la următorul",
+ "keys.typing.09": "pornește sau oprește canalul 1–6 la trimitere",
  "keys.typing.10": "sfârșitul rândului",
  "keys.typing.11": "sari un cuvânt",
  "keys.typing.12": "șterge cuvântul dinainte",
@@ -1991,5 +1991,14 @@
  "ui.tip.blocked": "blocat (apasă pentru a debloca)",
  "ui.tip.inventory": "inventar",
  "ui.tip.more": " +încă {n}",
- "ui.tip.unknown": "necunoscut"
+ "ui.tip.unknown": "necunoscut",
+ "chat1.chan.err.too_many": "cel mult 6 canale pe filă",
+ "chat1.chan.err.too_many_youtube": "cel mult 2 canale youtube pe filă",
+ "ui.form.hint_more": "adaugă altele: un spațiu între nume",
+ "app.input.send_to": "trimite către {name}",
+ "app.input.send_to_many": "trimite către {n}: {list}",
+ "app.input.reply_in": "răspunde lui @{user} în {chan}",
+ "app.sendto.channels.one": "{n} canal",
+ "app.sendto.channels.few": "{n} canale",
+ "app.sendto.channels.other": "{n} de canale"
 }

@@ -1009,8 +1009,8 @@
  "keys.typing.05": "eski, yeni gönderilen satırlar (liste açıkken: içinde gez)",
  "keys.typing.06": "geri al, yinele",
  "keys.typing.07": "imleci oraya koy",
- "keys.typing.08": "birleşik sekme gönderir: tüm akışlar, sonra her biri tek başına",
- "keys.typing.09": "birleşik sekme: twitch, kick, youtube'a göndermeyi aç veya kapat",
+ "keys.typing.08": "birden çok kanallı sekme: sonrakine gönder",
+ "keys.typing.09": "göndermek için 1–6. kanalı aç veya kapat",
  "keys.typing.10": "satır sonu",
  "keys.typing.11": "bir kelime atla",
  "keys.typing.12": "öncesindeki kelimeyi sil",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "engellendi (kaldırmak için tıkla)",
  "ui.tip.inventory": "benimkiler",
  "ui.tip.more": " +{n} tane daha",
- "ui.tip.unknown": "bilinmiyor"
+ "ui.tip.unknown": "bilinmiyor",
+ "chat1.chan.err.too_many": "sekme başına en fazla 6 kanal",
+ "chat1.chan.err.too_many_youtube": "sekme başına en fazla 2 youtube kanalı",
+ "ui.form.hint_more": "daha fazlası için: adların arasına boşluk",
+ "app.input.send_to": "{name} kanalına gönder",
+ "app.input.send_to_many": "{n} kanala gönder: {list}",
+ "app.input.reply_in": "{chan} içinde @{user} kullanıcısına yanıt",
+ "app.sendto.channels.one": "{n} kanal",
+ "app.sendto.channels.other": "{n} kanal"
 }

@@ -108,7 +108,7 @@ pub fn take_notes() -> Vec<String> {
 fn what(name: &str) -> String {
   match name {
     "token" => t("misc.store.what_login").into(),
-    "tabs" => t("misc.store.what_tabs").into(),
+    "tabs" | "tabs.more" => t("misc.store.what_tabs").into(),
     n => f("misc.store.what_other", &[("name", n)]),
   }
 }
@@ -270,8 +270,29 @@ pub fn tabs_pinned() -> bool {
   notes(|n| n.pinned)
 }
 
+// a tab's line in memory is its old saved line plus its extra channels as ` +word`s (model::chan::Spec::full_line).
+// the file `tabs` keeps only the old line, so an older build reads every tab as it was; the extras sit in
+// `tabs.more`, one `old line <TAB> extras` per tab that has any, and are put back on load
+const MORE: &str = "tabs.more";
+
+// the line an older build would have saved for this tab
+pub fn primary_of(line: &str) -> &str {
+  line.find(" +").map_or(line, |i| &line[..i])
+}
+
 pub fn load_tabs() -> Vec<Box<str>> {
-  read("tabs").map(|s| s.lines().map(str::trim).filter(|l| !l.is_empty()).map(Into::into).collect()).unwrap_or_default()
+  let more = read(MORE).unwrap_or_default();
+  let more: Vec<(&str, &str)> = more.lines().filter_map(|l| l.split_once('\t')).collect();
+  let lines = read("tabs").unwrap_or_default();
+  lines
+    .lines()
+    .map(str::trim)
+    .filter(|l| !l.is_empty())
+    .map(|l| match more.iter().find(|(own, _)| *own == l) {
+      Some((_, extras)) if extras.starts_with('+') => format!("{l} {extras}").into(),
+      _ => l.into(),
+    })
+    .collect()
 }
 
 // the saved tabs had lines that aren't channels: keep the original as tabs.bak, write the good ones back
@@ -287,8 +308,22 @@ pub fn save_tabs(tabs: &[Box<str>]) {
 }
 
 fn write_tabs(tabs: &[Box<str>]) {
-  let mut s = tabs.join("\n");
-  s.push('\n');
+  let mut s = String::new();
+  let mut extras = String::new();
+  for l in tabs {
+    let own = primary_of(l);
+    s.push_str(own);
+    s.push('\n');
+    if let Some(rest) = l.get(own.len()..).map(str::trim).filter(|r| !r.is_empty()) {
+      extras.push_str(&format!("{own}\t{rest}\n"));
+    }
+  }
+  // the extras first: a stop between the two leaves lines that name no tab, and those are ignored
+  if extras.is_empty() {
+    remove(MORE);
+  } else {
+    let _ = write(MORE, &extras);
+  }
   let _ = write("tabs", &s);
 }
 
@@ -390,6 +425,32 @@ mod tests {
     salvage_tabs(&one, 1);
     assert_eq!(load_tabs(), one);
     assert!(path_of("tabs.bak").unwrap().exists());
+  }
+
+  #[test]
+  fn extra_channels_ride_a_second_file_and_the_first_stays_the_old_format() {
+    let d = fresh();
+    let tabs: Vec<Box<str>> = vec!["forsen +xqc +kick:x".into(), "kick:a yt:@b".into(), "solo".into()];
+    save_tabs(&tabs);
+    assert_eq!(
+      std::fs::read_to_string(d.join("tabs")).unwrap(),
+      "forsen\nkick:a yt:@b\nsolo\n",
+      "an older build's file"
+    );
+    assert_eq!(std::fs::read_to_string(d.join("tabs.more")).unwrap(), "forsen\t+xqc +kick:x\n");
+    assert_eq!(load_tabs(), tabs);
+    // an older build edits the tab: its extras name a line that is gone, and wait
+    write("tabs", "forsen2\nkick:a yt:@b\nsolo\n").unwrap();
+    assert_eq!(load_tabs()[0].as_ref(), "forsen2");
+    // none left: the file goes
+    save_tabs(&["solo".into()]);
+    assert!(!d.join("tabs.more").exists());
+    assert_eq!(load_tabs(), ["solo".into()] as [Box<str>; 1]);
+    // a torn extras file is not a tab
+    write("tabs.more", "garbage\nforsen\tnot-extras\n").unwrap();
+    write("tabs", "forsen\n").unwrap();
+    assert_eq!(load_tabs(), ["forsen".into()] as [Box<str>; 1]);
+    assert_eq!(primary_of("a kick:b +c"), "a kick:b");
   }
 
   #[test]

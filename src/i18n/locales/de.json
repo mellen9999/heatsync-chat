@@ -1009,8 +1009,8 @@
  "keys.typing.05": "ältere, neuere gesendete Zeilen (bei offener Liste: darin bewegen)",
  "keys.typing.06": "rückgängig, wiederholen",
  "keys.typing.07": "den Cursor dorthin setzen",
- "keys.typing.08": "gemergter Tab sendet an: alle Feeds, dann jeden einzeln",
- "keys.typing.09": "gemergter Tab: an twitch, kick, youtube senden an oder aus",
+ "keys.typing.08": "Tab mit mehreren Kanälen: an den nächsten senden",
+ "keys.typing.09": "Kanal 1 bis 6 fürs Senden ein- oder ausschalten",
  "keys.typing.10": "zeilenende",
  "keys.typing.11": "ein Wort springen",
  "keys.typing.12": "das Wort davor löschen",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "blockiert (klicken zum Entsperren)",
  "ui.tip.inventory": "inventar",
  "ui.tip.more": " +{n} weitere",
- "ui.tip.unknown": "unbekannt"
+ "ui.tip.unknown": "unbekannt",
+ "chat1.chan.err.too_many": "höchstens 6 Kanäle pro Tab",
+ "chat1.chan.err.too_many_youtube": "höchstens 2 youtube-Kanäle pro Tab",
+ "ui.form.hint_more": "mehr hinzufügen: Leerzeichen zwischen den Namen",
+ "app.input.send_to": "senden an {name}",
+ "app.input.send_to_many": "senden an {n}: {list}",
+ "app.input.reply_in": "Antwort an @{user} in {chan}",
+ "app.sendto.channels.one": "{n} Kanal",
+ "app.sendto.channels.other": "{n} Kanäle"
 }

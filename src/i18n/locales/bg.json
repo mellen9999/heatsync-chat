@@ -1009,8 +1009,8 @@
  "keys.typing.05": "по-стари, по-нови изпратени редове (при отворен списък: движи в него)",
  "keys.typing.06": "отмени, повтори",
  "keys.typing.07": "постави курсора там",
- "keys.typing.08": "слятият таб праща до: всички feeds, после всеки поотделно",
- "keys.typing.09": "слят таб: пращане към twitch, kick, youtube вкл. или изкл.",
+ "keys.typing.08": "таб с няколко канала: изпрати до следващия",
+ "keys.typing.09": "включи или изключи канал 1–6 за изпращане",
  "keys.typing.10": "край на реда",
  "keys.typing.11": "скочи с дума",
  "keys.typing.12": "изтрий думата отпред",
@@ -1980,5 +1980,13 @@
  "ui.tip.blocked": "блокирано (натисни за отблокиране)",
  "ui.tip.inventory": "мои",
  "ui.tip.more": " +{n} още",
- "ui.tip.unknown": "непознато"
+ "ui.tip.unknown": "непознато",
+ "chat1.chan.err.too_many": "най-много 6 канала в таб",
+ "chat1.chan.err.too_many_youtube": "най-много 2 youtube канала в таб",
+ "ui.form.hint_more": "още: интервал между имената",
+ "app.input.send_to": "изпрати до {name}",
+ "app.input.send_to_many": "изпрати до {n}: {list}",
+ "app.input.reply_in": "отговор на @{user} в {chan}",
+ "app.sendto.channels.one": "{n} канал",
+ "app.sendto.channels.other": "{n} канала"
 }

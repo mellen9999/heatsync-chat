@@ -13,7 +13,9 @@ use std::collections::VecDeque;
 use serde_json::{Map, Value, json};
 
 use crate::model::chan::{self, Spec};
+use crate::model::message::Platform;
 use crate::model::sendto::Targets;
+use crate::model::tab_legs;
 
 // the server refuses a longer list (handleMultichatSync)
 pub const MAX_CHANNELS: usize = 50;
@@ -110,9 +112,12 @@ fn text<'a>(o: &'a Raw, k: &str) -> &'a str {
   o.get(k).and_then(Value::as_str).unwrap_or("")
 }
 
-// the feeds of an entry this app can open (a leg it can't, a youtube /c/ link say, is left out here and kept in the entry)
+// the feeds of an entry this app can open (a leg it can't, a youtube /c/ link say, is left out here and kept in the entry),
+// its extra channels (`more`) included
 pub fn spec(o: &Raw) -> Spec {
+  let extras = tab_legs::extras_of_map(o);
   Spec::lenient(text(o, "twitch"), text(o, "kick"), text(o, "youtube"))
+    .with_more(extras.iter().map(|l| (l.platform, l.value.as_str())))
 }
 
 fn has_feed(s: &Spec) -> bool {
@@ -293,9 +298,57 @@ impl TabSync {
   }
 }
 
+// two specs hold a channel in common
 fn shares(a: &Spec, b: &Spec) -> bool {
-  let same = |x: &str, y: &str| !x.is_empty() && x == y;
-  same(&a.twitch, &b.twitch) || same(&a.kick, &b.kick) || same(&a.youtube, &b.youtube)
+  let keys = |s: &Spec| s.legs().into_iter().map(|(p, v)| tab_legs::leg_key(p, v)).collect::<Vec<_>>();
+  let mine = keys(a);
+  keys(b).iter().any(|k| mine.contains(k))
+}
+
+// an entry's `more` for the tab `t`: the extras it holds that this app can't read ride along as they are, one it
+// can read stays only while `t` still has it, and what `t` added comes last; then cleaned like a writer's (capped,
+// no repeats). None = the entry has none and the tab wants none (an entry without the key is an older client's)
+fn more_for(raw: &Raw, t: &Spec, always: bool) -> Option<Value> {
+  let mine: Vec<String> = t.more.iter().map(|(p, v)| tab_legs::leg_key(*p, v)).collect();
+  let mut items: Vec<Value> = Vec::new();
+  let mut have: Vec<String> = Vec::new();
+  for item in raw.get("more").and_then(Value::as_array).into_iter().flatten() {
+    let read = item.as_object().filter(|o| o.len() == 1).and_then(|o| {
+      let (k, v) = o.iter().next()?;
+      let p = Platform::from_name(k).filter(|_| k != "yt")?;
+      let v = v.as_str()?;
+      chan::leg_ok(p, v).then(|| tab_legs::leg_key(p, v))
+    });
+    match read {
+      Some(key) if !mine.contains(&key) => continue,
+      Some(key) => have.push(key),
+      None => {}
+    }
+    items.push(item.clone());
+  }
+  for (p, v) in &t.more {
+    if !have.contains(&tab_legs::leg_key(*p, v)) {
+      let wire = if *p == Platform::Youtube { yt_wire(v) } else { v.clone() };
+      items.push(json!({ p.name(): wire }));
+    }
+  }
+  if items.is_empty() && !always && !raw.contains_key("more") {
+    return None;
+  }
+  let mut e = raw.clone();
+  e.insert("more".into(), Value::Array(items));
+  Some(Value::Array(tab_legs::clean_more(&Value::Object(e))))
+}
+
+// the legs a send can name now: sendTargets keys that name an extra the tab no longer has are dropped
+fn prune_targets(r: &mut Raw) {
+  let keys: Vec<String> = tab_legs::legs_of_map(r).into_iter().map(|l| l.key).collect();
+  let Some(o) = r.get_mut("sendTargets").and_then(Value::as_object_mut) else { return };
+  let before = o.len();
+  o.retain(|k, _| !k.contains(':') || keys.contains(k));
+  if o.len() != before && o.is_empty() {
+    r.remove("sendTargets");
+  }
 }
 
 // youtube as the website and the ext's import store it: the bare handle
@@ -322,6 +375,10 @@ fn retarget(raw: &Raw, t: &Spec, others: &[&str]) -> Raw {
       r.insert(k.into(), Value::String(wire));
     }
   }
+  if let Some(m) = more_for(raw, t, false) {
+    r.insert("more".into(), m);
+  }
+  prune_targets(&mut r);
   let id = if t.twitch.is_empty() { &t.kick } else { &t.twitch };
   if !id.is_empty() && !others.contains(&id.as_str()) {
     r.insert("id".into(), Value::String(id.clone()));
@@ -345,6 +402,9 @@ fn fresh(t: &Spec, ids: &[&str], now_ms: i64) -> Raw {
   r.insert("twitch".into(), t.twitch.clone().into());
   r.insert("kick".into(), t.kick.clone().into());
   r.insert("youtube".into(), yt_wire(&t.youtube).into());
+  if let Some(m) = more_for(&r, t, true) {
+    r.insert("more".into(), m);
+  }
   r
 }
 
@@ -455,7 +515,7 @@ mod tests {
     assert_eq!(out, [list[2].clone(), list[1].clone(), list[0].clone()]);
     // a new tab is the ext's add-form shape
     let out = s.outbound(&[tabs[1].clone(), tabs[0].clone(), sp("", "", "@lofi")], 9).unwrap();
-    assert_eq!(out[3], json!({"id": "yt-9", "twitch": "", "kick": "", "youtube": "lofi"}));
+    assert_eq!(out[3], json!({"id": "yt-9", "twitch": "", "kick": "", "youtube": "lofi", "more": []}));
     // removed: gone, everything else as it was
     let out = s.outbound(&[tabs[0].clone()], 9).unwrap();
     assert_eq!(out, [list[0].clone(), list[1].clone()]);
@@ -558,5 +618,74 @@ mod tests {
     assert_eq!(t.outbound(&[sp("a", "", "")], 0), None, "the extras are known: nothing to send");
     t.load("me", "{not json");
     assert_eq!(t.tabs(), [sp("a", "", "")]);
+  }
+
+  #[test]
+  fn extra_channels_round_trip_and_never_lose_what_this_app_cannot_read() {
+    let mut s = TabSync::default();
+    let list = json!([
+      {"id": "forsen", "twitch": "forsen", "kick": "", "youtube": "",
+        "more": [{"twitch": "Xqc"}, {"youtube": "https://www.youtube.com/c/oldname"}, {"kick": "sxb"}, {"bogus": 1}],
+        "sendTargets": {"twitch": true, "twitch:xqc": true, "kick:sxb": false}},
+      {"id": "lone", "twitch": "lone"},
+    ]);
+    let tabs = s.inbound("me", fr(list.clone(), Some(1.0))).unwrap();
+    // the readable extras ride on the tab, in order; the /c/ link and the junk item do not
+    let held = |more: &[(Platform, &str)]| Spec {
+      twitch: "forsen".into(),
+      more: more.iter().map(|(p, v)| (*p, v.to_string())).collect(),
+      ..Spec::default()
+    };
+    assert_eq!(tabs[0], held(&[(Platform::Twitch, "xqc"), (Platform::Kick, "sxb")]));
+    assert_eq!(tabs[0].full_line(), "forsen +xqc +kick:sxb");
+    // nothing changed: nothing sent, and the entry is exactly what came
+    assert_eq!(s.outbound(&tabs, 0), None);
+    // the tab drops xqc and adds a third twitch channel: the unreadable items stay, the dropped one goes, its
+    // send choice goes with it, and the new one is appended
+    let want = [held(&[(Platform::Twitch, "other"), (Platform::Kick, "sxb")]), tabs[1].clone()];
+    let out = s.outbound(&want, 0).unwrap();
+    assert_eq!(
+      out[0]["more"],
+      json!([{"youtube": "https://www.youtube.com/c/oldname"}, {"kick": "sxb"}, {"twitch": "other"}])
+    );
+    assert_eq!(out[0]["sendTargets"], json!({"twitch": true, "kick:sxb": false}), "the dropped leg's choice is pruned");
+    assert_eq!(out[1], list[1]);
+    // an entry an older client wrote (no `more`) stays without it until an extra is added
+    let out = s.outbound(&[want[0].clone(), sp("lone", "", "")], 0);
+    assert_eq!(out, None);
+    let out = s.outbound(&[want[0].clone(), sp("lone third", "", "")], 0).unwrap();
+    assert_eq!(out[1], json!({"id": "lone", "twitch": "lone", "more": [{"twitch": "third"}]}));
+  }
+
+  #[test]
+  fn editing_only_the_extras_edits_the_same_entry() {
+    let mut s = TabSync::default();
+    let list = json!([{"id": "a", "twitch": "a", "more": [], "preview": true}]);
+    s.inbound("me", fr(list, None));
+    let out = s.outbound(&[sp("a b", "", "")], 0).unwrap();
+    assert_eq!(out, [json!({"id": "a", "twitch": "a", "more": [{"twitch": "b"}], "preview": true})]);
+    let out = s.outbound(&[sp("a", "", "")], 0).unwrap();
+    assert_eq!(out, [json!({"id": "a", "twitch": "a", "more": [], "preview": true})]);
+  }
+
+  #[test]
+  fn a_leg_that_repeats_a_primary_or_passes_the_cap_is_not_a_tab_leg() {
+    let mut s = TabSync::default();
+    let list = json!([{"id": "a", "twitch": "a", "more": [{"twitch": "A"}, {"twitch": "b"}, {"twitch": "c"},
+      {"twitch": "d"}, {"twitch": "e"}, {"twitch": "f"}]}]);
+    let tabs = s.inbound("me", fr(list, None)).unwrap();
+    let more: Vec<_> = tabs[0].more.iter().map(|(_, v)| v.as_str()).collect();
+    assert_eq!(more, ["b", "c", "d", "e", "f"], "six in all, the repeat of the primary is skipped");
+  }
+
+  #[test]
+  fn a_new_tab_with_extras_writes_them() {
+    let mut s = TabSync::default();
+    let out = s.outbound(&[sp("a b", "", "@yone @ytwo")], 5).unwrap();
+    assert_eq!(
+      out[0],
+      json!({"id": "a", "twitch": "a", "kick": "", "youtube": "yone", "more": [{"twitch": "b"}, {"youtube": "ytwo"}]})
+    );
+    assert_eq!(s.tabs(), [sp("a b", "", "@yone @ytwo")]);
   }
 }

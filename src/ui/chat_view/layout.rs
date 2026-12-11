@@ -191,11 +191,14 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   // so does a stream line of kick or youtube (went live, switched game…), whatever the tab: the ext tags
   // them unless the platform is the host's, and twitch is the host here
   let off_host = m.kind == Kind::Event && !m.login.is_empty() && m.platform != Platform::Twitch;
-  if let Some(mk) = Mark::worn(m).filter(|_| (tags && !x.is_some_and(|x| x.branded)) || hs || off_host) {
-    let (t, c) = (mk.tag(), mk.ink());
+  // a tab that reads several channels of a platform numbers that platform's mark (`[T2]`), tags setting or not:
+  // the number is which channel, not decoration
+  let tile = x.map_or(0, |x| x.tile);
+  if let Some(mk) = Mark::worn(m).filter(|_| (tags && !x.is_some_and(|x| x.branded)) || hs || off_host || tile > 0) {
+    let (t, c) = (mk.tile(tile), mk.ink());
     let a = s.len();
-    s.push_str(t);
-    spans.push(Span { range: a..a + 3, ink: Ink(c), bold: true });
+    s.push_str(&t);
+    spans.push(Span { range: a..s.len(), ink: Ink(c), bold: true });
     // ext: 3px after the tag, not a whole monospace cell
     ib.push(gap(s.len(), res.images.px(3)));
   }

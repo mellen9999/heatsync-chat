@@ -3,13 +3,21 @@
 // is dropped, never an error. pure: no ui, no net. a pasted link is hostile, every size is bounded
 //   layout := tab ('+' tab)*      '+' = one tab each
 //   tab    := leg (',' leg)*      ',' = platforms merged into one tab
-//   leg    := ('t'|'k'|'y') ':' name
+//   leg    := ('t'|'k'|'y') ':' name           the tab's own channels
+//           | ('t'|'k'|'y') ('2'..'9') ':' name   an extra channel (shared/tab-legs.ts), after the primaries
+// a parser that only knows t, k and y reads the first three segments and skips the codes it does not know, so an
+// older build opens the same link as the tab's primaries
+use serde_json::{Value, json};
+
 use super::chan::{Spec, yt_key};
 use super::ident::yt_channel_id as is_channel_id;
+use super::message::Platform;
+use super::tab_legs;
 
 pub const MAX_TABS: usize = 8;
 pub const MAX_LEN: usize = 400;
-const MAX_LEGS: usize = 3;
+// segments of one tab we read: the most legs a tab holds
+const MAX_LEGS: usize = tab_legs::MAX_LEGS;
 // the most of a pasted line we look at at all
 const MAX_INPUT: usize = 2048;
 const BASE: &str = "https://heatsync.org/m/";
@@ -21,6 +29,8 @@ pub struct Tab {
   pub twitch: String,
   pub kick: String,
   pub youtube: String,
+  // the extra channels, in order (cleaned like tab_legs::clean_more: no repeats, within the caps)
+  pub more: Vec<(Platform, String)>,
 }
 
 fn name_ok(s: &str) -> bool {
@@ -42,12 +52,20 @@ pub fn parse(layout: &str) -> Vec<Tab> {
   let mut out: Vec<Tab> = Vec::new();
   for tab_str in layout.split('+').take(MAX_TABS) {
     let mut tab = Tab::default();
+    let mut extras: Vec<Value> = Vec::new();
     for seg in tab_str.split(',').take(MAX_LEGS) {
       let Some(i) = seg.find(':').filter(|&i| i >= 1) else { continue };
       let code = seg[..i].trim().to_lowercase();
       let exact = seg[i + 1..].trim();
       let exact = exact.strip_prefix('@').unwrap_or(exact);
       let low = exact.to_lowercase();
+      if let Some(p) = tab_legs::extra_code_platform(&code) {
+        let value = tab_legs::link_value(p, exact);
+        if !value.is_empty() {
+          extras.push(json!({ p.name(): value }));
+        }
+        continue;
+      }
       match code.as_str() {
         "t" if name_ok(&low) => tab.twitch = low,
         "k" if name_ok(&low) => tab.kick = low,
@@ -56,7 +74,11 @@ pub fn parse(layout: &str) -> Vec<Tab> {
         _ => {}
       }
     }
-    if tab == Tab::default() || out.contains(&tab) {
+    if tab == Tab::default() {
+      continue;
+    }
+    tab.more = tab_legs::clean_more(&entry(&tab, extras)).iter().filter_map(item_of).collect();
+    if out.contains(&tab) {
       continue;
     }
     out.push(tab);
@@ -64,14 +86,29 @@ pub fn parse(layout: &str) -> Vec<Tab> {
   out
 }
 
-// one tab as its legs (twitch, kick, youtube order)
+// a tab's feeds as the synced entry shape tab_legs reads
+fn entry(t: &Tab, more: Vec<Value>) -> Value {
+  json!({ "twitch": t.twitch, "kick": t.kick, "youtube": t.youtube, "more": more })
+}
+
+// one `{platform: value}` item of a `more` list
+fn item_of(v: &Value) -> Option<(Platform, String)> {
+  let (k, v) = v.as_object()?.iter().next()?;
+  Some((Platform::from_name(k)?, v.as_str()?.to_owned()))
+}
+
+// one tab as its legs: twitch, kick, youtube, then the extras (`t2:`..) in order
 fn legs(t: &Tab) -> String {
-  [("t", &t.twitch), ("k", &t.kick), ("y", &t.youtube)]
+  let more = t.more.iter().map(|(p, v)| json!({ p.name(): v })).collect();
+  let own = [("t", &t.twitch), ("k", &t.kick), ("y", &t.youtube)]
     .into_iter()
     .filter(|(_, v)| !v.is_empty())
     .map(|(c, v)| format!("{c}:{v}"))
-    .collect::<Vec<_>>()
-    .join(",")
+    .collect::<Vec<_>>();
+  if own.is_empty() {
+    return String::new();
+  }
+  own.into_iter().chain(tab_legs::extra_link_segments(&entry(t, more))).collect::<Vec<_>>().join(",")
 }
 
 // our tabs as a layout string (the site's buildLayout): every youtube leg here was typed in, so
@@ -88,6 +125,7 @@ pub fn build(specs: &[Spec]) -> String {
         twitch: if name_ok(&s.twitch) { s.twitch.clone() } else { String::new() },
         kick: if name_ok(&s.kick) { s.kick.clone() } else { String::new() },
         youtube: if is_channel_id(&yt) || handle_ok(&yt) { yt } else { String::new() },
+        more: s.more.clone(),
       })
     })
     .filter(|p| !p.is_empty())
@@ -178,7 +216,12 @@ pub fn to_specs(tabs: &[Tab]) -> (Vec<Spec>, usize) {
       .iter()
       .filter(|(want, got)| !want.is_empty() && got.is_empty())
       .count();
-    let spec = Spec { twitch: tw, kick: ki, youtube: yt };
+    // extras this app opens ride on the tab; one it refuses (or past a cap) is left out and counted
+    let mut spec = Spec { twitch: tw, kick: ki, youtube: yt, more: Vec::new() }
+      .with_more(t.more.iter().map(|(p, v)| (*p, v.as_str())));
+    skipped += t.more.len() - spec.more.len();
+    // an extra with no primary of its platform to sit beside is the platform's own channel here
+    spec = lead(spec);
     if spec != Spec::default() {
       out.push(spec);
     }
@@ -186,19 +229,42 @@ pub fn to_specs(tabs: &[Tab]) -> (Vec<Spec>, usize) {
   (out, skipped)
 }
 
+// a platform with extras and no primary of its own: its first extra becomes the primary (the form's shape)
+fn lead(mut s: Spec) -> Spec {
+  for p in [Platform::Twitch, Platform::Kick, Platform::Youtube] {
+    let slot = match p {
+      Platform::Twitch => &mut s.twitch,
+      Platform::Kick => &mut s.kick,
+      Platform::Youtube => &mut s.youtube,
+    };
+    if slot.is_empty()
+      && let Some(i) = s.more.iter().position(|(mp, _)| *mp == p)
+    {
+      *slot = s.more.remove(i).1;
+    }
+  }
+  s
+}
+
 // what of `spec` is not already open in `have`: legs already running are dropped so a lineup only
 // adds what's new. None when nothing is left (or it is a reserved name)
 pub fn fresh(spec: &Spec, have: &[Spec]) -> Option<Spec> {
   let mut s = spec.clone();
-  if have.iter().any(|h| !s.twitch.is_empty() && h.twitch == s.twitch) {
+  let open = |p: Platform, v: &str| {
+    let key = tab_legs::leg_key(p, v);
+    have.iter().any(|h| h.legs().iter().any(|(hp, hv)| tab_legs::leg_key(*hp, hv) == key))
+  };
+  if !s.twitch.is_empty() && open(Platform::Twitch, &s.twitch) {
     s.twitch.clear();
   }
-  if have.iter().any(|h| !s.kick.is_empty() && h.kick == s.kick) {
+  if !s.kick.is_empty() && open(Platform::Kick, &s.kick) {
     s.kick.clear();
   }
-  if have.iter().any(|h| !s.youtube.is_empty() && h.youtube == s.youtube) {
+  if !s.youtube.is_empty() && open(Platform::Youtube, &s.youtube) {
     s.youtube.clear();
   }
+  s.more.retain(|(p, v)| !open(*p, v));
+  let s = lead(s);
   (s != Spec::default() && s.check(have).is_ok()).then_some(s)
 }
 
@@ -209,11 +275,11 @@ mod tests {
   const UC: &str = "UC8yh-UI81uUteMDSOwQyx1g";
 
   fn tab(t: &str, k: &str, y: &str) -> Tab {
-    Tab { twitch: t.into(), kick: k.into(), youtube: y.into() }
+    Tab { twitch: t.into(), kick: k.into(), youtube: y.into(), more: Vec::new() }
   }
 
   fn sp(t: &str, k: &str, y: &str) -> Spec {
-    Spec { twitch: t.into(), kick: k.into(), youtube: y.into() }
+    Spec { twitch: t.into(), kick: k.into(), youtube: y.into(), more: Vec::new() }
   }
 
   #[test]
@@ -263,8 +329,10 @@ mod tests {
   }
 
   #[test]
-  fn a_tab_reads_three_legs_at_most() {
-    assert_eq!(parse("t:a,k:b,y:c,t:d"), vec![tab("a", "b", "c")]);
+  fn a_tab_reads_six_segments_at_most() {
+    // a later primary replaces an earlier one, as ever
+    assert_eq!(parse("t:a,k:b,y:c,t:d"), vec![tab("d", "b", "c")]);
+    assert_eq!(parse("t:a,k:b,y:c,t:d,t:e,t:f,t:g"), vec![tab("f", "b", "c")]);
     assert_eq!(parse("t:a,t:b"), vec![tab("b", "", "")]);
   }
 
@@ -373,3 +441,6 @@ mod tests {
     assert_eq!(fresh(&sp("", "", "@kripp"), &[sp("", "", "@kripp")]), None);
   }
 }
+
+#[cfg(test)]
+mod vectors;

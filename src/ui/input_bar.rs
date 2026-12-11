@@ -49,6 +49,14 @@ pub struct Bar<'a> {
   pub link_on: bool,
   // replying to @nick: shown dim before the text
   pub reply: Option<&'a str>,
+  // the hint already says whom the reply is to and where (a tab that reads several channels): an empty box shows
+  // it in place of the `↪@nick` prefix, which comes back with the first letter
+  pub reply_hint: bool,
+  // a chip per channel when the tab reads several of a platform, after the tag: lit (reversed) when a send reaches
+  // it, dim when not
+  pub legs: &'a [(String, bool)],
+  // how many are lit, when it is more than one (yellow)
+  pub legs_note: Option<&'a str>,
   // editing your own post: shown dim before its words
   pub edit: bool,
   // the keys are in the filter bar: no cursor here
@@ -111,6 +119,8 @@ struct Laid {
   pre: Range<usize>,
   // the typed text's plain runs: (line bytes, where they start in the layout string)
   runs: Vec<(Range<usize>, usize)>,
+  // the channel chips: their bytes in the layout string, and whether a send reaches each
+  legs: Vec<(Range<usize>, bool)>,
 }
 
 fn inline(id: usize, index: usize, w: u32, h: u32) -> InlineBox {
@@ -127,7 +137,7 @@ fn inline(id: usize, index: usize, w: u32, h: u32) -> InlineBox {
 
 // an empty box shows the dim hint in place of text
 fn hinting(b: &Bar) -> bool {
-  b.line.text.is_empty() && b.preedit.is_empty() && !b.hint.is_empty() && b.reply.is_none() && !b.edit
+  b.line.text.is_empty() && b.preedit.is_empty() && !b.hint.is_empty() && (b.reply.is_none() || b.reply_hint) && !b.edit
 }
 
 // the hint's button, in bytes: only a whole piece of the hint counts
@@ -159,12 +169,26 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
     s.push_str(tag);
     spans.push(Span { range: a..a + tag.trim_end().len(), ink: Ink(*ink), bold: true });
   }
+  let mut legs = Vec::with_capacity(b.legs.len());
+  for (label, on) in b.legs {
+    let a = s.len();
+    s.push_str(label);
+    spans.push(Span { range: a..s.len(), ink: Ink(if *on { theme::fg() } else { theme::dim() }), bold: *on });
+    legs.push((a..s.len(), *on));
+    s.push(' ');
+  }
+  if let Some(note) = b.legs_note {
+    let a = s.len();
+    s.push_str(note);
+    spans.push(Span { range: a..s.len(), ink: Ink(theme::yellow()), bold: false });
+    s.push(' ');
+  }
   if b.edit {
     let a = s.len();
     s.push_str(t("ui.input.editing"));
     spans.push(Span { range: a..s.len(), ink: Ink(theme::dim()), bold: false });
   }
-  if let Some(nick) = b.reply {
+  if let Some(nick) = b.reply.filter(|_| !hinting(b)) {
     let a = s.len();
     s.push_str(theme::REPLY_MARK);
     s.push('@');
@@ -225,21 +249,30 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
       spans.push(Span { range: from..at + r.len(), ink: Ink(theme::red()), bold: false });
     }
   }
-  Laid { l: text.layout(&s, &spans, &boxes, room), at, pre, runs }
+  Laid { l: text.layout(&s, &spans, &boxes, room), at, pre, runs, legs }
 }
 
 // the boxes of a picked stretch of the line, in layout coordinates: the text between, and each emote inside it
 fn sel_boxes(b: &Bar, g: &Laid) -> Vec<[f32; 4]> {
-  let Some(r) = b.sel.as_ref().filter(|r| !r.is_empty() && !hinting(b)) else { return Vec::new() };
+  // a channel chip a send reaches is drawn reversed: the same white-behind-black as a picked stretch
+  let mut lit: Vec<[f32; 4]> = Vec::new();
+  for (r, _) in g.legs.iter().filter(|(_, on)| *on) {
+    let sel = Selection::new(
+      Cursor::from_byte_index(&g.l, r.start, Affinity::Downstream),
+      Cursor::from_byte_index(&g.l, r.end, Affinity::Upstream),
+    );
+    lit.extend(sel.geometry(&g.l).iter().map(|(q, _)| [q.x0 as f32, q.y0 as f32, q.x1 as f32, q.y1 as f32]));
+  }
+  let Some(r) = b.sel.as_ref().filter(|r| !r.is_empty() && !hinting(b)) else { return lit };
   let at =
     |byte: usize| g.runs.iter().find(|(r, _)| (r.start..=r.end).contains(&byte)).map(|(r, o)| o + byte - r.start);
-  let (Some(a), Some(z)) = (at(r.start), at(r.end)) else { return Vec::new() };
+  let (Some(a), Some(z)) = (at(r.start), at(r.end)) else { return lit };
   let sel = Selection::new(
     Cursor::from_byte_index(&g.l, a, Affinity::Downstream),
     Cursor::from_byte_index(&g.l, z, Affinity::Upstream),
   );
-  let mut out: Vec<[f32; 4]> =
-    sel.geometry(&g.l).iter().map(|(q, _)| [q.x0 as f32, q.y0 as f32, q.x1 as f32, q.y1 as f32]).collect();
+  let mut out = lit;
+  out.extend(sel.geometry(&g.l).iter().map(|(q, _)| [q.x0 as f32, q.y0 as f32, q.x1 as f32, q.y1 as f32]));
   // an emote at the very end has no letter after it for the text's boxes to carry it
   for (k, _) in b.chips.iter().enumerate().filter(|(_, c)| r.start <= c.range.start && c.range.end <= r.end) {
     if let Some((x, y, w, h)) = chip_box(&g.l, k) {
@@ -531,6 +564,9 @@ mod tests {
       link: 0,
       link_on: false,
       reply: None,
+      reply_hint: false,
+      legs: &[],
+      legs_note: None,
       edit: false,
       blur: false,
       preedit: "",

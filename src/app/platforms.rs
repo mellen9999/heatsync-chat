@@ -37,7 +37,11 @@ impl App {
 
   // the menu's rows: one per feed of a merged tab, `show kick: on`
   pub(super) fn plat_rows(&self, i: usize) -> Vec<(Platform, String)> {
-    let Some(t) = self.tabs.get(i).filter(|t| t.sources.len() > 1) else { return Vec::new() };
+    // only a tab that merges platforms has anything to show or hide: two channels of one platform are one row
+    let Some(t) = self.tabs.get(i).filter(|t| ALL.iter().filter(|p| t.sources.iter().any(|s| s.0 == **p)).count() > 1)
+    else {
+      return Vec::new();
+    };
     let off = self.tab_hides(i);
     ALL
       .into_iter()

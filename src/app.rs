@@ -147,6 +147,8 @@ mod tests_keymap;
 #[cfg(test)]
 mod tests_kickmod;
 #[cfg(test)]
+mod tests_legs;
+#[cfg(test)]
 mod tests_links;
 #[cfg(test)]
 mod tests_lists;
@@ -314,9 +316,12 @@ struct Tab {
   event: bool,
   // every feed merged into this tab: (platform, routing key)
   sources: Vec<(Platform, Box<str>)>,
+  // each source's leg id (model::sendto), parallel to `sources`: a primary's is its platform's name, an extra
+  // channel's its leg key (`twitch:xqc`). short or empty = every source is the tab's own (a tab made without extras)
+  ids: Vec<Box<str>>,
   // the source the box speaks as (completions, the hint, watch): one of the feeds a send reaches
   target: usize,
-  // which feeds a send reaches (ctrl-n and alt-t/k/y on merged tabs); synced in the tab's entry
+  // which feeds a send reaches (ctrl-n and alt-t step, alt-shift-1..6 flip a chip, on tabs with several channels); synced in the tab's entry
   send: crate::model::sendto::Targets,
   // something took the tab over (a feed thread): `view` shows it, the tab's own lines wait here, still
   // filling, and the label reads `← back` until it closes
@@ -658,7 +663,7 @@ impl App {
       tabs::seat_hosts(&mut res.chatters, &t.sources);
     }
     // each channel a tab is: its streamer's own heatsync emotes, asked for beside the channel's others
-    for l in res.emotes.route_owner(tabs.iter().map(tabs::room)).0 {
+    for l in res.emotes.route_owner(tabs.iter().flat_map(tabs::rooms)).0 {
       net.send(crate::net::Cmd::LegEmotes(l.clone(), true));
       net.send(crate::net::Cmd::Owner(l, true));
     }
