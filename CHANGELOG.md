@@ -2,6 +2,11 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.65 · 2026-12-11
+
+- fix(emotes): a twitch emote you don't own stays text on your own line instead of drawing as a pick
+- docs(readme): a shorter readme with the one install shape and no facts that go stale
+
 ## 0.4.64 · 2026-12-11
 
 - feat(tabs): a tab can read several channels of one platform: numbered rows, a chip per channel, a reply stays in its channel, and the extras are saved and synced with your account
