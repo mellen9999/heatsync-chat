@@ -2,6 +2,18 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.64 · 2026-12-11
+
+- feat(tabs): a tab can read several channels of one platform: numbered rows, a chip per channel, a reply stays in its channel, and the extras are saved and synced with your account
+- feat(tabs): a kick channel guessed from a twitch name is kept only when it is a real streamer
+- feat(follow): follow, post and reply work signed out; your follows stay on this device, show in the feed, and move to your account when you log in
+- feat(follow-events): hide follow events from one channel in the row menu, and a settings screen to manage every followed channel and the games, as the site does
+- feat(chat): twitch cheer words on a bits line draw as their art with the amount after
+- feat(inbox): a plus notice (payment failed, ending, ended) is an inbox row that opens heatsync.org/plus
+- feat(settings): the mention sound, its file name and message density (compact or cozy) come over from your account and are honoured
+- feat(settings): the paint settings link out to heatsync.org/settings/plus
+- fix(deps): security updates to serde_json, url and form_urlencoded
+
 ## 0.4.63 · 2026-12-10
 
 - fix(settings): the mouse wheel scrolls the list and moving the pointer never scrolls it back; only keys move the view to the selection (settings, keys, blocked, following, fonts and every other list)
