@@ -137,7 +137,7 @@
  "app.engage.upvote": "stem op",
  "app.engage.yes_delete": "ja, slet",
  "app.feed.allow_it": "tillad det i din browser, og prøv igen",
- "app.feed.hint_login": "ctrl-l log ind for at poste",
+ "app.feed.hint_login": "skriv for at poste anonymt · ctrl-l log ind",
  "app.feed.hint_post": "post på heatsync...",
  "app.feed.hint_reply": "skriv for at svare på >>{id}",
  "app.feed.login_first": "log først ind på heatsync.org",
@@ -1988,5 +1988,7 @@
  "app.input.send_to_many": "send til {n}: {list}",
  "app.input.reply_in": "svar til @{user} i {chan}",
  "app.sendto.channels.one": "{n} kanal",
- "app.sendto.channels.other": "{n} kanaler"
+ "app.sendto.channels.other": "{n} kanaler",
+ "app.follow.local_full": "denne enheds følgeliste er fuld (200): log ind (ctrl-l) for at flytte den til din konto",
+ "app.follow.merged": "{n} følger flyttet til din konto"
 }

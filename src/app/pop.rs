@@ -545,12 +545,11 @@ impl App {
     // a feed post: its rows, and (in the feed, a thread) the reply that answers the thread. in a chat
     // tab its id is no platform message id, so there is no reply to send
     let post = self.row_post(m);
-    let signed_in = self.me.is_some();
     let can_reply = match post {
-      Some(_) => self.feedish() && signed_in,
+      Some(_) => self.feedish(),
       None => !m.id.is_empty() && t.kind == Kind::Chat,
     };
-    let op = post.is_none() && signed_in && !m.body.is_empty();
+    let op = post.is_none() && !m.body.is_empty();
     let post = post.and_then(|p| self.post_ctx(p));
     let who = self.subject_of(m);
     let (mods, person) = who.as_ref().map(|w| self.person_split(w)).unwrap_or_default();

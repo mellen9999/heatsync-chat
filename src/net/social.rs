@@ -29,8 +29,9 @@ pub struct Page {
 }
 
 pub enum Cmd {
-  // page 1 = a fresh load; later pages append
-  Feed { page: u32 },
+  // page 1 = a fresh load; later pages append. signed out, `authors` (the follows kept on this device, by id) are
+  // the ones read: none = the hot posts
+  Feed { page: u32, authors: Vec<Box<str>> },
   Thread { id: Box<str> },
   // the posts the site's admins pinned (ext fetchPinned), read by anyone
   Pinned,
@@ -67,6 +68,8 @@ pub enum Cmd {
   Card { platform: Platform, login: Box<str>, channel: Option<Box<str>> },
   // follow (want) or unfollow someone on heatsync; their account is looked up when its id isn't known
   Follow { platform: Platform, login: Box<str>, profile_id: Option<Box<str>>, want: bool },
+  // the follows kept on this device (id, name) go to the account, one at a time; answers which are done
+  MergeFollows(Vec<(Box<str>, Box<str>)>),
   // your private note on a heatsync account (empty text clears it)
   PutNote { platform: Platform, login: Box<str>, profile_id: Box<str>, text: String },
   // the heatsync names you follow (signed in): which live feed posts are for you
@@ -91,7 +94,7 @@ pub enum Cmd {
 
 pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Out) {
   match cmd {
-    Cmd::Feed { page } => feed(&http, token.as_deref(), page, &out).await,
+    Cmd::Feed { page, authors } => feed(&http, token.as_deref(), page, &authors, &out).await,
     Cmd::Pinned => pinned(&http, &out).await,
     Cmd::Saved { cursor } => saved(&http, token.as_deref(), cursor, &out).await,
     Cmd::Thread { id } => thread(&http, token.as_deref(), id, &out).await,
@@ -154,12 +157,26 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
     Cmd::Logs(req) => archive(&http, req, &out).await,
     Cmd::Gifs { q, epoch } => gifs(&http, q, epoch, &out).await,
     Cmd::Card { platform, login, channel } => card(&http, token.as_deref(), platform, login, channel, &out).await,
-    Cmd::Follow { platform, login, profile_id, want } => {
-      let res = match token {
-        Some(t) => follow(&http, &t, platform, &login, profile_id, want).await,
-        None => Err(FollowFail::Auth),
-      };
-      void(out.send(NetEvent::Followed { platform, login, want, res }))
+    Cmd::Follow { platform, login, profile_id, want } => match token {
+      Some(t) => {
+        let res = follow(&http, &t, platform, &login, profile_id, want).await;
+        void(out.send(NetEvent::Followed { platform, login, want, res }))
+      }
+      // signed out the follow is kept on this device: only the person's id is asked for
+      None => {
+        let id = match profile_id {
+          Some(id) => Ok(id),
+          None => {
+            profile_of(&http, None, platform, &login).await.and_then(|i| i.profile_id.ok_or(FollowFail::NotOnHeatsync))
+          }
+        };
+        void(out.send(NetEvent::FollowId { platform, login, id }))
+      }
+    },
+    Cmd::MergeFollows(list) => {
+      if let Some(t) = token {
+        merge_follows(&http, &t, list, &out).await;
+      }
     }
     Cmd::PutNote { platform, login, profile_id, text } => {
       let ok = match token {
@@ -256,8 +273,15 @@ const PER_PAGE: usize = 30;
 const MAX_ROWS: usize = 150;
 
 // ext fetchFeed: the follows timeline, and on an empty first page the hot posts of the month
-async fn feed(http: &reqwest::Client, token: Option<&str>, page: u32, out: &Out) {
-  let path = format!("/api/messages?sort=time&limit={PER_PAGE}&page={page}&following=true");
+async fn feed(http: &reqwest::Client, token: Option<&str>, page: u32, authors: &[Box<str>], out: &Out) {
+  // a signed-out reader's follows live on the device: their ids are the read (the same ids /api/follow takes)
+  let path = match token {
+    None if !authors.is_empty() => {
+      let ids: Vec<&str> = authors.iter().take(crate::model::localfollow::CAP).map(|a| &**a).collect();
+      format!("/api/messages?sort=time&limit={PER_PAGE}&page={page}&authors={}", ids.join(","))
+    }
+    _ => format!("/api/messages?sort=time&limit={PER_PAGE}&page={page}&following=true"),
+  };
   let (status, v) = call(read(http, token, &path)).await;
   if status != 200 {
     return void(out.send(NetEvent::FeedFailed { status }));
@@ -368,12 +392,7 @@ async fn follow(
   let id = match profile_id {
     Some(id) => id,
     None => {
-      let body = json!({ "platform": platform.name(), "login": login }).to_string();
-      let (status, v) = call(authed(http, token, "/api/card", body)).await;
-      if status != 200 {
-        return Err(if status == 429 { FollowFail::Limited } else { FollowFail::Other });
-      }
-      let info = crate::model::card::parse(&v, crate::util::time::now_ms());
+      let info = profile_of(http, Some(token), platform, login).await?;
       if info.follow == Some(want) {
         return Err(FollowFail::Already(want));
       }
@@ -393,6 +412,41 @@ async fn follow(
     429 => Err(FollowFail::Limited),
     _ => Err(FollowFail::Other),
   }
+}
+
+// who a name is on heatsync (POST /api/card: works signed out; a login adds how you relate)
+async fn profile_of(
+  http: &reqwest::Client,
+  token: Option<&str>,
+  platform: Platform,
+  login: &str,
+) -> Result<crate::model::card::Info, FollowFail> {
+  let body = json!({ "platform": platform.name(), "login": login }).to_string();
+  let mut req = http.post(format!("{ORIGIN}/api/card")).header("content-type", "application/json").body(body);
+  if let Some(t) = token {
+    req = req.bearer_auth(t);
+  }
+  let (status, v) = call(req).await;
+  if status != 200 {
+    return Err(if status == 429 { FollowFail::Limited } else { FollowFail::Other });
+  }
+  Ok(crate::model::card::parse(&v, crate::util::time::now_ms()))
+}
+
+// the follows kept on this device, moved to the account one at a time (the ext's lfMerge). 200/409 are done, and
+// 400/404 can never work (they leave the list too); 429 or 401 ends the run, anything else keeps the entry for
+// the next login. the answer is the ids that left the list
+async fn merge_follows(http: &reqwest::Client, token: &str, list: Vec<(Box<str>, Box<str>)>, out: &Out) {
+  let mut done: Vec<Box<str>> = Vec::new();
+  for (id, name) in list.into_iter().take(crate::model::localfollow::CAP) {
+    let (status, _) = call(http.post(follow_url(&id, &name, true)).bearer_auth(token)).await;
+    match status {
+      429 | 401 => break,
+      200..=299 | 400 | 404 | 409 => done.push(id),
+      _ => {}
+    }
+  }
+  void(out.send(NetEvent::FollowsMerged(done)))
 }
 
 // a kick id alone can't be turned into a profile: a follow of one carries the name (the server checks the pair)
@@ -631,12 +685,17 @@ async fn report(http: &reqwest::Client, token: Option<&str>, id: &str, reason: R
 }
 
 async fn publish(http: &reqwest::Client, token: Option<&str>, text: String, reply_to: Option<Box<str>>, out: &Out) {
-  let Some(t) = token else { return void(out.send(NetEvent::Posted { res: Err(401) })) };
   let mut body = json!({ "content": text });
   if let Some(r) = &reply_to {
     body["reply_to"] = json!(r);
   }
-  let (status, v) = call(authed(http, t, "/api/messages", body.to_string())).await;
+  // signed out it is the site's anonymous post: the same call with no login
+  let mut req =
+    http.post(format!("{ORIGIN}/api/messages")).header("content-type", "application/json").body(body.to_string());
+  if let Some(t) = token {
+    req = req.bearer_auth(t);
+  }
+  let (status, v) = call(req).await;
   let res = match v.get("message").and_then(post::parse) {
     Some(p) if (200..300).contains(&status) => Ok(p),
     _ => Err(if (200..300).contains(&status) { 500 } else { status }),

@@ -137,7 +137,7 @@
  "app.engage.upvote": "高評価",
  "app.engage.yes_delete": "はい、削除",
  "app.feed.allow_it": "ブラウザで許可してから再試行",
- "app.feed.hint_login": "ctrl-l でログインして投稿",
+ "app.feed.hint_login": "入力で匿名投稿 · ctrl-l でログイン",
  "app.feed.hint_post": "heatsyncに投稿...",
  "app.feed.hint_reply": "入力して >>{id} に返信",
  "app.feed.login_first": "先にheatsync.orgにログイン",
@@ -1976,5 +1976,7 @@
  "app.input.send_to": "{name} に送信",
  "app.input.send_to_many": "{n} 件に送信: {list}",
  "app.input.reply_in": "{chan} の @{user} に返信",
- "app.sendto.channels.other": "{n} チャンネル"
+ "app.sendto.channels.other": "{n} チャンネル",
+ "app.follow.local_full": "この端末のフォロー一覧がいっぱいです (200): ctrl-l でログインするとアカウントに移ります",
+ "app.follow.merged": "{n} 件のフォローをアカウントに移しました"
 }

@@ -137,7 +137,7 @@
  "app.engage.upvote": "плюс",
  "app.engage.yes_delete": "да, удалить",
  "app.feed.allow_it": "разрешите это в браузере и повторите",
- "app.feed.hint_login": "ctrl-l войти и постить",
+ "app.feed.hint_login": "пиши, чтобы постить анонимно · ctrl-l войти",
  "app.feed.hint_post": "постнуть в heatsync...",
  "app.feed.hint_reply": "пишите ответ на >>{id}",
  "app.feed.login_first": "сначала войдите на heatsync.org",
@@ -2000,5 +2000,7 @@
  "app.input.reply_in": "ответить @{user} в {chan}",
  "app.sendto.channels.one": "{n} канал",
  "app.sendto.channels.few": "{n} канала",
- "app.sendto.channels.many": "{n} каналов"
+ "app.sendto.channels.many": "{n} каналов",
+ "app.follow.local_full": "список подписок на этом устройстве заполнен (200): войди (ctrl-l), и он перейдёт в аккаунт",
+ "app.follow.merged": "{n} подписок перенесено в аккаунт"
 }

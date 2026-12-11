@@ -5,9 +5,14 @@ use super::card::Load;
 use crate::i18n::{f, t};
 use crate::model::card::shadow_id;
 use crate::model::ident;
+use crate::model::localfollow::Add;
 use crate::model::message::Platform;
 use crate::net::Cmd;
 use crate::net::social::{self, FollowFail};
+use crate::store;
+
+// the follows kept on this device while signed out
+pub(super) const LOCAL: &str = "localfollows";
 
 impl App {
   // /follow <name>, /unfollow <name>: on this tab's platform (twitch when it has none)
@@ -24,7 +29,7 @@ impl App {
   // followed by the account heatsync makes for them
   pub(super) fn follow(&mut self, platform: Platform, login: Box<str>, uid: &str, want: bool) {
     if self.me.is_none() {
-      return self.say(t("app.login_first_ctrl_l"));
+      return self.follow_local(platform, login, uid, want);
     }
     let profile_id = match self.cards.get(platform, &login) {
       Some(Load::Done(i)) if i.follow == Some(want) => {
@@ -34,6 +39,78 @@ impl App {
       _ => shadow_id(platform, uid),
     };
     self.net.send(Cmd::Social(social::Cmd::Follow { platform, login, profile_id, want }));
+  }
+
+  // signed out a follow is kept on this device (model/localfollow.rs) and the login moves it to the account. the
+  // id it is kept under comes from the card, the line's own id, or what the list already holds for the name; a
+  // name none of those know is asked of heatsync once
+  fn follow_local(&mut self, platform: Platform, login: Box<str>, uid: &str, want: bool) {
+    let carded = match self.cards.get(platform, &login) {
+      Some(Load::Done(i)) => i.profile_id.clone(),
+      _ => None,
+    };
+    let kept = || self.local_follows.id_of(&login).map(Box::<str>::from);
+    match carded.or_else(|| shadow_id(platform, uid)).or_else(kept) {
+      Some(id) => self.local_follow_set(platform, &login, &id, want),
+      None if want => {
+        self.net.send(Cmd::Social(social::Cmd::Follow { platform, login, profile_id: None, want }));
+      }
+      None => self.say(f("app.follow.not_following", &[("login", &login)])),
+    }
+  }
+
+  // the id came back for a name followed signed out
+  pub(super) fn on_follow_id(&mut self, platform: Platform, login: Box<str>, id: Result<Box<str>, FollowFail>) {
+    if self.me.is_some() {
+      return;
+    }
+    match id {
+      Ok(id) => self.local_follow_set(platform, &login, &id, true),
+      Err(FollowFail::NotOnHeatsync) => self.say(f("app.follow.not_on_heatsync", &[("login", &login)])),
+      Err(FollowFail::Limited) => self.say(t("app.follow.limited")),
+      Err(_) => self.say(t("app.follow.misc")),
+    }
+  }
+
+  fn local_follow_set(&mut self, platform: Platform, login: &str, id: &str, want: bool) {
+    let line = if want {
+      match self.local_follows.add(id, login) {
+        Add::Added => f("app.follow.done", &[("login", login)]),
+        Add::Have => f("app.follow.already", &[("login", login)]),
+        Add::Full => t("app.follow.local_full").into(),
+        Add::Bad => t("app.follow.misc").into(),
+      }
+    } else if self.local_follows.remove(id) {
+      f("app.follow.undone", &[("login", login)])
+    } else {
+      f("app.follow.not_following", &[("login", login)])
+    };
+    let _ = store::write(LOCAL, &self.local_follows.text());
+    self.card_refresh(platform, login);
+    self.feed_refollowed();
+    self.say(line);
+    self.wake();
+  }
+
+  // a login: the follows kept on this device go to the account
+  pub(super) fn merge_local_follows(&mut self) {
+    if !self.local_follows.is_empty() {
+      let list = self.local_follows.entries().iter().map(|e| (e.id.clone(), e.name.clone())).collect();
+      self.net.send(Cmd::Social(social::Cmd::MergeFollows(list)));
+    }
+  }
+
+  pub(super) fn on_follows_merged(&mut self, done: Vec<Box<str>>) {
+    if done.is_empty() || self.me.is_none() {
+      return;
+    }
+    for id in &done {
+      self.local_follows.remove(id);
+    }
+    let _ = store::write(LOCAL, &self.local_follows.text());
+    self.net.send(Cmd::Social(social::Cmd::FollowedUsers));
+    self.feed_refollowed();
+    self.say(f("app.follow.merged", &[("n", &done.len().to_string())]));
   }
 
   pub(super) fn on_followed(&mut self, platform: Platform, login: Box<str>, want: bool, res: Result<(), FollowFail>) {
@@ -88,7 +165,7 @@ mod tests {
         .collect()
     };
     app.follow_slash("bob", true);
-    assert!(asked(&mut rx).is_empty(), "logged out");
+    assert_eq!(asked(&mut rx), ["bob None true"], "logged out: only who they are is asked, the follow stays here");
     app.me = Some(crate::net::auth::Me {
       username: "mellen".into(),
       platform: "twitch".into(),
@@ -119,5 +196,89 @@ mod tests {
     );
     app.on_net(NetEvent::Followed { platform: Platform::Twitch, login: "bob".into(), want: true, res: Ok(()) });
     assert!(matches!(app.cards.get(Platform::Twitch, "bob"), Some(Load::Done(i)) if i.follow == Some(true)));
+  }
+
+  fn cmds(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<Cmd> {
+    std::iter::from_fn(|| rx.try_recv().ok()).collect()
+  }
+
+  #[test]
+  fn signed_out_a_follow_is_kept_on_the_device_and_read_back_by_the_feed() {
+    let (net, mut rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    let info = Info { registered: true, profile_id: Some("u42".into()), ..Info::default() };
+    app.on_net(NetEvent::Card { platform: Platform::Twitch, login: "bob".into(), res: Ok(info) });
+    let _ = cmds(&mut rx);
+    app.follow(Platform::Twitch, "bob".into(), "", true);
+    assert_eq!(app.local_follows.authors(), [Box::from("u42")]);
+    assert!(
+      !cmds(&mut rx).iter().any(|c| matches!(c, Cmd::Social(social::Cmd::Follow { .. }))),
+      "nothing is sent to the account"
+    );
+    assert_eq!(crate::model::localfollow::List::parse(&store::read(LOCAL).unwrap()).authors().len(), 1, "kept on disk");
+    // a name that is not on heatsync is told so, a kick chatter is kept under the account heatsync makes for them
+    app.on_net(NetEvent::FollowId {
+      platform: Platform::Twitch,
+      login: "ghost".into(),
+      id: Err(FollowFail::NotOnHeatsync),
+    });
+    app.follow(Platform::Kick, "kim".into(), "123", true);
+    assert_eq!(app.local_follows.authors(), [Box::from("u42"), Box::from("kick_123")]);
+    // the feed reads those authors
+    app.feed.fetched = 0;
+    app.feed_entered();
+    let asked: Vec<_> = cmds(&mut rx)
+      .into_iter()
+      .filter_map(|c| match c {
+        Cmd::Social(social::Cmd::Feed { authors, .. }) => Some(authors),
+        _ => None,
+      })
+      .collect();
+    assert_eq!(asked, [vec![Box::from("u42"), Box::from("kick_123")]]);
+    // unfollow by the name it was kept under
+    app.follow_slash("bob", false);
+    assert_eq!(app.local_follows.authors(), [Box::from("kick_123")]);
+  }
+
+  #[test]
+  fn a_login_moves_the_device_follows_to_the_account_and_they_leave_the_list() {
+    let (net, mut rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    app.local_follows.add("u42", "bob");
+    app.local_follows.add("kick_7", "kim");
+    app.on_net(NetEvent::Me(Some(app_me())));
+    let sent: Vec<_> = cmds(&mut rx)
+      .into_iter()
+      .filter_map(|c| match c {
+        Cmd::Social(social::Cmd::MergeFollows(l)) => Some(l),
+        _ => None,
+      })
+      .collect();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].len(), 2);
+    app.on_net(NetEvent::FollowsMerged(vec!["u42".into()]));
+    assert_eq!(app.local_follows.authors(), [Box::from("kick_7")], "the one that stayed behind waits for next time");
+  }
+
+  fn app_me() -> crate::net::auth::Me {
+    crate::net::auth::Me {
+      username: "mellen".into(),
+      platform: "twitch".into(),
+      twitch: Some("mellen".into()),
+      twitch_id: Some(1),
+      names: vec!["mellen".into()],
+      kick: None,
+      youtube: None,
+      packs: vec![],
+    }
+  }
+
+  #[test]
+  fn signed_out_a_post_goes_out_with_no_login() {
+    let (net, mut rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    let _ = cmds(&mut rx);
+    app.publish("hello".into(), None, "hello".into());
+    assert!(cmds(&mut rx).iter().any(|c| matches!(c, Cmd::Social(social::Cmd::Post { .. }))));
   }
 }

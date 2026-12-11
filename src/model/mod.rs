@@ -38,6 +38,7 @@ pub mod linesel;
 pub mod links;
 pub mod live_dots;
 pub mod livegate;
+pub mod localfollow;
 pub mod lock;
 pub mod logs;
 pub mod mark;

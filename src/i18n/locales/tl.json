@@ -137,7 +137,7 @@
  "app.engage.upvote": "i-upvote",
  "app.engage.yes_delete": "oo, burahin",
  "app.feed.allow_it": "payagan ito sa browser mo, tapos subukan ulit",
- "app.feed.hint_login": "ctrl-l mag-log in para mag-post",
+ "app.feed.hint_login": "mag-type para mag-post nang anonymous · ctrl-l para mag-log in",
  "app.feed.hint_post": "i-post sa heatsync...",
  "app.feed.hint_reply": "mag-type para sumagot sa >>{id}",
  "app.feed.login_first": "mag-log in muna sa heatsync.org",
@@ -1988,5 +1988,7 @@
  "app.input.send_to_many": "ipadala sa {n}: {list}",
  "app.input.reply_in": "sagutin si @{user} sa {chan}",
  "app.sendto.channels.one": "{n} channel",
- "app.sendto.channels.other": "{n} channel"
+ "app.sendto.channels.other": "{n} channel",
+ "app.follow.local_full": "puno na ang follow list ng device na ito (200): mag-log in (ctrl-l) para ilipat sa account mo",
+ "app.follow.merged": "{n} follow ang inilipat sa account mo"
 }

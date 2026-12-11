@@ -137,7 +137,7 @@
  "app.engage.upvote": "vot pozitiv",
  "app.engage.yes_delete": "da, șterge",
  "app.feed.allow_it": "permite în browser, apoi încearcă din nou",
- "app.feed.hint_login": "ctrl-l conectează-te ca să postezi",
+ "app.feed.hint_login": "scrie pentru a posta anonim · ctrl-l autentificare",
  "app.feed.hint_post": "postează pe heatsync...",
  "app.feed.hint_reply": "scrie ca să răspunzi la >>{id}",
  "app.feed.login_first": "conectează-te mai întâi pe heatsync.org",
@@ -2000,5 +2000,7 @@
  "app.input.reply_in": "răspunde lui @{user} în {chan}",
  "app.sendto.channels.one": "{n} canal",
  "app.sendto.channels.few": "{n} canale",
- "app.sendto.channels.other": "{n} de canale"
+ "app.sendto.channels.other": "{n} de canale",
+ "app.follow.local_full": "lista de urmăriri a acestui dispozitiv e plină (200): autentifică-te (ctrl-l) ca să o muți în cont",
+ "app.follow.merged": "{n} urmăriri mutate în cont"
 }

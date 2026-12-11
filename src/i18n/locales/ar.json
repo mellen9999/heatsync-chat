@@ -137,7 +137,7 @@
  "app.engage.upvote": "تصويت إيجابي",
  "app.engage.yes_delete": "نعم، احذف",
  "app.feed.allow_it": "اسمح به في متصفحك ثم حاول مجددًا",
- "app.feed.hint_login": "ctrl-l سجّل الدخول للنشر",
+ "app.feed.hint_login": "اكتب للنشر مجهولًا · ctrl-l لتسجيل الدخول",
  "app.feed.hint_post": "انشر على heatsync...",
  "app.feed.hint_reply": "اكتب للرد على >>{id}",
  "app.feed.login_first": "سجّل دخول على heatsync.org أولًا",
@@ -2036,5 +2036,7 @@
  "app.sendto.channels.two": "قناتان",
  "app.sendto.channels.few": "{n} قنوات",
  "app.sendto.channels.many": "{n} قناة",
- "app.sendto.channels.other": "{n} قناة"
+ "app.sendto.channels.other": "{n} قناة",
+ "app.follow.local_full": "قائمة المتابعة على هذا الجهاز ممتلئة (200): سجّل الدخول (ctrl-l) لنقلها إلى حسابك",
+ "app.follow.merged": "تم نقل {n} متابعات إلى حسابك"
 }

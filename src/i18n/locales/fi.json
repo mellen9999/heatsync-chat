@@ -137,7 +137,7 @@
  "app.engage.upvote": "äänestä ylös",
  "app.engage.yes_delete": "kyllä, poista",
  "app.feed.allow_it": "salli se selaimessasi ja yritä uudelleen",
- "app.feed.hint_login": "ctrl-l kirjaudu postataksesi",
+ "app.feed.hint_login": "kirjoita julkaistaksesi nimettömänä · ctrl-l kirjaudu",
  "app.feed.hint_post": "julkaise heatsynciin...",
  "app.feed.hint_reply": "kirjoita vastataksesi viestiin >>{id}",
  "app.feed.login_first": "kirjaudu ensin sivulle heatsync.org",
@@ -1988,5 +1988,7 @@
  "app.input.send_to_many": "lähetä {n} kanavalle: {list}",
  "app.input.reply_in": "vastaa käyttäjälle @{user} kanavalla {chan}",
  "app.sendto.channels.one": "{n} kanava",
- "app.sendto.channels.other": "{n} kanavaa"
+ "app.sendto.channels.other": "{n} kanavaa",
+ "app.follow.local_full": "tämän laitteen seurauslista on täynnä (200): kirjaudu (ctrl-l) siirtääksesi sen tilillesi",
+ "app.follow.merged": "{n} seurausta siirretty tilillesi"
 }

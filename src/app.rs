@@ -495,6 +495,8 @@ pub struct App {
   tabsync: crate::model::tabsync::TabSync,
   // the guessed kick legs asked of heatsync this run (kickleg.rs)
   kick_asked: std::collections::HashSet<Box<str>>,
+  // the follows kept on this device while signed out (follow.rs)
+  local_follows: crate::model::localfollow::List,
   // input-method composition, and the window's side of it
   ime: Ime,
   ime_win: ime::ImeWin,
@@ -773,6 +775,7 @@ impl App {
       hs_uid: None,
       tabsync: Default::default(),
       kick_asked: Default::default(),
+      local_follows: store::read(follow::LOCAL).map(|t| crate::model::localfollow::List::parse(&t)).unwrap_or_default(),
       ui_get_at: None,
       ime: Ime::default(),
       ime_win: Default::default(),

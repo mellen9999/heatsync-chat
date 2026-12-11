@@ -137,7 +137,7 @@
  "app.engage.upvote": "hlasovat",
  "app.engage.yes_delete": "ano, smazat",
  "app.feed.allow_it": "povol to v prohlížeči a zkus to znovu",
- "app.feed.hint_login": "ctrl-l přihlásit pro psaní",
+ "app.feed.hint_login": "piš pro anonymní příspěvek · ctrl-l přihlášení",
  "app.feed.hint_post": "publikuj na heatsync...",
  "app.feed.hint_reply": "piš odpověď na >>{id}",
  "app.feed.login_first": "nejdřív se přihlas na heatsync.org",
@@ -2000,5 +2000,7 @@
  "app.input.reply_in": "odpovědět @{user} v {chan}",
  "app.sendto.channels.one": "{n} kanál",
  "app.sendto.channels.few": "{n} kanály",
- "app.sendto.channels.other": "{n} kanálů"
+ "app.sendto.channels.other": "{n} kanálů",
+ "app.follow.local_full": "seznam sledovaných v tomto zařízení je plný (200): přihlas se (ctrl-l) a přesune se do účtu",
+ "app.follow.merged": "{n} sledovaných přesunuto do účtu"
 }

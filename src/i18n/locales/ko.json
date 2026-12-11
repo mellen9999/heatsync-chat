@@ -137,7 +137,7 @@
  "app.engage.upvote": "추천",
  "app.engage.yes_delete": "네, 삭제",
  "app.feed.allow_it": "브라우저에서 허용한 뒤 다시 시도",
- "app.feed.hint_login": "ctrl-l 로그인하고 포스트",
+ "app.feed.hint_login": "입력하면 익명으로 게시 · ctrl-l 로그인",
  "app.feed.hint_post": "heatsync에 포스트...",
  "app.feed.hint_reply": "입력하여 >>{id}에 답글",
  "app.feed.login_first": "먼저 heatsync.org에 로그인",
@@ -1976,5 +1976,7 @@
  "app.input.send_to": "{name}에 보내기",
  "app.input.send_to_many": "{n}개 채널에 보내기: {list}",
  "app.input.reply_in": "{chan}의 @{user}에게 답장",
- "app.sendto.channels.other": "{n}개 채널"
+ "app.sendto.channels.other": "{n}개 채널",
+ "app.follow.local_full": "이 기기의 팔로우 목록이 가득 찼어요 (200): ctrl-l 로그인하면 계정으로 옮겨져요",
+ "app.follow.merged": "팔로우 {n}개를 계정으로 옮겼어요"
 }

@@ -118,14 +118,22 @@ impl App {
     self.card_changed();
   }
 
+  fn follows_now(&self, i: &crate::model::card::Info, who: &Subject) -> Option<bool> {
+    if self.me.is_some() {
+      return i.follow.or_else(|| shadow_id(who.platform, &who.user_id).map(|_| false));
+    }
+    let id = i.profile_id.clone().or_else(|| shadow_id(who.platform, &who.user_id))?;
+    Some(self.local_follows.has(&id))
+  }
+
   // the ext's card has its logs cell first, then follow / unfollow once heatsync says which
   fn card_rows(&self, who: &Subject, info: &Load, clip: &Clip) -> Vec<(Act, String)> {
     let mut rows = vec![(Act::Logs, t("app.card.chat_logs").to_owned())];
     if let Load::Done(i) = info
-      && self.me.is_some()
       && !who.own
-      // follow unknown (no account to ask about): a kick or youtube chatter can still be followed
-      && let Some(f) = i.follow.or_else(|| shadow_id(who.platform, &who.user_id).map(|_| false))
+      // follow unknown (no account to ask about): a kick or youtube chatter can still be followed. signed out the
+      // follow is the one this device keeps
+      && let Some(f) = self.follows_now(i, who)
     {
       rows.push((Act::Follow(!f), if f { t("app.card.unfollow") } else { t("app.card.follow") }.into()));
     }
@@ -336,7 +344,8 @@ mod tests {
     let mut app = App::new(net, vec!["forsen".into()], false);
     let has = |r: Vec<String>| r.iter().any(|l| l == t("app.card.follow"));
     let none = || Info::default();
-    assert!(!has(rows(&app, Platform::Kick, "123", none())), "signed out: no follow row");
+    assert!(has(rows(&app, Platform::Kick, "123", none())), "signed out: kept on this device");
+    assert!(!has(rows(&app, Platform::Twitch, "55", none())), "no id to keep it under: no row");
     app.me = Some(crate::net::auth::Me {
       username: "mellen".into(),
       platform: "twitch".into(),

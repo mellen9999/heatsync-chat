@@ -137,7 +137,7 @@
  "app.engage.upvote": "הצבעה בעד",
  "app.engage.yes_delete": "כן, מחק",
  "app.feed.allow_it": "אשר זאת בדפדפן ונסה שוב",
- "app.feed.hint_login": "ctrl-l התחבר כדי לפרסם",
+ "app.feed.hint_login": "כתוב כדי לפרסם בעילום שם · ctrl-l להתחברות",
  "app.feed.hint_post": "פרסם ב-heatsync...",
  "app.feed.hint_reply": "הקלד כדי להגיב ל->>{id}",
  "app.feed.login_first": "התחבר תחילה ב-heatsync.org",
@@ -2000,5 +2000,7 @@
  "app.input.reply_in": "תשובה ל-@{user} ב-{chan}",
  "app.sendto.channels.one": "ערוץ אחד",
  "app.sendto.channels.two": "{n} ערוצים",
- "app.sendto.channels.other": "{n} ערוצים"
+ "app.sendto.channels.other": "{n} ערוצים",
+ "app.follow.local_full": "רשימת המעקב של המכשיר מלאה (200): התחבר (ctrl-l) כדי להעביר אותה לחשבון",
+ "app.follow.merged": "{n} מעקבים הועברו לחשבון שלך"
 }

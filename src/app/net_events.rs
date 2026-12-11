@@ -624,6 +624,8 @@ impl App {
       NetEvent::Chan { chan, cmd, res } => self.on_chan_tools(chan, cmd, res),
       NetEvent::Tools { chan, res } => self.on_tools(chan, res),
       NetEvent::Followed { platform, login, want, res } => self.on_followed(platform, login, want, res),
+      NetEvent::FollowId { platform, login, id } => self.on_follow_id(platform, login, id),
+      NetEvent::FollowsMerged(done) => self.on_follows_merged(done),
       NetEvent::TagCard(tag, res) => self.on_tag_card(tag, res),
       NetEvent::NoteSaved { platform, login, text, ok } => self.note_saved(platform, &login, &text, ok),
       // an answer that outlived its login (logout raced the fetch) must not seed the next state
@@ -856,6 +858,8 @@ impl App {
         // every re-check (reconnect, renewal, relink) re-sends who we are: only a new login is news
         if switched && let Some(m) = &me {
           self.say(f("app.logged_in_as", &[("name", &m.username)]));
+          // what was followed on this device while signed out goes to the account
+          self.merge_local_follows();
         }
         // logged out, or another account over this one: their mentions are not the next one's
         if me.is_none() || (switched && self.me.is_some()) {

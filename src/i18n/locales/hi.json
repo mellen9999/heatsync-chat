@@ -137,7 +137,7 @@
  "app.engage.upvote": "अपवोट",
  "app.engage.yes_delete": "हाँ, हटाओ",
  "app.feed.allow_it": "अपने ब्राउज़र में अनुमति दो, फिर फिर कोशिश करो",
- "app.feed.hint_login": "पोस्ट करने के लिए ctrl-l लॉग इन",
+ "app.feed.hint_login": "गुमनाम पोस्ट के लिए लिखो · ctrl-l से लॉगिन",
  "app.feed.hint_post": "heatsync पर पोस्ट करें...",
  "app.feed.hint_reply": ">>{id} को जवाब लिखो",
  "app.feed.login_first": "पहले heatsync.org पर लॉगिन करें",
@@ -1988,5 +1988,7 @@
  "app.input.send_to_many": "{n} को भेजें: {list}",
  "app.input.reply_in": "{chan} में @{user} को जवाब",
  "app.sendto.channels.one": "{n} चैनल",
- "app.sendto.channels.other": "{n} चैनल"
+ "app.sendto.channels.other": "{n} चैनल",
+ "app.follow.local_full": "इस डिवाइस की फ़ॉलो सूची भरी है (200): लॉगिन करो (ctrl-l) और इसे अपने खाते में ले जाओ",
+ "app.follow.merged": "{n} फ़ॉलो तुम्हारे खाते में चले गए"
 }

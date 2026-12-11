@@ -112,7 +112,16 @@ impl App {
       return;
     }
     self.feed.loading = true;
-    self.net.send(Cmd::Social(social::Cmd::Feed { page }));
+    let authors = if self.me.is_none() { self.local_follows.authors() } else { Vec::new() };
+    self.net.send(Cmd::Social(social::Cmd::Feed { page, authors }));
+  }
+
+  // who you follow changed (a follow, or a login moved them): the list is read again, now if it is in view
+  pub(super) fn feed_refollowed(&mut self) {
+    self.feed.fetched = 0;
+    if self.kind() == Kind::Feed {
+      self.feed_entered();
+    }
   }
 
   // the tab came into view: first load, or a refresh once it is two minutes old
@@ -432,13 +441,8 @@ impl App {
 
   // send a post. `restore` is what goes back in the box if it can't go (logged out, too long) or fails
   pub(super) fn publish(&mut self, text: String, reply_to: Option<Box<str>>, restore: String) {
-    let why = if self.me.is_none() {
-      Some(login_first())
-    } else if engage::too_long(&text) {
-      Some(t("app.engage.too_long"))
-    } else {
-      None
-    };
+    // signed out it is the site's anonymous post: no login needed
+    let why = if engage::too_long(&text) { Some(t("app.engage.too_long")) } else { None };
     if let Some(why) = why {
       self.line.load(restore);
       self.input_dirty = true;
@@ -450,9 +454,9 @@ impl App {
 
   pub(super) fn feed_hint(&self) -> String {
     match (&self.feed.thread, &self.me) {
-      (_, None) => t("app.feed.hint_login").into(),
       (Some(t), _) => f("app.feed.hint_reply", &[("id", crate::model::post::short(&t.id))]),
-      (None, _) => t("app.feed.hint_post").into(),
+      (None, None) => t("app.feed.hint_login").into(),
+      (None, Some(_)) => t("app.feed.hint_post").into(),
     }
   }
 }

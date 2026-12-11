@@ -137,7 +137,7 @@
  "app.engage.upvote": "beğen",
  "app.engage.yes_delete": "evet, sil",
  "app.feed.allow_it": "tarayıcında izin ver, sonra tekrar dene",
- "app.feed.hint_login": "paylaşmak için ctrl-l ile giriş yap",
+ "app.feed.hint_login": "anonim paylaşmak için yaz · ctrl-l giriş yap",
  "app.feed.hint_post": "heatsync'e post at...",
  "app.feed.hint_reply": ">>{id} yanıtlamak için yaz",
  "app.feed.login_first": "önce heatsync.org'da giriş yap",
@@ -1988,5 +1988,7 @@
  "app.input.send_to_many": "{n} kanala gönder: {list}",
  "app.input.reply_in": "{chan} içinde @{user} kullanıcısına yanıt",
  "app.sendto.channels.one": "{n} kanal",
- "app.sendto.channels.other": "{n} kanal"
+ "app.sendto.channels.other": "{n} kanal",
+ "app.follow.local_full": "bu cihazın takip listesi dolu (200): hesabına taşımak için giriş yap (ctrl-l)",
+ "app.follow.merged": "{n} takip hesabına taşındı"
 }

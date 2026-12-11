@@ -137,7 +137,7 @@
  "app.engage.upvote": "votar a favor",
  "app.engage.yes_delete": "sí, borrar",
  "app.feed.allow_it": "permítelo en tu navegador y vuelve a intentarlo",
- "app.feed.hint_login": "ctrl-l inicia sesión para publicar",
+ "app.feed.hint_login": "escribe para publicar anónimo · ctrl-l entrar",
  "app.feed.hint_post": "publicar en heatsync...",
  "app.feed.hint_reply": "escribe para responder a >>{id}",
  "app.feed.login_first": "inicia sesión en heatsync.org primero",
@@ -1988,5 +1988,7 @@
  "app.input.send_to_many": "enviar a {n}: {list}",
  "app.input.reply_in": "responder a @{user} en {chan}",
  "app.sendto.channels.one": "{n} canal",
- "app.sendto.channels.other": "{n} canales"
+ "app.sendto.channels.other": "{n} canales",
+ "app.follow.local_full": "la lista de seguidos de este dispositivo está llena (200): entra (ctrl-l) para pasarla a tu cuenta",
+ "app.follow.merged": "{n} seguidos pasados a tu cuenta"
 }

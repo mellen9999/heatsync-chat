@@ -137,7 +137,7 @@
  "app.engage.upvote": "upvoten",
  "app.engage.yes_delete": "ja, löschen",
  "app.feed.allow_it": "erlaube es in deinem Browser, dann nochmal versuchen",
- "app.feed.hint_login": "ctrl-l anmelden zum Posten",
+ "app.feed.hint_login": "tippen zum anonym Posten · ctrl-l anmelden",
  "app.feed.hint_post": "auf heatsync posten...",
  "app.feed.hint_reply": "tippen, um auf >>{id} zu antworten",
  "app.feed.login_first": "zuerst auf heatsync.org einloggen",
@@ -1988,5 +1988,7 @@
  "app.input.send_to_many": "senden an {n}: {list}",
  "app.input.reply_in": "Antwort an @{user} in {chan}",
  "app.sendto.channels.one": "{n} Kanal",
- "app.sendto.channels.other": "{n} Kanäle"
+ "app.sendto.channels.other": "{n} Kanäle",
+ "app.follow.local_full": "die Folgeliste dieses Geräts ist voll (200): anmelden (ctrl-l), um sie in dein Konto zu verschieben",
+ "app.follow.merged": "{n} Follows in dein Konto verschoben"
 }

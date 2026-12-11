@@ -561,6 +561,14 @@ pub enum NetEvent {
     want: bool,
     res: Result<(), social::FollowFail>,
   },
+  // signed out: the heatsync id a follow is kept under on this device (Err = no account behind the name)
+  FollowId {
+    platform: crate::model::message::Platform,
+    login: Box<str>,
+    id: Result<Box<str>, social::FollowFail>,
+  },
+  // the follows kept on this device that a login moved to the account (their ids leave the list)
+  FollowsMerged(Vec<Box<str>>),
   WhisperSent {
     key: u64,
     res: Result<crate::model::whisper::Who, crate::model::whisper::Fail>,

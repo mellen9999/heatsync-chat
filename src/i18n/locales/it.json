@@ -137,7 +137,7 @@
  "app.engage.upvote": "voto positivo",
  "app.engage.yes_delete": "sì, elimina",
  "app.feed.allow_it": "consentilo nel browser, poi riprova",
- "app.feed.hint_login": "ctrl-l accedi per postare",
+ "app.feed.hint_login": "scrivi per postare in anonimo · ctrl-l accedi",
  "app.feed.hint_post": "posta su heatsync...",
  "app.feed.hint_reply": "scrivi per rispondere a >>{id}",
  "app.feed.login_first": "accedi prima su heatsync.org",
@@ -1988,5 +1988,7 @@
  "app.input.send_to_many": "invia a {n}: {list}",
  "app.input.reply_in": "rispondi a @{user} in {chan}",
  "app.sendto.channels.one": "{n} canale",
- "app.sendto.channels.other": "{n} canali"
+ "app.sendto.channels.other": "{n} canali",
+ "app.follow.local_full": "la lista dei seguiti di questo dispositivo è piena (200): accedi (ctrl-l) per spostarla sul tuo account",
+ "app.follow.merged": "{n} seguiti spostati sul tuo account"
 }

@@ -137,7 +137,7 @@
  "app.engage.upvote": "θετική ψήφος",
  "app.engage.yes_delete": "ναι, διαγραφή",
  "app.feed.allow_it": "επίτρεψέ το στον browser και δοκίμασε ξανά",
- "app.feed.hint_login": "ctrl-l σύνδεση για ανάρτηση",
+ "app.feed.hint_login": "γράψε για ανώνυμη ανάρτηση · ctrl-l σύνδεση",
  "app.feed.hint_post": "δημοσίευση στο heatsync...",
  "app.feed.hint_reply": "γράψε για απάντηση στο >>{id}",
  "app.feed.login_first": "συνδέσου πρώτα στο heatsync.org",
@@ -1988,5 +1988,7 @@
  "app.input.send_to_many": "αποστολή σε {n}: {list}",
  "app.input.reply_in": "απάντηση στον @{user} στο {chan}",
  "app.sendto.channels.one": "{n} κανάλι",
- "app.sendto.channels.other": "{n} κανάλια"
+ "app.sendto.channels.other": "{n} κανάλια",
+ "app.follow.local_full": "η λίστα ακολούθων αυτής της συσκευής είναι γεμάτη (200): συνδέσου (ctrl-l) για να περάσει στον λογαριασμό σου",
+ "app.follow.merged": "{n} ακολουθήσεις μεταφέρθηκαν στον λογαριασμό σου"
 }

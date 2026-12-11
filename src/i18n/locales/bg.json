@@ -137,7 +137,7 @@
  "app.engage.upvote": "харесване",
  "app.engage.yes_delete": "да, изтрий",
  "app.feed.allow_it": "разреши го в браузъра и опитай пак",
- "app.feed.hint_login": "ctrl-l вход за публикуване",
+ "app.feed.hint_login": "пиши, за да публикуваш анонимно · ctrl-l за вход",
  "app.feed.hint_post": "публикувай в heatsync...",
  "app.feed.hint_reply": "пиши, за да отговориш на >>{id}",
  "app.feed.login_first": "влез първо в heatsync.org",
@@ -1988,5 +1988,7 @@
  "app.input.send_to_many": "изпрати до {n}: {list}",
  "app.input.reply_in": "отговор на @{user} в {chan}",
  "app.sendto.channels.one": "{n} канал",
- "app.sendto.channels.other": "{n} канала"
+ "app.sendto.channels.other": "{n} канала",
+ "app.follow.local_full": "списъкът със следвани на това устройство е пълен (200): влез (ctrl-l), за да го преместиш в акаунта си",
+ "app.follow.merged": "{n} следвани са преместени в акаунта ти"
 }

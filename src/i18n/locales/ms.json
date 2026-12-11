@@ -137,7 +137,7 @@
  "app.engage.upvote": "undi naik",
  "app.engage.yes_delete": "ya, padam",
  "app.feed.allow_it": "benarkan dalam pelayar anda, kemudian cuba lagi",
- "app.feed.hint_login": "ctrl-l log masuk untuk siar",
+ "app.feed.hint_login": "taip untuk siar tanpa nama · ctrl-l untuk log masuk",
  "app.feed.hint_post": "siar di heatsync...",
  "app.feed.hint_reply": "taip untuk balas >>{id}",
  "app.feed.login_first": "log masuk dahulu di heatsync.org",
@@ -1976,5 +1976,7 @@
  "app.input.send_to": "hantar ke {name}",
  "app.input.send_to_many": "hantar ke {n}: {list}",
  "app.input.reply_in": "balas @{user} dalam {chan}",
- "app.sendto.channels.other": "{n} saluran"
+ "app.sendto.channels.other": "{n} saluran",
+ "app.follow.local_full": "senarai ikutan peranti ini penuh (200): log masuk (ctrl-l) untuk pindah ke akaun anda",
+ "app.follow.merged": "{n} ikutan dipindah ke akaun anda"
 }

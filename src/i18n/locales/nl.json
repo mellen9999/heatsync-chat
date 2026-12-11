@@ -137,7 +137,7 @@
  "app.engage.upvote": "upvoten",
  "app.engage.yes_delete": "ja, verwijderen",
  "app.feed.allow_it": "sta het toe in je browser en probeer opnieuw",
- "app.feed.hint_login": "ctrl-l inloggen om te posten",
+ "app.feed.hint_login": "typ om anoniem te posten · ctrl-l inloggen",
  "app.feed.hint_post": "plaats op heatsync...",
  "app.feed.hint_reply": "typ om te reageren op >>{id}",
  "app.feed.login_first": "log eerst in op heatsync.org",
@@ -1988,5 +1988,7 @@
  "app.input.send_to_many": "verstuur naar {n}: {list}",
  "app.input.reply_in": "antwoord aan @{user} in {chan}",
  "app.sendto.channels.one": "{n} kanaal",
- "app.sendto.channels.other": "{n} kanalen"
+ "app.sendto.channels.other": "{n} kanalen",
+ "app.follow.local_full": "de volglijst van dit apparaat is vol (200): log in (ctrl-l) om hem naar je account te verplaatsen",
+ "app.follow.merged": "{n} volgers naar je account verplaatst"
 }

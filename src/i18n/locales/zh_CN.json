@@ -137,7 +137,7 @@
  "app.engage.upvote": "点赞",
  "app.engage.yes_delete": "是，删除",
  "app.feed.allow_it": "请在浏览器中允许，然后重试",
- "app.feed.hint_login": "ctrl-l 登录后发帖",
+ "app.feed.hint_login": "直接输入即可匿名发帖 · ctrl-l 登录",
  "app.feed.hint_post": "发布到 heatsync...",
  "app.feed.hint_reply": "输入内容以回复 >>{id}",
  "app.feed.login_first": "请先在 heatsync.org 登录",
@@ -1976,5 +1976,7 @@
  "app.input.send_to": "发送到 {name}",
  "app.input.send_to_many": "发送到 {n} 个：{list}",
  "app.input.reply_in": "在 {chan} 回复 @{user}",
- "app.sendto.channels.other": "{n} 个频道"
+ "app.sendto.channels.other": "{n} 个频道",
+ "app.follow.local_full": "本设备的关注列表已满 (200)：用 ctrl-l 登录即可移到账号里",
+ "app.follow.merged": "已把 {n} 个关注移到账号"
 }

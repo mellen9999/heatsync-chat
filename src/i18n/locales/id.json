@@ -137,7 +137,7 @@
  "app.engage.upvote": "upvote",
  "app.engage.yes_delete": "ya, hapus",
  "app.feed.allow_it": "izinkan di browsermu, lalu coba lagi",
- "app.feed.hint_login": "ctrl-l masuk untuk posting",
+ "app.feed.hint_login": "ketik untuk posting anonim · ctrl-l untuk masuk",
  "app.feed.hint_post": "post ke heatsync...",
  "app.feed.hint_reply": "ketik untuk membalas >>{id}",
  "app.feed.login_first": "login dulu di heatsync.org",
@@ -1976,5 +1976,7 @@
  "app.input.send_to": "kirim ke {name}",
  "app.input.send_to_many": "kirim ke {n}: {list}",
  "app.input.reply_in": "balas @{user} di {chan}",
- "app.sendto.channels.other": "{n} kanal"
+ "app.sendto.channels.other": "{n} kanal",
+ "app.follow.local_full": "daftar ikutan di perangkat ini penuh (200): masuk (ctrl-l) untuk memindahkannya ke akunmu",
+ "app.follow.merged": "{n} ikutan dipindah ke akunmu"
 }

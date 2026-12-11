@@ -137,7 +137,7 @@
  "app.engage.upvote": "felszavazás",
  "app.engage.yes_delete": "igen, törlés",
  "app.feed.allow_it": "engedélyezd a böngésződben, majd próbáld újra",
- "app.feed.hint_login": "ctrl-l belépés a posztoláshoz",
+ "app.feed.hint_login": "írj a névtelen posztoláshoz · ctrl-l belépés",
  "app.feed.hint_post": "posztolás a heatsync-re...",
  "app.feed.hint_reply": "írj választ erre: >>{id}",
  "app.feed.login_first": "először jelentkezz be a heatsync.org-on",
@@ -1988,5 +1988,7 @@
  "app.input.send_to_many": "küldés ide ({n}): {list}",
  "app.input.reply_in": "válasz @{user} üzenetére itt: {chan}",
  "app.sendto.channels.one": "{n} csatorna",
- "app.sendto.channels.other": "{n} csatorna"
+ "app.sendto.channels.other": "{n} csatorna",
+ "app.follow.local_full": "az eszköz követési listája tele van (200): lépj be (ctrl-l), és átkerül a fiókodra",
+ "app.follow.merged": "{n} követés átkerült a fiókodra"
 }

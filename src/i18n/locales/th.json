@@ -137,7 +137,7 @@
  "app.engage.upvote": "อัปโหวต",
  "app.engage.yes_delete": "ใช่ ลบ",
  "app.feed.allow_it": "อนุญาตในเบราว์เซอร์ แล้วลองใหม่",
- "app.feed.hint_login": "ctrl-l ล็อกอินเพื่อโพสต์",
+ "app.feed.hint_login": "พิมพ์เพื่อโพสต์แบบไม่ระบุชื่อ · ctrl-l เพื่อเข้าสู่ระบบ",
  "app.feed.hint_post": "โพสต์ไปที่ heatsync...",
  "app.feed.hint_reply": "พิมพ์เพื่อตอบ >>{id}",
  "app.feed.login_first": "ล็อกอินที่ heatsync.org ก่อน",
@@ -1976,5 +1976,7 @@
  "app.input.send_to": "ส่งไปที่ {name}",
  "app.input.send_to_many": "ส่งไป {n} ช่อง: {list}",
  "app.input.reply_in": "ตอบ @{user} ใน {chan}",
- "app.sendto.channels.other": "{n} ช่อง"
+ "app.sendto.channels.other": "{n} ช่อง",
+ "app.follow.local_full": "รายการติดตามในเครื่องนี้เต็มแล้ว (200): เข้าสู่ระบบ (ctrl-l) เพื่อย้ายไปยังบัญชีของคุณ",
+ "app.follow.merged": "ย้ายการติดตาม {n} รายการไปยังบัญชีแล้ว"
 }

@@ -137,7 +137,7 @@
  "app.engage.upvote": "bình chọn",
  "app.engage.yes_delete": "có, xóa",
  "app.feed.allow_it": "hãy cho phép trong trình duyệt, rồi thử lại",
- "app.feed.hint_login": "ctrl-l đăng nhập để đăng bài",
+ "app.feed.hint_login": "gõ để đăng ẩn danh · ctrl-l để đăng nhập",
  "app.feed.hint_post": "đăng lên heatsync...",
  "app.feed.hint_reply": "gõ để trả lời >>{id}",
  "app.feed.login_first": "đăng nhập heatsync.org trước",
@@ -1976,5 +1976,7 @@
  "app.input.send_to": "gửi tới {name}",
  "app.input.send_to_many": "gửi tới {n}: {list}",
  "app.input.reply_in": "trả lời @{user} trong {chan}",
- "app.sendto.channels.other": "{n} kênh"
+ "app.sendto.channels.other": "{n} kênh",
+ "app.follow.local_full": "danh sách theo dõi trên thiết bị này đã đầy (200): đăng nhập (ctrl-l) để chuyển sang tài khoản",
+ "app.follow.merged": "đã chuyển {n} lượt theo dõi sang tài khoản"
 }
