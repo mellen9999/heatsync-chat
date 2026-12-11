@@ -367,6 +367,21 @@ impl App {
     self.wake();
   }
 
+  // the picks of a line worth telling anyone: not a word twitch draws itself, not one you block, not the picture the
+  // word would have sent anyway. (what a ticket files for a line sent with no login, and what `ship_picks` vouches)
+  pub(super) fn told_picks(&self, text: &str, picks: &Registry) -> Vec<(Box<str>, crate::model::catalog::Rec)> {
+    let (d, res) = (self.draft(), &self.res);
+    picks
+      .sent(text)
+      .into_iter()
+      .filter(|(name, rec)| {
+        let plain = d.word(None, name);
+        let native = d.leg == Some(Platform::Twitch) && matches!(plain, Some((_, From::Native)));
+        !(native || res.blocked.contains(name, &rec.url) || plain.as_ref().is_some_and(|(f, _)| f.0 == rec.url))
+      })
+      .collect()
+  }
+
   // a line is leaving with the picks made in it (tab, the picker, a clicked emote). a pick that is not
   // what the word would have sent anyway is told to the room (`emotes:used`, the vouches returned), so
   // everyone draws the picture you saw in the box. one that is not here yet (not yours, not the room's, not
@@ -382,12 +397,7 @@ impl App {
     let chan = self.draft_room();
     let mut vouches = Vec::new();
     let mut adds = Vec::new();
-    for (name, rec) in picks.sent(text) {
-      let plain = d.word(None, &name);
-      let native = d.leg == Some(Platform::Twitch) && matches!(plain, Some((_, From::Native)));
-      if native || res.blocked.contains(&name, &rec.url) || plain.as_ref().is_some_and(|(f, _)| f.0 == rec.url) {
-        continue;
-      }
+    for (name, rec) in self.told_picks(text, picks) {
       vouches.push(Vouch { name: name.clone(), url: rec.url.clone(), provider: rec.provider });
       let owned = d.me.and_then(|id| res.senders.peek(id, &name, d.now)).map(|e| &*e.url);
       let here = |e: Option<&crate::emotes::Emote>| e.is_some_and(|e| e.url == rec.url);

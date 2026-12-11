@@ -58,6 +58,7 @@ mod session;
 pub mod seventv;
 pub mod social;
 pub mod standing;
+pub mod ticketmint;
 pub mod tickets;
 pub mod twclip;
 pub mod update;
@@ -684,6 +685,8 @@ pub enum Cmd {
   Present(crate::cosmetics::id::PaintId),
   // an emote ticket a line carried (net::dupe::ticket): its pictures are asked of heatsync, no login
   Ticket(u32),
+  // the picks of a send with no heatsync login, filed for a ticket its lines carry (net::ticketmint)
+  Mint(ticketmint::Ask),
   // read (true) or stop reading (false) a channel's streamer's own heatsync emotes
   Owner(Leg, bool),
   // read (true) or stop reading (false) a kick or youtube channel's 7tv and bttv emotes
@@ -1062,6 +1065,7 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
   let gate = Arc::new(Semaphore::new(IMAGE_FETCHES));
   let reads = Arc::new(Semaphore::new(personal::IN_FLIGHT));
   let (irc_send, sess_send) = (irc_tx.clone(), sess_tx.clone());
+  let (mints, mut send_lanes) = (ticketmint::Mints::default(), lanes::Lanes::default());
   while let Some(cmd) = rx.recv().await {
     match cmd {
       Cmd::Join(ch) => {
@@ -1239,7 +1243,8 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
         let _ = sess_tx.send(session::Cmd::Pick);
       }
       // a line never waits on an emote add (emote rule 7): the room draws a pick from its vouch
-      c @ Cmd::Send { .. } => sendline::send_line(c, &irc_send, &sess_send, &standing, &out),
+      c @ Cmd::Send { .. } => sendline::send_line(c, &irc_send, &sess_send, &standing, &mints, &mut send_lanes, &out),
+      Cmd::Mint(ask) => mints.start(http.clone(), ask),
       Cmd::Ticket(n) => watch("emote ticket", tickets::fetch(http.clone(), n, out.clone()), out.clone()),
       Cmd::Sender(id, ver) => {
         let _ = snd_tx.send((id, ver));

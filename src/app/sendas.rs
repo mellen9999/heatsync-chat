@@ -3,8 +3,11 @@
 use super::App;
 use super::pop::Act;
 use crate::i18n::f;
+use crate::model::catalog::Registry;
 use crate::model::message::Platform;
+use crate::net::Cmd;
 use crate::net::auth::Provider;
+use crate::net::ticketmint::{Ask, Pick, ref_of};
 
 #[derive(Default)]
 pub struct SendAs {
@@ -59,10 +62,91 @@ impl App {
     rows
   }
 
+  // a line sent with no heatsync login but a sign-in made to send: its picks (or, once a day, a hello) are filed for a
+  // ticket the line carries, so other heatsync apps draw them and the name wears the [H] mark. asked before the
+  // legs go; the net waits a moment for the answer and sends the line plain without it
+  pub(super) fn mint_ticket(&self, open: &[(Platform, Box<str>)], text: &str, picked: &Registry, send: &str) {
+    if self.me.is_some() {
+      return;
+    }
+    let who: Vec<Box<str>> =
+      open.iter().filter_map(|(p, _)| self.sendas.on(*p).map(|n| format!("{}:{n}", p.name()).into())).collect();
+    if who.is_empty() {
+      return;
+    }
+    let picks = self
+      .told_picks(text, picked)
+      .into_iter()
+      .filter_map(|(name, rec)| ref_of(&rec.url).map(|(provider, id)| Pick { name, provider, id }))
+      .collect();
+    self.net.send(Cmd::Mint(Ask { send: send.into(), picks, who }));
+  }
+
   pub(super) fn on_grant(&mut self, p: Platform, login: Option<Box<str>>) {
     self.sendas.set(p, login);
     self.account_refresh();
     self.input_dirty = true;
     self.wake();
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use crate::model::catalog::{Hit, Source};
+  use crate::net::Net;
+
+  fn asked(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<Ask> {
+    std::iter::from_fn(|| rx.try_recv().ok())
+      .filter_map(|c| if let Cmd::Mint(a) = c { Some(a) } else { None })
+      .collect()
+  }
+
+  fn picked(name: &str, id: &str) -> Registry {
+    let mut r = Registry::default();
+    r.track(&Hit {
+      name: name.into(),
+      url: format!("https://cdn.7tv.app/emote/{id}/1x.webp").into(),
+      source: Source::SevenTv,
+      zero_width: false,
+    });
+    r
+  }
+
+  // a line sent with only a send-only sign-in files its picks (named as the server names an emote) and who it goes
+  // out as; with a heatsync login, or no sign-in at all, nothing is filed
+  #[test]
+  fn a_signed_out_send_files_its_picks_for_a_ticket_and_a_signed_in_one_does_not() {
+    let (net, mut rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    let to = [(Platform::Twitch, Box::<str>::from("forsen")), (Platform::Kick, "xqc".into())];
+    let picks = picked("zzcatLol", "60ae958e229664e8667aea38");
+    app.mint_ticket(&to, "zzcatLol hi", &picks, "hsc-1");
+    assert!(asked(&mut rx).is_empty(), "no sign-in at all: nothing to say as");
+    app.on_grant(Platform::Twitch, Some("mellen".into()));
+    app.mint_ticket(&to, "zzcatLol hi", &picks, "hsc-1");
+    let got = asked(&mut rx);
+    assert_eq!(got.len(), 1);
+    assert_eq!((&*got[0].send, got[0].who.iter().map(|w| &**w).collect::<Vec<_>>()), ("hsc-1", vec!["twitch:mellen"]));
+    assert_eq!(
+      got[0].picks,
+      [Pick { name: "zzcatLol".into(), provider: "7tv", id: "60ae958e229664e8667aea38".into() }]
+    );
+    // no pick in the line: still asked, with none (the net says hello once a day, or files nothing)
+    app.mint_ticket(&to, "hi", &picks, "hsc-2");
+    assert!(asked(&mut rx).iter().all(|a| a.picks.is_empty()));
+    // a heatsync login stamps lines itself
+    app.me = Some(crate::net::auth::Me {
+      username: "m".into(),
+      platform: "twitch".into(),
+      twitch: None,
+      twitch_id: None,
+      names: vec![],
+      kick: None,
+      youtube: None,
+      packs: vec![],
+    });
+    app.mint_ticket(&to, "zzcatLol hi", &picks, "hsc-3");
+    assert!(asked(&mut rx).is_empty());
   }
 }

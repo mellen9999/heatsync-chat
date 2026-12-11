@@ -1,15 +1,27 @@
-// a chat line from the box to its feed: twitch over irc, kick and youtube through heatsync
+// a chat line from the box to its feed: twitch over irc, kick and youtube through heatsync (or, with no login, twitch and
+// kick straight to their own senders)
 use tokio::sync::mpsc;
 
-use super::standing::{Refusal, Standing};
+use super::dupe::ticket;
+use super::lanes::Lanes;
+use super::standing::{Refusal, Standing, Who};
+use super::ticketmint::Mints;
 use super::{Cmd, NetEvent, Out, irc, session};
 use crate::model::message::Platform;
 
+// what kick keeps of a line, in bytes (the ext's send-targets.js)
+const KICK_BYTES: usize = 2048;
+
+// a line's one send id and what it asked to be filed (net::ticketmint) live in `mints`; lines with no heatsync login
+// leave through `lanes`, one room's lines in order, each after the ticket of its own send (never more than a
+// moment's wait, and a line that has none goes out as it is)
 pub(super) fn send_line(
   c: Cmd,
   irc_tx: &mpsc::UnboundedSender<irc::Cmd>,
   sess_tx: &mpsc::UnboundedSender<session::Cmd>,
   standing: &Standing,
+  mints: &Mints,
+  lanes: &mut Lanes,
   out: &Out,
 ) {
   let Cmd::Send { platform, chan, text, reply, send } = c else { return };
@@ -19,11 +31,44 @@ pub(super) fn send_line(
     out.send(NetEvent::NotSent(Refusal { send, platform, chan, why }));
     return;
   }
+  // a heatsync login stamps its lines itself; without one, a line may carry a ticket for its picks
+  if standing.get() == Who::Out && platform != Platform::Youtube {
+    let (irc_tx, sess_tx, mints) = (irc_tx.clone(), sess_tx.clone(), mints.clone());
+    let key = format!("{}/{chan}", platform.name());
+    lanes.run(&key, async move {
+      let ticket = match &send {
+        Some(id) => mints.ticket(id).await,
+        None => None,
+      };
+      leave(platform, chan, text, reply, send, ticket, &irc_tx, &sess_tx);
+    });
+    return;
+  }
+  leave(platform, chan, text, reply, send, None, irc_tx, sess_tx);
+}
+
+// the line goes to its feed's sender, with its ticket on the end where the feed takes one
+#[allow(clippy::too_many_arguments)]
+fn leave(
+  platform: Platform,
+  chan: Box<str>,
+  text: String,
+  reply: Option<super::Reply>,
+  send: Option<Box<str>>,
+  ticket: Option<u32>,
+  irc_tx: &mpsc::UnboundedSender<irc::Cmd>,
+  sess_tx: &mpsc::UnboundedSender<session::Cmd>,
+) {
   match platform {
     Platform::Twitch => {
-      let _ = irc_tx.send(irc::Cmd::Send { chan, text, reply });
+      let _ = irc_tx.send(irc::Cmd::Send { chan, text, reply, ticket });
     }
     Platform::Kick => {
+      // kick has no dup-bypass char: the ticket is the end of the line, if the line has room for it
+      let text = match ticket.filter(|_| ticket::fits(&text, Platform::Kick.max_chars(), Some(KICK_BYTES))) {
+        Some(n) => ticket::put(&text, n),
+        None => text,
+      };
       let _ = sess_tx.send(session::Cmd::Kick { chan, text, reply: reply.map(|r| r.id), send });
     }
     Platform::Youtube => {
@@ -65,7 +110,7 @@ mod tests {
     let me = Standing::default();
     me.set(Who::In);
     for p in [Platform::Kick, Platform::Youtube] {
-      send_line(line(p, "hsc-1"), &irc_tx, &sess_tx, &me, &out);
+      send_line(line(p, "hsc-1"), &irc_tx, &sess_tx, &me, &Mints::default(), &mut Lanes::default(), &out);
     }
     let kick = sess_rx.try_recv().unwrap();
     let yt = sess_rx.try_recv().unwrap();
@@ -84,7 +129,7 @@ mod tests {
     let me = Standing::default();
     me.set(Who::Out);
     for p in [Platform::Twitch, Platform::Kick, Platform::Youtube] {
-      send_line(line(p, "hsc-1"), &irc_tx, &sess_tx, &me, &out);
+      send_line(line(p, "hsc-1"), &irc_tx, &sess_tx, &me, &Mints::default(), &mut Lanes::default(), &out);
     }
     assert!(irc_rx.try_recv().is_err() && sess_rx.try_recv().is_err());
     assert_eq!(held(&orx), [(Platform::Twitch, Why::Out), (Platform::Kick, Why::Out), (Platform::Youtube, Why::Out)]);
@@ -98,7 +143,7 @@ mod tests {
     let me = Standing::default();
     me.set(Who::Checking);
     for p in [Platform::Twitch, Platform::Kick] {
-      send_line(line(p, "hsc-1"), &irc_tx, &sess_tx, &me, &out);
+      send_line(line(p, "hsc-1"), &irc_tx, &sess_tx, &me, &Mints::default(), &mut Lanes::default(), &out);
     }
     assert!(irc_rx.try_recv().is_err());
     assert!(matches!(sess_rx.try_recv(), Ok(session::Cmd::Kick { .. })));
@@ -112,10 +157,52 @@ mod tests {
     let me = Standing::default();
     me.set(Who::In);
     for p in [Platform::Twitch, Platform::Kick] {
-      send_line(line(p, "hsc-1"), &irc_tx, &sess_tx, &me, &out);
+      send_line(line(p, "hsc-1"), &irc_tx, &sess_tx, &me, &Mints::default(), &mut Lanes::default(), &out);
     }
     assert!(matches!(irc_rx.try_recv(), Ok(irc::Cmd::Send { .. })));
     assert!(matches!(sess_rx.try_recv(), Ok(session::Cmd::Kick { .. })));
     assert!(held(&orx).is_empty());
+  }
+
+  // no heatsync login but a sign-in made to send: the leg goes, each after the ticket its send filed; the ticket
+  // lands on the end of a kick line and in the twitch send for irc to place before its dup-bypass char
+  #[tokio::test]
+  async fn with_a_send_only_sign_in_a_leg_goes_with_the_ticket_its_send_filed() {
+    use super::super::standing::Sendable;
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let (irc_tx, mut irc_rx, sess_tx, mut sess_rx, out, orx) = rig();
+    let me = Standing::default();
+    me.set(Who::Out);
+    me.set_sendable(Platform::Twitch, Sendable::Ready);
+    me.set_sendable(Platform::Kick, Sendable::Ready);
+    let (mints, mut lanes) = (Mints::default(), Lanes::default());
+    mints.start(
+      reqwest::Client::new(),
+      super::super::ticketmint::Ask { send: "hsc-1".into(), picks: vec![], who: vec![] },
+    );
+    for p in [Platform::Twitch, Platform::Kick, Platform::Youtube] {
+      send_line(line(p, "hsc-1"), &irc_tx, &sess_tx, &me, &mints, &mut lanes, &out);
+    }
+    // youtube is held (it sends only through heatsync); the other two leave, in order, with no ticket here
+    // (an empty ask files none)
+    let twitch = tokio::time::timeout(std::time::Duration::from_secs(3), irc_rx.recv()).await.unwrap().unwrap();
+    assert!(matches!(twitch, irc::Cmd::Send { ticket: None, .. }));
+    let kick = tokio::time::timeout(std::time::Duration::from_secs(3), sess_rx.recv()).await.unwrap().unwrap();
+    assert!(matches!(kick, session::Cmd::Kick { ref text, .. } if text == "gg"));
+    assert_eq!(held(&orx), [(Platform::Youtube, Why::Out)]);
+  }
+
+  // a ticket is put on a kick line only when the line has room, and a twitch line carries it as a number
+  #[test]
+  fn a_ticket_lands_on_a_kick_line_with_room_and_not_on_a_full_one() {
+    let (irc_tx, mut irc_rx, sess_tx, mut sess_rx, ..) = rig();
+    leave(Platform::Kick, "x".into(), "gg".into(), None, None, Some(12345), &irc_tx, &sess_tx);
+    let Ok(session::Cmd::Kick { text, .. }) = sess_rx.try_recv() else { panic!("kick") };
+    assert_eq!(text, ticket::put("gg", 12345));
+    leave(Platform::Kick, "x".into(), "y".repeat(498), None, None, Some(12345), &irc_tx, &sess_tx);
+    let Ok(session::Cmd::Kick { text, .. }) = sess_rx.try_recv() else { panic!("kick") };
+    assert_eq!(text, "y".repeat(498), "no room: plain");
+    leave(Platform::Twitch, "x".into(), "gg".into(), None, None, Some(7), &irc_tx, &sess_tx);
+    assert!(matches!(irc_rx.try_recv(), Ok(irc::Cmd::Send { ticket: Some(7), .. })));
   }
 }

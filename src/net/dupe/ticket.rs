@@ -55,6 +55,39 @@ fn strip_wire(wire: &str) -> (Cow<'_, str>, Option<u32>) {
   }
 }
 
+// the three selectors and their space for ticket `n` (n < RADIX^3): what a line carries on its end
+fn encode(n: u32) -> String {
+  let digit = |d: u32| char::from_u32(BASE + d % RADIX).unwrap_or(' ');
+  format!(" {}{}{}", digit(n / RADIX / RADIX), digit(n / RADIX), digit(n))
+}
+
+// the characters a ticket adds to a line (a space and three selectors)
+pub const CHARS: usize = 4;
+// and the bytes: the space and three four-byte selectors
+const ADDED_BYTES: usize = 13;
+
+// does a ticketed `wire` still fit under what the platform keeps of a line? twitch and kick count characters (the
+// selectors count as one each); kick also keeps 2048 bytes. a line with no room for its ticket goes out without
+pub fn fits(wire: &str, max_chars: usize, max_bytes: Option<usize>) -> bool {
+  wire.chars().count() + CHARS <= max_chars && max_bytes.is_none_or(|b| wire.len() + ADDED_BYTES <= b)
+}
+
+// `wire` with ticket `n` where it belongs: before a dup-bypass char (and the space before it), inside a /me wrapper
+pub fn put(wire: &str, n: u32) -> String {
+  let (action, s) = match wire.strip_prefix('\u{1}').and_then(|w| w.strip_suffix('\u{1}')) {
+    Some(_) if wire.len() > 1 => (true, &wire[..wire.len() - 1]),
+    _ => (false, wire),
+  };
+  let (s, dup) = match s.strip_suffix(DUP) {
+    Some(head) => match head.strip_suffix(' ') {
+      Some(bare) => (bare, " \u{E0000}"),
+      None => (head, "\u{E0000}"),
+    },
+    None => (s, ""),
+  };
+  format!("{s}{}{dup}{}", encode(n), if action { "\u{1}" } else { "" })
+}
+
 // a ticket as the url and the store name it: base 36, lower case
 pub fn id(n: u32) -> String {
   let mut n = n;
@@ -96,6 +129,32 @@ mod tests {
         assert_eq!(cut(wire).0, c["text"].as_str().unwrap(), "{name}: cut");
       }
     }
+  }
+
+  #[test]
+  fn every_put_vector_builds_the_same_wire() {
+    let all = cases("put");
+    assert!(all.len() >= 6);
+    for c in &all {
+      let (name, wire) = (c["name"].as_str().unwrap(), c["wire"].as_str().unwrap());
+      let n = c["ticket"].as_u64().unwrap() as u32;
+      assert_eq!(put(wire, n), c["want"].as_str().unwrap(), "{name}");
+      // and what was put reads back as the line and its ticket
+      let put_wire = put(wire, n);
+      let (text, got) = strip_wire(&put_wire);
+      assert_eq!(got, Some(n), "{name}: ticket");
+      assert_eq!(text, strip_wire(wire).0, "{name}: text");
+    }
+  }
+
+  #[test]
+  fn a_ticketed_line_must_still_fit_what_the_platform_keeps() {
+    let line = "x".repeat(496);
+    assert!(fits(&line, 500, None), "496 + 4 is 500");
+    assert!(!fits(&format!("{line}x"), 500, None));
+    assert!(fits("hi", 500, Some(2048)));
+    let wide = "\u{1F600}".repeat(496);
+    assert!(fits(&wide, 500, Some(2000)) && !fits(&wide, 500, Some(1990)), "kick's bytes count too: 1984 + 13");
   }
 
   #[test]

@@ -9,7 +9,7 @@ use tokio::sync::mpsc;
 use tokio::time::{Instant, interval, sleep, sleep_until, timeout};
 use tokio_tungstenite::tungstenite::Message as Ws;
 
-use super::dupe::Dupes;
+use super::dupe::{Dupes, ticket};
 use super::http::ws_connect;
 use super::joins::Joins;
 use super::{Out, Reply, backoff};
@@ -399,7 +399,8 @@ pub enum Cmd {
   Login(Option<Creds>),
   // the same login with a renewed token: kept for the next connect, no reconnect now
   Renew(String),
-  Send { chan: Box<str>, text: String, reply: Option<Reply> },
+  // `ticket`: the emote ticket the line carries (net::ticketmint), put before the dup-bypass char
+  Send { chan: Box<str>, text: String, reply: Option<Reply>, ticket: Option<u32> },
 }
 
 pub struct Creds {
@@ -418,7 +419,7 @@ const MAX_PENDING: usize = 20;
 const MAX_SEND: usize = 500;
 
 // what goes on the wire for a send: one line, no injection of a second irc command
-fn privmsg(chan: &str, text: &str, reply: Option<&str>, dupes: &mut Dupes) -> Option<String> {
+fn privmsg(chan: &str, text: &str, reply: Option<&str>, dupes: &mut Dupes, ticket: Option<u32>) -> Option<String> {
   let text: String = crate::util::blank(text).take(MAX_SEND).collect();
   let text = text.trim();
   if !ident::twitch_room(chan) || text.is_empty() {
@@ -429,6 +430,11 @@ fn privmsg(chan: &str, text: &str, reply: Option<&str>, dupes: &mut Dupes) -> Op
     None => String::new(),
   };
   let text = dupes.wire(chan, text);
+  // a line with no room for its ticket goes out without
+  let text = match ticket.filter(|_| ticket::fits(&text, MAX_SEND, None)) {
+    Some(n) => ticket::put(&text, n),
+    None => text,
+  };
   Some(format!("{tag}PRIVMSG #{chan} :{text}"))
 }
 
@@ -727,12 +733,12 @@ async fn session(
             renew(creds, t);
             continue;
           }
-          Some(Cmd::Send { chan, text, reply }) => {
+          Some(Cmd::Send { chan, text, reply, ticket }) => {
             if creds.is_none() {
               unsent(out, chan, t("net1.irc.not_linked"));
               continue;
             }
-            let Some(l) = privmsg(&chan, &text, reply.as_ref().map(|r| &*r.id), dupes) else { continue };
+            let Some(l) = privmsg(&chan, &text, reply.as_ref().map(|r| &*r.id), dupes, ticket) else { continue };
             if pending.len() == MAX_PENDING {
               pending.pop_front();
             }
@@ -874,6 +880,22 @@ mod tests {
     assert!(msg_of(&format!("@returning-chatter=0 {HEAD}")).x.is_none());
     // first-msg stays the flag the edge and the label hang on
     assert!(msg_of(&format!("@first-msg=1 {HEAD}")).has(flag::FIRST));
+  }
+
+  // the ticket rides before the dup-bypass char on a repeat, and a line with no room for it goes plain
+  #[test]
+  fn a_ticket_goes_before_the_dup_bypass_char_and_never_pushes_a_line_over() {
+    let mut d = Dupes::default();
+    let put = |wire: &str, n| ticket::put(wire, n);
+    assert_eq!(privmsg("c", "hi", None, &mut d, Some(12345)), Some(format!("PRIVMSG #c :{}", put("hi", 12345))));
+    let again = privmsg("c", "hi", None, &mut d, Some(12345)).unwrap();
+    assert_eq!(again, format!("PRIVMSG #c :{}", put("hi \u{E0000}", 12345)));
+    assert!(again.ends_with(" \u{E0000}") && again.contains(" \u{e0100}\u{e0133}\u{e0169}"), "{again:?}");
+    let full = "x".repeat(MAX_SEND - 3);
+    let l = privmsg("c", &full, None, &mut Dupes::default(), Some(5)).unwrap();
+    assert!(!l.contains('\u{e0100}') && l.chars().count() < 600, "496 + 4 > 500: plain, never cut");
+    let l = privmsg("c", &"x".repeat(MAX_SEND - 4), None, &mut Dupes::default(), Some(5)).unwrap();
+    assert!(l.contains('\u{e0100}'), "it fits exactly");
   }
 
   #[test]
@@ -1101,23 +1123,26 @@ mod tests {
   #[test]
   fn send_line_is_one_command() {
     assert_eq!(
-      privmsg("forsen", "hi\r\nJOIN #x", None, &mut Dupes::default()).as_deref(),
+      privmsg("forsen", "hi\r\nJOIN #x", None, &mut Dupes::default(), None).as_deref(),
       Some("PRIVMSG #forsen :hi  JOIN #x")
     );
     assert_eq!(
-      privmsg("forsen", "yo", Some("abc-1"), &mut Dupes::default()).as_deref(),
+      privmsg("forsen", "yo", Some("abc-1"), &mut Dupes::default(), None).as_deref(),
       Some("@reply-parent-msg-id=abc-1 PRIVMSG #forsen :yo")
     );
-    assert_eq!(privmsg("forsen", "yo", Some("a b;x=1"), &mut Dupes::default()).as_deref(), Some("PRIVMSG #forsen :yo"));
-    assert_eq!(privmsg("forsen", "   ", None, &mut Dupes::default()), None);
-    assert_eq!(privmsg("Bad Chan", "x", None, &mut Dupes::default()), None);
+    assert_eq!(
+      privmsg("forsen", "yo", Some("a b;x=1"), &mut Dupes::default(), None).as_deref(),
+      Some("PRIVMSG #forsen :yo")
+    );
+    assert_eq!(privmsg("forsen", "   ", None, &mut Dupes::default(), None), None);
+    assert_eq!(privmsg("Bad Chan", "x", None, &mut Dupes::default(), None), None);
   }
 
   #[test]
   fn repeat_goes_out_tagged_and_shows_clean() {
     let mut d = Dupes::default();
-    assert_eq!(privmsg("c", "hi", None, &mut d).as_deref(), Some("PRIVMSG #c :hi"));
-    let l = privmsg("c", "hi", None, &mut d).unwrap();
+    assert_eq!(privmsg("c", "hi", None, &mut d, None).as_deref(), Some("PRIVMSG #c :hi"));
+    let l = privmsg("c", "hi", None, &mut d, None).unwrap();
     assert_eq!(l, "PRIVMSG #c :hi \u{E0000}");
     // the line as twitch (or history) hands it back: shown without the tag
     let raw = format!("@id=1 :a!a@a {}", l);
@@ -1132,7 +1157,7 @@ mod tests {
       _ => panic!("msg"),
     };
     assert_eq!((&*m.body, m.kind), ("waves", Kind::Action));
-    assert_eq!(privmsg("c", "hi", None, &mut d).as_deref(), Some("PRIVMSG #c :hi"));
+    assert_eq!(privmsg("c", "hi", None, &mut d, None).as_deref(), Some("PRIVMSG #c :hi"));
   }
 
   // captured live 2026-12-08 (anonymous, read-only): a gif-keyboard line says only its caption, `gifs` names the picture
