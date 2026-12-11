@@ -54,6 +54,7 @@ pub(super) fn chips(
         img,
         zw: Vec::new(),
         zw_words: Vec::new(),
+        mods: Vec::new(),
         bg: r.mine.then_some(theme::fg()),
         word: (0, 0),
         blocked: false,

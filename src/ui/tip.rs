@@ -58,6 +58,8 @@ pub struct Tip {
   pub anchor: (i32, i32),
   ids: Vec<ImgId>,
   pieces: Vec<Piece>,
+  // the modifier words on it, as typed, in the order they act (the ext's `tooltip-mod` chips)
+  mods: Vec<Box<str>>,
   // per piece, made once per fit so a repaint allocates nothing
   pics: Vec<Pic>,
   fit: (u16, u32),
@@ -138,6 +140,7 @@ impl Tip {
       anchor,
       ids: Vec::new(),
       pieces,
+      mods: Vec::new(),
       pics: Vec::new(),
       fit: (0, 0),
       nl: None,
@@ -145,16 +148,23 @@ impl Tip {
     }
   }
 
-  // same emote (and same stack) as before? the popup stays put
-  pub fn is(&self, name: &str, url: &str, over: &[Layer]) -> bool {
+  // the modifier words the emote wears: named after it on the name line
+  pub fn with_mods(mut self, mods: Vec<Box<str>>) -> Self {
+    self.mods = mods;
+    self
+  }
+
+  // same emote (and same stack, same modifiers) as before? the popup stays put
+  pub fn is(&self, name: &str, url: &str, over: &[Layer], mods: &[Box<str>]) -> bool {
     *self.name == *name
+      && *self.mods == *mods
       && *self.url == *url
       && self.pieces.len() == over.len() + 1
       && self.pieces[1..].iter().zip(over).all(|(p, l)| p.name == l.name && p.url == l.url)
   }
 
   // the name line: "base + overlay + ..." with each piece in its provider's color, the base bold.
-  // a lone emote is its name in bold white
+  // a lone emote is its name in bold white. its modifier words follow
   fn compose(&self) -> (String, Vec<Span>) {
     let mut text = String::new();
     let mut spans = Vec::new();
@@ -164,18 +174,35 @@ impl Tip {
     };
     if self.pieces.len() == 1 {
       push(&mut text, &self.name, theme::fg(), true);
-      return (text, spans);
+    } else {
+      self.stack(&mut text, &mut push);
     }
-    for (i, p) in self.pieces.iter().take(NAMED_MAX).enumerate() {
-      if i > 0 {
-        push(&mut text, " + ", theme::fg(), false);
+    // "  ·  w! ffzX": the modifiers in the order they act, a betterttv word (`w!`) in its red and a
+    // frankerfacez one (`ffzX`) white, as the ext's chips
+    if !self.mods.is_empty() {
+      push(&mut text, "  ·  ", theme::fg(), false);
+      for (i, m) in self.mods.iter().enumerate() {
+        if i > 0 {
+          push(&mut text, " ", theme::fg(), false);
+        }
+        let ink = if m.as_bytes().get(1) == Some(&b'!') { theme::red() } else { theme::fg() };
+        push(&mut text, m, ink, false);
       }
-      push(&mut text, &p.name, piece_ink(&p.url, p.hs), i == 0);
-    }
-    if self.pieces.len() > NAMED_MAX {
-      push(&mut text, &f("ui.tip.more", &[("n", &(self.pieces.len() - NAMED_MAX).to_string())]), theme::fg(), false);
     }
     (text, spans)
+  }
+
+  // "base + overlay + ..." with each piece in its provider's color, the base bold
+  fn stack(&self, text: &mut String, push: &mut impl FnMut(&mut String, &str, u32, bool)) {
+    for (i, p) in self.pieces.iter().take(NAMED_MAX).enumerate() {
+      if i > 0 {
+        push(text, " + ", theme::fg(), false);
+      }
+      push(text, &p.name, piece_ink(&p.url, p.hs), i == 0);
+    }
+    if self.pieces.len() > NAMED_MAX {
+      push(text, &f("ui.tip.more", &[("n", &(self.pieces.len() - NAMED_MAX).to_string())]), theme::fg(), false);
+    }
   }
 
   // frees the big pictures this popup decoded
@@ -408,8 +435,29 @@ mod tests {
     let big = Tip::new("B", "https://cdn.7tv.app/emote/x/1x.webp", false, false, false, (0, 0), &many);
     assert!(big.compose().0.ends_with("o6 +2 more"));
     // the popup stays put only for the same stack
-    assert!(t.is("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", &over));
-    assert!(!t.is("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", &over[..1]));
+    assert!(t.is("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", &over, &[]));
+    assert!(!t.is("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", &over[..1], &[]));
+  }
+
+  #[test]
+  fn the_name_line_names_the_modifiers_as_typed() {
+    let url = "https://cdn.7tv.app/emote/x/1x.webp";
+    let mods: Vec<Box<str>> = vec!["w!".into(), "ffzX".into()];
+    let t = Tip::new("BirdgeWave", url, false, false, false, (0, 0), &[]).with_mods(mods.clone());
+    let (text, spans) = t.compose();
+    assert_eq!(text, "BirdgeWave  ·  w! ffzX");
+    let ink = |i: usize| (&text[spans[i].range.clone()], spans[i].ink.0);
+    assert_eq!(ink(0), ("BirdgeWave", theme::fg()));
+    assert_eq!(ink(2), ("w!", theme::red()));
+    assert_eq!(ink(4), ("ffzX", theme::fg()));
+    // a stack keeps its pieces and then names the modifiers
+    let over = [layer("frozen0", "https://cdn.betterttv.net/emote/a/1x.webp")];
+    let s = Tip::new("Kappa", url, false, false, false, (0, 0), &over).with_mods(vec!["h!".into()]);
+    assert_eq!(s.compose().0, "Kappa + frozen0  ·  h!");
+    // the popup stays put only for the same modifiers
+    assert!(t.is("BirdgeWave", url, &[], &mods));
+    assert!(!t.is("BirdgeWave", url, &[], &mods[..1]));
+    assert!(!t.is("BirdgeWave", url, &[], &[]));
   }
 
   #[test]

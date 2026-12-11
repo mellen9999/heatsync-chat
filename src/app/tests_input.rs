@@ -156,7 +156,8 @@ fn headless_stack_hover() {
       name: "frozen0".into(),
       url: ice.into(),
       scope: crate::emotes::block::Scope::Global
-    }]
+    }],
+    &[]
   ));
   // the chat's own pictures are in, the big rungs still out: the popup is already up, on the chat copy
   app.redraw();

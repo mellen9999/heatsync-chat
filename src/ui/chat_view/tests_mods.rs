@@ -266,3 +266,26 @@ fn a_moving_emote_stays_modified_on_every_frame() {
   assert!(at(&c, GREEN).2 < at(&c, RED).0, "still mirrored after its own repaint");
   assert_eq!(size(&c), (28, 28));
 }
+
+// the modifier words a hover on the emote reports, as typed
+#[test]
+fn a_hover_names_the_modifiers_on_the_emote() {
+  let mut res = room(1);
+  let hover = |res: &mut Res, body: &str| {
+    let (_, mut v) = drawn(res, body);
+    let area = Rect::new(0, 0, 400, 140);
+    let hit = (0..400).step_by(2).find_map(|x| (0..140).find_map(|y| v.emote_at(area, x, y, res)));
+    let hit = hit.unwrap_or_else(|| panic!("{body}: no emote under the pointer"));
+    (hit.name.to_string(), hit.mods.iter().map(|m| m.to_string()).collect::<Vec<_>>())
+  };
+  let none: Vec<String> = Vec::new();
+  assert_eq!(hover(&mut res, "pic"), ("pic".to_string(), none));
+  // after it (frankerfacez), before it (betterttv), both sides, a chain word as one
+  assert_eq!(hover(&mut res, "pic ffzX").1, ["ffzX"]);
+  assert_eq!(hover(&mut res, "w! pic").1, ["w!"]);
+  assert_eq!(hover(&mut res, "w! pic ffzX").1, ["w!", "ffzX"]);
+  assert_eq!(hover(&mut res, "pic w! h!").1, ["w!", "h!"]);
+  assert_eq!(hover(&mut res, "w!h! pic").1, ["w!h!"]);
+  // a word that is no modifier is not named
+  assert_eq!(hover(&mut res, "pic w!!").1, Vec::<String>::new());
+}

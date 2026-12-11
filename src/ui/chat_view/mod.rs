@@ -42,6 +42,9 @@ struct EmoteBox {
   glyph: Option<Box<str>>,
   // the modifiers typed after a layer (`Kappa w!`): the layer (0 = the base) and what they add up to
   fx: Vec<(u8, Fx)>,
+  // the modifier words that changed it (`w!`, `ffzX`), as byte ranges of the body in the order they act: the
+  // hover popup names them
+  mods: Vec<(u32, u32)>,
 }
 
 // an emote under the pointer
@@ -52,6 +55,8 @@ pub struct EmoteHit {
   pub scope: Scope,
   // the zero-width overlays drawn on it, bottom to top (a blocked one is not drawn, so not here)
   pub over: Vec<Layer>,
+  // the modifier words on it, as typed (`w!`, `ffzX`), for the hover popup to name
+  pub mods: Vec<Box<str>>,
 }
 
 // one piece of a stacked emote

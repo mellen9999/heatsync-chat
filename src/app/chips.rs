@@ -95,7 +95,7 @@ impl App {
       From::Room | From::Personal => Scope::Channel,
       From::Native | From::Global => Scope::Global,
     };
-    Some(EmoteHit { name: name.into(), url, zero_width, scope, over: Vec::new() })
+    Some(EmoteHit { name: name.into(), url, zero_width, scope, over: Vec::new(), mods: Vec::new() })
   }
 
   // the emote in the message box under the pointer. a stack answers as on a chat line: its base, with the

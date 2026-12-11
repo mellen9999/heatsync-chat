@@ -138,7 +138,8 @@ impl ChatView {
             Some(Layer { name: word.into(), url, scope })
           })
           .collect();
-        return Some(EmoteHit { name: word.into(), url, zero_width, scope, over });
+        let mods = eb.mods.iter().filter_map(|&(a, b)| m.body.get(a as usize..b as usize)).map(Into::into).collect();
+        return Some(EmoteHit { name: word.into(), url, zero_width, scope, over, mods });
       }
       bottom = top;
     }

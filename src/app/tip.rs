@@ -14,8 +14,9 @@ use crate::ui::tip::Tip;
 const ANIM_MIN_MS: u32 = 33;
 
 // an emote under the pointer: name, url, in your own set, from a heatsync inventory, and the
-// zero-width overlays stacked on it
-type Cand = (Box<str>, Box<str>, bool, bool, Vec<Layer>);
+// zero-width overlays stacked on it,
+// and the modifier words on it
+type Cand = (Box<str>, Box<str>, bool, bool, Vec<Layer>, Vec<Box<str>>);
 
 impl App {
   pub(super) fn tip_free(&self) -> bool {
@@ -33,11 +34,11 @@ impl App {
       let it =
         g.grid.contains(x, y).then(|| p.cell_at(x - g.grid.x, y - g.grid.y, g.m)).flatten().and_then(|i| p.item(i))?;
       let mine = it.sec == Sec::Mine;
-      return Some((it.name.clone(), it.url.clone(), mine, mine, Vec::new()));
+      return Some((it.name.clone(), it.url.clone(), mine, mine, Vec::new(), Vec::new()));
     }
     let hit = self.emote_under_pointer()?;
     let owned = self.owned(&hit);
-    Some((hit.name, hit.url, owned, hit.scope == Scope::Hs, hit.over))
+    Some((hit.name, hit.url, owned, hit.scope == Scope::Hs, hit.over, hit.mods))
   }
 
   // the pointer moved: open, keep or close the popup
@@ -50,11 +51,11 @@ impl App {
     match (want, &self.tip) {
       (None, None) => {}
       (None, Some(_)) => self.hide_tip(),
-      (Some((n, u, _, _, over)), Some(t)) if t.is(&n, &u, &over) => {}
-      (Some((n, u, owned, hs, over)), _) => {
+      (Some((n, u, _, _, over, mods)), Some(t)) if t.is(&n, &u, &over, &mods) => {}
+      (Some((n, u, owned, hs, over, mods)), _) => {
         self.hide_tip();
         let blocked = self.res.blocked.contains(&n, &u);
-        self.tip = Some(Tip::new(&n, &u, owned, hs, blocked, self.pointer, &over));
+        self.tip = Some(Tip::new(&n, &u, owned, hs, blocked, self.pointer, &over).with_mods(mods));
         self.tip_repaint();
       }
     }

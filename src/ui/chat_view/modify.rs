@@ -85,3 +85,10 @@ pub(super) fn settle(ib: &mut [InlineBox], boxes: &mut [EmoteBox], layer: (u32, 
     boxes[k].fx.push((n, fx));
   }
 }
+
+// the words of the modifiers that were waiting for an emote now belong to the box just made
+pub(super) fn land(boxes: &mut [EmoteBox], waiting: &mut Vec<(u32, u32)>) {
+  if let Some(top) = boxes.last_mut() {
+    top.mods.append(waiting);
+  }
+}

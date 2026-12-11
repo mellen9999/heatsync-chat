@@ -348,7 +348,14 @@ mod tests {
   }
 
   fn hit(url: &str) -> EmoteHit {
-    EmoteHit { name: "W".into(), url: url.into(), zero_width: false, scope: Scope::Channel, over: Vec::new() }
+    EmoteHit {
+      name: "W".into(),
+      url: url.into(),
+      zero_width: false,
+      scope: Scope::Channel,
+      over: Vec::new(),
+      mods: Vec::new(),
+    }
   }
 
   // rules 8 + 10: yours means the exact emote you own under that name. the room's W, a friend's W and a

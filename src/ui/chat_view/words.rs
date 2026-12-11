@@ -3,7 +3,7 @@
 // is only pictures (emotes/only.rs), in which case it is laid out again at twice the height
 
 use super::layout::inline;
-use super::modify::{bindings, look, settle};
+use super::modify::{bindings, land, look, settle};
 use super::{EmoteBox, Mention, Words};
 use crate::emotes::mods::Fx;
 use crate::emotes::only::{self, BIG_SCALE};
@@ -122,6 +122,8 @@ fn lay_words(
   // an emote still to come wait here
   let binds = bindings(res, chan, m, fold, px);
   let mut ahead = Fx::default();
+  // the words of `ahead`, kept for the emote they land on
+  let mut waiting: Vec<(u32, u32)> = Vec::new();
   // cheer words drawn as art so far on this line
   let mut cheers = 0;
   for (i, word) in m.body.split(' ').enumerate() {
@@ -137,6 +139,7 @@ fn lay_words(
       if to > i {
         read.push(only::Kind::Mod);
         ahead.add(word);
+        waiting.push((a as u32, b as u32));
         continue;
       }
       if prev_emote && let Some(top) = boxes.last() {
@@ -144,6 +147,9 @@ fn lay_words(
         let mut fx = top.fx.iter().find(|f| f.0 as usize == top.zw.len()).map(|f| f.1.clone()).unwrap_or_default();
         fx.add(word);
         settle(ib, boxes, layer, under, fx);
+        if let Some(top) = boxes.last_mut() {
+          top.mods.push((a as u32, b as u32));
+        }
         continue;
       }
     }
@@ -169,6 +175,7 @@ fn lay_words(
           img,
           zw: Vec::new(),
           zw_words: Vec::new(),
+          mods: Vec::new(),
           bg: None,
           word: (a as u32, b as u32),
           blocked: false,
@@ -177,6 +184,7 @@ fn lay_words(
           fx: Vec::new(),
         });
         settle(ib, boxes, layer, under, std::mem::take(&mut ahead));
+        land(boxes, &mut waiting);
         prev_emote = true;
       }
       Some((url, dims, true, _)) if prev_emote => {
@@ -195,6 +203,7 @@ fn lay_words(
           last.zw_words.push((a as u32, b as u32));
         }
         settle(ib, boxes, layer, under, std::mem::take(&mut ahead));
+        land(boxes, &mut waiting);
         continue;
       }
       Some((url, dims, _, _)) => {
@@ -213,6 +222,7 @@ fn lay_words(
           img,
           zw: Vec::new(),
           zw_words: Vec::new(),
+          mods: Vec::new(),
           bg: None,
           word: (a as u32, b as u32),
           blocked,
@@ -221,12 +231,14 @@ fn lay_words(
           fx: Vec::new(),
         });
         settle(ib, boxes, layer, under, std::mem::take(&mut ahead));
+        land(boxes, &mut waiting);
         prev_emote = true;
       }
       None if let Some((url, amount)) = cheer.take() => {
         cheers += 1;
         read.push(only::Kind::Text);
         ahead = Fx::default();
+        waiting.clear();
         if !first {
           s.push(' ');
         }
@@ -238,6 +250,7 @@ fn lay_words(
           img,
           zw: Vec::new(),
           zw_words: Vec::new(),
+          mods: Vec::new(),
           bg: None,
           word: (a as u32, b as u32),
           blocked: false,
@@ -253,6 +266,7 @@ fn lay_words(
       None => {
         // modifiers wait for an emote, never for a later one past text
         ahead = Fx::default();
+        waiting.clear();
         // a run carries on over the space before this word only when that word is text too
         let joined = !first && !prev_emote;
         if !first {
