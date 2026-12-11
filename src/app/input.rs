@@ -245,7 +245,7 @@ impl App {
     // the feed of a reply this send doesn't reach: your account isn't on it, so the line goes to the feeds it can as
     // a plain line with the author's @name, and a line says where it went
     let aside = self.reply.as_ref().map(|r| r.platform).filter(|p| {
-      self.tabs.get(self.active).is_some_and(|t| t.linked().contains(p)) && !legs.iter().any(|(l, _)| l == p)
+      self.tabs.get(self.active).is_some_and(|t| t.linked().contains(&p.name())) && !legs.iter().any(|(l, _)| l == p)
     });
     // a timeout has an end we know: say how long instead of sending a line that is sure to bounce. the feeds
     // that aren't timed out still get it, and the ones skipped are named (all of them: the words stay)

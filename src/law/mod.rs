@@ -1,7 +1,7 @@
 #![allow(dead_code)] // the law lands first; the routes that call it come next
 //! the emote law — the one answer to "which emote is this word".
 //!
-//! a port of the site's `shared/emote-law.ts` (LAW_VERSION 5). the contract is
+//! a port of the site's `shared/emote-law.ts` (LAW_VERSION 6). the contract is
 //! `src/law/emote-law.vectors.json`, vendored byte for byte from the site;
 //! `src/law/tests.rs` runs every case against this file.
 //!
@@ -31,7 +31,7 @@ pub use seasons::Season;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-pub const LAW_VERSION: u32 = 5;
+pub const LAW_VERSION: u32 = 6;
 
 /// what the law needs to know about one emote. the picture is `provider:id`.
 pub trait Pic {
@@ -479,7 +479,7 @@ impl SendFrom {
 pub struct SendCtx<'a, E> {
   /// the room the line goes to; for a fan-out, the first leg (twitch, else kick, else youtube). None = roomless.
   pub room: Option<&'a Room<E>>,
-  /// every leg of a fan-out, for the per-platform wire text
+  /// every leg of a fan-out, for the per-platform wire text and, one entry per channel, `leg_wire`
   pub legs: &'a [&'a Room<E>],
   pub own: &'a Own<E>,
   pub globals: &'a Index<E>,
@@ -566,8 +566,12 @@ pub struct Shipped<'a, E> {
   pub refs: HashMap<String, Ref<'a, E>>,
   /// spans the platform will mark itself — the echo draws them before the platform's answer arrives
   pub tokens: Vec<Token<'a, E>>,
-  /// the text each platform receives
+  /// the text each platform receives: the first leg of that platform's
   pub wire: BTreeMap<Platform, String>,
+  /// the text each leg receives, filed under `platform:channel` of its room. a tab can hold several channels of one
+  /// platform and each is its own room (kick's emote tokens differ by room), so a send to two kick channels builds
+  /// two texts; `wire[platform]` is the first of them. only the line's own meaning is shared across legs
+  pub leg_wire: BTreeMap<String, String>,
   /// what the composer shows; equal to what your own row draws
   pub chips: Vec<Drawn<'a, E>>,
 }
@@ -626,20 +630,20 @@ fn chips_of<'a, E: Pic>(
   read_line(text, tokens, &rc)
 }
 
-fn wire_of<E: Pic>(text: &str, ctx: &SendCtx<E>) -> BTreeMap<Platform, String> {
-  let mut wire = BTreeMap::new();
+fn wire_of<E: Pic>(text: &str, ctx: &SendCtx<E>) -> (BTreeMap<Platform, String>, BTreeMap<String, String>) {
+  let (mut wire, mut by_leg) = (BTreeMap::new(), BTreeMap::new());
   let legs: Vec<&Room<E>> = if !ctx.legs.is_empty() { ctx.legs.to_vec() } else { ctx.room.into_iter().collect() };
   for leg in legs {
-    wire
-      .entry(leg.platform)
-      .or_insert_with(|| if leg.platform == Platform::Kick { kick_wire(text, leg, ctx) } else { text.to_string() });
+    let out = if leg.platform == Platform::Kick { kick_wire(text, leg, ctx) } else { text.to_string() };
+    by_leg.entry(format!("{}:{}", leg.platform.as_str(), leg.channel)).or_insert_with(|| out.clone());
+    wire.entry(leg.platform).or_insert(out);
   }
-  wire
+  (wire, by_leg)
 }
 
 /// one draft in, everything the send needs out. the chip, the shipped ref and your own row are this one answer.
 pub fn send_line<'a, E: Pic>(text: &str, ctx: &SendCtx<'a, E>) -> Shipped<'a, E> {
-  let wire = wire_of(text, ctx);
+  let (wire, leg_wire) = wire_of(text, ctx);
   // kick got plain words (nothing of its own in the line, or it would not fit): nothing is marked there, so nothing is kick's to answer
   let marked =
     !(ctx.room.is_some_and(|r| r.platform == Platform::Kick) && wire.get(&Platform::Kick).is_some_and(|w| w == text));
@@ -658,7 +662,7 @@ pub fn send_line<'a, E: Pic>(text: &str, ctx: &SendCtx<'a, E>) -> Shipped<'a, E>
     }
   }
   let chips = chips_of(text, &tokens, &refs, ctx);
-  Shipped { refs, tokens, wire, chips }
+  Shipped { refs, tokens, wire, leg_wire, chips }
 }
 
 /// an edit keeps the picture of every word still in the text — stored refs
@@ -697,7 +701,7 @@ pub fn edit_line<'a, E: Pic>(
     .copied()
     .collect();
   let chips = chips_of(text, &tokens, &refs, ctx);
-  Shipped { refs, tokens, wire: fresh.wire, chips }
+  Shipped { refs, tokens, wire: fresh.wire, leg_wire: fresh.leg_wire, chips }
 }
 
 #[cfg(test)]

@@ -1,131 +1,185 @@
-// which of a merged tab's feeds a line goes to: one rule for every app (shared/send-targets.vectors.json, vendored as
-// send-targets.vectors.json). a tab joined to more than one platform sends to ONE of them until you choose more
-// (mellen 12-06: "all the multisends off by default"). the choice lives in the tab's synced entry as
-// `sendTargets {twitch?, kick?, youtube?}`; a leg is on only when it is `true` there. nothing chosen = the first
-// joined of twitch, kick, youtube that is live and you can send on, else the first you can send on (a tab opened for
-// a live kick stream whose twitch namesake is offline talks to kick); a choice is never overridden by live. a reply
-// also goes where the line it answers came from, unless you can't send there and another joined feed you can send on
-// is left: then the tab sends where it would anyway and the line opens with the author's @name (mention_text). a line
-// never goes nowhere
+// which of a tab's channels a line goes to: one rule for every app (shared/send-targets.vectors.json, vendored as
+// send-targets.vectors.json). a tab sends to ONE channel until you choose more (mellen 12-06: "all the multisends off
+// by default", 12-10: "only 1 channel by default and u can turn on the others"). the choice lives in the tab's synced
+// entry as `sendTargets {<leg id>: bool}`; a leg is on only when it is `true` there. nothing chosen = the first joined
+// platform's first channel (its primary) that is live and you can send on, else the first you can send on (a tab
+// opened for a live kick stream whose twitch namesake is offline talks to kick); a live extra channel never takes the
+// default from its platform's primary, and a choice is never overridden by live. a reply goes where the line it
+// answers came from: ALONE when that platform has several channels in the tab (a copy to a sibling channel is a
+// double post), otherwise also, beside the legs chosen, unless you can't send there and another joined leg you can
+// send on is left: then the tab sends where it would anyway and the line opens with the author's @name
+// (mention_text). a line never goes nowhere
+//
+// a leg is a channel, not a platform: a tab's primaries keep their platform name as their id (`twitch`), an extra
+// channel is its leg key (`twitch:forsen`, model::tab_legs::leg_key). every rule runs on those ids; the order is the
+// tab's own (twitch, kick, youtube, then the extras as written). `skip` names a platform (every leg of it sits out) or
+// one leg; `live` and `reply` name legs
+use std::collections::BTreeMap;
+
 use serde_json::{Map, Value};
 
 use super::message::Platform;
 
-const ALL: [Platform; 3] = [Platform::Twitch, Platform::Kick, Platform::Youtube];
-const KEYS: [&str; 3] = ["twitch", "kick", "youtube"];
+// the three platform names, a primary's id and the order the primaries come in
+const ORDER: [&str; 3] = ["twitch", "kick", "youtube"];
 
-fn slot(p: Platform) -> usize {
-  ALL.iter().position(|a| *a == p).unwrap_or(0)
+// the platform a leg id belongs to (`twitch:forsen` -> `twitch`)
+pub fn platform_of(id: &str) -> &str {
+  id.split(':').next().unwrap_or(id)
 }
 
-// what a tab says about each platform: Some(true) = chosen; Some(false) and None are the same (not chosen)
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Targets([Option<bool>; 3]);
+// the tab's joined legs in the tab's order: the primaries (twitch, kick, youtube), then the extras as written
+fn joined_of<'a>(linked: &[&'a str]) -> Vec<&'a str> {
+  let mut out: Vec<&str> = ORDER.into_iter().filter(|p| linked.contains(p)).collect();
+  for k in linked {
+    if k.contains(':') && !out.contains(k) {
+      out.push(k);
+    }
+  }
+  out
+}
+
+// a platform in `skip` is every leg of it; a leg id is that leg alone
+fn skipped(skip: &[&str], id: &str) -> bool {
+  skip.contains(&id) || (id.contains(':') && skip.contains(&platform_of(id)))
+}
+
+// the one leg an untouched tab sends to: a platform's first channel (its primary) that is live and sendable, else
+// sendable, else any channel you can send on, else the first joined. an extra never outranks its own platform's first
+// channel, live or not: where an untouched tab sends is the channel it opened on
+fn default_leg<'a>(joined: &[&'a str], skip: &[&str], live: &[&str]) -> &'a str {
+  let heads: Vec<&str> = joined
+    .iter()
+    .enumerate()
+    .filter(|(i, p)| joined.iter().position(|q| platform_of(q) == platform_of(p)) == Some(*i))
+    .map(|(_, p)| *p)
+    .collect();
+  heads
+    .iter()
+    .find(|p| !skipped(skip, p) && live.contains(p))
+    .or_else(|| heads.iter().find(|p| !skipped(skip, p)))
+    .or_else(|| joined.iter().find(|p| !skipped(skip, p)))
+    .or(joined.first())
+    .copied()
+    .unwrap_or("")
+}
+
+// the joined leg a reply also goes to: the leg of the line it answers. not when you can't send there and another
+// joined leg you can send on is left (a reply to a kick line while signed out of kick): the answered leg steps aside,
+// the tab sends where it would anyway, and the line carries the author as an @name. with no other leg you can send on
+// it stays, so it says how to link
+fn answered<'a>(joined: &[&'a str], skip: &[&str], reply: Option<&str>) -> Option<&'a str> {
+  let p = joined.iter().copied().find(|l| Some(*l) == reply)?;
+  (!skipped(skip, p) || !joined.iter().any(|l| *l != p && !skipped(skip, l))).then_some(p)
+}
+
+// the one leg a reply goes to ALONE: the answered leg, when its platform has more than one channel in the tab (and the
+// reply can go there at all). a tab with one channel per platform has none: its reply also goes to the legs chosen
+fn reply_alone<'a>(joined: &[&'a str], skip: &[&str], reply: Option<&str>) -> Option<&'a str> {
+  answered(joined, skip, reply).filter(|p| joined.iter().filter(|l| platform_of(l) == platform_of(p)).count() > 1)
+}
+
+// what a tab says about each leg: true = chosen; false and absent are the same (not chosen)
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Targets(BTreeMap<String, bool>);
 
 impl Targets {
   // the entry's `sendTargets`; anything that isn't an object of booleans is read as untouched
   pub fn from_value(v: Option<&Value>) -> Self {
     let mut t = Targets::default();
     if let Some(o) = v.and_then(Value::as_object) {
-      for (i, k) in KEYS.iter().enumerate() {
-        t.0[i] = o.get(*k).and_then(Value::as_bool);
+      for (k, v) in o {
+        if let Some(b) = v.as_bool().filter(|_| ORDER.contains(&platform_of(k))) {
+          t.0.insert(k.clone(), b);
+        }
       }
     }
     t
   }
 
-  // written onto the entry's `sendTargets`: only the three platform keys change, any other key stays. an
-  // untouched tab writes nothing
+  // written onto the entry's `sendTargets`: the legs this holds change, any other key stays. an untouched tab
+  // writes nothing
   pub fn write(&self, entry: &mut Map<String, Value>) {
-    if self.0.iter().all(Option::is_none) {
+    if self.0.is_empty() {
       return;
     }
     let mut o = entry.get("sendTargets").and_then(Value::as_object).cloned().unwrap_or_default();
-    for (i, k) in KEYS.iter().enumerate() {
-      if let Some(b) = self.0[i] {
-        o.insert((*k).into(), Value::Bool(b));
-      }
+    for (k, b) in &self.0 {
+      o.insert(k.clone(), Value::Bool(*b));
     }
     entry.insert("sendTargets".into(), Value::Object(o));
   }
 
-  // the feeds a send reaches (resolveSendTargets), in twitch, kick, youtube order. `skip` = feeds known not to take
-  // a send from this account; `live` = joined feeds whose stream is live now (empty = unknown: the order alone
-  // decides); `reply` = the platform of the line being answered
-  pub fn resolve(
-    &self,
-    linked: &[Platform],
-    skip: &[Platform],
-    live: &[Platform],
-    reply: Option<Platform>,
-  ) -> Vec<Platform> {
-    let joined: Vec<Platform> = ALL.into_iter().filter(|p| linked.contains(p)).collect();
-    let Some(first) = joined.first().copied() else { return Vec::new() };
-    let mut on: Vec<Platform> = joined.iter().copied().filter(|p| self.0[slot(*p)] == Some(true)).collect();
+  fn on(&self, id: &str) -> bool {
+    self.0.get(id) == Some(&true)
+  }
+
+  // the legs a send reaches (resolveSendTargets), in the tab's order. `linked` = the tab's legs in its order; `skip` =
+  // legs (or whole platforms) known not to take a send from this account; `live` = legs whose stream is live now
+  // (empty = unknown: the order alone decides); `reply` = the leg of the line being answered
+  pub fn resolve(&self, linked: &[&str], skip: &[&str], live: &[&str], reply: Option<&str>) -> Vec<String> {
+    let joined = joined_of(linked);
+    if joined.is_empty() {
+      return Vec::new();
+    }
+    let mut on: Vec<&str> = joined.iter().copied().filter(|p| self.on(p)).collect();
     // a chosen leg you can't send on sits out while another chosen one carries the line
-    let able: Vec<Platform> = on.iter().copied().filter(|p| !skip.contains(p)).collect();
+    let able: Vec<&str> = on.iter().copied().filter(|p| !skipped(skip, p)).collect();
     if !able.is_empty() {
       on = able;
     }
-    // a reply to a feed you can't send on steps aside while another joined feed you can send on is left; with none
-    // it stays, so the send says how to link
-    let reply = joined
-      .iter()
-      .copied()
-      .find(|p| Some(*p) == reply)
-      .filter(|r| !skip.contains(r) || !joined.iter().any(|p| p != r && !skip.contains(p)));
-    if on.is_empty() {
-      let able = |p: &Platform| !skip.contains(p);
-      let own =
-        joined.iter().copied().find(|p| able(p) && live.contains(p)).or_else(|| joined.iter().copied().find(able));
-      on.push(reply.or(own).unwrap_or(first));
-    } else if let Some(r) = reply
+    let answer = answered(&joined, skip, reply);
+    if let Some(alone) = reply_alone(&joined, skip, reply) {
+      on = vec![alone];
+    } else if on.is_empty() {
+      on.push(answer.unwrap_or_else(|| default_leg(&joined, skip, live)));
+    } else if let Some(r) = answer
       && !on.contains(&r)
     {
       on.push(r);
     }
-    ALL.into_iter().filter(|p| on.contains(p)).collect()
+    joined.into_iter().filter(|p| on.contains(p)).map(str::to_owned).collect()
   }
 
-  // one platform switched (toggleSendTarget): every joined leg is written out from what the tab resolves to now, or
-  // from its own choice when it has one, so what you saw is what is kept. None = refused: not joined, or it would
-  // switch the last leg off
-  pub fn toggled(
-    &self,
-    linked: &[Platform],
-    skip: &[Platform],
-    live: &[Platform],
-    p: Platform,
-    on: bool,
-  ) -> Option<Targets> {
-    if !linked.contains(&p) {
+  // one leg switched (toggleSendTarget): every joined leg is written out from what the tab resolves to now, or from
+  // its own choice when it has one, so what you saw is what is kept. None = refused: not joined, or it would switch
+  // the last leg off
+  pub fn toggled(&self, linked: &[&str], skip: &[&str], live: &[&str], leg: &str, on: bool) -> Option<Targets> {
+    if !linked.contains(&leg) {
       return None;
     }
-    let chosen = linked.iter().any(|l| self.0[slot(*l)] == Some(true));
+    let joined = joined_of(linked);
+    let chosen = joined.iter().any(|p| self.on(p));
     let now = (!chosen).then(|| self.resolve(linked, skip, live, None));
-    let mut t = *self;
-    for l in linked {
-      t.0[slot(*l)] =
-        Some(if *l == p { on } else { now.as_ref().map_or(self.0[slot(*l)] == Some(true), |n| n.contains(l)) });
-    }
-    linked.iter().any(|l| t.0[slot(*l)] == Some(true)).then_some(t)
+    let next: BTreeMap<String, bool> = joined
+      .iter()
+      .map(|p| {
+        let is = if *p == leg { on } else { now.as_ref().map_or_else(|| self.on(p), |n| n.iter().any(|x| x == p)) };
+        ((*p).to_owned(), is)
+      })
+      .collect();
+    next.values().any(|b| *b).then_some(Targets(next))
   }
 
-  // ctrl-n: each leg alone in turn, then all, then the first alone again (a pair someone picked elsewhere steps to all).
-  // live only sets where an untouched tab starts from: the leg it was sending to
-  pub fn cycled(&self, linked: &[Platform], skip: &[Platform], live: &[Platform]) -> Targets {
-    let on = self.resolve(linked, skip, live, None);
-    let mut t = *self;
-    // the leg to be alone next; None = all of them
-    let pick = match on.as_slice() {
-      [one] => linked.iter().position(|l| l == one).and_then(|i| linked.get(i + 1)).copied(),
-      all if all.len() == linked.len() => linked.first().copied(),
-      _ => None,
-    };
-    for l in linked {
-      t.0[slot(*l)] = Some(pick.is_none_or(|n| n == *l));
+  // the tab sending to this one leg and no other (what stepping to it chooses)
+  pub fn only(linked: &[&str], leg: &str) -> Targets {
+    Targets(joined_of(linked).into_iter().map(|p| (p.to_owned(), p == leg)).collect())
+  }
+
+  // the leg the target key steps to: the next joined leg after the one the line goes to now, in the tab's order,
+  // wrapping, passing over a leg that sits out. None when there are fewer than two legs, or nothing else can carry it
+  pub fn next_leg(&self, linked: &[&str], skip: &[&str], live: &[&str]) -> Option<String> {
+    let joined = joined_of(linked);
+    if joined.len() < 2 {
+      return None;
     }
-    t
+    let now = self.resolve(linked, skip, live, None);
+    let from = joined.iter().position(|p| now.iter().any(|n| n == p)).unwrap_or(0);
+    (1..=joined.len())
+      .map(|i| joined[(from + i) % joined.len()])
+      .find(|id| !skipped(skip, id))
+      .filter(|id| *id != joined[from])
+      .map(str::to_owned)
   }
 }
 
@@ -222,10 +276,6 @@ pub fn yt_reply_text(text: &str, author: &str) -> String {
 mod tests {
   use super::*;
   use Platform::*;
-  use serde_json::json;
-
-  const TK: [Platform; 2] = [Twitch, Kick];
-  const TKY: [Platform; 3] = [Twitch, Kick, Youtube];
 
   #[test]
   fn the_counter_wakes_within_a_tenth_of_the_cap_and_counts_characters_trimmed() {
@@ -290,70 +340,6 @@ mod tests {
     assert_eq!(length(&[Twitch, Youtube], &"a".repeat(150)), 150);
   }
 
-  const FILE: &str = include_str!("send-targets.vectors.json");
-
-  fn plat(v: &serde_json::Value) -> Platform {
-    match v.as_str().unwrap() {
-      "twitch" => Twitch,
-      "kick" => Kick,
-      "youtube" => Youtube,
-      p => panic!("a platform this runner does not know: {p}"),
-    }
-  }
-
-  fn plats(v: Option<&serde_json::Value>) -> Vec<Platform> {
-    v.and_then(|v| v.as_array()).map(|a| a.iter().map(plat).collect()).unwrap_or_default()
-  }
-
-  // a field this runner does not read is a failure: a rule that grew a knob must not pass unread
-  fn only(c: &serde_json::Value, known: &[&str]) {
-    for k in c.as_object().unwrap().keys() {
-      assert!(known.contains(&k.as_str()), "{}: a field this runner does not know: {k}", c["name"]);
-    }
-  }
-
-  #[test]
-  fn every_resolve_vector_picks_the_same_legs() {
-    let all: serde_json::Value = serde_json::from_str(FILE).unwrap();
-    let cases = all["resolve"].as_array().unwrap();
-    assert!(cases.len() >= 22);
-    for c in cases {
-      only(c, &["name", "targets", "linked", "skip", "live", "replyTo", "want"]);
-      let t = Targets::from_value(c.get("targets"));
-      let reply = c.get("replyTo").filter(|v| !v.is_null()).map(plat);
-      let got = t.resolve(&plats(c.get("linked")), &plats(c.get("skip")), &plats(c.get("live")), reply);
-      assert_eq!(got, plats(c.get("want")), "{}", c["name"]);
-    }
-  }
-
-  #[test]
-  fn every_toggle_vector_writes_the_same_choice() {
-    let all: serde_json::Value = serde_json::from_str(FILE).unwrap();
-    let cases = all["toggle"].as_array().unwrap();
-    assert!(cases.len() >= 9);
-    for c in cases {
-      only(c, &["name", "targets", "linked", "skip", "live", "platform", "on", "want"]);
-      let t = Targets::from_value(c.get("targets"));
-      let (linked, skip, live) = (plats(c.get("linked")), plats(c.get("skip")), plats(c.get("live")));
-      let got = t.toggled(&linked, &skip, &live, plat(&c["platform"]), c["on"].as_bool().unwrap());
-      let want = c["want"].as_object().map(|o| {
-        let mut w = Targets::default();
-        for (i, k) in KEYS.iter().enumerate() {
-          w.0[i] = o.get(*k).and_then(serde_json::Value::as_bool);
-        }
-        w
-      });
-      assert_eq!(got, want, "{}", c["name"]);
-    }
-  }
-
-  #[test]
-  fn the_vendored_send_targets_vectors_are_the_ones_synced() {
-    let sum = ring::digest::digest(&ring::digest::SHA256, FILE.as_bytes());
-    let hex: String = sum.as_ref().iter().map(|b| format!("{b:02x}")).collect();
-    assert_eq!(hex, include_str!("send-targets.vectors.sha256").trim(), "run scripts/sync-emote-vectors.sh");
-  }
-
   #[test]
   fn the_vendored_send_limits_vectors_are_the_ones_synced() {
     let sum = ring::digest::digest(&ring::digest::SHA256, LIMITS.as_bytes());
@@ -362,95 +348,11 @@ mod tests {
   }
 
   #[test]
-  fn nothing_said_means_one_feed() {
-    assert_eq!(Targets::default().resolve(&TKY, &[], &[], None), [Twitch]);
-    assert_eq!(Targets::from_value(Some(&json!({"kick": true}))).resolve(&TKY, &[], &[], None), [Kick]);
-    assert_eq!(Targets::from_value(Some(&json!({"kick": false}))).resolve(&TKY, &[], &[], None), [Twitch]);
-    // a key for a feed the tab doesn't have changes nothing; junk is untouched
-    assert_eq!(Targets::from_value(Some(&json!({"youtube": true}))).resolve(&TK, &[], &[], None), [Twitch]);
-    assert_eq!(Targets::from_value(Some(&json!("kick"))), Targets::default());
-    assert_eq!(Targets::from_value(Some(&json!({"kick": "no"}))), Targets::default());
-  }
-
-  #[test]
-  fn an_untouched_tab_sends_to_the_live_feed_and_a_choice_ignores_live() {
-    let r = |t: &Targets, live: &[Platform]| t.resolve(&TKY, &[], live, None);
-    let none = Targets::default();
-    assert_eq!(r(&none, &[Kick]), [Kick], "only kick is live");
-    assert_eq!(r(&none, &[Twitch, Kick]), [Twitch], "both live: the order decides");
-    assert_eq!(r(&none, &[]), [Twitch], "none live: the order");
-    assert_eq!(none.resolve(&TKY, &[Kick], &[Kick], None), [Twitch], "a live feed you can't send on is passed over");
-    let twitch = Targets::from_value(Some(&json!({"twitch": true})));
-    assert_eq!(r(&twitch, &[Kick]), [Twitch], "live never overrides a choice");
-    // switching twitch on from an untouched tab keeps the live leg it was sending to
-    let t = none.toggled(&TK, &[], &[Kick], Twitch, true).unwrap();
-    assert_eq!(t.resolve(&TK, &[], &[], None), [Twitch, Kick]);
-    // ctrl-n steps on from the live leg, not from twitch
-    assert_eq!(none.cycled(&TKY, &[], &[Kick]).resolve(&TKY, &[], &[], None), [Youtube]);
-  }
-
-  #[test]
-  fn toggling_writes_every_joined_leg_and_never_leaves_nowhere() {
-    let t = Targets::default().toggled(&TKY, &[], &[], Kick, true).unwrap();
-    assert_eq!(t.resolve(&TKY, &[], &[], None), [Twitch, Kick]);
-    let mut o = Map::new();
-    t.write(&mut o);
-    assert_eq!(o["sendTargets"], json!({"twitch": true, "kick": true, "youtube": false}));
-    let t = t.toggled(&TKY, &[], &[], Twitch, false).unwrap();
-    assert_eq!(t.resolve(&TKY, &[], &[], None), [Kick]);
-    assert!(t.toggled(&TKY, &[], &[], Kick, false).is_none(), "the last one stays on");
-    assert!(t.toggled(&TK, &[], &[], Youtube, true).is_none(), "a feed the tab doesn't have");
-    assert_eq!(t.toggled(&TKY, &[], &[], Youtube, true).unwrap().resolve(&TKY, &[], &[], None), [Kick, Youtube]);
-  }
-
-  #[test]
-  fn ctrl_n_goes_each_alone_then_all() {
-    let mut t = Targets::default();
-    let mut seen = Vec::new();
-    for _ in 0..5 {
-      t = t.cycled(&TKY, &[], &[]);
-      seen.push(t.resolve(&TKY, &[], &[], None));
-    }
-    assert_eq!(seen, [vec![Kick], vec![Youtube], TKY.to_vec(), vec![Twitch], vec![Kick]]);
-    // a pair someone picked on the ext steps on to all
-    let pair = Targets::from_value(Some(&json!({"twitch": true, "kick": true, "youtube": false})));
-    assert_eq!(pair.cycled(&TKY, &[], &[]).resolve(&TKY, &[], &[], None), TKY);
-    // one feed has nothing to cycle
-    assert_eq!(Targets::default().cycled(&[Kick], &[], &[]).resolve(&[Kick], &[], &[], None), [Kick]);
-  }
-
-  #[test]
-  fn written_back_in_the_exts_shape_keeping_other_keys() {
-    let mut e = json!({"id": "a", "sendTargets": {"twitch": true, "future": 1}}).as_object().unwrap().clone();
-    Targets::from_value(Some(&json!({"twitch": false, "kick": true}))).write(&mut e);
-    assert_eq!(e["sendTargets"], json!({"twitch": false, "kick": true, "future": 1}));
-    let mut e = json!({"id": "a"}).as_object().unwrap().clone();
-    Targets::default().write(&mut e);
-    assert!(!e.contains_key("sendTargets"), "untouched writes nothing");
-  }
-
-  #[test]
   fn the_tightest_feed_sets_the_limit() {
     assert_eq!(limit(&[Twitch, Kick]), 500);
     assert_eq!(limit(&[Twitch, Youtube]), 200);
     assert_eq!(limit(&[Youtube]), 200);
     assert_eq!(limit(&[]), 500);
-  }
-
-  #[test]
-  fn a_reply_to_a_feed_you_cannot_send_on_steps_aside_for_one_you_can() {
-    let none = Targets::default();
-    assert_eq!(none.resolve(&TK, &[Kick], &[], Some(Kick)), [Twitch], "kick signed out: the default carries it");
-    assert_eq!(none.resolve(&TK, &[], &[], Some(Kick)), [Kick], "kick linked: unchanged");
-    assert_eq!(
-      none.resolve(&TK, &[Twitch, Kick], &[], Some(Kick)),
-      [Kick],
-      "nothing else can: it stays and says how to link"
-    );
-    let twitch = Targets::from_value(Some(&json!({"twitch": true})));
-    assert_eq!(twitch.resolve(&TKY, &[Kick], &[], Some(Kick)), [Twitch], "not added to a chosen set");
-    let youtube = Targets::from_value(Some(&json!({"youtube": true})));
-    assert_eq!(youtube.resolve(&TKY, &[Kick], &[], Some(Kick)), [Youtube], "a feed turned off stays off");
   }
 
   #[test]
@@ -483,3 +385,6 @@ mod tests {
     assert_eq!(yt_reply_text(&long, "bob"), long, "past the cap the mention is dropped, not the words");
   }
 }
+
+#[cfg(test)]
+mod targets_tests;

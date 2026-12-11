@@ -108,7 +108,7 @@ fn a_line_stays_in_the_box_when_the_network_is_gone() {
 }
 
 #[test]
-fn ctrl_n_steps_each_then_all_and_alt_keys_pick_a_pair() {
+fn ctrl_n_steps_each_alone_and_the_chip_keys_pick_a_pair() {
   let (mut app, mut rx) = boot();
   let who = |rx: &mut _| sent(rx).into_iter().map(|s| s.0).collect::<Vec<_>>();
   type_and_send(&mut app, "a");
@@ -119,7 +119,11 @@ fn ctrl_n_steps_each_then_all_and_alt_keys_pick_a_pair() {
   app.cycle_send();
   app.cycle_send();
   type_and_send(&mut app, "c");
-  assert_eq!(who(&mut rx).len(), 3, "back to all");
+  assert_eq!(who(&mut rx), [Platform::Twitch], "back to the first: stepping never picks all");
+  // kick on beside twitch, youtube too: all three
+  assert!(app.toggle_send(Platform::Kick) && app.toggle_send(Platform::Youtube));
+  type_and_send(&mut app, "all");
+  assert_eq!(who(&mut rx).len(), 3);
   // kick off: twitch + youtube; the box speaks as twitch
   assert!(app.toggle_send(Platform::Kick));
   type_and_send(&mut app, "d");
@@ -146,15 +150,12 @@ fn the_box_tag_and_limit_follow_the_feeds() {
   app.toggle_send(Platform::Youtube);
   assert_eq!(tag(&app), "[TK] ");
   assert_eq!(crate::model::sendto::limit(&legs(&app)), 500);
-  // a pair steps back to all, then each alone
+  // stepping from a pair goes to the next leg alone
   app.cycle_send();
-  assert_eq!(tag(&app), "[TKY] ");
-  app.cycle_send();
-  assert_eq!(tag(&app), "[T] ");
+  assert_eq!(tag(&app), "[K] ");
   // the box goes red past the tightest limit among the feeds
-  app.cycle_send();
-  app.cycle_send();
-  app.cycle_send();
+  app.toggle_send(Platform::Twitch);
+  app.toggle_send(Platform::Youtube);
   assert_eq!(tag(&app), "[TKY] ");
   app.line.set_text("x".repeat(201));
   app.redraw();
@@ -399,7 +400,6 @@ fn a_youtube_feed_that_isnt_live_is_left_out_of_a_merged_send_quietly() {
   // sent to youtube alone it still goes, so its refusal can say why
   app.cycle_send();
   app.cycle_send();
-  app.cycle_send();
   type_and_send(&mut app, "yo");
   assert_eq!(sent(&mut rx).iter().map(|s| s.0).collect::<Vec<_>>(), [Platform::Youtube]);
 }
@@ -425,8 +425,8 @@ fn a_send_is_told_to_heatsync_once_whatever_the_feeds() {
   assert!(got[0].2.starts_with("hsc-"));
   type_and_send(&mut app, "/me waves");
   assert_eq!(origins(&mut rx)[0].1, "waves", "the platforms echo a /me line bare");
-  // one feed at a time: twitch, then kick, then youtube
-  for room in ["forsen", "xqc", "@abc"] {
+  // one feed at a time: the step from twitch goes to kick, then youtube, then round to twitch
+  for room in ["xqc", "@abc", "forsen"] {
     app.cycle_send();
     type_and_send(&mut app, "solo");
     let got = origins(&mut rx);
@@ -541,9 +541,7 @@ fn a_refused_line_comes_back_into_an_empty_box_and_never_over_newer_text() {
   app.on_net(NetEvent::Unsent(id));
   assert_eq!(app.line.text, "already typing");
   // a merged send went to other feeds too: nothing to take back
-  while app.legs().len() < 3 {
-    app.cycle_send();
-  }
+  assert!(app.toggle_send(Platform::Kick) && app.toggle_send(Platform::Youtube));
   type_and_send(&mut app, "everywhere");
   let id = last_send(&mut rx);
   app.on_net(NetEvent::Unsent(id));
@@ -574,7 +572,6 @@ fn an_unlinked_feed_is_said_once_then_skipped_and_logging_in_brings_it_back() {
   type_and_send(&mut app, "back");
   assert_eq!(kicked(&mut rx), 1);
   // a kick-only tab has nothing else to carry the line: it still says why, every time
-  app.cycle_send();
   app.cycle_send();
   for _ in 0..2 {
     app.on_net(NetEvent::NeedsLink(Platform::Kick, "xqc".into(), why.into()));

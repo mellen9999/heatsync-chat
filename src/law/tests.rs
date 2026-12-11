@@ -429,7 +429,7 @@ const KNOWN_KIND: [(&str, &[&str]); 5] = [
   ),
 ];
 const STEP: [&str; 8] = ["room", "legs", "picks", "stored", "fold", "text", "textRepeat", "expect"];
-const STEP_EXPECT: [&str; 6] = ["from", "refs", "tokens", "wire", "wireIsText", "chips"];
+const STEP_EXPECT: [&str; 7] = ["from", "refs", "tokens", "wire", "legWire", "wireIsText", "chips"];
 
 fn str_of<'a>(c: &'a Map<String, Value>, k: &str) -> Option<&'a str> {
   c.get(k).and_then(Value::as_str)
@@ -523,6 +523,12 @@ fn run(file: &Map<String, Value>, c: &Value, seed: u32) -> Res<Value> {
           got.insert(
             "wire".into(),
             Value::Object(shipped.wire.iter().map(|(p, t)| (p.as_str().to_string(), json!(t))).collect()),
+          );
+        }
+        if expect.contains_key("legWire") {
+          got.insert(
+            "legWire".into(),
+            Value::Object(shipped.leg_wire.iter().map(|(id, t)| (id.clone(), json!(t))).collect()),
           );
         }
         if expect.contains_key("wireIsText") {

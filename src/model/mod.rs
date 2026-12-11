@@ -29,6 +29,7 @@ pub mod inbox;
 pub mod inline;
 pub mod inventory;
 pub mod keys;
+pub mod kick_leg;
 pub mod layout_link;
 pub mod line;
 #[cfg(test)]
@@ -95,6 +96,7 @@ pub mod streamer;
 pub mod suggest;
 pub mod sync;
 pub mod tab_count;
+pub mod tab_legs;
 pub mod tabs;
 pub mod tabsync;
 pub mod tagcard;

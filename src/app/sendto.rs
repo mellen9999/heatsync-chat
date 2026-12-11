@@ -50,21 +50,30 @@ fn letter(p: Platform) -> (&'static str, &'static str, u32) {
 }
 
 impl Tab {
-  pub(super) fn linked(&self) -> Vec<Platform> {
-    self.sources.iter().map(|s| s.0).collect()
+  // the leg id of source `i` (model::sendto): a primary's platform, an extra's leg key
+  pub(super) fn leg_id(&self, i: usize) -> &str {
+    self.sources.get(i).map_or("", |s| s.0.name())
   }
 
-  // the feeds of this tab whose stream is live now (the tab's red dot: twitch and kick by the status poll and the
+  // the tab's legs in its order
+  pub(super) fn linked(&self) -> Vec<&str> {
+    (0..self.sources.len()).map(|i| self.leg_id(i)).collect()
+  }
+
+  // the legs of this tab whose stream is live now (the tab's red dot: twitch and kick by the status poll and the
   // socket, youtube while its relay is connected)
-  pub(super) fn live_legs(&self, live: &Live) -> Vec<Platform> {
-    self.sources.iter().filter(|s| live.has(s.0, &s.1)).map(|s| s.0).collect()
+  pub(super) fn live_legs(&self, live: &Live) -> Vec<&str> {
+    (0..self.sources.len())
+      .filter(|&i| live.has(self.sources[i].0, &self.sources[i].1))
+      .map(|i| self.leg_id(i))
+      .collect()
   }
 
-  // the sources a send reaches, in the tab's order. `skip` = feeds this account is known not to send on; `reply` =
-  // the platform of the line being answered
-  pub(super) fn legs(&self, skip: &[Platform], live: &Live, reply: Option<Platform>) -> Vec<usize> {
+  // the sources a send reaches, in the tab's order. `skip` = platforms or legs this account is known not to send
+  // on; `reply` = the leg of the line being answered
+  pub(super) fn legs(&self, skip: &[&str], live: &Live, reply: Option<&str>) -> Vec<usize> {
     let on = self.send.resolve(&self.linked(), skip, &self.live_legs(live), reply);
-    (0..self.sources.len()).filter(|i| on.contains(&self.sources[*i].0)).collect()
+    (0..self.sources.len()).filter(|&i| on.iter().any(|l| l == self.leg_id(i))).collect()
   }
 
   // the source the box speaks as: the one last picked while it still gets the send, else the first that does
@@ -102,17 +111,18 @@ pub(super) fn leg_line(p: Platform, text: &str, reply: Option<&Reply>) -> (Strin
 impl App {
   // the feeds you are known not to send on: one a send found unlinked, or one your account is not on. none when
   // signed out (nothing sends then, and every feed reads alike)
-  fn unable(&self) -> Vec<Platform> {
+  fn unable(&self) -> Vec<&'static str> {
     [Platform::Twitch, Platform::Kick, Platform::Youtube]
       .into_iter()
       .filter(|p| self.lapsed.contains(p) || self.me.as_ref().is_some_and(|me| me.name_on(*p).is_none()))
+      .map(Platform::name)
       .collect()
   }
 
   // the feeds the box sends to: one of the tab's, or the ones you chose, plus the line being answered's own
   pub(super) fn legs(&self) -> Vec<(Platform, &str)> {
     let Some(t) = self.tabs.get(self.active) else { return Vec::new() };
-    let reply = self.reply.as_ref().map(|r| r.platform);
+    let reply = self.reply.as_ref().map(|r| r.platform.name());
     t.legs(&self.unable(), &self.live, reply).into_iter().map(|i| (t.sources[i].0, &*t.sources[i].1)).collect()
   }
 
@@ -156,26 +166,28 @@ impl App {
     }
   }
 
-  // ctrl-n: each feed alone in turn, then all, then the first alone again
+  // ctrl-n, alt-t: the next leg alone, wrapping
   pub(super) fn cycle_send(&mut self) {
     let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.sources.len() > 1) else { return };
-    let next = t.send.cycled(&t.linked(), &self.unable(), &t.live_legs(&self.live));
-    self.set_send(next);
+    let (linked, unable, live) = (t.linked(), self.unable(), t.live_legs(&self.live));
+    if let Some(next) = t.send.next_leg(&linked, &unable, &live) {
+      let next = Targets::only(&linked, &next);
+      self.set_send(next);
+    }
   }
 
-  // alt-t, alt-k, alt-y: that feed in or out of the send, never the last one out
+  // alt-shift-1 .. 6, a leg's chip: that feed in or out of the send, never the last one out
   pub(super) fn toggle_send(&mut self, p: Platform) -> bool {
     let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.sources.len() > 1) else {
       return false;
     };
-    let linked = t.linked();
-    if !linked.contains(&p) {
+    let (linked, unable, live) = (t.linked(), self.unable(), t.live_legs(&self.live));
+    let leg = p.name();
+    if !linked.contains(&leg) {
       return false;
     }
-    let unable = self.unable();
-    let live = t.live_legs(&self.live);
-    let on = !t.send.resolve(&linked, &unable, &live, None).contains(&p);
-    match t.send.toggled(&linked, &unable, &live, p, on) {
+    let on = !t.send.resolve(&linked, &unable, &live, None).iter().any(|l| l == leg);
+    match t.send.toggled(&linked, &unable, &live, leg, on) {
       Some(next) => self.set_send(next),
       None => self.say(f("app.sendto.last", &[("platform", p.name())])),
     }

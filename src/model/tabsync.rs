@@ -463,7 +463,6 @@ mod tests {
 
   #[test]
   fn a_tabs_send_choice_is_read_and_written_in_the_exts_shape() {
-    use crate::model::message::Platform;
     let mut s = TabSync::default();
     let list = json!([
       {"id": "forsen", "twitch": "forsen", "kick": "forsen", "sendTargets": {"kick": false}, "preview": true},
@@ -471,16 +470,16 @@ mod tests {
     ]);
     s.inbound("me", fr(list, None));
     let (f, x) = (sp("forsen", "forsen", ""), sp("xqc", "", ""));
-    let both = [Platform::Twitch, Platform::Kick];
-    assert_eq!(s.targets_of(&f).resolve(&both, &[], &[], None), [Platform::Twitch], "false is not chosen");
+    let both = ["twitch", "kick"];
+    assert_eq!(s.targets_of(&f).resolve(&both, &[], &[], None), ["twitch"], "false is not chosen");
     assert_eq!(s.targets_of(&x), Targets::default());
     // flipping it here writes the ext's keys, keeps the rest, and goes up once
-    let t = s.targets_of(&f).toggled(&both, &[], &[], Platform::Kick, true).unwrap();
-    let out = s.apply_targets(&[(f.clone(), t), (x.clone(), Targets::default())]).unwrap();
+    let t = s.targets_of(&f).toggled(&both, &[], &[], "kick", true).unwrap();
+    let out = s.apply_targets(&[(f.clone(), t.clone()), (x.clone(), Targets::default())]).unwrap();
     assert_eq!(out[0]["sendTargets"], json!({"twitch": true, "kick": true}), "every joined leg written out");
     assert_eq!(out[0]["preview"], json!(true));
     assert_eq!(out[1], json!({"id": "xqc", "twitch": "xqc"}), "an untouched tab writes nothing");
-    assert_eq!(s.apply_targets(&[(f.clone(), t)]), None, "nothing new, nothing sent");
+    assert_eq!(s.apply_targets(&[(f.clone(), t.clone())]), None, "nothing new, nothing sent");
     // our own echo of it changes nothing; reordering carries the choice with its entry
     assert!(s.inbound("me", fr(Value::Array(out), None)).is_none());
     let out = s.outbound(&[x, f], 0).unwrap();
