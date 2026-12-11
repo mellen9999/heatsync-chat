@@ -807,6 +807,7 @@ mod tests {
     o.insert("zebra".into(), json!(true));
     o.insert("platformFilters".into(), json!({"x": 1}));
     o.insert("hs_emote_size".into(), json!("4x"));
+    o.insert("textBadges".into(), json!(true));
     o.insert("animatePaints".into(), json!("never"));
     o.insert("viewer_show_nsfw".into(), json!(true));
     let (inb, bad) = pluck(&Value::Object(o));
@@ -1108,6 +1109,7 @@ mod tests {
   #[test]
   fn cut_switches_are_ignored_quietly_and_never_written() {
     let old = json!({
+      "textBadges": true,
       "animatePaints": "never",
       "hs_emote_size": "4x",
       "hs_emoji_size": "4x",
@@ -1129,14 +1131,16 @@ mod tests {
     a.outbound(&s, NOW, true);
     let p = a.outbound(&s, NOW + DEBOUNCE_MS, true).unwrap();
     assert_eq!(p["inlineNotifs"]["dm"], json!(true));
-    for gone in ["animatePaints", "subsystems"] {
+    for gone in ["textBadges", "animatePaints", "subsystems"] {
       assert!(p.get(gone).is_none(), "{gone}");
       assert!(!keys().contains(&gone), "{gone}");
     }
   }
 
-  // every key of a cut switch, as the ext or the site spells it: none of them may ever be written
-  const CUT: [&str; 6] = ["subsystems", "animatePaints", "hs_emote_size", "hs_emoji_size", "inlineFeed", "paintMotion"];
+  // every key of a cut switch, as the ext or the site spells it. the site still bridges textBadges: a stale value
+  // from here would be wrong, so none of them may ever be written
+  const CUT: [&str; 7] =
+    ["textBadges", "subsystems", "animatePaints", "hs_emote_size", "hs_emoji_size", "inlineFeed", "paintMotion"];
 
   #[test]
   fn a_sync_write_holds_none_of_the_cut_keys() {

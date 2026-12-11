@@ -228,7 +228,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 90] = [
+pub static DEFS: [Def; 89] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -412,18 +412,6 @@ pub static DEFS: [Def; 90] = [
     ctl: pill!(big_emote_lines),
     fx: Fx::Look,
     wire: Wire::Bool("bigEmoteLinesOptIn"),
-  },
-  Def {
-    id: "text_badges",
-    cmd: Some("/textbadges"),
-    cat: Cat::Display,
-    section: "chat messages",
-    label: "text badges",
-    tip: "render mod/vip/sub badges as terse text chips instead of images",
-    alias: "textBadges chips labels",
-    ctl: pill!(text_badges),
-    fx: Fx::Look,
-    wire: Wire::Bool("textBadges"),
   },
   Def {
     id: "paints",

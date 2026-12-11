@@ -2021,8 +2021,6 @@
  "chat1.inbox.plus_payment_failed": "deine plus-zahlung ist nicht durchgegangen. aktualisiere deine karte, um plus zu behalten",
  "chat1.inbox.plus_ending": "dein plus endet am {date}. verlängere, um es zu behalten",
  "chat1.inbox.plus_ended": "dein plus ist am {date} abgelaufen. verlängere, um es zurückzubekommen",
- "settings.text_badges.label": "text-Badges",
- "settings.text_badges.tip": "mod/vip/sub-Badges als knappe Text-Chips statt als Bilder zeigen",
  "settings.paint_builder.label": "farben- und szenen-baukasten",
  "settings.paint_builder.tip": "bau dir eine eigene namensfarbe oder szene auf heatsync.org, ein plus-feature. enter öffnet die seite"
 }

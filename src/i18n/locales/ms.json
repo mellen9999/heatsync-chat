@@ -2009,8 +2009,6 @@
  "chat1.inbox.plus_payment_failed": "bayaran plus anda tidak berjaya. kemas kini kad anda untuk kekalkan plus",
  "chat1.inbox.plus_ending": "plus anda tamat pada {date}. perbaharui untuk kekalkannya",
  "chat1.inbox.plus_ended": "plus anda tamat pada {date}. perbaharui untuk mendapatkannya semula",
- "settings.text_badges.label": "lencana teks",
- "settings.text_badges.tip": "paparkan lencana mod/vip/sub sebagai cip teks ringkas, bukan imej",
  "settings.paint_builder.label": "pembina cat dan babak",
  "settings.paint_builder.tip": "bina cat nama atau babak sendiri di heatsync.org, ciri plus. enter membuka halaman"
 }

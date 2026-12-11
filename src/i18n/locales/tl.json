@@ -2021,8 +2021,6 @@
  "chat1.inbox.plus_payment_failed": "hindi pumasok ang bayad mo sa plus. i-update ang card mo para manatili ang plus",
  "chat1.inbox.plus_ending": "matatapos ang plus mo sa {date}. mag-renew para manatili ito",
  "chat1.inbox.plus_ended": "natapos ang plus mo noong {date}. mag-renew para maibalik ito",
- "settings.text_badges.label": "text badge",
- "settings.text_badges.tip": "ipakita ang mga mod/vip/sub badge bilang maiikling text chip imbes na larawan",
  "settings.paint_builder.label": "tagabuo ng pintura at eksena",
  "settings.paint_builder.tip": "gumawa ng sariling pintura o eksena ng pangalan sa heatsync.org, feature ng plus. binubuksan ng enter ang pahina"
 }

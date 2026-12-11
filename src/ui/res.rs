@@ -47,8 +47,6 @@ pub struct Look {
   pub dim_timeouts: bool,
   // bttv, ffz and chatterino badges per chatter
   pub third_badges: bool,
-  // twitch badges as short words, not pictures
-  pub text_badges: bool,
   // heatsync's own marks before a twitch name
   pub sub_flair: bool,
   pub flame: bool,
@@ -76,7 +74,6 @@ impl Look {
       animate_emotes: s.animate_emotes == Animate::Always,
       dim_timeouts: s.dim_timeouts,
       third_badges: s.third_party_badges,
-      text_badges: s.text_badges,
       sub_flair: s.sub_flair,
       flame: s.flame,
       heat_bars: s.heat_bars,

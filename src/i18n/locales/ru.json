@@ -2033,8 +2033,6 @@
  "chat1.inbox.plus_payment_failed": "платёж за plus не прошёл. обнови карту, чтобы сохранить plus",
  "chat1.inbox.plus_ending": "твой plus закончится {date}. продли, чтобы сохранить его",
  "chat1.inbox.plus_ended": "твой plus закончился {date}. продли, чтобы вернуть его",
- "settings.text_badges.label": "текстовые значки",
- "settings.text_badges.tip": "показывать значки mod/vip/sub короткими текстовыми плашками вместо картинок",
  "settings.paint_builder.label": "конструктор красок и сцен",
  "settings.paint_builder.tip": "сделай свою краску или сцену для ника на heatsync.org, функция plus. enter открывает страницу"
 }

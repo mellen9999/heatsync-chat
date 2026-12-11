@@ -2069,8 +2069,6 @@
  "chat1.inbox.plus_payment_failed": "لم تتم عملية دفع plus. حدّث بطاقتك للاحتفاظ بـ plus",
  "chat1.inbox.plus_ending": "ينتهي plus الخاص بك في {date}. جدّد للاحتفاظ به",
  "chat1.inbox.plus_ended": "انتهى plus الخاص بك في {date}. جدّد لاستعادته",
- "settings.text_badges.label": "شارات نصية",
- "settings.text_badges.tip": "عرض شارات mod/vip/sub كرقاقات نصية موجزة بدل الصور",
  "settings.paint_builder.label": "منشئ الألوان والمشاهد",
  "settings.paint_builder.tip": "ابنِ لونًا أو مشهدًا لاسمك على heatsync.org، ميزة plus. enter يفتح الصفحة"
 }

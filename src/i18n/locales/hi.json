@@ -2021,8 +2021,6 @@
  "chat1.inbox.plus_payment_failed": "आपका plus भुगतान नहीं हो पाया। plus बनाए रखने के लिए अपना कार्ड अपडेट करें",
  "chat1.inbox.plus_ending": "आपका plus {date} को खत्म होगा। रखने के लिए नवीनीकरण करें",
  "chat1.inbox.plus_ended": "आपका plus {date} को खत्म हो गया। वापस पाने के लिए नवीनीकरण करें",
- "settings.text_badges.label": "टेक्स्ट बैज",
- "settings.text_badges.tip": "mod/vip/sub बैज इमेज की जगह छोटे टेक्स्ट चिप में दिखाओ",
  "settings.paint_builder.label": "पेंट और सीन बिल्डर",
  "settings.paint_builder.tip": "heatsync.org पर अपने नाम का पेंट या सीन बनाओ, plus फ़ीचर। enter पेज खोलता है"
 }

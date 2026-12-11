@@ -2021,8 +2021,6 @@
  "chat1.inbox.plus_payment_failed": "o pagamento do seu plus não passou. atualize seu cartão para manter o plus",
  "chat1.inbox.plus_ending": "seu plus termina em {date}. renove para mantê-lo",
  "chat1.inbox.plus_ended": "seu plus terminou em {date}. renove para tê-lo de volta",
- "settings.text_badges.label": "badges de texto",
- "settings.text_badges.tip": "mostra os badges de mod/vip/sub como chips de texto curtos em vez de imagens",
  "settings.paint_builder.label": "criador de pinturas e cenas",
  "settings.paint_builder.tip": "crie sua própria pintura ou cena de nome no heatsync.org, um recurso plus. enter abre a página"
 }

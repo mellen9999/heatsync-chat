@@ -221,8 +221,6 @@ pub struct Settings {
   pub avatars: bool,
   // a line of only emotes (up to 5) is drawn twice as big (bigEmoteLinesOptIn). default off: it costs rows
   pub big_emote_lines: bool,
-  // twitch badges as short words (mod, vip, sub) instead of pictures (ext textBadges). default off
-  pub text_badges: bool,
   pub line_height: LineHeight,
   // the family chat is set in, an installed font by name (src/util/font.rs finds it). empty = the system
   // monospace, today's font. the ext has fontFamily + customFontName; they stay there (a font on one computer is
@@ -365,7 +363,6 @@ impl Default for Settings {
       platform_tags: true,
       avatars: false,
       big_emote_lines: false,
-      text_badges: false,
       line_height: LineHeight::L20,
       font_family: Inline::new(),
       theme: Scheme::Heatsync,
@@ -653,8 +650,17 @@ impl Settings {
 
 // settings that are gone: a file that still holds one is rewritten without it, and a synced value is never read.
 // the feed tags in chat are always shown now. no cut key is ever read back
-const RETIRED: [&str; 8] =
-  ["emote_size", "emoji_size", "stream_stats", "paint_motion", "inline_dm", "inline_op", "inline_mop", "inline_re"];
+const RETIRED: [&str; 9] = [
+  "emote_size",
+  "emoji_size",
+  "text_badges",
+  "stream_stats",
+  "paint_motion",
+  "inline_dm",
+  "inline_op",
+  "inline_mop",
+  "inline_re",
+];
 
 // slash commands handled here, never sent to a platform
 #[derive(PartialEq, Eq, Debug)]
@@ -860,7 +866,6 @@ mod tests {
         platform_tags: true,
         avatars: false,
         big_emote_lines: false,
-        text_badges: false,
         line_height: LineHeight::L20,
         font_family: Inline::new(),
         theme: Scheme::Heatsync,
@@ -1026,7 +1031,7 @@ mod tests {
 
   #[test]
   fn the_cut_switches_are_ignored_and_never_written_back() {
-    let old = "vi=true\nemote_size=4x\nemoji_size=4x\nstream_stats=false\npaint_motion=false\n\
+    let old = "vi=true\nemote_size=4x\nemoji_size=4x\ntext_badges=true\nstream_stats=false\npaint_motion=false\n\
                inline_dm=true\ninline_op=false\ninline_mop=false\ninline_re=false\nzebra=false\n";
     let s = Settings::parse(old);
     // everything else kept, each cut one at today's default
@@ -1040,6 +1045,7 @@ mod tests {
     for c in [
       "/emotesize 2x",
       "/emojisize 4x",
+      "/textbadges",
       "/streamstats",
       "/paintmotion",
       "/inlinedm",
@@ -1051,23 +1057,22 @@ mod tests {
       assert_eq!(local_cmd(c), None, "{c}");
     }
     // a file of nothing else is still ours: not set aside
-    assert!(Settings::usable("stream_stats=true\n"));
-  }
-
-  #[test]
-  fn text_badges_is_a_switch_again_with_its_command() {
-    assert!(!Settings::default().text_badges);
-    let on = Settings::parse("text_badges=true\n");
-    assert!(on.text_badges);
-    assert_eq!(Settings::parse(&on.render()), on);
-    assert_eq!(local_cmd("/textbadges"), Some(Local::Toggle("text_badges")));
+    assert!(Settings::usable("text_badges=true\n"));
   }
 
   #[test]
   fn each_cut_switch_on_and_off_leaves_the_defaults() {
-    for k in
-      ["emote_size", "emoji_size", "stream_stats", "paint_motion", "inline_dm", "inline_op", "inline_mop", "inline_re"]
-    {
+    for k in [
+      "emote_size",
+      "emoji_size",
+      "text_badges",
+      "stream_stats",
+      "paint_motion",
+      "inline_dm",
+      "inline_op",
+      "inline_mop",
+      "inline_re",
+    ] {
       for v in ["true", "false", "1x", "4x", "junk"] {
         assert_eq!(Settings::parse(&format!("{k}={v}\n")), Settings::default(), "{k}={v}");
       }
@@ -1077,7 +1082,7 @@ mod tests {
   // the move is done on load: the file is rewritten once, without the cut keys, and a second load changes nothing
   #[test]
   fn load_rewrites_the_file_without_the_cut_keys() {
-    store::write("settings", "vi=true\nstream_stats=true\ninline_op=false\ninline_mop=true\nemote_size=2x\n").unwrap();
+    store::write("settings", "vi=true\ntext_badges=true\ninline_op=false\ninline_mop=true\nemote_size=2x\n").unwrap();
     let s = Settings::load();
     assert!(s.vi);
     let file = store::read("settings").unwrap();

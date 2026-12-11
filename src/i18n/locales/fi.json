@@ -2021,8 +2021,6 @@
  "chat1.inbox.plus_payment_failed": "plus-maksusi ei mennyt läpi. päivitä korttisi pitääksesi plussan",
  "chat1.inbox.plus_ending": "plussasi päättyy {date}. uusi se pitääksesi sen",
  "chat1.inbox.plus_ended": "plussasi päättyi {date}. uusi se saadaksesi sen takaisin",
- "settings.text_badges.label": "tekstibadget",
- "settings.text_badges.tip": "näytä mod/vip/sub-badget tiiviinä tekstilaattoina kuvien sijaan",
  "settings.paint_builder.label": "värien ja kohtausten rakentaja",
  "settings.paint_builder.tip": "rakenna oma nimiväri tai kohtaus heatsync.orgissa, plus-ominaisuus. enter avaa sivun"
 }

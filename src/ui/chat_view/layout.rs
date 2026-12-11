@@ -889,19 +889,7 @@ pub(super) fn badges(
     frames.push((a..s.len(), Frame::Chip(ink)));
     ib.push(gap(s.len(), two));
   };
-  let all = if look.text_badges && (own.is_some() || m.platform == Platform::Twitch) {
-    // twitch's roles as words (a role with no word draws nothing); the bttv, ffz and chatterino pictures stay
-    let (roles, uid) = match own {
-      Some((id, o)) => (&o.badges[..], Some(*id)),
-      None => (&m.badges[..], m.user_id.parse().ok()),
-    };
-    for (role, _) in roles {
-      if let Some((w, ink)) = badge_text::chip(role) {
-        word(s, spans, ib, w, ink);
-      }
-    }
-    res.badges.third_party(uid, look.third_badges)
-  } else if let Some((id, o)) = own {
+  let all = if let Some((id, o)) = own {
     // your twitch self's badges, as a twitch line of yours would draw them
     res.badges.for_badges(chan, &o.badges, Some(*id), look.third_badges)
   } else if matches!(m.platform, Platform::Kick | Platform::Youtube) {

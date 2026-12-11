@@ -2021,8 +2021,6 @@
  "chat1.inbox.plus_payment_failed": "plus ödemen geçmedi. plus'ı korumak için kartını güncelle",
  "chat1.inbox.plus_ending": "plus'ın {date} tarihinde bitiyor. korumak için yenile",
  "chat1.inbox.plus_ended": "plus'ın {date} tarihinde bitti. geri almak için yenile",
- "settings.text_badges.label": "metin rozetleri",
- "settings.text_badges.tip": "mod/vip/sub rozetlerini resim yerine kısa metin çipleri olarak göster",
  "settings.paint_builder.label": "boya ve sahne oluşturucu",
  "settings.paint_builder.tip": "heatsync.org'da kendi isim boyanı veya sahneni yap, bir plus özelliği. enter sayfayı açar"
 }

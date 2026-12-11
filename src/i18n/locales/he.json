@@ -2033,8 +2033,6 @@
  "chat1.inbox.plus_payment_failed": "התשלום עבור plus לא עבר. עדכן את הכרטיס כדי לשמור על plus",
  "chat1.inbox.plus_ending": "ה-plus שלך מסתיים ב-{date}. חדש כדי לשמור עליו",
  "chat1.inbox.plus_ended": "ה-plus שלך הסתיים ב-{date}. חדש כדי לקבל אותו בחזרה",
- "settings.text_badges.label": "תגי טקסט",
- "settings.text_badges.tip": "הצג תגי mod/vip/sub כצ'יפים קצרים של טקסט במקום תמונות",
  "settings.paint_builder.label": "בונה צבעים וסצנות",
  "settings.paint_builder.tip": "בנה צבע או סצנה משלך לשם ב-heatsync.org, תכונת plus. enter פותח את הדף"
 }

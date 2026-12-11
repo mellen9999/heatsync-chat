@@ -2021,8 +2021,6 @@
  "chat1.inbox.plus_payment_failed": "din plus-betalning gick inte igenom. uppdatera ditt kort för att behålla plus",
  "chat1.inbox.plus_ending": "din plus slutar {date}. förnya för att behålla den",
  "chat1.inbox.plus_ended": "din plus tog slut {date}. förnya för att få tillbaka den",
- "settings.text_badges.label": "textmärken",
- "settings.text_badges.tip": "visa mod/vip/sub-märken som korta textchips istället för bilder",
  "settings.paint_builder.label": "byggare för färger och scener",
  "settings.paint_builder.tip": "bygg din egen namnfärg eller scen på heatsync.org, en plus-funktion. enter öppnar sidan"
 }

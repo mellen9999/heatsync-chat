@@ -2033,8 +2033,6 @@
  "chat1.inbox.plus_payment_failed": "platba za plus neprešla. aktualizuj kartu, aby si si plus ponechal",
  "chat1.inbox.plus_ending": "tvoj plus končí {date}. obnov ho, aby ti zostal",
  "chat1.inbox.plus_ended": "tvoj plus skončil {date}. obnov ho, aby si ho mal späť",
- "settings.text_badges.label": "textové odznaky",
- "settings.text_badges.tip": "zobraz odznaky mod/vip/sub ako stručné textové čipy namiesto obrázkov",
  "settings.paint_builder.label": "tvorca farieb a scén",
  "settings.paint_builder.tip": "vytvor si vlastnú farbu alebo scénu mena na heatsync.org, funkcia plus. enter otvorí stránku"
 }
