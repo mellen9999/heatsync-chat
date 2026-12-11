@@ -2032,5 +2032,7 @@
  "settings.lists.keys.search": "enter păstrează căutarea · esc o șterge",
  "chat1.inbox.plus_payment_failed": "plata pentru plus nu a trecut. actualizează cardul ca să păstrezi plus",
  "chat1.inbox.plus_ending": "plus-ul tău se termină pe {date}. reînnoiește-l ca să îl păstrezi",
- "chat1.inbox.plus_ended": "plus-ul tău s-a terminat pe {date}. reînnoiește-l ca să îl recapeți"
+ "chat1.inbox.plus_ended": "plus-ul tău s-a terminat pe {date}. reînnoiește-l ca să îl recapeți",
+ "settings.text_badges.label": "insigne text",
+ "settings.text_badges.tip": "afișează insignele mod/vip/sub ca mici chip-uri text, nu imagini"
 }

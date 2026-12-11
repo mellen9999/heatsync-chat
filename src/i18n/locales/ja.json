@@ -2008,5 +2008,7 @@
  "settings.lists.keys.search": "enter で検索を残す · esc で消す",
  "chat1.inbox.plus_payment_failed": "plusの支払いが通りませんでした。plusを続けるにはカードを更新してください",
  "chat1.inbox.plus_ending": "plusは{date}に終了します。続けるには更新してください",
- "chat1.inbox.plus_ended": "plusは{date}に終了しました。戻すには更新してください"
+ "chat1.inbox.plus_ended": "plusは{date}に終了しました。戻すには更新してください",
+ "settings.text_badges.label": "テキストバッジ",
+ "settings.text_badges.tip": "mod/vip/sub バッジを画像ではなく簡素なテキストチップで表示"
 }

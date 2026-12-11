@@ -2020,5 +2020,7 @@
  "settings.lists.keys.search": "enter aramayı tutar · esc temizler",
  "chat1.inbox.plus_payment_failed": "plus ödemen geçmedi. plus'ı korumak için kartını güncelle",
  "chat1.inbox.plus_ending": "plus'ın {date} tarihinde bitiyor. korumak için yenile",
- "chat1.inbox.plus_ended": "plus'ın {date} tarihinde bitti. geri almak için yenile"
+ "chat1.inbox.plus_ended": "plus'ın {date} tarihinde bitti. geri almak için yenile",
+ "settings.text_badges.label": "metin rozetleri",
+ "settings.text_badges.tip": "mod/vip/sub rozetlerini resim yerine kısa metin çipleri olarak göster"
 }

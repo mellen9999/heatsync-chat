@@ -474,3 +474,30 @@ fn the_test_windows_made_up_mentions_are_never_written() {
   assert!(text.contains("hey @mellen 1"), "the real one is kept: {text:?}");
   assert!(!text.contains("@viewer"), "the made-up ones are not: {text:?}");
 }
+
+// the mention sound's file name rides the account (mentionSoundName): the bytes stay here
+#[test]
+fn a_picked_sound_file_sends_its_name_and_the_accounts_empty_name_takes_it_off() {
+  use crate::model::settings::PingSound;
+  fresh();
+  let mut a = app();
+  login(&mut a, "mellen");
+  a.set.ping_file.set("/home/x/sounds/ding.wav");
+  a.ping_file_follow();
+  assert_eq!(a.set.ping_sound, PingSound::Custom);
+  assert_eq!(a.acct.text_synced(crate::model::sync::MENTION_NAME), None, "queued, not yet echoed");
+  // the first word about the name says nothing while we hold a file: not a delete, ours goes up
+  a.on_ui_state(vec![(crate::model::sync::MENTION_NAME, json!(""))]);
+  assert_eq!(a.set.ping_file.as_str(), "/home/x/sounds/ding.wav");
+  // a name leaves our file alone: the bytes never sync
+  fresh();
+  let mut b = app();
+  login(&mut b, "mellen");
+  b.set.ping_file.set("/home/x/sounds/ding.wav");
+  b.set.ping_sound = PingSound::Custom;
+  b.on_ui_state(vec![(crate::model::sync::MENTION_NAME, json!("ding.wav"))]);
+  assert_eq!(b.set.ping_file.as_str(), "/home/x/sounds/ding.wav");
+  // another app took its file off: the account's name is empty now, and ours goes with it
+  b.on_ui_state(vec![(crate::model::sync::MENTION_NAME, json!(""))]);
+  assert!(b.set.ping_file.is_empty() && b.set.ping_sound == PingSound::Ping);
+}

@@ -2008,5 +2008,7 @@
  "settings.lists.keys.search": "enter kekalkan carian · esc kosongkannya",
  "chat1.inbox.plus_payment_failed": "bayaran plus anda tidak berjaya. kemas kini kad anda untuk kekalkan plus",
  "chat1.inbox.plus_ending": "plus anda tamat pada {date}. perbaharui untuk kekalkannya",
- "chat1.inbox.plus_ended": "plus anda tamat pada {date}. perbaharui untuk mendapatkannya semula"
+ "chat1.inbox.plus_ended": "plus anda tamat pada {date}. perbaharui untuk mendapatkannya semula",
+ "settings.text_badges.label": "lencana teks",
+ "settings.text_badges.tip": "paparkan lencana mod/vip/sub sebagai cip teks ringkas, bukan imej"
 }

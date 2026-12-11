@@ -30,11 +30,16 @@ pub const REASONS: &str = "modBanReasons";
 pub const PAINTS: &str = "hiddenPaintUsers";
 // the colour theme: one short string, a preset id or an `hs1:` code (the site's `theme`, 80 characters at most)
 pub const THEME: &str = "theme";
-const TEXTS: [(&str, usize); 4] = [
+// the name of the file picked for the mention sound: the file itself never syncs, only this label (the ext keeps the
+// bytes on the device that picked them), so another app's removal empties it and ours follows
+pub const MENTION_NAME: &str = "mentionSoundName";
+pub const MENTION_NAME_MAX: usize = 60;
+const TEXTS: [(&str, usize); 5] = [
   (RULES, 32 * 1024),
   (REASONS, crate::model::reasons::MAX_TEXT),
   (PAINTS, 3000),
   (THEME, crate::model::settings::THEME_MAX),
+  (MENTION_NAME, MENTION_NAME_MAX),
 ];
 // the ext's default for hiddenTabs: what a list that was never written means
 const HIDDEN_DEFAULT: [&str; 3] = ["pinned", "modlog", "discover"];
@@ -52,7 +57,7 @@ pub type Inbound = Vec<(&'static str, Value)>;
 fn get_cell(d: &Def, s: &Settings) -> Option<Cell> {
   match d.ctl {
     Ctl::Pill(get, _) => Some(Cell::On(get(s))),
-    Ctl::Pick(c, get, _) => Some(Cell::Is(c.names[get(s)])),
+    Ctl::Pick(c, get, _) => Some(Cell::Is(wire_name(d, c.names[get(s)]))),
     Ctl::Side => Some(Cell::Is(s.tab_side.name())),
     Ctl::Counter => Some(Cell::Is(s.tab_counter.name())),
     Ctl::Zoom
@@ -70,17 +75,40 @@ fn get_cell(d: &Def, s: &Settings) -> Option<Cell> {
 fn set_cell(d: &Def, s: &mut Settings, c: Cell) -> bool {
   match (d.ctl, c) {
     (Ctl::Pill(..), Cell::On(v)) => d.put(s, v),
-    (Ctl::Pick(..), Cell::Is(n)) => d.pick(s, n),
+    (Ctl::Pick(..), Cell::Is(n)) => match d.wire {
+      // the ext's name lands on one of ours, unless the one we hold already says it
+      Wire::Alias(_, pairs) => {
+        let now = d.picked(s).map(|l| wire_name(d, l));
+        now == Some(n) || pairs.iter().find(|p| p.1 == n).is_some_and(|p| d.pick(s, p.0))
+      }
+      _ => d.pick(s, n),
+    },
     (Ctl::Side, Cell::Is(n)) => Side::parse(n).map(|v| s.tab_side = v).is_some(),
     (Ctl::Counter, Cell::Is(n)) => Counter::parse(n).map(|v| s.tab_counter = v).is_some(),
     _ => false,
   }
 }
 
-// every name a choice row can hold
+// a name of ours as the account says it: the same name, or the ext's word for a finer step of ours
+fn wire_name(d: &Def, ours: &'static str) -> &'static str {
+  match d.wire {
+    Wire::Alias(_, pairs) => pairs.iter().find(|p| p.0 == ours).map_or(ours, |p| p.1),
+    _ => ours,
+  }
+}
+
+// every name a choice row can hold, as the account says it
 fn names(d: &Def) -> Vec<&'static str> {
   match d.ctl {
-    Ctl::Pick(c, ..) => c.names.to_vec(),
+    Ctl::Pick(c, ..) => {
+      let mut out: Vec<&'static str> = Vec::new();
+      for n in c.names.iter().map(|n| wire_name(d, n)) {
+        if !out.contains(&n) {
+          out.push(n);
+        }
+      }
+      out
+    }
     Ctl::Side => Side::ALL.iter().map(|v| v.name()).collect(),
     Ctl::Counter => Counter::ALL.iter().map(|v| v.name()).collect(),
     _ => Vec::new(),
@@ -161,7 +189,7 @@ fn decode(d: &Def, v: &Value) -> Option<Cell> {
   match d.wire {
     Wire::None => None,
     Wire::Bool(_) => v.as_bool().map(Cell::On),
-    Wire::Name(_) => {
+    Wire::Name(_) | Wire::Alias(..) => {
       // the ext's emote animation also has `hover` (animate while the pointer is over it). this window has no
       // per-emote hover state to animate by, and emotes that hold still until pointed at would read as broken
       // here, so it counts as always: the account keeps `hover` until you change the switch yourself
@@ -203,7 +231,7 @@ fn shaped(d: &Def, v: &Value) -> bool {
 fn put(d: &Def, c: Cell, base: Option<Value>) -> Option<Value> {
   Some(match (d.wire, c) {
     (Wire::Bool(_), Cell::On(v)) => json!(v),
-    (Wire::Name(_), Cell::Is(n)) => json!(n),
+    (Wire::Name(_) | Wire::Alias(..), Cell::Is(n)) => json!(n),
     (Wire::Level(_), Cell::Is(n)) => json!(n.parse::<f64>().ok()? / 100.0),
     (Wire::Flag(_, sub), Cell::On(v)) => {
       let mut o = match base {
@@ -492,12 +520,15 @@ pub mod backup;
 mod catalog;
 
 #[cfg(test)]
+mod tests_bridged;
+
+#[cfg(test)]
 mod tests {
   use super::catalog::{device_local, fixture};
   use super::*;
   use crate::model::schema::def;
 
-  const NOW: i64 = 1_000_000;
+  pub(super) const NOW: i64 = 1_000_000;
 
   // every value the window can write for every mapped key (onto a server that holds nothing). the
   // conformance script runs each through the ext's own validator
@@ -524,7 +555,7 @@ mod tests {
     out
   }
 
-  fn one(k: &'static str, v: Value) -> Inbound {
+  pub(super) fn one(k: &'static str, v: Value) -> Inbound {
     vec![(k, v)]
   }
 
@@ -548,7 +579,7 @@ mod tests {
       let ty = e["type"].as_str().unwrap();
       let want = match d.wire {
         Wire::Bool(_) => "bool",
-        Wire::Name(_) => "enum",
+        Wire::Name(_) | Wire::Alias(..) => "enum",
         Wire::Level(_) => "range",
         Wire::Flag(..) => "boolmap",
         Wire::Hidden(..) => "multiselect",
@@ -688,7 +719,7 @@ mod tests {
   #[test]
   fn every_choice_the_ext_offers_is_ours() {
     let fx = fixture();
-    for d in mapped().filter(|d| matches!(d.wire, Wire::Name(_))) {
+    for d in mapped().filter(|d| matches!(d.wire, Wire::Name(_) | Wire::Alias(..))) {
       let key = d.wire.key().unwrap();
       for o in fx[key]["options"].as_array().unwrap() {
         assert!(decode(d, o).is_some(), "{key} {o}");
@@ -706,7 +737,7 @@ mod tests {
       let ours = get_cell(d, &s).unwrap();
       let theirs = match d.wire {
         Wire::Bool(_) => want.as_bool().map(Cell::On),
-        Wire::Name(_) => decode(d, want),
+        Wire::Name(_) | Wire::Alias(..) => decode(d, want),
         Wire::Level(_) => decode(d, want),
         Wire::Flag(_, sub) => want.get(sub).and_then(Value::as_bool).map(Cell::On),
         Wire::Hidden(_, id) => want.as_array().map(|l| Cell::On(!l.iter().any(|x| x.as_str() == Some(id)))),
@@ -775,7 +806,6 @@ mod tests {
     o.insert("zebra".into(), json!(true));
     o.insert("platformFilters".into(), json!({"x": 1}));
     o.insert("hs_emote_size".into(), json!("4x"));
-    o.insert("textBadges".into(), json!(true));
     o.insert("animatePaints".into(), json!("never"));
     o.insert("viewer_show_nsfw".into(), json!(true));
     let (inb, bad) = pluck(&Value::Object(o));
@@ -1077,7 +1107,6 @@ mod tests {
   #[test]
   fn cut_switches_are_ignored_quietly_and_never_written() {
     let old = json!({
-      "textBadges": true,
       "animatePaints": "never",
       "hs_emote_size": "4x",
       "hs_emoji_size": "4x",
@@ -1099,16 +1128,14 @@ mod tests {
     a.outbound(&s, NOW, true);
     let p = a.outbound(&s, NOW + DEBOUNCE_MS, true).unwrap();
     assert_eq!(p["inlineNotifs"]["dm"], json!(true));
-    for gone in ["textBadges", "animatePaints", "subsystems"] {
+    for gone in ["animatePaints", "subsystems"] {
       assert!(p.get(gone).is_none(), "{gone}");
       assert!(!keys().contains(&gone), "{gone}");
     }
   }
 
-  // every key of a cut switch, as the ext or the site spells it. the site still bridges textBadges: a stale value
-  // from here would be wrong, so none of them may ever be written
-  const CUT: [&str; 7] =
-    ["textBadges", "subsystems", "animatePaints", "hs_emote_size", "hs_emoji_size", "inlineFeed", "paintMotion"];
+  // every key of a cut switch, as the ext or the site spells it: none of them may ever be written
+  const CUT: [&str; 6] = ["subsystems", "animatePaints", "hs_emote_size", "hs_emoji_size", "inlineFeed", "paintMotion"];
 
   #[test]
   fn a_sync_write_holds_none_of_the_cut_keys() {

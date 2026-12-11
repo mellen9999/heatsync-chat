@@ -7,7 +7,7 @@ against this tree 2026-12-07), the ext's slash registry, `shared/settings-sync.v
 
 settled calls that are NOT gaps (don't reopen): flame default / badge opt-in · tab menu = edit · watch ·
 remove · row actions in the row menu, hover reply + copy behind `hoverReply` · multisend off until
-chosen · a typed word in a room = the room's emote · no extra row spacing (so no `messageDensity`) ·
+chosen · a typed word in a room = the room's emote ·
 no italic (a vt320 has none: `model/markup.rs`).
 
 ## doable now (no login, no server change), in build order

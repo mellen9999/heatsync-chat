@@ -2020,5 +2020,7 @@
  "settings.lists.keys.search": "enter beholder søket · esc fjerner det",
  "chat1.inbox.plus_payment_failed": "plus-betalingen din gikk ikke gjennom. oppdater kortet ditt for å beholde plus",
  "chat1.inbox.plus_ending": "plus-abonnementet ditt slutter {date}. forny for å beholde det",
- "chat1.inbox.plus_ended": "plus-abonnementet ditt sluttet {date}. forny for å få det tilbake"
+ "chat1.inbox.plus_ended": "plus-abonnementet ditt sluttet {date}. forny for å få det tilbake",
+ "settings.text_badges.label": "tekstmerker",
+ "settings.text_badges.tip": "vis mod/vip/sub-merker som korte tekstchips i stedet for bilder"
 }

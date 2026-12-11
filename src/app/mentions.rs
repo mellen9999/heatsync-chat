@@ -261,6 +261,7 @@ impl App {
     } else if self.set.ping_sound == PingSound::Custom {
       self.set.ping_sound = PingSound::Ping;
     }
+    self.ping_name_edited();
     self.ping_preview();
   }
 

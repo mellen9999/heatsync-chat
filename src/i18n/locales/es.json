@@ -2020,5 +2020,7 @@
  "settings.lists.keys.search": "enter conserva la búsqueda · esc la borra",
  "chat1.inbox.plus_payment_failed": "el pago de tu plus no se completó. actualiza tu tarjeta para mantener plus",
  "chat1.inbox.plus_ending": "tu plus termina el {date}. renuévalo para conservarlo",
- "chat1.inbox.plus_ended": "tu plus terminó el {date}. renuévalo para recuperarlo"
+ "chat1.inbox.plus_ended": "tu plus terminó el {date}. renuévalo para recuperarlo",
+ "settings.text_badges.label": "badges de texto",
+ "settings.text_badges.tip": "muestra los badges de mod/vip/sub como chips de texto cortos en vez de imágenes"
 }

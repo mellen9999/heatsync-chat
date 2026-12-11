@@ -2020,5 +2020,7 @@
  "settings.lists.keys.search": "enter keeps the search · esc clears it",
  "chat1.inbox.plus_payment_failed": "your plus payment didn't go through. update your card to keep plus",
  "chat1.inbox.plus_ending": "your plus ends {date}. renew to keep it",
- "chat1.inbox.plus_ended": "your plus ended {date}. renew to get it back"
+ "chat1.inbox.plus_ended": "your plus ended {date}. renew to get it back",
+ "settings.text_badges.label": "text badges",
+ "settings.text_badges.tip": "render mod/vip/sub badges as terse text chips instead of images"
 }

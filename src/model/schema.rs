@@ -165,6 +165,9 @@ pub enum Wire {
   Bool(&'static str),
   // a named choice: the ext stores the choice's name
   Name(&'static str),
+  // a named choice whose steps are finer than the ext's: each of ours (name) goes by one of its names (the pairs).
+  // a name the account sends lands on the first of ours that says it, unless the one we hold already does
+  Alias(&'static str, &'static [(&'static str, &'static str)]),
   // a volume the ext stores as 0..1
   Level(&'static str),
   // one flag of a {name: bool} map shared with other flags
@@ -177,7 +180,9 @@ impl Wire {
   pub fn key(self) -> Option<&'static str> {
     match self {
       Wire::None => None,
-      Wire::Bool(k) | Wire::Name(k) | Wire::Level(k) | Wire::Flag(k, _) | Wire::Hidden(k, _) => Some(k),
+      Wire::Bool(k) | Wire::Name(k) | Wire::Alias(k, _) | Wire::Level(k) | Wire::Flag(k, _) | Wire::Hidden(k, _) => {
+        Some(k)
+      }
     }
   }
 }
@@ -221,7 +226,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 88] = [
+pub static DEFS: [Def; 89] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -407,6 +412,18 @@ pub static DEFS: [Def; 88] = [
     wire: Wire::Bool("bigEmoteLinesOptIn"),
   },
   Def {
+    id: "text_badges",
+    cmd: Some("/textbadges"),
+    cat: Cat::Display,
+    section: "chat messages",
+    label: "text badges",
+    tip: "render mod/vip/sub badges as terse text chips instead of images",
+    alias: "textBadges chips labels",
+    ctl: pill!(text_badges),
+    fx: Fx::Look,
+    wire: Wire::Bool("textBadges"),
+  },
+  Def {
     id: "paints",
     cmd: Some("/paints"),
     cat: Cat::Display,
@@ -533,10 +550,11 @@ pub static DEFS: [Def; 88] = [
     section: "density",
     label: "line height",
     tip: "chat row line height: 20 is tight, 22 and 26 add room between lines. /lineheight 22",
-    alias: "lineHeight line spacing",
+    alias: "lineHeight line spacing messageDensity density compact cozy",
     ctl: pick!(line_height, LineHeight),
     fx: Fx::Look,
-    wire: Wire::None, // the ext retired lineHeight for a two-step messageDensity: stays on this device
+    // the ext has the two-step messageDensity: its compact is our 20, its cozy is 22 or 26
+    wire: Wire::Alias("messageDensity", &[("20", "compact"), ("22", "cozy"), ("26", "cozy")]),
   },
   Def {
     id: "tab_side",
@@ -860,7 +878,7 @@ pub static DEFS: [Def; 88] = [
     alias: "ping audio tone sound chime blip knock wav custom",
     ctl: pick!(ping_sound, PingSound),
     fx: Fx::Ping,
-    wire: Wire::None,
+    wire: Wire::Name("mentionSound"),
   },
   Def {
     id: "ping_file",

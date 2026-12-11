@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 use super::App;
 use crate::model::filter;
 use crate::model::schema::Ctl;
+use crate::model::settings::PingSound;
 use crate::model::sync::{self, Inbound};
 use crate::net::Cmd;
 use crate::net::hs_ws::Cmd as HsCmd;
@@ -43,7 +44,8 @@ impl App {
         Ctl::Counter => self.bar_dirty = true,
         _ => {}
       }
-      if !fx.contains(&d.fx) {
+      // the mention sound is not played back when the account changes it (the ext's sync is silent too)
+      if !fx.contains(&d.fx) && d.fx != crate::model::schema::Fx::Ping {
         fx.push(d.fx);
       }
     }
@@ -66,6 +68,7 @@ impl App {
       let mine = match key {
         sync::PAINTS => self.res.cosmetics.hidden.to_json(),
         sync::THEME => self.set.theme_wire(),
+        sync::MENTION_NAME => self.set.ping_name(),
         _ => filter::with(|f| match key {
           sync::REASONS => f.reasons_text(),
           _ => f.rules().json(),
@@ -79,6 +82,10 @@ impl App {
         if !self.paints_in(&value) {
           self.acct.ignored += 1;
         }
+        continue;
+      }
+      if key == sync::MENTION_NAME {
+        self.ping_name_in(&value);
         continue;
       }
       if key == sync::THEME {
@@ -103,6 +110,27 @@ impl App {
     }
     if changed {
       self.saved();
+    }
+  }
+
+  // the account's word for the mention sound file's name. empty, after it held one, means the file was taken away
+  // elsewhere: ours goes too, as the ext's does on the same word. any name leaves our file alone (the bytes never sync)
+  fn ping_name_in(&mut self, name: &str) {
+    if !name.trim().is_empty() || self.set.ping_file.is_empty() {
+      return;
+    }
+    self.set.ping_file.set("");
+    if self.set.ping_sound == PingSound::Custom {
+      self.set.ping_sound = PingSound::Ping;
+    }
+    self.set.save();
+  }
+
+  // a sound file was picked or taken off here: its name goes to the account with the next patch
+  pub(super) fn ping_name_edited(&mut self) {
+    let name = self.set.ping_name();
+    if self.me.is_some() && self.acct.text_synced(sync::MENTION_NAME) != Some(name.as_str()) {
+      self.acct.text_queue(sync::MENTION_NAME, name, now_ms());
     }
   }
 

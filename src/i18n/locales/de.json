@@ -2020,5 +2020,7 @@
  "settings.lists.keys.search": "enter behält die suche · esc löscht sie",
  "chat1.inbox.plus_payment_failed": "deine plus-zahlung ist nicht durchgegangen. aktualisiere deine karte, um plus zu behalten",
  "chat1.inbox.plus_ending": "dein plus endet am {date}. verlängere, um es zu behalten",
- "chat1.inbox.plus_ended": "dein plus ist am {date} abgelaufen. verlängere, um es zurückzubekommen"
+ "chat1.inbox.plus_ended": "dein plus ist am {date} abgelaufen. verlängere, um es zurückzubekommen",
+ "settings.text_badges.label": "text-Badges",
+ "settings.text_badges.tip": "mod/vip/sub-Badges als knappe Text-Chips statt als Bilder zeigen"
 }

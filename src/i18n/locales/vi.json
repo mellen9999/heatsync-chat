@@ -2008,5 +2008,7 @@
  "settings.lists.keys.search": "enter giữ lại tìm kiếm · esc xóa nó",
  "chat1.inbox.plus_payment_failed": "thanh toán plus của bạn không thành công. cập nhật thẻ để giữ plus",
  "chat1.inbox.plus_ending": "plus của bạn kết thúc vào {date}. gia hạn để giữ lại",
- "chat1.inbox.plus_ended": "plus của bạn đã kết thúc vào {date}. gia hạn để lấy lại"
+ "chat1.inbox.plus_ended": "plus của bạn đã kết thúc vào {date}. gia hạn để lấy lại",
+ "settings.text_badges.label": "huy hiệu dạng chữ",
+ "settings.text_badges.tip": "hiện huy hiệu mod/vip/sub dưới dạng chip chữ gọn thay vì hình ảnh"
 }

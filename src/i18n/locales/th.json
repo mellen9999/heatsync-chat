@@ -2008,5 +2008,7 @@
  "settings.lists.keys.search": "enter เก็บคำค้นไว้ · esc ล้างคำค้น",
  "chat1.inbox.plus_payment_failed": "การชำระเงิน plus ของคุณไม่สำเร็จ อัปเดตบัตรเพื่อใช้ plus ต่อ",
  "chat1.inbox.plus_ending": "plus ของคุณจะหมดอายุวันที่ {date} ต่ออายุเพื่อใช้ต่อ",
- "chat1.inbox.plus_ended": "plus ของคุณหมดอายุเมื่อ {date} ต่ออายุเพื่อรับกลับคืน"
+ "chat1.inbox.plus_ended": "plus ของคุณหมดอายุเมื่อ {date} ต่ออายุเพื่อรับกลับคืน",
+ "settings.text_badges.label": "ป้ายตัวอักษร",
+ "settings.text_badges.tip": "แสดงป้าย mod/vip/sub เป็นชิปข้อความสั้นๆ แทนรูป"
 }

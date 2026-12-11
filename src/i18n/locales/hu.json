@@ -2020,5 +2020,7 @@
  "settings.lists.keys.search": "enter megtartja a keresést · esc törli",
  "chat1.inbox.plus_payment_failed": "a plus fizetésed nem ment át. frissítsd a kártyád, hogy megtartsd a plust",
  "chat1.inbox.plus_ending": "a plusod lejár: {date}. újítsd meg, hogy megtartsd",
- "chat1.inbox.plus_ended": "a plusod lejárt: {date}. újítsd meg, hogy visszakapd"
+ "chat1.inbox.plus_ended": "a plusod lejárt: {date}. újítsd meg, hogy visszakapd",
+ "settings.text_badges.label": "szöveges jelvények",
+ "settings.text_badges.tip": "a mod/vip/sub jelvényeket tömör szöveges chipekként mutatja képek helyett"
 }
