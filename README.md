@@ -38,7 +38,7 @@ arch:
 paru -S heatsync-chat-bin
 ```
 
-updates: a yellow `↑` on the tab bar means one is out. the linux installer and the windows exe update in one click; on arch or winget the click opens the release page and your package manager does it.
+updates: a yellow `↑` on the tab bar means one is out. the linux installer and the windows exe update in one click; installed through a package manager, the click opens the release page and the package manager updates it.
 
 ## use it
 
