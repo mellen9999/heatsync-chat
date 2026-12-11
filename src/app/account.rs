@@ -4,6 +4,7 @@
 use super::App;
 use super::pop::Act;
 use super::screen::{Page, Target};
+use super::sendas::{SENDERS, SendAs};
 use crate::i18n::{f, t};
 use crate::model::message::Platform;
 use crate::net::Cmd;
@@ -18,6 +19,9 @@ pub(super) enum Step {
   Login(Provider),
   Link(Provider),
   Logout,
+  // sign in to send on a platform with no heatsync account, and out of it again
+  Device(Provider),
+  DeviceOut(Platform),
   // your twitch follows, picked into tabs (what /import does)
   Import,
   // your twitch chat color: types /color ready to finish
@@ -33,6 +37,8 @@ impl Step {
       Step::Import => t("app.account.tip.import"),
       Step::Color => t("app.account.tip.color"),
       Step::Logout => t("app.account.tip.logout"),
+      Step::Device(_) => t("app.account.tip.send_as"),
+      Step::DeviceOut(_) => t("app.account.tip.send_out"),
     }
   }
 }
@@ -47,7 +53,7 @@ fn platform(p: Provider) -> Platform {
 
 // the screen's rows and what each does. out: one way in per platform. in: your name on the account and on each
 // platform (a missing one links), then the way out
-pub(super) fn rows(me: Option<&Me>) -> (Vec<L>, Vec<Target>) {
+pub(super) fn rows(me: Option<&Me>, sendas: &SendAs) -> (Vec<L>, Vec<Target>) {
   let (mut lines, mut marks) = (Vec::new(), Vec::new());
   let mut put = |l: L, t: Target| {
     lines.push(l);
@@ -58,6 +64,20 @@ pub(super) fn rows(me: Option<&Me>) -> (Vec<L>, Vec<Target>) {
     put(L::Head(t("app.account.not_logged_in").into()), Target::None);
     for p in PROVIDERS {
       put(row(f("app.account.log_in_with", &[("name", p.name())]), String::new()), Target::Account(Step::Login(p)));
+    }
+    // or just to send: twitch and kick keep the token on this computer and no account is made
+    for (p, provider) in SENDERS {
+      match sendas.on(p) {
+        Some(name) => {
+          let who = f("app.account.sending_as", &[("name", name), ("platform", p.name())]);
+          put(row(who, t("app.account.no_account").into()), Target::None);
+          put(row(t("app.account.sign_out").into(), p.name().into()), Target::Account(Step::DeviceOut(p)));
+        }
+        None => put(
+          row(f("app.account.send_as", &[("platform", p.name())]), t("app.account.no_account").into()),
+          Target::Account(Step::Device(provider)),
+        ),
+      }
     }
     return (lines, marks);
   };
@@ -88,7 +108,7 @@ impl App {
     if self.screen.as_ref().is_none_or(|s| s.page() != Page::Account) {
       return;
     }
-    let (lines, marks) = rows(self.me.as_ref());
+    let (lines, marks) = rows(self.me.as_ref(), &self.sendas);
     if let Some(s) = &mut self.screen {
       (s.shown, s.marks) = (lines, marks);
       let (l, _) = s.lines(&self.set);
@@ -108,6 +128,8 @@ impl App {
       Step::Login(p) => self.act(Act::Login(p), None, None),
       Step::Link(p) => self.act(Act::Link(p), None, None),
       Step::Logout => self.act(Act::Logout, None, None),
+      Step::Device(p) => self.act(Act::Device(p), None, None),
+      Step::DeviceOut(p) => self.act(Act::DeviceOut(p), None, None),
     }
   }
 
@@ -167,18 +189,42 @@ mod tests {
 
   #[test]
   fn out_it_offers_each_platform_to_log_in_with() {
-    let (lines, marks) = rows(None);
+    let (lines, marks) = rows(None, &SendAs::default());
     assert_eq!(lines.len(), marks.len());
     assert_eq!(text(&lines)[..2], ["# not logged in", "log in with twitch | "]);
     let steps: Vec<Step> =
       marks.iter().filter_map(|t| if let Target::Account(s) = t { Some(*s) } else { None }).collect();
-    assert_eq!(steps, PROVIDERS.map(Step::Login));
+    assert_eq!(
+      steps,
+      [
+        Step::Login(Provider::Twitch),
+        Step::Login(Provider::Kick),
+        Step::Login(Provider::Youtube),
+        Step::Device(Provider::Twitch),
+        Step::Device(Provider::Kick)
+      ]
+    );
+    // youtube has no send-only row: it needs the account
+    assert!(!text(&lines).iter().any(|l| l.contains("youtube") && l.contains("no account")));
+  }
+
+  #[test]
+  fn out_a_send_only_sign_in_shows_who_you_send_as_and_how_to_leave_it() {
+    let mut sa = SendAs::default();
+    sa.set(Platform::Twitch, Some("mellen_tv".into()));
+    let (lines, marks) = rows(None, &sa);
+    assert_eq!(lines.len(), marks.len());
+    let t = text(&lines);
+    assert!(t.contains(&"sending as mellen_tv on twitch | no account".to_owned()), "{t:?}");
+    assert!(t.contains(&"send with kick | no account".to_owned()), "{t:?}");
+    assert!(marks.iter().any(|m| matches!(m, Target::Account(Step::DeviceOut(Platform::Twitch)))));
+    assert!(!marks.iter().any(|m| matches!(m, Target::Account(Step::Device(Provider::Twitch)))));
   }
 
   #[test]
   fn in_it_names_you_on_each_platform_and_offers_to_link_the_rest_and_to_log_out() {
     let m = me(Some("mellen_tv"), None);
-    let (lines, marks) = rows(Some(&m));
+    let (lines, marks) = rows(Some(&m), &SendAs::default());
     assert_eq!(lines.len(), marks.len());
     let t = text(&lines);
     assert!(t.contains(&"heatsync | mellen".to_owned()) && t.contains(&"twitch | mellen_tv".to_owned()));
@@ -195,7 +241,7 @@ mod tests {
   fn an_account_founded_on_a_platform_is_linked_there_under_its_own_name() {
     let mut m = me(None, None);
     m.platform = "kick".into();
-    let (lines, _) = rows(Some(&m));
+    let (lines, _) = rows(Some(&m), &SendAs::default());
     assert!(text(&lines).contains(&"kick | mellen".to_owned()), "{:?}", text(&lines));
   }
 

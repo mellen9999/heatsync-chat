@@ -25,7 +25,11 @@ impl SendAs {
     }
   }
 
-  fn set(&mut self, p: Platform, login: Option<Box<str>>) {
+  fn any(&self) -> bool {
+    self.twitch.is_some() || self.kick.is_some()
+  }
+
+  pub(super) fn set(&mut self, p: Platform, login: Option<Box<str>>) {
     match p {
       Platform::Twitch => self.twitch = login,
       Platform::Kick => self.kick = login,
@@ -34,7 +38,8 @@ impl SendAs {
   }
 }
 
-const SENDERS: [(Platform, Provider); 2] = [(Platform::Twitch, Provider::Twitch), (Platform::Kick, Provider::Kick)];
+pub(super) const SENDERS: [(Platform, Provider); 2] =
+  [(Platform::Twitch, Provider::Twitch), (Platform::Kick, Provider::Kick)];
 
 // a menu row to sign in to send on `p`, or (once you have) to sign out of it
 pub(super) fn row(p: Platform, provider: Provider, as_name: Option<&str>) -> (Act, String) {
@@ -80,6 +85,11 @@ impl App {
       .filter_map(|(name, rec)| ref_of(&rec.url).map(|(provider, id)| Pick { name, provider, id }))
       .collect();
     self.net.send(Cmd::Mint(Ask { send: send.into(), picks, who }));
+  }
+
+  // can the box send at all: a heatsync login, or a sign-in made to send
+  pub(super) fn can_send(&self) -> bool {
+    self.me.is_some() || self.sendas.any()
   }
 
   pub(super) fn on_grant(&mut self, p: Platform, login: Option<Box<str>>) {
@@ -148,5 +158,20 @@ mod tests {
     });
     app.mint_ticket(&to, "zzcatLol hi", &picks, "hsc-3");
     assert!(asked(&mut rx).is_empty());
+  }
+
+  // a send-only sign-in lets the box speak on its platform: the box names who you send as, the held-send and lock
+  // gates see a sender; with nothing signed in it still asks to log in
+  #[test]
+  fn a_send_only_sign_in_opens_the_box_and_names_who_it_sends_as() {
+    let (net, _rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    assert!(!app.can_send());
+    assert!(!app.hint().contains("sending as"));
+    app.on_grant(Platform::Twitch, Some("mellen".into()));
+    assert!(app.can_send());
+    assert!(app.hint().starts_with("sending as mellen on twitch"), "{}", app.hint());
+    app.on_grant(Platform::Twitch, None);
+    assert!(!app.can_send());
   }
 }

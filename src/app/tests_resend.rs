@@ -102,7 +102,7 @@ fn a_send_with_no_login_says_log_in_once_and_stays_retryable() {
   for (p, c) in [(Twitch, "forsen"), (Kick, "xqc"), (Youtube, "@abc")] {
     held(&mut app, &id, p, c, Why::Out);
   }
-  assert_eq!(notices(&app, "log in to send"), 1, "said once, not once per feed");
+  assert_eq!(notices(&app, "sign in with twitch to send, no account needed"), 1, "said once, not once per feed");
   app.resend_tick(now_ms() + LATER);
   assert_eq!(notices(&app, "never confirmed"), 0, "the refusal already said why");
   // the next send says it again (a new send, a new answer)
@@ -111,13 +111,29 @@ fn a_send_with_no_login_says_log_in_once_and_stays_retryable() {
   type_and_send(&mut app, "again");
   let id2 = out(&mut rx)[0].2.clone();
   held(&mut app, &id2, Twitch, "forsen", Why::Out);
-  assert_eq!(notices(&app, "log in to send"), 2);
+  assert_eq!(notices(&app, "sign in with twitch to send, no account needed"), 2);
   // alt-enter: the latest send goes out again, every leg, under its own id
   app.mods = ModifiersState::ALT;
   assert!(app.global_key(Key::Named(NamedKey::Enter)));
   let again = out(&mut rx);
   assert!(again.iter().all(|l| l.2 == id2), "{again:?}");
   assert!(again.iter().any(|l| l.0 == Twitch));
+}
+
+// the words name the platform that is held: kick offers its own sign-in, youtube says it needs the account
+#[test]
+fn a_held_leg_names_its_own_platform_sign_in_and_youtube_needs_the_account() {
+  use crate::net::standing::Why;
+  let (mut app, mut rx) = boot();
+  type_and_send(&mut app, "gg");
+  let id = out(&mut rx)[0].2.clone();
+  held(&mut app, &id, Kick, "xqc", Why::Out);
+  assert_eq!(notices(&app, "sign in with kick to send, no account needed"), 1);
+  std::thread::sleep(std::time::Duration::from_millis(3));
+  type_and_send(&mut app, "again");
+  let id2 = out(&mut rx)[0].2.clone();
+  held(&mut app, &id2, Youtube, "@abc", Why::Out);
+  assert_eq!(notices(&app, "youtube sending needs a heatsync login"), 1);
 }
 
 // a login in hand that heatsync has not vouched for yet: twitch's leg waits and the line says heatsync is slow,

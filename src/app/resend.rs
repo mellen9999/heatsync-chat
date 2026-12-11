@@ -63,9 +63,11 @@ impl App {
   // come back to the box, since nothing can go until the person logs in
   pub(super) fn held_back(&mut self, r: Refusal) {
     let Refusal { send, platform, chan, why } = r;
-    let line = match why {
-      Why::Out => t("net1.log_in_send"),
-      Why::Checking => t("net1.checking_send"),
+    // out: twitch and kick can be signed in to just to send, so the words say which; youtube needs the account
+    let line = match (why, platform) {
+      (Why::Out, Platform::Youtube) => t("net1.grant.youtube").to_owned(),
+      (Why::Out, p) => f("net1.sign_in_send", &[("platform", p.name())]),
+      (Why::Checking, _) => t("net1.checking_send").to_owned(),
     };
     if let Some(id) = &send {
       self.pending.posted(id, platform, &chan, false);
@@ -81,7 +83,7 @@ impl App {
         }
         self.held_said.push((id.clone(), i));
       }
-      self.tabs[i].chat().push(Message::system(now_ms(), platform, line));
+      self.tabs[i].chat().push(Message::system(now_ms(), platform, line.clone()));
       self.touched(i);
     }
     if let (Some(id), Why::Out) = (&send, why) {

@@ -36,8 +36,16 @@ impl App {
       };
     }
     let lead = if self.set.vi { t("app.input.lead_vi") } else { t("app.input.lead") };
-    let Some(me) = &self.me else { return format!("{} · {lead}", login_hint()) };
-    let Some((p, _)) = self.target() else { return lead.into() };
+    let Some((p, _)) = self.target() else {
+      return if self.me.is_some() { lead.into() } else { format!("{} · {lead}", login_hint()) };
+    };
+    // no heatsync login: a sign-in made just to send is the voice of the platforms it covers
+    let Some(me) = &self.me else {
+      if let Some(name) = self.sendas.on(p) {
+        return f("app.account.sending_as", &[("name", name), ("platform", p.name())]) + " · " + lead;
+      }
+      return format!("{} · {lead}", login_hint());
+    };
     // locked out of this room: the box says why (and for how long) instead of inviting you to type
     if let Some(l) = self.lock_here() {
       return l.text(super::now_ms());
@@ -266,7 +274,7 @@ impl App {
     // that aren't timed out still get it, and the ones skipped are named (all of them: the words stay)
     let now = super::now_ms();
     let (open, shut): (Vec<_>, Vec<_>) =
-      legs.into_iter().partition(|(p, k)| self.me.is_none() || !self.locks.get(*p, k, now).is_some_and(|l| l.blocks()));
+      legs.into_iter().partition(|(p, k)| !self.can_send() || !self.locks.get(*p, k, now).is_some_and(|l| l.blocks()));
     // a youtube feed that isn't live has no chat to take the line (the ext sends there only while live): in a
     // merged send it is left out quietly instead of a "not live" line under every message. sent to alone, it
     // still goes, so the reason shows
