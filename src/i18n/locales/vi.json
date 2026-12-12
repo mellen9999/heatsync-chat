@@ -1517,6 +1517,7 @@
  "settings.fe.device_note": "ẩn các dòng sự kiện của một kênh từ menu của dòng · lưu trên thiết bị này, tài khoản giữ chúng ở mọi nơi",
  "settings.fe.hidden_device": "các dòng sự kiện từ {channel} đã bị ẩn trên thiết bị này. hoàn tác trong cài đặt chat › sự kiện stream",
  "settings.fe.merged": "đã chuyển {n} kênh đã ẩn sang tài khoản của bạn",
+ "settings.import.send_only": "đăng nhập của bạn chỉ để gửi và không đọc được danh sách theo dõi: đăng nhập bằng twitch để nhập chúng",
  "settings.type_start.label": "gõ để bắt đầu",
  "settings.type_start.tip": "khi ô nhập bị ẩn, phím nào cũng bắt đầu gõ, không cần i trước; space vẫn mở phím chat",
  "settings.hjkl_tabs.label": "hjkl chuyển tab",

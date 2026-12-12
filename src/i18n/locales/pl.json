@@ -1537,6 +1537,7 @@
  "settings.fe.device_note": "ukryj linie zdarzeń kanału z menu jego wiersza · zostają na tym urządzeniu, konto trzyma je wszędzie",
  "settings.fe.hidden_device": "linie zdarzeń z {channel} są ukryte na tym urządzeniu. cofnij w ustawieniach czatu › zdarzenia streamu",
  "settings.fe.merged": "{n} ukrytych kanałów przeniesiono na twoje konto",
+ "settings.import.send_only": "twoje logowanie służy tylko do wysyłania i nie czyta twoich obserwowanych: zaloguj się przez twitch, żeby je zaimportować",
  "settings.type_start.label": "pisz, aby zacząć",
  "settings.type_start.tip": "gdy pasek wprowadzania jest ukryty, każdy klawisz zaczyna pisanie, bez wcześniejszego i; space nadal otwiera klawisze czatu",
  "settings.hjkl_tabs.label": "hjkl przełącza karty",

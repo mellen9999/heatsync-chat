@@ -95,6 +95,7 @@ impl App {
   pub(super) fn on_grant(&mut self, p: Platform, login: Option<Box<str>>) {
     self.sendas.set(p, login);
     self.account_refresh();
+    self.import_refresh();
     self.input_dirty = true;
     self.wake();
   }

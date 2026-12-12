@@ -1517,6 +1517,7 @@
  "settings.fe.device_note": "sembunyikan baris acara sebuah kanal dari menu barisnya · disimpan di perangkat ini, akun menyimpannya di mana saja",
  "settings.fe.hidden_device": "baris acara dari {channel} disembunyikan di perangkat ini. batalkan di pengaturan chat › acara stream",
  "settings.fe.merged": "{n} kanal tersembunyi dipindahkan ke akunmu",
+ "settings.import.send_only": "login kamu hanya untuk mengirim dan tidak bisa membaca ikutanmu: login dengan twitch untuk mengimpornya",
  "settings.type_start.label": "ketik untuk mulai",
  "settings.type_start.tip": "saat input disembunyikan, tombol apa pun mulai mengetik, tanpa i dulu; space tetap membuka tombol chat",
  "settings.hjkl_tabs.label": "hjkl ganti tab",

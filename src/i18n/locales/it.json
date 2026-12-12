@@ -1527,6 +1527,7 @@
  "settings.fe.device_note": "nascondi le righe evento di un canale dal menu della riga · restano su questo dispositivo, un account le tiene ovunque",
  "settings.fe.hidden_device": "le righe evento di {channel} sono nascoste su questo dispositivo. annulla in impostazioni chat › eventi dello stream",
  "settings.fe.merged": "{n} canali nascosti spostati sul tuo account",
+ "settings.import.send_only": "il tuo accesso serve solo a inviare e non può leggere i tuoi seguiti: accedi con twitch per importarli",
  "settings.type_start.label": "scrivi per iniziare",
  "settings.type_start.tip": "con l'input nascosto, qualsiasi tasto inizia a scrivere, senza i prima; space apre ancora i tasti della chat",
  "settings.hjkl_tabs.label": "hjkl cambia tab",

@@ -1537,6 +1537,7 @@
  "settings.fe.device_note": "skryj řádky událostí kanálu z nabídky jeho řádku · drží se na tomto zařízení, účet je drží všude",
  "settings.fe.hidden_device": "řádky událostí z {channel} jsou na tomto zařízení skryté. zpět v nastavení chatu › události streamu",
  "settings.fe.merged": "{n} skrytých kanálů přesunuto do tvého účtu",
+ "settings.import.send_only": "tvé přihlášení je jen k odesílání a nepřečte tvá sledování: přihlas se přes twitch a naimportuj je",
  "settings.type_start.label": "stačí psát",
  "settings.type_start.tip": "při skrytém vstupu každá klávesa spustí psaní, bez předchozího i; space dál otevírá klávesy chatu",
  "settings.hjkl_tabs.label": "hjkl přepíná taby",

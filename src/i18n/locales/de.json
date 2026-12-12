@@ -1527,6 +1527,7 @@
  "settings.fe.device_note": "blende die ereigniszeilen eines kanals über das zeilenmenü aus · gespeichert auf diesem gerät, ein konto hält sie überall",
  "settings.fe.hidden_device": "ereigniszeilen von {channel} sind auf diesem gerät ausgeblendet. rückgängig in den einstellungen › stream-events",
  "settings.fe.merged": "{n} ausgeblendete Kanäle in dein Konto verschoben",
+ "settings.import.send_only": "dein Login ist nur zum Senden und kann deine Follows nicht lesen: log dich mit twitch ein, um sie zu importieren",
  "settings.type_start.label": "tippen zum starten",
  "settings.type_start.tip": "bei ausgeblendeter Eingabe startet jede Taste das Tippen, ohne vorheriges i; space öffnet weiter die Chat-Tasten",
  "settings.hjkl_tabs.label": "hjkl wechselt tabs",

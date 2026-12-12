@@ -1527,6 +1527,7 @@
  "settings.fe.device_note": "rejtsd el egy csatorna eseménysorait a sora menüjéből · ezen az eszközön marad, fiókkal mindenhol",
  "settings.fe.hidden_device": "{channel} eseménysorai el vannak rejtve ezen az eszközön. visszavonás: chatbeállítások › stream-események",
  "settings.fe.merged": "{n} elrejtett csatorna átkerült a fiókodba",
+ "settings.import.send_only": "a belépésed csak küldésre való, a követéseidet nem olvashatja: lépj be twitchcsel az importáláshoz",
  "settings.type_start.label": "gépelj a kezdéshez",
  "settings.type_start.tip": "rejtett bevitelnél bármely billentyű gépelést indít, előtte i nélkül; a space továbbra is megnyitja a chat billentyűit",
  "settings.hjkl_tabs.label": "hjkl váltja a tabokat",

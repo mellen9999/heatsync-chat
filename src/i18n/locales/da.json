@@ -1527,6 +1527,7 @@
  "settings.fe.device_note": "skjul en kanals hændelseslinjer fra rækkens menu · gemmes på denne enhed, en konto gemmer dem overalt",
  "settings.fe.hidden_device": "hændelseslinjer fra {channel} er skjult på denne enhed. fortryd i chatindstillinger › stream-hændelser",
  "settings.fe.merged": "{n} skjulte kanaler flyttet til din konto",
+ "settings.import.send_only": "dit login er kun til at sende og kan ikke læse dine følger: log ind med twitch for at importere dem",
  "settings.type_start.label": "skriv for at starte",
  "settings.type_start.tip": "med skjult indtastning starter enhver tast skrivning, uden i først; space åbner stadig chattens taster",
  "settings.hjkl_tabs.label": "hjkl skifter faner",

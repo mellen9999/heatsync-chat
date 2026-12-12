@@ -1527,6 +1527,7 @@
  "settings.fe.device_note": "piilota kanavan tapahtumarivit rivin valikosta · pysyvät tällä laitteella, tili pitää ne kaikkialla",
  "settings.fe.hidden_device": "kanavan {channel} tapahtumarivit on piilotettu tällä laitteella. peru chatin asetuksista › stream-tapahtumat",
  "settings.fe.merged": "{n} piilotettua kanavaa siirretty tilillesi",
+ "settings.import.send_only": "kirjautumisesi on vain lähettämiseen eikä se voi lukea seurauksiasi: kirjaudu twitchillä tuodaksesi ne",
  "settings.type_start.label": "kirjoita aloittaaksesi",
  "settings.type_start.tip": "kun syöttö on piilossa, mikä tahansa näppäin aloittaa kirjoittamisen, ilman i:tä ensin; space avaa silti chatin näppäimet",
  "settings.hjkl_tabs.label": "hjkl vaihtaa välilehtiä",

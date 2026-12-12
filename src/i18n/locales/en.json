@@ -1527,6 +1527,7 @@
  "settings.fe.device_note": "hide a channel's event lines from its row menu · kept on this device, an account keeps them everywhere",
  "settings.fe.hidden_device": "event lines from {channel} are hidden on this device. undo in chat settings › stream events",
  "settings.fe.merged": "{n} hidden channels moved to your account",
+ "settings.import.send_only": "your sign-in is only for sending and can't read your follows: log in with twitch to import them",
  "settings.type_start.label": "type to start",
  "settings.type_start.tip": "with the input hidden, any key starts typing, no i first; space still opens the chat keys",
  "settings.hjkl_tabs.label": "hjkl switches tabs",

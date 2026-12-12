@@ -1527,6 +1527,7 @@
  "settings.fe.device_note": "masque les lignes d'événements d'une chaîne depuis le menu de sa ligne · gardé sur cet appareil, un compte le garde partout",
  "settings.fe.hidden_device": "les lignes d'événements de {channel} sont masquées sur cet appareil. annule dans les réglages du chat › événements du stream",
  "settings.fe.merged": "{n} chaînes masquées déplacées vers ton compte",
+ "settings.import.send_only": "ta connexion sert seulement à envoyer et ne peut pas lire tes abonnements : connecte-toi avec twitch pour les importer",
  "settings.type_start.label": "tape pour démarrer",
  "settings.type_start.tip": "entrée masquée, n'importe quelle touche lance la saisie, sans i d'abord ; space ouvre toujours les touches du chat",
  "settings.hjkl_tabs.label": "hjkl change d'onglet",

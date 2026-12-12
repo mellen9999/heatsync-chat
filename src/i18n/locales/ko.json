@@ -1517,6 +1517,7 @@
  "settings.fe.device_note": "채널의 이벤트 줄은 줄 메뉴에서 숨길 수 있어요 · 이 기기에 저장되고, 계정이 있으면 어디서나 유지돼요",
  "settings.fe.hidden_device": "{channel}의 이벤트 줄이 이 기기에서 숨겨졌어요. 채팅 설정 › 스트림 이벤트에서 되돌릴 수 있어요",
  "settings.fe.merged": "숨긴 채널 {n}개를 계정으로 옮겼어요",
+ "settings.import.send_only": "지금 로그인은 전송 전용이라 팔로우를 읽을 수 없어요. 가져오려면 twitch로 로그인하세요",
  "settings.type_start.label": "입력하면 시작",
  "settings.type_start.tip": "입력창 숨김 상태에서 아무 키나 누르면 입력 시작, i 먼저 누를 필요 없음; space는 그대로 채팅 키 열기",
  "settings.hjkl_tabs.label": "hjkl로 탭 전환",

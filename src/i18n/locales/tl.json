@@ -1527,6 +1527,7 @@
  "settings.fe.device_note": "itago ang mga linya ng event ng isang channel mula sa menu ng row nito · nakatago sa device na ito, iniingatan ng account saanman",
  "settings.fe.hidden_device": "nakatago sa device na ito ang mga linya ng event mula sa {channel}. i-undo sa chat settings › stream events",
  "settings.fe.merged": "{n} nakatagong channel ang inilipat sa account mo",
+ "settings.import.send_only": "pang-send lang ang login mo at hindi nito mababasa ang mga follow mo: mag-login gamit ang twitch para ma-import ang mga ito",
  "settings.type_start.label": "mag-type para magsimula",
  "settings.type_start.tip": "kapag nakatago ang input, kahit anong key ay magsisimula ng pag-type, walang i muna; space pa rin ang nagbubukas ng chat keys",
  "settings.hjkl_tabs.label": "hjkl nagpapalit ng tab",

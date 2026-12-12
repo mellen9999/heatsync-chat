@@ -1517,6 +1517,7 @@
  "settings.fe.device_note": "可在某一行的選單中隱藏該頻道的事件行 · 儲存在本機，有帳號則處處保留",
  "settings.fe.hidden_device": "{channel} 的事件行已在本機隱藏。可在聊天設定 › 直播事件中復原",
  "settings.fe.merged": "已把 {n} 個隱藏的頻道移到帳號",
+ "settings.import.send_only": "你的登入只用於傳送，讀不了你的追蹤：用 twitch 登入即可匯入",
  "settings.type_start.label": "輸入即開始",
  "settings.type_start.tip": "輸入列隱藏時，按任意鍵即開始輸入，不必先按 i；space 仍可開啟聊天按鍵",
  "settings.hjkl_tabs.label": "hjkl 切換分頁",

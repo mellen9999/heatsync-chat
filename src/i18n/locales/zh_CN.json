@@ -1517,6 +1517,7 @@
  "settings.fe.device_note": "可在某一行的菜单里隐藏该频道的事件行 · 保存在本设备，有账号则处处保留",
  "settings.fe.hidden_device": "{channel} 的事件行已在本设备隐藏。可在聊天设置 › 直播事件中撤销",
  "settings.fe.merged": "已把 {n} 个隐藏的频道移到账号",
+ "settings.import.send_only": "你的登录只用于发送，读不了你的关注：用 twitch 登录即可导入",
  "settings.type_start.label": "输入即开始",
  "settings.type_start.tip": "输入框隐藏时，按任意键即开始输入，无需先按 i；space 仍可打开聊天按键",
  "settings.hjkl_tabs.label": "hjkl 切换标签页",

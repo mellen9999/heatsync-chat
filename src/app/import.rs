@@ -14,6 +14,7 @@ use super::screen::{Page, Target};
 use crate::i18n::{f, t, tn};
 use crate::model::chan::Spec;
 use crate::model::import::Follow;
+use crate::model::message::Platform;
 use crate::net::Cmd;
 use crate::net::auth::Provider;
 use crate::net::import::{Fail, Got};
@@ -78,11 +79,15 @@ impl Import {
   }
 
   // the screen's rows: why there are none, or the two buttons and a row per follow the filter keeps
-  fn lines(&self, me: bool, q: &str) -> (Vec<L>, Vec<Target>) {
+  // `send_only`: signed in to send on twitch with no account: that sign-in can't read follows, and the words say so
+  fn lines(&self, me: bool, send_only: bool, q: &str) -> (Vec<L>, Vec<Target>) {
     let imp = |s| Target::Imp(s);
     let (l, tg): (Vec<L>, Vec<Target>) = match (me, self.phase) {
       (false, _) | (_, Phase::Failed(Fail::Login)) => (
-        vec![say(t("settings.import.login")), say(t("settings.import.login_btn"))],
+        vec![
+          say(t(if send_only && !me { "settings.import.send_only" } else { "settings.import.login" })),
+          say(t("settings.import.login_btn")),
+        ],
         vec![Target::None, imp(Step::SignIn)],
       ),
       (_, Phase::Reading) => (vec![say(t("settings.import.reading"))], vec![Target::None]),
@@ -200,7 +205,7 @@ impl App {
   // the screen's rows, read fresh
   pub(super) fn import_refresh(&mut self) {
     let Some(s) = self.screen.as_ref().filter(|s| s.page() == Page::Import) else { return };
-    let (lines, marks) = self.import.lines(self.me.is_some(), &s.q.text);
+    let (lines, marks) = self.import.lines(self.me.is_some(), self.sendas.on(Platform::Twitch).is_some(), &s.q.text);
     if let Some(s) = &mut self.screen {
       (s.shown, s.marks) = (lines, marks);
       let (l, _) = s.lines(&self.set);
@@ -533,5 +538,27 @@ mod tests {
     crate::bench::dump(&app.canvas);
     assert!(app.canvas.inked(theme::fg()) > 400, "the picked row is a white bar");
     assert!(app.canvas.inked(theme::green()) > 20, "live rows read green");
+  }
+
+  // signed in on twitch only to send: the import says that sign-in can't read follows (not just "log in")
+  #[test]
+  fn a_send_only_sign_in_is_told_it_cannot_import_and_the_way_in_stays() {
+    let (mut app, mut asked) = app();
+    app.me = None;
+    app.toggle_import();
+    sent(&mut asked);
+    assert_eq!(texts(&app)[0], "log in with twitch to import your follows, sorted by who's live | ");
+    app.on_grant(Platform::Twitch, Some("mellen".into()));
+    assert_eq!(
+      texts(&app),
+      [
+        "your sign-in is only for sending and can't read your follows: log in with twitch to import them | ",
+        "log in | "
+      ]
+    );
+    // a kick sign-in says nothing of the sort
+    app.on_grant(Platform::Twitch, None);
+    app.on_grant(Platform::Kick, Some("mellen".into()));
+    assert_eq!(texts(&app)[0], "log in with twitch to import your follows, sorted by who's live | ");
   }
 }

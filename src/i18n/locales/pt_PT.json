@@ -1527,6 +1527,7 @@
  "settings.fe.device_note": "oculta as linhas de evento de um canal no menu da linha · ficam neste dispositivo, uma conta guarda-as em todo o lado",
  "settings.fe.hidden_device": "as linhas de evento de {channel} estão ocultas neste dispositivo. desfaz em definições do chat › eventos da stream",
  "settings.fe.merged": "{n} canais ocultos passados para a tua conta",
+ "settings.import.send_only": "a tua sessão é só para enviar e não consegue ler os teus seguidos: entra com twitch para os importar",
  "settings.type_start.label": "escreve para começar",
  "settings.type_start.tip": "com o input oculto, qualquer tecla começa a escrever, sem i antes; space continua a abrir as teclas do chat",
  "settings.hjkl_tabs.label": "hjkl muda de separador",

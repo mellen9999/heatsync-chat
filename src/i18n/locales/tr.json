@@ -1527,6 +1527,7 @@
  "settings.fe.device_note": "bir kanalın olay satırlarını satır menüsünden gizle · bu cihazda tutulur, hesap her yerde tutar",
  "settings.fe.hidden_device": "{channel} olay satırları bu cihazda gizlendi. geri almak için sohbet ayarları › yayın olayları",
  "settings.fe.merged": "{n} gizli kanal hesabına taşındı",
+ "settings.import.send_only": "girişin yalnızca göndermek için ve takiplerini okuyamaz: içe aktarmak için twitch ile giriş yap",
  "settings.type_start.label": "yazarak başla",
  "settings.type_start.tip": "girdi gizliyken herhangi bir tuş yazmayı başlatır, önce i gerekmez; space yine sohbet tuşlarını açar",
  "settings.hjkl_tabs.label": "hjkl sekmeleri değiştirir",
