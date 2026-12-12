@@ -2,6 +2,20 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.66 · 2026-12-12
+
+- feat(send): sign in with twitch or kick just to send, no heatsync account: the token stays on this computer, a heatsync login wins when you have both, and youtube sending needs the account
+- feat(send): a line sent with no heatsync account carries an emote ticket, so other heatsync apps draw your picks and the [h] mark; a slow answer sends the line plain
+- feat(following): signed out, who of the follows kept on this device is live
+- feat(follow-events): signed out, hide a channel's event lines on this device and undo it in the same settings screen; it moves to your account at login
+- feat(emotes): favorites work signed out, kept on this device and added to your account's list at login as far as it has room; what does not fit says so and stays
+- feat(import): a send-only twitch sign-in is told it cannot read follows, and where to log in
+- feat: hover popup previews the emote under its modifiers (flip, wide, turn, tint) and names them like the ext
+- fix(send): a platform that gives no refresh token still signs in, until it ends
+- fix(update): a flatpak counts as package-managed, the package manager updates it
+- feat(wayland): inside a flatpak the window's app id is the flatpak id
+- feat(packaging): 128, 256 and 512 px icons
+
 ## 0.4.65 · 2026-12-11
 
 - fix(emotes): a twitch emote you don't own stays text on your own line instead of drawing as a pick
