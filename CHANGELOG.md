@@ -15,6 +15,12 @@ one section per tag, newest first, from the commit subjects. a release needs its
 - fix(update): a flatpak counts as package-managed, the package manager updates it
 - feat(wayland): inside a flatpak the window's app id is the flatpak id
 - feat(packaging): 128, 256 and 512 px icons
+- fix(send): signing out of kick ends the login at kick too, both tokens; if kick would not take it, it says plainly that it was only removed here
+- fix(send): signing out of twitch asks twitch for its own app id and ends both tokens; if twitch would not take it, it says so
+- fix(send): the refresh token, sign-in code and verifier are never re-sent after a redirect: a redirect is an error
+- fix(send): a working sign-in is only dropped when the platform refuses the renewal; a kick 401, a 429, a 5xx or a timeout keeps it and says nothing was sent
+- fix(send): a renewed sign-in that will not save is tried again once, then you are told
+- fix(send): a token's end is counted from when the answer arrived, and a sign-in is renewed once a minute at most, so a wrong clock can't spend a refresh token a minute
 
 ## 0.4.65 · 2026-12-11
 
