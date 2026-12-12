@@ -1016,7 +1016,7 @@
  "keys.typing.06": "실행 취소, 다시 실행",
  "keys.typing.07": "그 위치에 커서 놓기",
  "keys.typing.08": "채널이 여러 개인 탭: 다음 채널로 보내기",
- "keys.typing.09": "채널 1~6 보내기 켜기 또는 끄기",
+ "keys.typing.09": "채널 1~6 보내기 켜기 또는 끄기 (태그 클릭도 가능)",
  "keys.typing.10": "줄 끝",
  "keys.typing.11": "한 단어 점프",
  "keys.typing.12": "앞 단어 삭제",

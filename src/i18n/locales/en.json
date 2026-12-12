@@ -1020,7 +1020,7 @@
  "keys.typing.06": "undo, redo",
  "keys.typing.07": "put the cursor there",
  "keys.typing.08": "tab with several channels: send to the next one",
- "keys.typing.09": "turn channel 1 to 6 on or off for the send",
+ "keys.typing.09": "turn channel 1 to 6 on or off for the send (or click its tag)",
  "keys.typing.10": "end of line",
  "keys.typing.11": "jump a word",
  "keys.typing.12": "delete the word before",
