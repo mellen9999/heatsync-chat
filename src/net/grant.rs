@@ -20,6 +20,7 @@ const EARLY_MS: i64 = 5 * 60_000;
 // for a token twitch has already turned away at validate; the real answer is twitch's own (twitch_app)
 const TWITCH_APP: &str = "sg83a8lhh4pqoas0u9runkijxmz2ds";
 const TWITCH_ID: &str = "https://id.twitch.tv/oauth2";
+const KICK_ID: &str = "https://id.kick.com/oauth";
 // twitch asks every app that holds a token to check it at start and then hourly
 pub const VALIDATE_EVERY: Duration = Duration::from_secs(3600);
 
@@ -254,8 +255,44 @@ async fn revoke_call(client: &reqwest::Client, url: &str, body: String, what: &s
 // signing out of twitch ends the sign-in there too, so a copy that leaked is no use. the refresh token goes first
 // (it is what could make new ones) and its answer is the one that counts; the access token is asked after, best
 // effort (it ends on its own). true = twitch took it. false = the person is told to end it at twitch
-pub async fn revoke_twitch(client: &reqwest::Client, g: &Grant) -> bool {
-  revoke_twitch_at(client, TWITCH_ID, g).await
+// signing out ends the sign-in at the platform: true = the platform took it, false = it did not (or could not be
+// reached) and the person is told to end it there. youtube has no sign-in of this kind
+pub async fn revoke(client: &reqwest::Client, p: Platform, g: &Grant, ends: &Ends) -> bool {
+  match p {
+    Platform::Twitch => revoke_twitch_at(client, &ends.twitch, g).await,
+    Platform::Kick => revoke_kick_at(client, &ends.kick, g).await,
+    Platform::Youtube => false,
+  }
+}
+
+// where each platform's token calls go (a seam for tests; the real addresses otherwise)
+#[derive(Clone)]
+pub struct Ends {
+  pub twitch: String,
+  pub kick: String,
+}
+
+impl Default for Ends {
+  fn default() -> Ends {
+    Ends { twitch: TWITCH_ID.into(), kick: KICK_ID.into() }
+  }
+}
+
+// kick's revoke takes the token and which kind it is (`token_hint_type`); the same pair rides the query and the
+// form body, the way both of heatsync's own revokes and kick's documentation ask. a kick sign-in that is not ended
+// there stays good at kick until it expires, and the refresh token for a long time: so both are revoked, the refresh
+// token first (its answer is the one that counts)
+async fn revoke_kick_at(client: &reqwest::Client, base: &str, g: &Grant) -> bool {
+  let mut ended = None;
+  for (token, hint) in [(g.refresh.as_str(), "refresh_token"), (g.access.as_str(), "access_token")] {
+    if token.is_empty() {
+      continue;
+    }
+    let pairs = form(&[("token", token), ("token_hint_type", hint)]);
+    let ok = revoke_call(client, &format!("{base}/revoke?{pairs}"), pairs, "kick").await;
+    ended.get_or_insert(ok);
+  }
+  ended.unwrap_or(false)
 }
 
 async fn revoke_twitch_at(client: &reqwest::Client, base: &str, g: &Grant) -> bool {
@@ -475,6 +512,41 @@ mod tests {
     let (base, seen) = script(vec![("200 OK", APP), ("200 OK", "")]).await;
     assert!(revoke_twitch_at(&c, &base, &g).await);
     assert_eq!(seen.await.unwrap().len(), 2);
+  }
+
+  // signing out of kick ends it at kick: both tokens, the refresh token first and the one that counts, each with
+  // its kind, and a refusal or silence is false so the person is told it was only removed here
+  #[tokio::test]
+  async fn the_kick_revoke_ends_both_tokens_with_their_kinds_and_says_if_it_worked() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let c = reqwest::Client::new();
+    let mut g = held();
+    g.refresh = "refresh+token/aa=".into();
+    let (base, seen) = script(vec![("200 OK", ""), ("200 OK", "")]).await;
+    assert!(revoke_kick_at(&c, &base, &g).await);
+    let seen = seen.await.unwrap();
+    assert!(
+      seen[0].starts_with("POST /revoke?token=refresh%2Btoken%2Faa%3D&token_hint_type=refresh_token "),
+      "{}",
+      seen[0]
+    );
+    assert!(seen[1].starts_with("POST /revoke?token=access-token-aa&token_hint_type=access_token "), "{}", seen[1]);
+    assert!(
+      seen[0].ends_with("token=refresh%2Btoken%2Faa%3D&token_hint_type=refresh_token"),
+      "the body carries it too"
+    );
+    // no refresh token: the access token alone
+    g.refresh = String::new();
+    let (base, seen) = script(vec![("200 OK", "")]).await;
+    assert!(revoke_kick_at(&c, &base, &g).await);
+    assert_eq!(seen.await.unwrap().len(), 1);
+    // kick refusing the refresh token's revoke, a 5xx, or no answer: not ended
+    let (base, _) = script(vec![("400 Bad Request", "{}"), ("200 OK", "")]).await;
+    assert!(!revoke_kick_at(&c, &base, &held()).await);
+    let (base, _) = script(vec![("503 Service Unavailable", ""), ("503 Service Unavailable", "")]).await;
+    assert!(!revoke_kick_at(&c, &base, &held()).await);
+    assert!(!revoke_kick_at(&c, "http://127.0.0.1:1", &held()).await);
+    assert!(!revoke(&c, Platform::Youtube, &held(), &Ends::default()).await, "youtube has no sign-in to end");
   }
 
   #[tokio::test]

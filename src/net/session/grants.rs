@@ -61,7 +61,7 @@ impl State {
     }
   }
 
-  // sign out of sending on a platform: gone at once for sends, then off disk, and twitch's token revoked there
+  // sign out of sending on a platform: gone at once for sends, then off disk, and the sign-in ended at the platform
   pub(super) fn device_out(&mut self, p: Platform) {
     let Some(keep) = self.keep(p).cloned() else { return };
     let was_irc = p == Platform::Twitch && std::mem::take(&mut self.irc_grant);
@@ -73,12 +73,12 @@ impl State {
       self.irc_as = None;
       let _ = self.irc.send(irc::Cmd::Login(None));
     }
-    let http = self.sealed.clone();
+    let (http, ends) = (self.sealed.clone(), self.ends.clone());
     tokio::spawn(async move {
       if let Some(g) = keep.take().await {
-        // twitch is asked to end it there too; a platform that would not (or could not be reached) is said plainly:
+        // the platform is asked to end it there too; one that would not (or could not be reached) is said plainly:
         // the sign-in is gone here either way, and the person knows where to end it
-        let ended = p != Platform::Twitch || grant::revoke_twitch(&http, &g).await;
+        let ended = grant::revoke(&http, p, &g, &ends).await;
         keep.said_out(ended);
       }
     });
@@ -260,11 +260,71 @@ mod tests {
     assert_eq!(st.standing.hold(Platform::Twitch), Some(Why::Out), "nothing sends meanwhile");
   }
 
+  // nowhere to ask: no test sends a token to a real platform
+  fn dead() -> grant::Ends {
+    grant::Ends { twitch: "http://127.0.0.1:1".into(), kick: "http://127.0.0.1:1".into() }
+  }
+
+  async fn said_after(out: &std::sync::mpsc::Receiver<NetEvent>, n: usize) -> Vec<String> {
+    for _ in 0..1000 {
+      let seen = said(out);
+      if seen.len() >= n {
+        return seen;
+      }
+      tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    said(out)
+  }
+
+  // signing out of kick ends the login at kick too (both tokens); a kick that would not take it still lets go here
+  // and says in plain words that it was only removed here
+  #[tokio::test]
+  async fn signing_out_of_kick_ends_it_at_kick_and_says_so_plainly_when_kick_would_not() {
+    let (mut st, out, _irc) = rig();
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", l.local_addr().unwrap());
+    let kick = tokio::spawn(async move {
+      let mut asked = Vec::new();
+      for _ in 0..2 {
+        let (mut s, _) = l.accept().await.unwrap();
+        let mut b = vec![0u8; 4096];
+        let n = tokio::io::AsyncReadExt::read(&mut s, &mut b).await.unwrap();
+        asked.push(String::from_utf8_lossy(&b[..n]).lines().next().unwrap_or_default().to_owned());
+        let _ = tokio::io::AsyncWriteExt::write_all(
+          &mut s,
+          b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
+        )
+        .await;
+      }
+      asked
+    });
+    st.ends = grant::Ends { twitch: base.clone(), kick: base };
+    st.kick_g.put(tok("kick-access-1")).await;
+    st.device_out(Platform::Kick);
+    let said = said_after(&out, 1).await;
+    assert_eq!(said, ["no longer sending on kick"]);
+    let asked = kick.await.unwrap();
+    assert!(
+      asked[0].contains("token_hint_type=refresh_token") && asked[1].contains("token_hint_type=access_token"),
+      "{asked:?}"
+    );
+    assert!(!st.kick_g.has() && grant::load(Platform::Kick).is_none(), "gone here");
+    // kick not answering: still gone here, and the person is told it was only removed here
+    st.ends = dead();
+    st.kick_g.put(tok("kick-access-2")).await;
+    st.device_out(Platform::Kick);
+    let said = said_after(&out, 1).await;
+    assert_eq!(said.len(), 1);
+    assert!(said[0].contains("here only") && said[0].contains("kick"), "{said:?}");
+    assert!(!st.kick_g.has() && grant::load(Platform::Kick).is_none(), "gone here all the same");
+  }
+
   // the heatsync login going away hands twitch chat back to the sign-in made to send; logging out of
   // sending hands it back to anonymous reading and takes the name off
   #[tokio::test]
   async fn logging_out_of_heatsync_falls_back_to_the_send_only_sign_in_and_signing_out_of_it_reads_anonymously() {
     let (mut st, _out, mut irc) = rig();
+    st.ends = dead();
     st.twitch_g.put(tok("access-token-1")).await;
     st.forget("bye");
     assert!(st.grant_next.is_some(), "twitch is checked and put on irc again");

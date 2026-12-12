@@ -106,6 +106,8 @@ struct State {
   http: reqwest::Client,
   // the client for calls that carry a refresh token, a sign-in code or a verifier: follows no redirect
   sealed: reqwest::Client,
+  // where signing out asks the platforms to end a sign-in
+  ends: grant::Ends,
   irc: UnboundedSender<irc::Cmd>,
   // the heatsync socket signs in with the same token (whispers are pushed to signed-in sockets)
   hs: UnboundedSender<hs_ws::Cmd>,
@@ -247,6 +249,7 @@ pub async fn run(
     grant_refused: None,
     grant_refused_at: None,
     sealed,
+    ends: grant::Ends::default(),
     standing,
   };
   st.standing.set(if st.token.is_some() { Who::Checking } else { Who::Out });
@@ -913,6 +916,7 @@ mod tests {
     let st = State {
       http: reqwest::Client::new(),
       sealed: crate::net::http::sealed_builder().build().unwrap(),
+      ends: grant::Ends::default(),
       irc: itx,
       hs: htx,
       hs_as: None,
