@@ -60,7 +60,7 @@ heatsync-chat "forsen kick:forsen"   # quoted: one tab, both chats merged
 - `ctrl-,` opens settings; `/theme` picks the look
 - `ctrl-f` filters the tab; `tab` completes emotes and names
 - `ctrl-p` is your heatsync emotes; `ctrl-b` is who you follow that's live
-- `ctrl-n` picks which channels a merged tab sends to
+- the tags left of the box (`[T] [K] [Y]`) show where a merged tab sends: white is on. click one, or `ctrl-n` for the next
 - `alt-m` is the menu of the tab you're on
 - `/import` adds the channels you follow on twitch; `/sharelayout` copies your tabs as a link
 
