@@ -32,6 +32,13 @@ windows, 64-bit:
 
 to remove it, delete the exe and the `heatsync-chat` folders in `%APPDATA%` and `%LOCALAPPDATA%`.
 
+or with [scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add heatsync https://github.com/mellen9999/scoop-heatsync
+scoop install heatsync-chat
+```
+
 arch:
 
 ```sh
