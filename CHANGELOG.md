@@ -21,6 +21,7 @@ one section per tag, newest first, from the commit subjects. a release needs its
 - fix(send): a working sign-in is only dropped when the platform refuses the renewal; a kick 401, a 429, a 5xx or a timeout keeps it and says nothing was sent
 - fix(send): a renewed sign-in that will not save is tried again once, then you are told
 - fix(send): a token's end is counted from when the answer arrived, and a sign-in is renewed once a minute at most, so a wrong clock can't spend a refresh token a minute
+- fix(send): a tab with more than one channel always shows a chip for each, on the left of the box (`[T] [K] [Y]`, `[T1] [T2]`): white behind black where the line goes, dim where not; click one to switch it, as alt-shift-1..6 does. replaces the one-letter tag and the yellow count, so the text never moves
 - fix(emotes): an emoji with a 0 after it (`🌐0`) sits on top of the emote or emoji before it, in chat and in the box; alone it is just the emoji
 
 ## 0.4.65 · 2026-12-11

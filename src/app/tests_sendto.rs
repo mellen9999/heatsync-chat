@@ -47,6 +47,11 @@ pub(super) fn boot_all() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   (app, rx)
 }
 
+// the chips of the box a send reaches, as drawn: `[T][K]`
+fn lit(app: &App) -> String {
+  app.leg_chips().into_iter().filter(|c| c.1).map(|c| c.0).collect()
+}
+
 // what a send put on the wire: (platform, channel, text, has a reply)
 fn sent(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<(Platform, String, String, bool)> {
   std::iter::from_fn(|| rx.try_recv().ok())
@@ -80,7 +85,7 @@ fn a_line_goes_to_one_feed_until_you_choose_more() {
   let (mut app, mut rx) = boot();
   type_and_send(&mut app, "hello");
   assert_eq!(sent(&mut rx), [(Platform::Twitch, "forsen".to_owned(), "hello".to_owned(), false)]);
-  assert_eq!(app.send_tag().iter().map(|p| p.0).collect::<String>(), "[T] ");
+  assert_eq!(lit(&app), "[T]");
 }
 
 #[test]
@@ -143,20 +148,20 @@ fn ctrl_n_steps_each_alone_and_the_chip_keys_pick_a_pair() {
 #[test]
 fn the_box_tag_and_limit_follow_the_feeds() {
   let (mut app, _rx) = boot_all();
-  let tag = |app: &App| app.send_tag().iter().map(|p| p.0).collect::<String>();
-  assert_eq!(tag(&app), "[TKY] ");
+  let tag = lit;
+  assert_eq!(tag(&app), "[T][K][Y]");
   let legs = |app: &App| app.legs().into_iter().map(|l| l.0).collect::<Vec<_>>();
   assert_eq!(crate::model::sendto::limit(&legs(&app)), 200, "youtube is the tightest");
   app.toggle_send(Platform::Youtube);
-  assert_eq!(tag(&app), "[TK] ");
+  assert_eq!(tag(&app), "[T][K]");
   assert_eq!(crate::model::sendto::limit(&legs(&app)), 500);
   // stepping from a pair goes to the next leg alone
   app.cycle_send();
-  assert_eq!(tag(&app), "[K] ");
+  assert_eq!(tag(&app), "[K]");
   // the box goes red past the tightest limit among the feeds
   app.toggle_send(Platform::Twitch);
   app.toggle_send(Platform::Youtube);
-  assert_eq!(tag(&app), "[TKY] ");
+  assert_eq!(tag(&app), "[T][K][Y]");
   app.line.set_text("x".repeat(201));
   app.redraw();
   assert!(app.canvas.inked(crate::ui::theme::red()) > 0, "201 characters is over for youtube");
@@ -239,7 +244,7 @@ fn reply_to_bob_on_kick(app: &mut App) {
 fn a_reply_to_a_kick_row_on_an_untouched_tab_sends_kick_only() {
   let (mut app, mut rx) = boot();
   reply_to_bob_on_kick(&mut app);
-  assert_eq!(app.send_tag().iter().map(|p| p.0).collect::<String>(), "[K] ", "the box says so before you send");
+  assert_eq!(lit(&app), "[K]", "the box says so before you send");
   type_and_send(&mut app, "yes");
   assert_eq!(sent(&mut rx), [(Platform::Kick, "xqc".to_owned(), "yes".to_owned(), true)]);
   // the next line is no longer a reply: back to the default
@@ -288,7 +293,7 @@ fn a_reply_to_a_kick_row_with_no_kick_link_goes_to_twitch_with_the_name() {
   let (mut app, mut rx) = boot();
   without_kick(&mut app);
   reply_to_bob_on_kick(&mut app);
-  assert_eq!(app.send_tag().iter().map(|p| p.0).collect::<String>(), "[T] ", "the box says so before you send");
+  assert_eq!(lit(&app), "[T]", "the box says so before you send");
   type_and_send(&mut app, "yes");
   assert_eq!(sent(&mut rx), [(Platform::Twitch, "forsen".to_owned(), "@bob yes".to_owned(), false)]);
   assert_eq!(rows(&app, NOT_LINKED), 1);
@@ -556,8 +561,8 @@ fn an_unlinked_feed_is_said_once_then_skipped_and_logging_in_brings_it_back() {
   let line = format!("not sent to kick: {why}");
   let kicked =
     |rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>| sent(rx).iter().filter(|(p, ..)| *p == Platform::Kick).count();
-  let tag = |app: &App| app.send_tag().iter().map(|(s, _)| *s).collect::<String>();
-  assert_eq!(tag(&app), "[TKY] ");
+  let tag = lit;
+  assert_eq!(tag(&app), "[T][K][Y]");
   for n in 1..=3 {
     type_and_send(&mut app, &format!("line {n}"));
     let went = kicked(&mut rx);
@@ -565,10 +570,10 @@ fn an_unlinked_feed_is_said_once_then_skipped_and_logging_in_brings_it_back() {
     app.on_net(NetEvent::NeedsLink(Platform::Kick, "xqc".into(), why.into()));
   }
   assert_eq!(rows(&app, &line), 1, "said once");
-  assert_eq!(tag(&app), "[TY] ", "the box stops naming kick");
+  assert_eq!(tag(&app), "[T][Y]", "the box stops naming kick");
   // logging in again (the account event) brings the leg back with no reload
   app.on_net(NetEvent::Me(Some(me())));
-  assert_eq!(tag(&app), "[TKY] ");
+  assert_eq!(tag(&app), "[T][K][Y]");
   type_and_send(&mut app, "back");
   assert_eq!(kicked(&mut rx), 1);
   // a kick-only tab has nothing else to carry the line: it still says why, every time
@@ -655,25 +660,25 @@ fn an_untouched_tab_follows_the_live_feed_and_a_choice_ignores_it() {
   app.res.set_scale(app.scale());
   app.resized(520, 300);
   app.on_net(NetEvent::Me(Some(me())));
-  let tag = |app: &App| app.send_tag().iter().map(|p| p.0).collect::<String>();
+  let tag = lit;
   let who = |rx: &mut _| sent(rx).into_iter().map(|s| s.0).collect::<Vec<_>>();
   while rx.try_recv().is_ok() {}
-  assert_eq!(tag(&app), "[T] ", "nothing live: the first");
+  assert_eq!(tag(&app), "[T]", "nothing live: the first");
   app.live_mark(Platform::Kick, "xqc", true);
-  assert_eq!(tag(&app), "[K] ", "only kick is live");
+  assert_eq!(tag(&app), "[K]", "only kick is live");
   type_and_send(&mut app, "a");
   assert_eq!(who(&mut rx), [Platform::Kick]);
   app.live_mark(Platform::Twitch, "forsen", true);
-  assert_eq!(tag(&app), "[T] ", "both live: the order");
+  assert_eq!(tag(&app), "[T]", "both live: the order");
   type_and_send(&mut app, "b");
   assert_eq!(who(&mut rx), [Platform::Twitch]);
   // twitch offline, kick live: switching twitch on keeps the live kick the tab was sending to
   app.live_mark(Platform::Twitch, "forsen", false);
   assert!(app.toggle_send(Platform::Twitch));
-  assert_eq!(tag(&app), "[TK] ");
+  assert_eq!(tag(&app), "[T][K]");
   // then kick off: twitch is chosen, and a live kick does not change that
   assert!(app.toggle_send(Platform::Kick));
-  assert_eq!(tag(&app), "[T] ");
+  assert_eq!(tag(&app), "[T]");
   while rx.try_recv().is_ok() {}
   type_and_send(&mut app, "c");
   assert_eq!(who(&mut rx), [Platform::Twitch], "kick is live, twitch was chosen");

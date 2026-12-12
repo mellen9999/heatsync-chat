@@ -57,8 +57,8 @@ pub struct Bar<'a> {
   // a chip per channel when the tab reads several of a platform, after the tag: lit (reversed) when a send reaches
   // it, dim when not
   pub legs: &'a [(String, bool)],
-  // how many are lit, when it is more than one (yellow)
-  pub legs_note: Option<&'a str>,
+  // the chip the pointer is on: reversed like a lit one
+  pub hot_leg: Option<usize>,
   // editing your own post: shown dim before its words
   pub edit: bool,
   // the keys are in the filter bar: no cursor here
@@ -172,17 +172,13 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
     spans.push(Span { range: a..a + tag.trim_end().len(), ink: Ink(*ink), bold: true });
   }
   let mut legs = Vec::with_capacity(b.legs.len());
-  for (label, on) in b.legs {
+  for (k, (label, on)) in b.legs.iter().enumerate() {
+    let lit = *on || b.hot_leg == Some(k);
     let a = s.len();
     s.push_str(label);
-    spans.push(Span { range: a..s.len(), ink: Ink(if *on { theme::fg() } else { theme::dim() }), bold: *on });
-    legs.push((a..s.len(), *on));
-    s.push(' ');
-  }
-  if let Some(note) = b.legs_note {
-    let a = s.len();
-    s.push_str(note);
-    spans.push(Span { range: a..s.len(), ink: Ink(theme::yellow()), bold: false });
+    // lit is reverse video (below); the weight never changes, so the text does not move when a chip flips
+    spans.push(Span { range: a..s.len(), ink: Ink(if lit { theme::fg() } else { theme::dim() }), bold: false });
+    legs.push((a..s.len(), lit));
     s.push(' ');
   }
   if b.edit {
@@ -289,6 +285,8 @@ fn sel_boxes(b: &Bar, g: &Laid) -> Vec<[f32; 4]> {
 pub struct Hit {
   // the hint's button, when it is showing
   pub link: Option<Rect>,
+  // each channel chip, in order
+  pub legs: Vec<Rect>,
   l: TextLayout,
   ox: f32,
   oy: f32,
@@ -554,7 +552,8 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   c.fill(Rect::new(cx - arm / 2, cy - bar / 2, arm, bar), fg);
   c.fill(Rect::new(cx - bar / 2, cy - arm / 2, bar, arm), fg);
   let chips = b.chips.iter().map(|c| c.range.clone()).collect();
-  let hit = Hit { link, l: g.l, ox, oy, at: g.at, runs: g.runs, chips, len: b.line.text.len() };
+  let legs = g.legs.iter().map(|(r, _)| span_rect(&g.l, r.clone(), ox, oy).unwrap_or(Rect::new(0, 0, 0, 0))).collect();
+  let hit = Hit { link, legs, l: g.l, ox, oy, at: g.at, runs: g.runs, chips, len: b.line.text.len() };
   (Rect::new(x, y, CURSOR_W, h), next, hit)
 }
 
@@ -575,7 +574,7 @@ mod tests {
       reply: None,
       reply_hint: false,
       legs: &[],
-      legs_note: None,
+      hot_leg: None,
       edit: false,
       blur: false,
       preedit: "",

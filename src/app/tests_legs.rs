@@ -1,10 +1,12 @@
 // the whole app headless, a tab that reads several channels of one platform (`forsen +xqc`): both joined, a tile on
 // each row, the chip strip and where a line goes (the first channel until you choose more), a reply that stays in
 // its channel, moderation scoped to the channel of the row, and what is saved
-use super::tests_sendto::{me, type_and_send};
+use super::tests_sendto::{boot as boot_three, me, type_and_send};
 use super::*;
 use crate::model::message::{Kind as MsgKind, Message};
 use crate::net::Cmd;
+use crate::ui::canvas::Rect;
+use crate::ui::theme;
 
 type Rx = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 
@@ -48,7 +50,7 @@ fn sent(rx: &mut Rx) -> Vec<(String, bool)> {
 }
 
 fn chips(app: &App) -> Vec<(String, bool)> {
-  app.leg_chips().0
+  app.leg_chips()
 }
 
 #[test]
@@ -92,28 +94,26 @@ fn a_tab_with_one_channel_per_platform_stamps_nothing() {
   line(&mut app, "forsen", "a1", "hello");
   let t = &app.tabs[app.active];
   assert!(t.view.shown_msgs().all(|m| m.x.is_none()), "no extra allocated, no tile");
-  assert!(app.leg_chips().0.is_empty());
+  assert!(app.leg_chips().is_empty());
 }
 
 #[test]
 fn a_line_goes_to_the_first_channel_until_a_chip_is_lit() {
   let (mut app, mut rx) = boot(&["forsen +xqc"]);
-  assert_eq!(chips(&app), [("T1".to_owned(), true), ("T2".to_owned(), false)]);
-  assert_eq!(app.leg_chips().1, None);
+  assert_eq!(chips(&app), [("[T1]".to_owned(), true), ("[T2]".to_owned(), false)]);
   assert_eq!(app.hint(), "send to forsen");
   type_and_send(&mut app, "one");
   assert_eq!(sent(&mut rx), [("forsen".to_owned(), false)]);
   // alt-shift-2: xqc joins the send
   assert!(app.toggle_leg(1));
-  assert_eq!(chips(&app), [("T1".to_owned(), true), ("T2".to_owned(), true)]);
-  assert_eq!(app.leg_chips().1.as_deref(), Some("2 channels"));
+  assert_eq!(chips(&app), [("[T1]".to_owned(), true), ("[T2]".to_owned(), true)]);
   assert_eq!(app.hint(), "send to 2: forsen, xqc");
   type_and_send(&mut app, "two");
   assert_eq!(sent(&mut rx), [("forsen".to_owned(), false), ("xqc".to_owned(), false)]);
   // the last chip lit cannot be turned off
   assert!(app.toggle_leg(0));
   assert!(app.toggle_leg(1));
-  assert_eq!(chips(&app), [("T1".to_owned(), false), ("T2".to_owned(), true)]);
+  assert_eq!(chips(&app), [("[T1]".to_owned(), false), ("[T2]".to_owned(), true)]);
   assert!(app.toggle_leg(0), "back on");
   assert!(!app.toggle_leg(5), "no sixth channel here");
 }
@@ -124,7 +124,7 @@ fn the_next_channel_steps_alone_and_wraps() {
   assert!(app.cycle_send());
   type_and_send(&mut app, "to xqc");
   assert_eq!(sent(&mut rx), [("xqc".to_owned(), false)]);
-  assert_eq!(chips(&app), [("T1".to_owned(), false), ("T2".to_owned(), true)]);
+  assert_eq!(chips(&app), [("[T1]".to_owned(), false), ("[T2]".to_owned(), true)]);
   assert!(app.cycle_send());
   type_and_send(&mut app, "to forsen");
   assert_eq!(sent(&mut rx), [("forsen".to_owned(), false)]);
@@ -208,7 +208,7 @@ fn editing_a_tab_adds_and_drops_channels_and_numbers_the_rows_again() {
   // down to one channel: nothing is numbered any more
   app.edit_tab(i, &crate::model::chan::Spec::from_line("forsen").unwrap());
   assert!(app.tabs[i].view.shown_msgs().all(|m| m.x.as_ref().is_none_or(|x| x.tile == 0)));
-  assert!(app.leg_chips().0.is_empty());
+  assert!(app.leg_chips().is_empty());
 }
 
 // a name two tabs cannot both read: the second tab's extra clashes with the first tab's own channel
@@ -217,4 +217,97 @@ fn a_channel_open_in_another_tab_cannot_be_added_as_an_extra() {
   let (app, _rx) = boot(&["forsen", "other"]);
   let spec = crate::model::chan::Spec::from_line("other +forsen").unwrap();
   assert_eq!(spec.check(&app.other_specs(None)), Err(crate::model::chan::Err::TwitchExists));
+}
+
+fn labels(app: &App) -> Vec<String> {
+  app.leg_chips().into_iter().map(|c| c.0).collect()
+}
+
+fn lit(app: &App) -> Vec<bool> {
+  app.leg_chips().into_iter().map(|c| c.1).collect()
+}
+
+fn press_chip(app: &mut App, i: usize) {
+  app.redraw();
+  let r = app.hover.legs[i];
+  app.pointer = (r.x + r.w / 2, r.y + r.h / 2);
+  app.input_hover();
+  app.click();
+  app.redraw();
+}
+
+// a tab with more than one channel always wears one chip each, in the tab's order, as the row's own tile; a tab
+// with one channel wears none
+#[test]
+fn a_tab_with_more_than_one_channel_shows_a_chip_for_each_in_its_order() {
+  let (net, _rx) = Net::tap();
+  let one = App::new(net, vec!["forsen".into()], false);
+  assert!(one.leg_chips().is_empty(), "one channel: no chips");
+  // one channel of each platform (the case that had none: only a one-letter tag)
+  let (mut three, _rx) = boot_three();
+  assert_eq!(
+    (labels(&three), lit(&three)),
+    (["[T]", "[K]", "[Y]"].map(String::from).to_vec(), vec![true, false, false])
+  );
+  three.line.insert("typed");
+  three.redraw();
+  assert_eq!(three.hover.legs.len(), 3, "typing does not take them away");
+  // two twitch channels and a kick: numbered where a platform has two, in the tab's order
+  let (net, _rx) = Net::tap();
+  let mixed = App::new(net, vec!["forsen kick:xqc +abc".into()], false);
+  assert_eq!(labels(&mixed), ["[T1]", "[K]", "[T2]"]);
+  assert!(labels(&mixed).iter().all(|l| l.len() <= 4), "short enough for six");
+}
+
+// a click on a chip does what alt-shift-N does: that channel in or out, never the last one out
+#[test]
+fn a_click_on_a_chip_switches_that_channel_like_the_key() {
+  let (mut app, _rx) = boot_three();
+  app.redraw();
+  assert_eq!(app.hover.legs.len(), 3);
+  press_chip(&mut app, 1);
+  assert_eq!(lit(&app), [true, true, false], "kick joins");
+  press_chip(&mut app, 2);
+  assert_eq!(lit(&app), [true, true, true]);
+  press_chip(&mut app, 1);
+  assert_eq!(lit(&app), [true, false, true], "kick leaves");
+  // the key and the click land on the same state
+  let by_click = app.legs();
+  let (mut keyed, _rx) = boot_three();
+  assert!(keyed.toggle_leg(1) && keyed.toggle_leg(2) && keyed.toggle_leg(1));
+  assert_eq!(keyed.legs(), by_click);
+  // the last channel on stays on, and says so
+  press_chip(&mut app, 0);
+  assert_eq!(lit(&app), [false, false, true]);
+  press_chip(&mut app, 2);
+  assert_eq!(lit(&app), [false, false, true], "never the last one off");
+  assert!(app.input_h > 0 && app.hover.legs.len() == 3);
+}
+
+// the pointer on a chip lights it (white behind black), and a chip flipping moves nothing: the text stays put
+#[test]
+fn a_chip_under_the_pointer_lights_and_flipping_one_moves_no_text() {
+  let (mut app, _rx) = boot_three();
+  app.line.insert("hello");
+  app.redraw();
+  let rects = app.hover.legs.clone();
+  let white = |app: &App, r: Rect| {
+    (r.y..r.y + r.h)
+      .flat_map(|y| (r.x..r.x + r.w).map(move |x| (x, y)))
+      .filter(|&(x, y)| app.canvas.px[(y * app.canvas.w + x) as usize] == theme::fg())
+      .count()
+  };
+  let off = white(&app, rects[2]);
+  app.pointer = (rects[2].x + 2, rects[2].y + 2);
+  app.input_hover();
+  app.redraw();
+  assert_eq!(app.hover.leg, Some(2));
+  assert!(white(&app, rects[2]) > off + 20, "the chip under the pointer is filled");
+  app.pointer = (0, 0);
+  app.input_hover();
+  assert_eq!(app.hover.leg, None);
+  // flipping chips changes where nothing is
+  assert!(app.toggle_leg(1) && app.toggle_leg(2));
+  app.redraw();
+  assert_eq!(app.hover.legs, rects, "fixed chips: the typed text does not jump");
 }

@@ -55,7 +55,7 @@ impl App {
       return f("app.input.not_linked", &[("platform", unlinked.name())]);
     }
     // a tab that reads several channels says where the line goes, or whom it answers and where
-    if let Some(t) = self.tabs.get(self.active).filter(|t| t.multi()) {
+    if let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.multi()) {
       let names: Vec<String> = self
         .legs()
         .iter()

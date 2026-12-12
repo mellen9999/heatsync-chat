@@ -3,15 +3,13 @@
 // rides in the tab's synced entry (model::sendto). this file picks the channels, builds each channel's copy of the
 // line and folds the echoes back into one row
 use super::{App, Tab};
-use crate::i18n::{f, tn};
+use crate::i18n::f;
 use crate::model::live_dots::Live;
-use crate::model::mark::Mark;
 use crate::model::message::{Message, Platform};
 use crate::model::pending::Leg;
 use crate::model::sendto::{self, Targets};
 use crate::model::tabs::Kind;
 use crate::net::{Cmd, Reply};
-use crate::ui::theme;
 use crate::util::time::now_ms;
 
 // the last line that went to one feed alone: if that feed says it never took it, the words come back
@@ -42,24 +40,15 @@ impl App {
 }
 
 // one piece of the box's tag: its text and ink
-pub(super) type Piece = (&'static str, u32);
-
-fn letter(p: Platform) -> (&'static str, &'static str, u32) {
-  let mk = Mark::from(p);
-  (mk.tag_sp(), &mk.tag()[1..2], mk.ink())
-}
-
 impl Tab {
   // the leg id of source `i` (model::sendto): a primary's platform, an extra's leg key
   pub(super) fn leg_id(&self, i: usize) -> &str {
     self.ids.get(i).map(|s| &**s).or_else(|| self.sources.get(i).map(|s| s.0.name())).unwrap_or("")
   }
 
-  // the tab reads several channels of some platform: its box shows a chip per channel, not the one-letter tag
+  // the tab reads more than one channel: its box shows a chip for each, always, on when the line goes there
   pub(super) fn multi(&self) -> bool {
-    [Platform::Twitch, Platform::Kick, Platform::Youtube]
-      .into_iter()
-      .any(|p| self.sources.iter().filter(|s| s.0 == p).count() > 1)
+    self.sources.len() > 1
   }
 
   // a leg's chip: its platform's letter, numbered once the tab reads several channels of that platform
@@ -181,42 +170,19 @@ impl App {
     self.wake();
   }
 
-  // a chip per channel of a tab that reads several of some platform (`T1 T2 K`): lit when a send reaches it, dim
-  // when not, and a note naming how many when it is more than one
-  pub(super) fn leg_chips(&self) -> (Vec<(String, bool)>, Option<String>) {
+  // a chip per channel of a tab that reads more than one, in the tab's order, each as the row's own tile (`[T]`,
+  // `[K]`, `[T1] [T2]` when the tab has two twitch channels): lit when a send reaches it, dim when not
+  pub(super) fn leg_chips(&self) -> Vec<(String, bool)> {
     let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.multi()) else {
-      return (Vec::new(), None);
+      return Vec::new();
     };
     let on = t.legs(&self.unable(), &self.live, self.reply_leg(t));
-    let chips: Vec<(String, bool)> = (0..t.sources.len()).map(|i| (t.tile(i), on.contains(&i))).collect();
-    let note = (on.len() > 1).then(|| tn("app.sendto.channels", on.len() as u64, &[]));
-    (chips, note)
+    (0..t.sources.len()).map(|i| (format!("[{}]", t.tile(i)), on.contains(&i))).collect()
   }
 
   // the leg of the line being answered, in `t`
   fn reply_leg<'t>(&self, t: &'t Tab) -> Option<&'t str> {
     self.reply.as_ref().map(|r| t.leg_of(r.platform, &r.chan).unwrap_or(r.platform.name()))
-  }
-
-  // the box's tag on a merged tab: `[T] ` for one feed, `[TK] ` for several, each letter in its colour
-  pub(super) fn send_tag(&self) -> Vec<Piece> {
-    if self.tabs.get(self.active).is_none_or(|t| t.sources.len() <= 1 || t.multi()) {
-      return Vec::new();
-    }
-    let legs: Vec<Platform> = self.legs().into_iter().map(|(p, _)| p).collect();
-    match legs.as_slice() {
-      [] => Vec::new(),
-      [one] => {
-        let (tag, _, ink) = letter(*one);
-        vec![(tag, ink)]
-      }
-      many => {
-        let mut v: Vec<Piece> = vec![("[", theme::fg())];
-        v.extend(many.iter().map(|p| (letter(*p).1, letter(*p).2)));
-        v.push(("] ", theme::fg()));
-        v
-      }
-    }
   }
 
   // ctrl-n, alt-t: the next leg alone, wrapping. false when the tab has only one channel

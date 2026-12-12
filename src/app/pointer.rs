@@ -4,6 +4,7 @@ use super::App;
 use super::overlay::Overlay;
 use crate::model::tabs::Kind;
 use crate::model::vi::Mode;
+use crate::ui::canvas::Rect;
 use crate::ui::input_bar;
 
 // which of the buttons the pointer is on: the logo and upload buttons and the "log in" link in the input
@@ -15,6 +16,10 @@ pub(super) struct Hover {
   pub(super) btn: bool,
   pub(super) up: bool,
   pub(super) link: bool,
+  // the channel chip of the box under the pointer
+  pub(super) leg: Option<usize>,
+  // where each channel chip of the box was drawn, in the tab's order
+  pub(super) legs: Vec<Rect>,
   pub(super) plus: bool,
   pub(super) gear: bool,
   pub(super) keys: bool,
@@ -105,6 +110,11 @@ impl App {
       return;
     }
     if input.contains(x, y) {
+      // a channel chip switches that channel in or out of the send, as alt-shift-1..6 does
+      if let Some(i) = self.over_leg() {
+        self.toggle_leg(i);
+        return;
+      }
       // the cursor goes where you click, like any text box
       if let Some(i) = self.input_hit.as_ref().map(|h| h.byte_at(x, y)) {
         self.complete = None;
@@ -158,9 +168,9 @@ impl App {
 
   // the pointer moved: the box's buttons light up while it is on them
   pub(super) fn input_hover(&mut self) {
-    let (over, up, link) = (self.over_button(), self.over_upload(), self.over_login());
-    if over != self.hover.btn || up != self.hover.up || link != self.hover.link {
-      (self.hover.btn, self.hover.up, self.hover.link) = (over, up, link);
+    let (over, up, link, leg) = (self.over_button(), self.over_upload(), self.over_login(), self.over_leg());
+    if over != self.hover.btn || up != self.hover.up || link != self.hover.link || leg != self.hover.leg {
+      (self.hover.btn, self.hover.up, self.hover.link, self.hover.leg) = (over, up, link, leg);
       self.input_dirty = true;
       self.wake();
     }
@@ -170,6 +180,15 @@ impl App {
   pub(super) fn over_login(&self) -> bool {
     let (x, y) = self.pointer;
     self.input_h > 0 && self.login_link.is_some_and(|r| r.contains(x, y))
+  }
+
+  // the pointer is on a channel chip of the box: which (its place among the tab's channels)
+  pub(super) fn over_leg(&self) -> Option<usize> {
+    let (x, y) = self.pointer;
+    if self.input_h == 0 {
+      return None;
+    }
+    self.hover.legs.iter().position(|r| r.contains(x, y))
   }
 
   pub(super) fn over_button(&self) -> bool {

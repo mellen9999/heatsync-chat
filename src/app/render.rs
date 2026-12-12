@@ -112,13 +112,14 @@ impl App {
       let tag = match prompt {
         Some(_) if self.find.on => vec![(t("app.render.tag_find"), crate::ui::theme::yellow())],
         Some(_) => vec![(t("app.render.tag_path"), crate::ui::theme::yellow())],
-        None => self.send_tag(),
+        None => Vec::new(),
       };
       let reply = self.reply.as_ref().filter(|_| prompt.is_none()).map(|r| &*r.nick);
       // a tab that reads several channels: a chip each, and a reply to one line names its channel in the hint
-      let (leg_chips, leg_note) = if prompt.is_none() { self.leg_chips() } else { (Vec::new(), None) };
-      let reply_hint =
-        reply.is_some() && self.tabs.get(self.active).is_some_and(|t| t.multi()) && self.legs().len() == 1;
+      let leg_chips = if prompt.is_none() { self.leg_chips() } else { Vec::new() };
+      let reply_hint = reply.is_some()
+        && self.tabs.get(self.active).is_some_and(|t| t.kind == Kind::Chat && t.multi())
+        && self.legs().len() == 1;
       // past what the platform takes, the words go red (ext updateCharCount)
       let typed = &self.line.text;
       let legs: Vec<Platform> = self.legs().into_iter().map(|l| l.0).collect();
@@ -152,7 +153,7 @@ impl App {
         reply,
         reply_hint,
         legs: &leg_chips,
-        legs_note: leg_note.as_deref(),
+        hot_leg: self.hover.leg,
         edit: self.edit.is_some() && prompt.is_none(),
         blur: bf,
         preedit: self.ime.preedit(),
@@ -179,11 +180,13 @@ impl App {
         let (caret, next, hit) = input_bar::draw(&mut self.canvas, &mut self.res.text, &mut self.res.images, r, &bar);
         self.ime_win.area = Some(caret);
         self.login_link = hit.link;
+        self.hover.legs = hit.legs.clone();
         self.input_hit = (prompt.is_none() && !self.line.text.is_empty()).then_some(hit);
         self.input_next = next.map(|ms| Instant::now() + Duration::from_millis(ms.max(ANIM_MIN_MS) as u64));
         dirty = Some(r);
       } else {
         self.login_link = None;
+        self.hover.legs.clear();
       }
     }
     if let Some(r) = self.sync_pin() {
