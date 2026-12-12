@@ -1356,6 +1356,7 @@
  "net1.decoder_gone": "gambar berhenti dimuat: mulai ulang heatsync-chat",
  "net1.grant.dropped": "{platform} menolak loginmu: masuk lagi untuk mengirim (ctrl-l)",
  "net1.grant.finish": "selesaikan masuk dengan {platform} di browser (esc membatalkan)",
+ "net1.grant.out_here_only": "keluar hanya di sini, {platform} tidak mengakhiri login: akhiri di pengaturan {platform}-mu",
  "net1.grant.signed_in": "mengirim sebagai {name} di {platform}, tanpa akun",
  "net1.grant.signed_out": "tidak lagi mengirim di {platform}",
  "net1.grant.turned_down": "{platform} tidak menerima login ini barusan, tidak ada yang terkirim: coba lagi, atau masuk lagi (ctrl-l)",

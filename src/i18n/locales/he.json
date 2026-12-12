@@ -1376,6 +1376,7 @@
  "net1.decoder_gone": "התמונות הפסיקו להיטען: הפעל מחדש את heatsync-chat",
  "net1.grant.dropped": "{platform} דחה את ההתחברות שלך: התחברו שוב כדי לשלוח (ctrl-l)",
  "net1.grant.finish": "סיימו את ההתחברות עם {platform} בדפדפן (esc מבטל)",
+ "net1.grant.out_here_only": "התנתקתם רק כאן, {platform} לא סיים את ההתחברות: סיימו אותה בהגדרות של {platform}",
  "net1.grant.signed_in": "שולחים בתור {name} ב-{platform}, בלי חשבון",
  "net1.grant.signed_out": "כבר לא שולחים ב-{platform}",
  "net1.grant.turned_down": "{platform} לא קיבל את ההתחברות הזו כרגע, שום דבר לא נשלח: נסו שוב או התחברו מחדש (ctrl-l)",

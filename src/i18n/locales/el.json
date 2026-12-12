@@ -1366,6 +1366,7 @@
  "net1.decoder_gone": "οι εικόνες σταμάτησαν να φορτώνουν: επανεκκίνησε το heatsync-chat",
  "net1.grant.dropped": "το {platform} απέρριψε τη σύνδεσή σας: συνδεθείτε ξανά για αποστολή (ctrl-l)",
  "net1.grant.finish": "ολοκληρώστε τη σύνδεση με {platform} στο πρόγραμμα περιήγησης (esc ακυρώνει)",
+ "net1.grant.out_here_only": "αποσύνδεση μόνο εδώ, το {platform} δεν τερμάτισε τη σύνδεση: τερματίστε την στις ρυθμίσεις του {platform}",
  "net1.grant.signed_in": "στέλνετε ως {name} στο {platform}, χωρίς λογαριασμό",
  "net1.grant.signed_out": "δεν στέλνετε πια στο {platform}",
  "net1.grant.turned_down": "το {platform} δεν δέχτηκε τώρα αυτή τη σύνδεση, δεν στάλθηκε τίποτα: δοκιμάστε ξανά ή συνδεθείτε ξανά (ctrl-l)",

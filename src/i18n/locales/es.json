@@ -1366,6 +1366,7 @@
  "net1.decoder_gone": "las imágenes dejaron de cargar: reinicia heatsync-chat",
  "net1.grant.dropped": "{platform} rechazó tu inicio de sesión: entra de nuevo para enviar (ctrl-l)",
  "net1.grant.finish": "termina de entrar con {platform} en tu navegador (esc cancela)",
+ "net1.grant.out_here_only": "sesión cerrada solo aquí, {platform} no terminó el inicio de sesión: termínalo en los ajustes de {platform}",
  "net1.grant.signed_in": "enviando como {name} en {platform}, sin cuenta",
  "net1.grant.signed_out": "ya no envías en {platform}",
  "net1.grant.turned_down": "{platform} no aceptó este inicio de sesión ahora, no se envió nada: prueba otra vez o entra de nuevo (ctrl-l)",

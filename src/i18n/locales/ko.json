@@ -1356,6 +1356,7 @@
  "net1.decoder_gone": "사진 로딩이 멈춤: heatsync-chat 재시작",
  "net1.grant.dropped": "{platform}이(가) 로그인을 거부했어요: 다시 로그인하세요 (ctrl-l)",
  "net1.grant.finish": "브라우저에서 {platform} 로그인을 마무리하세요 (esc로 취소)",
+ "net1.grant.out_here_only": "여기서만 로그아웃했어요. {platform}이(가) 로그인을 끝내지 않았어요: {platform} 설정에서 끝내세요",
  "net1.grant.signed_in": "{platform}에서 {name}(으)로 전송 중, 계정 없음",
  "net1.grant.signed_out": "더 이상 {platform}에서 전송하지 않아요",
  "net1.grant.turned_down": "{platform}이(가) 지금 이 로그인을 받지 않았어요. 아무것도 전송되지 않았어요: 다시 시도하거나 다시 로그인하세요 (ctrl-l)",

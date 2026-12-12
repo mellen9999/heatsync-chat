@@ -1376,6 +1376,7 @@
  "net1.decoder_gone": "картинки перестали загружаться: перезапустите heatsync-chat",
  "net1.grant.dropped": "{platform} отклонил вход: войдите снова, чтобы отправлять (ctrl-l)",
  "net1.grant.finish": "завершите вход через {platform} в браузере (esc отмена)",
+ "net1.grant.out_here_only": "вы вышли только здесь, {platform} не завершил вход: завершите его в настройках {platform}",
  "net1.grant.signed_in": "отправка от имени {name} в {platform}, без аккаунта",
  "net1.grant.signed_out": "отправка в {platform} отключена",
  "net1.grant.turned_down": "{platform} сейчас не принял этот вход, ничего не отправлено: попробуйте снова или войдите заново (ctrl-l)",

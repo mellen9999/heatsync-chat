@@ -1366,6 +1366,7 @@
  "net1.decoder_gone": "снимките спряха да се зареждат: рестартирай heatsync-chat",
  "net1.grant.dropped": "{platform} отхвърли влизането ви: влезте отново, за да пишете (ctrl-l)",
  "net1.grant.finish": "завършете влизането с {platform} в браузъра (esc отказва)",
+ "net1.grant.out_here_only": "излязохте само тук, {platform} не прекрати влизането: прекратете го в настройките на {platform}",
  "net1.grant.signed_in": "пишете като {name} в {platform}, без акаунт",
  "net1.grant.signed_out": "вече не пишете в {platform}",
  "net1.grant.turned_down": "{platform} не прие това влизане сега, нищо не е изпратено: опитайте пак или влезте отново (ctrl-l)",

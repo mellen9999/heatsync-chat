@@ -166,8 +166,10 @@ impl Keep {
     self.out.status(f("net1.grant.signed_in", &[("name", &g.login), ("platform", self.p.name())]));
   }
 
-  pub fn said_out(&self) {
-    self.out.status(f("net1.grant.signed_out", &[("platform", self.p.name())]));
+  // signed out here. `ended` = the platform took the revoke; if not, it is said plainly that only this machine let go
+  pub fn said_out(&self, ended: bool) {
+    let key = if ended { "net1.grant.signed_out" } else { "net1.grant.out_here_only" };
+    self.out.status(f(key, &[("platform", self.p.name())]));
   }
 }
 
@@ -388,6 +390,17 @@ mod tests {
     // a minute on, it is asked again
     *k.renewed.lock().unwrap() = Some(Instant::now() - RENEW_EVERY - Duration::from_secs(1));
     assert!(matches!(k.fresh_at("http://127.0.0.1:1", None).await, Fresh::Offline(_)));
+  }
+
+  #[test]
+  fn signing_out_says_whether_the_platform_ended_it_too() {
+    let (k, rx, _) = keep(Platform::Twitch, None);
+    k.said_out(true);
+    k.said_out(false);
+    let said: Vec<String> =
+      rx.try_iter().filter_map(|e| if let NetEvent::Status(s) = e { Some(s) } else { None }).collect();
+    assert_eq!(said[0], "no longer sending on twitch");
+    assert!(said[1].contains("here only") && said[1].contains("twitch"), "{}", said[1]);
   }
 
   #[tokio::test]

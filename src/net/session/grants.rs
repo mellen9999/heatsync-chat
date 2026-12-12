@@ -76,10 +76,10 @@ impl State {
     let http = self.sealed.clone();
     tokio::spawn(async move {
       if let Some(g) = keep.take().await {
-        if p == Platform::Twitch {
-          grant::revoke_twitch(&http, &g.access).await;
-        }
-        keep.said_out();
+        // twitch is asked to end it there too; a platform that would not (or could not be reached) is said plainly:
+        // the sign-in is gone here either way, and the person knows where to end it
+        let ended = p != Platform::Twitch || grant::revoke_twitch(&http, &g).await;
+        keep.said_out(ended);
       }
     });
   }

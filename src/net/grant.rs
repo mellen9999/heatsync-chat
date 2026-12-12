@@ -16,7 +16,8 @@ const MAX_REPLY: usize = 64 << 10;
 const MAX_LIFE_S: u64 = 400 * 86_400;
 // a token this close to its end is renewed first: a send never meets one that dies on the way
 const EARLY_MS: i64 = 5 * 60_000;
-// heatsync's public twitch app id (it is in every sign-in address): twitch's revoke asks for it
+// heatsync's public twitch app id (it is in every sign-in address): twitch's revoke asks for it. the fallback only,
+// for a token twitch has already turned away at validate; the real answer is twitch's own (twitch_app)
 const TWITCH_APP: &str = "sg83a8lhh4pqoas0u9runkijxmz2ds";
 const TWITCH_ID: &str = "https://id.twitch.tv/oauth2";
 // twitch asks every app that holds a token to check it at start and then hourly
@@ -197,20 +198,75 @@ pub async fn validate_twitch(client: &reqwest::Client, token: &str) -> Valid {
   }
 }
 
-// signing out of twitch ends the token there too, so a copy that leaked is no use. best effort: the local
-// file is already gone, and a token that was not revoked still expires on its own
-pub async fn revoke_twitch(client: &reqwest::Client, token: &str) {
-  let body = format!("client_id={TWITCH_APP}&token={token}");
+// twitch's app id, from twitch itself: the validate answer names the app the token was made for. what revoke
+// asks for, so a change of the app's id (or a rotated one) needs no release. none = not answered (an expired token
+// is turned away there)
+async fn twitch_app(client: &reqwest::Client, base: &str, token: &str) -> Option<String> {
+  let r = client
+    .get(format!("{base}/validate"))
+    .header("authorization", format!("OAuth {token}"))
+    .timeout(Duration::from_secs(10))
+    .send()
+    .await
+    .ok()?;
+  if r.status().as_u16() != 200 {
+    return None;
+  }
+  let v = http::read_json(r, MAX_REPLY).await.ok()?;
+  let id = v.get("client_id")?.as_str()?;
+  app_id_ok(id).then(|| id.to_owned())
+}
+
+fn app_id_ok(id: &str) -> bool {
+  (10..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric())
+}
+
+// an `application/x-www-form-urlencoded` body (a token may carry characters that need escaping)
+fn form(pairs: &[(&str, &str)]) -> String {
+  let Ok(mut u) = reqwest::Url::parse("http://form.invalid/") else { return String::new() };
+  u.query_pairs_mut().extend_pairs(pairs);
+  u.query().unwrap_or_default().to_owned()
+}
+
+// one revoke call: did the platform take it (a 2xx)? the reason goes to the log, never the token
+async fn revoke_call(client: &reqwest::Client, url: &str, body: String, what: &str) -> bool {
   let sent = client
-    .post(format!("{TWITCH_ID}/revoke"))
+    .post(url)
     .header("content-type", "application/x-www-form-urlencoded")
     .timeout(Duration::from_secs(10))
     .body(body)
     .send()
     .await;
-  if let Err(e) = sent {
-    eprintln!("twitch revoke: {e}");
+  match sent {
+    Ok(r) if r.status().is_success() => true,
+    Ok(r) => {
+      eprintln!("{what} revoke: http {}", r.status().as_u16());
+      false
+    }
+    Err(e) => {
+      // the address of a revoke can carry the token (kick): never the error's own address in the log
+      http::offline(what, e.without_url());
+      false
+    }
   }
+}
+
+// signing out of twitch ends the sign-in there too, so a copy that leaked is no use. the refresh token goes first
+// (it is what could make new ones) and its answer is the one that counts; the access token is asked after, best
+// effort (it ends on its own). true = twitch took it. false = the person is told to end it at twitch
+pub async fn revoke_twitch(client: &reqwest::Client, g: &Grant) -> bool {
+  revoke_twitch_at(client, TWITCH_ID, g).await
+}
+
+async fn revoke_twitch_at(client: &reqwest::Client, base: &str, g: &Grant) -> bool {
+  let app = twitch_app(client, base, &g.access).await.unwrap_or_else(|| TWITCH_APP.to_owned());
+  let url = format!("{base}/revoke");
+  let mut ended = None;
+  for token in [g.refresh.as_str(), g.access.as_str()].into_iter().filter(|t| !t.is_empty()) {
+    let ok = revoke_call(client, &url, form(&[("client_id", &app), ("token", token)]), "twitch").await;
+    ended.get_or_insert(ok);
+  }
+  ended.unwrap_or(false)
 }
 
 #[cfg(test)]
@@ -351,6 +407,92 @@ mod tests {
     forget(Platform::Twitch);
     assert!(load(Platform::Twitch).is_none());
     assert!(save(Platform::Youtube, &held()).is_err());
+  }
+
+  // a local platform that answers each request in turn: its origin, and every request it was sent
+  async fn script(answers: Vec<(&'static str, &'static str)>) -> (String, tokio::task::JoinHandle<Vec<String>>) {
+    let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", l.local_addr().unwrap());
+    let task = tokio::spawn(async move {
+      let mut seen = Vec::new();
+      for (status, body) in answers {
+        let (mut s, _) = l.accept().await.unwrap();
+        let mut buf = vec![0u8; 8192];
+        let mut n = 0;
+        loop {
+          n += s.read(&mut buf[n..]).await.unwrap();
+          let head = String::from_utf8_lossy(&buf[..n]).into_owned();
+          let want = head
+            .to_lowercase()
+            .split("content-length: ")
+            .nth(1)
+            .and_then(|r| r.split("\r\n").next().and_then(|x| x.parse::<usize>().ok()))
+            .unwrap_or(0);
+          if let Some(at) = head.find("\r\n\r\n")
+            && n >= at + 4 + want
+          {
+            break;
+          }
+        }
+        seen.push(String::from_utf8_lossy(&buf[..n]).into_owned());
+        let reply = format!(
+          "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+          body.len()
+        );
+        let _ = s.write_all(reply.as_bytes()).await;
+      }
+      seen
+    });
+    (origin, task)
+  }
+
+  const APP: &str = r#"{"client_id":"appidfromtwitch1","login":"mellen_tv"}"#;
+
+  // signing out ends the sign-in at twitch: the app id is twitch's own word (validate), the refresh token is asked
+  // first and is the answer that counts, the access token follows, and a token's odd characters are escaped
+  #[tokio::test]
+  async fn the_twitch_revoke_asks_with_twitchs_own_app_id_ends_both_tokens_and_says_if_it_worked() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let c = reqwest::Client::new();
+    let mut g = held();
+    g.refresh = "refresh+token/aa=".into();
+    let (base, seen) = script(vec![("200 OK", APP), ("200 OK", ""), ("200 OK", "")]).await;
+    assert!(revoke_twitch_at(&c, &base, &g).await);
+    let seen = seen.await.unwrap();
+    assert!(seen[0].starts_with("GET /validate "), "{}", seen[0]);
+    assert!(seen[0].to_lowercase().contains("authorization: oauth access-token-aa"));
+    let body = |i: usize| seen[i].split("\r\n\r\n").nth(1).unwrap().to_owned();
+    assert!(seen[1].starts_with("POST /revoke "), "{}", seen[1]);
+    assert_eq!(body(1), "client_id=appidfromtwitch1&token=refresh%2Btoken%2Faa%3D");
+    assert_eq!(body(2), "client_id=appidfromtwitch1&token=access-token-aa");
+    // an expired token is turned away at validate: the built-in id still lets the revoke go out
+    let (base, seen) = script(vec![("401 Unauthorized", "{}"), ("200 OK", ""), ("200 OK", "")]).await;
+    assert!(revoke_twitch_at(&c, &base, &held()).await);
+    assert!(seen.await.unwrap()[1].contains(&format!("client_id={TWITCH_APP}&")));
+    // a token that has no refresh token: the access token alone
+    let mut g = held();
+    g.refresh = String::new();
+    let (base, seen) = script(vec![("200 OK", APP), ("200 OK", "")]).await;
+    assert!(revoke_twitch_at(&c, &base, &g).await);
+    assert_eq!(seen.await.unwrap().len(), 2);
+  }
+
+  #[tokio::test]
+  async fn a_twitch_revoke_that_did_not_work_is_false_not_ignored() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let c = reqwest::Client::new();
+    // twitch refusing the refresh token's revoke: not ended, even though the access token's went through
+    let (base, _) =
+      script(vec![("200 OK", APP), ("400 Bad Request", r#"{"message":"Invalid token"}"#), ("200 OK", "")]).await;
+    assert!(!revoke_twitch_at(&c, &base, &held()).await);
+    // a 5xx
+    let (base, _) =
+      script(vec![("200 OK", APP), ("503 Service Unavailable", ""), ("503 Service Unavailable", "")]).await;
+    assert!(!revoke_twitch_at(&c, &base, &held()).await);
+    // nothing to ask: twitch could not be reached at all
+    assert!(!revoke_twitch_at(&c, "http://127.0.0.1:1", &held()).await);
+    // an answer that is not an app id is not trusted into the body
+    assert!(app_id_ok("sg83a8lhh4pqoas0u9runkijxmz2ds") && !app_id_ok("a&b=c") && !app_id_ok(""));
   }
 
   // a one-shot local heatsync: the origin, and what the one request said

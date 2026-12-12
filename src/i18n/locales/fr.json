@@ -1366,6 +1366,7 @@
  "net1.decoder_gone": "les images ont cessé de charger : relance heatsync-chat",
  "net1.grant.dropped": "{platform} a refusé ta connexion : reconnecte-toi pour envoyer (ctrl-l)",
  "net1.grant.finish": "termine la connexion avec {platform} dans ton navigateur (esc annule)",
+ "net1.grant.out_here_only": "déconnecté ici seulement, {platform} n'a pas mis fin à la connexion : termine-la dans tes réglages {platform}",
  "net1.grant.signed_in": "tu envoies en tant que {name} sur {platform}, sans compte",
  "net1.grant.signed_out": "tu n'envoies plus sur {platform}",
  "net1.grant.turned_down": "{platform} n'a pas accepté cette connexion à l'instant, rien n'a été envoyé : réessaie ou reconnecte-toi (ctrl-l)",

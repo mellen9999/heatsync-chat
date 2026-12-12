@@ -1376,6 +1376,7 @@
  "net1.decoder_gone": "obrázky se přestaly načítat: restartuj heatsync-chat",
  "net1.grant.dropped": "{platform} vaše přihlášení odmítl: přihlaste se znovu (ctrl-l)",
  "net1.grant.finish": "dokončete přihlášení přes {platform} v prohlížeči (esc zruší)",
+ "net1.grant.out_here_only": "odhlášeno jen tady, {platform} přihlášení neukončil: ukončete ho v nastavení {platform}",
  "net1.grant.signed_in": "odesíláte jako {name} na {platform}, bez účtu",
  "net1.grant.signed_out": "na {platform} už neodesíláte",
  "net1.grant.turned_down": "{platform} teď toto přihlášení nepřijal, nic se neodeslalo: zkuste to znovu nebo se přihlaste znovu (ctrl-l)",

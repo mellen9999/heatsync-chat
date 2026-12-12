@@ -1366,6 +1366,7 @@
  "net1.decoder_gone": "तस्वीरें लोड होना बंद हो गईं: heatsync-chat फिर चालू करो",
  "net1.grant.dropped": "{platform} ने आपका साइन-इन ठुकरा दिया: भेजने के लिए फिर साइन इन करें (ctrl-l)",
  "net1.grant.finish": "ब्राउज़र में {platform} से साइन इन पूरा करें (esc रद्द करता है)",
+ "net1.grant.out_here_only": "सिर्फ़ यहाँ साइन आउट हुआ, {platform} ने साइन-इन खत्म नहीं किया: इसे {platform} की सेटिंग्स में खत्म करें",
  "net1.grant.signed_in": "{platform} पर {name} के रूप में भेज रहे हैं, बिना खाते के",
  "net1.grant.signed_out": "अब {platform} पर नहीं भेज रहे",
  "net1.grant.turned_down": "{platform} ने अभी यह साइन-इन नहीं लिया, कुछ भेजा नहीं गया: फिर कोशिश करें या दोबारा साइन इन करें (ctrl-l)",

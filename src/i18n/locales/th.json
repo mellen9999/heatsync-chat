@@ -1356,6 +1356,7 @@
  "net1.decoder_gone": "รูปหยุดโหลด: รีสตาร์ต heatsync-chat",
  "net1.grant.dropped": "{platform} ปฏิเสธการลงชื่อเข้าใช้ของคุณ: ลงชื่อเข้าใช้ใหม่เพื่อส่ง (ctrl-l)",
  "net1.grant.finish": "ทำการลงชื่อเข้าใช้ด้วย {platform} ในเบราว์เซอร์ให้เสร็จ (esc ยกเลิก)",
+ "net1.grant.out_here_only": "ออกจากระบบที่นี่เท่านั้น {platform} ไม่ได้สิ้นสุดการลงชื่อเข้าใช้: สิ้นสุดได้ที่การตั้งค่า {platform} ของคุณ",
  "net1.grant.signed_in": "กำลังส่งเป็น {name} บน {platform} โดยไม่มีบัญชี",
  "net1.grant.signed_out": "ไม่ได้ส่งบน {platform} อีกต่อไป",
  "net1.grant.turned_down": "{platform} ไม่รับการลงชื่อเข้าใช้นี้ในตอนนี้ ไม่มีอะไรถูกส่ง: ลองอีกครั้ง หรือลงชื่อเข้าใช้ใหม่ (ctrl-l)",

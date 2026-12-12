@@ -1366,6 +1366,7 @@
  "net1.decoder_gone": "huminto ang pag-load ng mga larawan: i-restart ang heatsync-chat",
  "net1.grant.dropped": "tinanggihan ng {platform} ang sign-in mo: mag-sign in ulit para magpadala (ctrl-l)",
  "net1.grant.finish": "tapusin ang pag-sign in gamit ang {platform} sa browser (esc para kanselahin)",
+ "net1.grant.out_here_only": "naka-sign out dito lang, hindi tinapos ng {platform} ang sign-in: tapusin ito sa settings ng {platform} mo",
  "net1.grant.signed_in": "nagpapadala bilang {name} sa {platform}, walang account",
  "net1.grant.signed_out": "hindi na nagpapadala sa {platform}",
  "net1.grant.turned_down": "hindi tinanggap ng {platform} ang sign-in na ito ngayon, walang naipadala: subukan ulit, o mag-sign in ulit (ctrl-l)",

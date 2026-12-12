@@ -1366,6 +1366,7 @@
  "net1.decoder_gone": "resimler yüklenmeyi durdurdu: heatsync-chat'i yeniden başlat",
  "net1.grant.dropped": "{platform} girişini reddetti: göndermek için yeniden giriş yap (ctrl-l)",
  "net1.grant.finish": "tarayıcıda {platform} ile girişi tamamla (esc iptal eder)",
+ "net1.grant.out_here_only": "yalnızca burada çıkış yapıldı, {platform} girişi sonlandırmadı: {platform} ayarlarından sonlandır",
  "net1.grant.signed_in": "{platform} üzerinde {name} olarak gönderiyorsun, hesapsız",
  "net1.grant.signed_out": "artık {platform} üzerinde göndermiyorsun",
  "net1.grant.turned_down": "{platform} bu girişi şu an kabul etmedi, hiçbir şey gönderilmedi: tekrar dene ya da yeniden giriş yap (ctrl-l)",

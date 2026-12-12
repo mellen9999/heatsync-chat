@@ -1356,6 +1356,7 @@
  "net1.decoder_gone": "圖片停止載入：請重新啟動 heatsync-chat",
  "net1.grant.dropped": "{platform} 拒絕了你的登入：請重新登入後再傳送 (ctrl-l)",
  "net1.grant.finish": "請在瀏覽器中完成 {platform} 登入（esc 取消）",
+ "net1.grant.out_here_only": "僅在此處登出，{platform} 沒有結束這次登入：請在 {platform} 設定中結束",
  "net1.grant.signed_in": "正以 {name} 的身分在 {platform} 傳送，無需帳號",
  "net1.grant.signed_out": "已不再於 {platform} 傳送",
  "net1.grant.turned_down": "{platform} 剛才沒有接受這次登入，沒有傳送任何內容：請重試，或重新登入 (ctrl-l)",
