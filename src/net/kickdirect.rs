@@ -79,7 +79,7 @@ async fn once(
 ) -> Go {
   let mut bad: Option<String> = None;
   for _ in 0..2 {
-    let g = match keep.fresh_at(http, heat, bad.as_deref()).await {
+    let g = match keep.fresh_at(heat, bad.as_deref()).await {
       Fresh::Token(g) => g,
       Fresh::None | Fresh::Gone => return Err(needs_sign_in()),
       Fresh::Offline(why) => return Err((Refused { why, unsent: true, link: false }, false)),

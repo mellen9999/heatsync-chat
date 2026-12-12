@@ -104,6 +104,8 @@ pub enum Cmd {
 
 struct State {
   http: reqwest::Client,
+  // the client for calls that carry a refresh token, a sign-in code or a verifier: follows no redirect
+  sealed: reqwest::Client,
   irc: UnboundedSender<irc::Cmd>,
   // the heatsync socket signs in with the same token (whispers are pushed to signed-in sockets)
   hs: UnboundedSender<hs_ws::Cmd>,
@@ -209,6 +211,7 @@ async fn login_result(w: &mut Option<Waiting>) -> Result<String, String> {
 
 pub async fn run(
   http: reqwest::Client,
+  sealed: reqwest::Client,
   mut rx: UnboundedReceiver<Cmd>,
   irc: UnboundedSender<irc::Cmd>,
   hs: UnboundedSender<hs_ws::Cmd>,
@@ -234,8 +237,8 @@ pub async fn run(
     probed: None,
     post_asked: false,
     lanes: Lanes::default(),
-    twitch_g: Keep::load(Platform::Twitch, out.clone(), standing.clone()),
-    kick_g: Keep::load(Platform::Kick, out.clone(), standing.clone()),
+    twitch_g: Keep::load(Platform::Twitch, sealed.clone(), out.clone(), standing.clone()),
+    kick_g: Keep::load(Platform::Kick, sealed.clone(), out.clone(), standing.clone()),
     dev: None,
     grant_next: None,
     grant_fails: 0,
@@ -243,6 +246,7 @@ pub async fn run(
     twitch_unlinked: false,
     grant_refused: None,
     grant_refused_at: None,
+    sealed,
     standing,
   };
   st.standing.set(if st.token.is_some() { Who::Checking } else { Who::Out });
@@ -518,7 +522,7 @@ impl State {
       f("net1.session.finish_login", &[("name", name)])
     });
     eprintln!("login: opening the browser");
-    let http = self.http.clone();
+    let http = self.sealed.clone();
     let task = tokio::spawn(async move { auth::login(&http, provider, pack, link_as.as_deref()).await });
     self.login = Some(Waiting { provider, pack, link, task });
     self.out.send(NetEvent::LoginWait(true));
@@ -908,6 +912,7 @@ mod tests {
     let standing = Standing::default();
     let st = State {
       http: reqwest::Client::new(),
+      sealed: crate::net::http::sealed_builder().build().unwrap(),
       irc: itx,
       hs: htx,
       hs_as: None,
@@ -924,8 +929,18 @@ mod tests {
       probed: None,
       post_asked: false,
       lanes: Lanes::default(),
-      twitch_g: Keep::load(Platform::Twitch, Out::Pipe(otx.clone()), standing.clone()),
-      kick_g: Keep::load(Platform::Kick, Out::Pipe(otx.clone()), standing.clone()),
+      twitch_g: Keep::load(
+        Platform::Twitch,
+        crate::net::http::sealed_builder().build().unwrap(),
+        Out::Pipe(otx.clone()),
+        standing.clone(),
+      ),
+      kick_g: Keep::load(
+        Platform::Kick,
+        crate::net::http::sealed_builder().build().unwrap(),
+        Out::Pipe(otx.clone()),
+        standing.clone(),
+      ),
       dev: None,
       grant_next: None,
       grant_fails: 0,

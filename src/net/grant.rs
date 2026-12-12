@@ -337,6 +337,17 @@ mod tests {
     (origin, task)
   }
 
+  // a redirect on the refresh is an error, never a second send of the refresh token to wherever it points
+  #[tokio::test]
+  async fn a_refresh_that_is_redirected_is_a_failure_and_the_token_goes_nowhere_else() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let b = http::trap::Bounce::new().await;
+    let c = http::sealed_builder().build().unwrap();
+    let got = renew(&c, &b.origin, Platform::Kick, &held()).await;
+    assert!(matches!(got, Renewed::Failed(_)), "{got:?}");
+    assert!(!b.was_followed().await, "the refresh token must not follow a redirect");
+  }
+
   #[tokio::test]
   async fn a_refresh_asks_the_server_with_the_platform_and_the_refresh_token() {
     let _ = rustls::crypto::ring::default_provider().install_default();

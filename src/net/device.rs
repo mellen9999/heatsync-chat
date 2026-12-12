@@ -32,6 +32,8 @@ pub struct Keep {
   cell: Arc<Mutex<Option<Grant>>>,
   // the same answer without waiting on the lock, for the loop that decides what to do next
   have: Arc<AtomicBool>,
+  // the renewal carries the refresh token: this client follows no redirect (http::sealed_client)
+  sealed: reqwest::Client,
   out: Out,
   standing: Standing,
 }
@@ -39,10 +41,16 @@ pub struct Keep {
 impl Keep {
   // what is on disk, as the app starts. a twitch grant is "checking" until its token is known good (the session
   // task checks it and then says "ready"); kick's is renewed by the send that needs it
-  pub fn load(p: Platform, out: Out, standing: Standing) -> Keep {
+  pub fn load(p: Platform, sealed: reqwest::Client, out: Out, standing: Standing) -> Keep {
     let g = grant::load(p);
-    let k =
-      Keep { p, have: Arc::new(AtomicBool::new(g.is_some())), cell: Arc::new(Mutex::new(g.clone())), out, standing };
+    let k = Keep {
+      p,
+      have: Arc::new(AtomicBool::new(g.is_some())),
+      cell: Arc::new(Mutex::new(g.clone())),
+      sealed,
+      out,
+      standing,
+    };
     if let Some(g) = &g {
       k.standing.set_sendable(p, if p == Platform::Twitch { Sendable::Checking } else { Sendable::Ready });
       k.out.send(NetEvent::Grant(p, Some(g.login.as_str().into())));
@@ -86,11 +94,11 @@ impl Keep {
 
   // a token good for a send. `refused` = the token a platform just turned down: it is renewed whatever its clock
   // says, unless someone already replaced it
-  pub async fn fresh(&self, http: &reqwest::Client, refused: Option<&str>) -> Fresh {
-    self.fresh_at(http, super::ORIGIN, refused).await
+  pub async fn fresh(&self, refused: Option<&str>) -> Fresh {
+    self.fresh_at(super::ORIGIN, refused).await
   }
 
-  pub(super) async fn fresh_at(&self, http: &reqwest::Client, origin: &str, refused: Option<&str>) -> Fresh {
+  pub(super) async fn fresh_at(&self, origin: &str, refused: Option<&str>) -> Fresh {
     let mut cell = self.cell.lock().await;
     let Some(g) = cell.clone() else { return Fresh::None };
     let force = refused.is_some_and(|r| r == g.access);
@@ -104,7 +112,7 @@ impl Keep {
       }
       Renewed::Refused
     } else {
-      grant::renew(http, origin, self.p, &g).await
+      grant::renew(&self.sealed, origin, self.p, &g).await
     };
     match renewed {
       Renewed::Ok(n) => {
@@ -167,6 +175,7 @@ pub(super) mod testkit {
       p,
       have: Arc::new(AtomicBool::new(g.is_some())),
       cell: Arc::new(Mutex::new(g)),
+      sealed: crate::net::http::sealed_builder().build().unwrap(),
       out: Out::Pipe(tx),
       standing: standing.clone(),
     };
@@ -186,9 +195,9 @@ mod tests {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let (k, _rx, _) = keep(Platform::Kick, Some(grant("access-token-1", now_ms() + 3_600_000)));
     // no server to ask: a renewal would fail the test
-    assert!(matches!(k.fresh(&reqwest::Client::new(), None).await, Fresh::Token(g) if g.access == "access-token-1"));
+    assert!(matches!(k.fresh(None).await, Fresh::Token(g) if g.access == "access-token-1"));
     let (k, _rx, _) = keep(Platform::Kick, None);
-    assert_eq!(k.fresh(&reqwest::Client::new(), None).await, Fresh::None);
+    assert_eq!(k.fresh(None).await, Fresh::None);
   }
 
   // a one-shot local heatsync answering `status` with `body`: its origin
@@ -216,15 +225,12 @@ mod tests {
   #[tokio::test]
   async fn a_refused_token_is_renewed_even_with_time_left_but_only_if_it_is_still_the_one_held() {
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let c = reqwest::Client::new();
     let (k, _rx, _) = keep(Platform::Kick, Some(grant("access-token-1", now_ms() + 3_600_000)));
     // not the token held: nothing is asked (no server to ask), the held one is used
     let o = "http://127.0.0.1:1";
-    assert!(matches!(k.fresh_at(&c, o, Some("access-token-0")).await, Fresh::Token(g) if g.access == "access-token-1"));
+    assert!(matches!(k.fresh_at(o, Some("access-token-0")).await, Fresh::Token(g) if g.access == "access-token-1"));
     let o = serve("200 OK", RENEWED).await;
-    assert!(
-      matches!(k.fresh_at(&c, &o, Some("access-token-1")).await, Fresh::Token(g) if g.access == "access-token-2")
-    );
+    assert!(matches!(k.fresh_at(&o, Some("access-token-1")).await, Fresh::Token(g) if g.access == "access-token-2"));
     assert_eq!(
       grant::load(Platform::Kick).map(|g| g.refresh),
       Some("refresh-token-2".into()),
@@ -232,44 +238,42 @@ mod tests {
     );
     // the late second failure of the old token finds the new one in place and asks nothing
     assert!(
-      matches!(k.fresh_at(&c, "http://127.0.0.1:1", Some("access-token-1")).await, Fresh::Token(g) if g.access == "access-token-2")
+      matches!(k.fresh_at("http://127.0.0.1:1", Some("access-token-1")).await, Fresh::Token(g) if g.access == "access-token-2")
     );
   }
 
   #[tokio::test]
   async fn a_token_at_its_end_is_renewed_and_one_the_platform_refuses_ends_the_sign_in_with_a_word() {
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let c = reqwest::Client::new();
     let (k, rx, standing) = keep(Platform::Twitch, Some(grant("access-token-1", 1)));
     standing.set(super::super::standing::Who::Out);
     standing.set_sendable(Platform::Twitch, Sendable::Ready);
     // heatsync unreachable and the token spent: nothing is lost, the person is told why
-    assert!(matches!(k.fresh_at(&c, "http://127.0.0.1:1", None).await, Fresh::Offline(_)));
+    assert!(matches!(k.fresh_at("http://127.0.0.1:1", None).await, Fresh::Offline(_)));
     assert!(k.has());
     let o = serve("401 Unauthorized", r#"{"error_code":"refresh_refused"}"#).await;
-    assert_eq!(k.fresh_at(&c, &o, None).await, Fresh::Gone);
+    assert_eq!(k.fresh_at(&o, None).await, Fresh::Gone);
     assert!(!k.has() && grant::load(Platform::Twitch).is_none(), "gone from memory and disk");
     assert_eq!(standing.hold(Platform::Twitch), Some(super::super::standing::Why::Out));
     let seen: Vec<NetEvent> = rx.try_iter().collect();
     assert!(seen.iter().any(|e| matches!(e, NetEvent::Grant(Platform::Twitch, None))));
     assert!(seen.iter().any(|e| matches!(e, NetEvent::Status(s) if s.contains("sign in again"))), "told plainly");
-    assert_eq!(k.fresh_at(&c, "http://127.0.0.1:1", None).await, Fresh::None);
+    assert_eq!(k.fresh_at("http://127.0.0.1:1", None).await, Fresh::None);
   }
 
   // no refresh token: used while it lives (nothing asked), then the sign-in is over with a word
   #[tokio::test]
   async fn a_token_with_no_refresh_is_used_until_it_ends_and_then_it_is_a_sign_in_again() {
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let c = reqwest::Client::new();
     let mut live = grant("access-token-1", now_ms() + 60_000);
     live.refresh = String::new();
     let (k, rx, _) = keep(Platform::Kick, Some(live.clone()));
     // inside the early window but alive: still the token, and heatsync is never asked (the origin is dead)
-    assert_eq!(k.fresh_at(&c, "http://127.0.0.1:1", None).await, Fresh::Token(live.clone()));
+    assert_eq!(k.fresh_at("http://127.0.0.1:1", None).await, Fresh::Token(live.clone()));
     // spent: gone, told plainly
     live.expires = 1;
     let (k, rx2, _) = keep(Platform::Kick, Some(live));
-    assert_eq!(k.fresh_at(&c, "http://127.0.0.1:1", None).await, Fresh::Gone);
+    assert_eq!(k.fresh_at("http://127.0.0.1:1", None).await, Fresh::Gone);
     assert!(rx2.try_iter().any(|e| matches!(e, NetEvent::Status(s) if s.contains("sign in again"))));
     drop(rx);
   }

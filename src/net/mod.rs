@@ -1017,7 +1017,7 @@ fn main_client() -> Result<reqwest::Client, reqwest::Error> {
 }
 
 async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
-  let http = match main_client() {
+  let (http, sealed) = match main_client().and_then(|c| Ok((c, http::sealed_client()?))) {
     Ok(c) => c,
     Err(e) => {
       eprintln!("http client: {e}");
@@ -1043,7 +1043,7 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
   let standing = standing::Standing::default();
   watch(
     "login",
-    session::run(http.clone(), sess_rx, irc_tx.clone(), hs_auth, standing.clone(), out.clone()),
+    session::run(http.clone(), sealed, sess_rx, irc_tx.clone(), hs_auth, standing.clone(), out.clone()),
     out.clone(),
   );
   let (cos_tx, cos_rx) = mpsc::unbounded_channel();

@@ -158,6 +158,21 @@ fn follow_redirect(hops: usize, to: &reqwest::Url) -> bool {
   hops < MAX_REDIRECTS && to.scheme() == "https"
 }
 
+// the client for every call that carries a refresh token, a sign-in code or a pkce verifier: it follows NO
+// redirect, so a stray rule at the edge can't bounce the secret on to another host (reqwest re-sends a 307/308
+// body). a redirect answer is just an answer that is not a success, and nothing is sent twice
+pub fn sealed_builder() -> reqwest::ClientBuilder {
+  reqwest::Client::builder()
+    .user_agent(super::USER_AGENT)
+    .connect_timeout(Duration::from_secs(8))
+    .timeout(Duration::from_secs(12))
+    .redirect(reqwest::redirect::Policy::none())
+}
+
+pub fn sealed_client() -> Result<reqwest::Client, reqwest::Error> {
+  sealed_builder().https_only(true).build()
+}
+
 pub fn redirects() -> reqwest::redirect::Policy {
   reqwest::redirect::Policy::custom(
     |a| if follow_redirect(a.previous().len(), a.url()) { a.follow() } else { a.stop() },
@@ -191,6 +206,43 @@ fn tls() -> Option<std::sync::Arc<rustls::ClientConfig>> {
   use rustls_platform_verifier::ConfigVerifierExt;
   static TLS: std::sync::OnceLock<Option<std::sync::Arc<rustls::ClientConfig>>> = std::sync::OnceLock::new();
   TLS.get_or_init(|| rustls::ClientConfig::with_platform_verifier().ok().map(std::sync::Arc::new)).clone()
+}
+
+// a local heatsync that answers every request with a 307 to a second listener: what a stray edge rule would do
+#[cfg(test)]
+pub(crate) mod trap {
+  use tokio::io::{AsyncReadExt, AsyncWriteExt};
+  use tokio::net::TcpListener;
+
+  pub(crate) struct Bounce {
+    pub origin: String,
+    target: TcpListener,
+  }
+
+  impl Bounce {
+    pub(crate) async fn new() -> Bounce {
+      let (front, target) =
+        (TcpListener::bind("127.0.0.1:0").await.unwrap(), TcpListener::bind("127.0.0.1:0").await.unwrap());
+      let origin = format!("http://{}", front.local_addr().unwrap());
+      let to = format!("http://{}/stolen", target.local_addr().unwrap());
+      tokio::spawn(async move {
+        while let Ok((mut s, _)) = front.accept().await {
+          let mut b = [0u8; 4096];
+          let _ = s.read(&mut b).await;
+          let r = format!(
+            "HTTP/1.1 307 Temporary Redirect\r\nlocation: {to}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
+          );
+          let _ = s.write_all(r.as_bytes()).await;
+        }
+      });
+      Bounce { origin, target }
+    }
+
+    // did anything ever knock on the place the redirect pointed at?
+    pub(crate) async fn was_followed(&self) -> bool {
+      tokio::time::timeout(std::time::Duration::from_millis(400), self.target.accept()).await.is_ok()
+    }
+  }
 }
 
 #[cfg(test)]

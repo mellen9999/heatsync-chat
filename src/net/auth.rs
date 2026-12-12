@@ -680,6 +680,17 @@ mod tests {
     assert!(!why.contains('{'), "{why}");
   }
 
+  // the one-time code and the verifier leave once, to heatsync: a redirect is an error, not a second send
+  #[tokio::test]
+  async fn a_code_exchange_that_is_redirected_fails_and_sends_nothing_on() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let b = http::trap::Bounce::new().await;
+    let c = http::sealed_builder().build().unwrap();
+    assert!(device_exchange(&c, &b.origin, Platform::Kick, "code", "verifier").await.is_err());
+    assert!(!exchange_reply(&c, &b.origin, "code", "verifier").await.is_ok_and(|(ok, _)| ok), "a 307 is no success");
+    assert!(!b.was_followed().await, "the code and the verifier must not follow a redirect");
+  }
+
   #[test]
   fn tokens() {
     assert!(valid_token("aaa.bbb.ccc"));

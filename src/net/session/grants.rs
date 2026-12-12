@@ -31,7 +31,7 @@ impl State {
     self.cancel_login("");
     self.out.status(f("net1.grant.finish", &[("platform", provider.name())]));
     eprintln!("sign-in: opening the browser");
-    let http = self.http.clone();
+    let http = self.sealed.clone();
     let task = tokio::spawn(async move { auth::device_login(&http, provider).await });
     self.dev = Some(DevWaiting { provider, task });
     self.out.send(NetEvent::LoginWait(true));
@@ -73,7 +73,7 @@ impl State {
       self.irc_as = None;
       let _ = self.irc.send(irc::Cmd::Login(None));
     }
-    let http = self.http.clone();
+    let http = self.sealed.clone();
     tokio::spawn(async move {
       if let Some(g) = keep.take().await {
         if p == Platform::Twitch {
@@ -141,13 +141,13 @@ impl State {
   pub(super) async fn grant_tick(&mut self) {
     let keep = self.twitch_g.clone();
     let refused = self.grant_refused.take();
-    let held = match keep.fresh(&self.http, refused.as_deref()).await {
+    let held = match keep.fresh(refused.as_deref()).await {
       Fresh::Token(g) => g,
       Fresh::None | Fresh::Gone => return self.grant_off_and_settle(),
       Fresh::Offline(why) => return self.grant_retry(&why),
     };
-    let g = match grant::validate_twitch(&self.http, &held.access).await {
-      Valid::No => match keep.fresh(&self.http, Some(&held.access)).await {
+    let g = match grant::validate_twitch(&self.sealed, &held.access).await {
+      Valid::No => match keep.fresh(Some(&held.access)).await {
         Fresh::Token(g) => g,
         Fresh::None | Fresh::Gone => return self.grant_off_and_settle(),
         Fresh::Offline(why) => return self.grant_retry(&why),
