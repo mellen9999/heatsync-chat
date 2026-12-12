@@ -76,10 +76,8 @@ fn rows(owned: bool, blocked: bool, logged_in: bool, pinned: Option<bool>, url: 
   let lead = primary(owned, blocked);
   let mut v = vec![(lead, label(lead))];
   let rest = [if blocked { Act::Unblock } else { Act::Block }, if owned { Act::Remove } else { Act::Add }];
-  // a platform's own emote is never a heatsync one: nothing to add it as
-  let theirs = crate::emotes::draft::is_platform(crate::emotes::draft::host(url));
   for a in rest {
-    if a != lead && !(a == Act::Add && theirs) && (logged_in || matches!(a, Act::Block | Act::Unblock)) {
+    if a != lead && (logged_in || matches!(a, Act::Block | Act::Unblock)) {
       v.push((a, label(a)));
     }
   }
@@ -196,7 +194,6 @@ impl App {
         self.relayout_where(None);
       }
       Act::Add | Act::Remove if self.me.is_none() => self.say(t("app.login_first_ctrl_l")),
-      Act::Add if crate::emotes::draft::is_platform(crate::emotes::draft::host(&hit.url)) => {}
       Act::Add => {
         self.say(f("app.emote.adding", &[("name", name)]));
         self.net.send(Cmd::Emote(EmoteCmd::Add {
@@ -383,10 +380,9 @@ mod tests {
       vec![(Act::Remove, "remove from my emotes"), (Act::Block, "block"), copy]
     );
     assert_eq!(rows(true, true, true, None, "")[0], (Act::Unblock, "unblock"));
-    // a platform's own picture is not added as a heatsync emote
+    // the explicit add stays on a platform's picture too: a deliberate act, not the send's automatic save
     let twitch = "https://static-cdn.jtvnw.net/emoticons/v2/555/default/dark/1.0";
-    assert!(rows(false, false, true, None, twitch).iter().all(|r| r.0 != Act::Add));
-    assert!(rows(false, false, true, None, "https://cdn.7tv.app/emote/A/1x.webp").iter().any(|r| r.0 == Act::Add));
+    assert!(rows(false, false, true, None, twitch).iter().any(|r| r.0 == Act::Add));
     // favorites: one row, above copy, saying what it would do
     let pin = (Act::Pin, "add to favorites");
     assert_eq!(

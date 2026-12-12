@@ -839,3 +839,35 @@ fn a_signed_out_send_files_no_ticket_pick_for_a_platform_emote() {
     .collect();
   assert_eq!(asked, [0], "the ticket is asked for, with no pick in it");
 }
+
+// nothing that arrives saves an emote or vouches one: only your own send does. a line of someone else's, the echo
+// of a line this instance did not send (a second sign-in in the same room, another device), the tag another device
+// tells, and the room's pick frame only draw; the app never answers them with an inventory write or a vouch
+#[test]
+fn nothing_that_arrives_saves_an_emote_or_vouches_one() {
+  let (mut app, mut rx) = boot_all();
+  let said = |login: &str, id: &str| {
+    let mut m = own(Platform::Twitch, "KappaRare hi");
+    (m.id, m.login, m.nick) = (id.into(), login.into(), login.into());
+    m
+  };
+  // somebody else's line, then a line in your own name this instance did not send
+  app.on_chat("forsen", Chat::Msg(said("amy", "t1")));
+  app.on_chat("forsen", Chat::Msg(said("mellen", "t2")));
+  // the other device says it sent that line, and the room's frame names pictures for both
+  app.on_net(NetEvent::Origin("KappaRare hi".into()));
+  for (id, p, pic) in [("t1", "twitch", "555"), ("t2", "7tv", "60ae958e229664e8667aea38")] {
+    let v = serde_json::json!({"type": "chat:refs", "platform": "twitch", "channel": "forsen", "messageId": id,
+      "refs": {"KappaRare": {"p": p, "id": pic}}});
+    if let Some(f) = crate::net::livepicks::frame(&v) {
+      app.on_net(NetEvent::Picks(Box::new(f)));
+    }
+  }
+  app.on_chat("forsen", Chat::Msg(said("mellen", "t3")));
+  app.redraw();
+  let out: Vec<Cmd> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+  assert!(
+    out.iter().all(|c| !matches!(c, Cmd::Emote(_) | Cmd::Hs(crate::net::hs_ws::Cmd::Used(..)))),
+    "an arrival is only drawn"
+  );
+}
