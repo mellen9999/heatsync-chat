@@ -485,6 +485,12 @@ pub fn emoji_overlay(word: &str) -> Option<&str> {
   word.strip_suffix('0').filter(|g| lone_emoji(g))
 }
 
+// the emoji a word is as the base of a stack: a lone emoji, or `🌐0` (drawn as the emoji, so an overlay after it
+// sits on it)
+pub fn emoji_base(word: &str) -> Option<&str> {
+  Some(word).filter(|w| lone_emoji(w)).or_else(|| emoji_overlay(word))
+}
+
 // how many emoji the word is when it is nothing else (a word of three glued together is three); 0 for any
 // other word
 pub fn emoji_only(word: &str) -> usize {

@@ -60,6 +60,7 @@ pub(super) fn chips(
         blocked: false,
         stand_in: None,
         glyph: None,
+        glyph_word: (0, 0),
         over: Vec::new(),
         over_words: Vec::new(),
         fx: Vec::new(),

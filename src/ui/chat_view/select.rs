@@ -181,7 +181,7 @@ pub(super) fn line_words(m: &Message, laid: &Laid, r: Range<usize>) -> String {
       let b = laid.boxes.get(id as usize)?;
       let word = |(a, z): (u32, u32)| m.body.get(a as usize..z as usize).filter(|w| !w.is_empty());
       // the emoji under the stack, then its words in the order typed
-      let mut names: Vec<&str> = b.glyph.as_deref().into_iter().collect();
+      let mut names: Vec<&str> = b.glyph.as_deref().map(|g| word(b.glyph_word).unwrap_or(g)).into_iter().collect();
       let mut words = vec![b.word];
       words.extend(b.zw_words.iter().chain(&b.over_words));
       words.sort_unstable();

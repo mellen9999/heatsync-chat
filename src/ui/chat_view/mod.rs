@@ -40,6 +40,8 @@ struct EmoteBox {
   stand_in: Option<(char, u32)>,
   // an emoji under the images (an overlay emote sent right after it, like the ext): drawn first
   glyph: Option<Box<str>>,
+  // the body word of that emoji as written (`🌐0` for a base that is the emoji of one)
+  glyph_word: (u32, u32),
   // emoji drawn on top of the stack (`🌐0`), each after that many of the pictures, and the body words they were
   over: Vec<(u8, Box<str>)>,
   over_words: Vec<(u32, u32)>,

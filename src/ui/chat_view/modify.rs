@@ -55,7 +55,8 @@ pub(super) fn bindings(
     } else {
       // a platform's own emote sits where the platform put it, whatever its name
       let placed = m.emotes.iter().any(|(r, _)| r.start as usize == a && r.end as usize == b);
-      let emote = look(res, chan, m, (a, b), word, px).0.is_some();
+      // an emoji with a 0 (`🌐0`) is where an emote overlay is, for a modifier beside it
+      let emote = look(res, chan, m, (a, b), word, px).0.is_some() || crate::ui::text::emoji_overlay(word).is_some();
       match (mods::is(word) && !placed, emote) {
         (true, emote) => Word::Mod { emote },
         (_, true) => Word::Emote,

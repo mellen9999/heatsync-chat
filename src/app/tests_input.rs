@@ -758,6 +758,14 @@ fn an_emoji_with_a_0_typed_after_an_emoji_or_emote_stacks_in_the_box() {
   app.line.set_text("🌐0 ".into());
   app.line.cursor = app.line.text.len();
   assert!(app.input_chips().is_empty(), "alone: just the emoji");
+  // a 🌐0 with nothing under it is a base like any lone emoji: the next 🔥0 sits on it, with the 🌐 under
+  app.line.set_text("🌐0 🔥0 ".into());
+  app.line.cursor = app.line.text.len();
+  let chips = app.input_chips();
+  assert_eq!(chips.len(), 1);
+  assert_eq!((chips[0].glyph.as_deref(), chips[0].range.clone()), (Some("🌐"), 0.."🌐0 🔥0".len()));
+  assert_eq!(chips[0].over.iter().map(|o| o.1.as_ref()).collect::<Vec<_>>(), ["🔥"]);
+  assert_eq!(app.line.text, "🌐0 🔥0 ", "what is sent is what was typed");
 }
 
 // "/lclear" typed in full runs on the first Enter; the open list does not take it as a pick first

@@ -133,12 +133,22 @@ fn a_stretch_with_an_emote_copies_its_name() {
 #[test]
 fn an_emoji_overlay_copies_as_typed() {
   let mut res = room();
-  for body in ["hi 🔥 🌐0 end", "hi pic 🌐0 end", "hi pic lift0 🌐0 end"] {
+  for body in ["hi 🔥 🌐0 end", "hi pic 🌐0 end", "hi pic lift0 🌐0 end", "hi 🌐0 🔥0 end", "hi 🌐0 lift0 end"]
+  {
     let m = said("bob", body);
     let l = laid(&mut res, &m);
     let from = l.text.find("hi").unwrap();
     assert_eq!(line_words(&m, &l, from..l.text.len()), body, "a stretch");
     assert_eq!(line_words(&m, &l, 0..l.text.len()), format!("bob: {body}"), "the whole line");
+  }
+  // a modifier word is spent on its emote and not drawn: a stretch copies without it, beside an emoji overlay
+  // as beside an emote overlay; the whole line is what was said
+  for (body, drawn) in [("hi pic w! lift0 end", "hi pic lift0 end"), ("hi pic w! 🌐0 end", "hi pic 🌐0 end")] {
+    let m = said("bob", body);
+    let l = laid(&mut res, &m);
+    let from = l.text.find("hi").unwrap();
+    assert_eq!(line_words(&m, &l, from..l.text.len()), drawn, "{body}");
+    assert_eq!(line_words(&m, &l, 0..l.text.len()), format!("bob: {body}"));
   }
   // alone, with nothing to sit on, it is only the emoji on screen, but the whole line is what was said
   let m = said("bob", "hi 🌐0 end");

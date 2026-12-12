@@ -196,7 +196,7 @@ impl App {
     let d = self.draft();
     let read = |r: &std::ops::Range<usize>| -> Read {
       let (mut found, mut at, mut layer_of, mut over) = (Vec::new(), r.start, Vec::new(), Vec::new());
-      for w in self.line.text[r.clone()].split(' ') {
+      for (n, w) in self.line.text[r.clone()].split(' ').enumerate() {
         let wr = at..at + w.len();
         at = wr.end + 1;
         if binds.iter().any(|(m, _)| *m == wr) {
@@ -205,7 +205,7 @@ impl App {
         if let Some(f) = Self::drawn(&d, &self.line.picks, &self.res.blocked, w) {
           layer_of.push((wr, found.len() as u8));
           found.push(f);
-        } else if let Some(g) = crate::ui::text::emoji_overlay(w).filter(|_| !self.line.chips.contains(w)) {
+        } else if let Some(g) = crate::ui::text::emoji_overlay(w).filter(|_| n > 0 && !self.line.chips.contains(w)) {
           over.push((found.len() as u8, g.into()));
         }
       }
@@ -227,7 +227,7 @@ impl App {
       let words = &self.line.text[r.clone()];
       // a stack that starts on a lone emoji (not an emote): the emoji is drawn under its overlays
       let first = words.split(' ').next().unwrap_or("");
-      let glyph = (!self.line.chips.contains(first) && crate::ui::text::lone_emoji(first)).then(|| first.into());
+      let glyph = crate::ui::text::emoji_base(first).filter(|_| !self.line.chips.contains(first)).map(Into::into);
       // a stack of emoji alone is one emoji square; a base that cannot be drawn leaves its words as text
       if found.is_empty() && glyph.is_none() {
         continue;
@@ -272,7 +272,7 @@ impl App {
     let on_base = || {
       let before = head[..a].strip_suffix(' ')?;
       let prev = &before[before.rfind(' ').map_or(0, |i| i + 1)..];
-      (l.chips.contains(prev) || crate::ui::text::lone_emoji(prev)).then_some(())?;
+      (l.chips.contains(prev) || crate::ui::text::emoji_base(prev).is_some()).then_some(())?;
       self.box_emote(word).filter(|f| f.2)
     };
     if owned.is_some() || on_base().is_some() {

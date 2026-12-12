@@ -248,8 +248,7 @@ fn an_emoji_with_a_0_sits_on_the_emote_or_emoji_before_it() {
 #[test]
 fn an_emoji_with_a_0_and_nothing_to_sit_on_is_just_the_emoji() {
   let mut res = room(1.0);
-  for (body, shown) in
-    [("🌐0", "🌐"), ("hello 🌐0", "hello 🌐"), ("hi 🔥 hello 🌐0", "hi 🔥 hello 🌐"), ("🌐0 🌍0", "🌐 🌍")]
+  for (body, shown) in [("🌐0", "🌐"), ("hello 🌐0", "hello 🌐"), ("hi 🔥 hello 🌐0", "hi 🔥 hello 🌐")]
   {
     let (boxes, text) = stacks(&mut res, body);
     assert!(boxes.is_empty() && text.ends_with(shown), "{body}: {text:?}");
@@ -266,6 +265,51 @@ fn an_emoji_with_a_0_and_nothing_to_sit_on_is_just_the_emoji() {
   let own = Emote { url: LIFT.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
   res.emotes.set(Some("c"), Provider::Bttv, [("🌐0".into(), own)].into());
   assert_eq!(stacks(&mut res, "🔥 🌐0").0, [(None, 0, vec![])]);
+}
+
+// an emoji with a 0 that sits on nothing is a base like any lone emoji: what follows stacks on it
+#[test]
+fn an_unstacked_emoji_with_a_0_is_a_base() {
+  let mut res = room(1.0);
+  let g = |g: &str| Some(g.to_owned());
+  assert_eq!(stacks(&mut res, "🌐0 🔥0").0, [(g("🌐"), 0, vec![(1, "🔥".into())])]);
+  assert_eq!(
+    stacks(&mut res, "hi 🌐0 lift0").0,
+    [(g("🌐"), 0, vec![])],
+    "an emote overlay on it: the picture on the glyph"
+  );
+  assert_eq!(stacks(&mut res, "🌐0 lift0 🔥0").0, [(g("🌐"), 0, vec![(1, "🔥".into())])]);
+  assert_eq!(stacks(&mut res, "🌐0 🔥0 🌍0").0, [(g("🌐"), 0, vec![(1, "🔥".into()), (1, "🌍".into())])]);
+  let text = stacks(&mut res, "hi 🌐0 lift0").1;
+  assert!(!text.contains('🌐'), "the base is the slot's: {text:?}");
+  assert!(stacks(&mut res, "🌐0 hi").0.is_empty(), "nothing after it: just the emoji");
+  assert!(stacks(&mut res, "🌐00 🔥0").1.contains("🌐00"), "🌐00 is no base");
+}
+
+// a modifier next to an emoji overlay is where it is next to an emote overlay: the stack holds, the word is
+// spent on the overlay (a glyph carries no turn or tint), and nothing waits for a later emote
+#[test]
+fn a_modifier_beside_an_emoji_overlay_is_spent_on_it_and_the_stack_holds() {
+  let mut res = room(1.0);
+  let top = |res: &mut Res, body: &str| {
+    let l = lay(res, &said(body), 0, 400);
+    let t = l.text.to_string();
+    (l.boxes.iter().map(|b| (b.zw.len(), b.over.len(), b.fx.len())).collect::<Vec<_>>(), t)
+  };
+  for body in ["pic w! 🌐0", "pic 🌐0 w!", "pic 🌐0 w! r!", "🔥 w! 🌐0", "🔥 🌐0 w!"] {
+    let (boxes, text) = top(&mut res, body);
+    assert_eq!(boxes, [(0, 1, 0)], "{body}: one stack, the emoji on it, no turn on a picture");
+    assert!(!text.contains("w!") && !text.contains("r!"), "{body}: the word is spent: {text:?}");
+  }
+  // it does not wait for the emote after
+  let (boxes, _) = top(&mut res, "w! 🌐0 pic");
+  assert_eq!(boxes.iter().map(|b| b.2).collect::<Vec<_>>(), [0]);
+  // the same beside an emote overlay (the rule is the same data): the stack holds and the turn lands on it
+  let (boxes, text) = top(&mut res, "pic lift0 w!");
+  assert_eq!(boxes, [(1, 0, 1)]);
+  assert!(!text.contains("w!"));
+  // a modifier after text or on nothing stays a word
+  assert!(top(&mut res, "hi 🌐0 w!").1.ends_with("w!"));
 }
 
 // an emoji overlay is never counted and never breaks a line of pictures (kind overlay, like `lift0`)

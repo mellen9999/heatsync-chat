@@ -111,7 +111,8 @@ fn lay_words(
   let mut prev_emote = false;
   // a lone emoji just written as text (where it starts in `s`, its body bytes): an overlay emote right
   // after it stacks on it, like on an emote
-  let mut emoji: Option<(usize, usize, usize)> = None;
+  // (and the end of its word, which holds the 0 of a `🌐0`)
+  let mut emoji: Option<(usize, usize, usize, usize)> = None;
   let mut first = true;
   let mut at = 0usize;
   // the last emote drawn as a base: its box and its native size
@@ -144,6 +145,10 @@ fn lay_words(
       }
       if prev_emote && let Some(top) = boxes.last() {
         read.push(only::Kind::Mod);
+        // it lands on an emoji overlay, which a glyph cannot carry: the word is spent and nothing turns
+        if m.body.split(' ').nth(to).is_some_and(|w| text::emoji_overlay(w).is_some()) {
+          continue;
+        }
         let mut fx = top.fx.iter().find(|f| f.0 as usize == top.zw.len()).map(|f| f.1.clone()).unwrap_or_default();
         fx.add(word);
         settle(ib, boxes, layer, under, fx);
@@ -167,15 +172,20 @@ fn lay_words(
         read.push(only::Kind::Overlay);
         last.over.push((1 + last.zw.len() as u8, g.into()));
         last.over_words.push((a as u32, b as u32));
+        // a modifier waiting for this emoji has nothing to turn
+        ahead = Fx::default();
+        waiting.clear();
         let id = boxes.len().wrapping_sub(1) as u64;
         if let Some(slot) = ib.iter_mut().rev().find(|i| i.id == id) {
           slot.width = slot.width.max(h as f32);
         }
         continue;
       }
-      if let Some((p, ea, eb)) = emoji.take() {
+      if let Some((p, ea, eb, end)) = emoji.take() {
         read.push(only::Kind::Overlay);
         s.truncate(p);
+        ahead = Fx::default();
+        waiting.clear();
         (layer, under) = ((h, h), (h as f32, h as f32));
         ib.push(inline(boxes.len(), s.len(), h, h));
         boxes.push(EmoteBox {
@@ -188,6 +198,7 @@ fn lay_words(
           blocked: false,
           stand_in: None,
           glyph: Some(m.body[ea..eb].into()),
+          glyph_word: (ea as u32, end as u32),
           over: vec![(1, g.into())],
           over_words: vec![(a as u32, b as u32)],
           fx: Vec::new(),
@@ -200,7 +211,7 @@ fn lay_words(
       // a blocked overlay just vanishes; a blocked base keeps its slot
       Some((_, _, true, _)) if (prev_emote || emoji.is_some()) && blocked => continue,
       // an overlay on an emoji: the emoji's text becomes a slot with the emoji drawn under the overlay
-      Some((url, dims, true, _)) if !prev_emote && let Some((p, ea, eb)) = emoji.take() => {
+      Some((url, dims, true, _)) if !prev_emote && let Some((p, ea, eb, end)) = emoji.take() => {
         read.push(only::Kind::Overlay);
         s.truncate(p);
         let img = pic(res, &url, dpx, scale > 1);
@@ -217,6 +228,7 @@ fn lay_words(
           blocked: false,
           stand_in: None,
           glyph: Some(m.body[ea..eb].into()),
+          glyph_word: (ea as u32, end as u32),
           over: Vec::new(),
           over_words: Vec::new(),
           fx: Vec::new(),
@@ -266,6 +278,7 @@ fn lay_words(
           blocked,
           stand_in: None,
           glyph: None,
+          glyph_word: (0, 0),
           over: Vec::new(),
           over_words: Vec::new(),
           fx: Vec::new(),
@@ -296,6 +309,7 @@ fn lay_words(
           blocked: false,
           stand_in: None,
           glyph: None,
+          glyph_word: (0, 0),
           over: Vec::new(),
           over_words: Vec::new(),
           fx: Vec::new(),
@@ -309,7 +323,8 @@ fn lay_words(
         // modifiers wait for an emote, never for a later one past text
         ahead = Fx::default();
         waiting.clear();
-        // an emoji with a 0 that sat on nothing: the emoji, without the 0
+        // an emoji with a 0 that sat on nothing: the emoji, without the 0 (and a base like any lone emoji)
+        let end = b;
         let (word, b) = over.map_or((word, b), |g| (g, a + g.len()));
         // a run carries on over the space before this word only when that word is text too
         let joined = !first && !prev_emote;
@@ -325,7 +340,7 @@ fn lay_words(
             read.push(only::Kind::Text);
           }
           (0..pictures).for_each(|_| read.push(only::Kind::Emoji));
-          emoji = (pictures == 1 && over.is_none()).then_some((p0, a, b));
+          emoji = (pictures == 1).then_some((p0, a, b, end));
           for mk in marks {
             let (lo, hi) = (mk.range.start as usize, mk.range.end as usize);
             if lo < b && a < hi {
