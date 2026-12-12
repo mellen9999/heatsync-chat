@@ -212,6 +212,83 @@ fn an_emoji_line_draws_its_emoji_twice_as_big() {
   assert!(height(&mut res, &said("😂")) > height(&mut res, &said("hi 😂")) + 20.0);
 }
 
+// what a line lays out as: per box its emoji base, the emotes stacked on it and the emoji on top; and the text
+type Stack = (Option<String>, usize, Vec<(u8, String)>);
+
+fn stacks(res: &mut Res, body: &str) -> (Vec<Stack>, String) {
+  let l = lay(res, &said(body), 0, 400);
+  let boxes = l.boxes.iter().map(|b| {
+    (b.glyph.as_deref().map(str::to_owned), b.zw.len(), b.over.iter().map(|o| (o.0, o.1.to_string())).collect())
+  });
+  (boxes.collect(), l.text.to_string())
+}
+
+// `🌐0` is an emoji overlay: it sits on the emote, stack or lone emoji right before it; alone it is the emoji
+#[test]
+fn an_emoji_with_a_0_sits_on_the_emote_or_emoji_before_it() {
+  let mut res = room(1.0);
+  let on = |at: u8| vec![(at, "🌐".to_owned())];
+  assert_eq!(stacks(&mut res, "🔥 🌐0").0, [(Some("🔥".into()), 0, on(1))], "a lone emoji is a base");
+  assert_eq!(stacks(&mut res, "🔥  🌐0").0, [(Some("🔥".into()), 0, on(1))], "two spaces still stack");
+  assert_eq!(stacks(&mut res, "pic 🌐0").0, [(None, 0, on(1))], "an emote is a base");
+  assert_eq!(stacks(&mut res, "pic lift0 🌐0").0, [(None, 1, on(2))], "on top of an emote stack");
+  assert_eq!(
+    stacks(&mut res, "🔥 lift0 🌐0").0,
+    [(Some("🔥".into()), 0, on(1))],
+    "an emoji base's overlay is its picture"
+  );
+  let two = stacks(&mut res, "🔥 🌐0 🌍0").0;
+  assert_eq!(two, [(Some("🔥".into()), 0, vec![(1, "🌐".into()), (1, "🌍".into())])], "and one more on that");
+  let mixed = stacks(&mut res, "pic 🌐0 lift0").0;
+  assert_eq!(mixed, [(None, 1, on(1))], "an emote overlay after it keeps its place above");
+  let (boxes, text) = stacks(&mut res, "🔥 🌐0");
+  assert!(boxes.len() == 1 && !text.contains('🌐') && !text.contains('🔥'), "the words are the slot: {text:?}");
+}
+
+#[test]
+fn an_emoji_with_a_0_and_nothing_to_sit_on_is_just_the_emoji() {
+  let mut res = room(1.0);
+  for (body, shown) in
+    [("🌐0", "🌐"), ("hello 🌐0", "hello 🌐"), ("hi 🔥 hello 🌐0", "hi 🔥 hello 🌐"), ("🌐0 🌍0", "🌐 🌍")]
+  {
+    let (boxes, text) = stacks(&mut res, body);
+    assert!(boxes.is_empty() && text.ends_with(shown), "{body}: {text:?}");
+    assert!(!text.contains("0"), "{body}: the 0 is gone: {text:?}");
+  }
+  // the 0 stays a plain emoji word's only when it is the word's last character
+  for body in ["0️⃣", "🌐00", "🔥10", "🔥0x", "x🔥0", "🔥🔥 🌐0x", "🔥🔥0"] {
+    let (boxes, text) = stacks(&mut res, body);
+    assert!(boxes.is_empty() && text.ends_with(body), "{body}: {text:?}");
+  }
+  // a word of two emoji is no base
+  assert!(stacks(&mut res, "🔥🔥 🌐0").0.is_empty());
+  // an emote that is itself named that is never re-read
+  let own = Emote { url: LIFT.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
+  res.emotes.set(Some("c"), Provider::Bttv, [("🌐0".into(), own)].into());
+  assert_eq!(stacks(&mut res, "🔥 🌐0").0, [(None, 0, vec![])]);
+}
+
+// an emoji overlay is never counted and never breaks a line of pictures (kind overlay, like `lift0`)
+#[test]
+fn an_emoji_overlay_keeps_a_line_big_and_adds_no_picture() {
+  let mut res = room(1.0);
+  assert_eq!(slots(&mut res, "🔥 🌐0"), [(56.0, 56.0)]);
+  assert_eq!(slots(&mut res, "🔥 🌐0 🌐0 🌐0 🌐0 🌐0 🌐0"), [(56.0, 56.0)], "six overlays are still one picture");
+  assert_eq!(slots(&mut res, "pic 🌐0"), [(56.0, 56.0)]);
+  assert_eq!(biggest_type(&mut res, "🌐0"), biggest_type(&mut res, "🌐"), "alone it is the emoji, big as one");
+  assert!(slots(&mut res, "🔥 🌐0 hi").iter().all(|s| s.1 == 28.0), "a word keeps it normal");
+}
+
+// the emoji is drawn on its slot, over the picture (here none has loaded: what is inked is the emoji)
+#[test]
+fn an_emoji_overlay_is_drawn_in_its_stack() {
+  let mut res = room(1.0);
+  let ink = |c: &Canvas| c.px.iter().filter(|&&p| p != crate::ui::theme::bg()).count();
+  let (bare, base) = (ink(&drawn(&mut res, "pic").0), ink(&drawn(&mut res, "🔥 🌐0").0));
+  assert!(base > 0 && ink(&drawn(&mut res, "pic 🌐0").0) > bare, "an emote's slot carries the emoji");
+  assert!(base > ink(&drawn(&mut res, "🔥").0) / 2, "the emoji stack is drawn");
+}
+
 #[test]
 fn off_every_emote_keeps_one_size_as_before() {
   let mut res = room(1.0);

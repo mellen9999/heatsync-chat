@@ -17,7 +17,8 @@ const IX_BITS: u32 = 20;
 const IX_MASK: u32 = (1 << IX_BITS) - 1;
 const ERA_MASK: u32 = 0xfff;
 // the id handed out if the registry were ever full: no slot answers to it
-const NO_IMG: ImgId = u32::MAX;
+// the id of no picture: a slot that is only emoji holds it, and it draws nothing
+pub const NO_IMG: ImgId = u32::MAX;
 
 enum State {
   Idle,

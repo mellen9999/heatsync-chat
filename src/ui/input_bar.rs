@@ -27,6 +27,8 @@ pub struct Chip {
   // an emoji the overlays sit on (drawn under them), when the stack's base is one
   pub glyph: Option<Box<str>>,
   pub layers: Vec<ImgId>,
+  // emoji drawn on top (`🌐0`), each after that many of the layers
+  pub over: Vec<(u8, Box<str>)>,
   pub w: u32,
   pub h: u32,
   // the modifier words folded into the stack, by layer: drawn as the change they make, moving on the clock
@@ -431,8 +433,8 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   }
   let mut next: Option<u32> = None;
   let (now, k) = (images.clock_ms(), images.scale());
-  let mut layers = |c: &mut Canvas, chip: &Chip, rect: Rect| {
-    for (n, &id) in chip.layers.iter().enumerate() {
+  let mut layers = |c: &mut Canvas, chip: &Chip, rect: Rect, which: std::ops::Range<usize>| {
+    for (n, &id) in chip.layers.iter().enumerate().filter(|(n, _)| which.contains(n)) {
       let Some((f, w, h, flip)) = images.frame(id) else { continue };
       match chip.fx.iter().find(|x| x.0 as usize == n) {
         Some((_, fx)) => blit_fx(c, &f.rgba, (w, h), fx, rect, area, (now, true, k), &mut next),
@@ -449,18 +451,25 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   text.draw(l, c, ox, oy, area, |c, pb| {
     let Some(chip) = b.chips.get(pb.id as usize) else { return };
     let rect = Rect::new(pb.x.round() as i32, pb.y.round() as i32, pb.width.round() as i32, pb.height.round() as i32);
-    if chip.glyph.is_some() {
+    if chip.glyph.is_some() || !chip.over.is_empty() {
       on_emoji.push((chip, rect));
       return;
     }
-    layers(c, chip, rect);
+    layers(c, chip, rect, 0..chip.layers.len());
   });
   text.sel.clear();
   for (chip, rect) in on_emoji {
     if let Some(g) = &chip.glyph {
       emoji_glyph(c, text, rect, g, area);
     }
-    layers(c, chip, rect);
+    let mut done = 0;
+    for (at, g) in &chip.over {
+      let at = usize::from(*at).min(chip.layers.len());
+      layers(c, chip, rect, done..at);
+      emoji_glyph(c, text, rect, g, area);
+      done = at;
+    }
+    layers(c, chip, rect, done..chip.layers.len());
   }
   // the hint's button: underlined, reversed while the pointer is on it
   let link = (hinting(b) && link_len(b) > 0).then(|| span_rect(l, g.at..g.at + link_len(b), ox, oy)).flatten();

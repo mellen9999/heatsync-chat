@@ -186,8 +186,12 @@ impl Line {
     let binds = self.mod_binds();
     let mut out: Vec<Range<usize>> = Vec::new();
     // a picked modifier (`p!` chosen in the picker) that folds is the change, not a picture of its own
-    for r in self.chip_ranges().into_iter().filter(|r| !binds.iter().any(|(m, _)| m == r)) {
-      let overlay = self.overlays.contains(&self.text[r.clone()]);
+    let mut words: Vec<(Range<usize>, bool)> =
+      self.chip_ranges().into_iter().filter(|r| !binds.iter().any(|(m, _)| m == r)).map(|r| (r, false)).collect();
+    words.extend(self.emoji_overs().into_iter().map(|r| (r, true)));
+    words.sort_by_key(|w| w.0.start);
+    for (r, emoji) in words {
+      let overlay = emoji || self.overlays.contains(&self.text[r.clone()]);
       // spaces only between: a double space still stacks, as the sent line does (words.rs skips the empty word)
       if overlay
         && let Some(last) = out.last_mut()
@@ -197,7 +201,8 @@ impl Line {
         last.end = r.end;
       } else if overlay && let Some(e) = self.emoji_before(r.start) {
         out.push(e..r.end);
-      } else {
+      } else if !emoji {
+        // an emoji with a 0 and nothing to sit on is just the emoji
         out.push(r);
       }
     }
@@ -220,6 +225,22 @@ impl Line {
       }
     }
     groups.into_iter().filter(|g| g.1).map(|g| g.0).collect()
+  }
+
+  // the words that are an emoji and a 0 (`🌐0`), but not the word the caret is still in: it may yet grow, as
+  // a chip only forms once its word is done
+  fn emoji_overs(&self) -> Vec<Range<usize>> {
+    let mut at = 0;
+    let mut out = Vec::new();
+    for w in self.text.split(' ') {
+      let r = at..at + w.len();
+      at = r.end + 1;
+      let open = !self.settled && r.start < self.cursor && self.cursor <= r.end;
+      if !open && !self.chips.contains(w) && crate::ui::text::emoji_overlay(w).is_some() {
+        out.push(r);
+      }
+    }
+    out
   }
 
   // where the word before byte `at` starts, when that word is one emoji and nothing else
@@ -657,6 +678,31 @@ mod tests {
     l.chips.insert("fog0".into());
     l.overlays.insert("fog0".into());
     assert_eq!(l.stacks(), vec![6..10]);
+  }
+
+  #[test]
+  fn an_emoji_with_a_0_stacks_on_the_emote_or_emoji_before_it() {
+    let mut l = Line { settled: true, ..Line::default() };
+    l.insert("hi 🔥 🌐0 x");
+    assert_eq!(l.stacks(), vec![3..13], "a lone emoji is a base: 🔥 🌐0 is one stack");
+    assert_eq!(l.text, "hi 🔥 🌐0 x", "the line is what was typed");
+    l.set_text("Kappa 🌐0 🌍0".into());
+    l.chips.insert("Kappa".into());
+    assert_eq!(l.stacks(), vec![0..17], "on an emote, and one more on the stack");
+    // nothing to sit on: no stack, just the emoji
+    for t in ["🌐0", "hi 🌐0", "🌐0 🌍0", "Kappa x 🌐0", "🔥🔥 🌐0"] {
+      l.set_text(t.into());
+      assert!(l.stacks().iter().all(|r| !t[r.clone()].contains("🌐")) || t.starts_with("Kappa"), "{t}");
+    }
+    l.set_text("🔥 🌐00 🔥 🌐10 🔥 0️⃣ 🔥 🌐0x".into());
+    assert!(l.stacks().is_empty(), "00, 10, 0x and the keycap are no overlay");
+    // the word the caret is still in may yet grow: no stack till it is done (or the cursor is settled)
+    l.settled = false;
+    l.set_text("🔥 🌐0".into());
+    l.cursor = l.text.len();
+    assert!(l.stacks().is_empty());
+    l.insert(" ");
+    assert_eq!(l.stacks(), vec![0..10]);
   }
 
   #[test]

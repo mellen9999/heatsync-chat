@@ -425,6 +425,8 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
           blocked: false,
           stand_in: None,
           glyph: None,
+          over: Vec::new(),
+          over_words: Vec::new(),
           fx: Vec::new(),
         });
       }
@@ -660,6 +662,8 @@ pub(super) fn post_media(
       blocked: false,
       stand_in: None,
       glyph: None,
+      over: Vec::new(),
+      over_words: Vec::new(),
       fx: Vec::new(),
     });
   }
@@ -822,6 +826,8 @@ pub(super) fn card(
         blocked: false,
         stand_in: None,
         glyph: None,
+        over: Vec::new(),
+        over_words: Vec::new(),
         fx: Vec::new(),
       });
       s.push(' ');
@@ -970,6 +976,8 @@ pub(super) fn push_badge(
     blocked: false,
     stand_in: None,
     glyph: None,
+    over: Vec::new(),
+    over_words: Vec::new(),
     fx: Vec::new(),
   });
   // ext: 2px between badges (a monospace space is a whole cell)
@@ -999,6 +1007,8 @@ pub(super) fn avatar(res: &mut Res, m: &Message, s: &str, ib: &mut Vec<InlineBox
     blocked: false,
     stand_in: Some(crate::avatars::tile(&m.login, &m.nick)),
     glyph: None,
+    over: Vec::new(),
+    over_words: Vec::new(),
     fx: Vec::new(),
   });
   ib.push(gap(s.len(), res.images.px(3)));

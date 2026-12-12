@@ -60,6 +60,8 @@ pub(super) fn chips(
         blocked: false,
         stand_in: None,
         glyph: None,
+        over: Vec::new(),
+        over_words: Vec::new(),
         fx: Vec::new(),
       });
       word(s, spans, &r.count.to_string(), dim);

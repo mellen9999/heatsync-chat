@@ -40,6 +40,9 @@ struct EmoteBox {
   stand_in: Option<(char, u32)>,
   // an emoji under the images (an overlay emote sent right after it, like the ext): drawn first
   glyph: Option<Box<str>>,
+  // emoji drawn on top of the stack (`🌐0`), each after that many of the pictures, and the body words they were
+  over: Vec<(u8, Box<str>)>,
+  over_words: Vec<(u32, u32)>,
   // the modifiers typed after a layer (`Kappa w!`): the layer (0 = the base) and what they add up to
   fx: Vec<(u8, Fx)>,
   // the modifier words that changed it (`w!`, `ffzX`), as byte ranges of the body in the order they act: the
@@ -189,6 +192,7 @@ struct Anim {
   bg: u32,
   imgs: Vec<ImgId>,
   glyph: Option<Box<str>>,
+  over: Vec<(u8, Box<str>)>,
   fx: Vec<(u8, Fx)>,
 }
 

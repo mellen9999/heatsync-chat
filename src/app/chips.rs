@@ -7,7 +7,8 @@ use crate::emotes::draft::{Draft, Found, From};
 use crate::emotes::mods::Fx;
 
 // a stack's pictures, and the modifiers folded onto each (by layer)
-type Read = (Vec<Found>, Vec<(u8, Fx)>);
+// the pictures of a stack, the modifiers on them, and the emoji on top (each after that many pictures)
+type Read = (Vec<Found>, Vec<(u8, Fx)>, Vec<(u8, Box<str>)>);
 use crate::model::catalog::{Rec, Registry};
 use crate::model::message::Platform;
 use crate::model::tabs::Kind;
@@ -194,7 +195,7 @@ impl App {
     // every stack's words read once, against one draft: its pictures, and each folded word on its picture
     let d = self.draft();
     let read = |r: &std::ops::Range<usize>| -> Read {
-      let (mut found, mut at, mut layer_of) = (Vec::new(), r.start, Vec::new());
+      let (mut found, mut at, mut layer_of, mut over) = (Vec::new(), r.start, Vec::new(), Vec::new());
       for w in self.line.text[r.clone()].split(' ') {
         let wr = at..at + w.len();
         at = wr.end + 1;
@@ -204,6 +205,8 @@ impl App {
         if let Some(f) = Self::drawn(&d, &self.line.picks, &self.res.blocked, w) {
           layer_of.push((wr, found.len() as u8));
           found.push(f);
+        } else if let Some(g) = crate::ui::text::emoji_overlay(w).filter(|_| !self.line.chips.contains(w)) {
+          over.push((found.len() as u8, g.into()));
         }
       }
       let mut fx: Vec<(u8, Fx)> = Vec::new();
@@ -215,27 +218,30 @@ impl App {
         });
         fx[i].1.add(&self.line.text[m.clone()]);
       }
-      (found, fx)
+      (found, fx, over)
     };
     let stacks: Vec<(std::ops::Range<usize>, Read)> =
       self.line.stacks().into_iter().map(|r| (r.clone(), read(&r))).collect();
     let mut out: Vec<Chip> = Vec::new();
-    for (r, (found, fx)) in stacks {
+    for (r, (found, fx, over)) in stacks {
       let words = &self.line.text[r.clone()];
       // a stack that starts on a lone emoji (not an emote): the emoji is drawn under its overlays
       let first = words.split(' ').next().unwrap_or("");
       let glyph = (!self.line.chips.contains(first) && crate::ui::text::lone_emoji(first)).then(|| first.into());
-      let Some(dims) = found.first().map(|f| f.1) else { continue };
+      // a stack of emoji alone is one emoji square; a base that cannot be drawn leaves its words as text
+      if found.is_empty() && glyph.is_none() {
+        continue;
+      }
       let layers: Vec<_> = found.iter().map(|f| self.res.images.id(&f.0, EMOTE_PX)).collect();
-      let w = self.res.images.width(layers[0], dims);
       // the slot is the widest, tallest layer once turned and stretched
       let (w, h) = (0..layers.len()).fold((0, 0), |(mw, mh), k| {
-        let lw = if k == 0 { w } else { self.res.images.width(layers[k], found[k].1) };
+        let lw = self.res.images.width(layers[k], found[k].1);
         let (lw, lh) = fx.iter().find(|f| f.0 as usize == k).map_or((lw, h), |f| f.1.size((lw, h)));
         (mw.max(lw), mh.max(lh))
       });
-      let w = if glyph.is_some() { w.max(h) } else { w };
-      out.push(Chip { range: r, glyph, layers, w, h, fx });
+      let (w, h) = if layers.is_empty() { (h, h) } else { (w, h) };
+      let w = if glyph.is_some() || !over.is_empty() { w.max(h) } else { w };
+      out.push(Chip { range: r, glyph, layers, over, w, h, fx });
     }
     out
   }

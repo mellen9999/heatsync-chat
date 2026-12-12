@@ -108,8 +108,22 @@ pub(super) fn blit_emote(
   clip: Rect,
   next: &mut Option<u32>,
 ) {
+  blit_layers(c, images, play, (imgs, fx, 0..imgs.len()), rect, clip, next);
+}
+
+// the same for the layers `which` of the stack only (the emoji on top of it are drawn between the runs)
+#[allow(clippy::too_many_arguments)]
+fn blit_layers(
+  c: &mut Canvas,
+  images: &mut Images,
+  play: bool,
+  (imgs, fx, which): (&[ImgId], &[(u8, Fx)], std::ops::Range<usize>),
+  rect: Rect,
+  clip: Rect,
+  next: &mut Option<u32>,
+) {
   let (now, k) = (images.clock_ms(), images.scale());
-  for (n, &id) in imgs.iter().enumerate() {
+  for (n, &id) in imgs.iter().enumerate().filter(|(n, _)| which.contains(n)) {
     let Some((f, w, h, flip)) = images.frame_with(id, play) else {
       continue;
     };
@@ -185,20 +199,33 @@ pub fn blit_fx_at(
   }
 }
 
-// a slot with an emoji under its pictures: the glyph, then the pictures stacked on it
+// an emoji base, the pictures on it with their modifiers, and the emoji on top (each after that many pictures)
+type Stack<'a> = (Option<&'a str>, &'a [ImgId], &'a [(u8, Fx)], &'a [(u8, Box<str>)]);
+
+// a slot with an emoji under its pictures (the glyph, then the pictures stacked on it) and emoji on top of
+// them (`over`, each after that many pictures)
 #[allow(clippy::too_many_arguments)]
 pub(super) fn blit_on_emoji(
   c: &mut Canvas,
   text: &mut Text,
   images: &mut Images,
   play: bool,
-  (g, imgs, fx): (&str, &[ImgId], &[(u8, Fx)]),
+  (g, imgs, fx, over): Stack,
   rect: Rect,
   clip: Rect,
   next: &mut Option<u32>,
 ) {
-  emoji_glyph(c, text, rect, g, clip);
-  blit_emote(c, images, play, imgs, fx, rect, clip, next);
+  if let Some(g) = g {
+    emoji_glyph(c, text, rect, g, clip);
+  }
+  let mut done = 0;
+  for (at, g) in over {
+    let at = usize::from(*at).min(imgs.len());
+    blit_layers(c, images, play, (imgs, fx, done..at), rect, clip, next);
+    emoji_glyph(c, text, rect, g, clip);
+    done = at;
+  }
+  blit_layers(c, images, play, (imgs, fx, done..imgs.len()), rect, clip, next);
 }
 
 impl ChatView {
@@ -369,8 +396,8 @@ impl ChatView {
             imgs.push(eb.img);
             imgs.extend_from_slice(&eb.zw);
             // the emoji under it needs the text drawer, busy here: drawn right after
-            if let Some(g) = &eb.glyph {
-              on_emoji.push((rect, g.clone(), imgs, eb.fx.clone()));
+            if eb.glyph.is_some() || !eb.over.is_empty() {
+              on_emoji.push((rect, eb.glyph.clone(), imgs, eb.fx.clone(), eb.over.clone()));
               return;
             }
             if let Some(bg) = eb.bg {
@@ -379,7 +406,14 @@ impl ChatView {
             let mut flip = None;
             blit_emote(c, images, play, &imgs, &eb.fx, rect, clip, &mut flip);
             if flip.is_some() {
-              anims.push(Anim { rect: rect.intersect(area), bg, imgs, glyph: None, fx: eb.fx.clone() });
+              anims.push(Anim {
+                rect: rect.intersect(area),
+                bg,
+                imgs,
+                glyph: None,
+                over: Vec::new(),
+                fx: eb.fx.clone(),
+              });
             }
           });
           // the pick's boxes are this row's alone: the emoji and art passes below must not fill them again
@@ -389,11 +423,11 @@ impl ChatView {
           for u in &laid.unders {
             underline_in(c, &laid.layout, u.clone(), x, top as f32, clip, rule);
           }
-          for (r, g, imgs, fx) in on_emoji {
+          for (r, g, imgs, fx, over) in on_emoji {
             let mut flip = None;
-            blit_on_emoji(c, text, images, play, (&g, &imgs, &fx), r, clip, &mut flip);
+            blit_on_emoji(c, text, images, play, (g.as_deref(), &imgs, &fx, &over), r, clip, &mut flip);
             if flip.is_some() {
-              self.anims.push(Anim { rect: r.intersect(area), bg, imgs, glyph: Some(g), fx });
+              self.anims.push(Anim { rect: r.intersect(area), bg, imgs, glyph: g, over, fx });
             }
           }
           text.reverse = false;
@@ -502,9 +536,11 @@ impl ChatView {
       }
       c.fill(r, a.bg);
       let play = res.look.animate_emotes;
-      match &a.glyph {
-        Some(g) => blit_on_emoji(c, &mut res.text, &mut res.images, play, (g, &a.imgs, &a.fx), a.rect, r, &mut next),
-        None => blit_emote(c, &mut res.images, play, &a.imgs, &a.fx, a.rect, r, &mut next),
+      if a.glyph.is_some() || !a.over.is_empty() {
+        let layers = (a.glyph.as_deref(), &a.imgs[..], &a.fx[..], &a.over[..]);
+        blit_on_emoji(c, &mut res.text, &mut res.images, play, layers, a.rect, r, &mut next);
+      } else {
+        blit_emote(c, &mut res.images, play, &a.imgs, &a.fx, a.rect, r, &mut next);
       }
       dirty = Some(dirty.map_or(r, |d| union(d, r)));
     }

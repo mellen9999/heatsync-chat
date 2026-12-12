@@ -1155,6 +1155,20 @@ mod tests {
   }
 
   #[test]
+  fn an_emoji_overlay_stack_is_one_unit() {
+    let mut s = Sim::new("x 🔥 🌐0 hi", 7);
+    s.l.settled = true;
+    s.keys("hh");
+    assert_eq!(s.l.cursor, 2, "the cursor rests on the stack's start");
+    s.keys("x");
+    assert_eq!(s.text(), "x  hi");
+    s.keys("u");
+    assert_eq!(s.text(), "x 🔥 🌐0 hi");
+    s.keys("0lw");
+    assert_eq!(s.l.cursor, 2, "w steps to the stack, as to an emote's");
+  }
+
+  #[test]
   fn emote_stack_is_one_unit() {
     // from the h of "hi", hh lands on the whole stack, x takes it all
     let mut s = stacked(18);

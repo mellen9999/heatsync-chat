@@ -131,6 +131,22 @@ fn a_stretch_with_an_emote_copies_its_name() {
 }
 
 #[test]
+fn an_emoji_overlay_copies_as_typed() {
+  let mut res = room();
+  for body in ["hi 🔥 🌐0 end", "hi pic 🌐0 end", "hi pic lift0 🌐0 end"] {
+    let m = said("bob", body);
+    let l = laid(&mut res, &m);
+    let from = l.text.find("hi").unwrap();
+    assert_eq!(line_words(&m, &l, from..l.text.len()), body, "a stretch");
+    assert_eq!(line_words(&m, &l, 0..l.text.len()), format!("bob: {body}"), "the whole line");
+  }
+  // alone, with nothing to sit on, it is only the emoji on screen, but the whole line is what was said
+  let m = said("bob", "hi 🌐0 end");
+  let l = laid(&mut res, &m);
+  assert_eq!(line_words(&m, &l, 0..l.text.len()), "bob: hi 🌐0 end");
+}
+
+#[test]
 fn an_overlay_on_an_emote_copies_both_names() {
   let mut res = room();
   let m = said("bob", "pic lift0");

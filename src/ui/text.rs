@@ -479,6 +479,12 @@ pub fn lone_emoji(word: &str) -> bool {
   emoji_only(word) == 1
 }
 
+// `🌐0`: one emoji and a single 0, which sits on the emote or emoji before it (the web's `:code:0`). the emoji
+// is what shows; a keycap (0️⃣), `🔥00` and `🔥10` are not one
+pub fn emoji_overlay(word: &str) -> Option<&str> {
+  word.strip_suffix('0').filter(|g| lone_emoji(g))
+}
+
 // how many emoji the word is when it is nothing else (a word of three glued together is three); 0 for any
 // other word
 pub fn emoji_only(word: &str) -> usize {

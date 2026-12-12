@@ -7,7 +7,7 @@ use super::modify::{bindings, land, look, settle};
 use super::{EmoteBox, Mention, Words};
 use crate::emotes::mods::Fx;
 use crate::emotes::only::{self, BIG_SCALE};
-use crate::images::{ImgId, url};
+use crate::images::{ImgId, NO_IMG, url};
 use crate::model::markup::Style;
 use crate::model::message::{Message, Platform};
 use crate::ui::res::Res;
@@ -160,6 +160,42 @@ fn lay_words(
     } else {
       None
     };
+    // `🌐0` where no emote of that name is: an emoji on top of the emote or emoji before it, else the emoji alone
+    let over = if found.is_none() && cheer.is_none() { text::emoji_overlay(word) } else { None };
+    if let Some(g) = over {
+      if prev_emote && let Some(last) = boxes.last_mut() {
+        read.push(only::Kind::Overlay);
+        last.over.push((1 + last.zw.len() as u8, g.into()));
+        last.over_words.push((a as u32, b as u32));
+        let id = boxes.len().wrapping_sub(1) as u64;
+        if let Some(slot) = ib.iter_mut().rev().find(|i| i.id == id) {
+          slot.width = slot.width.max(h as f32);
+        }
+        continue;
+      }
+      if let Some((p, ea, eb)) = emoji.take() {
+        read.push(only::Kind::Overlay);
+        s.truncate(p);
+        (layer, under) = ((h, h), (h as f32, h as f32));
+        ib.push(inline(boxes.len(), s.len(), h, h));
+        boxes.push(EmoteBox {
+          img: NO_IMG,
+          zw: Vec::new(),
+          zw_words: Vec::new(),
+          mods: Vec::new(),
+          bg: None,
+          word: (a as u32, b as u32),
+          blocked: false,
+          stand_in: None,
+          glyph: Some(m.body[ea..eb].into()),
+          over: vec![(1, g.into())],
+          over_words: vec![(a as u32, b as u32)],
+          fx: Vec::new(),
+        });
+        prev_emote = true;
+        continue;
+      }
+    }
     match found {
       // a blocked overlay just vanishes; a blocked base keeps its slot
       Some((_, _, true, _)) if (prev_emote || emoji.is_some()) && blocked => continue,
@@ -181,6 +217,8 @@ fn lay_words(
           blocked: false,
           stand_in: None,
           glyph: Some(m.body[ea..eb].into()),
+          over: Vec::new(),
+          over_words: Vec::new(),
           fx: Vec::new(),
         });
         settle(ib, boxes, layer, under, std::mem::take(&mut ahead));
@@ -228,6 +266,8 @@ fn lay_words(
           blocked,
           stand_in: None,
           glyph: None,
+          over: Vec::new(),
+          over_words: Vec::new(),
           fx: Vec::new(),
         });
         settle(ib, boxes, layer, under, std::mem::take(&mut ahead));
@@ -256,6 +296,8 @@ fn lay_words(
           blocked: false,
           stand_in: None,
           glyph: None,
+          over: Vec::new(),
+          over_words: Vec::new(),
           fx: Vec::new(),
         });
         let p0 = s.len();
@@ -267,6 +309,8 @@ fn lay_words(
         // modifiers wait for an emote, never for a later one past text
         ahead = Fx::default();
         waiting.clear();
+        // an emoji with a 0 that sat on nothing: the emoji, without the 0
+        let (word, b) = over.map_or((word, b), |g| (g, a + g.len()));
         // a run carries on over the space before this word only when that word is text too
         let joined = !first && !prev_emote;
         if !first {
@@ -281,7 +325,7 @@ fn lay_words(
             read.push(only::Kind::Text);
           }
           (0..pictures).for_each(|_| read.push(only::Kind::Emoji));
-          emoji = (pictures == 1).then_some((p0, a, b));
+          emoji = (pictures == 1 && over.is_none()).then_some((p0, a, b));
           for mk in marks {
             let (lo, hi) = (mk.range.start as usize, mk.range.end as usize);
             if lo < b && a < hi {
@@ -329,7 +373,7 @@ fn lay_words(
 // the emote in box `k` drawn at the big height: its picture asked for at that size, its slot widened to
 // match. one with overlays stacked on it, or a blocked one, stays as it was
 fn gigantify(res: &mut Res, k: usize, dims: (u16, u16), ib: &mut [InlineBox], boxes: &mut [EmoteBox]) {
-  let Some(b) = boxes.get_mut(k).filter(|b| b.zw.is_empty() && !b.blocked) else { return };
+  let Some(b) = boxes.get_mut(k).filter(|b| b.zw.is_empty() && b.over.is_empty() && !b.blocked) else { return };
   let Some(url) = res.images.url(b.img).map(Box::<str>::from) else { return };
   let big = res.look.emote_px().max(GIANT_PX);
   let img = res.images.id(&url, big);

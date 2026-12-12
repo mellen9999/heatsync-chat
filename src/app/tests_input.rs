@@ -716,6 +716,50 @@ fn an_overlay_typed_after_an_emoji_stacks_on_it_in_the_box() {
   assert!(!app.line.chips.contains("what"));
 }
 
+// an emoji and a 0 typed after an emote or a lone emoji sits on it in the box (🔥 🌐0), and the line stays as typed
+#[test]
+fn an_emoji_with_a_0_typed_after_an_emoji_or_emote_stacks_in_the_box() {
+  use crate::emotes::{Emote, Provider};
+  let (net, _asked) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(520, 300);
+  let base =
+    Emote { url: "https://cdn.7tv.app/emote/b/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
+  app.res.emotes.set(None, Provider::SevenTv, [("Base".into(), base)].into());
+  for t in ["🔥 ", "🌐0 "] {
+    app.line.insert(t);
+    app.chip_spaced();
+  }
+  let chips = app.input_chips();
+  assert_eq!(chips.len(), 1);
+  assert_eq!(chips[0].range, 0.."🔥 🌐0".len(), "one stack from the emoji");
+  assert_eq!((chips[0].glyph.as_deref(), chips[0].layers.len()), (Some("🔥"), 0));
+  assert_eq!(chips[0].over.iter().map(|o| o.1.as_ref()).collect::<Vec<_>>(), ["🌐"]);
+  assert_eq!(chips[0].w, chips[0].h, "an emoji square");
+  assert_eq!(app.line.text, "🔥 🌐0 ", "what is sent is what was typed");
+  for _ in 0..2 {
+    app.input_dirty = true;
+    app.redraw();
+  }
+  // on an emote, with a word between: no stack
+  app.line.set_text("Base ".into());
+  app.line.cursor = app.line.text.len();
+  app.line.chips.insert("Base".into());
+  app.line.insert("🌐0 ");
+  let chips = app.input_chips();
+  assert_eq!((chips.len(), chips[0].layers.len(), chips[0].over.len()), (1, 1, 1));
+  assert_eq!(chips[0].range, 0.."Base 🌐0".len());
+  assert!(chips[0].w >= chips[0].h, "the slot holds the emoji");
+  app.line.set_text("Base hi 🌐0 ".into());
+  app.line.cursor = app.line.text.len();
+  assert!(app.input_chips().iter().all(|c| c.over.is_empty()), "a word between: just the emoji");
+  app.line.set_text("🌐0 ".into());
+  app.line.cursor = app.line.text.len();
+  assert!(app.input_chips().is_empty(), "alone: just the emoji");
+}
+
 // "/lclear" typed in full runs on the first Enter; the open list does not take it as a pick first
 #[test]
 fn a_whole_command_that_needs_nothing_runs_on_the_first_enter() {
