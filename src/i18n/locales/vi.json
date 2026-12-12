@@ -1358,6 +1358,7 @@
  "net1.grant.finish": "hoàn tất đăng nhập bằng {platform} trong trình duyệt (esc để hủy)",
  "net1.grant.signed_in": "đang gửi với tên {name} trên {platform}, không cần tài khoản",
  "net1.grant.signed_out": "không còn gửi trên {platform} nữa",
+ "net1.grant.turned_down": "{platform} chưa nhận đăng nhập này lúc này, chưa gửi gì cả: hãy thử lại, hoặc đăng nhập lại (ctrl-l)",
  "net1.grant.youtube": "gửi trên youtube cần đăng nhập heatsync",
  "net1.hs.back": "heatsync đã trở lại",
  "net1.hs.quiet": "heatsync im lặng, đang kết nối lại",

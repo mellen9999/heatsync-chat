@@ -1358,6 +1358,7 @@
  "net1.grant.finish": "請在瀏覽器中完成 {platform} 登入（esc 取消）",
  "net1.grant.signed_in": "正以 {name} 的身分在 {platform} 傳送，無需帳號",
  "net1.grant.signed_out": "已不再於 {platform} 傳送",
+ "net1.grant.turned_down": "{platform} 剛才沒有接受這次登入，沒有傳送任何內容：請重試，或重新登入 (ctrl-l)",
  "net1.grant.youtube": "要在 youtube 傳送訊息，需要登入 heatsync",
  "net1.hs.back": "heatsync 已恢復",
  "net1.hs.quiet": "heatsync 沒有回應，正在重新連線",

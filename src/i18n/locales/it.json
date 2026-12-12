@@ -1368,6 +1368,7 @@
  "net1.grant.finish": "completa l'accesso con {platform} nel browser (esc annulla)",
  "net1.grant.signed_in": "invii come {name} su {platform}, senza account",
  "net1.grant.signed_out": "non invii più su {platform}",
+ "net1.grant.turned_down": "{platform} non ha accettato questo accesso ora, non è stato inviato nulla: riprova o accedi di nuovo (ctrl-l)",
  "net1.grant.youtube": "inviare su youtube richiede l'accesso a heatsync",
  "net1.hs.back": "heatsync è tornato",
  "net1.hs.quiet": "heatsync non risponde, riconnessione",

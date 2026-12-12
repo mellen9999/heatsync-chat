@@ -1368,6 +1368,7 @@
  "net1.grant.finish": "viimeistele {platform}-kirjautuminen selaimessa (esc peruu)",
  "net1.grant.signed_in": "lähetät nimellä {name} palvelussa {platform}, ilman tiliä",
  "net1.grant.signed_out": "et enää lähetä palvelussa {platform}",
+ "net1.grant.turned_down": "{platform} ei nyt hyväksynyt tätä kirjautumista, mitään ei lähetetty: yritä uudelleen tai kirjaudu uudelleen (ctrl-l)",
  "net1.grant.youtube": "youtubeen lähettäminen vaatii heatsync-kirjautumisen",
  "net1.hs.back": "heatsync on takaisin",
  "net1.hs.quiet": "heatsync vaikeni, yhdistetään uudelleen",

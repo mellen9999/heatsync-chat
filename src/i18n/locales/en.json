@@ -1368,6 +1368,7 @@
  "net1.grant.finish": "finish signing in with {platform} in your browser (esc cancels)",
  "net1.grant.signed_in": "sending as {name} on {platform}, no account",
  "net1.grant.signed_out": "no longer sending on {platform}",
+ "net1.grant.turned_down": "{platform} would not take this sign-in just now, nothing was sent: try again, or sign in again (ctrl-l)",
  "net1.grant.youtube": "youtube sending needs a heatsync login",
  "net1.hs.back": "heatsync is back",
  "net1.hs.quiet": "heatsync went quiet, reconnecting",

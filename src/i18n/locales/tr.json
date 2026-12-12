@@ -1368,6 +1368,7 @@
  "net1.grant.finish": "tarayıcıda {platform} ile girişi tamamla (esc iptal eder)",
  "net1.grant.signed_in": "{platform} üzerinde {name} olarak gönderiyorsun, hesapsız",
  "net1.grant.signed_out": "artık {platform} üzerinde göndermiyorsun",
+ "net1.grant.turned_down": "{platform} bu girişi şu an kabul etmedi, hiçbir şey gönderilmedi: tekrar dene ya da yeniden giriş yap (ctrl-l)",
  "net1.grant.youtube": "youtube'a göndermek için heatsync girişi gerekir",
  "net1.hs.back": "heatsync geri geldi",
  "net1.hs.quiet": "heatsync sustu, yeniden bağlanılıyor",

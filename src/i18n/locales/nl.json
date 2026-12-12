@@ -1368,6 +1368,7 @@
  "net1.grant.finish": "rond het inloggen met {platform} af in je browser (esc annuleert)",
  "net1.grant.signed_in": "je stuurt als {name} op {platform}, zonder account",
  "net1.grant.signed_out": "je stuurt niet meer op {platform}",
+ "net1.grant.turned_down": "{platform} nam deze login nu niet aan, er is niets verstuurd: probeer opnieuw of log opnieuw in (ctrl-l)",
  "net1.grant.youtube": "sturen op youtube vraagt een heatsync-login",
  "net1.hs.back": "heatsync is terug",
  "net1.hs.quiet": "heatsync werd stil, opnieuw verbinden",

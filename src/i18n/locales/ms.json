@@ -1358,6 +1358,7 @@
  "net1.grant.finish": "selesaikan log masuk dengan {platform} dalam pelayar (esc batal)",
  "net1.grant.signed_in": "menghantar sebagai {name} di {platform}, tanpa akaun",
  "net1.grant.signed_out": "tidak lagi menghantar di {platform}",
+ "net1.grant.turned_down": "{platform} tidak menerima log masuk ini sebentar tadi, tiada apa dihantar: cuba lagi, atau log masuk semula (ctrl-l)",
  "net1.grant.youtube": "menghantar di youtube memerlukan log masuk heatsync",
  "net1.hs.back": "heatsync kembali",
  "net1.hs.quiet": "heatsync senyap, menyambung semula",

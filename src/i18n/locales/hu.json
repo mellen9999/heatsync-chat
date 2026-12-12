@@ -1368,6 +1368,7 @@
  "net1.grant.finish": "fejezd be a {platform}-bejelentkezést a böngészőben (esc megszakítja)",
  "net1.grant.signed_in": "{name} néven küldesz a(z) {platform} oldalon, fiók nélkül",
  "net1.grant.signed_out": "már nem küldesz a(z) {platform} oldalon",
+ "net1.grant.turned_down": "a(z) {platform} most nem fogadta el ezt a bejelentkezést, semmi sem ment el: próbáld újra, vagy jelentkezz be újra (ctrl-l)",
  "net1.grant.youtube": "a youtube-os küldéshez heatsync-bejelentkezés kell",
  "net1.hs.back": "a heatsync visszatért",
  "net1.hs.quiet": "a heatsync elhallgatott, újracsatlakozás",

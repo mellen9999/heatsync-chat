@@ -1378,6 +1378,7 @@
  "net1.grant.finish": "dokończ logowanie przez {platform} w przeglądarce (esc anuluje)",
  "net1.grant.signed_in": "wysyłasz jako {name} na {platform}, bez konta",
  "net1.grant.signed_out": "nie wysyłasz już na {platform}",
+ "net1.grant.turned_down": "{platform} nie przyjął teraz tego logowania, nic nie wysłano: spróbuj ponownie lub zaloguj się ponownie (ctrl-l)",
  "net1.grant.youtube": "wysyłanie na youtube wymaga logowania do heatsync",
  "net1.hs.back": "heatsync wrócił",
  "net1.hs.quiet": "heatsync ucichł, łączę ponownie",

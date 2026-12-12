@@ -1378,6 +1378,7 @@
  "net1.grant.finish": "termină autentificarea cu {platform} în browser (esc anulează)",
  "net1.grant.signed_in": "trimiți ca {name} pe {platform}, fără cont",
  "net1.grant.signed_out": "nu mai trimiți pe {platform}",
+ "net1.grant.turned_down": "{platform} nu a acceptat acum această autentificare, nu s-a trimis nimic: încearcă din nou sau autentifică-te din nou (ctrl-l)",
  "net1.grant.youtube": "trimiterea pe youtube cere autentificare heatsync",
  "net1.hs.back": "heatsync a revenit",
  "net1.hs.quiet": "heatsync a tăcut, se reconectează",

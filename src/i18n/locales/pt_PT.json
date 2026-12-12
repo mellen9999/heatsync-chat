@@ -1368,6 +1368,7 @@
  "net1.grant.finish": "termina o início de sessão com {platform} no navegador (esc cancela)",
  "net1.grant.signed_in": "a enviar como {name} no {platform}, sem conta",
  "net1.grant.signed_out": "já não estás a enviar no {platform}",
+ "net1.grant.turned_down": "o {platform} não aceitou este início de sessão agora, nada foi enviado: tenta de novo ou entra de novo (ctrl-l)",
  "net1.grant.youtube": "enviar no youtube precisa de uma sessão heatsync",
  "net1.hs.back": "o heatsync voltou",
  "net1.hs.quiet": "o heatsync ficou em silêncio, a religar",

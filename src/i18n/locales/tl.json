@@ -1368,6 +1368,7 @@
  "net1.grant.finish": "tapusin ang pag-sign in gamit ang {platform} sa browser (esc para kanselahin)",
  "net1.grant.signed_in": "nagpapadala bilang {name} sa {platform}, walang account",
  "net1.grant.signed_out": "hindi na nagpapadala sa {platform}",
+ "net1.grant.turned_down": "hindi tinanggap ng {platform} ang sign-in na ito ngayon, walang naipadala: subukan ulit, o mag-sign in ulit (ctrl-l)",
  "net1.grant.youtube": "kailangan ng heatsync login para magpadala sa youtube",
  "net1.hs.back": "bumalik na ang heatsync",
  "net1.hs.quiet": "tumahimik ang heatsync, kumokonekta ulit",

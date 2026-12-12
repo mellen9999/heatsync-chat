@@ -85,7 +85,9 @@ impl State {
   }
 
   // twitch turned the token irc was given down. true = it was a send-only sign-in's, which is handled here: renewed
-  // once; refused again straight after, it is dropped (a renewal that does not help would only loop)
+  // once; refused again straight after, it is left alone until the next hourly check (a renewal that does not help
+  // would only loop) and the person is told. the sign-in itself stays: only heatsync saying the platform refused the
+  // refresh token ends one
   pub(super) fn grant_refused_by_twitch(&mut self, bad: &str) -> bool {
     if !self.irc_grant || self.irc_as.as_ref().is_none_or(|(t, _)| t != bad) {
       return false;
@@ -96,8 +98,9 @@ impl State {
     self.irc_grant = false;
     self.grant_next = None;
     if again {
-      self.out.status(device::dropped(Platform::Twitch));
-      self.device_out(Platform::Twitch);
+      self.out.status(device::turned_down(Platform::Twitch));
+      self.standing.set_sendable(Platform::Twitch, Sendable::No);
+      self.grant_next = Some(Instant::now() + grant::VALIDATE_EVERY);
     } else {
       self.standing.set_sendable(Platform::Twitch, Sendable::Checking);
       self.grant_refused = Some(bad.to_owned());
@@ -231,10 +234,11 @@ mod tests {
     assert!(!st.irc_grant && st.irc_as.is_none());
   }
 
-  // twitch turning the sign-in's token down: renewed once and asked about again; refused again straight after, the
-  // sign-in is dropped (a renewal that cannot help must not loop), and a refusal of a heatsync token is not its business
+  // twitch turning the sign-in's token down: renewed once and asked about again; refused again straight after, it is
+  // left for an hour (a renewal that cannot help must not loop) but kept, and a refusal of a heatsync token is not
+  // its business
   #[tokio::test]
-  async fn twitch_refusing_a_send_only_token_renews_once_then_drops_the_sign_in() {
+  async fn twitch_refusing_a_send_only_token_renews_once_then_waits_an_hour_and_keeps_the_sign_in() {
     let (mut st, out, mut irc) = rig();
     st.token = None;
     st.standing.set(Who::Out);
@@ -249,16 +253,11 @@ mod tests {
     // the renewed token goes in, and twitch refuses that too
     st.grant_irc(&tok("access-token-2"));
     assert!(st.grant_refused_by_twitch("access-token-2"));
-    assert!(st.grant_next.is_none() && st.irc_as.is_none());
-    for _ in 0..50 {
-      if !st.twitch_g.has() {
-        break;
-      }
-      tokio::time::sleep(Duration::from_millis(10)).await;
-    }
-    assert!(!st.twitch_g.has(), "dropped for good");
-    assert!(said(&out).iter().any(|s| s.contains("sign in again")), "and the person is told");
-    assert_eq!(st.standing.hold(Platform::Twitch), Some(Why::Out));
+    assert!(st.irc_as.is_none() && !st.irc_grant);
+    assert!(st.grant_next.is_some_and(|at| at > Instant::now() + Duration::from_secs(3000)), "asked again in an hour");
+    assert!(st.twitch_g.has() && grant::load(Platform::Twitch).is_some(), "the sign-in stays, on disk too");
+    assert!(said(&out).iter().any(|s| s.contains("would not take") && s.contains("twitch")), "and the person is told");
+    assert_eq!(st.standing.hold(Platform::Twitch), Some(Why::Out), "nothing sends meanwhile");
   }
 
   // the heatsync login going away hands twitch chat back to the sign-in made to send; logging out of

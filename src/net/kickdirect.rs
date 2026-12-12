@@ -67,7 +67,9 @@ fn needs_sign_in() -> (Refused, bool) {
 }
 
 // one go. a 401 never landed, so it is renewed and tried once more; a second one means kick will not take this
-// sign-in at all (a permission it lacks, or it was ended on kick's side): it is dropped so the person signs in again
+// sign-in right now (a permission it lacks, kick having a moment, or it was ended on kick's side). nothing is dropped
+// for that: only heatsync saying the platform refused the refresh token ends a sign-in (device.rs). the person is
+// told it was not sent and can try again or sign in again
 async fn once(
   http: &reqwest::Client,
   api: &str,
@@ -84,14 +86,17 @@ async fn once(
       Fresh::None | Fresh::Gone => return Err(needs_sign_in()),
       Fresh::Offline(why) => return Err((Refused { why, unsent: true, link: false }, false)),
     };
+    // the token kick just turned down is still the one held: there was no renewal to try (no refresh token)
+    if bad.as_deref() == Some(g.access.as_str()) {
+      break;
+    }
     match attempt(http, api, &g.access, chan, text, reply).await {
       Attempt::Landed => return Ok(()),
       Attempt::Unauthorized => bad = Some(g.access),
       Attempt::Failed(go) => return Err(go),
     }
   }
-  keep.take().await;
-  Err(needs_sign_in())
+  Err((Refused { why: device::turned_down(Platform::Kick), unsent: true, link: false }, false))
 }
 
 enum Attempt {
@@ -304,8 +309,10 @@ mod tests {
     assert!(renew.await.unwrap()[0].starts_with("POST /api/cli/platform/refresh "));
   }
 
+  // kick answering 401 twice (even right after a renewal that worked) is kick having a moment, a scope it lacks or
+  // a login ended there: the person is told it was not sent, and the sign-in stays (only a refused refresh ends it)
   #[tokio::test]
-  async fn a_sign_in_kick_keeps_refusing_is_dropped_and_the_person_told_to_sign_in_again() {
+  async fn a_sign_in_kick_keeps_refusing_is_kept_and_the_person_told_it_was_not_sent() {
     let (c, k) = rig();
     learn("kd-three", 9);
     let renewed =
@@ -313,8 +320,47 @@ mod tests {
     let (heat, _) = script(vec![("200 OK", renewed)]).await;
     let (api, _) = script(vec![("401 Unauthorized", "{}"), ("401 Unauthorized", "{}")]).await;
     let r = send_at(&c, &api, &heat, &k, "kd-three", "hi", None).await.unwrap_err();
-    assert!(r.unsent && r.link, "never landed, and it needs the person: {r:?}");
-    assert!(!k.has(), "the sign-in is gone, so the app offers it again");
+    assert!(r.unsent && !r.link, "never landed, and nothing is asked of the person but a retry: {r:?}");
+    assert_eq!(r.why, device::turned_down(Platform::Kick));
+    assert!(k.has(), "the sign-in stays");
+    assert_eq!(
+      crate::net::grant::load(Platform::Kick).map(|g| g.access),
+      Some("kick-access-2".into()),
+      "with the renewed token"
+    );
+  }
+
+  // a 429, a 5xx and a line that timed out are never a reason to lose the sign-in
+  #[tokio::test]
+  async fn kick_being_slow_or_down_never_costs_the_sign_in() {
+    for (n, (code, body)) in
+      [("429 Too Many Requests", ""), ("503 Service Unavailable", ""), ("502 Bad Gateway", "")].into_iter().enumerate()
+    {
+      let (c, k) = rig();
+      let slug = format!("kd-slow-{n}");
+      learn(&slug, 9);
+      let (api, _) = script(vec![(code, body)]).await;
+      let r = send_at(&c, &api, "http://127.0.0.1:1", &k, &slug, "hi", None).await.unwrap_err();
+      assert!(!r.link, "{code}: {r:?}");
+      assert!(k.has(), "{code}: the sign-in stays");
+    }
+  }
+
+  // a sign-in with no refresh token has nothing to renew: kick's 401 is one try, said plainly, and it is kept
+  // while its token lives
+  #[tokio::test]
+  async fn a_401_on_a_sign_in_with_no_refresh_token_is_one_try_and_a_kept_sign_in() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let mut g = grant("kick-access-1", now_ms() + 3_600_000);
+    g.refresh = String::new();
+    let (k, rx, _) = keep(Platform::Kick, Some(g));
+    std::mem::forget(rx);
+    let c = reqwest::Client::new();
+    learn("kd-norefresh", 9);
+    let (api, seen) = script(vec![("401 Unauthorized", "{}"), ("200 OK", SENT)]).await;
+    let r = send_at(&c, &api, "http://127.0.0.1:1", &k, "kd-norefresh", "hi", None).await.unwrap_err();
+    assert!(r.unsent && !r.link && k.has(), "{r:?}");
+    drop(seen);
   }
 
   #[test]

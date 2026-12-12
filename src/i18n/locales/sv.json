@@ -1368,6 +1368,7 @@
  "net1.grant.finish": "slutför inloggningen med {platform} i webbläsaren (esc avbryter)",
  "net1.grant.signed_in": "skickar som {name} på {platform}, utan konto",
  "net1.grant.signed_out": "skickar inte längre på {platform}",
+ "net1.grant.turned_down": "{platform} tog inte emot den här inloggningen just nu, inget skickades: försök igen, eller logga in igen (ctrl-l)",
  "net1.grant.youtube": "att skicka på youtube kräver en heatsync-inloggning",
  "net1.hs.back": "heatsync är tillbaka",
  "net1.hs.quiet": "heatsync blev tyst, återansluter",

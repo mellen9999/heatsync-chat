@@ -1358,6 +1358,7 @@
  "net1.grant.finish": "브라우저에서 {platform} 로그인을 마무리하세요 (esc로 취소)",
  "net1.grant.signed_in": "{platform}에서 {name}(으)로 전송 중, 계정 없음",
  "net1.grant.signed_out": "더 이상 {platform}에서 전송하지 않아요",
+ "net1.grant.turned_down": "{platform}이(가) 지금 이 로그인을 받지 않았어요. 아무것도 전송되지 않았어요: 다시 시도하거나 다시 로그인하세요 (ctrl-l)",
  "net1.grant.youtube": "youtube로 보내려면 heatsync 로그인이 필요해요",
  "net1.hs.back": "heatsync 복구됨",
  "net1.hs.quiet": "heatsync 응답 없음, 재연결 중",

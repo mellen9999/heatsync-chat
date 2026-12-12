@@ -1368,6 +1368,7 @@
  "net1.grant.finish": "ब्राउज़र में {platform} से साइन इन पूरा करें (esc रद्द करता है)",
  "net1.grant.signed_in": "{platform} पर {name} के रूप में भेज रहे हैं, बिना खाते के",
  "net1.grant.signed_out": "अब {platform} पर नहीं भेज रहे",
+ "net1.grant.turned_down": "{platform} ने अभी यह साइन-इन नहीं लिया, कुछ भेजा नहीं गया: फिर कोशिश करें या दोबारा साइन इन करें (ctrl-l)",
  "net1.grant.youtube": "youtube पर भेजने के लिए heatsync लॉगिन चाहिए",
  "net1.hs.back": "heatsync वापस आ गया",
  "net1.hs.quiet": "heatsync चुप हो गया, फिर जुड़ रहे हैं",

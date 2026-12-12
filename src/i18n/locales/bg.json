@@ -1368,6 +1368,7 @@
  "net1.grant.finish": "завършете влизането с {platform} в браузъра (esc отказва)",
  "net1.grant.signed_in": "пишете като {name} в {platform}, без акаунт",
  "net1.grant.signed_out": "вече не пишете в {platform}",
+ "net1.grant.turned_down": "{platform} не прие това влизане сега, нищо не е изпратено: опитайте пак или влезте отново (ctrl-l)",
  "net1.grant.youtube": "за писане в youtube е нужен вход в heatsync",
  "net1.hs.back": "heatsync се върна",
  "net1.hs.quiet": "heatsync млъкна, свързвам пак",

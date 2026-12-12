@@ -1368,6 +1368,7 @@
  "net1.grant.finish": "schließe die Anmeldung mit {platform} im Browser ab (esc bricht ab)",
  "net1.grant.signed_in": "sendest als {name} auf {platform}, ohne Konto",
  "net1.grant.signed_out": "du sendest nicht mehr auf {platform}",
+ "net1.grant.turned_down": "{platform} hat diese Anmeldung eben nicht angenommen, nichts wurde gesendet: versuch es nochmal oder melde dich neu an (ctrl-l)",
  "net1.grant.youtube": "Senden auf youtube braucht eine heatsync-Anmeldung",
  "net1.hs.back": "heatsync ist wieder da",
  "net1.hs.quiet": "heatsync ist still geworden, verbinde neu",

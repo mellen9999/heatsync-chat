@@ -105,9 +105,10 @@ impl Keep {
     if !force && !grant::due(&g, now_ms()) {
       return Fresh::Token(g);
     }
-    // no refresh token to renew with: the token is used while it lives, then it is a sign-in again
+    // no refresh token to renew with: the token is used while it lives (a platform turning it down is its own
+    // word, not the end of the sign-in), then it is a sign-in again
     let renewed = if g.refresh.is_empty() {
-      if !force && g.expires > now_ms() {
+      if g.expires > now_ms() {
         return Fresh::Token(g);
       }
       Renewed::Refused
@@ -147,6 +148,11 @@ impl Keep {
 // the person-facing reason a send finds no sign-in to use
 pub fn dropped(p: Platform) -> String {
   f("net1.grant.dropped", &[("platform", p.name())])
+}
+
+// the platform would not take a send on this sign-in just now: the sign-in is kept, nothing was sent
+pub fn turned_down(p: Platform) -> String {
+  f("net1.grant.turned_down", &[("platform", p.name())])
 }
 
 pub fn youtube_words() -> &'static str {
@@ -276,6 +282,34 @@ mod tests {
     assert_eq!(k.fresh_at("http://127.0.0.1:1", None).await, Fresh::Gone);
     assert!(rx2.try_iter().any(|e| matches!(e, NetEvent::Status(s) if s.contains("sign in again"))));
     drop(rx);
+  }
+
+  // the platform turning a token down is its own word: with no refresh token there is nothing to renew, and a
+  // token that still lives stays the sign-in
+  #[tokio::test]
+  async fn a_token_the_platform_turned_down_but_with_no_refresh_token_is_kept_while_it_lives() {
+    let mut live = grant("access-token-1", now_ms() + 3_600_000);
+    live.refresh = String::new();
+    let (k, _rx, _) = keep(Platform::Kick, Some(live.clone()));
+    assert_eq!(k.fresh_at("http://127.0.0.1:1", Some("access-token-1")).await, Fresh::Token(live));
+    assert!(k.has());
+  }
+
+  // heatsync answering something other than a refusal (a 5xx, a 429, a bare 401) is never the end of a sign-in,
+  // even when the platform has just turned the token down
+  #[tokio::test]
+  async fn a_renewal_that_heatsync_could_not_answer_never_drops_the_sign_in() {
+    let (k, _rx, _) = keep(Platform::Kick, Some(grant("access-token-1", now_ms() + 3_600_000)));
+    for (code, body) in [
+      ("401 Unauthorized", "{}"),
+      ("429 Too Many Requests", "{}"),
+      ("502 Bad Gateway", r#"{"error_code":"upstream"}"#),
+      ("503 Service Unavailable", ""),
+    ] {
+      let o = serve(code, body).await;
+      assert!(matches!(k.fresh_at(&o, Some("access-token-1")).await, Fresh::Offline(_)), "{code}");
+      assert!(k.has(), "{code}: kept");
+    }
   }
 
   #[tokio::test]

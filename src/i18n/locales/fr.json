@@ -1368,6 +1368,7 @@
  "net1.grant.finish": "termine la connexion avec {platform} dans ton navigateur (esc annule)",
  "net1.grant.signed_in": "tu envoies en tant que {name} sur {platform}, sans compte",
  "net1.grant.signed_out": "tu n'envoies plus sur {platform}",
+ "net1.grant.turned_down": "{platform} n'a pas accepté cette connexion à l'instant, rien n'a été envoyé : réessaie ou reconnecte-toi (ctrl-l)",
  "net1.grant.youtube": "envoyer sur youtube demande une connexion heatsync",
  "net1.hs.back": "heatsync est de retour",
  "net1.hs.quiet": "heatsync ne répond plus, reconnexion",

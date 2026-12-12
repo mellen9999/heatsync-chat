@@ -1378,6 +1378,7 @@
  "net1.grant.finish": "завершіть вхід через {platform} у браузері (esc скасовує)",
  "net1.grant.signed_in": "надсилання від імені {name} у {platform}, без акаунта",
  "net1.grant.signed_out": "надсилання в {platform} вимкнено",
+ "net1.grant.turned_down": "{platform} зараз не прийняв цей вхід, нічого не надіслано: спробуйте знову або увійдіть заново (ctrl-l)",
  "net1.grant.youtube": "для надсилання в youtube потрібен вхід у heatsync",
  "net1.hs.back": "heatsync знову на зв’язку",
  "net1.hs.quiet": "heatsync замовк, підключаюсь знову",

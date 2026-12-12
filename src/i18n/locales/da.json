@@ -1368,6 +1368,7 @@
  "net1.grant.finish": "afslut login med {platform} i din browser (esc annullerer)",
  "net1.grant.signed_in": "sender som {name} på {platform}, uden konto",
  "net1.grant.signed_out": "sender ikke længere på {platform}",
+ "net1.grant.turned_down": "{platform} ville ikke tage imod dette login lige nu, intet blev sendt: prøv igen, eller log ind igen (ctrl-l)",
  "net1.grant.youtube": "at sende på youtube kræver et heatsync-login",
  "net1.hs.back": "heatsync er tilbage",
  "net1.hs.quiet": "heatsync blev tavs, forbinder igen",

@@ -1358,6 +1358,7 @@
  "net1.grant.finish": "请在浏览器中完成 {platform} 登录（esc 取消）",
  "net1.grant.signed_in": "正以 {name} 的身份在 {platform} 发送，无需账号",
  "net1.grant.signed_out": "已不再在 {platform} 发送",
+ "net1.grant.turned_down": "{platform} 刚才没有接受这次登录，没有发送任何内容：请重试，或重新登录 (ctrl-l)",
  "net1.grant.youtube": "要在 youtube 发送消息，需要登录 heatsync",
  "net1.hs.back": "heatsync 已恢复",
  "net1.hs.quiet": "heatsync 没有响应，正在重连",

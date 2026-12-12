@@ -1358,6 +1358,7 @@
  "net1.grant.finish": "ทำการลงชื่อเข้าใช้ด้วย {platform} ในเบราว์เซอร์ให้เสร็จ (esc ยกเลิก)",
  "net1.grant.signed_in": "กำลังส่งเป็น {name} บน {platform} โดยไม่มีบัญชี",
  "net1.grant.signed_out": "ไม่ได้ส่งบน {platform} อีกต่อไป",
+ "net1.grant.turned_down": "{platform} ไม่รับการลงชื่อเข้าใช้นี้ในตอนนี้ ไม่มีอะไรถูกส่ง: ลองอีกครั้ง หรือลงชื่อเข้าใช้ใหม่ (ctrl-l)",
  "net1.grant.youtube": "การส่งบน youtube ต้องเข้าสู่ระบบ heatsync",
  "net1.hs.back": "heatsync กลับมาแล้ว",
  "net1.hs.quiet": "heatsync เงียบไป กำลังเชื่อมต่อใหม่",

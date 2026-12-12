@@ -1408,6 +1408,7 @@
  "net1.grant.finish": "أكمل تسجيل الدخول عبر {platform} في متصفحك (esc للإلغاء)",
  "net1.grant.signed_in": "الإرسال باسم {name} على {platform}، بدون حساب",
  "net1.grant.signed_out": "لم يعد الإرسال على {platform} متاحًا",
+ "net1.grant.turned_down": "لم يقبل {platform} تسجيل الدخول هذا الآن ولم يُرسل شيء: حاول مجددًا أو سجّل الدخول من جديد (ctrl-l)",
  "net1.grant.youtube": "الإرسال على youtube يحتاج إلى تسجيل دخول heatsync",
  "net1.hs.back": "heatsync عاد",
  "net1.hs.quiet": "heatsync صامت، جارٍ إعادة الاتصال",

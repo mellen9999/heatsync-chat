@@ -1378,6 +1378,7 @@
  "net1.grant.finish": "dokončite prihlásenie cez {platform} v prehliadači (esc zruší)",
  "net1.grant.signed_in": "odosielate ako {name} na {platform}, bez účtu",
  "net1.grant.signed_out": "na {platform} už neodosielate",
+ "net1.grant.turned_down": "{platform} toto prihlásenie práve neprijal, nič sa neodoslalo: skúste to znova alebo sa prihláste znova (ctrl-l)",
  "net1.grant.youtube": "odosielanie na youtube vyžaduje prihlásenie do heatsync",
  "net1.hs.back": "heatsync je späť",
  "net1.hs.quiet": "heatsync stíchol, pripájam sa znova",
