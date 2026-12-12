@@ -4,8 +4,8 @@ every host heatsync-chat talks to, what it gets, and why. no analytics, no telem
 
 ## the short version
 
-- twitch chat goes straight from your machine to twitch. kick and youtube chat come through heatsync.
-- your heatsync login token goes to `heatsync.org` and nowhere else. the one other token in play is the twitch chat token heatsync hands you at login: it goes to twitch's chat server, so you can send.
+- twitch chat goes straight from your machine to twitch. kick and youtube chat come through heatsync, except a kick line sent with a sign-in made only to send (below): that goes straight to kick.
+- your heatsync login token goes to `heatsync.org` and nowhere else. the other tokens in play are the twitch chat token heatsync hands you at login, which goes to twitch's chat server so you can send, and the twitch or kick sign-in you can make only to send, with no heatsync account: it goes to that platform to send and to check it, and its refresh token goes to heatsync only to be renewed (see [sign in only to send](#sign-in-only-to-send)).
 - tokens are never written to a log or drawn on screen.
 - every request says `heatsync-chat/<version>` as its user agent and, like any website visit, the other side sees your ip.
 - chat lines are never saved to disk, bar the lines that pinged you (the mentions tab, see the bottom) and, only if you turn on `save chat logs` (`/chatlogs`, off by default), every line of your open channels. what is saved is listed at the bottom.
@@ -14,7 +14,7 @@ every host heatsync-chat talks to, what it gets, and why. no analytics, no telem
 
 | host | what for | what leaves your machine | when |
 |---|---|---|---|
-| `irc-ws.chat.twitch.tv` (wss) | twitch chat | the channels you open. logged out: a random guest name (`justinfan…`). logged in: your twitch name, the twitch chat token, and the lines you type | while the app runs |
+| `irc-ws.chat.twitch.tv` (wss) | twitch chat | the channels you open. logged out: a random guest name (`justinfan…`). logged in (with heatsync, or with a sign-in made only to send): your twitch name, the twitch chat token, and the lines you type | while the app runs |
 | `gql.twitch.tv` | twitch's public web api, with twitch's own public web client id. no cookies, no login | badge lists (global, and each channel you open: its name); a person's name color + picture (their name, when you open their card); prediction banner (the channel's name, every 15s while one runs, slowly otherwise); the stream half of `/status` (channel name); whether a channel is live and since when, once as its history loads, so a stream already under way gets its went-live line in the history (channel name; `/online` off stops it); pfps (names on screen, off by default) | as listed. `/predbanner` off stops the banner checks, `/avatars` is off until you turn it on. if twitch breaks it, see [when twitch's public web api breaks](#when-twitchs-public-web-api-breaks) |
 | `static-cdn.jtvnw.net` | twitch emote, badge and picture files | the file request | when a line shows one |
 | `heatsync.org` (https + wss) | the heatsync side of everything, see below | see below | while the app runs |
@@ -27,6 +27,9 @@ every host heatsync-chat talks to, what it gets, and why. no analytics, no telem
 | `fourtf.com` | chatterino badge art | the file request | when a line shows one |
 | `d3aqoihi2n8ty8.cloudfront.net` | twitch cheermote art (the pictures of a cheer word like `Cheer100`) | the file request | when a cheer line shows one |
 | `kick.com` | a kick channel's subscriber badge art; a kick chatter's profile picture | the channel's name (`/api/v2/channels/<name>`), the same call for both. kick *chat* does not go here, it comes through heatsync | when you open a kick channel (badges); with pfps on (pictures, off by default) |
+| `api.kick.com` | sending a kick line with a sign-in made only to send | the channel's name (once per channel, to find its id), then your line (and the id of the line you reply to) with your kick token. nothing of the line goes through heatsync, which sees it come back like everyone's | when you send a kick line with that sign-in; never with a heatsync login |
+| `id.twitch.tv` | twitch's own check and sign-out for a sign-in made only to send | your twitch token, to ask twitch whether it still works (twitch asks every app that holds a token to do this); at sign-out, the token and heatsync's twitch app id, to end it | when you sign in, then every hour while the app runs, and when you sign out |
+| `id.kick.com` | ending a kick sign-in made only to send | at sign-out, your kick token and its kind | when you sign out |
 | `files.kick.com` | kick emote pictures | the file request | when a line shows one |
 | `yt3.ggpht.com`, `*.googleusercontent.com` | youtube emoji and picture files a relayed line carries | the file request | when a line shows one |
 | `api.github.com`, `github.com`, `*.githubusercontent.com` | new versions | asking for the latest release (github sees your ip and which version you run); the download only if you press update (github sends it from its own file host, `*.githubusercontent.com`) | 20s after start, then every 6 hours. off with `/updates` |
@@ -64,6 +67,19 @@ a heatsync emote only draws on a line if that sender's own heatsync inventory ha
 
 a 7tv personal emote (the set a 7tv subscriber picked, which 7tv shows in any chat) draws only on lines that same chatter sent, and only when 7tv itself says that chatter's twitch id owns the set: never from a search, a catalog or a guess, never on a kick or youtube line, and never offered to you in tab-complete or the picker unless it is your own set. your own set is found from the same 7tv reply that finds your 7tv user, so it needs `7tv paints + badges` on too; `7tv personal emotes` adds nothing about you to what goes to 7tv. at most 1000 chatters' sets are held, about 4000 emotes in all, in memory only: nothing is written to disk.
 
+## sign in only to send
+
+the account screen (`/account`, or `ctrl-l` while logged out) can sign you in with twitch or kick just to send chat, with no heatsync account. youtube has no such sign-in.
+
+- **sign-in:** the app opens `heatsync.org`'s sign-in address in your browser with a one-time challenge and a port on `127.0.0.1` where it waits up to 5 minutes for the browser to come back. you sign in at the platform; heatsync gets the platform's token for you and hands it to this app once, through `/api/auth/native-exchange` (the one-time code and the verifier go there), and keeps nothing: no account, no copy.
+- **renewal:** shortly before the token ends (at most once a minute) the app sends the platform's name and the refresh token to `heatsync.org/api/cli/platform/refresh`, which passes it to the platform and hands the new tokens straight back. it stores none of it. a platform that gives no refresh token just signs in again when it ends.
+- **sending:** twitch lines go to `irc-ws.chat.twitch.tv` as your twitch name with that token; kick lines go to `api.kick.com`. a failed send says so; the token is never logged or shown.
+- **sign-out:** the file is deleted, and the app asks the platform to end the sign-in (both tokens). if the platform can't be reached, the chat says so and where to end it by hand.
+- **the emote ticket:** with no heatsync login, a line you send files its picks with heatsync first, so other heatsync apps draw them: `POST /api/emote-tickets` with each picked emote's word, provider and id (at most 40), no login, no token. the line then ends in an invisible ticket number. a line with no pick says hello once a day per name instead (no emotes, just that you send through heatsync). if heatsync doesn't answer in 1.5 seconds the line goes out plain. to show the heatsync mark on your name for other heatsync users, heatsync keeps your platform user id, your chat name and when you last sent a line this way, until 30 days after your last line, or until you erase your archive or your account.
+- **reading tickets:** for each ticketed line you see, the app asks `GET /api/emote-tickets/<id>` (the ticket number, no login) to draw that sender's picks.
+
+with a heatsync login none of this applies: sends go through heatsync as described above.
+
 ## what stays on your machine
 
 in `~/.config/heatsync-chat` (the folder is private to you, `0700`, and so is every file, `0600`; older installs are tightened at start):
@@ -71,6 +87,8 @@ in `~/.config/heatsync-chat` (the folder is private to you, `0700`, and so is ev
 - `settings`, `tabs`, `notes`, `filters`, `blocked` (emotes you hid), `hidden_paints`, `emote-frecency`, `recent`, `recent-gifs`, `tabsync` (your heatsync account's tab list as of the last sync, with your heatsync name, so tabs can be matched back after a restart; used only for that account), `presets` (only from older versions, which had settings presets; nothing reads it now and it is safe to delete), `picker-search` (which picker chips are on; never synced)
 - `mentions`: the last 500 lines that pinged you, with who sent them and which channel, tagged with your heatsync name so only you get them back. the mentions tab uses it to survive a restart; a file over a day old is dropped, and logging out (or another account logging in) deletes it
 - `token`: your heatsync login
+- `grant-twitch`, `grant-kick`: a sign-in made only to send: the access and refresh tokens, when they end, and the platform's name and id for you. deleted at sign-out
+- `hello`: the day each name (up to 12) last said hello to heatsync, so it does it once a day
 - `crash.log`: a line per crash, with anything secret cut out. it stays here; nothing sends it anywhere
 - `<name>.bak`: a file the app couldn't read gets moved here and the chat says so, so nothing is lost silently
 
