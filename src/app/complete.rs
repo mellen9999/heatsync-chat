@@ -2,13 +2,12 @@
 // cursor, the next ones cycle them in place, and a tooltip over the box names the shown one
 use super::App;
 use crate::emotes::Provider;
-use crate::emotes::draft::{From, Pic, Src};
+use crate::emotes::draft::{Pic, Src};
 use crate::emotes::mods;
 use crate::i18n::{f, t};
 use crate::law;
 use crate::model::catalog::{self, Cycle, Page, Rec, Registry};
 use crate::model::complete::{Complete, MAX, MIN_WORD, Pick, commands, emoji, people};
-use crate::model::message::Platform;
 use crate::model::settings::ColonList;
 use crate::model::slash;
 use crate::net::Cmd;
@@ -367,19 +366,10 @@ impl App {
     self.wake();
   }
 
-  // the picks of a line worth telling anyone: not a word twitch draws itself, not one you block, not the picture the
-  // word would have sent anyway. (what a ticket files for a line sent with no login, and what `ship_picks` vouches)
+  // the picks of a line worth telling anyone (`Draft::told`): what a ticket files for a line sent with no login,
+  // what `ship_picks` vouches and saves, and what your own row draws
   pub(super) fn told_picks(&self, text: &str, picks: &Registry) -> Vec<(Box<str>, crate::model::catalog::Rec)> {
-    let (d, res) = (self.draft(), &self.res);
-    picks
-      .sent(text)
-      .into_iter()
-      .filter(|(name, rec)| {
-        let plain = d.word(None, name);
-        let native = d.leg == Some(Platform::Twitch) && matches!(plain, Some((_, From::Native)));
-        !(native || res.blocked.contains(name, &rec.url) || plain.as_ref().is_some_and(|(f, _)| f.0 == rec.url))
-      })
-      .collect()
+    self.draft().told(&self.res.blocked, text, picks)
   }
 
   // a line is leaving with the picks made in it (tab, the picker, a clicked emote). a pick that is not

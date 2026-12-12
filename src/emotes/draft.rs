@@ -11,7 +11,7 @@ use super::personal::Personal;
 use super::{Emote, Emotes, Provider};
 use crate::heatsync::senders::Senders;
 use crate::law;
-use crate::model::catalog::Registry;
+use crate::model::catalog::{Rec, Registry};
 use crate::model::message::Platform;
 
 // url, native size (0 = unknown), zero-width overlay
@@ -72,6 +72,22 @@ impl<'a> Draft<'a> {
     self.named(picks, word).map(|(_, found, from)| (found, from))
   }
 
+  // the picks of a line worth telling anyone, by the law: the law keeps it a pick (a platform's emote you cannot use
+  // is none: the platform sends its word as text), not a word twitch draws itself, not one you block, not the picture
+  // the word would have sent anyway. what a send vouches, saves and draws on your own row, and what a ticket files
+  pub fn told(&self, blocked: &Blocked, text: &str, picks: &Registry) -> Vec<(Box<str>, Rec)> {
+    picks
+      .sent(text)
+      .into_iter()
+      .filter(|(name, rec)| {
+        let plain = self.word(None, name);
+        let native = self.leg == Some(Platform::Twitch) && matches!(plain, Some((_, From::Native)));
+        let kept = self.word(Some(picks), name).is_some_and(|(f, from)| from == From::Pick && f.0 == rec.url);
+        kept && !(native || blocked.contains(name, &rec.url) || plain.as_ref().is_some_and(|(f, _)| f.0 == rec.url))
+      })
+      .collect()
+  }
+
   // the same answer with the name that gave it: the word itself, or its base when it is read as `name0`
   pub fn named<'w>(&self, picks: Option<&Registry>, word: &'w str) -> Option<(&'w str, Found, From)> {
     let base = super::overlay_base(word);
@@ -100,9 +116,8 @@ impl<'a> Draft<'a> {
     }
     // a platform's emote you cannot use is no pick, whatever put it in the draft (a click on someone else's twitch
     // emote): the platform sends that word as text, and so does your own line. the one you can use answered above
-    let held = picks
-      .and_then(|p| if fold { p.get_fold(word) } else { p.get(word) })
-      .filter(|r| !matches!(r.provider, "twitch" | "kick" | "youtube"));
+    let held =
+      picks.and_then(|p| if fold { p.get_fold(word) } else { p.get(word) }).filter(|r| !is_platform(r.provider));
     if let Some(r) = held {
       return Some(((r.url.clone(), (0, 0), r.zero_width), From::Pick));
     }
@@ -394,7 +409,12 @@ pub fn tag(p: Provider) -> &'static str {
   }
 }
 
-// the provider a picture's address is on. anything else is heatsync's
+// a platform's own provider: its emote is never a heatsync emote, a pick, or a thing to save to an inventory
+pub fn is_platform(provider: &str) -> bool {
+  matches!(provider, "twitch" | "kick" | "youtube")
+}
+
+// the provider a picture's address is on. anything else is heatsync's. youtube's emoji sit on google's image hosts
 pub fn host(url: &str) -> &'static str {
   const HOSTS: [(&str, &str); 5] = [
     ("https://cdn.7tv.app/", "7tv"),
@@ -403,5 +423,34 @@ pub fn host(url: &str) -> &'static str {
     ("https://static-cdn.jtvnw.net/", "twitch"),
     ("https://files.kick.com/", "kick"),
   ];
-  HOSTS.iter().find(|(h, _)| url.starts_with(h)).map_or("heatsync", |(_, p)| p)
+  let google = crate::images::url::host(url).is_some_and(|h| {
+    ["ggpht.com", "googleusercontent.com"]
+      .iter()
+      .any(|d| h == *d || h.strip_suffix(d).is_some_and(|p| p.ends_with('.')))
+  });
+  match google {
+    true => "youtube",
+    false => HOSTS.iter().find(|(h, _)| url.starts_with(h)).map_or("heatsync", |(_, p)| p),
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn a_picture_is_on_the_provider_whose_host_serves_it() {
+    for (url, p) in [
+      ("https://cdn.7tv.app/emote/A/1x.webp", "7tv"),
+      ("https://static-cdn.jtvnw.net/emoticons/v2/1/default/dark/1.0", "twitch"),
+      ("https://files.kick.com/emotes/4/fullsize", "kick"),
+      ("https://yt3.ggpht.com/abc=w24-h24", "youtube"),
+      ("https://yt4.googleusercontent.com/abc", "youtube"),
+      ("https://cdn.heatsync.org/e/x.webp", "heatsync"),
+      ("https://evilggpht.com/x", "heatsync"),
+    ] {
+      assert_eq!(host(url), p, "{url}");
+    }
+    assert!(is_platform("youtube") && !is_platform("heatsync") && !is_platform("7tv"));
+  }
 }

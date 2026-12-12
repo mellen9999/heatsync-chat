@@ -744,3 +744,98 @@ fn headless_upcoming_connects_without_the_dot() {
   assert!(app.live.has(Platform::Youtube, "@abc"), "connected lights it");
   assert_eq!(said(&app), before, "connected says nothing");
 }
+
+// what one send of a clicked emote put out: its sends' texts, the emote changes, the vouched names, the
+// names the origin tag carried, and the picks the echo of your own row would wear
+struct Shipped {
+  texts: Vec<String>,
+  emotes: usize,
+  vouched: Vec<String>,
+  origin: Vec<String>,
+  own: usize,
+}
+
+fn click_and_send(app: &mut App, rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>, word: &str, url: &str) -> Shipped {
+  let rec = app.pick_of(word, url);
+  app.insert_pick(word, rec);
+  app.send();
+  let cmds: Vec<Cmd> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+  let names = |v: &[crate::net::hs_ws::Vouch]| v.iter().map(|v| v.name.to_string()).collect::<Vec<_>>();
+  Shipped {
+    texts: cmds.iter().filter_map(|c| if let Cmd::Send { text, .. } = c { Some(text.clone()) } else { None }).collect(),
+    emotes: cmds.iter().filter(|c| matches!(c, Cmd::Emote(_))).count(),
+    vouched: cmds
+      .iter()
+      .filter_map(|c| if let Cmd::Hs(crate::net::hs_ws::Cmd::Used(_, _, v)) = c { Some(names(v)) } else { None })
+      .flatten()
+      .collect(),
+    origin: cmds
+      .iter()
+      .filter_map(|c| if let Cmd::Hs(crate::net::hs_ws::Cmd::Origin(_, _, _, v)) = c { Some(names(v)) } else { None })
+      .flatten()
+      .collect(),
+    own: app.origins.picks_of(now_ms(), word, false).len(),
+  }
+}
+
+// a platform's emote you cannot use is never a pick (emote law, send rule 2): the platform sends the word as
+// text, so nothing is vouched, nothing joins your inventory, and your own row draws the word
+#[test]
+fn a_platform_emote_you_cannot_use_is_sent_as_its_word_and_saved_nowhere() {
+  for (word, url) in [
+    ("KappaRare", "https://static-cdn.jtvnw.net/emoticons/v2/555/default/dark/1.0"),
+    ("KickOnly", "https://files.kick.com/emotes/4242/fullsize"),
+    ("ytSmile", "https://yt3.ggpht.com/abc=w24-h24-c-k-nd"),
+  ] {
+    let (mut app, mut rx) = boot_all();
+    let s = click_and_send(&mut app, &mut rx, word, url);
+    assert_eq!(s.texts, [word, word, word], "{word}: the bare word on every leg");
+    assert_eq!((s.emotes, s.vouched.len(), s.origin.len(), s.own), (0, 0, 0, 0), "{word}: no add, vouch or own pick");
+  }
+}
+
+// the same emote you CAN use is the platform's own: sent as its word, drawn by the platform, vouched and saved nowhere
+#[test]
+fn a_twitch_emote_you_can_use_is_still_the_platforms_own() {
+  let sub = "https://static-cdn.jtvnw.net/emoticons/v2/999/default/dark/2.0";
+  let (mut app, mut rx) = boot();
+  let e = crate::emotes::Emote { url: sub.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
+  app.res.emotes.set_subs([("zqSub".into(), e)].into());
+  let s = click_and_send(&mut app, &mut rx, "zqSub", sub);
+  assert_eq!(s.texts, ["zqSub"]);
+  assert_eq!((s.emotes, s.vouched.len(), s.own), (0, 0, 0));
+  assert_eq!(app.box_url("zqSub").as_deref(), Some(sub), "the box draws it natively");
+}
+
+// a third-party or heatsync emote clicked in a chat line still goes to the room and joins your inventory
+#[test]
+fn a_third_party_emote_you_click_is_still_vouched_and_saved() {
+  for url in [
+    "https://cdn.7tv.app/emote/AAA/1x.webp",
+    "https://cdn.betterttv.net/emote/BBB/1x.webp",
+    "https://cdn.frankerfacez.com/emote/CCC/1",
+    "https://cdn.heatsync.org/e/zqpick.webp",
+  ] {
+    let (mut app, mut rx) = boot();
+    let s = click_and_send(&mut app, &mut rx, "zqPick", url);
+    assert_eq!(s.texts, ["zqPick"], "{url}");
+    assert_eq!((s.emotes, s.vouched, s.origin, s.own), (1, vec!["zqPick".into()], vec!["zqPick".into()], 1), "{url}");
+  }
+}
+
+// signed out the line files a ticket for its picks: a platform's emote is not one of them either
+#[test]
+fn a_signed_out_send_files_no_ticket_pick_for_a_platform_emote() {
+  let (net, mut rx) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into()], false);
+  let to = [(Platform::Twitch, Box::<str>::from("forsen"))];
+  app.on_grant(Platform::Twitch, Some("mellen".into()));
+  let mut picks = crate::model::catalog::Registry::default();
+  picks
+    .put("KappaRare", Some(app.pick_of("KappaRare", "https://static-cdn.jtvnw.net/emoticons/v2/555/default/dark/1.0")));
+  app.mint_ticket(&to, "KappaRare", &picks, "hsc-1");
+  let asked: Vec<usize> = std::iter::from_fn(|| rx.try_recv().ok())
+    .filter_map(|c| if let Cmd::Mint(a) = c { Some(a.picks.len()) } else { None })
+    .collect();
+  assert_eq!(asked, [0], "the ticket is asked for, with no pick in it");
+}

@@ -8,12 +8,14 @@
 
 use super::drawing::{SENDER, TS, alias, emote, provider, sets_of, stage_owner, stage_third, url};
 use super::*;
+use crate::emotes::block::Blocked;
 use crate::emotes::draft::Draft;
 use crate::emotes::personal::{Ev, Personal};
 use crate::emotes::{Emotes, Set};
 use crate::heatsync::senders::{Senders, parse_set};
 use crate::model::catalog::{Rec, Registry};
 use crate::model::message::Platform as Feed;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 // why a send step is one the box cannot say
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -30,6 +32,9 @@ enum Cannot {
 }
 
 type Chips = Vec<(String, String)>;
+
+// picks the real send let out, over every step: a check that never saw one proves nothing
+static TOLD: AtomicUsize = AtomicUsize::new(0);
 
 fn step(
   file: &Map<String, Value>,
@@ -163,6 +168,18 @@ fn step(
     now: TS,
     fold: s.get("fold").and_then(Value::as_bool) == Some(true),
   };
+  // what ships: the picks `Draft::told` lets out are the law's refs for those words, and a word the law says is
+  // text (`from` null) or the platform's own (`native`) is never one of them
+  let refs = obj(&expect["refs"], "refs")?;
+  let from = expect.get("from").and_then(Value::as_object);
+  for (name, rec) in d.told(&Blocked::default(), &text, &picks) {
+    TOLD.fetch_add(1, Ordering::Relaxed);
+    let law_from = from.and_then(|f| f.get(&*name)).and_then(Value::as_str);
+    let ok = refs.get(&*name).and_then(Value::as_str) == Some(&*alias(&rec.url)) && !matches!(law_from, Some("native"));
+    if !ok {
+      return Err(format!("{name} ships as a pick, the law says refs {:?} from {law_from:?}", refs.get(&*name)));
+    }
+  }
   let got: Chips = text
     .split(law::is_space)
     .filter_map(|word| d.word(Some(&picks), word).map(|(f, _)| (word.to_owned(), alias(&f.0))))
@@ -209,4 +226,5 @@ fn the_box_agrees_with_the_law_on_every_send_step_it_can_say() {
   let n = |k| cannot.get(&k).copied().unwrap_or(0);
   let split = (said, n(Cannot::Edit), n(Cannot::HsGlobal), n(Cannot::KickOwn), n(Cannot::KickOverflow));
   assert_eq!(split, (25, 7, 0, 1, 1), "the sending split moved");
+  assert!(TOLD.load(Ordering::Relaxed) > 0, "no step let a pick ship: the send check saw nothing");
 }
