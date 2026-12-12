@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "log masuk untuk baca dan hantar whisper dan dm (ctrl-l)",
  "app.clip.copied": "disalin",
  "app.emote.favs_moved": "{n} kegemaran dipindahkan ke akaun anda",
+ "app.emote.favs_stay": "{n} kegemaran kekal pada peranti ini: senarai akaun anda tiada ruang untuknya",
  "app.pinned.failed_stale": "tak dapat dimuatkan, memaparkan senarai terakhir",
  "app.pinned.failed_empty": "tak dapat memuatkan pos yang disemat",
  "app.cancel": "batal",

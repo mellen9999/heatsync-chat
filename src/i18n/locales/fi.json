@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "kirjaudu lukeaksesi ja lähettääksesi whisperit ja DM:t (ctrl-l)",
  "app.clip.copied": "kopioitu",
  "app.emote.favs_moved": "{n} suosikkia siirretty tilillesi",
+ "app.emote.favs_stay": "{n} suosikkia jää tälle laitteelle: tilisi listassa ei ole niille tilaa",
  "app.pinned.failed_stale": "lataus ei onnistunut, näkyy viimeisin lista",
  "app.pinned.failed_empty": "kiinnitettyjä viestejä ei voitu ladata",
  "app.cancel": "peruuta",

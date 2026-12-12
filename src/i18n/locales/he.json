@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "התחבר כדי לקרוא ולשלוח whispers ו-DM (ctrl-l)",
  "app.clip.copied": "הועתק",
  "app.emote.favs_moved": "{n} מועדפים הועברו לחשבון שלך",
+ "app.emote.favs_stay": "{n} מועדפים נשארים במכשיר הזה: ברשימה של החשבון שלך אין להם מקום",
  "app.pinned.failed_stale": "הטעינה נכשלה, מוצגת הרשימה האחרונה",
  "app.pinned.failed_empty": "לא ניתן לטעון את הפוסטים המוצמדים",
  "app.cancel": "ביטול",

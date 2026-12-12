@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "登入後即可讀取與傳送私語和私訊（ctrl-l）",
  "app.clip.copied": "已複製",
  "app.emote.favs_moved": "已把 {n} 個收藏移到帳號",
+ "app.emote.favs_stay": "{n} 個收藏留在這台裝置上：帳號的清單放不下了",
  "app.pinned.failed_stale": "無法載入，顯示的是上次的清單",
  "app.pinned.failed_empty": "無法載入置頂貼文",
  "app.cancel": "取消",

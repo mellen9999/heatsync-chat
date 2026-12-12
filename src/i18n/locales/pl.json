@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "zaloguj się, by czytać i wysyłać whispery i dm (ctrl-l)",
  "app.clip.copied": "skopiowano",
  "app.emote.favs_moved": "{n} ulubionych przeniesiono na konto",
+ "app.emote.favs_stay": "{n} ulubionych zostaje na tym urządzeniu: na liście twojego konta nie ma dla nich miejsca",
  "app.pinned.failed_stale": "nie udało się wczytać, pokazuję ostatnią listę",
  "app.pinned.failed_empty": "nie udało się wczytać przypiętych postów",
  "app.cancel": "anuluj",

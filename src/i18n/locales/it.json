@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "accedi per leggere e inviare whisper e dm (ctrl-l)",
  "app.clip.copied": "copiato",
  "app.emote.favs_moved": "{n} preferiti spostati sul tuo account",
+ "app.emote.favs_stay": "{n} preferiti restano su questo dispositivo: la lista del tuo account non ha posto per loro",
  "app.pinned.failed_stale": "impossibile caricare, mostro l'ultima lista",
  "app.pinned.failed_empty": "impossibile caricare i post fissati",
  "app.cancel": "annulla",

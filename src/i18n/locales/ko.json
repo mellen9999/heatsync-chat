@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "whisper와 dm을 읽고 보내려면 로그인 (ctrl-l)",
  "app.clip.copied": "복사됨",
  "app.emote.favs_moved": "즐겨찾기 {n}개를 계정으로 옮겼어요",
+ "app.emote.favs_stay": "즐겨찾기 {n}개는 이 기기에 남아요: 계정 목록에 자리가 없어요",
  "app.pinned.failed_stale": "불러오지 못함, 마지막 목록을 보여줘요",
  "app.pinned.failed_empty": "고정된 글을 불러오지 못함",
  "app.cancel": "취소",

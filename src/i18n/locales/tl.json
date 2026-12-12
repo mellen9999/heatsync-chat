@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "mag-log in para magbasa at magpadala ng whispers at dms (ctrl-l)",
  "app.clip.copied": "nakopya",
  "app.emote.favs_moved": "{n} paborito ang inilipat sa account mo",
+ "app.emote.favs_stay": "{n} paborito ang mananatili sa device na ito: walang espasyo para sa kanila sa listahan ng account mo",
  "app.pinned.failed_stale": "hindi ma-load, ipinapakita ang huling listahan",
  "app.pinned.failed_empty": "hindi ma-load ang mga naka-pin na post",
  "app.cancel": "kanselahin",

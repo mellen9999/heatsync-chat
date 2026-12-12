@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "log ind for at læse og sende whispers og dm'er (ctrl-l)",
  "app.clip.copied": "kopieret",
  "app.emote.favs_moved": "{n} favoritter flyttet til din konto",
+ "app.emote.favs_stay": "{n} favoritter bliver på denne enhed: der er ikke plads til dem på din kontos liste",
  "app.pinned.failed_stale": "kunne ikke indlæse, viser sidste liste",
  "app.pinned.failed_empty": "kunne ikke indlæse de fastgjorte opslag",
  "app.cancel": "annullér",

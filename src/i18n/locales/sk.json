@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "prihlás sa na čítanie a odosielanie šepotov a dm (ctrl-l)",
  "app.clip.copied": "skopírované",
  "app.emote.favs_moved": "{n} obľúbených presunutých do účtu",
+ "app.emote.favs_stay": "{n} obľúbených zostáva na tomto zariadení: v zozname tvojho účtu pre ne nie je miesto",
  "app.pinned.failed_stale": "nepodarilo sa načítať, zobrazený posledný zoznam",
  "app.pinned.failed_empty": "pripnuté príspevky sa nepodarilo načítať",
  "app.cancel": "zrušiť",

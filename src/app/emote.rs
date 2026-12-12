@@ -273,6 +273,21 @@ impl App {
     }
   }
 
+  // the account's list is here: the pins kept on this machine go up as far as it has room, once per login. the
+  // ones it has no room for stay here beside its list, and the line says so
+  pub(super) fn favorites_offer(&mut self) {
+    if self.res.favorites.offered() {
+      return;
+    }
+    if let Some(list) = self.res.favorites.promote() {
+      self.net.send(Cmd::Emote(EmoteCmd::Favorites(list)));
+    }
+    let n = self.res.favorites.left_over();
+    if n > 0 && self.res.favorites.offered() {
+      self.say(f("app.emote.favs_stay", &[("n", &n.to_string())]));
+    }
+  }
+
   // the account answered a write: pins it took from this machine are its own now
   pub(super) fn favorites_answered(&mut self, taken: bool) {
     let moved = self.res.favorites.answered(taken);

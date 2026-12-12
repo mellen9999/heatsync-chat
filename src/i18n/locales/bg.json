@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "влез, за да четеш и пращаш whispers и dm (ctrl-l)",
  "app.clip.copied": "копирано",
  "app.emote.favs_moved": "{n} любими са преместени в акаунта ти",
+ "app.emote.favs_stay": "{n} любими остават на това устройство: в списъка на акаунта ти няма място за тях",
  "app.pinned.failed_stale": "не се зареди, показан е последният списък",
  "app.pinned.failed_empty": "закачените публикации не се заредиха",
  "app.cancel": "отказ",

@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "conectează-te ca să citești și să trimiți whisper-uri și dm-uri (ctrl-l)",
  "app.clip.copied": "copiat",
  "app.emote.favs_moved": "{n} favorite mutate în contul tău",
+ "app.emote.favs_stay": "{n} favorite rămân pe acest dispozitiv: lista contului tău nu are loc pentru ele",
  "app.pinned.failed_stale": "nu s-a putut încărca, se arată ultima listă",
  "app.pinned.failed_empty": "nu s-au putut încărca postările fixate",
  "app.cancel": "anulează",

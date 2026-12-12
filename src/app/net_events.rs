@@ -1081,10 +1081,8 @@ impl App {
           self.favorites_changed();
         }
         // pins kept on this machine go to the account, as many as it has room for
-        if self.me.is_some()
-          && let Some(list) = self.res.favorites.promote()
-        {
-          self.net.send(Cmd::Emote(crate::net::emote_ops::EmoteCmd::Favorites(list)));
+        if self.me.is_some() {
+          self.favorites_offer();
         }
         self.favorites_persist();
       }

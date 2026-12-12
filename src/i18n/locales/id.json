@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "masuk untuk membaca dan mengirim whisper dan dm (ctrl-l)",
  "app.clip.copied": "tersalin",
  "app.emote.favs_moved": "{n} favorit dipindahkan ke akunmu",
+ "app.emote.favs_stay": "{n} favorit tetap di perangkat ini: daftar akunmu tidak punya ruang untuknya",
  "app.pinned.failed_stale": "gagal memuat, menampilkan daftar terakhir",
  "app.pinned.failed_empty": "gagal memuat postingan tersemat",
  "app.cancel": "batal",

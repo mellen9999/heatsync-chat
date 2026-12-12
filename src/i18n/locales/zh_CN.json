@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "登录后可收发悄悄话和私信 (ctrl-l)",
  "app.clip.copied": "已复制",
  "app.emote.favs_moved": "已把 {n} 个收藏移到账号",
+ "app.emote.favs_stay": "{n} 个收藏留在这台设备上：账号的列表放不下了",
  "app.pinned.failed_stale": "无法加载，显示的是上次的列表",
  "app.pinned.failed_empty": "无法加载置顶帖子",
  "app.cancel": "取消",

@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "inicia sessão para ler e enviar sussurros e dms (ctrl-l)",
  "app.clip.copied": "copiado",
  "app.emote.favs_moved": "{n} favoritos passados para a tua conta",
+ "app.emote.favs_stay": "{n} favoritos ficam neste dispositivo: a lista da tua conta não tem espaço para eles",
  "app.pinned.failed_stale": "não deu para carregar, a mostrar a última lista",
  "app.pinned.failed_empty": "não deu para carregar as publicações afixadas",
  "app.cancel": "cancelar",

@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "ล็อกอินเพื่ออ่านและส่งกระซิบและ dm (ctrl-l)",
  "app.clip.copied": "คัดลอกแล้ว",
  "app.emote.favs_moved": "ย้ายรายการโปรด {n} รายการไปยังบัญชีแล้ว",
+ "app.emote.favs_stay": "รายการโปรด {n} รายการอยู่บนอุปกรณ์นี้ต่อไป: รายการของบัญชีไม่มีที่ว่างให้",
  "app.pinned.failed_stale": "โหลดไม่ได้ แสดงรายการล่าสุด",
  "app.pinned.failed_empty": "โหลดโพสต์ที่ปักหมุดไม่ได้",
  "app.cancel": "ยกเลิก",

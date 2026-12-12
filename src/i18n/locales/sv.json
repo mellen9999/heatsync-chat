@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "logga in för att läsa och skicka viskningar och dm (ctrl-l)",
  "app.clip.copied": "kopierat",
  "app.emote.favs_moved": "{n} favoriter flyttade till ditt konto",
+ "app.emote.favs_stay": "{n} favoriter blir kvar på den här enheten: det finns inte plats för dem i kontots lista",
  "app.pinned.failed_stale": "kunde inte ladda, visar senaste listan",
  "app.pinned.failed_empty": "kunde inte ladda fästa inlägg",
  "app.cancel": "avbryt",

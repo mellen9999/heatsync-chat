@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "jelentkezz be a whisperek és dm-ek olvasásához és küldéséhez (ctrl-l)",
  "app.clip.copied": "másolva",
  "app.emote.favs_moved": "{n} kedvenc átkerült a fiókodba",
+ "app.emote.favs_stay": "{n} kedvenc ezen az eszközön marad: a fiókod listájában nincs hely nekik",
  "app.pinned.failed_stale": "nem sikerült betölteni, az utolsó lista látszik",
  "app.pinned.failed_empty": "nem sikerült betölteni a kitűzött posztokat",
  "app.cancel": "mégse",

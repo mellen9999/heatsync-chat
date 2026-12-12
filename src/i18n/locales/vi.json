@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "đăng nhập để đọc và gửi whisper và dm (ctrl-l)",
  "app.clip.copied": "đã sao chép",
  "app.emote.favs_moved": "đã chuyển {n} mục yêu thích sang tài khoản",
+ "app.emote.favs_stay": "{n} mục yêu thích ở lại thiết bị này: danh sách của tài khoản không còn chỗ cho chúng",
  "app.pinned.failed_stale": "không tải được, đang hiện danh sách cuối",
  "app.pinned.failed_empty": "không tải được bài đã ghim",
  "app.cancel": "hủy",

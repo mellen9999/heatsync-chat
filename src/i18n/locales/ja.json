@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "ログインして whisper と dm を読み書き (ctrl-l)",
  "app.clip.copied": "コピーしました",
  "app.emote.favs_moved": "{n} 件のお気に入りをアカウントに移しました",
+ "app.emote.favs_stay": "{n} 件のお気に入りはこの端末に残ります: アカウントの一覧に空きがありません",
  "app.pinned.failed_stale": "読み込めません。前回の一覧を表示中",
  "app.pinned.failed_empty": "固定投稿を読み込めません",
  "app.cancel": "キャンセル",

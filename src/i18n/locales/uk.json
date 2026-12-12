@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "увійди, щоб читати й писати шепіт і dm (ctrl-l)",
  "app.clip.copied": "скопійовано",
  "app.emote.favs_moved": "{n} обраних перенесено в акаунт",
+ "app.emote.favs_stay": "{n} обраних лишається на цьому пристрої: у списку акаунта для них немає місця",
  "app.pinned.failed_stale": "не вдалося завантажити, показано останній список",
  "app.pinned.failed_empty": "не вдалося завантажити закріплені пости",
  "app.cancel": "скасувати",

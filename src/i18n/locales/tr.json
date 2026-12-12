@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "fısıltı ve dm okumak ve göndermek için giriş yap (ctrl-l)",
  "app.clip.copied": "kopyalandı",
  "app.emote.favs_moved": "{n} favori hesabına taşındı",
+ "app.emote.favs_stay": "{n} favori bu cihazda kalıyor: hesabının listesinde onlara yer yok",
  "app.pinned.failed_stale": "yüklenemedi, son liste gösteriliyor",
  "app.pinned.failed_empty": "sabitli gönderiler yüklenemedi",
  "app.cancel": "iptal",

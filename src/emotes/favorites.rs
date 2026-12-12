@@ -133,6 +133,8 @@ pub struct Favorites {
   unsent: u32,
   // the machine's own list changed since it was last written down
   device_dirty: bool,
+  // this login already offered the machine's pins to the account (once: a refusal must not be asked again forever)
+  offered: bool,
 }
 
 // the file the pins kept on this machine are in
@@ -188,6 +190,7 @@ impl Favorites {
   // logged out, or another account: its list is not the next one's (what this machine kept is)
   pub fn clear(&mut self) -> bool {
     self.unsent = 0;
+    self.offered = false;
     let before = self.list.len();
     self.list.retain(|f| f.local);
     self.list.iter_mut().for_each(|f| f.promoting = false);
@@ -203,7 +206,7 @@ impl Favorites {
   // signed in with pins kept here: the account's list with as many of them added as it has room for, to send. what
   // is sent counts as the account's once a write that carried it is taken (`answered`)
   pub fn promote(&mut self) -> Option<Value> {
-    if self.unsent > 0 {
+    if self.unsent > 0 || std::mem::replace(&mut self.offered, true) {
       return None;
     }
     let mut next: Vec<Fav> = self.list.iter().filter(|f| !f.local).cloned().collect();
@@ -276,6 +279,16 @@ impl Favorites {
     }
     self.device_dirty |= moved > 0;
     moved
+  }
+
+  // has this login already offered the machine's pins to the account
+  pub fn offered(&self) -> bool {
+    self.offered
+  }
+
+  // pins kept here that the account had no room for (not on their way to it): they stay, shown beside its list
+  pub fn left_over(&self) -> usize {
+    self.list.iter().filter(|f| f.local && !f.promoting).count()
   }
 
   // a favorite's own overlay flag, for a pick of one nothing here holds

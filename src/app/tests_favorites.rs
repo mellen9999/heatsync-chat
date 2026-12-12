@@ -226,7 +226,15 @@ fn a_login_adds_the_pins_kept_here_to_the_account_and_a_refusal_keeps_them_here(
   app.on_net(NetEvent::Favorites(parse(&account()).unwrap()));
   assert_eq!(favs(&app), ["zqPogAway", "zqPog", "zqAaa"]);
   assert_eq!(kept_names(), ["zqAaa"]);
-  // the next login check offers it again, and this time the account takes it
+  // asked once per login: the reload after a refusal does not offer it again (a refusing server is not hammered)
+  assert!(sent(&mut rx).is_empty());
+  app.on_net(NetEvent::Favorites(parse(&account()).unwrap()));
+  assert!(sent(&mut rx).is_empty());
+  // the next login offers it again, and this time the account takes it
+  app.on_net(NetEvent::Me(None));
+  app.me = Some(me());
+  app.on_net(NetEvent::Me(Some(me())));
+  app.on_net(NetEvent::Favorites(parse(&account()).unwrap()));
   assert_eq!(sent(&mut rx).len(), 1);
   app.on_net(NetEvent::FavoritesSaved(true));
   assert!(crate::store::read(crate::emotes::favorites::DEVICE).is_none(), "its own now: the file goes");
@@ -262,4 +270,27 @@ fn the_emote_menu_pins_the_picture_clicked() {
   assert_eq!(got[0], json!([{ "name": "zqPog", "url": stv("ROOM", "2x"), "provider": "7tv", "id": "ROOM" }]));
   assert!(app.res.favorites.has("zqPog", &stv("ROOM", "4x")));
   assert!(!app.res.favorites.has("zqPog", &stv("OTHER", "1x")), "another zqPog is not the favorite");
+}
+
+// an account whose list is already full: nothing can go up, the pin stays here beside it, and the line says so once
+#[test]
+fn pins_the_account_has_no_room_for_stay_here_and_the_line_says_so_once() {
+  let (mut app, mut rx) = app();
+  app.me = None;
+  app.toggle_picker();
+  let at = tiles(&app).iter().position(|t| t.1 == "zqAaa").unwrap();
+  app.picker.as_mut().unwrap().sel = at;
+  alt_f(&mut app);
+  app.me = Some(me());
+  let full: Vec<Value> = (0..32)
+    .map(|i| json!({ "name": format!("full{i}"), "url": stv(&format!("ID{i:02}"), "2x"), "provider": "7tv" }))
+    .collect();
+  app.on_net(NetEvent::Favorites(parse(&Value::Array(full.clone())).unwrap()));
+  assert!(sent(&mut rx).is_empty(), "nothing fits: nothing is sent");
+  let said = |app: &App| app.tabs[app.active].view.msgs().filter(|m| m.body.contains("stay on this device")).count();
+  assert_eq!(said(&app), 1);
+  assert_eq!(app.res.favorites.list().len(), 33, "shown beside the account's list");
+  app.on_net(NetEvent::Favorites(parse(&Value::Array(full)).unwrap()));
+  assert_eq!(said(&app), 1, "once, not at every reload");
+  assert_eq!(kept_names(), ["zqAaa"]);
 }

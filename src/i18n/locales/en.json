@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "log in to read and send whispers and dms (ctrl-l)",
  "app.clip.copied": "copied",
  "app.emote.favs_moved": "{n} favorites moved to your account",
+ "app.emote.favs_stay": "{n} favorites stay on this device: your account's list has no room for them",
  "app.pinned.failed_stale": "couldn't load, showing the last list",
  "app.pinned.failed_empty": "couldn't load pinned posts",
  "app.cancel": "cancel",

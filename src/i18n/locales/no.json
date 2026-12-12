@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "logg inn for å lese og sende whispers og dm-er (ctrl-l)",
  "app.clip.copied": "kopiert",
  "app.emote.favs_moved": "{n} favoritter flyttet til kontoen din",
+ "app.emote.favs_stay": "{n} favoritter blir på denne enheten: det er ikke plass til dem i kontoens liste",
  "app.pinned.failed_stale": "kunne ikke laste, viser forrige liste",
  "app.pinned.failed_empty": "kunne ikke laste festede innlegg",
  "app.cancel": "avbryt",

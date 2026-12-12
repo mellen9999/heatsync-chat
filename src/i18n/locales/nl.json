@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "log in om whispers en dms te lezen en te sturen (ctrl-l)",
  "app.clip.copied": "gekopieerd",
  "app.emote.favs_moved": "{n} favorieten verplaatst naar je account",
+ "app.emote.favs_stay": "{n} favorieten blijven op dit apparaat: er is geen plek voor in de lijst van je account",
  "app.pinned.failed_stale": "laden mislukt, laatste lijst wordt getoond",
  "app.pinned.failed_empty": "vastgezette berichten konden niet laden",
  "app.cancel": "annuleren",

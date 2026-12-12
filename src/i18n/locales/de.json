@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "melde dich an, um Flüsternachrichten und DMs zu lesen und zu senden (ctrl-l)",
  "app.clip.copied": "kopiert",
  "app.emote.favs_moved": "{n} Favoriten in dein Konto verschoben",
+ "app.emote.favs_stay": "{n} Favoriten bleiben auf diesem Gerät: in der Liste deines Kontos ist kein Platz für sie",
  "app.pinned.failed_stale": "konnte nicht geladen werden, letzte Liste wird gezeigt",
  "app.pinned.failed_empty": "angeheftete Beiträge konnten nicht geladen werden",
  "app.cancel": "abbrechen",

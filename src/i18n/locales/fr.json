@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "connecte-toi pour lire et envoyer des chuchotements et dms (ctrl-l)",
  "app.clip.copied": "copié",
  "app.emote.favs_moved": "{n} favoris déplacés vers ton compte",
+ "app.emote.favs_stay": "{n} favoris restent sur cet appareil : la liste de ton compte n'a plus de place pour eux",
  "app.pinned.failed_stale": "chargement impossible, voici la dernière liste",
  "app.pinned.failed_empty": "chargement des posts épinglés impossible",
  "app.cancel": "annuler",

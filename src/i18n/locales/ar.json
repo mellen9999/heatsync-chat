@@ -27,6 +27,7 @@
  "app.builtin.empty_whispers": "سجّل الدخول لقراءة وإرسال الهمسات والرسائل الخاصة (ctrl-l)",
  "app.clip.copied": "تم النسخ",
  "app.emote.favs_moved": "تم نقل {n} من المفضلة إلى حسابك",
+ "app.emote.favs_stay": "{n} من المفضلة تبقى على هذا الجهاز: لا مكان لها في قائمة حسابك",
  "app.pinned.failed_stale": "تعذّر التحميل، تظهر آخر قائمة",
  "app.pinned.failed_empty": "تعذّر تحميل المنشورات المثبّتة",
  "app.cancel": "إلغاء",
