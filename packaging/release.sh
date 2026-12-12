@@ -75,7 +75,7 @@ for arch in $arches; do
   pack="$out/pack-$arch/heatsync-chat"
   mkdir -p "$pack"
   cp "$built" packaging/install.sh packaging/heatsync-chat.desktop LICENSE "$pack/"
-  cp assets/icon-48.png assets/icon-96.png "$pack/"
+  cp assets/icon-48.png assets/icon-96.png assets/icon-128.png assets/icon-256.png assets/icon-512.png "$pack/"
   tar -C "$out/pack-$arch" -czf "$out/$name.tar.gz" heatsync-chat
   files="$files $name $name.sig2 $name.tar.gz"
   sums="$sums $name $name.tar.gz"

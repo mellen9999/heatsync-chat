@@ -20,12 +20,14 @@ esac
 case "${XDG_DATA_HOME:-}" in /*) data=$XDG_DATA_HOME ;; *) data=$HOME/.local/share ;; esac
 app="$HOME/.local/bin/heatsync-chat"
 entry="$data/applications/heatsync-chat.desktop"
-icon48="$data/icons/hicolor/48x48/apps/heatsync-chat.png"
-icon96="$data/icons/hicolor/96x96/apps/heatsync-chat.png"
+sizes="48 96 128 256 512"
+icons=""
+for s in $sizes; do icons="$icons $data/icons/hicolor/${s}x${s}/apps/heatsync-chat.png"; done
 
 if [ "$mode" = uninstall ]; then
   gone=0
-  for f in "$app" "$entry" "$icon48" "$icon96"; do
+  # shellcheck disable=SC2086
+  for f in "$app" "$entry" $icons; do
     if [ -e "$f" ] || [ -L "$f" ]; then
       rm -f -- "$f"
       echo "removed $f"
@@ -41,7 +43,10 @@ if [ "$mode" = uninstall ]; then
 fi
 
 here=$(cd "$(dirname "$0")" && pwd)
-for f in heatsync-chat heatsync-chat.desktop icon-48.png icon-96.png; do
+icon_files=""
+for s in $sizes; do icon_files="$icon_files icon-$s.png"; done
+# shellcheck disable=SC2086
+for f in heatsync-chat heatsync-chat.desktop $icon_files; do
   [ -f "$here/$f" ] || { echo "$f is missing from $here: unpack the release again and run install.sh from inside that folder" >&2; exit 1; }
 done
 
@@ -55,7 +60,7 @@ exec_path() {
 }
 
 # each file lands whole or not at all: written beside its place, then renamed into it (a running copy keeps running)
-trap 'rm -f -- "$app.new" "$entry.new" "$icon48.new" "$icon96.new"' EXIT
+trap 'rm -f -- "$app.new" "$entry.new"; for s in $sizes; do rm -f -- "$data/icons/hicolor/${s}x${s}/apps/heatsync-chat.png.new"; done' EXIT
 put() { # mode source destination
   mkdir -p -- "$(dirname "$3")"
   install -m "$1" "$2" "$3.new"
@@ -66,8 +71,9 @@ mkdir -p -- "$(dirname "$entry")"
 line="Exec=$(exec_path "$app")" awk '/^Exec=/ { print ENVIRON["line"]; next } { print }' "$here/heatsync-chat.desktop" > "$entry.new"
 chmod 644 "$entry.new"
 mv -f -- "$entry.new" "$entry"
-put 644 "$here/icon-48.png" "$icon48"
-put 644 "$here/icon-96.png" "$icon96"
+for s in $sizes; do
+  put 644 "$here/icon-$s.png" "$data/icons/hicolor/${s}x${s}/apps/heatsync-chat.png"
+done
 
 echo "done: open 'heatsync chat' from your app menu, or run $app"
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "(add $HOME/.local/bin to your PATH to run it as just: heatsync-chat)" ;; esac

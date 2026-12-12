@@ -38,5 +38,8 @@ package() {
   install -Dm644 heatsync-chat.desktop "$pkgdir/usr/share/applications/heatsync-chat.desktop"
   install -Dm644 icon-48.png "$pkgdir/usr/share/icons/hicolor/48x48/apps/heatsync-chat.png"
   install -Dm644 icon-96.png "$pkgdir/usr/share/icons/hicolor/96x96/apps/heatsync-chat.png"
+  install -Dm644 icon-128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/heatsync-chat.png"
+  install -Dm644 icon-256.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/heatsync-chat.png"
+  install -Dm644 icon-512.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/heatsync-chat.png"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }
