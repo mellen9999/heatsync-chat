@@ -117,9 +117,7 @@ impl Keep {
     };
     match renewed {
       Renewed::Ok(n) => {
-        if grant::save(self.p, &n).is_err() {
-          eprintln!("saving the renewed {} sign-in failed", self.p.name());
-        }
+        self.keep_renewed(|| grant::save(self.p, &n));
         *cell = Some(n.clone());
         Fresh::Token(n)
       }
@@ -132,6 +130,16 @@ impl Keep {
       // still inside its life, and not turned down: go on with it
       Renewed::Failed(_) if !force && g.expires > now_ms() => Fresh::Token(g),
       Renewed::Failed(why) => Fresh::Offline(why),
+    }
+  }
+
+  // a renewed pair goes to disk: tried twice, and the person is told when it still did not land. the refresh token
+  // the platform just handed out is the only good one, and the next start would meet the spent one on disk (a
+  // sign-in again, with no word before). it keeps working in memory meanwhile
+  fn keep_renewed(&self, save: impl Fn() -> Result<(), String>) {
+    if let Err(e) = save().or_else(|_| save()) {
+      eprintln!("saving the renewed {} sign-in: {e}", self.p.name());
+      self.out.status(t("net1.session.not_saved"));
     }
   }
 
@@ -310,6 +318,37 @@ mod tests {
       assert!(matches!(k.fresh_at(&o, Some("access-token-1")).await, Fresh::Offline(_)), "{code}");
       assert!(k.has(), "{code}: kept");
     }
+  }
+
+  // a renewed pair that will not save is tried again once; if it still will not, the person is told, because the
+  // next start would find the spent refresh token on disk
+  #[test]
+  fn a_renewal_that_cannot_be_saved_is_tried_twice_and_then_said_in_the_ui() {
+    use std::cell::Cell;
+    let (k, rx, _) = keep(Platform::Kick, None);
+    let tries = Cell::new(0);
+    k.keep_renewed(|| {
+      tries.set(tries.get() + 1);
+      if tries.get() == 1 { Err("disk busy".into()) } else { Ok(()) }
+    });
+    assert_eq!(tries.get(), 2);
+    assert!(rx.try_iter().all(|e| !matches!(e, NetEvent::Status(_))), "the second try landed: nothing to say");
+    tries.set(0);
+    k.keep_renewed(|| {
+      tries.set(tries.get() + 1);
+      Err("disk full".into())
+    });
+    assert_eq!(tries.get(), 2, "once more, not a loop");
+    assert!(
+      rx.try_iter().any(|e| matches!(e, NetEvent::Status(s) if s == t("net1.session.not_saved"))),
+      "told in the ui"
+    );
+    tries.set(0);
+    k.keep_renewed(|| {
+      tries.set(tries.get() + 1);
+      Ok(())
+    });
+    assert_eq!(tries.get(), 1, "a save that worked is not repeated");
   }
 
   #[tokio::test]
