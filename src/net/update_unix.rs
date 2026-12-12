@@ -3,9 +3,14 @@
 use super::exe;
 use std::path::Path;
 
-// the folder belongs to a package manager (/usr/bin), not to us
+// the folder belongs to a package manager (/usr/bin), or to a flatpak (the app lives under /app, read-only, and
+// the sandbox sets FLATPAK_ID): not to us
 pub fn managed(dir: &Path) -> bool {
-  dir.starts_with("/usr")
+  managed_in(dir, std::env::var_os("FLATPAK_ID").is_some_and(|v| !v.is_empty()))
+}
+
+fn managed_in(dir: &Path, flatpak: bool) -> bool {
+  dir.starts_with("/usr") || dir.starts_with("/app") || flatpak
 }
 
 // nothing is left behind by a swap here
@@ -49,6 +54,15 @@ pub fn restart(env: &[(&str, &str)]) -> std::io::Error {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn a_package_manager_or_a_flatpak_updates_the_app_not_the_app_itself() {
+    assert!(managed_in(Path::new("/usr/bin"), false));
+    assert!(managed_in(Path::new("/app/bin"), false), "a flatpak's exe is under /app");
+    assert!(managed_in(Path::new("/home/me/.local/bin"), true), "the sandbox's own variable says so too");
+    assert!(!managed_in(Path::new("/home/me/.local/bin"), false));
+    assert!(!managed_in(Path::new("/application/bin"), false), "a path component, not a prefix of letters");
+  }
 
   #[test]
   fn replace_swaps_the_file_whole_and_executable() {
