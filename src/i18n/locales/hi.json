@@ -2010,8 +2010,6 @@
  "app.input.send_to": "{name} को भेजें",
  "app.input.send_to_many": "{n} को भेजें: {list}",
  "app.input.reply_in": "{chan} में @{user} को जवाब",
- "app.sendto.channels.one": "{n} चैनल",
- "app.sendto.channels.other": "{n} चैनल",
  "app.follow.local_full": "इस डिवाइस की फ़ॉलो सूची भरी है (200): लॉगिन करो (ctrl-l) और इसे अपने खाते में ले जाओ",
  "app.follow.merged": "{n} फ़ॉलो तुम्हारे खाते में चले गए",
  "settings.fe.channels": "फ़ॉलो किए गए चैनल",

@@ -2010,8 +2010,6 @@
  "app.input.send_to": "изпрати до {name}",
  "app.input.send_to_many": "изпрати до {n}: {list}",
  "app.input.reply_in": "отговор на @{user} в {chan}",
- "app.sendto.channels.one": "{n} канал",
- "app.sendto.channels.other": "{n} канала",
  "app.follow.local_full": "списъкът със следвани на това устройство е пълен (200): влез (ctrl-l), за да го преместиш в акаунта си",
  "app.follow.merged": "{n} следвани са преместени в акаунта ти",
  "settings.fe.channels": "последвани канали",

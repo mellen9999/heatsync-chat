@@ -2010,8 +2010,6 @@
  "app.input.send_to": "lähetä kanavalle {name}",
  "app.input.send_to_many": "lähetä {n} kanavalle: {list}",
  "app.input.reply_in": "vastaa käyttäjälle @{user} kanavalla {chan}",
- "app.sendto.channels.one": "{n} kanava",
- "app.sendto.channels.other": "{n} kanavaa",
  "app.follow.local_full": "tämän laitteen seurauslista on täynnä (200): kirjaudu (ctrl-l) siirtääksesi sen tilillesi",
  "app.follow.merged": "{n} seurausta siirretty tilillesi",
  "settings.fe.channels": "seuratut kanavat",

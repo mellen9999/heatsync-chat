@@ -2010,8 +2010,6 @@
  "app.input.send_to": "skicka till {name}",
  "app.input.send_to_many": "skicka till {n}: {list}",
  "app.input.reply_in": "svara @{user} i {chan}",
- "app.sendto.channels.one": "{n} kanal",
- "app.sendto.channels.other": "{n} kanaler",
  "app.follow.local_full": "den här enhetens följlista är full (200): logga in (ctrl-l) för att flytta den till ditt konto",
  "app.follow.merged": "{n} följningar flyttade till ditt konto",
  "settings.fe.channels": "följda kanaler",

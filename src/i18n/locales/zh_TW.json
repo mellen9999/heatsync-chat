@@ -1999,7 +1999,6 @@
  "app.input.send_to": "傳送到 {name}",
  "app.input.send_to_many": "傳送到 {n} 個：{list}",
  "app.input.reply_in": "在 {chan} 回覆 @{user}",
- "app.sendto.channels.other": "{n} 個頻道",
  "app.follow.local_full": "本裝置的追蹤清單已滿 (200)：用 ctrl-l 登入即可移到帳號裡",
  "app.follow.merged": "已把 {n} 個追蹤移到帳號",
  "settings.fe.channels": "已追蹤的頻道",

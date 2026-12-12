@@ -2010,8 +2010,6 @@
  "app.input.send_to": "send til {name}",
  "app.input.send_to_many": "send til {n}: {list}",
  "app.input.reply_in": "svar til @{user} i {chan}",
- "app.sendto.channels.one": "{n} kanal",
- "app.sendto.channels.other": "{n} kanaler",
  "app.follow.local_full": "denne enheds følgeliste er fuld (200): log ind (ctrl-l) for at flytte den til din konto",
  "app.follow.merged": "{n} følger flyttet til din konto",
  "settings.fe.channels": "fulgte kanaler",

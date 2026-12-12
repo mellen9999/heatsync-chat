@@ -2010,8 +2010,6 @@
  "app.input.send_to": "verstuur naar {name}",
  "app.input.send_to_many": "verstuur naar {n}: {list}",
  "app.input.reply_in": "antwoord aan @{user} in {chan}",
- "app.sendto.channels.one": "{n} kanaal",
- "app.sendto.channels.other": "{n} kanalen",
  "app.follow.local_full": "de volglijst van dit apparaat is vol (200): log in (ctrl-l) om hem naar je account te verplaatsen",
  "app.follow.merged": "{n} volgers naar je account verplaatst",
  "settings.fe.channels": "gevolgde kanalen",

@@ -2010,8 +2010,6 @@
  "app.input.send_to": "enviar a {name}",
  "app.input.send_to_many": "enviar a {n}: {list}",
  "app.input.reply_in": "responder a @{user} en {chan}",
- "app.sendto.channels.one": "{n} canal",
- "app.sendto.channels.other": "{n} canales",
  "app.follow.local_full": "la lista de seguidos de este dispositivo está llena (200): entra (ctrl-l) para pasarla a tu cuenta",
  "app.follow.merged": "{n} seguidos pasados a tu cuenta",
  "settings.fe.channels": "canales seguidos",

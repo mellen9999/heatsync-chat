@@ -1999,7 +1999,6 @@
  "app.input.send_to": "{name} に送信",
  "app.input.send_to_many": "{n} 件に送信: {list}",
  "app.input.reply_in": "{chan} の @{user} に返信",
- "app.sendto.channels.other": "{n} チャンネル",
  "app.follow.local_full": "この端末のフォロー一覧がいっぱいです (200): ctrl-l でログインするとアカウントに移ります",
  "app.follow.merged": "{n} 件のフォローをアカウントに移しました",
  "settings.fe.channels": "フォロー中のチャンネル",

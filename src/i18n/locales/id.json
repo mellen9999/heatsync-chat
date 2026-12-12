@@ -1999,7 +1999,6 @@
  "app.input.send_to": "kirim ke {name}",
  "app.input.send_to_many": "kirim ke {n}: {list}",
  "app.input.reply_in": "balas @{user} di {chan}",
- "app.sendto.channels.other": "{n} kanal",
  "app.follow.local_full": "daftar ikutan di perangkat ini penuh (200): masuk (ctrl-l) untuk memindahkannya ke akunmu",
  "app.follow.merged": "{n} ikutan dipindah ke akunmu",
  "settings.fe.channels": "kanal yang diikuti",

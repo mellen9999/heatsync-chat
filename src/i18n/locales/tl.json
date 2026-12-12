@@ -2010,8 +2010,6 @@
  "app.input.send_to": "ipadala sa {name}",
  "app.input.send_to_many": "ipadala sa {n}: {list}",
  "app.input.reply_in": "sagutin si @{user} sa {chan}",
- "app.sendto.channels.one": "{n} channel",
- "app.sendto.channels.other": "{n} channel",
  "app.follow.local_full": "puno na ang follow list ng device na ito (200): mag-log in (ctrl-l) para ilipat sa account mo",
  "app.follow.merged": "{n} follow ang inilipat sa account mo",
  "settings.fe.channels": "mga sinusundan na channel",

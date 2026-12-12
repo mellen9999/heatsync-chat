@@ -1999,7 +1999,6 @@
  "app.input.send_to": "ส่งไปที่ {name}",
  "app.input.send_to_many": "ส่งไป {n} ช่อง: {list}",
  "app.input.reply_in": "ตอบ @{user} ใน {chan}",
- "app.sendto.channels.other": "{n} ช่อง",
  "app.follow.local_full": "รายการติดตามในเครื่องนี้เต็มแล้ว (200): เข้าสู่ระบบ (ctrl-l) เพื่อย้ายไปยังบัญชีของคุณ",
  "app.follow.merged": "ย้ายการติดตาม {n} รายการไปยังบัญชีแล้ว",
  "settings.fe.channels": "ช่องที่ติดตาม",

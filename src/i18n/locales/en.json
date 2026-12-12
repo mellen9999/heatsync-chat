@@ -2010,8 +2010,6 @@
  "app.input.send_to": "send to {name}",
  "app.input.send_to_many": "send to {n}: {list}",
  "app.input.reply_in": "reply to @{user} in {chan}",
- "app.sendto.channels.one": "{n} channel",
- "app.sendto.channels.other": "{n} channels",
  "app.follow.local_full": "this device's follow list is full (200): log in (ctrl-l) to move it to your account",
  "app.follow.merged": "{n} follows moved to your account",
  "settings.fe.channels": "followed channels",

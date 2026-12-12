@@ -2010,8 +2010,6 @@
  "app.input.send_to": "αποστολή σε {name}",
  "app.input.send_to_many": "αποστολή σε {n}: {list}",
  "app.input.reply_in": "απάντηση στον @{user} στο {chan}",
- "app.sendto.channels.one": "{n} κανάλι",
- "app.sendto.channels.other": "{n} κανάλια",
  "app.follow.local_full": "η λίστα ακολούθων αυτής της συσκευής είναι γεμάτη (200): συνδέσου (ctrl-l) για να περάσει στον λογαριασμό σου",
  "app.follow.merged": "{n} ακολουθήσεις μεταφέρθηκαν στον λογαριασμό σου",
  "settings.fe.channels": "κανάλια που ακολουθείς",

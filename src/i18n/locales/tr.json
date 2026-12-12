@@ -2010,8 +2010,6 @@
  "app.input.send_to": "{name} kanalına gönder",
  "app.input.send_to_many": "{n} kanala gönder: {list}",
  "app.input.reply_in": "{chan} içinde @{user} kullanıcısına yanıt",
- "app.sendto.channels.one": "{n} kanal",
- "app.sendto.channels.other": "{n} kanal",
  "app.follow.local_full": "bu cihazın takip listesi dolu (200): hesabına taşımak için giriş yap (ctrl-l)",
  "app.follow.merged": "{n} takip hesabına taşındı",
  "settings.fe.channels": "takip edilen kanallar",
