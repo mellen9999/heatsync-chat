@@ -157,7 +157,7 @@ fn alt_f_pins_and_unpins_the_picked_tile() {
   // the account's older answer (a login re-check) does not undo it while the write is on its way
   app.on_net(NetEvent::Favorites(parse(&account()).unwrap()));
   assert_eq!(favs(&app).len(), 3);
-  app.on_net(NetEvent::FavoritesSaved);
+  app.on_net(NetEvent::FavoritesSaved(true));
   // unpin it from its favorites tile
   let at = tiles(&app).iter().position(|t| t.1 == "zqAaa").unwrap();
   app.picker.as_mut().unwrap().sel = at;
@@ -165,19 +165,75 @@ fn alt_f_pins_and_unpins_the_picked_tile() {
   let got = sent(&mut rx);
   assert_eq!(got[0].as_array().unwrap().len(), 3);
   assert_eq!(favs(&app), ["zqPogAway", "zqPog"]);
-  app.on_net(NetEvent::FavoritesSaved);
+  app.on_net(NetEvent::FavoritesSaved(true));
   // refused by the account: its own list follows, and it is the list again
   alt_f(&mut app);
   assert_eq!(sent(&mut rx).len(), 1);
-  app.on_net(NetEvent::FavoritesSaved);
+  app.on_net(NetEvent::FavoritesSaved(true));
   app.on_net(NetEvent::Favorites(parse(&account()).unwrap()));
   assert_eq!(favs(&app), ["zqPogAway", "zqPog"]);
-  // logged out: nothing is pinned, nothing is sent
+  // logged out: the account's list leaves with the login; a pin is kept on this machine and nothing is sent
   app.on_net(NetEvent::Me(None));
   assert!(favs(&app).is_empty(), "the list left with the login");
   alt_f(&mut app);
   assert!(sent(&mut rx).is_empty());
-  assert!(app.res.favorites.list().is_empty());
+  assert_eq!(app.res.favorites.list().len(), 1, "kept here");
+}
+
+fn kept_names() -> Vec<String> {
+  let t = crate::store::read(crate::emotes::favorites::DEVICE).unwrap_or_default();
+  let v: Value = serde_json::from_str(&t).unwrap_or(json!([]));
+  v.as_array().unwrap().iter().map(|r| r["name"].as_str().unwrap().to_owned()).collect()
+}
+
+// no account: a pin is kept in a file, comes back at the next start, and is unpinned like any other
+#[test]
+fn signed_out_a_pin_is_kept_on_this_machine_and_survives_a_restart() {
+  let (mut app, mut rx) = app();
+  app.me = None;
+  app.toggle_picker();
+  let at = tiles(&app).iter().position(|t| t.1 == "zqAaa").unwrap();
+  app.picker.as_mut().unwrap().sel = at;
+  alt_f(&mut app);
+  assert!(sent(&mut rx).is_empty(), "no account: nothing goes out");
+  assert_eq!(favs(&app), ["zqAaa"]);
+  assert_eq!(kept_names(), ["zqAaa"]);
+  assert_eq!(crate::emotes::favorites::Favorites::kept().list().len(), 1, "read back at the next start");
+  alt_f(&mut app);
+  assert!(favs(&app).is_empty() && crate::store::read(crate::emotes::favorites::DEVICE).is_none());
+}
+
+// a login: the account's list leads, the machine's pins follow it and go up with as many as fit; once the account
+// takes the write they are its own and the file goes. refused, they stay here beside the account's list
+#[test]
+fn a_login_adds_the_pins_kept_here_to_the_account_and_a_refusal_keeps_them_here() {
+  let (mut app, mut rx) = app();
+  app.me = None;
+  app.toggle_picker();
+  let at = tiles(&app).iter().position(|t| t.1 == "zqAaa").unwrap();
+  app.picker.as_mut().unwrap().sel = at;
+  alt_f(&mut app);
+  app.me = Some(me());
+  app.on_net(NetEvent::Favorites(parse(&account()).unwrap()));
+  let got = sent(&mut rx);
+  assert_eq!(got.len(), 1, "one write carries the account's list and this machine's pin");
+  let rows = got[0].as_array().unwrap();
+  assert_eq!(rows.len(), 4);
+  assert_eq!(rows[3]["name"], "zqAaa");
+  assert_eq!(kept_names(), ["zqAaa"], "still on this machine until the account says it took it");
+  // refused: it is still here, beside the account's list
+  app.on_net(NetEvent::FavoritesSaved(false));
+  app.on_net(NetEvent::Favorites(parse(&account()).unwrap()));
+  assert_eq!(favs(&app), ["zqPogAway", "zqPog", "zqAaa"]);
+  assert_eq!(kept_names(), ["zqAaa"]);
+  // the next login check offers it again, and this time the account takes it
+  assert_eq!(sent(&mut rx).len(), 1);
+  app.on_net(NetEvent::FavoritesSaved(true));
+  assert!(crate::store::read(crate::emotes::favorites::DEVICE).is_none(), "its own now: the file goes");
+  assert!(app.tabs[app.active].view.msgs().any(|m| m.body.contains("1 favorites moved")));
+  // and it leaves with the login like the rest of the account's list
+  app.on_net(NetEvent::Me(None));
+  assert!(favs(&app).is_empty());
 }
 
 // a pin made on heatsync.org or in the extension shows in the open picker at once, and another account's

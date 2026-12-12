@@ -71,7 +71,7 @@ fn primary(owned: bool, blocked: bool) -> Act {
 }
 
 // the menu rows for an emote, given what it is to you: what a right-click would do leads. `pinned` None =
-// no favorites row (logged out there is no list to pin to; a blocked emote is not offered anywhere)
+// no favorites row for a blocked emote (it is not offered anywhere); signed out a pin is kept on this machine
 fn rows(owned: bool, blocked: bool, logged_in: bool, pinned: Option<bool>, url: &str) -> Vec<(Act, &'static str)> {
   let lead = primary(owned, blocked);
   let mut v = vec![(lead, label(lead))];
@@ -81,7 +81,7 @@ fn rows(owned: bool, blocked: bool, logged_in: bool, pinned: Option<bool>, url: 
       v.push((a, label(a)));
     }
   }
-  if let Some(p) = pinned.filter(|_| logged_in) {
+  if let Some(p) = pinned {
     let a = if p { Act::Unpin } else { Act::Pin };
     v.push((a, label(a)));
   }
@@ -222,12 +222,20 @@ impl App {
   // account is told, and a refusal brings its own list back (net/emote_ops.rs)
   pub(super) fn fav_toggle(&mut self, name: &str, url: &str, zero_width: bool) {
     use crate::emotes::favorites::Toggle;
-    if self.me.is_none() {
-      self.say(t("app.login_first_ctrl_l"));
-    } else {
-      match self.res.favorites.toggle(name, url, zero_width) {
+    {
+      // no account: the pin is kept on this machine, and goes to the account at a login
+      let res = if self.me.is_none() {
+        self.res.favorites.toggle_here(name, url, zero_width)
+      } else {
+        self.res.favorites.toggle(name, url, zero_width)
+      };
+      match res {
         Toggle::Nope => return,
         Toggle::Full => self.say(t("app.emote.pin_full")),
+        Toggle::Here(pinned) => {
+          self.say(f(if pinned { "app.emote.pinned" } else { "app.emote.unpinned" }, &[("name", name)]));
+          self.favorites_changed();
+        }
         Toggle::Added(list) => {
           self.say(f("app.emote.pinned", &[("name", name)]));
           self.net.send(Cmd::Emote(EmoteCmd::Favorites(list)));
@@ -251,7 +259,27 @@ impl App {
       p.set_favs(self.res.favorites.list());
       self.picker_changed();
     }
+    self.favorites_persist();
     self.wake();
+  }
+
+  // the pins kept on this machine are written down when they change (and the file goes when none are left)
+  pub(super) fn favorites_persist(&mut self) {
+    let Some(kept) = self.res.favorites.take_device() else { return };
+    if kept.is_empty() {
+      crate::store::remove(crate::emotes::favorites::DEVICE);
+    } else {
+      let _ = crate::store::write(crate::emotes::favorites::DEVICE, &serde_json::Value::Array(kept).to_string());
+    }
+  }
+
+  // the account answered a write: pins it took from this machine are its own now
+  pub(super) fn favorites_answered(&mut self, taken: bool) {
+    let moved = self.res.favorites.answered(taken);
+    if moved > 0 {
+      self.say(f("app.emote.favs_moved", &[("n", &moved.to_string())]));
+    }
+    self.favorites_persist();
   }
 
   pub fn menu_key(&mut self, key: Key<&str>) {
@@ -337,14 +365,15 @@ mod tests {
       vec![(Act::Remove, "remove from my emotes"), (Act::Block, "block"), copy]
     );
     assert_eq!(rows(true, true, true, None, "")[0], (Act::Unblock, "unblock"));
-    // favorites: one row, above copy, saying what it would do. none logged out: there is no list
+    // favorites: one row, above copy, saying what it would do
     let pin = (Act::Pin, "add to favorites");
     assert_eq!(
       rows(false, false, true, Some(false), ""),
       vec![(Act::Block, "block"), (Act::Add, "add to my emotes"), pin, copy]
     );
     assert_eq!(rows(false, false, true, Some(true), "")[2], (Act::Unpin, "remove from favorites"));
-    assert_eq!(rows(false, false, false, Some(false), ""), vec![(Act::Block, "block"), copy]);
+    // signed out a pin is kept on this machine, so the row is there
+    assert_eq!(rows(false, false, false, Some(false), ""), vec![(Act::Block, "block"), pin, copy]);
   }
 
   fn hit(url: &str) -> EmoteHit {

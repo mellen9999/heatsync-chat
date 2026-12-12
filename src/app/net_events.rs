@@ -1080,8 +1080,15 @@ impl App {
         if self.me.is_some() && self.res.favorites.adopt(list) {
           self.favorites_changed();
         }
+        // pins kept on this machine go to the account, as many as it has room for
+        if self.me.is_some()
+          && let Some(list) = self.res.favorites.promote()
+        {
+          self.net.send(Cmd::Emote(crate::net::emote_ops::EmoteCmd::Favorites(list)));
+        }
+        self.favorites_persist();
       }
-      NetEvent::FavoritesSaved => self.res.favorites.answered(),
+      NetEvent::FavoritesSaved(taken) => self.favorites_answered(taken),
       NetEvent::SubEmotes(set) => {
         self.res.emotes.set_subs(set);
         self.relayout_where(None);

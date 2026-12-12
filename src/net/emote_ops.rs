@@ -130,7 +130,7 @@ pub async fn run(http: &reqwest::Client, token: &str, cmd: EmoteCmd, out: &Out) 
   match cmd {
     EmoteCmd::Favorites(list) => {
       let saved = save_favorites(http, token, &list).await;
-      out.send(NetEvent::FavoritesSaved);
+      out.send(NetEvent::FavoritesSaved(saved.is_ok()));
       // refused: say why, and the account's own list is the list again
       if let Err(e) = saved {
         out.status(f("net2.emote.fav_sync", &[("why", &e)]));

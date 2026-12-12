@@ -160,7 +160,7 @@ impl Res {
       rooms: Default::default(),
       arts: NameArts::default(),
       blocked: Blocked::load(),
-      favorites: Default::default(),
+      favorites: crate::emotes::favorites::Favorites::kept(),
       variants: Default::default(),
       chatters: Chatters::default(),
       cheers: Default::default(),

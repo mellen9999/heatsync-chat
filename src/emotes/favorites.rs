@@ -2,7 +2,8 @@
 // the site and the extension keep (GET / PUT /api/settings), so a pin made anywhere is here and a pin made
 // here is everywhere. whole records, in the order you pinned them. a favorite is the picture, not the
 // name: the same picture at another size or format is the same favorite, another emote of its name is not.
-// nothing is kept on this machine: the list comes with the login and leaves with it
+// with no account a pin is kept on this machine (`local`, one file) and goes to the account at the next login
+// that takes it; one the account has no room for stays here, shown beside the account's list
 use serde_json::{Value, json};
 
 use super::block::{Scope, cdn_id, emote_hash, picture_of};
@@ -29,6 +30,10 @@ pub struct Fav {
   pub shown: bool,
   // the record as the account holds it. written back whole, so what another client keeps in it stays
   raw: Value,
+  // pinned with no account (or left behind by a full one): kept on this machine, not in the account's list
+  local: bool,
+  // on its way to the account: it counts as the account's once a write that carried it is taken
+  promoting: bool,
 }
 
 impl Fav {
@@ -49,6 +54,8 @@ impl Fav {
       native,
       shown: crate::heatsync::valid_name(name) && crate::images::url::allowed(url),
       raw: v.clone(),
+      local: false,
+      promoting: false,
     })
   }
 
@@ -95,8 +102,14 @@ pub fn parse(v: &Value) -> Option<Vec<Fav>> {
   Some(v.as_array()?.iter().filter_map(Fav::parse).take(MAX).collect())
 }
 
+// what the account is sent: its own records, and the ones now moving to it (never a pin kept here only)
 fn json_of(list: &[Fav]) -> Value {
-  Value::Array(list.iter().map(|f| f.raw.clone()).collect())
+  Value::Array(list.iter().filter(|f| !f.local || f.promoting).map(|f| f.raw.clone()).collect())
+}
+
+// can the account hold this list: the setting's own bounds
+fn fits(list: &[Fav]) -> bool {
+  list.iter().filter(|f| !f.local || f.promoting).count() <= MAX && json_of(list).to_string().len() <= MAX_BYTES
 }
 
 // what a pin or an unpin did. `Added` and `Removed` carry the whole list, for the account
@@ -108,6 +121,9 @@ pub enum Toggle {
   Full,
   // nothing to pin: not a name and an https picture
   Nope,
+  // a change to the list kept on this machine only (a pin made with no account, or one left behind): nothing to
+  // send. true = pinned
+  Here(bool),
 }
 
 #[derive(Default)]
@@ -115,7 +131,12 @@ pub struct Favorites {
   list: Vec<Fav>,
   // pins made here the account has not answered for yet: its older list must not undo them
   unsent: u32,
+  // the machine's own list changed since it was last written down
+  device_dirty: bool,
 }
+
+// the file the pins kept on this machine are in
+pub const DEVICE: &str = "emotefavorites";
 
 impl Favorites {
   pub fn list(&self) -> &[Fav] {
@@ -131,44 +152,130 @@ impl Favorites {
     self.at(name, url).is_some()
   }
 
-  // the account's list: at login, or changed on another of your clients. false = nothing changed here
+  // what this machine kept last time: every one of them is its own
+  pub fn kept() -> Favorites {
+    let list = crate::store::read(DEVICE)
+      .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+      .map(|v| parse(&v).unwrap_or_default())
+      .unwrap_or_default()
+      .into_iter()
+      .map(|f| Fav { local: true, ..f })
+      .collect();
+    Favorites { list, ..Favorites::default() }
+  }
+
+  // the account's list: at login, or changed on another of your clients. what this machine kept stays after it,
+  // except a pin the account already holds. false = nothing changed here
   pub fn adopt(&mut self, list: Vec<Fav>) -> bool {
-    if self.unsent > 0 || self.list == list {
+    if self.unsent > 0 {
       return false;
     }
-    self.list = list;
+    let mut next = list;
+    for f in self.list.iter().filter(|f| f.local) {
+      if next.iter().any(|a| *a.name == *f.name && a.same(&f.url)) {
+        self.device_dirty = true;
+      } else {
+        next.push(f.clone());
+      }
+    }
+    if self.list == next {
+      return false;
+    }
+    self.list = next;
     true
   }
 
-  // logged out, or another account: its list is not the next one's
+  // logged out, or another account: its list is not the next one's (what this machine kept is)
   pub fn clear(&mut self) -> bool {
     self.unsent = 0;
-    !std::mem::take(&mut self.list).is_empty()
+    let before = self.list.len();
+    self.list.retain(|f| f.local);
+    self.list.iter_mut().for_each(|f| f.promoting = false);
+    self.list.len() != before
   }
 
-  // pin or unpin a picture. a new favorite goes last: the order is the order you pinned in
+  // the list kept on this machine, when it changed since it was last written: the records (maybe none)
+  pub fn take_device(&mut self) -> Option<Vec<Value>> {
+    std::mem::take(&mut self.device_dirty)
+      .then(|| self.list.iter().filter(|f| f.local).map(|f| f.raw.clone()).collect())
+  }
+
+  // signed in with pins kept here: the account's list with as many of them added as it has room for, to send. what
+  // is sent counts as the account's once a write that carried it is taken (`answered`)
+  pub fn promote(&mut self) -> Option<Value> {
+    if self.unsent > 0 {
+      return None;
+    }
+    let mut next: Vec<Fav> = self.list.iter().filter(|f| !f.local).cloned().collect();
+    let mut moved = 0;
+    for f in self.list.iter_mut().filter(|f| f.local && !f.promoting) {
+      next.push(Fav { local: false, ..f.clone() });
+      if fits(&next) {
+        f.promoting = true;
+        moved += 1;
+      } else {
+        next.pop();
+      }
+    }
+    if moved == 0 {
+      return None;
+    }
+    self.unsent += 1;
+    Some(json_of(&next))
+  }
+
+  // pin or unpin a picture for the account. a new favorite goes last: the order is the order you pinned in
   pub fn toggle(&mut self, name: &str, url: &str, zero_width: bool) -> Toggle {
+    self.toggle_as(name, url, zero_width, false)
+  }
+
+  // the same with no account: the pin is kept on this machine, and goes to the account at a login
+  pub fn toggle_here(&mut self, name: &str, url: &str, zero_width: bool) -> Toggle {
+    self.toggle_as(name, url, zero_width, true)
+  }
+
+  fn toggle_as(&mut self, name: &str, url: &str, zero_width: bool, local: bool) -> Toggle {
     let at = self.at(name, url);
     let mut next = self.list.clone();
-    match at {
-      Some(i) => drop(next.remove(i)),
+    let here = match at {
+      Some(i) => next.remove(i).local,
       None => match Fav::pinned(name, url, zero_width) {
-        Some(f) => next.push(f),
+        Some(f) => {
+          next.push(Fav { local, ..f });
+          local
+        }
         None => return Toggle::Nope,
       },
-    }
-    let json = json_of(&next);
-    if at.is_none() && (next.len() > MAX || json.to_string().len() > MAX_BYTES) {
+    };
+    // the account's room is the setting's; this machine's own list is held to the same count
+    let room = if here { next.iter().filter(|f| f.local).count() <= MAX } else { fits(&next) };
+    if at.is_none() && !room {
       return Toggle::Full;
     }
     self.list = next;
+    if here {
+      self.device_dirty = true;
+      return Toggle::Here(at.is_none());
+    }
+    let json = json_of(&self.list);
     self.unsent += 1;
     if at.is_some() { Toggle::Removed(json) } else { Toggle::Added(json) }
   }
 
-  // the account answered one of our writes (took it, or refused it and its own list follows)
-  pub fn answered(&mut self) {
+  // the account answered one of our writes (took it, or refused it and its own list follows). what a taken write
+  // carried from this machine is the account's now: how many pins that moved
+  pub fn answered(&mut self, taken: bool) -> usize {
     self.unsent = self.unsent.saturating_sub(1);
+    let mut moved = 0;
+    for f in self.list.iter_mut().filter(|f| f.promoting) {
+      f.promoting = false;
+      if taken {
+        f.local = false;
+        moved += 1;
+      }
+    }
+    self.device_dirty |= moved > 0;
+    moved
   }
 
   // a favorite's own overlay flag, for a pick of one nothing here holds
@@ -294,7 +401,7 @@ mod tests {
     assert!(matches!(f.toggle("Pog", A, false), Toggle::Added(_)));
     assert!(!f.adopt(Vec::new()), "the answer to an older ask");
     assert!(f.has("Pog", A));
-    f.answered();
+    f.answered(true);
     assert!(!f.adopt(f.list().to_vec()), "the same list is no change");
     assert!(f.adopt(Vec::new()), "now the account's list is the list");
     assert!(!f.has("Pog", A));

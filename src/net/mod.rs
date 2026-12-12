@@ -205,7 +205,7 @@ pub enum NetEvent {
   // your favorite emotes as the account holds them: at login, or pinned on another of your clients
   Favorites(Vec<crate::emotes::favorites::Fav>),
   // the account answered a pin or an unpin made here (a refusal is followed by its own list)
-  FavoritesSaved,
+  FavoritesSaved(bool), // the account answered a write: true = it took it
   // your twitch sub emotes (empty: none, or logged out)
   SubEmotes(crate::emotes::Set),
   // a twitch room's follower emotes for you (empty: it holds none), by the tab's channel
