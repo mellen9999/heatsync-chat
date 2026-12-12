@@ -460,6 +460,44 @@ mod tests {
     (app, rx)
   }
 
+  // the menu's "add to my emotes" on a twitch picture is a deliberate act and saves it. after it the emote is yours
+  // like any heatsync emote: sending it (typed or clicked) goes out as the word, nothing vouched, added or swapped
+  // again, and the box keeps drawing your copy. the automatic save at send time never does this for a picture you
+  // do not own (tests_sendto)
+  #[test]
+  fn the_menu_add_saves_a_platform_picture_and_a_send_of_it_then_is_an_owned_emote() {
+    let twitch = "https://static-cdn.jtvnw.net/emoticons/v2/555/default/dark/1.0";
+    let (mut app, mut rx) = signed_in();
+    let mut h = hit(twitch);
+    (h.name, h.scope) = ("KappaRare".into(), Scope::Native);
+    app.run_act(Act::Add, &h, false);
+    let adds = sent(&mut rx);
+    assert!(
+      matches!(&adds[..], [EmoteCmd::Add { name, url, hash: Some(_), .. }] if &**name == "KappaRare" && &**url == twitch),
+      "one add, filed by its hash"
+    );
+    // the account now holds it
+    let row = serde_json::json!({"custom_name": "KappaRare", "url": twitch, "width": 32, "height": 32,
+      "added_at": "2026-10-30T22:26:51.099Z"});
+    app.res.senders.lookup(1, "KappaRare", 0);
+    app.res.senders.put(1, crate::heatsync::senders::parse_set(&serde_json::json!([row])));
+    assert!(app.owned(&h));
+    for clicked in [false, true] {
+      if clicked {
+        let rec = app.pick_of("KappaRare", twitch);
+        app.insert_pick("KappaRare", rec);
+      } else {
+        app.line.insert("KappaRare");
+      }
+      assert_eq!(app.box_url("KappaRare").as_deref(), Some(twitch), "the box draws your copy");
+      app.send();
+      let out: Vec<Cmd> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+      let hs = out.iter().filter(|c| matches!(c, Cmd::Hs(crate::net::hs_ws::Cmd::Used(..)))).count();
+      assert!(out.iter().all(|c| !matches!(c, Cmd::Emote(_))) && hs == 0, "clicked {clicked}: no add, swap or vouch");
+      assert!(out.iter().any(|c| matches!(c, Cmd::Send { text, .. } if text == "KappaRare")), "the word goes out");
+    }
+  }
+
   fn said(app: &App) -> String {
     app.tabs[app.active].view.last_msg().map(|m| m.body.to_string()).unwrap_or_default()
   }
