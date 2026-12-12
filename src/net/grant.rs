@@ -12,6 +12,8 @@ use crate::model::message::Platform;
 use crate::store;
 
 const MAX_REPLY: usize = 64 << 10;
+// a life longer than this is not believed (400 days)
+const MAX_LIFE_S: u64 = 400 * 86_400;
 // a token this close to its end is renewed first: a send never meets one that dies on the way
 const EARLY_MS: i64 = 5 * 60_000;
 // heatsync's public twitch app id (it is in every sign-in address): twitch's revoke asks for it
@@ -68,8 +70,15 @@ fn id_of(v: Option<&Value>) -> Option<String> {
   (!s.is_empty() && s.len() <= 20 && s.bytes().all(|b| b.is_ascii_digit())).then_some(s)
 }
 
-fn expiry(v: &Value) -> Option<i64> {
-  crate::util::time::parse_iso(v.get("expires_at")?.as_str()?)
+// the end of a token, as unix ms. `expires_in` (seconds from now, beside `expires_at`) is counted from the moment the
+// answer arrived, so a clock that is wrong makes no difference to it; without it (or with nonsense) the server's
+// absolute `expires_at` is the fallback
+fn expiry(v: &Value, now: i64) -> Option<i64> {
+  let left = v.get("expires_in").and_then(Value::as_u64).filter(|s| (1..=MAX_LIFE_S).contains(s));
+  match left {
+    Some(s) => Some(now.saturating_add(s as i64 * 1000)),
+    None => crate::util::time::parse_iso(v.get("expires_at")?.as_str()?),
+  }
 }
 
 // `{ grant: { platform, access_token, refresh_token, expires_at, login, user_id } }`: the answer to the one-time
@@ -86,7 +95,7 @@ pub fn parse_grant(p: Platform, v: &Value) -> Option<Grant> {
     access: s("access_token").filter(|t| token_ok(t))?.to_owned(),
     // a platform that gives no refresh token sends '': the sign-in lasts until it expires, then it is asked for again
     refresh: s("refresh_token").filter(|t| t.is_empty() || token_ok(t))?.to_owned(),
-    expires: expiry(g)?,
+    expires: expiry(g, crate::util::time::now_ms())?,
     user_id: id_of(g.get("user_id"))?,
     login: login_ok(p, &login).then_some(login)?,
   };
@@ -99,7 +108,7 @@ fn parse_refresh(old: &Grant, v: &Value) -> Option<Grant> {
   Some(Grant {
     access: s("access_token").filter(|t| token_ok(t))?.to_owned(),
     refresh: s("refresh_token").filter(|t| token_ok(t)).unwrap_or(&old.refresh).to_owned(),
-    expires: expiry(v)?,
+    expires: expiry(v, crate::util::time::now_ms())?,
     login: old.login.clone(),
     user_id: old.user_id.clone(),
   })
@@ -272,6 +281,31 @@ mod tests {
     let v = json!({ "access_token": "newaccess1234", "expires_at": "2026-12-11T23:00:00Z" });
     assert_eq!(parse_refresh(&old, &v).unwrap().refresh, old.refresh);
     assert!(parse_refresh(&old, &json!({ "access_token": "newaccess1234" })).is_none(), "no end, no refresh");
+  }
+
+  // the end is counted from the answer's arrival when the server says how long is left: a clock that is wrong
+  // (ahead or behind) must not make a fresh token look spent, nor a spent one fresh
+  #[test]
+  fn a_token_lasts_from_when_the_answer_arrived_not_from_the_servers_clock() {
+    let now = 1_000_000_000_000;
+    let at = "2026-12-11T20:00:00.000Z";
+    let end = crate::util::time::parse_iso(at).unwrap();
+    assert_eq!(expiry(&json!({ "expires_at": at }), now), Some(end), "no expires_in: the absolute time");
+    assert_eq!(expiry(&json!({ "expires_at": at, "expires_in": 3600 }), now), Some(now + 3_600_000));
+    assert_eq!(expiry(&json!({ "expires_in": 3600 }), now), Some(now + 3_600_000), "and it needs no expires_at");
+    for bad in [json!(0), json!(-5), json!("3600"), json!(null), json!(1.5), json!(MAX_LIFE_S + 1)] {
+      assert_eq!(expiry(&json!({ "expires_at": at, "expires_in": bad }), now), Some(end), "{bad}");
+    }
+    assert_eq!(expiry(&json!({ "expires_in": 0 }), now), None, "nothing to go on is no answer");
+    // a grant and a refresh read it the same way, whatever the local clock says about the server's date
+    let mut v = good("twitch");
+    v["grant"]["expires_at"] = json!("2001-01-01T00:00:00Z");
+    v["grant"]["expires_in"] = json!(14_400);
+    let g = parse_grant(Platform::Twitch, &v).unwrap();
+    assert!(!due(&g, crate::util::time::now_ms()), "a fresh grant on a clock that thinks it is 2001's end");
+    let old = held();
+    let r = json!({ "access_token": "newaccess1234", "expires_at": "2001-01-01T00:00:00Z", "expires_in": 3600 });
+    assert!(!due(&parse_refresh(&old, &r).unwrap(), crate::util::time::now_ms()));
   }
 
   // a platform with no refresh token sends '': the grant is whole, and survives the disk

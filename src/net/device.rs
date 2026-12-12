@@ -3,6 +3,7 @@
 // runs under one lock: a refresh token is good once, so two at a time would lose the grant to the second
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use tokio::sync::Mutex;
 
@@ -12,6 +13,8 @@ use super::{NetEvent, Out};
 use crate::i18n::{f, t};
 use crate::model::message::Platform;
 use crate::util::time::now_ms;
+
+const RENEW_EVERY: Duration = Duration::from_secs(60);
 
 // what asking for a usable token came to
 #[derive(Debug, PartialEq)]
@@ -32,6 +35,8 @@ pub struct Keep {
   cell: Arc<Mutex<Option<Grant>>>,
   // the same answer without waiting on the lock, for the loop that decides what to do next
   have: Arc<AtomicBool>,
+  // when the last renewal landed: a token is never renewed twice inside a minute, whatever the clock says
+  renewed: Arc<std::sync::Mutex<Option<Instant>>>,
   // the renewal carries the refresh token: this client follows no redirect (http::sealed_client)
   sealed: reqwest::Client,
   out: Out,
@@ -47,6 +52,7 @@ impl Keep {
       p,
       have: Arc::new(AtomicBool::new(g.is_some())),
       cell: Arc::new(Mutex::new(g.clone())),
+      renewed: Arc::default(),
       sealed,
       out,
       standing,
@@ -67,6 +73,7 @@ impl Keep {
     let saved = grant::save(self.p, &g).map_err(|e| eprintln!("saving the {} sign-in: {e}", self.p.name())).is_ok();
     self.out.send(NetEvent::Grant(self.p, Some(g.login.as_str().into())));
     *self.cell.lock().await = Some(g);
+    *self.renewed.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
     self.have.store(true, Ordering::Relaxed);
     // twitch waits for its first check, kick may send at once
     self.standing.set_sendable(self.p, if self.p == Platform::Twitch { Sendable::Checking } else { Sendable::Ready });
@@ -105,6 +112,11 @@ impl Keep {
     if !force && !grant::due(&g, now_ms()) {
       return Fresh::Token(g);
     }
+    // one renewal a minute at most: a clock far ahead of the platform's would call the new token due at once, and
+    // the loop would spend a refresh token a minute until heatsync turned the address away
+    if self.just_renewed() {
+      return Fresh::Token(g);
+    }
     // no refresh token to renew with: the token is used while it lives (a platform turning it down is its own
     // word, not the end of the sign-in), then it is a sign-in again
     let renewed = if g.refresh.is_empty() {
@@ -117,6 +129,7 @@ impl Keep {
     };
     match renewed {
       Renewed::Ok(n) => {
+        *self.renewed.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Instant::now());
         self.keep_renewed(|| grant::save(self.p, &n));
         *cell = Some(n.clone());
         Fresh::Token(n)
@@ -131,6 +144,11 @@ impl Keep {
       Renewed::Failed(_) if !force && g.expires > now_ms() => Fresh::Token(g),
       Renewed::Failed(why) => Fresh::Offline(why),
     }
+  }
+
+  fn just_renewed(&self) -> bool {
+    let at = *self.renewed.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    at.is_some_and(|at| at.elapsed() < RENEW_EVERY)
   }
 
   // a renewed pair goes to disk: tried twice, and the person is told when it still did not land. the refresh token
@@ -189,6 +207,7 @@ pub(super) mod testkit {
       p,
       have: Arc::new(AtomicBool::new(g.is_some())),
       cell: Arc::new(Mutex::new(g)),
+      renewed: Arc::default(),
       sealed: crate::net::http::sealed_builder().build().unwrap(),
       out: Out::Pipe(tx),
       standing: standing.clone(),
@@ -349,6 +368,26 @@ mod tests {
       Ok(())
     });
     assert_eq!(tries.get(), 1, "a save that worked is not repeated");
+  }
+
+  // a clock far ahead of the platform's calls every token due: one renewal a minute, then the token in hand is
+  // used (a spent refresh token a minute would only end at heatsync's rate limit)
+  #[tokio::test]
+  async fn a_token_that_looks_due_by_a_wrong_clock_is_renewed_once_a_minute_at_most() {
+    let (k, _rx, _) = keep(Platform::Kick, Some(grant("access-token-1", 1)));
+    let o = serve(
+      "200 OK",
+      r#"{"access_token":"access-token-2","refresh_token":"refresh-token-2","expires_at":"2001-01-01T00:00:00Z"}"#,
+    )
+    .await;
+    assert!(matches!(k.fresh_at(&o, None).await, Fresh::Token(g) if g.access == "access-token-2"));
+    // due again by the clock, at once: no second request (the origin is dead), the new token is used
+    for _ in 0..3 {
+      assert!(matches!(k.fresh_at("http://127.0.0.1:1", None).await, Fresh::Token(g) if g.access == "access-token-2"));
+    }
+    // a minute on, it is asked again
+    *k.renewed.lock().unwrap() = Some(Instant::now() - RENEW_EVERY - Duration::from_secs(1));
+    assert!(matches!(k.fresh_at("http://127.0.0.1:1", None).await, Fresh::Offline(_)));
   }
 
   #[tokio::test]
