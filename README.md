@@ -8,6 +8,7 @@ twitch, kick and youtube chat in one native window, with [heatsync](https://heat
 - replies and threads, pins, predictions, subs, raids, cheers, mod actions on twitch and kick
 - every language the extension speaks; it follows your system language (`/language`)
 - vim keys if you want them (`/vi`), a mouse if you don't
+- send with just a twitch or kick login: no heatsync account, the login stays on this computer and your lines go straight to the platform. a heatsync account still adds youtube sending, whispers and dms, your own emote inventory, mention rules and settings that follow you
 
 ## install
 
@@ -55,7 +56,7 @@ heatsync-chat forsen kick:xqc        # these channels, one tab each
 heatsync-chat "forsen kick:forsen"   # quoted: one tab, both chats merged
 ```
 
-- `ctrl-t` adds a channel (a twitch name, `kick:name`, `yt:@handle`); `ctrl-l` logs in with heatsync
+- `ctrl-t` adds a channel (a twitch name, `kick:name`, `yt:@handle`); `ctrl-l` logs in, with heatsync or with twitch or kick just to send
 - `ctrl-,` opens settings; `/theme` picks the look
 - `ctrl-f` filters the tab; `tab` completes emotes and names
 - `ctrl-p` is your heatsync emotes; `ctrl-b` is who you follow that's live
@@ -67,7 +68,7 @@ heatsync-chat "forsen kick:forsen"   # quoted: one tab, both chats merged
 
 ## privacy
 
-no analytics, no telemetry, no crash reports sent anywhere. your heatsync login goes to heatsync.org only and is never logged or drawn on screen. chat isn't saved to disk unless you turn on `/chatlogs`, and whispers never are.
+no analytics, no telemetry, no crash reports sent anywhere. your heatsync login goes to heatsync.org only and is never logged or drawn on screen. a twitch or kick login made just to send stays on this computer, readable by you only; heatsync only helps you sign in and renew it, and keeps nothing. with no heatsync account, a line you send files its emote picks with heatsync so other heatsync apps draw them; for the heatsync mark on your name, heatsync keeps your platform id and chat name until 30 days after your last line. chat isn't saved to disk unless you turn on `/chatlogs`, and whispers never are.
 
 [docs/PRIVACY.md](docs/PRIVACY.md) lists every host the app talks to and what it sends, and every file it keeps.
 
