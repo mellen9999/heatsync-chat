@@ -27,9 +27,10 @@ const FLASH_EVERY: Duration = Duration::from_millis(1200);
 const SAVE_AFTER: Duration = Duration::from_millis(1500);
 
 impl App {
-  // names that ping you changed (login / logout)
+  // names that ping you changed (login / logout, a sign-in made only to send)
   pub(super) fn set_mention_names(&mut self) {
-    self.mentions.set(self.me.iter().flat_map(|m| m.names.iter().map(|n| &**n)));
+    let names = self.my_names();
+    self.mentions.set(names.iter().map(|n| &**n));
   }
 
   // tint a line that pings you; a live one also lands in the mentions tab (and may notify).

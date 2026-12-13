@@ -25,6 +25,11 @@ impl SendAs {
     }
   }
 
+  // every name you send as
+  pub fn names(&self) -> impl Iterator<Item = &str> {
+    self.twitch.as_deref().into_iter().chain(self.kick.as_deref())
+  }
+
   fn any(&self) -> bool {
     self.twitch.is_some() || self.kick.is_some()
   }
@@ -50,6 +55,13 @@ pub(super) fn row(p: Platform, provider: Provider, as_name: Option<&str>) -> (Ac
 }
 
 impl App {
+  // who counts as you: the account's names and every name you signed in to send as. your own lines are told by
+  // these: their echo confirms the send and draws your picks and the [h] mark, they never ping you, no filter hides them
+  pub(super) fn my_names(&self) -> Vec<Box<str>> {
+    let account = self.me.iter().flat_map(|m| m.names.iter().cloned());
+    account.chain(self.sendas.names().map(Box::from)).collect()
+  }
+
   // what the signed-out ctrl-l menu offers besides logging in: the heatsync login rows, then only the platforms
   // of the open tab to send on without an account (twitch, kick), and sign-out rows for the ones already in
   pub(super) fn login_menu(&self) -> Vec<(Act, String)> {
@@ -94,6 +106,8 @@ impl App {
 
   pub(super) fn on_grant(&mut self, p: Platform, login: Option<Box<str>>) {
     self.sendas.set(p, login);
+    self.set_mention_names();
+    self.filter_names();
     self.account_refresh();
     self.import_refresh();
     self.input_dirty = true;

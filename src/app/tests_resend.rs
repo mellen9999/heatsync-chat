@@ -156,3 +156,28 @@ fn a_send_while_the_login_is_being_checked_says_so_plainly() {
   assert!(app.global_key(Key::Named(NamedKey::Enter)));
   assert_eq!(out(&mut rx).iter().map(|l| (l.0, l.2.clone())).collect::<Vec<_>>(), vec![(Twitch, id)]);
 }
+
+// signed out, with a sign-in made only to send: the name you send as is you, so your line's echo confirms the send
+// (it used to be told "never confirmed" with the line in chat), and it never pings you
+#[test]
+fn a_send_only_sign_in_is_confirmed_by_its_own_echo() {
+  let (net, mut rx) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(520, 300);
+  app.on_grant(Twitch, Some("mellen".into()));
+  app.live_mark(Twitch, "forsen", true);
+  app.redraw();
+  while rx.try_recv().is_ok() {}
+  type_and_send(&mut app, "gg");
+  assert_eq!(out(&mut rx).len(), 1);
+  app.on_chat("forsen", Chat::Msg(own(Twitch, "gg")));
+  app.resend_tick(now_ms() + LATER);
+  assert_eq!(notices(&app, "never confirmed"), 0);
+  assert!(!app.retry_send());
+  assert!(app.mentions.mine(&own(Twitch, "gg")));
+  // signing out of it: the name is no longer you
+  app.on_grant(Twitch, None);
+  assert!(!app.mentions.mine(&own(Twitch, "gg")));
+}

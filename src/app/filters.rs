@@ -20,7 +20,7 @@ impl App {
 
   // who counts as you: never hidden by these filters
   pub(super) fn filter_names(&mut self) {
-    let names: Vec<Box<str>> = self.me.iter().flat_map(|m| m.names.iter().cloned()).collect();
+    let names = self.my_names();
     filter::edit(|f| f.set_me(&names));
     self.refilter_all();
   }
