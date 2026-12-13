@@ -22,6 +22,9 @@ pub(super) struct Whispers {
   pub(super) epoch: u32,
   // the picks of the line being sent, taken from the box before it is cleared; the send takes them
   pub(super) picks: crate::model::catalog::Registry,
+  // the picks of each dm or whisper still waiting on its answer (by row key): they join your emotes when it went
+  // through, as a chat send's do. a failed one keeps them for its retry; bounded
+  pub(super) saves: std::collections::HashMap<u64, crate::model::catalog::Registry>,
   // the dm (by its row's key) waiting on "yes, delete for both"
   pub(super) pending_delete: Option<u64>,
   // where each conversation's older messages start, and whether an ask for them is out
@@ -303,6 +306,20 @@ impl App {
     self.wake();
   }
 
+  // a dm or whisper went through: the picks in it join your emotes by the same step a chat send uses, read with no room.
+  // never a platform's picture you cannot use, never what you block, never a word you only typed; the add is sent and
+  // not waited on, so a refusal never touches the line
+  fn save_whisper_picks(&mut self, text: &str, picks: &crate::model::catalog::Registry) {
+    if self.me.is_none() {
+      return;
+    }
+    let d = crate::emotes::draft::Draft { leg: None, legs: Vec::new(), chan: "", ..self.draft() };
+    let adds = self.pick_adds(&d, "", d.told(&self.res.blocked, text, picks));
+    for cmd in adds {
+      self.net.send(Cmd::Emote(cmd));
+    }
+  }
+
   pub(super) fn on_whisper_sent(&mut self, key: u64, res: Result<Who, whisper::Fail>) {
     let (status, who) = match res {
       Ok(w) => (Status::Sent, Some(w)),
@@ -314,6 +331,11 @@ impl App {
     };
     let Some(w) = self.whisper.timeline.settle(key, status, who).cloned() else { return };
     self.put_row(&w);
+    if w.status == Status::Sent
+      && let Some(picks) = self.whisper.saves.remove(&key)
+    {
+      self.save_whisper_picks(&w.text, &picks);
+    }
     match failed {
       // the ext surfaces the tab on a failure, where the row carries the retry
       Some(why) => {
@@ -403,6 +425,12 @@ impl App {
       Box::default()
     };
     let w = self.whisper.timeline.push_out(who, &text, refs).clone();
+    if !picks.is_empty() {
+      if self.whisper.saves.len() >= 64 {
+        self.whisper.saves.clear();
+      }
+      self.whisper.saves.insert(w.key, picks);
+    }
     self.put_row(&w);
     self.send_whisper(&w);
     if let Some(i) = self.tab_of(Kind::Whispers)
@@ -723,8 +751,8 @@ mod tests {
   }
 
   // a heatsync dm ships the emotes its words are (what you own, what you picked), the way the site's dm does: a
-  // twitch emote you cannot use is text, a word typed and never picked stays text. nothing is vouched or added to
-  // your emotes (the site's dm send never does), and a twitch whisper carries nothing
+  // twitch emote you cannot use is text, a word typed and never picked stays text. nothing is vouched, and nothing
+  // is added while the line is on its way; a twitch whisper carries no refs
   #[test]
   fn a_dm_ships_the_emotes_its_words_are_and_a_twitch_whisper_none() {
     let (mut app, mut rx) = dmer();
@@ -742,19 +770,79 @@ mod tests {
     assert_eq!(refs, [("zqOwn", OWN_URL, false), ("zqPick", PICK_URL, false)], "once each, no twitch, no typed word");
     assert!(
       out.iter().all(|c| !matches!(c, Cmd::Emote(_) | Cmd::Hs(crate::net::hs_ws::Cmd::Used(..)))),
-      "a dm adds, swaps and vouches nothing"
+      "a dm vouches nothing and adds nothing before it went through"
     );
-    // the row draws the same refs, and so does the pick on your own row once the box is empty
     let row = app.whisper.timeline.iter().last().unwrap().clone();
     assert_eq!(row.refs.len(), 2);
-    // a twitch whisper: plain text on the wire, no refs, and the box's picks are spent
+    // a twitch whisper: plain text on the wire, no refs
     type_with_picks(&mut app, "/w amy zqOwn zqPick", &[("zqPick", PICK_URL)]);
     let out: Vec<Cmd> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
     assert!(
       out.iter().any(|c| matches!(c, Cmd::Social(social::Cmd::WhisperSend { text, .. }) if text == "zqOwn zqPick"))
     );
+    assert!(out.iter().all(|c| !matches!(c, Cmd::Emote(_))), "nothing added before it went through");
     assert!(app.whisper.timeline.iter().last().unwrap().refs.is_empty());
     assert!(app.line.picks.is_empty() && app.whisper.picks.is_empty(), "no pick outlives its message");
+  }
+
+  fn adds(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<String> {
+    use crate::net::emote_ops::EmoteCmd;
+    std::iter::from_fn(|| rx.try_recv().ok())
+      .filter_map(|c| match c {
+        Cmd::Emote(EmoteCmd::Add { name, url, hash: None, .. }) => Some(format!("add {name} {url}")),
+        Cmd::Emote(EmoteCmd::Swap { name, url, .. }) => Some(format!("swap {name} {url}")),
+        Cmd::Emote(_) => Some("other".into()),
+        _ => None,
+      })
+      .collect()
+  }
+
+  // a pick you send joins your emotes on a dm or a whisper as on a chat send, once the line went through: the one
+  // that is not yours yet, never what you own, a platform's picture you cannot use, what you block, or a word you
+  // only typed. a send that fails adds nothing, its retry does, and the add is never waited on
+  #[test]
+  fn a_pick_joins_your_emotes_once_a_dm_or_whisper_went_through() {
+    use crate::net::NetEvent;
+    let (mut app, mut rx) = dmer();
+    let amy = |via| Who { via, id: "77".into(), login: "amy".into(), name: "amy".into(), color: 0xffffff };
+    let key = |app: &App| app.whisper.timeline.iter().last().unwrap().key;
+    let words = "zqOwn zqPick KappaRare zqTyped zqBlocked";
+    let picks =
+      [("zqPick", PICK_URL), ("KappaRare", TWITCH_URL), ("zqBlocked", "https://cdn.7tv.app/emote/BLK/1x.webp")];
+    app.res.blocked.block("zqBlocked", picks[2].1, crate::emotes::block::Scope::Channel);
+    for (cmd, via) in [("/dm amy", Via::Heatsync), ("/w amy", Via::Twitch)] {
+      type_with_picks(&mut app, &format!("{cmd} {words}"), &picks);
+      let k = key(&app);
+      assert!(adds(&mut rx).is_empty(), "{cmd}: nothing while it is on its way");
+      // it did not go through: nothing joins
+      app.on_net(NetEvent::WhisperSent { key: k, res: Err(whisper::Fail::Server) });
+      assert!(adds(&mut rx).is_empty(), "{cmd}: a failed send adds nothing");
+      // the retry went through
+      app.whisper.timeline.retry(k);
+      app.on_net(NetEvent::WhisperSent { key: k, res: Ok(amy(via)) });
+      assert_eq!(adds(&mut rx), [format!("add zqPick {PICK_URL}")], "{cmd}: only the pick that was not yours");
+      // spent: a second answer adds nothing again
+      app.on_net(NetEvent::WhisperSent { key: k, res: Ok(amy(via)) });
+      assert!(adds(&mut rx).is_empty(), "{cmd}: once");
+    }
+    // the pick of another emote you own under that name replaces it on purpose, as in chat
+    let mine = "https://cdn.heatsync.org/e/zqpick-mine.webp";
+    let row = serde_json::json!([{"custom_name": "zqOwn", "url": OWN_URL, "width": 32, "height": 32,
+      "added_at": "2026-10-30T22:26:51.099Z"}, {"custom_name": "zqPick", "url": mine, "width": 32, "height": 32,
+      "added_at": "2026-10-30T22:26:51.099Z"}]);
+    app.res.senders.put(1, crate::heatsync::senders::parse_set(&row));
+    type_with_picks(&mut app, "/dm amy zqPick", &[("zqPick", PICK_URL)]);
+    app.on_net(NetEvent::WhisperSent { key: key(&app), res: Ok(amy(Via::Heatsync)) });
+    assert_eq!(adds(&mut rx), [format!("swap zqPick {PICK_URL}")]);
+    // signed out of heatsync nothing joins (and nothing could have been sent)
+    app.me = None;
+    app.whisper.saves.insert(key(&app), {
+      let mut r = crate::model::catalog::Registry::default();
+      r.put("zqPick", Some(app.pick_of("zqPick", PICK_URL)));
+      r
+    });
+    app.on_net(NetEvent::WhisperSent { key: key(&app), res: Ok(amy(Via::Heatsync)) });
+    assert!(adds(&mut rx).is_empty());
   }
 
   // the whispers tab's own box: a click or tab pick made there is what the reply ships

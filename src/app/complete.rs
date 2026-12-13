@@ -383,12 +383,30 @@ impl App {
     if self.me.is_none() || picks.is_empty() {
       return Vec::new();
     }
-    let (d, res) = (self.draft(), &self.res);
-    let chan = self.draft_room();
-    let mut vouches = Vec::new();
+    let told = self.told_picks(text, picks);
+    let vouches = told
+      .iter()
+      .map(|(name, rec)| Vouch { name: name.clone(), url: rec.url.clone(), provider: rec.provider })
+      .collect();
+    let adds = self.pick_adds(&self.draft(), self.draft_room(), told);
+    for cmd in adds {
+      self.net.send(Cmd::Emote(cmd));
+    }
+    vouches
+  }
+
+  // what the picks of a sent line ask of your inventory, read in the room `d` and `chan` name (none: a dm, a post):
+  // a pick that is already yours, already the room's, already a global, or a name twitch marks itself is nothing;
+  // one not yet yours is an add; another emote you own under that name is swapped for it
+  pub(super) fn pick_adds(
+    &self,
+    d: &crate::emotes::draft::Draft,
+    chan: &str,
+    told: Vec<(Box<str>, crate::model::catalog::Rec)>,
+  ) -> Vec<EmoteCmd> {
+    let res = &self.res;
     let mut adds = Vec::new();
-    for (name, rec) in self.told_picks(text, picks) {
-      vouches.push(Vouch { name: name.clone(), url: rec.url.clone(), provider: rec.provider });
+    for (name, rec) in told {
       let owned = d.me.and_then(|id| res.senders.peek(id, &name, d.now)).map(|e| &*e.url);
       let here = |e: Option<&crate::emotes::Emote>| e.is_some_and(|e| e.url == rec.url);
       let room = d.leg.is_some_and(|p| here(res.emotes.channel_on(chan, p, &name)));
@@ -403,10 +421,7 @@ impl App {
         None => EmoteCmd::Add { name, url, hash: None, zero_width },
       });
     }
-    for cmd in adds {
-      self.net.send(Cmd::Emote(cmd));
-    }
-    vouches
+    adds
   }
 
   // put the cycle's current candidate in the box, followed by one space to keep typing (kept, not
