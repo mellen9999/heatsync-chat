@@ -338,6 +338,7 @@ impl Line {
     let r = self.chip_touching(true).unwrap_or_else(|| self.prev(self.cursor)..self.cursor);
     self.text.replace_range(r.clone(), "");
     self.cursor = r.start;
+    self.browsing = None;
   }
 
   pub fn delete(&mut self) {
@@ -347,6 +348,7 @@ impl Line {
     let r = self.chip_touching(false).unwrap_or_else(|| self.cursor..self.next(self.cursor));
     self.text.replace_range(r.clone(), "");
     self.cursor = r.start;
+    self.browsing = None;
   }
 
   // start of the word before the cursor (shell ctrl-w / alt-b)
@@ -366,6 +368,7 @@ impl Line {
     let w = self.word_back(self.cursor);
     self.text.replace_range(w..self.cursor, "");
     self.cursor = w;
+    self.browsing = None;
   }
 
   pub fn word_left(&mut self) {
@@ -379,10 +382,12 @@ impl Line {
   pub fn clear_to_start(&mut self) {
     self.text.replace_range(..self.cursor, "");
     self.cursor = 0;
+    self.browsing = None;
   }
 
   pub fn clear_to_end(&mut self) {
     self.text.truncate(self.cursor);
+    self.browsing = None;
   }
 
   // the whole run of non-spaces the cursor touches (tab replaces all of it, past the cursor too)
@@ -532,6 +537,30 @@ mod tests {
     l.end();
     l.delete_word_back();
     assert_eq!(l.text, "hélo ");
+  }
+
+  // up recalls an old line; a delete on it (backspace, ctrl-w, ctrl-u, ctrl-k, delete) is an edit like a typed
+  // letter, so down no longer hands back the draft you set aside, nor up the line it came from
+  #[test]
+  fn deleting_in_a_recalled_line_ends_the_recall() {
+    type Del = fn(&mut Line);
+    let dels: [Del; 5] =
+      [Line::backspace, Line::delete, Line::delete_word_back, Line::clear_to_start, Line::clear_to_end];
+    for (n, del) in dels.into_iter().enumerate() {
+      let mut l = Line::default();
+      l.insert("old");
+      l.take();
+      l.insert("draft");
+      l.older();
+      assert_eq!(l.text, "old");
+      if n == 1 {
+        l.home();
+      }
+      del(&mut l);
+      let edited = l.text.clone();
+      l.newer();
+      assert_eq!(l.text, edited, "step {n}: down after an edit is no recall");
+    }
   }
 
   #[test]
