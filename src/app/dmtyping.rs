@@ -39,7 +39,8 @@ impl App {
   pub(super) fn typing_redraw(&mut self) {
     let Some(i) = self.tab_of(Kind::Whispers) else { return };
     let hide = self.hides_whispers();
-    let mut rows: Vec<_> = self.whisper.timeline.iter().map(|w| whisper::message(w, hide)).collect();
+    let me = self.own_id().unwrap_or(0);
+    let mut rows: Vec<_> = self.whisper.timeline.iter().map(|w| whisper::message(w, hide, me)).collect();
     for t in &self.whisper.typing {
       let mut m = Message::system(crate::util::time::now_ms(), Platform::Twitch, format!("{} …", t.name));
       m.color = theme::dim();
@@ -82,6 +83,7 @@ mod tests {
       who: who(id, name),
       text: text.into(),
       status: Status::Sent,
+      refs: Box::default(),
     }
   }
 

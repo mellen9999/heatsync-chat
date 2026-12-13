@@ -12,7 +12,7 @@ use super::{Emote, Emotes, Provider};
 use crate::heatsync::senders::Senders;
 use crate::law;
 use crate::model::catalog::{Rec, Registry};
-use crate::model::message::Platform;
+use crate::model::message::{HsEmote, Platform};
 
 // url, native size (0 = unknown), zero-width overlay
 pub type Found = (Box<str>, (u16, u16), bool);
@@ -86,6 +86,22 @@ impl<'a> Draft<'a> {
         kept && !(native || blocked.contains(name, &rec.url) || plain.as_ref().is_some_and(|(f, _)| f.0 == rec.url))
       })
       .collect()
+  }
+
+  // what a line with no room (a dm, a post) carries as its emote refs, by the law's send order: every word of it the
+  // law answers with a picture, once, under the name that gave it (`name0` ships as `name`). typed and never picked,
+  // a room's own emote is text there; a platform's emote you cannot use is no pick. a picture you block is not sent
+  pub fn refs(&self, blocked: &Blocked, text: &str, picks: &Registry) -> Vec<HsEmote> {
+    let mut out: Vec<HsEmote> = Vec::new();
+    for word in text.split(law::is_space).filter(|w| !w.is_empty()) {
+      let Some((name, ((url, _, zw), _))) = self.named(Some(picks), word).map(|(n, f, from)| (n, (f, from))) else {
+        continue;
+      };
+      if !url.is_empty() && !blocked.contains(name, &url) && !out.iter().any(|(n, _, _)| **n == *name) {
+        out.push((name.into(), url, zw));
+      }
+    }
+    out
   }
 
   // the same answer with the name that gave it: the word itself, or its base when it is read as `name0`

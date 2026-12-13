@@ -102,7 +102,8 @@ impl App {
       return;
     }
     let hide = self.hides_whispers();
-    let rows: Vec<_> = self.whisper.timeline.iter().map(|w| whisper::message(w, hide)).collect();
+    let me = self.own_id().unwrap_or(0);
+    let rows: Vec<_> = self.whisper.timeline.iter().map(|w| whisper::message(w, hide, me)).collect();
     if let Some(i) = self.tab_of(Kind::Whispers) {
       self.tabs[i].chat().reload(rows);
     }
@@ -152,7 +153,16 @@ mod tests {
   // a row the server sent (history), in time order of the calls
   fn put(app: &mut App, ext: &str, out: bool, via: Via, text: &str) -> u64 {
     let ts = 1_000 + app.whisper.timeline.len() as i64;
-    let w = Whisper { key: 0, ext: ext.into(), ts, out, who: amy(via), text: text.into(), status: Status::Sent };
+    let w = Whisper {
+      key: 0,
+      ext: ext.into(),
+      ts,
+      out,
+      who: amy(via),
+      text: text.into(),
+      status: Status::Sent,
+      refs: Box::default(),
+    };
     app.on_whispers(vec![w], false);
     app.whisper.timeline.iter().find(|w| &*w.text == text).expect("added").key
   }
@@ -199,11 +209,11 @@ mod tests {
     let whisper = put(&mut app, "a1", false, Via::Twitch, "a whisper");
     let theirs = put(&mut app, "dm1", false, Via::Heatsync, "their dm");
     // a send still on its way, and one that failed
-    let pending = app.whisper.timeline.push_out(amy(Via::Heatsync), "on its way").key;
-    let failed = app.whisper.timeline.push_out(amy(Via::Heatsync), "never sent").key;
+    let pending = app.whisper.timeline.push_out(amy(Via::Heatsync), "on its way", Box::default()).key;
+    let failed = app.whisper.timeline.push_out(amy(Via::Heatsync), "never sent", Box::default()).key;
     app.whisper.timeline.settle(failed, Status::Failed(SendFail::Server), None);
     // its id has come but the answer has not: still waiting on who it went to
-    let stamped = app.whisper.timeline.push_out(amy(Via::Heatsync), "id first").key;
+    let stamped = app.whisper.timeline.push_out(amy(Via::Heatsync), "id first", Box::default()).key;
     app.whisper.timeline.stamp(stamped, whisper::dm_key("5"));
     for k in [pending, failed, stamped] {
       let w = app.whisper.timeline.get(k).unwrap().clone();
@@ -348,6 +358,7 @@ mod tests {
       who: amy(Via::Heatsync),
       text: "hello".into(),
       status: Status::Sent,
+      refs: Box::default(),
     };
     let epoch = Some(app.whisper.epoch);
     app.on_net(NetEvent::Whispers { items: vec![copy], live: false, epoch });

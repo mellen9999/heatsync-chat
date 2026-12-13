@@ -150,6 +150,9 @@ pub struct Extra {
   pub twitch_leg: bool,
   // the head already wears the row's one mark (a whisper's [T]/[H], a notification's [H]): no platform tag over it
   pub branded: bool,
+  // whose heatsync emotes the row's words may read as, when the row carries no twitch id of its own (your own
+  // whisper rows: you are the sender, your name shows "you"); 0 = none
+  pub sender: u64,
   // the line it answers and the first line of its chain (model::chain); empty = none
   pub parent: Box<str>,
   pub root: Box<str>,

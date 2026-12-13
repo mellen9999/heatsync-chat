@@ -20,6 +20,8 @@ pub(super) struct Whispers {
   pub(super) timeline: Timeline,
   pub(super) loaded: bool,
   pub(super) epoch: u32,
+  // the picks of the line being sent, taken from the box before it is cleared; the send takes them
+  pub(super) picks: crate::model::catalog::Registry,
   // the dm (by its row's key) waiting on "yes, delete for both"
   pub(super) pending_delete: Option<u64>,
   // where each conversation's older messages start, and whether an ask for them is out
@@ -155,7 +157,7 @@ impl App {
 
   pub(super) fn put_row(&mut self, w: &Whisper) {
     let Some(i) = self.tab_of(Kind::Whispers) else { return };
-    let m = whisper::message(w, self.hides_whispers());
+    let m = whisper::message(w, self.hides_whispers(), self.own_id().unwrap_or(0));
     let v = self.tabs[i].chat();
     if !v.replace(&m.id.clone(), m.clone()) {
       v.push(m);
@@ -182,14 +184,16 @@ impl App {
     self.whisper.typing.clear();
     if live && !typed {
       let hide = self.hides_whispers();
-      let rows: Vec<_> = self.whisper.timeline.iter().rev().take(1).map(|w| whisper::message(w, hide)).collect();
+      let me = self.own_id().unwrap_or(0);
+      let rows: Vec<_> = self.whisper.timeline.iter().rev().take(1).map(|w| whisper::message(w, hide, me)).collect();
       for m in rows {
         self.tabs[i].chat().push(m);
       }
     } else {
       // history lands in time order among whatever is already here
       let hide = self.hides_whispers();
-      let rows: Vec<_> = self.whisper.timeline.iter().map(|w| whisper::message(w, hide)).collect();
+      let me = self.own_id().unwrap_or(0);
+      let rows: Vec<_> = self.whisper.timeline.iter().map(|w| whisper::message(w, hide, me)).collect();
       // the scroll stays: an older page lands above the line being read
       self.tabs[i].chat().reload(rows);
     }
@@ -390,7 +394,15 @@ impl App {
         Some(_) => {}
       }
     }
-    let w = self.whisper.timeline.push_out(who, &text).clone();
+    // a heatsync dm carries the emotes its words are (the box's picks, what is yours, the globals); a twitch whisper
+    // carries none: twitch sends it as text, and the picks of the box go with it
+    let picks = std::mem::take(&mut self.whisper.picks);
+    let refs: Box<[_]> = if who.via == Via::Heatsync {
+      self.draft().refs(&self.res.blocked, &text, &picks).into()
+    } else {
+      Box::default()
+    };
+    let w = self.whisper.timeline.push_out(who, &text, refs).clone();
     self.put_row(&w);
     self.send_whisper(&w);
     if let Some(i) = self.tab_of(Kind::Whispers)
@@ -423,6 +435,7 @@ impl App {
         id,
         text: w.text.to_string(),
         send: w.send_id(),
+        refs: w.refs.clone(),
       }));
     }
     self.net.send(Cmd::Social(social::Cmd::WhisperSend {
@@ -488,9 +501,9 @@ mod tests {
   fn a_failed_row_is_red() {
     let who = Who { via: Via::Twitch, id: "1".into(), login: "bob".into(), name: "Bob".into(), color: 0 };
     let mut t = crate::model::whisper::Timeline::default();
-    let k = t.push_out(who, "hi").key;
+    let k = t.push_out(who, "hi", Box::default()).key;
     let w = t.settle(k, Status::Failed(Fail::Server), None).unwrap().clone();
-    assert!(whisper::message(&w, false).has(flag::ALERT));
+    assert!(whisper::message(&w, false, 0).has(flag::ALERT));
   }
 
   fn signed_in(app: &mut App, twitch: bool) {
@@ -682,5 +695,135 @@ mod tests {
     app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip) });
     assert_eq!(app.tabs[tab].view.len(), rows);
     assert_ne!(last_line(&app).1, theme::cyan());
+  }
+
+  const OWN_URL: &str = "https://cdn.heatsync.org/e/zqown.webp";
+  const PICK_URL: &str = "https://cdn.7tv.app/emote/PICK1/1x.webp";
+  const TWITCH_URL: &str = "https://static-cdn.jtvnw.net/emoticons/v2/555/default/dark/1.0";
+
+  // a signed-in app (twitch id 1) that owns zqOwn, with a few lines of its own to dm about
+  fn dmer() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
+    let (net, rx) = crate::net::Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    signed_in(&mut app, true);
+    let row = serde_json::json!({"custom_name": "zqOwn", "url": OWN_URL, "width": 32, "height": 32,
+      "added_at": "2026-10-30T22:26:51.099Z"});
+    app.res.senders.lookup(1, "zqOwn", 0);
+    app.res.senders.put(1, crate::heatsync::senders::parse_set(&serde_json::json!([row])));
+    (app, rx)
+  }
+
+  fn type_with_picks(app: &mut App, text: &str, picks: &[(&str, &str)]) {
+    app.line.set_text(text.into());
+    for (name, url) in picks {
+      let rec = app.pick_of(name, url);
+      app.line.picks.put(name, Some(rec));
+    }
+    app.send();
+  }
+
+  // a heatsync dm ships the emotes its words are (what you own, what you picked), the way the site's dm does: a
+  // twitch emote you cannot use is text, a word typed and never picked stays text. nothing is vouched or added to
+  // your emotes (the site's dm send never does), and a twitch whisper carries nothing
+  #[test]
+  fn a_dm_ships_the_emotes_its_words_are_and_a_twitch_whisper_none() {
+    let (mut app, mut rx) = dmer();
+    type_with_picks(
+      &mut app,
+      "/dm amy zqOwn zqPick KappaRare zqTyped zqPick0",
+      &[("zqPick", PICK_URL), ("KappaRare", TWITCH_URL)],
+    );
+    let out: Vec<Cmd> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+    let refs = out
+      .iter()
+      .find_map(|c| if let Cmd::Social(social::Cmd::DmSend { refs, .. }) = c { Some(refs.clone()) } else { None })
+      .expect("a dm went");
+    let refs: Vec<(&str, &str, bool)> = refs.iter().map(|(n, u, z)| (&**n, &**u, *z)).collect();
+    assert_eq!(refs, [("zqOwn", OWN_URL, false), ("zqPick", PICK_URL, false)], "once each, no twitch, no typed word");
+    assert!(
+      out.iter().all(|c| !matches!(c, Cmd::Emote(_) | Cmd::Hs(crate::net::hs_ws::Cmd::Used(..)))),
+      "a dm adds, swaps and vouches nothing"
+    );
+    // the row draws the same refs, and so does the pick on your own row once the box is empty
+    let row = app.whisper.timeline.iter().last().unwrap().clone();
+    assert_eq!(row.refs.len(), 2);
+    // a twitch whisper: plain text on the wire, no refs, and the box's picks are spent
+    type_with_picks(&mut app, "/w amy zqOwn zqPick", &[("zqPick", PICK_URL)]);
+    let out: Vec<Cmd> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+    assert!(
+      out.iter().any(|c| matches!(c, Cmd::Social(social::Cmd::WhisperSend { text, .. }) if text == "zqOwn zqPick"))
+    );
+    assert!(app.whisper.timeline.iter().last().unwrap().refs.is_empty());
+    assert!(app.line.picks.is_empty() && app.whisper.picks.is_empty(), "no pick outlives its message");
+  }
+
+  // the whispers tab's own box: a click or tab pick made there is what the reply ships
+  #[test]
+  fn a_pick_made_in_the_whispers_box_ships_with_its_reply() {
+    let (mut app, mut rx) = dmer();
+    app.whisper.timeline.last =
+      Some(Who { via: Via::Heatsync, id: "77".into(), login: "amy".into(), name: "amy".into(), color: 0xffffff });
+    app.whispers_load();
+    let tab = app.tab_of(Kind::Whispers).unwrap();
+    app.select(tab);
+    let rec = app.pick_of("zqPick", PICK_URL);
+    app.insert_pick("zqPick", rec);
+    app.send();
+    let refs = std::iter::from_fn(|| rx.try_recv().ok())
+      .find_map(|c| if let Cmd::Social(social::Cmd::DmSend { refs, .. }) = c { Some(refs) } else { None })
+      .expect("a dm went");
+    assert_eq!(refs.iter().map(|r| &*r.0).collect::<Vec<_>>(), ["zqPick"]);
+  }
+
+  // a dm that arrives with refs draws them, on both sides: the sender's refs are the line's own, a url off the
+  // image allowlist is text, and nothing that arrives saves or vouches an emote
+  #[test]
+  fn a_dm_that_arrives_draws_its_refs_and_saves_nothing() {
+    use crate::net::NetEvent;
+    let (mut app, mut rx) = dmer();
+    app.whispers_load();
+    let amy = Who { via: Via::Heatsync, id: "77".into(), login: "amy".into(), name: "amy".into(), color: 0xffffff };
+    let v = serde_json::json!({"id": 5, "content": "zqTheirs zqEvil", "created_at": "2026-11-05T10:00:00Z",
+      "from_user_id": "77", "to_user_id": "1", "from_username": "amy",
+      "emote_refs": {"zqTheirs": {"url": PICK_URL, "provider": "7tv"}, "zqEvil": {"url": "https://evil.example/a.png"}}});
+    let w = whisper::parse_dm(&v, Some(&amy)).unwrap();
+    assert_eq!(w.refs.iter().map(|r| &*r.0).collect::<Vec<_>>(), ["zqTheirs"]);
+    app.on_net(NetEvent::Whispers { items: vec![w.clone()], live: true, epoch: None });
+    let row = whisper::message(&w, false, 1);
+    let draws = |app: &mut App, row: &Message, word: &str| {
+      crate::emotes::resolve::find_word(&mut app.res.sources(), "", row, 0, word.len(), word).map(|f| f.0.to_string())
+    };
+    assert_eq!(draws(&mut app, &row, "zqTheirs").as_deref(), Some(PICK_URL), "their own refs draw");
+    assert_eq!(draws(&mut app, &row, "zqEvil"), None);
+    assert_eq!(draws(&mut app, &row, "zqOwn"), None, "your emote is not theirs: nothing of yours reaches their line");
+    let out: Vec<Cmd> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+    assert!(
+      out.iter().all(|c| !matches!(c, Cmd::Emote(_) | Cmd::Hs(crate::net::hs_ws::Cmd::Used(..)))),
+      "an arrival is only drawn"
+    );
+  }
+
+  // your own lines read your emotes as you: an inventory emote typed in a twitch whisper draws on your own row
+  // (the wire stays text), and someone else's row with the same word draws only through the sender lookup by its
+  // twitch id
+  #[test]
+  fn your_own_whisper_row_reads_your_emotes_and_theirs_only_by_their_id() {
+    let (mut app, _rx) = dmer();
+    let bob = Who { via: Via::Twitch, id: "2".into(), login: "bob".into(), name: "bob".into(), color: 0xffffff };
+    let mut t = crate::model::whisper::Timeline::default();
+    let mine = t.push_out(bob.clone(), "zqOwn", Box::default()).clone();
+    let theirs = Whisper { out: false, ..mine.clone() };
+    let draws = |app: &mut App, w: &Whisper, me: u64| {
+      let row = whisper::message(w, false, me);
+      crate::emotes::resolve::find_word(&mut app.res.sources(), "", &row, 0, 5, "zqOwn").map(|f| f.0.to_string())
+    };
+    assert_eq!(draws(&mut app, &mine, 1).as_deref(), Some(OWN_URL), "your own row: you are the sender");
+    assert_eq!(draws(&mut app, &mine, 0), None, "no sign-in, no sender");
+    assert_eq!(draws(&mut app, &theirs, 1), None, "bob has no such emote, and yours is not his");
+    let row = serde_json::json!({"custom_name": "zqOwn", "url": PICK_URL, "width": 32, "height": 32,
+      "added_at": "2026-10-30T22:26:51.099Z"});
+    app.res.senders.lookup(2, "zqOwn", 0);
+    app.res.senders.put(2, crate::heatsync::senders::parse_set(&serde_json::json!([row])));
+    assert_eq!(draws(&mut app, &theirs, 1).as_deref(), Some(PICK_URL), "bob's own, found by his twitch id");
   }
 }

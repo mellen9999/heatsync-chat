@@ -24,6 +24,8 @@ one section per tag, newest first, from the commit subjects. a release needs its
 - fix(send): a tab with more than one channel always shows a chip for each, on the left of the box (`[T] [K] [Y]`, `[T1] [T2]`): white behind black where the line goes, dim where not; click one to switch it, as alt-shift-1..6 does. replaces the one-letter tag and the yellow count, so the text never moves
 - fix(emotes): an emoji with a 0 after it (`🌐0`) sits on top of the emote or emoji before it, in chat and in the box; alone it is just the emoji
 - fix(emotes): an emote only its owner can send (a twitch collectible, a kick or youtube emote you cannot use) clicked on someone's line goes out as its word: it is no longer told to the room, saved to your emotes, or drawn on your own row
+- feat(dm): a heatsync dm ships the emotes its words are (your own, a pick from search, the globals), so the other side sees them, and draws the ones that come with a dm, both ways; nothing is saved to your emotes by a dm; twitch whispers stay text
+- fix(whispers): your own emotes draw on your own whisper lines, also after a restart
 
 ## 0.4.65 · 2026-12-11
 

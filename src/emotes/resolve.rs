@@ -28,6 +28,7 @@ pub type Found = (Box<str>, (u16, u16), bool, Scope);
 // the word at body bytes a..b as an emote: twitch's own by position, else by name
 pub fn find_word(src: &mut Sources, chan: &str, m: &Message, a: usize, b: usize, word: &str) -> Option<Found> {
   let sender = (m.platform == Platform::Twitch).then(|| m.user_id.parse::<u64>().ok()).flatten();
+  let sender = sender.or_else(|| m.x.as_ref().map(|x| x.sender).filter(|s| *s != 0));
   // a placed emote is the platform's own (twitch tags, kick tokens, an archive's provider mirrors). a
   // heatsync inventory image never is, whoever placed it: it goes through `resolve` like any other word
   let placed = m.emotes.iter().find(|(r, _)| r.start as usize == a && r.end as usize == b);

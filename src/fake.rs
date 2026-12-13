@@ -347,6 +347,7 @@ pub fn scene(ts: i64) -> Scene {
     who: who(via, name, theme::magenta()),
     text: text.into(),
     status: Status::Sent,
+    refs: Box::default(),
   };
   let whispers = vec![
     w(1, false, Via::Twitch, "pokimane", "hey, are you live later?"),

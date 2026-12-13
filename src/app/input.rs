@@ -247,14 +247,18 @@ impl App {
       return self.after_send();
     }
     if let Some(cmd) = whisper::command(&self.line.text) {
+      self.whisper.picks = std::mem::take(&mut self.line.picks);
       self.line.take();
       self.whisper_slash(cmd);
+      self.whisper.picks = Default::default();
       return self.after_send();
     }
     if self.kind() == Kind::Whispers {
+      self.whisper.picks = std::mem::take(&mut self.line.picks);
       if let Some(text) = self.line.take() {
         self.reply_whisper(text);
       }
+      self.whisper.picks = Default::default();
       return self.after_send();
     }
     if self.kind() == Kind::Mentions {

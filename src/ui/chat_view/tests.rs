@@ -2663,9 +2663,10 @@ fn a_whisper_or_notification_row_wears_one_mark() {
     who,
     text: "hi".into(),
     status: whisper::Status::Sent,
+    refs: Box::default(),
   };
   let mut at = |m: &Message| layout_row(&mut res, "c", m, 0, 600, on).nick.start;
-  assert_eq!(at(&whisper::message(&w, false)), "[H] ".len(), "[H] once, no [T] before it");
+  assert_eq!(at(&whisper::message(&w, false, 0)), "[H] ".len(), "[H] once, no [T] before it");
   let it = inbox::Item { at: 1, what: inbox::What::Mention, post: None, text: "x".into() };
   assert_eq!(at(&inbox::message(&it)), "[H] ".len(), "[H] once");
 }
@@ -2777,12 +2778,13 @@ fn an_outgoing_whisper_row_has_a_white_edge_and_aligns_with_an_incoming_one() {
       who: who.clone(),
       text: "hello there".into(),
       status: Status::Sent,
+      refs: Box::default(),
     };
     let mut res = Res::new(1.0);
     let mut v = ChatView::new(10, "w".into());
     v.glow = false;
     v.resize(400);
-    v.push(crate::model::whisper::message(&w, false));
+    v.push(crate::model::whisper::message(&w, false, 0));
     let area = Rect::new(0, 0, 400, 40);
     let mut c = Canvas::new(400, 40);
     v.draw(&mut c, &mut res, area, area);
@@ -2806,10 +2808,19 @@ fn a_whisper_arrow_is_drawn_big_and_the_row_keeps_its_height() {
   use crate::model::whisper::{Status, Via, Whisper, Who};
   use parley::PositionedLayoutItem;
   let who = Who { via: Via::Twitch, id: "1".into(), login: "bob".into(), name: "Bob".into(), color: theme::green() };
-  let w = Whisper { key: 1, ext: "".into(), ts: 1, out: false, who, text: "hi".into(), status: Status::Sent };
+  let w = Whisper {
+    key: 1,
+    ext: "".into(),
+    ts: 1,
+    out: false,
+    who,
+    text: "hi".into(),
+    status: Status::Sent,
+    refs: Box::default(),
+  };
   let mut res = Res::new(1.0);
   let font = res.text.font_px;
-  let row = lay(&mut res, &crate::model::whisper::message(&w, false));
+  let row = lay(&mut res, &crate::model::whisper::message(&w, false, 0));
   let plain = lay(&mut res, &said("bob", "hi"));
   let sizes = |l: &TextLayout| -> Vec<(String, f32)> {
     l.lines()

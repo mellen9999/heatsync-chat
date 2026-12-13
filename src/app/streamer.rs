@@ -143,7 +143,8 @@ impl App {
       return;
     }
     let hide = self.hides_whispers();
-    let rows: Vec<_> = self.whisper.timeline.iter().map(|w| whisper::message(w, hide)).collect();
+    let me = self.own_id().unwrap_or(0);
+    let rows: Vec<_> = self.whisper.timeline.iter().map(|w| whisper::message(w, hide, me)).collect();
     let v = self.tabs[i].chat();
     v.clear();
     for m in rows {

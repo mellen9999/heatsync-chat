@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use super::color;
 use super::mark::Mark;
-use super::message::{Extra, Kind, Message, Platform, Seg, flag};
+use super::message::{Extra, HsEmote, Kind, Message, Platform, Seg, flag};
 use crate::ui::theme;
 use crate::util::time::{now_ms, parse_iso};
 
@@ -96,6 +96,9 @@ pub struct Whisper {
   pub who: Who,
   pub text: Box<str>,
   pub status: Status,
+  // the emotes the dm's words are, as the server holds them (a heatsync dm only: what we shipped, or what came with
+  // it): they draw the row on both sides. a twitch whisper has none
+  pub refs: Box<[HsEmote]>,
 }
 
 impl Whisper {
@@ -178,7 +181,7 @@ pub fn parse(v: &Value, me: u64, other: Option<&Who>) -> Option<Whisper> {
     .unwrap_or_default()
     .into();
   let ts = v.get("created_at").and_then(Value::as_str).and_then(parse_iso).unwrap_or_else(now_ms);
-  Some(Whisper { key: 0, ext, ts, out, who, text: text.into(), status: Status::Sent })
+  Some(Whisper { key: 0, ext, ts, out, who, text: text.into(), status: Status::Sent, refs: Box::default() })
 }
 
 // a heatsync user id: digits, or the kick_ / yt_ namespaced forms (server PLATFORM_USER_ID_REGEX)
@@ -225,7 +228,8 @@ pub fn parse_dm(v: &Value, other: Option<&Who>) -> Option<Whisper> {
   };
   let ext = dm_ext(v.get("id")).unwrap_or_default();
   let ts = v.get("created_at").and_then(Value::as_str).and_then(parse_iso).unwrap_or_else(now_ms);
-  Some(Whisper { key: 0, ext, ts, out, who, text: text.into(), status: Status::Sent })
+  let refs = super::post::refs_of(v.get("emote_refs"));
+  Some(Whisper { key: 0, ext, ts, out, who, text: text.into(), status: Status::Sent, refs })
 }
 
 impl Timeline {
@@ -380,7 +384,7 @@ impl Timeline {
   }
 
   // a send of ours, shown at once as pending
-  pub fn push_out(&mut self, who: Who, text: &str) -> &Whisper {
+  pub fn push_out(&mut self, who: Who, text: &str, refs: Box<[HsEmote]>) -> &Whisper {
     self.next += 1;
     let w = Whisper {
       key: self.next,
@@ -390,6 +394,7 @@ impl Timeline {
       who: who.clone(),
       text: text.into(),
       status: Status::Pending,
+      refs,
     };
     self.last = Some(who);
     self.list.push_back(w);
@@ -445,7 +450,7 @@ pub fn fail_text(fail: &Fail) -> String {
 }
 
 // `hide`: streamer mode keeps the words off the row (who and when stay)
-pub fn message(w: &Whisper, hide: bool) -> Message {
+pub fn message(w: &Whisper, hide: bool, me: u64) -> Message {
   // the arrow is plain text in either direction, as the site draws it (orange is the [H] mark's alone)
   let arrow = theme::fg();
   let (to_name, to_ink) =
@@ -481,8 +486,14 @@ pub fn message(w: &Whisper, hide: bool) -> Message {
   m.nick = if w.out { t("chat2.whisper.you").into() } else { w.who.name.clone() };
   m.color = if w.out { theme::fg() } else { w.who.color };
   m.body = body.into();
+  // the words the dm's own refs name draw as sent (not behind streamer mode's hidden body, which has no words)
+  if !hide {
+    m.hs = w.refs.clone();
+  }
   m.x = Some(Box::new(Extra {
     chan: "".into(),
+    // your own lines read your emotes as you: nothing else on them says who you are (the name is "you")
+    sender: if w.out { me } else { 0 },
     head: Box::new([Seg { text: brand.into(), ink, bold: true }]),
     branded: true,
     tail: Box::new([
@@ -647,7 +658,7 @@ mod tests {
   fn a_send_and_its_history_copy_are_one_row() {
     let mut t = Timeline::default();
     let who = Who { via: Via::Twitch, id: "42".into(), login: "bob".into(), name: "Bob".into(), color: 0xff0000 };
-    let key = t.push_out(who.clone(), "hello").key;
+    let key = t.push_out(who.clone(), "hello", Box::default()).key;
     assert!(matches!(t.get(key).unwrap().status, Status::Pending));
     t.settle(key, Status::Sent, None);
     let mut row = live("s9", "1", "hello", "2026-10-30T10:00:00.000Z");
@@ -658,7 +669,7 @@ mod tests {
     assert_eq!(t.len(), 1);
     assert_eq!(&*t.get(key).unwrap().ext, "s9");
     // failing then retrying
-    let k2 = t.push_out(who, "again").key;
+    let k2 = t.push_out(who, "again", Box::default()).key;
     assert!(t.retry(k2).is_none());
     t.settle(k2, Status::Failed(Fail::Auth), None);
     assert!(t.retry(k2).is_some());
@@ -673,7 +684,7 @@ mod tests {
   fn a_dm_retried_after_a_failure_keeps_its_send_id() {
     let who = Who { via: Via::Heatsync, id: "9".into(), login: "bob".into(), name: "Bob".into(), color: 0xff0000 };
     let mut t = Timeline::default();
-    let k = t.push_out(who, "hi").key;
+    let k = t.push_out(who, "hi", Box::default()).key;
     let first = t.get(k).unwrap().send_id();
     t.settle(k, Status::Failed(Fail::Server), None);
     let again = t.retry(k).unwrap().send_id();
@@ -685,16 +696,25 @@ mod tests {
   fn two_dms_get_two_send_ids() {
     let who = Who { via: Via::Heatsync, id: "9".into(), login: "bob".into(), name: "Bob".into(), color: 0xff0000 };
     let mut t = Timeline::default();
-    let a = t.push_out(who.clone(), "same").send_id();
-    let b = t.push_out(who, "same").send_id();
+    let a = t.push_out(who.clone(), "same", Box::default()).send_id();
+    let b = t.push_out(who, "same", Box::default()).send_id();
     assert_ne!(a, b);
   }
 
   #[test]
   fn rows_read_like_the_ext() {
     let who = Who { via: Via::Twitch, id: "42".into(), login: "bob".into(), name: "Bob".into(), color: 0xff0000 };
-    let mut w = Whisper { key: 7, ext: "".into(), ts: 1, out: true, who, text: "hi".into(), status: Status::Pending };
-    let m = message(&w, false);
+    let mut w = Whisper {
+      key: 7,
+      ext: "".into(),
+      ts: 1,
+      out: true,
+      who,
+      text: "hi".into(),
+      status: Status::Pending,
+      refs: Box::default(),
+    };
+    let m = message(&w, false, 0);
     assert_eq!((&*m.id, &*m.nick, &*m.body), ("w7", "you", "hi …"));
     assert!(m.user_id.is_empty(), "your own side is just \"you\": no paint");
     assert!(m.has(flag::BRAND) && !m.has(flag::ALERT));
@@ -708,12 +728,12 @@ mod tests {
     );
     assert!(x.tail[0].ink & crate::ui::text::Ink::BIG == 0, "its spaces are not");
     w.status = Status::Failed(Fail::Relink);
-    let m = message(&w, false);
+    let m = message(&w, false, 0);
     assert!(m.has(flag::ALERT) && m.body.contains("re-link"));
     w.out = false;
     w.status = Status::Sent;
-    assert_eq!(&*message(&w, false).user_id, "42", "their name wears their paint");
-    let m = message(&w, false);
+    assert_eq!(&*message(&w, false, 0).user_id, "42", "their name wears their paint");
+    let m = message(&w, false, 0);
     assert_eq!(m.x.as_ref().unwrap().tail[1].ink & 0xff_ffff, theme::fg(), "and not cyan the other way");
     assert!(m.has(flag::HIGHLIGHTED));
     assert_eq!(&*m.nick, "Bob");
@@ -782,8 +802,8 @@ mod tests {
     let mut t = Timeline::default();
     let mut tw = hs_who();
     tw.via = Via::Twitch;
-    t.push_out(tw, "whisper");
-    t.push_out(hs_who(), "dm");
+    t.push_out(tw, "whisper", Box::default());
+    t.push_out(hs_who(), "dm", Box::default());
     let w =
       parse_dm(&json!({"id": "1", "from_user_id": "77", "from_display_name": "Amy", "content": "dm"}), None).unwrap();
     assert!(t.add(w).is_some());
@@ -804,15 +824,25 @@ mod tests {
       who: hs_who(),
       text: "hi".into(),
       status: Status::Failed(Fail::Follow("amy".into())),
+      refs: Box::default(),
     };
-    let m = message(&w, false);
+    let m = message(&w, false, 0);
     let x = m.x.unwrap();
     assert_eq!((&*x.head[0].text, x.head[0].ink), ("[H] ", theme::HEATSYNC));
     assert!(m.body.contains("/follow amy"));
   }
 
   fn dm_of(key: u64, ext: &str, out: bool) -> Whisper {
-    Whisper { key, ext: ext.into(), ts: 1, out, who: hs_who(), text: "hi".into(), status: Status::Sent }
+    Whisper {
+      key,
+      ext: ext.into(),
+      ts: 1,
+      out,
+      who: hs_who(),
+      text: "hi".into(),
+      status: Status::Sent,
+      refs: Box::default(),
+    }
   }
 
   #[test]
@@ -852,7 +882,7 @@ mod tests {
   #[test]
   fn a_send_learns_its_server_id_and_its_history_copy_is_no_second_row() {
     let mut t = Timeline::default();
-    let key = t.push_out(hs_who(), "hi").key;
+    let key = t.push_out(hs_who(), "hi", Box::default()).key;
     assert!(t.stamp(key, dm_key("7")));
     assert_eq!(t.get(key).unwrap().ext, dm_key("7"));
     assert!(!t.stamp(key, dm_key("8")), "the first id stays");

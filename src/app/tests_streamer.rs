@@ -112,7 +112,7 @@ fn reveal_does_nothing_when_the_mode_is_off() {
 fn a_failed_send_keeps_its_retry_hint_while_hidden() {
   let mut w = dm(1, "Bob", "private");
   w.status = whisper::Status::Failed(whisper::Fail::Relink);
-  let m = whisper::message(&w, true);
+  let m = whisper::message(&w, true, 0);
   assert!(m.body.starts_with(HIDDEN) && m.body.contains("enter to re-link") && !m.body.contains("private"));
   assert!(m.has(flag::ALERT));
 }

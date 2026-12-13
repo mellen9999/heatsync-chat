@@ -35,6 +35,8 @@ type Chips = Vec<(String, String)>;
 
 // picks the real send let out, over every step: a check that never saw one proves nothing
 static TOLD: AtomicUsize = AtomicUsize::new(0);
+// steps with no room whose refs were compared
+static ROOMLESS: AtomicUsize = AtomicUsize::new(0);
 
 fn step(
   file: &Map<String, Value>,
@@ -180,6 +182,23 @@ fn step(
       return Err(format!("{name} ships as a pick, the law says refs {:?} from {law_from:?}", refs.get(&*name)));
     }
   }
+  // no room (a dm, a post): the refs the line carries are the law's, word for word. counted, so a loop that never
+  // reached one cannot pass
+  if leg.is_none() && str_of(s, "room").is_none() {
+    let mut want: Vec<(String, String)> =
+      refs.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned()))).collect();
+    let mut have: Vec<(String, String)> = d
+      .refs(&Blocked::default(), &text, &picks)
+      .into_iter()
+      .map(|(name, url, _)| (name.to_string(), alias(&url)))
+      .collect();
+    want.sort();
+    have.sort();
+    ROOMLESS.fetch_add(1, Ordering::Relaxed);
+    if want != have {
+      return Err(format!("roomless refs: the law says {want:?}, the line carries {have:?}"));
+    }
+  }
   let got: Chips = text
     .split(law::is_space)
     .filter_map(|word| d.word(Some(&picks), word).map(|(f, _)| (word.to_owned(), alias(&f.0))))
@@ -225,6 +244,7 @@ fn the_box_agrees_with_the_law_on_every_send_step_it_can_say() {
   // steps into `said`
   let n = |k| cannot.get(&k).copied().unwrap_or(0);
   let split = (said, n(Cannot::Edit), n(Cannot::HsGlobal), n(Cannot::KickOwn), n(Cannot::KickOverflow));
-  assert_eq!(split, (25, 7, 0, 1, 1), "the sending split moved");
+  assert_eq!(split, (30, 7, 0, 1, 1), "the sending split moved");
+  assert!(ROOMLESS.load(Ordering::Relaxed) > 0, "no roomless step reached: the refs check saw nothing");
   assert!(TOLD.load(Ordering::Relaxed) > 0, "no step let a pick ship: the send check saw nothing");
 }

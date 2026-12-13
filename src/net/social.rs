@@ -31,49 +31,117 @@ pub struct Page {
 pub enum Cmd {
   // page 1 = a fresh load; later pages append. signed out, `authors` (the follows kept on this device, by id) are
   // the ones read: none = the hot posts
-  Feed { page: u32, authors: Vec<Box<str>> },
-  Thread { id: Box<str> },
+  Feed {
+    page: u32,
+    authors: Vec<Box<str>>,
+  },
+  Thread {
+    id: Box<str>,
+  },
   // the posts the site's admins pinned (ext fetchPinned), read by anyone
   Pinned,
   // your saved posts, newest first: the first page, or the one after `cursor` (handed back unchanged)
-  Saved { cursor: Option<Box<str>> },
+  Saved {
+    cursor: Option<Box<str>>,
+  },
   // a held post's withheld files (the viewer pressed show)
-  Media { id: Box<str> },
-  Vote { id: Box<str> },
+  Media {
+    id: Box<str>,
+  },
+  Vote {
+    id: Box<str>,
+  },
   // react to a post with an emote (`on`), or take your reaction back off
-  React { id: Box<str>, emote: u64, on: bool },
+  React {
+    id: Box<str>,
+    emote: u64,
+    on: bool,
+  },
   // `on` = the state wanted: true bookmarks, false takes it off
-  Bookmark { id: Box<str>, on: bool },
+  Bookmark {
+    id: Box<str>,
+    on: bool,
+  },
   // which of these (at most 100) posts you bookmarked
-  BookmarkCheck { ids: Vec<Box<str>> },
+  BookmarkCheck {
+    ids: Vec<Box<str>>,
+  },
   // your own post, new words (the server keeps the ten minute window)
-  Edit { id: Box<str>, text: String },
-  Delete { id: Box<str> },
+  Edit {
+    id: Box<str>,
+    text: String,
+  },
+  Delete {
+    id: Box<str>,
+  },
   // someone else's post, reported for a reason
-  Report { id: Box<str>, reason: Reason },
+  Report {
+    id: Box<str>,
+    reason: Reason,
+  },
   // reply_to None = a top-level post
-  Post { text: String, reply_to: Option<Box<str>> },
+  Post {
+    text: String,
+    reply_to: Option<Box<str>>,
+  },
   // `me` = our twitch id (None: a login without twitch, so dms only)
-  WhisperHistory { me: Option<u64>, epoch: u32 },
+  WhisperHistory {
+    me: Option<u64>,
+    epoch: u32,
+  },
   // the next older page of each conversation that has one (`pagers` as the last read left them)
-  WhisperOlder { me: Option<u64>, epoch: u32, pagers: Vec<whisper::Pager> },
+  WhisperOlder {
+    me: Option<u64>,
+    epoch: u32,
+    pagers: Vec<whisper::Pager>,
+  },
   // `id` is the twitch user id when we already know it, else it is looked up from the login
-  WhisperSend { key: u64, login: Box<str>, id: Option<Box<str>>, text: String },
+  WhisperSend {
+    key: u64,
+    login: Box<str>,
+    id: Option<Box<str>>,
+    text: String,
+  },
   // a heatsync dm. `id` is their heatsync user id when known, else it is looked up from the login
   // on `platform` (the card's lookup)
-  DmSend { key: u64, platform: Platform, login: Box<str>, id: Option<Box<str>>, text: String, send: String },
+  DmSend {
+    key: u64,
+    platform: Platform,
+    login: Box<str>,
+    id: Option<Box<str>>,
+    text: String,
+    send: String,
+    refs: Box<[crate::model::message::HsEmote]>,
+  },
   // take back a dm of yours: `with` is their heatsync id, `id` the dm's (digits)
-  DmDelete { with: Box<str>, id: Box<str> },
+  DmDelete {
+    with: Box<str>,
+    id: Box<str>,
+  },
   // the user card's facts: who, on which platform, and the channel it was opened from
-  Card { platform: Platform, login: Box<str>, channel: Option<Box<str>> },
+  Card {
+    platform: Platform,
+    login: Box<str>,
+    channel: Option<Box<str>>,
+  },
   // follow (want) or unfollow someone on heatsync; their account is looked up when its id isn't known
-  Follow { platform: Platform, login: Box<str>, profile_id: Option<Box<str>>, want: bool },
+  Follow {
+    platform: Platform,
+    login: Box<str>,
+    profile_id: Option<Box<str>>,
+    want: bool,
+  },
   // the follows kept on this device (id, name) go to the account, one at a time; answers which are done
   MergeFollows(Vec<(Box<str>, Box<str>)>),
   // which followed channels show their event lines: the checklist's load and saves, the row menu's hide
   FollowEvents(super::followevents::Op),
   // your private note on a heatsync account (empty text clears it)
-  PutNote { platform: Platform, login: Box<str>, profile_id: Box<str>, text: String },
+  PutNote {
+    platform: Platform,
+    login: Box<str>,
+    profile_id: Box<str>,
+    text: String,
+  },
   // the heatsync names you follow (signed in): which live feed posts are for you
   FollowedUsers,
   // when you last looked at the mentions, whispers and feed tabs, on any client
@@ -85,11 +153,17 @@ pub enum Cmd {
   // the site's flagged-content switches as the account holds them
   ContentGet,
   // you looked at one just now (`at`); the server tells your other clients
-  SeenBump { surface: Surface, at: i64 },
+  SeenBump {
+    surface: Surface,
+    at: i64,
+  },
   // one page of a person's archived lines (the chat-log viewer)
   Logs(logs::Req),
   // the gifs tab's search (empty = the top list); `epoch` names the ask
-  Gifs { q: Box<str>, epoch: u32 },
+  Gifs {
+    q: Box<str>,
+    epoch: u32,
+  },
   // your mention rules: read, add, switch, remove (net/mrules.rs)
   MentionRules(super::mrules::Op),
 }
@@ -193,9 +267,9 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
       };
       void(out.send(NetEvent::NoteSaved { platform, login, text, ok }))
     }
-    Cmd::DmSend { key, platform, login, id, text, send } => {
+    Cmd::DmSend { key, platform, login, id, text, send, refs } => {
       let res = match token {
-        Some(t) => send_dm(&http, &t, platform, &login, id, &text, &send).await,
+        Some(t) => send_dm(&http, &t, platform, &login, id, Line { text: &text, send: &send, refs: &refs }).await,
         None => Err(Fail::Auth),
       };
       // heatsync's id for it first, so the row can be taken back as soon as it shows as sent
@@ -900,6 +974,13 @@ pub(super) async fn resolve(http: &reqwest::Client, login: &str) -> Result<Who, 
   }
 }
 
+// what a dm says: its words, its one send id, and the emotes the words are
+struct Line<'a> {
+  text: &'a str,
+  send: &'a str,
+  refs: &'a [crate::model::message::HsEmote],
+}
+
 // POST /api/dm { toUserId, content }. their heatsync id comes from the card when it isn't known. the person,
 // and the id heatsync gave the dm (digits) when its answer said
 async fn send_dm(
@@ -908,8 +989,7 @@ async fn send_dm(
   platform: Platform,
   login: &str,
   id: Option<Box<str>>,
-  text: &str,
-  send: &str,
+  line: Line<'_>,
 ) -> Result<(Who, Option<Box<str>>), Fail> {
   let who = match id {
     Some(id) => Who { via: Via::Heatsync, id, login: login.into(), name: login.into(), color: theme::fg() },
@@ -927,7 +1007,7 @@ async fn send_dm(
       Who { via: Via::Heatsync, id, login: login.into(), name: login.into(), color }
     }
   };
-  let body = dm_body(&who.id, text, send);
+  let body = dm_body(&who.id, line.text, line.send, line.refs);
   let (status, v) = call(authed(http, token, "/api/dm", body)).await;
   if (200..300).contains(&status) && v.get("error").is_none() {
     Ok((who, whisper::digits(v.get("dm").and_then(|d| d.get("id")))))
@@ -937,8 +1017,20 @@ async fn send_dm(
 }
 
 // the dm's body; `send` is the dm's one id, so a send repeated after a lost answer is stored once
-fn dm_body(to: &str, text: &str, send: &str) -> String {
-  json!({ "toUserId": to, "content": text, "sendId": send }).to_string()
+// `refs`: the emotes its words are, as the server keeps them (`{name: {url, provider, zeroWidth}}`); none, none sent
+fn dm_body(to: &str, text: &str, send: &str, refs: &[crate::model::message::HsEmote]) -> String {
+  let mut body = json!({ "toUserId": to, "content": text, "sendId": send });
+  if !refs.is_empty() {
+    let each = refs.iter().map(|(name, url, zw)| {
+      let mut r = json!({ "url": url, "provider": crate::emotes::draft::host(url) });
+      if *zw {
+        r["zeroWidth"] = json!(true);
+      }
+      (name.to_string(), r)
+    });
+    body["emoteRefs"] = Value::Object(each.collect());
+  }
+  body.to_string()
 }
 
 fn fail_text(f: &Fail) -> String {
@@ -987,10 +1079,31 @@ pub fn classify_dm(status: u16, v: &Value, login: &str) -> Fail {
 mod tests {
   #[test]
   fn the_dm_body_carries_the_send_id() {
-    let v: serde_json::Value = serde_json::from_str(&super::dm_body("9", "hi", "hsc-dm-1-2")).unwrap();
+    let v: serde_json::Value = serde_json::from_str(&super::dm_body("9", "hi", "hsc-dm-1-2", &[])).unwrap();
     assert_eq!(v["sendId"], "hsc-dm-1-2");
     assert_eq!(v["toUserId"], "9");
     assert_eq!(v["content"], "hi");
+  }
+
+  // the emotes a dm's words are ride in the shape the server keeps (`{name: {url, provider, zeroWidth}}`); a line
+  // with none sends no key at all
+  #[test]
+  fn the_dm_body_carries_emote_refs_only_when_there_are_some() {
+    let none: serde_json::Value = serde_json::from_str(&super::dm_body("9", "hi", "s", &[])).unwrap();
+    assert!(none.get("emoteRefs").is_none());
+    let refs = [
+      ("zqA".into(), "https://cdn.7tv.app/emote/A/1x.webp".into(), false),
+      ("zqB".into(), "https://cdn.heatsync.org/e/b.webp".into(), true),
+    ];
+    let v: serde_json::Value = serde_json::from_str(&super::dm_body("9", "zqA zqB", "s", &refs)).unwrap();
+    assert_eq!(
+      v["emoteRefs"]["zqA"],
+      serde_json::json!({"url": "https://cdn.7tv.app/emote/A/1x.webp", "provider": "7tv"})
+    );
+    assert_eq!(
+      v["emoteRefs"]["zqB"],
+      serde_json::json!({"url": "https://cdn.heatsync.org/e/b.webp", "provider": "heatsync", "zeroWidth": true})
+    );
   }
 
   #[test]
