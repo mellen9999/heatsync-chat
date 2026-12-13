@@ -241,7 +241,11 @@ impl App {
   }
 
   pub(super) fn on_posted(&mut self, res: Result<Post, u16>) {
-    let text = self.pending_post.take().unwrap_or_default();
+    // the words go back only to the tab they left from: a refusal that lands after you moved on says so, and
+    // leaves your box alone
+    let (from, text) = self.pending_post.take().unzip();
+    let text = text.unwrap_or_default();
+    let here = self.tabs.get(self.active).is_some_and(|t| Some(&t.name) == from.as_ref());
     match res {
       Ok(p) => {
         self.say(t("app.feed.posted"));
@@ -251,7 +255,7 @@ impl App {
       }
       Err(status) => {
         // the words stay in the box so a failed post is never lost
-        if self.line.text.is_empty() && !text.is_empty() {
+        if here && self.line.text.is_empty() && !text.is_empty() {
           self.line.set_text(text);
         }
         self.input_dirty = true;
@@ -448,7 +452,8 @@ impl App {
       self.input_dirty = true;
       return self.say(why);
     }
-    self.pending_post = Some(restore);
+    let from = self.tabs.get(self.active).map(|t| t.name.clone()).unwrap_or_default();
+    self.pending_post = Some((from, restore));
     self.net.send(Cmd::Social(social::Cmd::Post { text, reply_to }));
   }
 

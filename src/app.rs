@@ -622,7 +622,7 @@ pub struct App {
   // the feed tab's posts and open thread; the text of a post in flight (put back if it fails)
   feed: Feed,
   pinned: pinned::Pinned,
-  pending_post: Option<String>,
+  pending_post: Option<(Box<str>, String)>,
   // your own post being edited (its words are in the box), and the post a delete menu is asking about
   edit: Option<engage::Edit>,
   pending_delete: Option<Box<str>>,

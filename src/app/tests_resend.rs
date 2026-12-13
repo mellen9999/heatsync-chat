@@ -181,3 +181,27 @@ fn a_send_only_sign_in_is_confirmed_by_its_own_echo() {
   app.on_grant(Twitch, None);
   assert!(!app.mentions.mine(&own(Twitch, "gg")));
 }
+
+// a post that fails puts its words back in the box it left from, and only there, only while the box is empty: one
+// that lands after you moved to another tab says so and leaves that tab's box alone
+#[test]
+fn a_failed_post_comes_back_only_to_the_tab_it_left_from() {
+  let (net, _rx) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(520, 300);
+  let at = |app: &App, name: &str| app.tabs.iter().position(|t| &*t.name == name).unwrap();
+  let (a, b) = (at(&app, "forsen"), at(&app, "xqc"));
+  app.select(a);
+  type_and_send(&mut app, "/op the old words");
+  assert_eq!(app.line.text, "");
+  app.select(b);
+  app.on_net(NetEvent::Posted { res: Err(429) });
+  assert_eq!(app.line.text, "", "another tab's box never gets a post's words");
+  // the same refusal while still on its tab: the words are back
+  app.select(a);
+  type_and_send(&mut app, "/op the old words");
+  app.on_net(NetEvent::Posted { res: Err(429) });
+  assert_eq!(app.line.text, "/op the old words");
+}
