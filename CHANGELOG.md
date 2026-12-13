@@ -2,7 +2,7 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
-## 0.4.66 · 2026-12-12
+## 0.4.66 · 2026-12-13
 
 - feat(send): sign in with twitch or kick just to send, no heatsync account: the token stays on this computer, a heatsync login wins when you have both, and youtube sending needs the account
 - feat(send): a line sent with no heatsync account carries an emote ticket, so other heatsync apps draw your picks and the [h] mark; a slow answer sends the line plain
@@ -12,6 +12,7 @@ one section per tag, newest first, from the commit subjects. a release needs its
 - feat(import): a send-only twitch sign-in is told it cannot read follows, and where to log in
 - feat: hover popup previews the emote under its modifiers (flip, wide, turn, tint) and names them like the ext
 - fix(send): a platform that gives no refresh token still signs in, until it ends
+- fix(send): with only a sign-in made to send, the name you send as is you: your line's echo confirms the send (it was told "never confirmed" with the line in chat), draws as yours and never pings you
 - fix(update): a flatpak counts as package-managed, the package manager updates it
 - feat(wayland): inside a flatpak the window's app id is the flatpak id
 - feat(packaging): 128, 256 and 512 px icons
