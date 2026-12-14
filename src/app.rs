@@ -1165,10 +1165,7 @@ impl ApplicationHandler<NetEvent> for App {
           self.scroll(px);
         }
       }
-      WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
-        self.hide_tip();
-        self.on_key_event(&event);
-      }
+      WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => self.on_key_event(&event),
       _ => {}
     }
   }

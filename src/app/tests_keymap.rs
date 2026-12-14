@@ -428,3 +428,36 @@ fn up_and_down_walk_the_lines_you_sent_in_both_boxes() {
     assert_eq!(app.line.text, "two", "vi {vi}");
   }
 }
+
+// a real keyboard sends shift as a key of its own before the tab. it ended the tab cycle as "any other key", so
+// shift-tab started over on the space after the pick and did nothing (the ext and the site skip a bare modifier)
+#[test]
+fn shift_tab_steps_back_through_the_cycle_when_shift_comes_as_its_own_key() {
+  use crate::emotes::{Emote, Provider};
+  let mut app = boot();
+  let e = |url: &str| Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
+  let set = [
+    ("Kappa".into(), e("https://cdn.7tv.app/emote/a/1x.webp")),
+    ("KappaPride".into(), e("https://cdn.7tv.app/emote/b/1x.webp")),
+    ("KappaRoss".into(), e("https://cdn.7tv.app/emote/c/1x.webp")),
+  ];
+  app.res.emotes.set(None, Provider::SevenTv, set.into());
+  app.line.insert("so Kap");
+  nk(&mut app, NONE, NamedKey::Tab);
+  let first = app.line.text.clone();
+  nk(&mut app, NONE, NamedKey::Tab);
+  let second = app.line.text.clone();
+  nk(&mut app, NONE, NamedKey::Tab);
+  assert_ne!(app.line.text, second);
+  for (back_to, held) in [(&second, true), (&first, false)] {
+    // the shift key itself, then tab with shift held, as winit hands them over
+    nk(&mut app, SHIFT_ONLY, NamedKey::Shift);
+    nk(&mut app, SHIFT_ONLY, NamedKey::Tab);
+    assert_eq!(&app.line.text, back_to, "shift held: {held}");
+  }
+  // ctrl, alt and super on their own end nothing either
+  for k in [NamedKey::Control, NamedKey::Alt, NamedKey::Super] {
+    nk(&mut app, NONE, k);
+  }
+  assert!(app.complete.is_some(), "the cycle is still on");
+}

@@ -92,9 +92,38 @@ pub fn normal_key(key: &Key, physical: PhysicalKey, mods: ModifiersState) -> Opt
   }
 }
 
+// shift, ctrl, alt or super down on its own is not a key press: it only changes what the next key means, and that
+// is read from the held state (`mods`). taken as "any other key" it ended the tab cycle before shift-tab could step
+// back (the ext and the site skip a bare modifier the same way)
+pub fn bare_modifier<S>(key: &Key<S>) -> bool {
+  matches!(
+    key,
+    Key::Named(
+      NamedKey::Shift
+        | NamedKey::Control
+        | NamedKey::Alt
+        | NamedKey::AltGraph
+        | NamedKey::Super
+        | NamedKey::Meta
+        | NamedKey::Hyper
+        | NamedKey::Fn
+        | NamedKey::FnLock
+        | NamedKey::CapsLock
+        | NamedKey::NumLock
+        | NamedKey::ScrollLock
+        | NamedKey::Symbol
+        | NamedKey::SymbolLock
+    )
+  )
+}
+
 impl App {
   // a key press from the window: its text and the key it names
   pub(super) fn on_key_event(&mut self, ev: &KeyEvent) {
+    if bare_modifier(&ev.logical_key) {
+      return;
+    }
+    self.hide_tip();
     let text = ev.text.as_deref();
     if let Some(d) = chip_digit(ev.physical_key, self.mods) {
       return self.on_key(Key::Character(d), None);
@@ -272,6 +301,9 @@ impl App {
   // a key went down: the open layer first (form, screen, picture, prompt, picker, menus, the chat logs),
   // then the box's mode
   pub(super) fn on_key(&mut self, k: Key<&str>, t: Option<&str>) {
+    if bare_modifier(&k) {
+      return;
+    }
     if self.zoom_key(&k) {
       return;
     }
