@@ -1875,7 +1875,7 @@
  "settings.picker_room_only.label": "valitsin: vain tämän huoneen emotet",
  "settings.picker_room_only.tip": "emote-valitsin näyttää vain tämän huoneen, yleiset ja omat emotet, ilman 7tv-, bttv- tai ffz-hakutuloksia. tab-täydennys ei muutu",
  "settings.colon_list.label": "`:`-lista näyttää",
- "settings.colon_list.tip": "mitä :-merkin avaama lista näyttää ylimpänä. emotet ensin on tabin järjestys; emojit ensin nostaa jokaisen emojin emotejen yläpuolelle. tab ja valitsimen haku pitävät yhden järjestyksen",
+ "settings.colon_list.tip": "mitä :-merkin avaama lista näyttää ylimpänä. emotet ensin on tabin järjestys; emojit ensin nostaa jokaisen emojin emotejen yläpuolelle. emoji_only ei näytä emoteja. tab ja valitsimen haku pitävät yhden järjestyksen",
  "settings.tab_list.label": "tab avaa listan",
  "settings.tab_list.tip": "tab sanan kohdalla näyttää sopivat emotet listassa kirjoituskentän yläpuolella. nuolet valitsevat, tab tai enter lisää, esc sulkee. pois päältä täydentää suoraan tekstiin",
  "settings.tab_counter.label": "välilehtilaskuri",

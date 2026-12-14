@@ -1875,7 +1875,7 @@
  "settings.picker_room_only.label": "vælger: kun dette rums emotes",
  "settings.picker_room_only.tip": "emote-vælgeren viser kun dette rums emotes, globale og dine egne, uden søgeresultater fra 7tv, bttv eller ffz. tab-udfyldning er uændret",
  "settings.colon_list.label": "`:`-listen viser",
- "settings.colon_list.tip": "hvad listen, som : åbner, sætter øverst. emotes først er den rækkefølge tab giver; emoji først sætter alle emoji over emotes. tab og vælgerens søgning holder én rækkefølge",
+ "settings.colon_list.tip": "hvad listen, som : åbner, sætter øverst. emotes først er den rækkefølge tab giver; emoji først sætter alle emoji over emotes. emoji_only viser ingen emotes. tab og vælgerens søgning holder én rækkefølge",
  "settings.tab_list.label": "tab åbner en liste",
  "settings.tab_list.tip": "tab på et ord viser matchende emotes i en liste over inputfeltet. pilene vælger, tab eller enter indsætter, esc lukker. fra fuldender direkte i teksten",
  "settings.tab_counter.label": "fanetæller",

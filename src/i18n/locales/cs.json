@@ -1886,7 +1886,7 @@
  "settings.picker_room_only.label": "výběr: jen emotikony této místnosti",
  "settings.picker_room_only.tip": "výběr emotikonů ukáže jen emotikony této místnosti, globální a tvoje, bez výsledků hledání z 7tv, bttv a ffz. doplňování tabem se nemění",
  "settings.colon_list.label": "seznam `:` ukazuje",
- "settings.colon_list.tip": "co dá seznam otevřený napsáním : nahoru. nejdřív emoty je pořadí, které dává tab; nejdřív emoji dá každé emoji nad emoty. tab a hledání ve výběru drží jedno pořadí",
+ "settings.colon_list.tip": "co dá seznam otevřený napsáním : nahoru. nejdřív emoty je pořadí, které dává tab; nejdřív emoji dá každé emoji nad emoty. emoji_only nezobrazí žádné emoty. tab a hledání ve výběru drží jedno pořadí",
  "settings.tab_list.label": "tab otevře seznam",
  "settings.tab_list.tip": "tab na slově ukáže odpovídající emoty v seznamu nad polem pro psaní. šipky vybírají, tab nebo enter vloží, esc zavře. vypnuto doplňuje přímo v textu",
  "settings.tab_counter.label": "počítadlo tabu",

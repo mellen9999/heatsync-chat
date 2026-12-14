@@ -1875,7 +1875,7 @@
  "settings.picker_room_only.label": "választó: csak e szoba emote-jai",
  "settings.picker_room_only.tip": "az emote-választó csak e szoba, a globális és a saját emote-jaidat mutatja, 7tv, bttv vagy ffz keresési találatok nélkül. a tab-kiegészítés nem változik",
  "settings.colon_list.label": "a `:` lista mutatja",
- "settings.colon_list.tip": "mit tesz felülre a : beírásával nyíló lista. előbb az emote-ok a tab sorrendje; előbb az emojik minden emojit az emote-ok fölé tesz. a tab és a választó keresése egy sorrendet tart",
+ "settings.colon_list.tip": "mit tesz felülre a : beírásával nyíló lista. előbb az emote-ok a tab sorrendje; előbb az emojik minden emojit az emote-ok fölé tesz. emoji_only: egy emote sem jelenik meg. a tab és a választó keresése egy sorrendet tart",
  "settings.tab_list.label": "a tab listát nyit",
  "settings.tab_list.tip": "a tab egy szón a beviteli mező fölötti listában mutatja az egyező emote-okat. a nyilak választanak, a tab vagy enter beszúr, az esc bezár. kikapcsolva közvetlenül a szövegben egészít ki",
  "settings.tab_counter.label": "tab számláló",

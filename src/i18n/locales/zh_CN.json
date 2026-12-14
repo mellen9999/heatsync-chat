@@ -1864,7 +1864,7 @@
  "settings.picker_room_only.label": "选择器：只显示本频道表情",
  "settings.picker_room_only.tip": "表情选择器只显示本频道、全局和你自己的表情，不显示 7tv、bttv、ffz 的搜索结果。tab 补全不变",
  "settings.colon_list.label": "`:` 列表显示",
- "settings.colon_list.tip": "输入 : 打开的列表把什么放在最上面。表情优先与 tab 的顺序相同；emoji 优先把所有 emoji 放在表情上面。tab 和选择器搜索保持同一顺序",
+ "settings.colon_list.tip": "输入 : 打开的列表把什么放在最上面。表情优先与 tab 的顺序相同；emoji 优先把所有 emoji 放在表情上面。emoji_only 不显示任何表情。tab 和选择器搜索保持同一顺序",
  "settings.tab_list.label": "tab 打开候选列表",
  "settings.tab_list.tip": "在单词上按 tab 会在输入框上方的列表中显示匹配的表情。方向键选择，tab 或 enter 插入，esc 关闭。关闭时直接在文本中补全",
  "settings.tab_counter.label": "标签页计数",

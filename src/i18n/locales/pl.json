@@ -1886,7 +1886,7 @@
  "settings.picker_room_only.label": "wybierak: tylko emotki tego pokoju",
  "settings.picker_room_only.tip": "wybierak emotek pokazuje tylko emotki tego pokoju, globalne i twoje, bez wyników wyszukiwania z 7tv, bttv czy ffz. uzupełnianie tabem się nie zmienia",
  "settings.colon_list.label": "lista `:` pokazuje",
- "settings.colon_list.tip": "co lista otwierana wpisaniem : stawia na górze. najpierw emotki to kolejność tab; najpierw emoji stawia każde emoji nad emotkami. tab i wyszukiwanie w wyborze trzymają jedną kolejność",
+ "settings.colon_list.tip": "co lista otwierana wpisaniem : stawia na górze. najpierw emotki to kolejność tab; najpierw emoji stawia każde emoji nad emotkami. emoji_only nie pokazuje żadnych emotek. tab i wyszukiwanie w wyborze trzymają jedną kolejność",
  "settings.tab_list.label": "tab otwiera listę",
  "settings.tab_list.tip": "tab na słowie pokazuje pasujące emotki na liście nad polem wpisywania. strzałki wybierają, tab lub enter wstawia, esc zamyka. wyłączone uzupełnia od razu w tekście",
  "settings.tab_counter.label": "licznik karty",

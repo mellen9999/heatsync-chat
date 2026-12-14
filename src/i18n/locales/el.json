@@ -1875,7 +1875,7 @@
  "settings.picker_room_only.label": "επιλογέας: μόνο emotes αυτού του δωματίου",
  "settings.picker_room_only.tip": "ο επιλογέας δείχνει μόνο τα emotes του δωματίου, τα καθολικά και τα δικά σου, χωρίς αποτελέσματα αναζήτησης από 7tv, bttv ή ffz. η συμπλήρωση με tab δεν αλλάζει",
  "settings.colon_list.label": "η λίστα `:` δείχνει",
- "settings.colon_list.tip": "τι βάζει πάνω η λίστα που ανοίγει το : . πρώτα τα emotes είναι η σειρά του tab· πρώτα τα emoji βάζει κάθε emoji πάνω από τα emotes. το tab και η αναζήτηση του επιλογέα κρατούν μία σειρά",
+ "settings.colon_list.tip": "τι βάζει πάνω η λίστα που ανοίγει το : . πρώτα τα emotes είναι η σειρά του tab· πρώτα τα emoji βάζει κάθε emoji πάνω από τα emotes. το emoji_only δεν δείχνει καθόλου emotes. το tab και η αναζήτηση του επιλογέα κρατούν μία σειρά",
  "settings.tab_list.label": "το tab ανοίγει λίστα",
  "settings.tab_list.tip": "το tab πάνω σε λέξη δείχνει τα αντίστοιχα emotes σε λίστα πάνω από το πεδίο. τα βέλη επιλέγουν, tab ή enter εισάγει, esc κλείνει. όταν είναι κλειστό συμπληρώνει μέσα στο κείμενο",
  "settings.tab_counter.label": "μετρητής καρτέλας",

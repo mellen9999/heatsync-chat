@@ -123,6 +123,7 @@ impl App {
       favorites: &w.favorites,
       // the emoji are not in this offer (`candidates` sets them in), so the law's "emoji first" has nothing to move
       emoji_first: false,
+      emoji_only: false,
       emoji_exact: false,
       season,
       variants: pics.is_some().then_some(&variant),
@@ -152,7 +153,7 @@ impl App {
   }
 
   // the same, and for the `:` list alone (`colon` = its setting colonListOrder): emoji first puts every emoji above
-  // the emotes, and either way an emoji named exactly what was typed stands with the exact name, after nothing
+  // the emotes, emoji only has none, and either way an emoji named exactly what was typed stands with the exact name
   pub(super) fn candidates_in(&self, word: &str, slash: bool, colon: Option<ColonList>) -> Vec<Pick> {
     let tab = self.tabs.get(self.active);
     let chat =
@@ -171,7 +172,8 @@ impl App {
     }
     // `:kek` searches emotes too, then emoji shortcodes (any length, like the ext)
     let q = word.strip_prefix(':').filter(|q| q.len() >= MIN_WORD).unwrap_or(word);
-    let (mut out, exact, room) = self.offer(q, Some(MAX));
+    let only = colon == Some(ColonList::EmojiOnly) && word.starts_with(':');
+    let (mut out, exact, room) = if only { (Vec::new(), 0, 0) } else { self.offer(q, Some(MAX)) };
     // a bare word is a name too. the law ranks emotes; people join it where it says its groups end: the
     // person typed whole after the emote of that exact name, the other recent talkers after the names you
     // use and the room's emotes, before everything else. with no emote at all, anyone heard anywhere

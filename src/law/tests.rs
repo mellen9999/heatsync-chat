@@ -278,12 +278,13 @@ struct Surroundings {
   suggest_own: bool,
   favorites: Vec<Em>,
   emoji_first: bool,
+  emoji_only: bool,
   emoji_exact: bool,
   season: Option<law::Season>,
   variants: HashMap<String, Em>,
 }
 
-const OFFER_PART: [&str; 12] = [
+const OFFER_PART: [&str; 13] = [
   "room",
   "catalog",
   "emoji",
@@ -293,6 +294,7 @@ const OFFER_PART: [&str; 12] = [
   "suggestOwn",
   "favorites",
   "emojiFirst",
+  "emojiOnly",
   "emojiExact",
   "season",
   "variants",
@@ -317,6 +319,7 @@ impl Surroundings {
       suggest_own: part.get("suggestOwn").and_then(Value::as_bool).unwrap_or(true),
       favorites: list("favorites")?,
       emoji_first: part.get("emojiFirst").and_then(Value::as_bool).unwrap_or(false),
+      emoji_only: part.get("emojiOnly").and_then(Value::as_bool).unwrap_or(false),
       emoji_exact: part.get("emojiExact").and_then(Value::as_bool).unwrap_or(false),
       season: match part.get("season").and_then(Value::as_str) {
         None => None,
@@ -357,6 +360,7 @@ fn offer_ctx<'a>(
     suggest_own: s.suggest_own,
     favorites: &s.favorites,
     emoji_first: s.emoji_first,
+    emoji_only: s.emoji_only,
     emoji_exact: s.emoji_exact,
     season: s.season,
     variants: Some(variants),
@@ -401,6 +405,7 @@ const KNOWN_KIND: [(&str, &[&str]); 5] = [
       "suggestOwn",
       "favorites",
       "emojiFirst",
+      "emojiOnly",
       "emojiExact",
       "season",
       "variants",

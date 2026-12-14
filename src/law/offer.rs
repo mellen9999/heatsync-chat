@@ -104,6 +104,8 @@ pub struct OfferCtx<'a, E> {
   pub favorites: &'a [E],
   /// the `:` list's own setting, "emoji first": every emoji ahead of every emote. Tab and the picker never set it
   pub emoji_first: bool,
+  /// the `:` list's own setting, "emoji only": the emoji and no emotes, in the order emoji first gives them. wins over `emoji_first`. Tab and the picker never set it
+  pub emoji_only: bool,
   /// the `:` list only: an emoji named exactly what was typed stands with the exact name, after nothing. Tab and the picker never set it
   pub emoji_exact: bool,
   /// the season in force (the client reads its local month, the law never reads a clock): its emotes lead their bucket. none = no change
@@ -128,6 +130,7 @@ impl<E> Clone for OfferCtx<'_, E> {
       suggest_own: self.suggest_own,
       favorites: self.favorites,
       emoji_first: self.emoji_first,
+      emoji_only: self.emoji_only,
       emoji_exact: self.emoji_exact,
       season: self.season,
       variants: self.variants,
@@ -523,8 +526,12 @@ pub fn offer_seams<'a, E: Pic>(typed: &str, ctx: &OfferCtx<'a, E>, limit: Option
   // "emoji first" (the `:` list only): every emoji leads, then the emotes, each part in the order above.
   // an emoji is not the room's, and the exact name only under `emoji_exact`; the seams count the emoji ahead and the rest as they stand
   let (mut exact, mut room) = (exact, room);
-  let list: Vec<Candidate<E>> = if ctx.emoji_first {
-    let (emoji, rest): (Vec<_>, Vec<_>) = list.into_iter().partition(|(_, c)| c.tier == Tier::Emoji);
+  // "emoji only" is the same list with no emotes after the emoji
+  let list: Vec<Candidate<E>> = if ctx.emoji_first || ctx.emoji_only {
+    let (emoji, mut rest): (Vec<_>, Vec<_>) = list.into_iter().partition(|(_, c)| c.tier == Tier::Emoji);
+    if ctx.emoji_only {
+      rest.clear();
+    }
     exact = emoji.len();
     room = emoji.len();
     for (g, _) in &rest {

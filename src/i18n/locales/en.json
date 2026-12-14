@@ -1875,7 +1875,7 @@
  "settings.picker_room_only.label": "picker: only this room's emotes",
  "settings.picker_room_only.tip": "the emote picker shows only this room's emotes, globals and yours, with no 7tv, bttv or ffz search results. tab completion is unchanged",
  "settings.colon_list.label": "`:` list shows",
- "settings.colon_list.tip": "what the list typing : opens puts on top: emotes (emotes first, the order tab gives) or emoji (emoji first, every emoji above the emotes). tab and the picker search keep one order",
+ "settings.colon_list.tip": "what the list typing : opens puts on top: emotes (emotes first, the order tab gives), emoji (emoji first, every emoji above the emotes) or emoji_only (emoji and no emotes). tab and the picker search keep one order",
  "settings.tab_list.label": "tab opens a list",
  "settings.tab_list.tip": "tab on a word shows matching emotes in a list above the input. arrows pick, tab or enter inserts, esc closes. off completes in place",
  "settings.tab_counter.label": "tab counter",

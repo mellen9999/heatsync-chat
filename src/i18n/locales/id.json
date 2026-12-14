@@ -1864,7 +1864,7 @@
  "settings.picker_room_only.label": "pemilih: hanya emote ruang ini",
  "settings.picker_room_only.tip": "pemilih emote hanya menampilkan emote ruang ini, global, dan milikmu, tanpa hasil pencarian 7tv, bttv, atau ffz. pelengkapan tab tidak berubah",
  "settings.colon_list.label": "daftar `:` menampilkan",
- "settings.colon_list.tip": "apa yang ditaruh paling atas oleh daftar yang dibuka dengan mengetik :. emote dulu adalah urutan tab; emoji dulu menaruh setiap emoji di atas emote. tab dan pencarian pemilih tetap satu urutan",
+ "settings.colon_list.tip": "apa yang ditaruh paling atas oleh daftar yang dibuka dengan mengetik :. emote dulu adalah urutan tab; emoji dulu menaruh setiap emoji di atas emote. emoji_only tidak menampilkan emote. tab dan pencarian pemilih tetap satu urutan",
  "settings.tab_list.label": "tab membuka daftar",
  "settings.tab_list.tip": "tab pada sebuah kata menampilkan emote yang cocok dalam daftar di atas kolom input. panah memilih, tab atau enter menyisipkan, esc menutup. mati melengkapi langsung di teks",
  "settings.tab_counter.label": "penghitung tab",

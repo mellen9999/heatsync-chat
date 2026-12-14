@@ -1875,7 +1875,7 @@
  "settings.picker_room_only.label": "auswahl: nur Emotes dieses Raums",
  "settings.picker_room_only.tip": "die Emote-Auswahl zeigt nur die Emotes dieses Raums, globale und deine eigenen, ohne Suchergebnisse von 7tv, bttv oder ffz. Tab-Vervollständigung bleibt gleich",
  "settings.colon_list.label": "`:`-liste zeigt",
- "settings.colon_list.tip": "was die liste, die : öffnet, oben zeigt. emotes zuerst ist die reihenfolge von tab; emoji zuerst stellt jedes emoji über die emotes. tab und die suche in der auswahl behalten eine reihenfolge",
+ "settings.colon_list.tip": "was die liste, die : öffnet, oben zeigt. emotes zuerst ist die reihenfolge von tab; emoji zuerst stellt jedes emoji über die emotes. emoji_only zeigt keine emotes. tab und die suche in der auswahl behalten eine reihenfolge",
  "settings.tab_list.label": "tab öffnet eine liste",
  "settings.tab_list.tip": "tab auf einem wort zeigt passende emotes in einer liste über dem eingabefeld. pfeiltasten wählen, tab oder enter fügt ein, esc schließt. aus vervollständigt direkt im text",
  "settings.tab_counter.label": "tab-Zähler",

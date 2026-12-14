@@ -1875,7 +1875,7 @@
  "settings.picker_room_only.label": "picker: emote lang ng room na ito",
  "settings.picker_room_only.tip": "ipinapakita ng emote picker ang mga emote ng room na ito, global, at sa iyo lang, walang resulta ng paghahanap sa 7tv, bttv, o ffz. hindi nagbabago ang tab completion",
  "settings.colon_list.label": "ipinapakita ng listang `:`",
- "settings.colon_list.tip": "ano ang inilalagay sa itaas ng listang bumubukas sa pag-type ng :. emotes muna ang ayos na ibinibigay ng tab; emoji muna ay inilalagay ang bawat emoji sa itaas ng emotes. iisang ayos ang tab at ang paghahanap sa picker",
+ "settings.colon_list.tip": "ano ang inilalagay sa itaas ng listang bumubukas sa pag-type ng :. emotes muna ang ayos na ibinibigay ng tab; emoji muna ay inilalagay ang bawat emoji sa itaas ng emotes. emoji_only ay walang ipinapakitang emotes. iisang ayos ang tab at ang paghahanap sa picker",
  "settings.tab_list.label": "tab ay nagbubukas ng listahan",
  "settings.tab_list.tip": "ang tab sa isang salita ay nagpapakita ng mga katugmang emote sa listahan sa itaas ng input. arrows para pumili, tab o enter para ilagay, esc para isara. kapag off, kinukumpleto agad sa text",
  "settings.tab_counter.label": "bilang sa tab",

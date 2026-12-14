@@ -973,3 +973,45 @@ fn a_recent_is_the_picture_you_used() {
   let recent: Vec<String> = tiles(&app).into_iter().filter(|t| t.0 == Sec::Recent).map(|t| t.2).collect();
   assert_eq!(recent, [url("MINE")]);
 }
+
+// colonListOrder "emoji_only": the `:` list is the emoji and no emote at all, the exact shortcode first; Tab keeps its emotes
+#[test]
+fn emoji_only_drops_every_emote_from_the_colon_list_and_never_tab() {
+  use crate::emotes::{Emote, Provider};
+  use crate::model::settings::ColonList;
+  use crate::model::suggest::Kind;
+  let (net, _rx) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into()], false);
+  let e = |id: &str| Emote {
+    url: format!("https://cdn.7tv.app/emote/{id}/1x.webp").into(),
+    w: 28,
+    h: 28,
+    zero_width: false,
+    season: None,
+    cw: 0,
+  };
+  app.res.emotes.set(Some("forsen"), Provider::Ffz, [("catJAM".into(), e("CATJAM")), ("cat".into(), e("CAT"))].into());
+  let list = |app: &App, colon: Option<ColonList>, w: &str| -> Vec<String> {
+    app.candidates_in(w, false, colon).iter().map(|p| p.name.to_string()).collect()
+  };
+  let only = list(&app, Some(ColonList::EmojiOnly), ":cat");
+  assert_eq!(only[0], "🐱", "the exact emoji leads");
+  assert!(only.len() > 1 && only.iter().all(|n| n != "catJAM" && n != "cat"), "no emote in it: {only:?}");
+  let first = list(&app, Some(ColonList::Emoji), ":cat");
+  let emoji: Vec<_> = first.iter().filter(|n| n.chars().next().is_some_and(|c| !c.is_ascii())).cloned().collect();
+  let (mut a, mut b) = (only.clone(), emoji);
+  a.sort();
+  b.sort();
+  assert_eq!(a, b, "the emoji part of emoji first, and nothing else");
+  assert_eq!(list(&app, None, ":cat")[0], "cat", "tab keeps its emotes");
+  // a bare word is not a `:` word: even under emoji_only it lists the emotes
+  assert_eq!(list(&app, Some(ColonList::EmojiOnly), "cat")[0], "cat");
+  // the list reads the setting; Tab's candidates never do
+  app.set.colon_list = ColonList::EmojiOnly;
+  app.line.insert(":cat");
+  app.sync_suggest();
+  let s = app.sug.list.as_ref().expect("the `:` list is open");
+  assert_eq!((s.kind, &*s.items[0].name), (Kind::Emote, "🐱"));
+  assert!(s.items.iter().all(|p| &*p.name != "catJAM" && &*p.name != "cat"));
+  assert_eq!(&*app.candidates(":cat", false)[0].name, "cat", "tab keeps the law's order");
+}

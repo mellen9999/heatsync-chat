@@ -1,7 +1,7 @@
 #![allow(dead_code)] // the whole law is ported and held to the vectors; the app calls the parts it needs, tests drive the rest
 //! the emote law — the one answer to "which emote is this word".
 //!
-//! a port of the site's `shared/emote-law.ts` (LAW_VERSION 7). the contract is
+//! a port of the site's `shared/emote-law.ts` (LAW_VERSION 8). the contract is
 //! `src/law/emote-law.vectors.json`, vendored byte for byte from the site;
 //! `src/law/tests.rs` runs every case against this file.
 //!
@@ -31,7 +31,7 @@ pub use seasons::Season;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-pub const LAW_VERSION: u32 = 7;
+pub const LAW_VERSION: u32 = 8;
 
 /// what the law needs to know about one emote. the picture is `provider:id`.
 pub trait Pic {

@@ -213,6 +213,7 @@ const KEYS: &[&str] = &[
   "blocked",
   "suggestOwn",
   "emojiFirst",
+  "emojiOnly",
   "emojiExact",
   "wireIsText",
   "recents",

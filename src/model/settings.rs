@@ -150,8 +150,8 @@ choice! {
   RightClick { Menu = "menu", Instant = "instant", Off = "off" }
 }
 choice! {
-  // what the `:` list puts on top (colonListOrder): `emoji` = every emoji above the emotes. tab and search never read it
-  ColonList { Emotes = "emotes", Emoji = "emoji" }
+  // what the `:` list puts on top (colonListOrder): `emoji` = emoji above the emotes, `emoji_only` (the account's `emojiOnly`) = no emotes. tab and search never read it
+  ColonList { Emotes = "emotes", Emoji = "emoji", EmojiOnly = "emoji_only" }
 }
 choice! {
   // animated emotes: play, or hold their first frame (ext animateEmotes, minus its `hover`)

@@ -1875,7 +1875,7 @@
  "settings.picker_room_only.label": "seletor: só emotes desta sala",
  "settings.picker_room_only.tip": "o seletor de emotes mostra só os desta sala, os globais e os seus, sem resultados de busca do 7tv, bttv ou ffz. o autocompletar com tab não muda",
  "settings.colon_list.label": "a lista `:` mostra",
- "settings.colon_list.tip": "o que a lista aberta ao digitar : põe no topo. emotes primeiro é a ordem do tab; emoji primeiro põe cada emoji acima dos emotes. o tab e a busca do seletor mantêm uma só ordem",
+ "settings.colon_list.tip": "o que a lista aberta ao digitar : põe no topo. emotes primeiro é a ordem do tab; emoji primeiro põe cada emoji acima dos emotes. emoji_only não mostra nenhum emote. o tab e a busca do seletor mantêm uma só ordem",
  "settings.tab_list.label": "tab abre uma lista",
  "settings.tab_list.tip": "tab sobre uma palavra mostra os emotes correspondentes numa lista acima do campo. as setas escolhem, tab ou enter insere, esc fecha. desligado completa direto no texto",
  "settings.tab_counter.label": "contador da aba",
