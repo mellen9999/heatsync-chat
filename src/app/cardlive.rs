@@ -55,6 +55,13 @@ impl App {
     self.card_reask(|_, _| mine);
   }
 
+  // `you:changed` for `notes`: my note on this heatsync user moved on another copy of the account. the card's
+  // answer carries the note, and `note_sync` takes the server's
+  pub(super) fn card_note_changed(&mut self, id: &str) {
+    let mine = self.card().and_then(|c| c.profile_id()).is_some_and(|p| p == id);
+    self.card_reask(|_, _| mine);
+  }
+
   // the open card's person has a room (`feed:author:<id>`) while it is up, so a change to their profile
   // reaches it; let go when it closes or shows someone else
   pub(super) fn card_room_sync(&mut self) {

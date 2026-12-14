@@ -421,6 +421,10 @@ pub enum NetEvent {
   UserLogGone(crate::model::logs::Removal),
   // a profile's data changed (`profile:updated`, to `feed:author:<id>`): their heatsync user id
   ProfileUpdated(Box<str>),
+  // a mod panel was saved on one of this account's copies of it (`mod:panel-changed`)
+  ModPanel(pushed::Panel),
+  // your note on this heatsync user changed on another copy (`you:changed` for `notes`): their user id
+  NoteChanged(Box<str>),
   // tab-complete's catalog search: one page from 7tv and ffz (None = that one failed or wasn't asked), tagged
   // with the ask it answers
   Catalog {

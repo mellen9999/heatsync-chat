@@ -27,6 +27,8 @@ pub(super) enum View {
 // what is being asked, so a failure lands on the right thing
 enum Asking {
   List,
+  // the list again, quietly: another copy saved
+  Refresh,
   Add,
   // (id, text)
   Remove(Box<str>, Box<str>),
@@ -44,6 +46,8 @@ pub(super) struct Bt {
   pub add: Line,
   pub adding: bool,
   asking: Option<Asking>,
+  // another copy saved while an ask of ours was in flight: read again once it lands
+  stale: bool,
   // the last thing done or gone wrong, under the list
   pub msg: String,
 }
@@ -60,6 +64,7 @@ impl Bt {
       add: Line::default(),
       adding: false,
       asking: None,
+      stale: false,
       msg: String::new(),
     }
   }
@@ -157,10 +162,24 @@ impl App {
 
   pub(super) fn blocked_load(&mut self) {
     if let Some(bt) = self.bt() {
-      bt.view = View::Loading;
-      bt.asking = None;
+      (bt.view, bt.asking, bt.stale) = (View::Loading, None, false);
     }
     self.blocked_ask(Asking::List, Op::List);
+  }
+
+  // `mod:panel-changed` for blocked terms: the list was changed on another copy of the account, or here. it is
+  // read again where it stands: nothing flips to loading, a failed read says nothing, and an ask of ours still in
+  // flight is read after, once
+  pub(super) fn blocked_reread(&mut self) {
+    let Some(bt) = self.bt() else { return };
+    if bt.view != View::List {
+      return;
+    }
+    if bt.asking.is_some() {
+      bt.stale = true;
+      return;
+    }
+    self.blocked_ask(Asking::Refresh, Op::List);
   }
 
   fn blocked_add(&mut self) {
@@ -205,8 +224,13 @@ impl App {
     let Some(bt) = self.bt().filter(|b| b.room == room) else { return };
     let asking = bt.asking.take();
     match (res, asking) {
+      (Err(e), Some(Asking::Refresh)) if e != Fail::Auth => {}
       (Ok(Got::List(terms, more)), _) => {
         (bt.terms, bt.more, bt.view) = (terms, more, View::List);
+        // a question about a term that is no longer there goes with it
+        if bt.confirm.as_ref().is_some_and(|id| !bt.terms.iter().any(|t| t.id == *id)) {
+          bt.confirm = None;
+        }
       }
       (Ok(Got::Added(t)), _) => {
         bt.msg = f("mod.blocked.added", &[("text", &t.text)]);
@@ -227,6 +251,9 @@ impl App {
       (Err(Fail::Limited), _) => bt.msg = t("mod.common.slow_down").into(),
       (Err(_), Some(Asking::List)) => bt.view = View::Error,
       (Err(_), _) => bt.msg = t("mod.tools.try_again").into(),
+    }
+    if self.bt().is_some_and(|b| std::mem::take(&mut b.stale)) {
+      self.blocked_reread();
     }
     self.wake();
   }
@@ -395,5 +422,64 @@ mod tests {
     assert!(matches!(targets[1], Target::Allow) && matches!(targets[2], Target::Retry));
     bt.view = View::List;
     assert!(matches!(&bt.lines("").0[0], L::Row { a, .. } if a == "no blocked terms yet: a adds one"));
+  }
+
+  // a term added or deleted in another window of the same mod: the open list reads again without a loading
+  // view, shows the new list when it lands, and a failed quiet read leaves the list and says nothing
+  #[test]
+  fn an_open_blocked_list_reads_again_quietly_when_another_copy_saves() {
+    use crate::net::pushed::Panel;
+    let (net, mut rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    app.dpi = 1.0;
+    app.res.set_scale(app.scale());
+    app.resized(720, 400);
+    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    app.select(tab);
+    app.me = Some(crate::net::auth::Me {
+      username: "mellen".into(),
+      platform: "twitch".into(),
+      twitch: Some("mellen".into()),
+      twitch_id: Some(1),
+      names: vec!["mellen".into()],
+      kick: None,
+      youtube: None,
+      packs: vec![],
+    });
+    app.on_chat("forsen", Chat::Mod(true));
+    app.rooms.push(("forsen".into(), "r1".into()));
+    app.blocked_here();
+    asked(&mut rx);
+    app.on_net(NetEvent::Blocked {
+      room: "r1".into(),
+      res: Ok(Got::List(vec![t("1", "alpha"), t("2", "beta")], false)),
+    });
+    assert_eq!(rows(&app), ["alpha", "beta"]);
+    app.on_net(NetEvent::ModPanel(Panel::BlockedTerms));
+    assert_eq!(asked(&mut rx), ["r1 list"]);
+    assert_eq!(rows(&app), ["alpha", "beta"], "what is drawn stays until the answer lands");
+    app.on_net(NetEvent::Blocked { room: "r1".into(), res: Err(Fail::Other) });
+    assert_eq!(rows(&app), ["alpha", "beta"], "a failed quiet read changes nothing");
+    assert!(app.screen.as_ref().unwrap().bt.as_ref().unwrap().msg.is_empty(), "and says nothing");
+    // a deletion is being asked about when the term is deleted in the other window
+    app.screen.as_mut().unwrap().st.at = 1;
+    app.blocked_pick(Target::Term(1));
+    app.on_net(NetEvent::ModPanel(Panel::BlockedTerms));
+    asked(&mut rx);
+    app.on_net(NetEvent::Blocked {
+      room: "r1".into(),
+      res: Ok(Got::List(vec![t("1", "alpha"), t("3", "gamma")], false)),
+    });
+    assert_eq!(rows(&app), ["alpha", "gamma"]);
+    assert!(app.screen.as_ref().unwrap().bt.as_ref().unwrap().confirm.is_none(), "its question went with it");
+    // other panels are not this screen's; one of ours in flight makes the frame wait, then one ask
+    app.on_net(NetEvent::ModPanel(Panel::Automod));
+    assert!(asked(&mut rx).is_empty());
+    app.blocked_ask(Asking::Add, Op::Add("delta".into()));
+    asked(&mut rx);
+    app.on_net(NetEvent::ModPanel(Panel::BlockedTerms));
+    assert!(asked(&mut rx).is_empty(), "one ask at a time");
+    app.on_net(NetEvent::Blocked { room: "r1".into(), res: Ok(Got::Added(t("4", "delta"))) });
+    assert_eq!(asked(&mut rx), ["r1 list"], "once, when the add landed");
   }
 }

@@ -46,6 +46,17 @@ fn push_frames_become_events_and_bad_ones_become_nothing() {
     got(json!({"type": "message:flagged", "id": "4a", "categories": ["nsfw"]})).as_slice(),
     [NetEvent::PostModerated(_, pushed::Mod::Flagged(_))]
   ));
+  // another copy saved a mod panel, or changed a note: a bare signal naming which, nothing else read
+  assert!(matches!(
+    got(json!({"type": "mod:panel-changed", "panel": "blocked-terms"})).as_slice(),
+    [NetEvent::ModPanel(pushed::Panel::BlockedTerms)]
+  ));
+  assert!(got(json!({"type": "mod:panel-changed", "panel": "nope"})).is_empty());
+  assert!(matches!(
+    got(json!({"type": "you:changed", "what": "notes", "id": "42"})).as_slice(),
+    [NetEvent::NoteChanged(i)] if &**i == "42"
+  ));
+  assert!(got(json!({"type": "you:changed", "what": "tags"})).is_empty(), "no screen for the followed tags here");
   for (ty, ask) in [
     ("follows:changed", Ask::Follows),
     ("emote:blocked", Ask::EmoteBlocks),

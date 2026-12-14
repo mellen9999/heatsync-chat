@@ -94,6 +94,11 @@ pub(super) fn more(ty: &str, v: &Value, st: &mut State, out: &Out) -> Option<End
       let ok = (1..=20).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit());
       ok.then(|| send(NetEvent::ProfileUpdated(id.into()))).flatten()
     }
+    // a mod panel was saved on one of this account's copies (this one's own save included): an open screen of it
+    // reads again, quietly
+    "mod:panel-changed" => crate::net::pushed::panel(v).and_then(|p| send(NetEvent::ModPanel(p))),
+    // one of your small private lists changed elsewhere: only a note on a person has a place here (the card)
+    "you:changed" => crate::net::pushed::note_changed(v).and_then(|id| send(NetEvent::NoteChanged(id))),
     // read on purpose and dropped: the answer to our keepalive, and the site's viewer count
     "pong" | "presence:count" => None,
     // the server refused a frame because this socket is not signed in: the tag it answers is kept for the next

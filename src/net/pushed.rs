@@ -184,10 +184,66 @@ pub fn warned(v: &Value) -> Option<String> {
   (!r.is_empty()).then(|| r.to_string())
 }
 
+// a mod panel that was saved on another copy of this account's (`mod:panel-changed {panel}`): which one. the frame
+// names no channel: a screen that is open knows its own
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Panel {
+  ChatSettings,
+  BlockedTerms,
+  Automod,
+  Unban,
+}
+
+pub fn panel(v: &Value) -> Option<Panel> {
+  Some(match v.get("panel")?.as_str()? {
+    "chat-settings" => Panel::ChatSettings,
+    "blocked-terms" => Panel::BlockedTerms,
+    "automod" => Panel::Automod,
+    "unban" => Panel::Unban,
+    _ => return None,
+  })
+}
+
+// `you:changed {what, id?}` for `notes`: whose note of yours changed (their heatsync user id, digits). the frame
+// never carries the note; every other `what` (tags, the feed link, claims, push, display) is a list this app has
+// no screen for
+pub fn note_changed(v: &Value) -> Option<Box<str>> {
+  if v.get("what")?.as_str()? != "notes" {
+    return None;
+  }
+  let id = match v.get("id")? {
+    Value::String(s) => s.clone(),
+    Value::Number(n) => n.to_string(),
+    _ => return None,
+  };
+  ((1..=20).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit())).then(|| id.into())
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
   use serde_json::json;
+
+  #[test]
+  fn a_panel_and_a_note_are_read_only_when_they_name_one_thing_this_app_has() {
+    assert_eq!(panel(&json!({"panel": "unban"})), Some(Panel::Unban));
+    assert_eq!(panel(&json!({"panel": "blocked-terms"})), Some(Panel::BlockedTerms));
+    for bad in [json!({}), json!({"panel": "shield"}), json!({"panel": 3}), json!({"panel": ["unban"]})] {
+      assert_eq!(panel(&bad), None, "{bad}");
+    }
+    assert_eq!(note_changed(&json!({"what": "notes", "id": "42"})).as_deref(), Some("42"));
+    assert_eq!(note_changed(&json!({"what": "notes", "id": 42})).as_deref(), Some("42"));
+    for bad in [
+      json!({"what": "tags", "id": "42"}),
+      json!({"what": "notes"}),
+      json!({"what": "notes", "id": "4x"}),
+      json!({"what": "notes", "id": ""}),
+      json!({"what": "notes", "id": "123456789012345678901"}),
+      json!({"id": "42"}),
+    ] {
+      assert_eq!(note_changed(&bad), None, "{bad}");
+    }
+  }
 
   #[test]
   fn content_switches_read_real_bools_for_both_halves_of_the_five_categories_only() {

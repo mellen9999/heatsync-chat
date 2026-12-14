@@ -495,3 +495,38 @@ fn an_open_card_follows_its_profile_room() {
   app.redraw();
   assert_eq!(room(&mut asked), [("author:42".to_string(), false)]);
 }
+
+// my note on a person changed on another copy of this account: the open card of that person reads again (its answer
+// carries the note), once per gap; a note on someone else, or a list this app has no screen for, asks nothing
+#[test]
+fn an_open_card_reads_again_when_my_note_on_its_person_changes_elsewhere() {
+  use crate::model::card::Info;
+  use crate::model::message::{Kind as MsgKind, Message, Platform};
+  use crate::net::social;
+  let (net, mut asked) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(720, 400);
+  let info = Info { registered: true, profile_id: Some("42".into()), ..Info::default() };
+  app.cards.put(Platform::Twitch, "alice", Ok(info));
+  let mut m = Message::system(crate::util::time::now_ms(), Platform::Twitch, "hi");
+  m.kind = MsgKind::Chat;
+  (m.login, m.nick, m.user_id) = ("alice".into(), "alice".into(), "7".into());
+  app.open_card(app.subject_of(&m).expect("a chatter"));
+  app.redraw();
+  sent(&mut asked);
+  app.cards.backdate(Platform::Twitch, "alice", std::time::Duration::from_secs(60));
+  frame(&mut app, json!({"type": "you:changed", "what": "notes", "id": "99"}));
+  frame(&mut app, json!({"type": "you:changed", "what": "tags"}));
+  frame(&mut app, json!({"type": "you:changed", "what": "notes", "id": "4x"}));
+  assert!(sent(&mut asked).iter().all(|c| !matches!(c, Cmd::Social(social::Cmd::Card { .. }))), "not their note");
+  frame(&mut app, json!({"type": "you:changed", "what": "notes", "id": "42"}));
+  assert!(sent(&mut asked).iter().any(|c| matches!(c, Cmd::Social(social::Cmd::Card { .. }))));
+  // no card open: nothing to read again
+  app.close_card();
+  app.redraw();
+  sent(&mut asked);
+  frame(&mut app, json!({"type": "you:changed", "what": "notes", "id": "42"}));
+  assert!(sent(&mut asked).iter().all(|c| !matches!(c, Cmd::Social(social::Cmd::Card { .. }))));
+}

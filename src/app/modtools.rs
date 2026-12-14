@@ -39,6 +39,10 @@ pub(super) struct Mt {
   // the unban request asked about: (id, approve)
   pub confirm: Option<(Box<str>, bool)>,
   busy: bool,
+  // the ask in flight is a quiet read (another copy saved): a failure of it is not shown
+  quiet: bool,
+  // another copy saved while an ask of ours was in flight: read again once it lands
+  stale: bool,
   pub msg: String,
 }
 
@@ -57,6 +61,8 @@ impl Mt {
       chatters: None,
       confirm: None,
       busy: false,
+      quiet: false,
+      stale: false,
       msg: String::new(),
     }
   }
@@ -201,9 +207,36 @@ impl App {
 
   fn tools_load(&mut self) {
     if let Some(mt) = self.mt() {
-      (mt.view, mt.confirm, mt.busy) = (View::Loading, None, false);
+      (mt.view, mt.confirm, mt.busy, mt.quiet, mt.stale) = (View::Loading, None, false, false, false);
     }
     self.tools_ask(Op::Load);
+  }
+
+  // `mod:panel-changed` for a panel this screen draws (automod levels, unban requests): the same panel was saved
+  // on another copy of the account, or here. the screen reads again where it stands: nothing flips to loading,
+  // a failed read says nothing, and a change of ours still in flight is read after, once
+  fn tools_reread(&mut self) {
+    let Some(mt) = self.mt() else { return };
+    if mt.view != View::Ready {
+      return;
+    }
+    if mt.busy {
+      mt.stale = true;
+      return;
+    }
+    mt.quiet = true;
+    self.tools_ask(Op::Load);
+  }
+
+  // the push for any mod panel: whichever of this app's mod screens is open and draws it reads again. chat modes
+  // (the status screen) come back as the room's own state from twitch, so they need no read
+  pub(super) fn mod_panel_changed(&mut self, panel: crate::net::pushed::Panel) {
+    use crate::net::pushed::Panel;
+    match panel {
+      Panel::Automod | Panel::Unban if self.screen_is(Page::ModTools) => self.tools_reread(),
+      Panel::BlockedTerms if self.screen_is(Page::Blocked) => self.blocked_reread(),
+      _ => {}
+    }
   }
 
   // enter / click, and h / l (Some(up))
@@ -243,11 +276,20 @@ impl App {
   pub(super) fn on_tools(&mut self, chan: Box<str>, res: Result<Got, Fail>) {
     let Some(mt) = self.mt().filter(|m| m.chan == chan) else { return };
     mt.busy = false;
+    let quiet = std::mem::take(&mut mt.quiet);
     let mut lapse = false;
     match res {
+      // a read that failed quietly changes nothing and says nothing (a lapsed login is still a lapsed login)
+      Err(e) if quiet && e != Fail::Auth => {}
       Ok(Got::Loaded(l)) => {
         (mt.shield, mt.levels, mt.unbans, mt.chatters) = (l.shield, l.levels, l.unbans, l.chatters);
         mt.view = View::Ready;
+        // a question about a request that is no longer there goes with it
+        if let (Some((id, _)), Some(u)) = (&mt.confirm, &mt.unbans)
+          && !u.iter().any(|r| r.id == *id)
+        {
+          mt.confirm = None;
+        }
       }
       Ok(Got::Shield(on)) => {
         mt.shield = Some(on);
@@ -287,6 +329,9 @@ impl App {
     }
     if lapse {
       self.lapsed();
+    }
+    if self.mt().is_some_and(|m| std::mem::take(&mut m.stale)) {
+      self.tools_reread();
     }
     self.wake();
   }
@@ -434,5 +479,97 @@ mod tests {
     app.screen.as_mut().unwrap().q.set_text("zed".into());
     let r = rows(&app);
     assert!(r.contains(&"zed".to_owned()) && !r.contains(&"bob: sorry".to_owned()));
+  }
+
+  fn ready(chan: &str) -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
+    let (net, mut rx) = Net::tap();
+    let mut app = App::new(net, vec![chan.into()], false);
+    app.dpi = 1.0;
+    app.res.set_scale(app.scale());
+    app.resized(720, 400);
+    let tab = app.tabs.iter().position(|t| &*t.name == chan).unwrap();
+    app.select(tab);
+    app.me = Some(crate::net::auth::Me {
+      username: "mellen".into(),
+      platform: "twitch".into(),
+      twitch: Some("mellen".into()),
+      twitch_id: Some(1),
+      names: vec!["mellen".into()],
+      kick: None,
+      youtube: None,
+      packs: vec![],
+    });
+    app.on_chat(chan, Chat::Mod(true));
+    app.tools_here();
+    asked(&mut rx);
+    let unban =
+      |id: &str, who: &str| Unban { id: id.into(), login: who.into(), name: who.into(), text: "sorry".into(), at: 0 };
+    let loaded = Loaded {
+      shield: Some(false),
+      levels: Some([Some(1); 9]),
+      unbans: Some(vec![unban("u1", "bob"), unban("u2", "amy")]),
+      chatters: Some((1, vec!["zed".into()])),
+    };
+    app.on_net(NetEvent::Tools { chan: chan.into(), res: Ok(Got::Loaded(Box::new(loaded))) });
+    (app, rx)
+  }
+
+  // the same mod screen open in another window saved an automod level or settled a request: this one reads again
+  // without a loading view, keeps what it draws until the answer lands, says nothing of a read that failed, and
+  // takes the answer in place (a request settled elsewhere leaves the list, and a question about it with it)
+  #[test]
+  fn an_open_mod_screen_reads_again_quietly_when_another_copy_saves() {
+    use crate::net::pushed::Panel;
+    let (mut app, mut rx) = ready("forsen");
+    for p in [Panel::Automod, Panel::Unban] {
+      app.on_net(NetEvent::ModPanel(p));
+      assert_eq!(asked(&mut rx), ["forsen load"], "{p:?}");
+      app.on_net(NetEvent::Tools { chan: "forsen".into(), res: Err(Fail::Other) });
+      let s = app.screen.as_ref().unwrap();
+      assert_eq!(s.mt.as_ref().unwrap().view, View::Ready, "a failed quiet read changes nothing on screen");
+      assert!(s.mt.as_ref().unwrap().msg.is_empty(), "and says nothing");
+      assert!(rows(&app).contains(&"bob: sorry".to_owned()));
+    }
+    // other panels are not this screen's
+    for p in [Panel::BlockedTerms, Panel::ChatSettings] {
+      app.on_net(NetEvent::ModPanel(p));
+    }
+    assert!(asked(&mut rx).is_empty());
+    // a question about a request is open when the request is settled in the other window
+    let at =
+      app.screen.as_ref().unwrap().mt.as_ref().unwrap().lines("").1.iter().position(|t| matches!(t, Target::Unban(1)));
+    app.screen.as_mut().unwrap().st.at = at.unwrap();
+    assert!(app.tools_key(&Key::Character("x")));
+    assert!(rows(&app).contains(&"deny amy?  y yes · n no".to_owned()));
+    asked(&mut rx);
+    app.on_net(NetEvent::ModPanel(Panel::Unban));
+    assert_eq!(asked(&mut rx), ["forsen load"]);
+    let unban =
+      |id: &str, who: &str| Unban { id: id.into(), login: who.into(), name: who.into(), text: "sorry".into(), at: 0 };
+    let loaded = Loaded {
+      shield: Some(true),
+      levels: Some([Some(3); 9]),
+      unbans: Some(vec![unban("u1", "bob")]),
+      chatters: Some((1, vec!["zed".into()])),
+    };
+    app.on_net(NetEvent::Tools { chan: "forsen".into(), res: Ok(Got::Loaded(Box::new(loaded))) });
+    let r = rows(&app);
+    assert!(r.contains(&"shield mode [true]".to_owned()) && r.contains(&"overall | 3".to_owned()));
+    assert!(r.contains(&"# unban requests · 1 pending".to_owned()));
+    assert!(!r.iter().any(|x| x.contains("deny amy")), "the question about a settled request is gone");
+    assert!(app.screen.as_ref().unwrap().mt.as_ref().unwrap().confirm.is_none());
+    // a frame while a change of ours is in flight waits for it, then asks once
+    app.tools_pick(Target::Shield, None);
+    assert_eq!(asked(&mut rx), ["forsen shield false"]);
+    app.on_net(NetEvent::ModPanel(Panel::Automod));
+    app.on_net(NetEvent::ModPanel(Panel::Unban));
+    assert!(asked(&mut rx).is_empty(), "one ask at a time");
+    app.on_net(NetEvent::Tools { chan: "forsen".into(), res: Ok(Got::Shield(false)) });
+    assert_eq!(asked(&mut rx), ["forsen load"], "once, when the change landed");
+    // no mod screen open: nothing is asked
+    app.close_screen();
+    asked(&mut rx);
+    app.on_net(NetEvent::ModPanel(Panel::Automod));
+    assert!(asked(&mut rx).is_empty());
   }
 }
