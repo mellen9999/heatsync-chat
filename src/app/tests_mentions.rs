@@ -400,7 +400,7 @@ fn a_shared_chat_line_lands_in_mentions_once_whichever_room_it_comes_through() {
     let t = a.tabs.iter().find(|t| &*t.name == name).unwrap();
     t.view.msgs().filter(|m| m.kind == MsgKind::Chat).map(|m| m.flags & flag::ALERT != 0).collect::<Vec<_>>()
   };
-  // the same line in both rooms: one mention row, but both rooms show it, red-edged
+  // the same line in both rooms: one mention row, but both rooms show it with the mention fill
   a.on_chat("forsen", Chat::Msg(line("a1", "src-1")));
   a.on_chat("xqc", Chat::Msg(line("b1", "src-1")));
   assert_eq!(rows(&a).len(), 1, "the mentions tab holds it once");

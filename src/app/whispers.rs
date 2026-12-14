@@ -530,7 +530,7 @@ impl App {
   }
 }
 
-// failed rows carry the red edge; kept here so the test sees the same thing the tab draws
+// failed rows wear the red fill; kept here so the test sees the same thing the tab draws
 #[cfg(test)]
 mod tests {
   use super::*;

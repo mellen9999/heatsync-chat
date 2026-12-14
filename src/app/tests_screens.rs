@@ -698,7 +698,7 @@ fn headless_feed_engage() {
   let r = rows(&mut app, "00004a");
   assert!(r.contains(&"copy message".to_owned()) && !r.iter().any(|l| l.contains("upvote") || l.contains("bookmark")));
   app.close_pop();
-  // log in as mellen
+  // log in
   app.me = Some(crate::net::auth::Me {
     username: "mellen".into(),
     platform: "twitch".into(),

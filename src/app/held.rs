@@ -1,5 +1,5 @@
 // the automod hold queue (ext automod-queue.js): in each open twitch room you moderate, heatsync's
-// server is asked to watch automod for you. a held message shows as a yellow-edged row of its room with
+// server is asked to watch automod for you. a held message shows as a red-filled row of its room with
 // allow / deny (click, or the line menu); it settles when you or another mod act, or lapses after
 // twitch's hour. the watch is renewed every half hour and again after the socket reconnects (holds
 // pushed while it was down come back with the answer)

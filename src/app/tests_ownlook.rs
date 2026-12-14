@@ -1,6 +1,6 @@
-// your own line on kick wears your twitch badges and colour (model::own_look), the whole app headless: mellen
-// sends to twitch and kick in nl_kripp, kick's echo is the row that stands, and a real twitch history line of his
-// (tags as the history service recorded them) says what his twitch self looks like there
+// your own line on kick wears your twitch badges and colour (model::own_look), the whole app headless: a viewer
+// sends to twitch and kick in one room, kick's echo is the row that stands, and a real twitch history line of theirs
+// (tags as the history service recorded them) says what their twitch self looks like there
 use super::*;
 use crate::model::message::Message;
 use crate::net::auth::Me;

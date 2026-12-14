@@ -181,7 +181,7 @@ impl Pop {
 // how much of a long ban reason its row shows
 const REASON_SHOWN: usize = 60;
 
-// "logged in as mellen (kick)"
+// "logged in as alice (kick)"
 fn account_head(me: &Me) -> String {
   if me.platform.is_empty() {
     f("app.logged_in_as", &[("name", &me.username)])

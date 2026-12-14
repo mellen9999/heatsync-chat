@@ -1208,7 +1208,7 @@ mod tests {
     m.x.iter().flat_map(|x| x.picks.iter()).map(|p| format!("{}={}", p.0, p.1)).collect()
   }
 
-  // 12-06: an xmas gachiW picked in the box came back as the room's plain one. a line you send draws what you
+  // an xmas gachiW picked in the box once came back as the room's plain one. a line you send draws what you
   // picked in it from its first frame, off the send itself; the same words typed by hand later are the room's
   #[test]
   fn the_echo_of_your_line_wears_the_pick_you_made_in_it() {

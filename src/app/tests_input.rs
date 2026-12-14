@@ -11,12 +11,12 @@ use crate::net::Out;
 use winit::keyboard::Key;
 use winit::keyboard::NamedKey;
 
-// ennortix's solid #ffb000 base (the [H] brand orange is #ff8700, so it never counts)
+// the real paint's solid #ffb000 base (the [H] brand orange is #ff8700, so it never counts)
 fn amber(c: &crate::ui::canvas::Canvas) -> usize {
   c.px.iter().filter(|p| (*p >> 16 & 255) > 200 && (165..=190).contains(&(*p >> 8 & 255)) && (*p & 255) < 60).count()
 }
 
-// twitch line from ennortix -> paint fetched -> stored -> looked up by the renderer -> amber pixels
+// twitch line from a chatter with a heatsync paint -> paint fetched -> stored -> looked up by the renderer -> amber pixels
 #[test]
 #[ignore]
 fn live_app_paints_ennortix() {
@@ -197,7 +197,7 @@ fn headless_stack_hover() {
 }
 
 // the press that lands on a stack takes the whole stack into the box, and a base with a pick still draws when
-// the overlay after it means nothing here (nl_kripp, 2026-12-08):
+// the overlay after it means nothing here (seen in a live room):
 //   cargo test -j2 --release headless_stack_click
 #[test]
 fn headless_stack_click() {

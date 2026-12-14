@@ -11,7 +11,7 @@ use winit::keyboard::{Key, NamedKey};
 
 type Asked = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 
-// signed in as mellen with the feed up: bob's post 00004a and mellen's own 00004b
+// signed in as a viewer with the feed up: bob's post 00004a and the viewer's own 00004b
 fn boot(signed_in: bool) -> (App, Asked) {
   let (net, mut asked) = Net::tap();
   let mut app = App::new(net, vec!["forsen".into()], false);

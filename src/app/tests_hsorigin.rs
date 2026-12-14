@@ -157,8 +157,8 @@ fn a_reconnect_reseeds_every_open_room_once() {
 }
 
 // one send's events in every order they can arrive: the own-send notice (only on the sender's devices), each
-// feed's echo, each feed's push. whatever the order, the send is one row. 2026-11-12: mellen's phone send to
-// twitch + kick read twice on the laptop — the notice made the twitch echo [H] before its send id came, the
+// feed's echo, each feed's push. whatever the order, the send is one row. the case that broke it: a send from
+// a phone to twitch + kick read twice on the desktop — the notice made the twitch echo [H] before its send id came, the
 // push then skipped it as already [H], so it never claimed the send and the kick copy stood beside it
 #[derive(Clone, Copy, Debug)]
 enum Ev {

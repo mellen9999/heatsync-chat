@@ -1,6 +1,6 @@
 // modifier words in the message box: folded into the emote they bind to and drawn as the change they
-// make, by the rule chat lines read the sent text with (ext scanAndApplyModifiersInInput, nl_kripp's
-// `Okayge p!`)
+// make, by the rule chat lines read the sent text with (ext scanAndApplyModifiersInInput, a real
+// room's `Okayge p!`)
 
 use super::*;
 use crate::emotes::motion::Motion;
@@ -12,7 +12,7 @@ use winit::keyboard::{Key, NamedKey};
 const OKAYGE: &str = "https://cdn.7tv.app/emote/01F7GJ0N4R00074A83FVHRDMDB/1x.webp";
 const P: &str = "https://cdn.betterttv.net/emote/65cbe7dbaed093b2eaf87c65/1x";
 
-// nl_kripp's room: Okayge (7tv) and betterttv's global p! placeholder (an overlay)
+// a real room: Okayge (7tv) and betterttv's global p! placeholder (an overlay)
 fn kripp(w: u32) -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, asked) = Net::tap();
   let mut app = App::new(net, vec!["nl_kripp".into()], false);

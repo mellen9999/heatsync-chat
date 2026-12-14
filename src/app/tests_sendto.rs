@@ -79,7 +79,7 @@ fn rows(app: &App, body: &str) -> usize {
   app.tabs[app.active].view.bodies().iter().filter(|b| *b == body).count()
 }
 
-// multisends are off until you switch them on (mellen 12-06): an untouched tab sends to its first feed
+// multisends are off until you switch them on: an untouched tab sends to its first feed
 #[test]
 fn a_line_goes_to_one_feed_until_you_choose_more() {
   let (mut app, mut rx) = boot();
@@ -600,7 +600,7 @@ fn twitch_echo(id: &str, who: &str, body: &str) -> Message {
   m
 }
 
-// the server's witness of the tag missed every send from this app (12-06: one [T] row beside the kick leg's [H] on
+// the server's witness of the tag missed every send from this app (one [T] row beside the kick leg's [H] on
 // the extension): the app files its own twitch echo under the send's id itself, once, as the site and extension do
 #[test]
 fn your_twitch_echo_is_filed_under_its_send_id_once_and_only_yours() {
@@ -634,7 +634,7 @@ fn a_line_another_device_sent_is_not_filed_by_this_app() {
 }
 
 // the tag leaves before either feed's line: heatsync tells your other devices, and registers the line for its
-// own witness, before any echo can come back (12-06: the ext drew [T] and [K] rows and folded them a second later)
+// own witness, before any echo can come back (the ext once drew [T] and [K] rows and folded them a second later)
 #[test]
 fn the_tag_leaves_before_the_lines() {
   let (mut app, mut rx) = boot();

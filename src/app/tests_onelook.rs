@@ -1,5 +1,5 @@
 // the one-look sweep: the desktop's screens drawn headless, to compare with the site's chat tile.
-// HSC_PNG=/tmp/claude-1000/onelook/desk cargo test -j2 --release onelook_shots writes <prefix>-main.png ...
+// HSC_PNG=/tmp/onelook/desk cargo test -j2 --release onelook_shots writes <prefix>-main.png ...
 use super::*;
 use crate::model::message::{Kind, Message, Notice, flag};
 use crate::ui::theme;

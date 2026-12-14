@@ -1,6 +1,6 @@
 // the mentions tab (ext mentions.js): every live line that pings you, from every joined room, plus
-// replies to you. in the room's own tab the line gets a red edge (the ext tints the row dark red; a
-// fill behind text is off-palette here). click or Enter jumps to the line in its room's tab. while the
+// replies to you. in the room's own tab the line gets the dim red mention fill (the ext tints
+// the row dark red too). click or Enter jumps to the line in its room's tab. while the
 // window is away a mention also pings (util::sound) and flashes the title with who it was, like the ext, and
 // lights the taskbar entry (a web page has no taskbar, so that part has no ext key)
 use crate::i18n::{f, t};

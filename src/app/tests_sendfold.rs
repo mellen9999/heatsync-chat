@@ -286,7 +286,7 @@ type Rows = Vec<(String, Vec<String>, String)>;
 // a line of yours from another device has waited for heatsync's word (`Run::wait_over`), as the extension's does
 // a line you sent that no platform has answered is not in the list (this app draws no local copy): rows with no legs are left out
 const PENDING_ELSEWHERE: bool = true;
-// a live line lands where it arrived (2026-10-07), not by the platform's clock: rows compare as a set, the count still has to match
+// a live line lands where it arrived, not by the platform's clock: rows compare as a set, the count still has to match
 const ARRIVAL_ORDER: bool = true;
 
 fn same(got: &Rows, want: &Rows) -> bool {
