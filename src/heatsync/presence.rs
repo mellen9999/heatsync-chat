@@ -39,7 +39,7 @@ impl Presence {
     if token(id).is_none() {
       return false;
     }
-    let now = Instant::now();
+    let now = crate::util::clock::now();
     if !self.map.contains_key(id) && self.map.len() >= MAX_KEYS {
       self.evict();
     }
@@ -67,7 +67,7 @@ impl Presence {
   // a batch answered for `id`. true when they just became known; a "no" never takes a "yes" back
   pub fn answer(&mut self, id: &PaintId, present: bool) -> bool {
     let Some(e) = self.map.get_mut(id) else { return false };
-    e.fetched = Some(Instant::now());
+    e.fetched = Some(crate::util::clock::now());
     e.asked = None;
     present && !std::mem::replace(&mut e.present, true)
   }
@@ -132,7 +132,7 @@ mod tests {
     p.take_wanted();
     p.answer(&k(1), false);
     assert!(!p.known(&k(1)) && p.take_wanted().is_empty(), "fresh no: not asked");
-    p.map.get_mut(&k(1)).unwrap().fetched = Some(Instant::now() - TTL_MISS - Duration::from_secs(1));
+    crate::util::clock::age_by(TTL_MISS + Duration::from_secs(1));
     p.known(&k(1));
     assert_eq!(p.take_wanted(), vec![k(1)]);
   }
