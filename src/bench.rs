@@ -1,6 +1,6 @@
 // headless render gate: flood a chat view, report frame times + rss, and exit 1 over a budget.
 //
-// the budgets are what `--bench` measured on heatpc (release build, 10000 messages, 480x1000 canvas, 5 runs),
+// the budgets are what `--bench` measured on a dev machine (release build, 10000 messages, 480x1000 canvas, 5 runs),
 // with room for a slower or busier box. a failure means something got slower or fatter: find it, don't raise the number.
 //   measured:  idle rss 10.4MB   append avg 0.17ms   worst frame 3.5-11ms (a one-off spike)   full redraw 0.38-0.50ms   rss 20.1MB
 //   budget:    idle rss 16MB     append avg 0.5ms     worst frame 40ms                          full redraw 1.5ms         rss 28MB

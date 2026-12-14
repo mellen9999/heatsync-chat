@@ -305,7 +305,7 @@ mod tests {
     assert_eq!(got(&mut w, &p, "IDK0"), None, "a gone pick of the word itself is not its overlay reading");
   }
 
-  // "icecreamsogood waga0" (nl_kripp, 2026-12-08): the base has a pick, the overlay has none and means nothing
+  // "icecreamsogood waga0" (seen in a live room): the base has a pick, the overlay has none and means nothing
   // here. each word reads alone: the base still draws as its pick and the overlay stays text. with a pick of
   // its own the overlay reads as an overlay of it
   #[test]
@@ -565,7 +565,7 @@ mod tests {
     assert!(find_word(&mut w.sources(), "c", &m, 0, 3, "IDK").is_none());
   }
 
-  // ---- the emote rules (docs/planning/emote-rules-2026-11-07.md), each staged with the same word W in
+  // ---- the emote rules (docs/emote-law.md), each staged with the same word W in
   // every source at once, the way the site's gate stages it ----
 
   const TS: i64 = 1_793_399_211_099;

@@ -1,4 +1,4 @@
-#![allow(dead_code)] // the law lands first; the routes that call it come next
+#![allow(dead_code)] // the whole law is ported and held to the vectors; the app calls the parts it needs, tests drive the rest
 //! the emote law — the one answer to "which emote is this word".
 //!
 //! a port of the site's `shared/emote-law.ts` (LAW_VERSION 7). the contract is
