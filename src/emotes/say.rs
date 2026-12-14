@@ -226,7 +226,6 @@ mod tests {
   // every line, in english, is the contract's word for word
   #[test]
   fn every_line_says_what_the_vectors_say() {
-    crate::i18n::set(crate::i18n::lang::EN);
     let f = file();
     let sample = f["sample"].as_object().unwrap();
     let (name, slot) = (sample["name"].as_str().unwrap(), sample["slot"].as_u64().unwrap());
@@ -275,7 +274,6 @@ mod tests {
 
   #[test]
   fn an_add_without_a_slot_says_added_and_no_number() {
-    crate::i18n::set(crate::i18n::lang::EN);
     assert_eq!(Say::AddOk.line("MeN", None), "added MeN");
     assert_eq!(Say::AddOk.line("MeN", Some(7)), "added MeN to slot 7");
   }

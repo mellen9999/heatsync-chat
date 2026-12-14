@@ -512,7 +512,6 @@ mod tests {
   // refusal (a line of its own, from the net layer) takes it back
   #[test]
   fn a_block_while_signed_in_waits_for_the_account_and_a_refusal_takes_it_back() {
-    crate::i18n::set(crate::i18n::lang::EN);
     let (mut app, mut rx) = signed_in();
     let room = hit("https://cdn.7tv.app/emote/ROOM/1x.webp");
     app.run_act(Act::Block, &room, false);
@@ -531,7 +530,6 @@ mod tests {
   // an unblock the account refuses puts the block back, under its name, for the keys it refused
   #[test]
   fn an_unblock_the_account_refuses_puts_the_block_back() {
-    crate::i18n::set(crate::i18n::lang::EN);
     let (mut app, mut rx) = signed_in();
     let room = hit("https://cdn.7tv.app/emote/ROOM/1x.webp");
     app.res.blocked.block("W", &room.url, Scope::Channel);
@@ -548,7 +546,6 @@ mod tests {
   // signed out nothing leaves this machine, so the line is now and there is nothing to confirm
   #[test]
   fn signed_out_a_block_and_an_unblock_say_so_at_once() {
-    crate::i18n::set(crate::i18n::lang::EN);
     let (net, mut rx) = crate::net::Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
     let room = hit("https://cdn.7tv.app/emote/ROOM/1x.webp");

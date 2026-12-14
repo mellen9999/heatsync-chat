@@ -185,3 +185,13 @@ fn the_signed_out_notice_says_what_to_do_and_the_login_chooser_says_what_it_give
     }
   }
 }
+
+// the language in use is one test's own: a test that picks another (the input storm walks the settings, language
+// row included) must not turn the words another test reads into that language
+#[test]
+fn a_language_picked_in_one_test_is_not_heard_by_another() {
+  set(lang::index("ar").unwrap());
+  let elsewhere = std::thread::spawn(current).join().unwrap();
+  set(lang::EN);
+  assert_eq!(elsewhere, lang::EN);
+}

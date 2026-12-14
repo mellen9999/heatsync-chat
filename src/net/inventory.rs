@@ -183,7 +183,6 @@ mod tests {
   // the inventory screen's rename and remove say the contract's lines, picked by the status
   #[test]
   fn a_rename_or_remove_that_did_not_work_says_why_in_the_contracts_words() {
-    crate::i18n::set(crate::i18n::lang::EN);
     let (rename, remove) = (Op::Rename(3, "old".into(), "PogU".into()), Op::Remove(3, "KEKW".into()));
     let say = |op: &Op, status| failed(op, status, "server words".into());
     assert_eq!(say(&rename, 409), "already have an emote named PogU");

@@ -7,11 +7,34 @@ pub mod lang;
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 type Table = HashMap<String, String>;
 
-static CURRENT: AtomicUsize = AtomicUsize::new(lang::EN);
+// the language in use, one process-wide switch. a test run has every test on its own thread, so there each one
+// holds its own (english until it picks another): a test that walks the settings screen to the language row
+// can't change the words another test reads
+#[cfg(not(test))]
+mod cur {
+  use std::sync::atomic::{AtomicUsize, Ordering};
+  static CURRENT: AtomicUsize = AtomicUsize::new(super::lang::EN);
+  pub fn get() -> usize {
+    CURRENT.load(Ordering::Relaxed)
+  }
+  pub fn put(i: usize) {
+    CURRENT.store(i, Ordering::Relaxed);
+  }
+}
+#[cfg(test)]
+mod cur {
+  use std::cell::Cell;
+  thread_local!(static CURRENT: Cell<usize> = const { Cell::new(super::lang::EN) });
+  pub fn get() -> usize {
+    CURRENT.with(Cell::get)
+  }
+  pub fn put(i: usize) {
+    CURRENT.with(|c| c.set(i));
+  }
+}
 static TABLES: [OnceLock<Table>; 34] = [const { OnceLock::new() }; 34];
 
 mod locales;
@@ -25,12 +48,12 @@ fn table(i: usize) -> &'static Table {
 
 // the language in use: an index into `lang::CODES`
 pub fn current() -> usize {
-  CURRENT.load(Ordering::Relaxed)
+  cur::get()
 }
 
 // switch to language `i` (out of range = english)
 pub fn set(i: usize) {
-  CURRENT.store(if i < lang::CODES.len() { i } else { lang::EN }, Ordering::Relaxed);
+  cur::put(if i < lang::CODES.len() { i } else { lang::EN });
 }
 
 // settings value → the language in use: 0 is `auto` (the os's), then `lang::CODES` in order

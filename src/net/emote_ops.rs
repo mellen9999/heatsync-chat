@@ -346,10 +346,6 @@ fn slot_of(rows: &[Value], name: &str) -> Option<u64> {
 mod tests {
   use super::*;
 
-  fn en() {
-    crate::i18n::set(crate::i18n::lang::EN);
-  }
-
   fn refused(status: u16) -> Result<Value, Fail> {
     Err(Fail { status, why: "the server's own words".into() })
   }
@@ -357,7 +353,6 @@ mod tests {
   // an add says the slot the server filed it in; a refusal says why in the contract's words
   #[test]
   fn an_add_says_its_slot_and_a_refusal_says_why() {
-    en();
     assert_eq!(told(Op::Add, "MeN", &Ok(json!({"slot": 12}))).1, "added MeN to slot 12");
     assert_eq!(told(Op::Add, "MeN", &refused(401)).1, "log in to add emotes");
     assert_eq!(told(Op::Add, "MeN", &refused(403)).1, "emote slots full — remove some first");
@@ -372,7 +367,6 @@ mod tests {
   // the slot is the server's word, bounded: missing, absurd or the wrong kind says "added" and no number
   #[test]
   fn a_slot_off_the_wire_is_never_trusted_into_the_line() {
-    en();
     for v in [json!({}), json!({"slot": "12"}), json!({"slot": 999_999_999}), json!({"slot": -1}), json!(null)] {
       assert_eq!(told(Op::Add, "MeN", &Ok(v)).1, "added MeN");
     }
@@ -380,7 +374,6 @@ mod tests {
 
   #[test]
   fn a_swap_a_remove_and_the_blocks_say_the_contracts_lines() {
-    en();
     let ok = || -> Result<Value, Fail> { Ok(json!({"slot": 3})) };
     assert_eq!(told(Op::Swap, "IDK", &ok()).1, "IDK swapped to your pick");
     assert_eq!(told(Op::Swap, "IDK", &refused(409)).1, "IDK is your upload — kept it");
