@@ -23,7 +23,7 @@ fn line(p: Platform, login: &str, color: u32, badges: &[(&str, &str)]) -> Messag
   m
 }
 
-// a viewer linked as mellen on twitch (id 7) and kick, with the room's twitch badge art loaded
+// a viewer linked on twitch (id 7) and kick, with the room's twitch badge art loaded
 fn res() -> Res {
   let mut res = Res::new(1.0);
   res.senders.set_me(Some(7));

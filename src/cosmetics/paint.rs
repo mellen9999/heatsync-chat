@@ -373,7 +373,7 @@ mod tests {
     assert!(Paint::parse(&json!("junk")).is_none());
   }
 
-  // ennortix's real `/api/paints` row (trimmed): a heatsync-native plus paint, not a 7tv one
+  // a real chatter's `/api/paints` row (trimmed): a heatsync-native plus paint, not a 7tv one
   fn ennortix() -> Value {
     json!({"v": 2, "base": {"type": "solid", "angle": 0, "stops": [{"pos": 0, "color": "#ffb000"}]}, "glow": null,
       "scene": {"weather": {"id": "petals", "tint": "#d7408c", "speed": 1, "density": 1}, "backdrop": {"id": "synth", "tint": "#0ca43d", "speed": 1}},

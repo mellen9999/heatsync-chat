@@ -292,7 +292,7 @@ mod tests {
     let mut cache = paints();
     let c = parse(&seven, Some(&hs), None, None, &mut cache).unwrap();
     assert!(c.paint.unwrap().id.starts_with("hs"));
-    // ennortix: heatsync says `paint: null`, /api/paints has the row
+    // a chatter whose paint is heatsync-native: the batch says `paint: null`, /api/paints has the row
     let c = parse(&json!({"paint": null, "badge": null}), Some(&hs), None, None, &mut cache).unwrap();
     assert!(c.paint.is_some() && c.badge.is_none());
     assert!(parse(&seven, None, None, None, &mut cache).unwrap().paint.unwrap().id.as_ref() == "P1");

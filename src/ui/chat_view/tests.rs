@@ -147,7 +147,7 @@ fn heatsync_native_solid_paint_colors_the_name() {
     let spec = serde_json::json!({"v": 2, "base": {"type": "solid", "angle": 0, "stops": [{"pos": 0, "color": "#ffb000"}]},
     "glow": null, "effects": [{"id": "twirl", "speed": 1}]});
     let paint = P::from_hs(&spec).unwrap();
-    // a real nl_kripp history line, through the real irc parser
+    // a real history line, through the real irc parser
     let raw = "@flags;subscriber=1;first-msg=0;rm-received-ts=1793376500527;display-name=ennortix;emotes;color=#FF0000;turbo=0;tmi-sent-ts=1793376500347;user-type;mod=0;badge-info=subscriber/55;user-id=37005319;badges=subscriber/2048,ewc-2026-diamond/1;id=2f3d789f;room-id=29795919;historical=1 :ennortix!ennortix@ennortix.tmi.twitch.tv PRIVMSG #nl_kripp :watching the mentalist while gaming Ratting";
     let (_, crate::net::irc::Chat::Msg(m)) = crate::net::irc::to_chat(&crate::net::irc::parse(raw).unwrap()).unwrap()
     else {
@@ -173,7 +173,7 @@ fn heatsync_native_solid_paint_colors_the_name() {
   }
 }
 
-// ennortix's real paint: an animated name ticks only while it is on screen, and never with motion off
+// a real paint: an animated name ticks only while it is on screen, and never with motion off
 #[test]
 fn animated_names_tick_only_while_visible() {
   use crate::cosmetics::{Cosmetic, paint::Paint as P};

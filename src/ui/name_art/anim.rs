@@ -874,7 +874,7 @@ mod tests {
     assert!(ink_count(st.render(None, &mut sc)) > base, "static mode keeps the shadows");
   }
 
-  // ennortix: each letter twirls on its own, staggered by 0.08s per glyph, about its own center
+  // the twirl paint: each letter twirls on its own, staggered by 0.08s per glyph, about its own center
   #[test]
   fn twirl_turns_each_letter_alone_with_its_own_delay() {
     let f = fx(json!([{"id": "twirl", "speed": 1}]), json!(null));
@@ -916,7 +916,7 @@ mod tests {
     }
   }
 
-  // the real ennortix paint (twirl + coin) through the same parse the app uses
+  // the real paint of one chatter (twirl + coin) through the same parse the app uses
   #[test]
   fn ennortix_as_served_splits_into_glyph_cells() {
     let v = json!({"v":2,"base":{"type":"solid","angle":0,"stops":[{"pos":0,"color":"#ffb000"}]},"glow":null,

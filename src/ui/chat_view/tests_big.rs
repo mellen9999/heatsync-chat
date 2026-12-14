@@ -36,7 +36,7 @@ fn said(body: &str) -> Message {
 // (a heatsync picture: one file, no bigger rung)
 fn room(scale: f32) -> Res {
   let mut res = Res::new(scale);
-  // off by default (11-26); every test here draws with it on unless it says otherwise
+  // off by default; every test here draws with it on unless it says otherwise
   res.look.big_lines = true;
   let e = |url: &str, w: u16, zero_width: bool| Emote { url: url.into(), w, h: 28, zero_width, season: None, cw: 0 };
   res.emotes.set(
