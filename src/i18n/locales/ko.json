@@ -1364,6 +1364,7 @@
  "net1.hs.back": "heatsync 복구됨",
  "net1.hs.quiet": "heatsync 응답 없음, 재연결 중",
  "net1.hs.unreachable": "heatsync에 연결 불가",
+ "net1.hs.warned": "mod의 경고: {reason}",
  "net1.irc.connected": "twitch 연결됨",
  "net1.irc.connected_ro": "twitch: 읽기 전용 · 보내려면 로그인",
  "net1.irc.dropped_unsent": "twitch 연결이 끊겨 전송되지 않았을 수 있음: {said}",

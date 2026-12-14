@@ -183,6 +183,9 @@ pub enum NetEvent {
     id: Box<str>,
     refs: Box<[crate::model::message::HsEmote]>,
   },
+  // a whisper or dm of yours said on the site or another device (`whisper:sent`, `dm:sent`): the person is named by
+  // id alone, so the app draws it only where that person's conversation is already shown
+  Echo(crate::model::whisper::Whisper),
   // a platform was linked or unlinked (or the socket came back): read the account again
   AccountChanged,
   SendersStale {

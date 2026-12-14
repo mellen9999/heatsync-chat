@@ -232,6 +232,32 @@ pub fn parse_dm(v: &Value, other: Option<&Who>) -> Option<Whisper> {
   Some(Whisper { key: 0, ext, ts, out, who, text: text.into(), status: Status::Sent, refs })
 }
 
+// `whisper:sent`: a whisper of yours, said on the site or another device, which names the person by twitch id
+// alone (the app fills in who they are from a conversation it already shows). no id of the row, no echo
+pub fn sent(v: &Value) -> Option<Whisper> {
+  let id = digits(v.get("to_twitch_id"))?;
+  let ext: Box<str> = format!("db{}", digits(v.get("id"))?).into();
+  let text = clean(v.get("content").and_then(Value::as_str)?, MAX_TEXT);
+  if text.is_empty() {
+    return None;
+  }
+  let ts = v.get("created_at").and_then(Value::as_str).and_then(parse_iso).unwrap_or_else(now_ms);
+  let who = Who { via: Via::Twitch, id, login: "".into(), name: "".into(), color: theme::fg() };
+  Some(Whisper { key: 0, ext, ts, out: true, who, text: text.into(), status: Status::Sent, refs: Box::default() })
+}
+
+// `dm:sent`: the same for a heatsync dm of yours, by the person's heatsync id
+pub fn sent_dm(v: &Value) -> Option<Whisper> {
+  let to = Who {
+    via: Via::Heatsync,
+    id: user_id(v.get("to_user_id"))?,
+    login: "".into(),
+    name: "".into(),
+    color: theme::fg(),
+  };
+  parse_dm(v, Some(&to)).filter(|w| w.out && !w.ext.is_empty())
+}
+
 impl Timeline {
   fn mark(&mut self, k: Box<str>) -> bool {
     if !self.seen.insert(k.clone()) {
@@ -271,6 +297,16 @@ impl Timeline {
       .iter()
       .rev()
       .find(|w| w.who.via == via && *w.who.login == *login && !w.who.id.is_empty())
+      .map(|w| w.who.clone())
+  }
+
+  // a person this timeline already shows, by id: their name and colour, for a frame that carries the id alone
+  pub fn person(&self, via: Via, id: &str) -> Option<Who> {
+    self
+      .list
+      .iter()
+      .rev()
+      .find(|w| w.who.via == via && *w.who.id == *id && !w.who.login.is_empty())
       .map(|w| w.who.clone())
   }
 
@@ -597,6 +633,68 @@ mod tests {
     let w = parse(&evil, 0, None).unwrap();
     assert_eq!(&*w.who.name, "x y");
     assert!(w.ext.starts_with("db") || w.ext.is_empty());
+  }
+
+  fn row_sent(id: i64, to: &str, text: &str) -> Value {
+    json!({"id": id, "sender_user_id": "9", "from_twitch_id": "1", "to_twitch_id": to, "content": text,
+      "from_display_name": "Me", "created_at": "2026-12-13T10:00:00.000Z"})
+  }
+
+  // a whisper or dm of yours said somewhere else comes back to every socket of yours, naming the person by id
+  // alone: it is read as yours, keyed by its row id, and nothing without an id of its row or of the person is
+  #[test]
+  fn a_send_echoed_from_another_device_is_yours_and_keyed_by_its_row() {
+    let w = sent(&row_sent(91, "42", "hey\nyou")).expect("a whisper of yours");
+    assert!(w.out);
+    assert_eq!((w.who.via, &*w.who.id, &*w.ext, &*w.text), (Via::Twitch, "42", "db91", "hey you"));
+    assert_eq!(w.status, Status::Sent);
+    for bad in [
+      json!({}),
+      json!({"to_twitch_id": "42", "content": "x"}),
+      json!({"id": 3, "content": "x"}),
+      json!({"id": 3, "to_twitch_id": "4 2", "content": "x"}),
+      json!({"id": 3, "to_twitch_id": "42", "content": "  "}),
+      json!({"id": 3, "to_twitch_id": "42"}),
+      json!({"id": "x", "to_twitch_id": "42", "content": "x"}),
+    ] {
+      assert!(sent(&bad).is_none(), "{bad}");
+    }
+    let dm = json!({"id": 9, "from_user_id": "5", "to_user_id": "7", "content": "yo",
+      "created_at": "2026-12-13T10:00:00.000Z", "emote_refs": {}});
+    let w = sent_dm(&dm).expect("a dm of yours");
+    assert!(w.out);
+    assert_eq!((w.who.via, &*w.who.id, &*w.ext), (Via::Heatsync, "7", "dm9"));
+    for bad in
+      [json!({}), json!({"from_user_id": "5", "to_user_id": "7", "content": "yo"}), json!({"id": 9, "content": "yo"})]
+    {
+      assert!(sent_dm(&bad).is_none(), "{bad}");
+    }
+  }
+
+  // the person an echo names is found among the rows already shown, on the wire it came by; the echo of a send
+  // this device made is no second row (the row it drew takes the server's id), and one seen twice is one row
+  #[test]
+  fn an_echo_finds_its_person_among_the_rows_and_never_doubles_a_send() {
+    let mut t = Timeline::default();
+    assert!(t.person(Via::Twitch, "42").is_none(), "nothing shown: nobody known");
+    t.add(parse(&live("a1", "42", "hi", "2026-12-13T09:00:00.000Z"), 1, None).unwrap());
+    let bob = t.person(Via::Twitch, "42").expect("bob is shown");
+    assert_eq!((&*bob.login, &*bob.name), ("bob", "Bob"));
+    assert!(t.person(Via::Heatsync, "42").is_none(), "the same digits on the other wire are someone else");
+    assert!(t.person(Via::Twitch, "43").is_none());
+    // said from the phone: drawn once
+    let mut echo = sent(&row_sent(91, "42", "from my phone")).unwrap();
+    echo.who = bob.clone();
+    assert!(t.add(echo.clone()).is_some());
+    assert!(t.add(echo).is_none(), "the same frame again");
+    // said here: the pending row takes the id and the echo adds nothing
+    let key = t.push_out(bob.clone(), "from here", Box::default()).key;
+    let mut echo = sent(&row_sent(92, "42", "from here")).unwrap();
+    echo.who = bob;
+    echo.ts = t.get(key).unwrap().ts;
+    assert!(t.add(echo).is_none());
+    assert_eq!(&*t.get(key).unwrap().ext, "db92");
+    assert_eq!(t.len(), 3);
   }
 
   #[test]

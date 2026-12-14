@@ -218,6 +218,18 @@ impl App {
     self.wake();
   }
 
+  // your own send, said on the site or another device: drawn once where that person's conversation is already
+  // shown (the frame names them by id alone, and a made-up name is worse than none: a stranger is left to the
+  // history read). no toast and no badge: you said it
+  pub(super) fn on_echo(&mut self, mut w: Whisper) {
+    if self.me.is_none() {
+      return;
+    }
+    let Some(who) = self.whisper.timeline.person(w.who.via, &w.who.id) else { return };
+    w.who = who;
+    self.on_whispers(vec![w], false);
+  }
+
   // the toast for a whisper or dm that landed off the whispers tab. a blocked person, or one on no pings, gets none
   fn whisper_heard(&mut self, w: &Whisper) {
     if !crate::model::filter::with(|f| f.may_ping(crate::model::message::Platform::Twitch, &w.who.login)) {
@@ -913,5 +925,37 @@ mod tests {
     app.res.senders.lookup(2, "zqOwn", 0);
     app.res.senders.put(2, crate::heatsync::senders::parse_set(&serde_json::json!([row])));
     assert_eq!(draws(&mut app, &theirs, 1).as_deref(), Some(PICK_URL), "bob's own, found by his twitch id");
+  }
+
+  // a whisper or dm you sent from the site or another device draws here, once, with no toast and no badge, in the
+  // conversation the tab already shows; the frame names the person by id alone, so a stranger is left to history
+  #[test]
+  fn a_send_from_another_device_draws_once_where_its_conversation_is_shown() {
+    use crate::net::NetEvent;
+    let (mut app, _rx) = dmer();
+    app.whispers_load();
+    let tab = app.tab_of(Kind::Whispers).unwrap();
+    let earlier = serde_json::json!({"external_message_id": "a1", "from_twitch_id": "42", "from_twitch_login": "bob",
+      "from_twitch_display": "Bob", "to_twitch_id": "1", "content": "hello", "created_at": "2026-12-13T09:00:00Z"});
+    let w = whisper::parse(&earlier, 1, None).unwrap();
+    app.on_net(NetEvent::Whispers { items: vec![w], live: false, epoch: Some(app.whisper.epoch) });
+    let said = |app: &App, body: &str| app.tabs[tab].view.msgs().filter(|m| &*m.body == body).count();
+    let sent = |id: i64, to: &str, text: &str| {
+      let v = serde_json::json!({"id": id, "from_twitch_id": "1", "to_twitch_id": to, "content": text,
+        "created_at": "2026-12-13T10:00:00Z"});
+      whisper::sent(&v).expect("an echo")
+    };
+    app.on_net(NetEvent::Echo(sent(91, "42", "from my phone")));
+    assert_eq!(said(&app, "from my phone"), 1);
+    let row = app.tabs[tab].view.msgs().find(|m| &*m.body == "from my phone").unwrap();
+    assert_eq!(&*row.nick, t("chat2.whisper.you"), "it reads as yours");
+    assert!(!app.tabs[tab].unread, "no badge for what you said");
+    app.on_net(NetEvent::Echo(sent(91, "42", "from my phone")));
+    assert_eq!(said(&app, "from my phone"), 1, "the same frame again is the same row");
+    app.on_net(NetEvent::Echo(sent(92, "99", "to a stranger")));
+    assert_eq!(said(&app, "to a stranger"), 0, "no conversation here: left to history, under no made-up name");
+    app.me = None;
+    app.on_net(NetEvent::Echo(sent(93, "42", "signed out")));
+    assert_eq!(said(&app, "signed out"), 0);
   }
 }

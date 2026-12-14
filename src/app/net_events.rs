@@ -653,6 +653,7 @@ impl App {
           self.on_whispers(items, live)
         }
       }
+      NetEvent::Echo(w) => self.on_echo(w),
       NetEvent::WhisperPagers { epoch, pagers } => {
         if whisper::current(Some(epoch), self.whisper.epoch) {
           (self.whisper.pagers, self.whisper.older_asked) = (pagers, false);
@@ -725,6 +726,7 @@ impl App {
       NetEvent::StreamHistory(rows) => self.on_stream_history(rows),
       NetEvent::Origin(text) => self.on_origin(text),
       NetEvent::HsUp => {
+        self.account_catch_up();
         self.reseed_origins();
         // a streamer who changed their emotes while the socket was down told nobody here: read again
         for l in self.res.emotes.owners_read() {
@@ -1102,17 +1104,7 @@ impl App {
           self.wake();
         }
       }
-      NetEvent::Inventory { removed } => {
-        if let Some(id) = self.me.as_ref().and_then(|m| m.twitch_id) {
-          let scrubbed = self.res.senders.stale(id, removed.as_deref());
-          self.net.send(Cmd::Sender(id, Some(now_ms().to_string().into())));
-          if scrubbed == Some(true) {
-            self.touch_sender(id);
-          }
-        }
-        self.bar_dirty = true;
-        self.wake();
-      }
+      NetEvent::Inventory { removed } => self.inventory_stale(removed.as_deref()),
       NetEvent::Relay { platform, key, msgs, history } => self.on_relay(platform, &key, msgs, history),
       NetEvent::CatchUp { platform, key, msgs } => self.on_catch_up(platform, &key, msgs),
       NetEvent::Replay { key, msgs } => self.on_replay(&key, msgs),

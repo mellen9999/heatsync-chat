@@ -220,6 +220,46 @@ fn lists_asked_again_by_a_push_are_one_request_per_gap() {
   assert!(sent(&mut asked).is_empty());
 }
 
+// the socket came back after a drop: what the account pushed while it was down went to nobody, so every list this
+// app holds of it is read again (the lists through the same gate a push uses), the whispers history when its tab is
+// next looked at (at once if it is up), and signed out nothing is asked
+#[test]
+fn a_socket_that_comes_back_reads_the_account_again() {
+  use crate::net::social;
+  let (mut app, mut asked, _) = boot();
+  sent(&mut asked);
+  app.whisper.loaded = true;
+  app.on_net(NetEvent::HsUp);
+  let got = sent(&mut asked);
+  let n = |f: fn(&Cmd) -> bool| got.iter().filter(|c| f(c)).count();
+  assert_eq!(n(|c| matches!(c, Cmd::Following(_))), 1, "follows");
+  assert_eq!(n(|c| matches!(c, Cmd::Emote(EmoteCmd::Blocked))), 1, "blocked emotes");
+  assert_eq!(n(|c| matches!(c, Cmd::Lists)), 1, "mutes and blocks");
+  assert_eq!(n(|c| matches!(c, Cmd::Social(social::Cmd::SeenGet))), 1, "read marks");
+  assert_eq!(n(|c| matches!(c, Cmd::Sender(77, Some(_)))), 1, "your own emotes");
+  assert!(!app.whisper.loaded, "the history is read again when its tab is next looked at");
+  assert_eq!(n(|c| matches!(c, Cmd::Social(social::Cmd::WhisperHistory { .. }))), 0, "not while it is not on screen");
+  // looking at the whispers tab: read at once
+  let tab = app.tab_of(Kind::Whispers).expect("a whispers tab");
+  app.select(tab);
+  app.whisper.loaded = true;
+  sent(&mut asked);
+  app.on_net(NetEvent::HsUp);
+  let got = sent(&mut asked);
+  assert_eq!(got.iter().filter(|c| matches!(c, Cmd::Social(social::Cmd::WhisperHistory { .. }))).count(), 1);
+  // signed out: the account is nobody's to read
+  app.me = None;
+  sent(&mut asked);
+  app.on_net(NetEvent::HsUp);
+  assert!(
+    sent(&mut asked).iter().all(|c| !matches!(
+      c,
+      Cmd::Following(_) | Cmd::Lists | Cmd::Social(_) | Cmd::Sender(..) | Cmd::Emote(EmoteCmd::Blocked)
+    )),
+    "signed out reads nothing of an account"
+  );
+}
+
 #[test]
 fn plus_and_flairs_are_asked_again() {
   let (mut app, _asked, _) = boot();

@@ -583,6 +583,15 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
         .flatten();
       send(NetEvent::SendersStale { ids, chans, ver, removed })
     }
+    // YOUR inventory changed on another device or the site (an add, a remove, a rename, a swapped slot): the
+    // frame names a slot or an emote id and no username. read it again like a bulk change; a remove that names
+    // the emote also scrubs that word at once, so it stops drawing before the read lands
+    "emote:added" | "emote:removed" if v.get("slot").or_else(|| v.get("emoteId")).is_some() => {
+      let removed = (ty == "emote:removed")
+        .then(|| v.get("name").and_then(Value::as_str).filter(|n| valid_name(n)).map(Into::into))
+        .flatten();
+      send(NetEvent::Inventory { removed })
+    }
     // a bulk change to YOUR inventory from the site (apply a set, import, undo/redo): refetch it, exactly
     // like an add (the ext's scheduleInventoryRefresh). no payload is read; only your own sockets get it
     "emotes:refresh" => send(NetEvent::Inventory { removed: None }),
@@ -738,7 +747,8 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
     // pushed only to your own sockets, from another of your devices: the payload names the change, the
     // lists are read again (rate-limited in the app)
     "follows:changed" => send(NetEvent::Refetch(Ask::Follows)),
-    "emote:blocked" | "emote:unblocked" => send(NetEvent::Refetch(Ask::EmoteBlocks)),
+    // (cleared = every block removed at once, the "unblock all" of the site: nothing names a hash)
+    "emote:blocked" | "emote:unblocked" | "emote:blocks-cleared" => send(NetEvent::Refetch(Ask::EmoteBlocks)),
     "user:blocked" | "user:unblocked" => send(NetEvent::Refetch(Ask::Blocks)),
     // your mention rules were edited on another client; the server matched a line to one of them
     "mention-rules:changed" => send(NetEvent::Refetch(Ask::MentionRules)),
@@ -786,6 +796,11 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       (st.authed, st.socket_authed) = (true, true);
       send(NetEvent::HsAuth(true)).or_else(|| again.then(|| send(NetEvent::AccountChanged)).flatten())
     }
+    // a moderator warned this account: the reason, on the status line (the frame never says who)
+    "user-warned" => {
+      let reason = pushed::warned(v)?;
+      send(NetEvent::Status(crate::i18n::f("net1.hs.warned", &[("reason", &reason)])))
+    }
     // a platform was linked or unlinked on heatsync.org (the frame carries nothing else)
     "account:changed" => send(NetEvent::AccountChanged),
     // heatsync's copy of a twitch line in a room we're in: only its id and refs are kept (our own irc
@@ -817,11 +832,15 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       let w = crate::model::whisper::parse(v, 0, None)?;
       send(NetEvent::Whispers { items: vec![w], live: true, epoch: None })
     }
-    // a heatsync dm to you (`dm:sent` is our own send echoing to our other clients: not shown)
+    // a heatsync dm to you
     "dm:new" => {
       let w = crate::model::whisper::parse_dm(v, None)?;
       send(NetEvent::Whispers { items: vec![w], live: true, epoch: None })
     }
+    // your own send, said on the site or another device and echoed to every socket of yours (the one that
+    // sent it too: its pending row takes the id)
+    "whisper:sent" => crate::model::whisper::sent(v).and_then(|w| send(NetEvent::Echo(w))),
+    "dm:sent" => crate::model::whisper::sent_dm(v).and_then(|w| send(NetEvent::Echo(w))),
     // a dm taken down by either of its two people, on any client: its row leaves this list too
     "dm:message-deleted" => {
       crate::model::whisper::dm_ext(v.get("messageId")).and_then(|key| send(NetEvent::DmGone(key)))

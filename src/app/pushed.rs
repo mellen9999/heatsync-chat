@@ -130,6 +130,39 @@ impl App {
     }
   }
 
+  // your own emotes changed (on the site, or another device of yours): the set is read again, and a removed word
+  // that the frame names stops drawing before the read lands
+  pub(super) fn inventory_stale(&mut self, removed: Option<&str>) {
+    if let Some(id) = self.me.as_ref().and_then(|m| m.twitch_id) {
+      let scrubbed = self.res.senders.stale(id, removed);
+      self.net.send(Cmd::Sender(id, Some(crate::util::time::now_ms().to_string().into())));
+      if scrubbed == Some(true) {
+        self.touch_sender(id);
+      }
+    }
+    self.bar_dirty = true;
+    self.wake();
+  }
+
+  // the heatsync socket came back after a drop: what the account pushed while it was down went to nobody, so
+  // everything this app holds of the account is read again: the lists (through the push gate, so a burst of
+  // comebacks is one ask each), the read marks, your own emotes, and the whispers history (at once when its tab
+  // is up, else when it is next looked at). the synced settings and tabs read again on the sign-in that follows
+  pub(super) fn account_catch_up(&mut self) {
+    if self.me.is_none() {
+      return;
+    }
+    for ask in [Ask::Follows, Ask::EmoteBlocks, Ask::Blocks, Ask::MentionRules] {
+      self.on_refetch(ask);
+    }
+    self.net.send(Cmd::Social(crate::net::social::Cmd::SeenGet));
+    self.inventory_stale(None);
+    self.whisper.loaded = false;
+    if self.kind() == Kind::Whispers {
+      self.whispers_load();
+    }
+  }
+
   pub(super) fn pushed_due(&self) -> Option<Instant> {
     self.pushed.due()
   }

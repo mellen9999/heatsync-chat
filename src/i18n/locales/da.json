@@ -1374,6 +1374,7 @@
  "net1.hs.back": "heatsync er tilbage",
  "net1.hs.quiet": "heatsync blev tavs, forbinder igen",
  "net1.hs.unreachable": "kan ikke nå heatsync",
+ "net1.hs.warned": "en mod advarede dig: {reason}",
  "net1.irc.connected": "twitch forbundet",
  "net1.irc.connected_ro": "twitch: kun læsning · log ind for at sende",
  "net1.irc.dropped_unsent": "twitch faldt fra, så dette blev måske ikke sendt: {said}",

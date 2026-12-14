@@ -1374,6 +1374,7 @@
  "net1.hs.back": "heatsync est de retour",
  "net1.hs.quiet": "heatsync ne répond plus, reconnexion",
  "net1.hs.unreachable": "heatsync injoignable",
+ "net1.hs.warned": "un mod t'a averti : {reason}",
  "net1.irc.connected": "twitch connecté",
  "net1.irc.connected_ro": "twitch : lecture seule · connecte-toi pour envoyer",
  "net1.irc.dropped_unsent": "twitch s'est coupé, ceci n'a peut-être pas été envoyé : {said}",

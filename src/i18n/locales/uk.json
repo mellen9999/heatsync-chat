@@ -1384,6 +1384,7 @@
  "net1.hs.back": "heatsync знову на зв’язку",
  "net1.hs.quiet": "heatsync замовк, підключаюсь знову",
  "net1.hs.unreachable": "heatsync недоступний",
+ "net1.hs.warned": "mod попередив тебе: {reason}",
  "net1.irc.connected": "twitch підключено",
  "net1.irc.connected_ro": "twitch: лише читання · увійди, щоб писати",
  "net1.irc.dropped_unsent": "twitch відключився, тож це могло не надіслатись: {said}",

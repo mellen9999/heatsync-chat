@@ -1374,6 +1374,7 @@
  "net1.hs.back": "το heatsync επέστρεψε",
  "net1.hs.quiet": "το heatsync σώπασε, επανασύνδεση",
  "net1.hs.unreachable": "το heatsync δεν είναι προσβάσιμο",
+ "net1.hs.warned": "ένας mod σε προειδοποίησε: {reason}",
  "net1.irc.connected": "το twitch συνδέθηκε",
  "net1.irc.connected_ro": "twitch: μόνο ανάγνωση · συνδέσου για αποστολή",
  "net1.irc.dropped_unsent": "το twitch έπεσε, οπότε ίσως δεν στάλθηκε: {said}",

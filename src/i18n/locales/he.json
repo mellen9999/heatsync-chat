@@ -1384,6 +1384,7 @@
  "net1.hs.back": "heatsync חזר",
  "net1.hs.quiet": "heatsync השתתק, מתחבר מחדש",
  "net1.hs.unreachable": "לא ניתן להגיע ל-heatsync",
+ "net1.hs.warned": "mod הזהיר אותך: {reason}",
  "net1.irc.connected": "twitch מחובר",
  "net1.irc.connected_ro": "twitch: קריאה בלבד · התחבר כדי לשלוח",
  "net1.irc.dropped_unsent": "twitch התנתק, ייתכן שזה לא נשלח: {said}",

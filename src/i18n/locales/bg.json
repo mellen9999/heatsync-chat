@@ -1374,6 +1374,7 @@
  "net1.hs.back": "heatsync се върна",
  "net1.hs.quiet": "heatsync млъкна, свързвам пак",
  "net1.hs.unreachable": "няма връзка с heatsync",
+ "net1.hs.warned": "mod ти даде предупреждение: {reason}",
  "net1.irc.connected": "twitch свързан",
  "net1.irc.connected_ro": "twitch: само четене · влез, за да пишеш",
  "net1.irc.dropped_unsent": "twitch падна, така че това може да не е изпратено: {said}",

@@ -10,6 +10,8 @@ use crate::model::{color, ident, post};
 // usernames a colour frame may name (the server sends the base name and each linked alias)
 const MAX_NAMES: usize = 10;
 const MAX_CATS: usize = 8;
+// the longest reason a warning shows
+const MAX_REASON: usize = 300;
 // a post count or heat is a number of people: anything past this is a lie
 const MAX_COUNT: f64 = 1e9;
 // the biggest unread count shown: the server counts its 200 newest anyway
@@ -175,6 +177,13 @@ pub fn plus_moved(v: &Value) -> bool {
   v.get("plus").is_some_and(Value::is_boolean) || v.get("plus_expires_at").is_some_and(|p| p.is_null() || p.is_string())
 }
 
+// `user-warned`: the reason a moderator gave (the frame never says who): one line, bounded, never empty
+pub fn warned(v: &Value) -> Option<String> {
+  let r = crate::util::blank(v.get("reason")?.as_str()?).take(MAX_REASON).collect::<String>();
+  let r = r.trim();
+  (!r.is_empty()).then(|| r.to_string())
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -280,5 +289,16 @@ mod tests {
     assert!(bookmark(&json!({"id":"4a","on":"yes"})).is_none());
     assert!(plus_moved(&json!({"plus":true})) && plus_moved(&json!({"plus_expires_at":null})));
     assert!(!plus_moved(&json!({"show_nsfw_emotes":true,"plus":"yes"})));
+  }
+
+  #[test]
+  fn a_warning_is_one_bounded_line_of_the_reason_or_nothing() {
+    assert_eq!(warned(&json!({"reason": "  be\nnice\u{7}  ", "ts": 1})).as_deref(), Some("be nice"));
+    assert_eq!(warned(&json!({"reason": "x".repeat(900)})).map(|r| r.chars().count()), Some(300));
+    for bad in
+      [json!({}), json!({"reason": ""}), json!({"reason": " \n "}), json!({"reason": 5}), json!({"reason": ["a"]})]
+    {
+      assert_eq!(warned(&bad), None, "{bad}");
+    }
   }
 }

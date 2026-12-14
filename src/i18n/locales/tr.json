@@ -1374,6 +1374,7 @@
  "net1.hs.back": "heatsync geri geldi",
  "net1.hs.quiet": "heatsync sustu, yeniden bağlanılıyor",
  "net1.hs.unreachable": "heatsync'e ulaşılamıyor",
+ "net1.hs.warned": "bir mod seni uyardı: {reason}",
  "net1.irc.connected": "twitch bağlandı",
  "net1.irc.connected_ro": "twitch: yalnızca okuma · göndermek için giriş yap",
  "net1.irc.dropped_unsent": "twitch koptu, bu yüzden gönderilmemiş olabilir: {said}",

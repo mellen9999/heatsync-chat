@@ -1364,6 +1364,7 @@
  "net1.hs.back": "heatsync 已恢复",
  "net1.hs.quiet": "heatsync 没有响应，正在重连",
  "net1.hs.unreachable": "无法连接 heatsync",
+ "net1.hs.warned": "mod 警告了你：{reason}",
  "net1.irc.connected": "twitch 已连接",
  "net1.irc.connected_ro": "twitch：只读 · 登录后可发送",
  "net1.irc.dropped_unsent": "twitch 断开了，这条可能没有发出：{said}",

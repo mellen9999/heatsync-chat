@@ -1374,6 +1374,7 @@
  "net1.hs.back": "o heatsync voltou",
  "net1.hs.quiet": "o heatsync ficou em silêncio, a religar",
  "net1.hs.unreachable": "não dá para chegar ao heatsync",
+ "net1.hs.warned": "um mod avisou-te: {reason}",
  "net1.irc.connected": "twitch ligada",
  "net1.irc.connected_ro": "twitch: só leitura · inicia sessão para enviar",
  "net1.irc.dropped_unsent": "a twitch caiu, por isso isto pode não ter sido enviado: {said}",

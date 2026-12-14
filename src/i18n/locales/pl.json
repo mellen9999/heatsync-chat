@@ -1384,6 +1384,7 @@
  "net1.hs.back": "heatsync wrócił",
  "net1.hs.quiet": "heatsync ucichł, łączę ponownie",
  "net1.hs.unreachable": "brak połączenia z heatsync",
+ "net1.hs.warned": "mod cię ostrzegł: {reason}",
  "net1.irc.connected": "twitch połączony",
  "net1.irc.connected_ro": "twitch: tylko odczyt · zaloguj się, by pisać",
  "net1.irc.dropped_unsent": "twitch się rozłączył, więc to mogło nie pójść: {said}",

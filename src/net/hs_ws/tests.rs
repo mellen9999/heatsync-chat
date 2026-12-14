@@ -50,6 +50,7 @@ fn push_frames_become_events_and_bad_ones_become_nothing() {
     ("follows:changed", Ask::Follows),
     ("emote:blocked", Ask::EmoteBlocks),
     ("emote:unblocked", Ask::EmoteBlocks),
+    ("emote:blocks-cleared", Ask::EmoteBlocks),
     ("user:blocked", Ask::Blocks),
     ("user:unblocked", Ask::Blocks),
     ("mention-rules:changed", Ask::MentionRules),
@@ -576,6 +577,71 @@ fn the_account_is_read_again_on_account_changed_and_on_a_later_sign_in() {
   st.socket_authed = false;
   dispatch(&auth, &mut st, &out);
   assert_eq!(got(&rx), 1, "a new socket's sign-in");
+}
+
+// your own inventory changed from another device or the site (add, remove, rename, slot swap): the frame names a
+// slot or an emote id and no username, which is how it is told from the viewer push about someone else's set
+#[test]
+fn your_own_inventory_frames_read_it_again_and_a_removed_name_scrubs_it() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  let mut got = |v: Value| {
+    assert!(dispatch(&v, &mut st, &out).is_none());
+    rx.try_iter().collect::<Vec<_>>()
+  };
+  let e = got(json!({"type": "emote:added", "slot": 3, "name": "Pog", "emoteId": "01ABC"}));
+  assert!(matches!(e.as_slice(), [NetEvent::Inventory { removed: None }]), "an add: read it again");
+  let e = got(json!({"type": "emote:removed", "slot": 3, "name": "Pog", "emoteId": "01ABC"}));
+  assert!(matches!(e.as_slice(), [NetEvent::Inventory { removed: Some(n) }] if &**n == "Pog"), "a remove names it");
+  let e = got(json!({"type": "emote:removed", "emoteId": "01ABC"}));
+  assert!(matches!(e.as_slice(), [NetEvent::Inventory { removed: None }]), "no name: still read again");
+  let e = got(json!({"type": "emote:removed", "slot": 3, "name": "not a name!!"}));
+  assert!(matches!(e.as_slice(), [NetEvent::Inventory { removed: None }]), "a bad name is not scrubbed");
+  assert!(got(json!({"type": "emote:added", "data": {}})).is_empty(), "the owner's sync carries data, not a slot");
+  assert!(got(json!({"type": "emote:added"})).is_empty(), "no slot, no id, no username: nothing to read");
+  let e = got(json!({"type": "emote:added", "username": "someone", "senderKeys": ["twitch:1"], "ver": 2}));
+  assert!(matches!(e.as_slice(), [NetEvent::SendersStale { .. }]), "another user's set is still the viewer push");
+}
+
+// your own send, said on the site or another device, comes back as an echo to draw; one that lacks what its row needs
+// is nothing
+#[test]
+fn your_own_sends_from_other_devices_become_echoes() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  let mut got = |v: Value| {
+    assert!(dispatch(&v, &mut st, &out).is_none());
+    rx.try_iter().collect::<Vec<_>>()
+  };
+  let e = got(json!({"type": "whisper:sent", "id": 91, "from_twitch_id": "1", "to_twitch_id": "42", "content": "hey",
+    "created_at": "2026-12-13T10:00:00Z"}));
+  assert!(matches!(e.as_slice(), [NetEvent::Echo(w)] if w.out && &*w.ext == "db91" && &*w.who.id == "42"));
+  let e = got(json!({"type": "dm:sent", "id": 9, "from_user_id": "5", "to_user_id": "7", "content": "yo"}));
+  assert!(matches!(e.as_slice(), [NetEvent::Echo(w)] if w.out && &*w.ext == "dm9" && &*w.who.id == "7"));
+  assert!(got(json!({"type": "whisper:sent", "to_twitch_id": "42", "content": "no row id"})).is_empty());
+  assert!(got(json!({"type": "dm:sent", "id": 9, "content": "no person"})).is_empty());
+}
+
+// a mod's warning reaches the status line with its reason; one with no reason says nothing
+#[test]
+fn a_warning_from_a_mod_is_a_status_line_with_its_reason() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  let mut got = |v: Value| {
+    assert!(dispatch(&v, &mut st, &out).is_none());
+    rx.try_iter().collect::<Vec<_>>()
+  };
+  let e = got(json!({"type": "user-warned", "reason": "be\nnice", "ts": 1}));
+  assert!(
+    matches!(e.as_slice(), [NetEvent::Status(s)] if s.contains("be nice") && s.contains("warned")),
+    "{}",
+    e.len()
+  );
+  assert!(got(json!({"type": "user-warned", "ts": 1})).is_empty());
+  assert!(got(json!({"type": "user-warned", "reason": "   "})).is_empty());
 }
 
 // one thread room at a time (naming another leaves the last), hostile ids refused, and its frames only

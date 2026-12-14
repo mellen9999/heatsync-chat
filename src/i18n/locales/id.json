@@ -1364,6 +1364,7 @@
  "net1.hs.back": "heatsync kembali",
  "net1.hs.quiet": "heatsync diam, menyambung ulang",
  "net1.hs.unreachable": "heatsync tidak terjangkau",
+ "net1.hs.warned": "seorang mod memperingatkanmu: {reason}",
  "net1.irc.connected": "twitch tersambung",
  "net1.irc.connected_ro": "twitch: hanya baca · login untuk mengirim",
  "net1.irc.dropped_unsent": "twitch terputus, jadi ini mungkin tidak terkirim: {said}",

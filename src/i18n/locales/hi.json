@@ -1374,6 +1374,7 @@
  "net1.hs.back": "heatsync वापस आ गया",
  "net1.hs.quiet": "heatsync चुप हो गया, फिर जुड़ रहे हैं",
  "net1.hs.unreachable": "heatsync तक नहीं पहुँच पा रहे",
+ "net1.hs.warned": "एक mod ने तुम्हें चेतावनी दी: {reason}",
  "net1.irc.connected": "twitch कनेक्ट हुआ",
  "net1.irc.connected_ro": "twitch: केवल पढ़ना · भेजने के लिए लॉग इन करें",
  "net1.irc.dropped_unsent": "twitch कट गया, इसलिए शायद यह नहीं गया: {said}",
