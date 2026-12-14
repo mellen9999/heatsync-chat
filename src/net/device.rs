@@ -161,7 +161,7 @@ impl Keep {
     }
   }
 
-  // "sending as mellen on twitch, no account", said once a sign-in lands
+  // "sending as alice on twitch, no account", said once a sign-in lands
   pub fn welcome(&self, g: &Grant) {
     self.out.status(f("net1.grant.signed_in", &[("name", &g.login), ("platform", self.p.name())]));
   }

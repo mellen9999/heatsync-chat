@@ -1389,7 +1389,7 @@ mod live {
   use super::*;
   use crate::cosmetics::id::PaintId;
 
-  // real network, no window and no event loop: join nl_kripp, wait for ennortix's backfilled line, ask for
+  // real network, no window and no event loop: join a busy channel, wait for a painted chatter's backfilled line, ask for
   // their cosmetics the way the ui does, expect the heatsync paint back
   #[test]
   #[ignore]

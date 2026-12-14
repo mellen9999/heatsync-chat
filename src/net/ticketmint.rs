@@ -35,7 +35,7 @@ pub struct Pick {
   pub id: String,
 }
 
-// what a send asks to be filed: its picks, and the names it goes out as ("twitch:mellen"), for the daily hello
+// what a send asks to be filed: its picks, and the names it goes out as ("twitch:alice"), for the daily hello
 #[derive(Debug)]
 pub struct Ask {
   pub send: Box<str>,

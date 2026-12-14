@@ -112,7 +112,7 @@ async fn batch(
 mod tests {
   use super::*;
 
-  // real network: ennortix (twitch 37005319) wears a heatsync-native paint and no 7tv one
+  // real network: a chatter who wears a heatsync-native paint and no 7tv one
   #[tokio::test]
   #[ignore]
   async fn live_batch_returns_ennortix_paint() {

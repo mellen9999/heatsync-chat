@@ -235,7 +235,7 @@ mod tests {
     }
   }
 
-  // 11-23: heatsync answered a kick channel with no emotes and `degraded` while 7tv timed out, and 969 a
+  // heatsync once answered a kick channel with no emotes and `degraded` while 7tv timed out, and the real set a
   // moment later. an answer like that is asked again, never taken as "this channel has none"
   #[test]
   fn an_answer_heatsync_could_not_complete_is_not_the_channels_emotes() {

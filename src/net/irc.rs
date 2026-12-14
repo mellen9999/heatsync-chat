@@ -797,7 +797,7 @@ mod tests {
     }
   }
 
-  // a real nl_kripp history line: valueless tags (`flags`, `emotes`) sit around the ones we read
+  // a real history line: valueless tags (`flags`, `emotes`) sit around the ones we read
   #[test]
   fn valueless_tags_do_not_hide_the_user_id() {
     let raw = "@flags;subscriber=1;first-msg=0;rm-received-ts=1793376500527;display-name=ennortix;emotes;color=#FF0000;turbo=0;tmi-sent-ts=1793376500347;user-type;mod=0;badge-info=subscriber/55;user-id=37005319;badges=subscriber/2048,ewc-2026-diamond/1;id=2f3d789f;room-id=29795919;historical=1 :ennortix!ennortix@ennortix.tmi.twitch.tv PRIVMSG #nl_kripp :watching the mentalist";
@@ -1160,7 +1160,7 @@ mod tests {
     assert_eq!(privmsg("c", "hi", None, &mut d, None).as_deref(), Some("PRIVMSG #c :hi"));
   }
 
-  // captured live 2026-12-08 (anonymous, read-only): a gif-keyboard line says only its caption, `gifs` names the picture
+  // captured live (anonymous, read-only): a gif-keyboard line says only its caption, `gifs` names the picture
   #[test]
   fn a_gif_keyboard_line_carries_its_picture() {
     let cap = "[Angry Music Video GIF by Korn]";
