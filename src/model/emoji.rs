@@ -1,4 +1,4 @@
-// emoji shortcodes, the ext's table (chrome/emoji-data.js, gemoji names). one text file compiled in
+// emoji shortcodes, the ext's table (src/data/emoji-data.js, gemoji names). one text file compiled in
 // as `name glyph` lines: nothing is parsed into ram, a lookup walks the text. glyphs draw through the
 // system color emoji font like any other text; there is no emoji image path
 use std::borrow::Cow;

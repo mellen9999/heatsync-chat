@@ -45,7 +45,7 @@ impl What {
     })
   }
 
-  // the row's edge, as the ext colors them: a mention red, a reply cyan, a fixed report green
+  // the row's edge, as the ext colors them: a mention red, a reply cyan, a fixed report green, plus yellow
   fn ink(self) -> u32 {
     match self {
       What::Mention => theme::red(),

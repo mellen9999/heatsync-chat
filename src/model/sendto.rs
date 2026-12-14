@@ -1,6 +1,6 @@
 // which of a tab's channels a line goes to: one rule for every app (shared/send-targets.vectors.json, vendored as
-// send-targets.vectors.json). a tab sends to ONE channel until you choose more (mellen 12-06: "all the multisends off
-// by default", 12-10: "only 1 channel by default and u can turn on the others"). the choice lives in the tab's synced
+// send-targets.vectors.json). a tab sends to ONE channel until you choose more (multisends are off by default, you turn
+// on the others). the choice lives in the tab's synced
 // entry as `sendTargets {<leg id>: bool}`; a leg is on only when it is `true` there. nothing chosen = the first joined
 // platform's first channel (its primary) that is live and you can send on, else the first you can send on (a tab
 // opened for a live kick stream whose twitch namesake is offline talks to kick); a live extra channel never takes the

@@ -288,7 +288,7 @@ mod tests {
     assert_eq!(pictures(Some(&Value::Array(nine))).len(), MAX);
   }
 
-  // captured live 2026-12-08 over an anonymous read-only socket: `gifs=0-30|laZIDKBrsr3kc1Po9o|<url>?cid=...`,
+  // captured live over an anonymous read-only socket: `gifs=0-30|laZIDKBrsr3kc1Po9o|<url>?cid=...`,
   // text `[Angry Music Video GIF by Korn]` (31 characters, end inclusive)
   #[test]
   fn the_gifs_tag_names_the_picture_of_a_caption() {

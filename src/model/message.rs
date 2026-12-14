@@ -64,7 +64,7 @@ pub mod flag {
   pub const OWN: u16 = 1 << 4;
   // first line from this person in this tab this session (the glow)
   pub const NEW: u16 = 1 << 5;
-  // red edge: the line mentions you (the ext's mention tint, as an edge) or a send that failed
+  // the dim red fill: the line mentions you (the ext's mention tint) or a send that failed
   pub const ALERT: u16 = 1 << 6;
   // white edge: something you sent (whispers), as the extension draws it
   pub const BRAND: u16 = 1 << 7;

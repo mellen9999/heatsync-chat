@@ -9,8 +9,8 @@ fn on(sec: Sec, name: &str, url: &str) -> Item {
   Item { sec, name: name.into(), url: url.into(), w: 28, h: 28, verdict: Verdict::Unjudged }
 }
 
-// a search with a chip off hides every tile of that provider, yours, the room's and the globals alike (mellen 12-06:
-// hs off still showed an H emote you hold). twitch and kick have no chip. nothing typed is browse: no chip applies
+// a search with a chip off hides every tile of that provider, yours, the room's and the globals alike (with hs off it
+// once still showed an H emote you hold). twitch and kick have no chip. nothing typed is browse: no chip applies
 #[test]
 fn a_chip_that_is_off_hides_its_providers_tiles_in_every_section() {
   let mine = vec![on(Sec::Mine, "pogHeld", "https://cdn.heatsync.org/uploads/a.webp")];

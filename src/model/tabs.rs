@@ -1,4 +1,4 @@
-// the built-in tabs, in the ext's order (tab-registry.js): feed, whispers, mentions, mod log, then your channels.
+// the built-in tabs, in the ext's order (tab-registry.js): feed, whispers, mentions, pinned, mod log, then your channels.
 // the names are the reserved ids a channel may never take
 
 use crate::i18n::t;

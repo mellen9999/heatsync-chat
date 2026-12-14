@@ -28,7 +28,7 @@ const MAX_ID: usize = 128;
 const MAX_EMOTES: usize = 50;
 const MAX_BADGES: usize = 20;
 const MAX_BADGE: usize = 64;
-// the flags worth keeping: the red edge and the highlight. the rest (first, new, history…) are about a
+// the flags worth keeping: the mention fill and the highlight. the rest (first, new, history…) are about a
 // session, and a restored line is history
 const KEPT: u16 = flag::ALERT | flag::HIGHLIGHTED;
 

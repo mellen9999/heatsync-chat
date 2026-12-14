@@ -235,7 +235,7 @@ pub struct Settings {
   pub dim_timeouts: bool,
   // a run of timeouts and bans folds into one line, "5 people timed out" (chatterino's combine). default on
   pub collapse_timeouts: bool,
-  // orange edge on someone's first line of the session. default on, like the ext
+  // yellow edge on someone's first line of the session (magenta for a twitch first message ever). default on, like the ext
   pub first_glow: bool,
   // a line where you stopped reading when you left the tab or the window. default on
   pub read_line: bool,
@@ -296,7 +296,7 @@ pub struct Settings {
   // a 7tv subscriber's personal emotes draw in their own lines (chatterino and the 7tv extension do). default
   // on; the ext has no key for it
   pub personal_emotes: bool,
-  // built-in tabs on the bar (all on, like the ext once you are signed in; /hide and /show)
+  // built-in tabs on the bar (feed, whispers, mentions on; pinned and mod log hidden until shown; /hide and /show)
   pub tab_feed: bool,
   pub tab_whispers: bool,
   pub tab_mentions: bool,

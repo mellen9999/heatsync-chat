@@ -59,8 +59,8 @@ pub struct Found {
   pub name: Range<usize>,
 }
 
-// the names in one space-free word. punctuation around a name is left out of it ("(mellen)",
-// "mellen,", "hey,@mellen"); a run with any other character in it ("mel-len", "a@b") is no name
+// the names in one space-free word. punctuation around a name is left out of it ("(alice)",
+// "alice,", "hey,@alice"); a run with any other character in it ("mel-len", "a@b") is no name
 pub fn names(word: &str) -> Vec<Found> {
   let b = word.as_bytes();
   let mut out = Vec::new();

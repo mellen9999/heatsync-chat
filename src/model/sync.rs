@@ -560,7 +560,7 @@ mod tests {
     vec![(k, v)]
   }
 
-  // ---- the ext's catalog, as the conformance script dumped it (scratchpad/conform.mjs) ----
+  // ---- the ext's catalog, as the conformance script dumped it ----
 
   // `HSC_SYNC_DUMP=/path cargo test dump_what_we_write` hands the values to the conformance script
   #[test]

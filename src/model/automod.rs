@@ -1,4 +1,4 @@
-// the regex helpers the filter rules use (the ext's multichat/automod.js, minus its all-caps check, which is a
+// the regex helpers the filter rules use (the ext's multichat/filter-rules.js, minus its all-caps check, which is a
 // rule now). a pattern now is a hide rule (model/rules.rs). your own lines are never touched; mods and the broadcaster are not exempt (the ext
 // only spares your own). the ext guards its regexes against catastrophic backtracking with a heuristic and
 // falls back to a literal match; rust's regex is linear-time, so the only guard left is size: a pattern that
