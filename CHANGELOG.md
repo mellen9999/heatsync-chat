@@ -2,6 +2,10 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.69 · 2026-12-14
+
+- feat(settings): the `:` list can show emoji only, the third choice beside emotes first and emoji first; synced with your account, so the site and the extension follow it (`/colonlist emoji_only`)
+
 ## 0.4.68 · 2026-12-14
 
 - feat(emotes): the emote menu has an emote page row, as the site's does: who uses the emote
