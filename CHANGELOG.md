@@ -2,6 +2,12 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.67 · 2026-12-13
+
+- fix(keys): shift, ctrl, alt or super down on its own is not a key, so shift-tab steps back through the tab cycle instead of ending it
+- fix(feed): a failed post puts its words back only in the tab it left from, never into another tab's box
+- fix(box): a delete on a recalled line ends the recall, so down no longer brings back a draft you cleared
+
 ## 0.4.66 · 2026-12-13
 
 - feat(send): sign in with twitch or kick just to send, no heatsync account: the token stays on this computer, a heatsync login wins when you have both, and youtube sending needs the account
