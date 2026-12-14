@@ -2,6 +2,13 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.68 · 2026-12-14
+
+- feat(emotes): the emote menu has an emote page row, as the site's does: who uses the emote
+- fix(live): what you change elsewhere shows up with no restart: blocked emotes cleared on the site, your own emote adds, removals, renames and swaps, a whisper or dm you sent from the site or another device (drawn once, never under a made-up name), a mod's warning with its reason, and when the connection comes back your follows, blocks, mutes, mention rules, read marks, emotes and whispers are read again
+- fix(live): an open mod screen (automod, unban requests, blocked terms) and an open user card (your note on its person) read again when another copy of your account changes them
+- fix(tests): each test holds its own ui language, so a random input run no longer turns other tests into arabic or czech
+
 ## 0.4.67 · 2026-12-13
 
 - fix(keys): shift, ctrl, alt or super down on its own is not a key, so shift-tab steps back through the tab cycle instead of ending it
