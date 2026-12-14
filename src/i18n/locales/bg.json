@@ -96,6 +96,7 @@
  "app.emote.open_ffz": "отвори в ffz",
  "app.emote.view_image": "виж изображението",
  "app.emote.copy_url": "копирай url на изображението",
+ "app.emote.page": "страница на emote",
  "app.emote.pin": "добави в любими",
  "app.emote.pin_full": "любимите са пълни — първо махни един",
  "app.emote.pinned": "{name} е добавен в любими",

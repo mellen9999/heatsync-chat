@@ -1,7 +1,7 @@
 // where an emote lives on its provider's own site (ext openEmoteCtxMenu: open on 7tv / bttv / ffz): read off
 // the picture's cdn url, so the page is the emote's exact id and never a search by name. the ids are the
 // ones block.rs already trusts (letters, digits and a few url-safe marks), the pages are built here
-use super::block::id_after;
+use super::block::{Scope, emote_hash, id_after};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Site {
@@ -20,6 +20,15 @@ pub fn page(url: &str) -> Option<(Site, String)> {
     return Some((Site::Bttv, format!("https://betterttv.com/emotes/{i}")));
   }
   id("cdn.frankerfacez.com", "emote/").map(|i| (Site::Ffz, format!("https://www.frankerfacez.com/emoticon/{i}")))
+}
+
+// the page heatsync serves for an emote, who uses it (the site's emote menu: `/search/emotes/<hash>`). the hash is
+// the sha256 the server files the picture under; twitch's own emotes are filed by id, which no page serves, so
+// they have none (the site's rule too: a row only for a 64-hex hash)
+pub fn heatsync(url: &str) -> Option<String> {
+  let hash = emote_hash(url, Scope::Hs);
+  let hex = hash.len() == 64 && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+  hex.then(|| format!("{}/search/emotes/{hash}", crate::net::ORIGIN))
 }
 
 #[cfg(test)]
@@ -55,5 +64,23 @@ mod tests {
     ] {
       assert_eq!(page(u), None, "{u}");
     }
+  }
+
+  // the page heatsync serves for an emote, who uses it (`/search/emotes/<sha256 of the normalised address>`):
+  // for any picture whose hash is the server's sha, never for twitch's own (filed by id, never persisted there)
+  #[test]
+  fn an_emote_heatsync_holds_has_a_page_by_its_hash() {
+    // the sha the server files this picture under (the block tests hold the same value, computed with python)
+    let tv = "https://cdn.7tv.app/emote/01ABC/1x.webp";
+    assert_eq!(
+      heatsync(tv),
+      Some(
+        "https://heatsync.org/search/emotes/b77bff3d9068dbd6ac26734d183ecb9480e63250de106a79ab1c317d0360dc65".into()
+      )
+    );
+    // a first-party address hashes as its path, so the cdn and the site are one emote
+    assert_eq!(heatsync("https://cdn.heatsync.org/uploads/a.webp"), heatsync("https://heatsync.org/uploads/a.webp"));
+    // twitch's own emote is filed by its id: no page
+    assert_eq!(heatsync("https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0"), None);
   }
 }

@@ -96,6 +96,7 @@
  "app.emote.open_ffz": "เปิดบน ffz",
  "app.emote.view_image": "ดูรูป",
  "app.emote.copy_url": "คัดลอก url รูป",
+ "app.emote.page": "หน้า emote",
  "app.emote.pin": "เพิ่มในรายการโปรด",
  "app.emote.pin_full": "รายการโปรดเต็มแล้ว — นำออกหนึ่งรายการก่อน",
  "app.emote.pinned": "เพิ่ม {name} ในรายการโปรดแล้ว",

@@ -96,6 +96,7 @@
  "app.emote.open_ffz": "ffz で開く",
  "app.emote.view_image": "画像を見る",
  "app.emote.copy_url": "画像 url をコピー",
+ "app.emote.page": "エモートのページ",
  "app.emote.pin": "お気に入りに追加",
  "app.emote.pin_full": "お気に入りがいっぱいです — 先に1つ削除してください",
  "app.emote.pinned": "{name} をお気に入りに追加した",

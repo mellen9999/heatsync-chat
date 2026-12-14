@@ -96,6 +96,7 @@
  "app.emote.open_ffz": "ffz üzerinde aç",
  "app.emote.view_image": "görseli aç",
  "app.emote.copy_url": "görsel url'sini kopyala",
+ "app.emote.page": "emote sayfası",
  "app.emote.pin": "favorilere ekle",
  "app.emote.pin_full": "favoriler dolu — önce birini çıkar",
  "app.emote.pinned": "{name} favorilere eklendi",

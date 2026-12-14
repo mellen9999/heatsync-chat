@@ -96,6 +96,7 @@
  "app.emote.open_ffz": "פתח ב-ffz",
  "app.emote.view_image": "הצג תמונה",
  "app.emote.copy_url": "העתק url של תמונה",
+ "app.emote.page": "עמוד emote",
  "app.emote.pin": "הוסף למועדפים",
  "app.emote.pin_full": "המועדפים מלאים — הסר אחד קודם",
  "app.emote.pinned": "{name} נוסף למועדפים",

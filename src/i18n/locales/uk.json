@@ -96,6 +96,7 @@
  "app.emote.open_ffz": "відкрити на ffz",
  "app.emote.view_image": "переглянути зображення",
  "app.emote.copy_url": "копіювати url зображення",
+ "app.emote.page": "сторінка emote",
  "app.emote.pin": "додати в обране",
  "app.emote.pin_full": "обране заповнене — спершу прибери один",
  "app.emote.pinned": "{name} додано в обране",

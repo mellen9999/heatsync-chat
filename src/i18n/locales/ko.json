@@ -96,6 +96,7 @@
  "app.emote.open_ffz": "ffz에서 열기",
  "app.emote.view_image": "이미지 보기",
  "app.emote.copy_url": "이미지 url 복사",
+ "app.emote.page": "emote 페이지",
  "app.emote.pin": "즐겨찾기에 추가",
  "app.emote.pin_full": "즐겨찾기가 가득 찼습니다 — 먼저 하나를 제거하세요",
  "app.emote.pinned": "{name}을(를) 즐겨찾기에 추가함",

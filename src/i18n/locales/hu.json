@@ -96,6 +96,7 @@
  "app.emote.open_ffz": "megnyitás: ffz",
  "app.emote.view_image": "kép megtekintése",
  "app.emote.copy_url": "kép url másolása",
+ "app.emote.page": "emote oldal",
  "app.emote.pin": "hozzáadás a kedvencekhez",
  "app.emote.pin_full": "a kedvencek megteltek — előbb vegyél ki egyet",
  "app.emote.pinned": "{name} hozzáadva a kedvencekhez",

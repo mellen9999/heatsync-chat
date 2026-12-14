@@ -96,6 +96,7 @@
  "app.emote.open_ffz": "åpne på ffz",
  "app.emote.view_image": "vis bilde",
  "app.emote.copy_url": "kopier bilde-url",
+ "app.emote.page": "emote-side",
  "app.emote.pin": "legg til i favoritter",
  "app.emote.pin_full": "favoritter er fulle — fjern én først",
  "app.emote.pinned": "la til {name} i favoritter",

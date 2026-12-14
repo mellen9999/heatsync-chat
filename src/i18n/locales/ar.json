@@ -96,6 +96,7 @@
  "app.emote.open_ffz": "فتح على ffz",
  "app.emote.view_image": "عرض الصورة",
  "app.emote.copy_url": "نسخ رابط الصورة",
+ "app.emote.page": "صفحة emote",
  "app.emote.pin": "أضف إلى المفضلة",
  "app.emote.pin_full": "المفضلة ممتلئة — أزل واحدًا أولًا",
  "app.emote.pinned": "تمت إضافة {name} إلى المفضلة",

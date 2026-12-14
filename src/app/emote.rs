@@ -27,6 +27,8 @@ pub enum Act {
   Pin,
   Unpin,
   Copy,
+  // the emote's page on heatsync, who uses it
+  EmotePage,
   // the emote's page on its provider's site (7tv, bttv, ffz), the picture at its biggest, its address
   OpenOn(Site),
   ViewImage,
@@ -48,6 +50,7 @@ fn label(a: Act) -> &'static str {
     Act::Pin => t("app.emote.pin"),
     Act::Unpin => t("app.emote.unpin"),
     Act::Copy => t("app.emote.copy"),
+    Act::EmotePage => t("app.emote.page"),
     Act::OpenOn(Site::SevenTv) => t("app.emote.open_7tv"),
     Act::OpenOn(Site::Bttv) => t("app.emote.open_bttv"),
     Act::OpenOn(Site::Ffz) => t("app.emote.open_ffz"),
@@ -86,6 +89,10 @@ fn rows(owned: bool, blocked: bool, logged_in: bool, pinned: Option<bool>, url: 
     v.push((a, label(a)));
   }
   v.push((Act::Copy, label(Act::Copy)));
+  // a picture heatsync serves a page for (never twitch's own, never one we do not draw)
+  if crate::images::url::allowed(url) && page::heatsync(url).is_some() {
+    v.push((Act::EmotePage, label(Act::EmotePage)));
+  }
   // the picture's own address: its page on the provider, the biggest file, the link (only a picture we may draw)
   if crate::images::url::allowed(url) {
     v.extend(page::page(url).map(|(s, _)| (Act::OpenOn(s), label(Act::OpenOn(s)))));
@@ -156,6 +163,11 @@ impl App {
       Act::Copy => {
         let words = stack_words(hit);
         self.copy(&words, f("app.emote.copied", &[("name", &words)]))
+      }
+      Act::EmotePage => {
+        if let Some(page) = page::heatsync(&hit.url) {
+          self.open_link(&page);
+        }
       }
       Act::OpenOn(_) => {
         if let Some((_, page)) = page::page(&hit.url) {
@@ -579,5 +591,25 @@ mod tests {
     let hs = rows(false, false, true, None, "https://cdn.heatsync.org/e/abc.webp");
     assert!(!hs.iter().any(|x| matches!(x.0, Act::OpenOn(_))) && hs.iter().any(|x| x.0 == Act::ViewImage));
     assert!(!rows(false, false, true, None, "https://evil.example/x.png").iter().any(|x| x.0 == Act::ViewImage));
+  }
+
+  // the site's emote menu has an "emote page" row (who uses it), led right after copy: one for a picture whose
+  // hash heatsync serves, none for twitch's own or one off the allowlist
+  #[test]
+  fn the_menu_offers_the_emote_page_for_a_picture_heatsync_holds() {
+    let page = (Act::EmotePage, "emote page");
+    let tv = "https://cdn.7tv.app/emote/01ABC/1x.webp";
+    let r = rows(false, false, true, None, tv);
+    let at = r.iter().position(|x| *x == page).expect("an emote page row");
+    assert_eq!(r[at - 1].0, Act::Copy, "right after copy name");
+    assert_eq!(r[at + 1].0, Act::OpenOn(Site::SevenTv), "ahead of the provider's own page");
+    // signed out it is just as much there: reading a page needs no account
+    assert!(rows(false, false, false, None, tv).contains(&page));
+    // a blocked one too: its page says who uses it
+    assert!(rows(false, true, true, None, tv).contains(&page));
+    let twitch = "https://static-cdn.jtvnw.net/emoticons/v2/555/default/dark/1.0";
+    assert!(!rows(false, false, true, None, twitch).contains(&page));
+    assert!(!rows(false, false, true, None, "https://evil.example/x.png").contains(&page));
+    assert!(!rows(false, false, true, None, "").contains(&page));
   }
 }

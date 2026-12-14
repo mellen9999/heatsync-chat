@@ -96,6 +96,7 @@
  "app.emote.open_ffz": "在 ffz 打开",
  "app.emote.view_image": "查看图片",
  "app.emote.copy_url": "复制图片链接",
+ "app.emote.page": "表情页面",
  "app.emote.pin": "加入收藏",
  "app.emote.pin_full": "收藏已满 — 请先移除一个",
  "app.emote.pinned": "已将 {name} 加入收藏",
