@@ -286,6 +286,31 @@ fn an_unstacked_emoji_with_a_0_is_a_base() {
   assert!(stacks(&mut res, "🌐00 🔥0").1.contains("🌐00"), "🌐00 is no base");
 }
 
+// the shared overlay table (ui/text.rs), read off the row: the message box runs the same one, so what it draws
+// is what the line will
+#[test]
+fn the_row_draws_the_shared_overlay_table() {
+  let mut res = room(1.0);
+  for (body, want) in crate::ui::text::overlay_cases::CASES {
+    let l = lay(&mut res, &said(body), 0, 400);
+    let got: Vec<_> = l
+      .boxes
+      .iter()
+      .map(|b| {
+        let pics = usize::from(b.img != crate::images::NO_IMG) + b.zw.len();
+        (b.glyph.as_deref(), pics, b.over.iter().map(|o| o.1.to_string()).collect::<Vec<_>>())
+      })
+      .collect();
+    let want: Vec<_> =
+      want.iter().map(|(g, n, o)| (*g, *n, o.iter().map(|e| e.to_string()).collect::<Vec<_>>())).collect();
+    assert_eq!(got, want, "{body:?}");
+  }
+  for (body, shown) in crate::ui::text::overlay_cases::ALONE {
+    let l = lay(&mut res, &said(body), 0, 400);
+    assert!(l.boxes.is_empty() && l.text.contains(shown), "{body:?}: the emoji alone, text: {:?}", l.text);
+  }
+}
+
 // a modifier next to an emoji overlay is where it is next to an emote overlay: the stack holds, the word is
 // spent on the overlay (a glyph carries no turn or tint), and nothing waits for a later emote
 #[test]

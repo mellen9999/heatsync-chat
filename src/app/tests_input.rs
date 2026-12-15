@@ -757,7 +757,8 @@ fn an_emoji_with_a_0_typed_after_an_emoji_or_emote_stacks_in_the_box() {
   assert!(app.input_chips().iter().all(|c| c.over.is_empty()), "a word between: just the emoji");
   app.line.set_text("🌐0 ".into());
   app.line.cursor = app.line.text.len();
-  assert!(app.input_chips().is_empty(), "alone: just the emoji");
+  let chips = app.input_chips();
+  assert_eq!((chips.len(), chips[0].glyph.as_deref(), chips[0].over.len()), (1, Some("🌐"), 0), "alone: the emoji");
   // a 🌐0 with nothing under it is a base like any lone emoji: the next 🔥0 sits on it, with the 🌐 under
   app.line.set_text("🌐0 🔥0 ".into());
   app.line.cursor = app.line.text.len();
@@ -928,4 +929,134 @@ fn paste_and_ime_on_a_form_button_land_nowhere_and_do_not_panic() {
   app.on_ime(winit::event::Ime::Commit("forsen".into()));
   let f = app.form.as_ref().expect("form stays open");
   assert!(f.fields.iter().all(|l| l.text.is_empty()));
+}
+
+// a box with the room the shared overlay table runs over (ui/text.rs): `pic`, `pic2` and a zero-width `lift0`
+fn overlay_box() -> App {
+  use crate::emotes::{Emote, Provider};
+  let (net, _asked) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(520, 300);
+  let e = |u: &str, zero_width| Emote { url: u.into(), w: 28, h: 28, zero_width, season: None, cw: 0 };
+  let set = [
+    ("pic", e("https://cdn.7tv.app/emote/pic/1x.webp", false)),
+    ("pic2", e("https://cdn.7tv.app/emote/pic/1x.webp", false)),
+    ("lift0", e("https://cdn.7tv.app/emote/lift/1x.webp", true)),
+  ];
+  app.res.emotes.set(None, Provider::SevenTv, set.into_iter().map(|(n, x)| (n.into(), x)).collect());
+  app
+}
+
+// the stacks the box draws for what is typed, as the shared table words them
+fn box_shapes(app: &mut App) -> Vec<(Option<String>, usize, Vec<String>)> {
+  app
+    .input_chips()
+    .iter()
+    .map(|c| (c.glyph.as_deref().map(str::to_owned), c.layers.len(), c.over.iter().map(|o| o.1.to_string()).collect()))
+    .collect()
+}
+
+// the box draws what the chat line will (the same table the row's test runs), with the caret on the end of the
+// last word as it is while typing it, and past a space typed after it
+#[test]
+fn the_box_draws_the_shared_overlay_table() {
+  for (body, want) in crate::ui::text::overlay_cases::CASES {
+    let want: Vec<_> = want
+      .iter()
+      .map(|(g, n, o)| (g.map(str::to_owned), *n, o.iter().map(|e| e.to_string()).collect::<Vec<_>>()))
+      .collect();
+    for tail in ["", " "] {
+      let mut app = overlay_box();
+      // an emote is a picture in the box once it is one of yours or a pick (a typed room name stays a word)
+      for w in body.split(' ').filter(|w| ["pic", "pic2", "pic20", "lift0"].contains(w)) {
+        app.line.chips.insert(w.into());
+      }
+      app.line.set_text(format!("{body}{tail}"));
+      app.line.cursor = app.line.text.len();
+      assert_eq!(box_shapes(&mut app), want, "{body:?} + {tail:?}");
+      assert_eq!(app.line.text, format!("{body}{tail}"), "what is sent is what was typed");
+    }
+  }
+}
+
+// an emoji with a 0 that sits on nothing shows as the emoji alone, where the line draws it as the emoji
+#[test]
+fn a_lone_emoji_with_a_0_shows_as_the_emoji_without_the_0() {
+  for (body, _) in crate::ui::text::overlay_cases::ALONE {
+    let mut app = overlay_box();
+    app.line.set_text(format!("{body} "));
+    app.line.cursor = app.line.text.len();
+    let emoji = body.split(' ').find_map(|w| w.strip_suffix('0')).unwrap();
+    assert_eq!(box_shapes(&mut app), [(Some(emoji.to_owned()), 0, vec![])], "{body:?}");
+  }
+}
+
+// `🔥 🌐0` typed key by key shows the moment the 0 lands (no space needed), drops back to words if the word grows
+// into something else, and keeps showing as the caret steps onto its end; inside the word it is left as typed
+#[test]
+fn an_emoji_with_a_0_shows_as_soon_as_it_is_typed() {
+  let mut app = overlay_box();
+  for c in ["🔥", " ", "🌐", "0"] {
+    app.on_key(Key::Character(c), Some(c));
+  }
+  assert_eq!(app.line.text, "🔥 🌐0");
+  assert_eq!(box_shapes(&mut app), [(Some("🔥".into()), 0, vec!["🌐".into()])], "no space needed");
+  app.on_key(Key::Character("x"), Some("x"));
+  assert!(box_shapes(&mut app).is_empty(), "🌐0x is a word");
+  app.on_key(Key::Named(NamedKey::Backspace), None);
+  assert_eq!(box_shapes(&mut app).len(), 1, "and back");
+  app.on_key(Key::Named(NamedKey::ArrowLeft), None);
+  assert!(box_shapes(&mut app).is_empty(), "the caret between the 🌐 and its 0: the word is being edited");
+  app.on_key(Key::Named(NamedKey::ArrowRight), None);
+  assert_eq!(box_shapes(&mut app).len(), 1, "the caret on the end is not inside it");
+  app.on_key(Key::Named(NamedKey::Space), Some(" "));
+  assert_eq!(app.line.text, "🔥 🌐0 ");
+  app.on_key(Key::Named(NamedKey::ArrowLeft), None);
+  assert_eq!(box_shapes(&mut app).len(), 1, "a caret stepping back onto its end does not undo it");
+}
+
+// tab landing on a name that ends in 0 is an overlay on the picture before it, in the box
+#[test]
+fn tab_completing_a_name_ending_in_0_stacks_it() {
+  let mut app = overlay_box();
+  app.line.chips.insert("pic".into());
+  app.line.insert("pic lif");
+  app.tab_complete(false);
+  assert_eq!(app.line.text, "pic lift0 ");
+  assert_eq!(box_shapes(&mut app), [(None, 2, vec![])], "the base and the overlay: one stack");
+  let mut app = overlay_box();
+  app.line.insert("🔥 lif");
+  app.tab_complete(false);
+  assert_eq!(box_shapes(&mut app), [(Some("🔥".into()), 1, vec![])], "on an emoji");
+}
+
+// the box as a picture: the stack is on the screen the moment `🌐0` is typed, drawn as the one it shows once a
+// space follows, and not as the five glyphs of the words (the caret inside the word is the words)
+#[test]
+fn a_typed_emoji_overlay_is_drawn_as_the_stack_not_the_words() {
+  let draw = |text: &str, cursor: usize| {
+    let mut app = overlay_box();
+    app.canvas.resize(520, 300);
+    app.line.set_text(text.into());
+    app.line.cursor = cursor;
+    for _ in 0..2 {
+      app.input_dirty = true;
+      app.redraw();
+    }
+    let r = app.input_area();
+    let w = app.canvas.w as usize;
+    (r.y..r.bottom())
+      .flat_map(|y| (r.x..r.right()).map(move |x| (y as usize * w) + x as usize))
+      .map(|i| app.canvas.px[i])
+      .collect::<Vec<u32>>()
+  };
+  let apart = |a: &[u32], b: &[u32]| a.iter().zip(b).filter(|(x, y)| x != y).count();
+  let at_end = draw("🔥 🌐0", "🔥 🌐0".len());
+  let spaced = draw("🔥 🌐0 ", "🔥 🌐0 ".len());
+  let words = draw("🔥 🌐0", "🔥 🌐".len());
+  // only the caret differs from the stack drawn once a space follows; the words are another picture entirely
+  assert!(apart(&at_end, &spaced) < 100, "the stack: {} px off", apart(&at_end, &spaced));
+  assert!(apart(&at_end, &words) > 300, "the words: {} px off", apart(&at_end, &words));
 }

@@ -595,6 +595,40 @@ fn emoji_runs(text: &str) -> Vec<Range<usize>> {
   out
 }
 
+// what a chat line and the message box must both draw for the same words (the `0` overlay rule): the stacks, each
+// as (the lone emoji it starts on, how many emote pictures it holds, the emoji laid on it). the row's test and the
+// box's test both run this one table, over a room with `pic`, `pic2` and a zero-width `lift0`
+#[cfg(test)]
+pub(crate) mod overlay_cases {
+  pub type Shape = (Option<&'static str>, usize, &'static [&'static str]);
+
+  pub const CASES: &[(&str, &[Shape])] = &[
+    ("🔥 🌐0", &[(Some("🔥"), 0, &["🌐"])]),
+    ("🔥 🌐0 🌍0", &[(Some("🔥"), 0, &["🌐", "🌍"])]),
+    ("hi 🔥 🌐0", &[(Some("🔥"), 0, &["🌐"])]),
+    ("🔥🌐0", &[]),
+    ("pic lift0", &[(None, 2, &[])]),
+    ("pic pic20", &[(None, 2, &[])]),
+    ("pic 🌐0", &[(None, 1, &["🌐"])]),
+    ("pic lift0 🌐0", &[(None, 2, &["🌐"])]),
+    ("pic w! 🌐0", &[(None, 1, &["🌐"])]),
+    ("🔥 lift0", &[(Some("🔥"), 1, &[])]),
+    ("🌐0 🔥0", &[(Some("🌐"), 0, &["🔥"])]),
+    ("🌐 0", &[]),
+    ("🔥 🌐00", &[]),
+    ("🔥 🌐0x", &[]),
+    ("🔥 0️⃣", &[]),
+    ("🔥 🇯🇵0", &[(Some("🔥"), 0, &["🇯🇵"])]),
+    ("🔥 👍🏽0", &[(Some("🔥"), 0, &["👍🏽"])]),
+    ("🔥 👨\u{200d}👩\u{200d}👧0", &[(Some("🔥"), 0, &["👨\u{200d}👩\u{200d}👧"])]),
+  ];
+
+  // an emoji with a 0 that sits on nothing is the emoji alone, never the 0: the words typed, and the words a line
+  // shows for them (the row sets it as text; the box as a box with only the emoji in it)
+  pub const ALONE: &[(&str, &str)] =
+    &[("🌐0", "🌐"), ("hi 🌐0", "hi 🌐"), ("🌐0 hi", "🌐 hi"), ("🔥🔥 🌐0", "🔥🔥 🌐")];
+}
+
 #[cfg(test)]
 mod tests {
   // a machine with no han font sets the letter as a narrow box, so there is nothing to prove. ci installs one
