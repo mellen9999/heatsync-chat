@@ -284,7 +284,7 @@ impl App {
     l.chips.contains(prev) || crate::ui::text::emoji_base(prev).is_some()
   }
 
-  // tab on a finished overlay (`LULE0`, `🌐0`) with something to land on: it is done, as a space would leave it.
+  // tab on an overlay word (`LULE0`, `🌐0`) with something to land on: it is done, as a space would leave it.
   // the word gets its space and its picture, and the caret goes past it. a word that is not one (an ordinary
   // name, a part of one, an overlay with nothing before it) is left to the completion
   pub(super) fn settle_overlay(&mut self, r: std::ops::Range<usize>) -> bool {
@@ -292,6 +292,11 @@ impl App {
     let overlay = crate::ui::text::emoji_overlay(word).is_some() || self.box_emote(word).is_some_and(|f| f.2);
     if word.is_empty() || self.line.chips.contains(word) || !overlay || !self.base_before(r.start) {
       return false;
+    }
+    // an emoji with a 0 is drawn the moment its 0 is typed (nothing more can be typed into it): tab on it, with
+    // the caret on its end or past it, has nothing to finish, and is not a completion either
+    if crate::ui::text::emoji_overlay(word).is_some() && self.line.cursor >= r.end {
+      return true;
     }
     self.line.checkpoint(false);
     if !self.line.text[r.end..].starts_with(' ') {

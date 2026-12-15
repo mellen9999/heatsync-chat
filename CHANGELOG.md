@@ -2,6 +2,11 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.70 · 2026-12-15
+
+- fix(input): tab on a typed overlay (`🌐0`, `LULE0`) finishes it like a space does: it stacks onto the emote or emoji before it, no space needed
+- fix(input): a lone `🌐0` shows in the box as the emoji without its 0, and `pic w! 🌐0` joins the stack, as the chat line draws them
+
 ## 0.4.69 · 2026-12-14
 
 - feat(settings): the `:` list can show emoji only, the third choice beside emotes first and emoji first; synced with your account, so the site and the extension follow it (`/colonlist emoji_only`)

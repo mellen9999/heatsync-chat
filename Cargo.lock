@@ -762,7 +762,7 @@ dependencies = [
 
 [[package]]
 name = "heatsync-chat"
-version = "0.4.69"
+version = "0.4.70"
 dependencies = [
  "fontique",
  "futures-util",
