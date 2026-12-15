@@ -248,17 +248,16 @@ impl Line {
     groups.into_iter().filter(|g| g.1).map(|g| g.0).collect()
   }
 
-  // the words that are an emoji and a 0 (`🌐0`), but not the word the caret is inside of: the 0 is what makes it
-  // one, so it is read as soon as it is typed (a word it then grows into reads as text again). a caret on the
-  // word's end is not inside it: `🌐0` shows when typed, and does not drop back as the caret steps onto it
+  // the words that are an emoji and a 0 (`🌐0`), but not the word the caret is still in: it may yet grow, as
+  // a chip only forms once its word is done (a space, or tab, finishes it: the site's rule)
   fn emoji_overs(&self) -> Vec<Range<usize>> {
     let mut at = 0;
     let mut out = Vec::new();
     for w in self.text.split(' ') {
       let r = at..at + w.len();
       at = r.end + 1;
-      let inside = !self.settled && r.start < self.cursor && self.cursor < r.end;
-      if !inside && !self.chips.contains(w) && crate::ui::text::emoji_overlay(w).is_some() {
+      let open = !self.settled && r.start < self.cursor && self.cursor <= r.end;
+      if !open && !self.chips.contains(w) && crate::ui::text::emoji_overlay(w).is_some() {
         out.push(r);
       }
     }
@@ -773,22 +772,18 @@ mod tests {
     assert_eq!(l.stacks(), vec![0..14], "and the emoji after the modifier is still on the picture, as on a line");
     l.set_text("🔥 🌐00 🔥 🌐10 🔥 0️⃣ 🔥 🌐0x".into());
     assert!(l.stacks().is_empty(), "00, 10, 0x and the keycap are no overlay");
-    // the 0 is what makes the word an overlay, so it shows as soon as it is typed, caret on its end and all; the
-    // word grows into something else and it is text again; the caret inside the word leaves it as typed
+    // the word the caret is still in may yet grow: no stack till it is done (a space, tab, or the caret leaving)
     l.settled = false;
     l.set_text("🔥 🌐0".into());
     l.cursor = l.text.len();
-    assert_eq!(l.stacks(), vec![0..10]);
-    l.insert("x");
     assert!(l.stacks().is_empty());
-    l.set_text("🔥 🌐0".into());
     l.cursor = "🔥 🌐".len();
-    assert!(l.stacks().is_empty(), "between the emoji and its 0");
+    assert!(l.stacks().is_empty(), "inside it too");
     l.cursor = 0;
-    assert_eq!(l.stacks(), vec![0..10]);
+    assert_eq!(l.stacks(), vec![0..10], "the caret elsewhere: the word is done");
     l.set_text("🔥 🌐0 ".into());
-    l.cursor = "🔥 🌐0".len();
-    assert_eq!(l.stacks(), vec![0..10], "on its end, a space after it");
+    l.cursor = l.text.len();
+    assert_eq!(l.stacks(), vec![0..10]);
   }
 
   #[test]

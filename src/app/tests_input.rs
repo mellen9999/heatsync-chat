@@ -958,27 +958,66 @@ fn box_shapes(app: &mut App) -> Vec<(Option<String>, usize, Vec<String>)> {
     .collect()
 }
 
-// the box draws what the chat line will (the same table the row's test runs), with the caret on the end of the
-// last word as it is while typing it, and past a space typed after it
+// the box draws what the chat line will (the same table the row's test runs), once the word is finished
 #[test]
 fn the_box_draws_the_shared_overlay_table() {
   for (body, want) in crate::ui::text::overlay_cases::CASES {
-    let want: Vec<_> = want
-      .iter()
-      .map(|(g, n, o)| (g.map(str::to_owned), *n, o.iter().map(|e| e.to_string()).collect::<Vec<_>>()))
-      .collect();
-    for tail in ["", " "] {
-      let mut app = overlay_box();
-      // an emote is a picture in the box once it is one of yours or a pick (a typed room name stays a word)
-      for w in body.split(' ').filter(|w| ["pic", "pic2", "pic20", "lift0"].contains(w)) {
-        app.line.chips.insert(w.into());
-      }
-      app.line.set_text(format!("{body}{tail}"));
-      app.line.cursor = app.line.text.len();
-      assert_eq!(box_shapes(&mut app), want, "{body:?} + {tail:?}");
-      assert_eq!(app.line.text, format!("{body}{tail}"), "what is sent is what was typed");
+    let mut app = overlay_box();
+    // an emote is a picture in the box once it is one of yours or a pick (a typed room name stays a word)
+    for w in body.split(' ').filter(|w| ["pic", "pic2", "pic20", "lift0"].contains(w)) {
+      app.line.chips.insert(w.into());
     }
+    app.line.set_text(format!("{body} "));
+    app.line.cursor = app.line.text.len();
+    assert_eq!(box_shapes(&mut app), shapes(want), "{body:?}");
+    assert_eq!(app.line.text, format!("{body} "), "what is sent is what was typed");
   }
+}
+
+fn shapes(want: &[crate::ui::text::overlay_cases::Shape]) -> Vec<(Option<String>, usize, Vec<String>)> {
+  want.iter().map(|(g, n, o)| (g.map(str::to_owned), *n, o.iter().map(|e| e.to_string()).collect())).collect()
+}
+
+// tab on a finished overlay word ends it as a space would: the same stack, the caret past it, one space added.
+// the base before it is a picture of yours here (a chip); the word itself is only typed
+#[test]
+fn tab_on_a_typed_overlay_stacks_it_as_a_space_would() {
+  for (body, want) in crate::ui::text::overlay_cases::CASES {
+    let (head, last) = body.rsplit_once(' ').unwrap_or(("", body));
+    // the cases whose last word is an overlay on what comes before
+    let overlay = last.ends_with('0') && !head.is_empty() && !want.is_empty() && !last.ends_with("00");
+    if !overlay || body.contains("w!") {
+      continue;
+    }
+    let mut app = overlay_box();
+    for w in head.split(' ').filter(|w| ["pic", "pic2", "pic20", "lift0"].contains(w)) {
+      app.line.chips.insert(w.into());
+    }
+    app.line.set_text((*body).into());
+    app.line.cursor = app.line.text.len();
+    assert_ne!(box_shapes(&mut app), shapes(want), "{body:?}: held while typed");
+    app.on_key(Key::Named(NamedKey::Tab), None);
+    assert_eq!(app.line.text, format!("{body} "), "{body:?}: one space, nothing else");
+    assert_eq!(app.line.cursor, app.line.text.len(), "{body:?}: the caret past it");
+    assert!(app.complete.is_none(), "{body:?}: no completion started");
+    assert_eq!(box_shapes(&mut app), shapes(want), "{body:?}: the stack");
+  }
+}
+
+// a word that is not an overlay on something is left to the ordinary completion
+#[test]
+fn tab_on_a_name_that_is_no_overlay_still_completes() {
+  let mut app = overlay_box();
+  app.line.set_text("hi pic2".into());
+  app.line.cursor = app.line.text.len();
+  app.on_key(Key::Named(NamedKey::Tab), None);
+  assert!(app.complete.is_some(), "a plain name: the completion");
+  // an overlay with nothing before it
+  let mut app = overlay_box();
+  app.line.set_text("lif".into());
+  app.line.cursor = 3;
+  app.on_key(Key::Named(NamedKey::Tab), None);
+  assert_eq!(app.line.text, "lift0 ", "the completion fills it");
 }
 
 // an emoji with a 0 that sits on nothing shows as the emoji alone, where the line draws it as the emoji
@@ -993,28 +1032,70 @@ fn a_lone_emoji_with_a_0_shows_as_the_emoji_without_the_0() {
   }
 }
 
-// `🔥 🌐0` typed key by key shows the moment the 0 lands (no space needed), drops back to words if the word grows
-// into something else, and keeps showing as the caret steps onto its end; inside the word it is left as typed
+// `🔥 🌐0` typed key by key is left as words while its caret is in it (the site's rule: a half-typed word never
+// flips mid-typing), and is the stack once tab or a space finishes it
 #[test]
-fn an_emoji_with_a_0_shows_as_soon_as_it_is_typed() {
+fn a_typed_emoji_overlay_waits_for_tab_or_space() {
   let mut app = overlay_box();
   for c in ["🔥", " ", "🌐", "0"] {
     app.on_key(Key::Character(c), Some(c));
   }
-  assert_eq!(app.line.text, "🔥 🌐0");
-  assert_eq!(box_shapes(&mut app), [(Some("🔥".into()), 0, vec!["🌐".into()])], "no space needed");
-  app.on_key(Key::Character("x"), Some("x"));
-  assert!(box_shapes(&mut app).is_empty(), "🌐0x is a word");
-  app.on_key(Key::Named(NamedKey::Backspace), None);
-  assert_eq!(box_shapes(&mut app).len(), 1, "and back");
-  app.on_key(Key::Named(NamedKey::ArrowLeft), None);
-  assert!(box_shapes(&mut app).is_empty(), "the caret between the 🌐 and its 0: the word is being edited");
-  app.on_key(Key::Named(NamedKey::ArrowRight), None);
-  assert_eq!(box_shapes(&mut app).len(), 1, "the caret on the end is not inside it");
-  app.on_key(Key::Named(NamedKey::Space), Some(" "));
+  assert!(box_shapes(&mut app).is_empty(), "the word the caret is on is left as typed");
+  app.on_key(Key::Named(NamedKey::Tab), None);
   assert_eq!(app.line.text, "🔥 🌐0 ");
-  app.on_key(Key::Named(NamedKey::ArrowLeft), None);
-  assert_eq!(box_shapes(&mut app).len(), 1, "a caret stepping back onto its end does not undo it");
+  assert_eq!(box_shapes(&mut app), [(Some("🔥".into()), 0, vec!["🌐".into()])], "tab stacks it");
+  let mut app = overlay_box();
+  for c in ["🔥", " ", "🌐", "0"] {
+    app.on_key(Key::Character(c), Some(c));
+  }
+  app.on_key(Key::Named(NamedKey::Space), Some(" "));
+  assert_eq!(box_shapes(&mut app), [(Some("🔥".into()), 0, vec!["🌐".into()])], "so does a space");
+  // a longer word is words again
+  let mut app = overlay_box();
+  for c in ["🔥", " ", "🌐", "0", "x"] {
+    app.on_key(Key::Character(c), Some(c));
+  }
+  app.on_key(Key::Named(NamedKey::Tab), None);
+  assert!(box_shapes(&mut app).is_empty(), "🌐0x is a word, tab or not");
+}
+
+// a real emote whose own name ends in 0 is picked by tab as itself, and the cycle goes on past it both ways
+#[test]
+fn the_tab_cycle_passes_an_emote_named_with_a_0() {
+  use crate::emotes::{Emote, Provider};
+  for names in [&["test", "test0", "test1", "testing"][..], &["test0", "test1", "testing"][..]] {
+    let (net, _asked) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    app.dpi = 1.0;
+    app.res.set_scale(app.scale());
+    app.resized(520, 300);
+    let url = |n: &str| format!("https://cdn.7tv.app/emote/{n}/1x.webp");
+    let e = |n: &str| Emote { url: url(n).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
+    app.res.emotes.set(None, Provider::SevenTv, names.iter().map(|n| ((*n).into(), e(n))).collect());
+    app.line.insert("test");
+    let mut seen = Vec::new();
+    for _ in 0..names.len() * 2 {
+      app.on_key(Key::Named(NamedKey::Tab), None);
+      let w = app.line.text.trim_end().to_owned();
+      if w == "test0" {
+        assert_eq!(
+          app.box_url("test0").as_deref(),
+          Some(url("test0").as_str()),
+          "{names:?}: itself, not test + a marker"
+        );
+      }
+      seen.push(w);
+    }
+    for n in names {
+      assert!(seen.iter().any(|w| w == n), "{names:?}: the cycle reaches {n}: {seen:?}");
+    }
+    let at = seen.iter().position(|w| w == "test0").unwrap();
+    // shift+tab walks back to the one before it
+    app.mods = winit::keyboard::ModifiersState::SHIFT;
+    app.on_key(Key::Named(NamedKey::Tab), None);
+    app.mods = winit::keyboard::ModifiersState::empty();
+    assert_ne!(app.line.text.trim_end(), seen[(seen.len() - 1).max(at)], "{names:?}: shift+tab moves");
+  }
 }
 
 // tab landing on a name that ends in 0 is an overlay on the picture before it, in the box
@@ -1032,15 +1113,17 @@ fn tab_completing_a_name_ending_in_0_stacks_it() {
   assert_eq!(box_shapes(&mut app), [(Some("🔥".into()), 1, vec![])], "on an emoji");
 }
 
-// the box as a picture: the stack is on the screen the moment `🌐0` is typed, drawn as the one it shows once a
-// space follows, and not as the five glyphs of the words (the caret inside the word is the words)
+// the box as a picture: tab on `🌐0` draws the stack a space draws, and the word before it is the five glyphs
 #[test]
-fn a_typed_emoji_overlay_is_drawn_as_the_stack_not_the_words() {
-  let draw = |text: &str, cursor: usize| {
+fn a_tabbed_emoji_overlay_is_drawn_as_the_stack_not_the_words() {
+  let draw = |text: &str, tab: bool| {
     let mut app = overlay_box();
     app.canvas.resize(520, 300);
     app.line.set_text(text.into());
-    app.line.cursor = cursor;
+    app.line.cursor = text.len();
+    if tab {
+      app.on_key(Key::Named(NamedKey::Tab), None);
+    }
     for _ in 0..2 {
       app.input_dirty = true;
       app.redraw();
@@ -1053,10 +1136,10 @@ fn a_typed_emoji_overlay_is_drawn_as_the_stack_not_the_words() {
       .collect::<Vec<u32>>()
   };
   let apart = |a: &[u32], b: &[u32]| a.iter().zip(b).filter(|(x, y)| x != y).count();
-  let at_end = draw("🔥 🌐0", "🔥 🌐0".len());
-  let spaced = draw("🔥 🌐0 ", "🔥 🌐0 ".len());
-  let words = draw("🔥 🌐0", "🔥 🌐".len());
-  // only the caret differs from the stack drawn once a space follows; the words are another picture entirely
-  assert!(apart(&at_end, &spaced) < 100, "the stack: {} px off", apart(&at_end, &spaced));
-  assert!(apart(&at_end, &words) > 300, "the words: {} px off", apart(&at_end, &words));
+  let tabbed = draw("🔥 🌐0", true);
+  let spaced = draw("🔥 🌐0 ", false);
+  let words = draw("🔥 🌐0", false);
+  // only the caret differs from the stack a space leaves; the words are another picture entirely
+  assert!(apart(&tabbed, &spaced) < 100, "the stack: {} px off", apart(&tabbed, &spaced));
+  assert!(apart(&tabbed, &words) > 300, "the words: {} px off", apart(&tabbed, &words));
 }

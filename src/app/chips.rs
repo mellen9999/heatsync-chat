@@ -269,16 +269,39 @@ impl App {
       return;
     }
     let owned = self.owned_emote(word).filter(|(url, _, _)| !self.res.blocked.contains(word, url));
-    let on_base = || {
-      let before = head[..a].strip_suffix(' ')?;
-      let prev = &before[before.rfind(' ').map_or(0, |i| i + 1)..];
-      (l.chips.contains(prev) || crate::ui::text::emoji_base(prev).is_some()).then_some(())?;
-      self.box_emote(word).filter(|f| f.2)
-    };
-    if owned.is_some() || on_base().is_some() {
+    let on_base = self.base_before(a) && self.box_emote(word).is_some_and(|f| f.2);
+    if owned.is_some() || on_base {
       let w = word.into();
       self.line.chips.insert(w);
     }
+  }
+
+  // whether an emote or a lone emoji sits right before the word that starts at byte `a`: what an overlay lands on
+  pub(super) fn base_before(&self, a: usize) -> bool {
+    let l = &self.line;
+    let Some(before) = l.text[..a].strip_suffix(' ') else { return false };
+    let prev = &before[before.rfind(' ').map_or(0, |i| i + 1)..];
+    l.chips.contains(prev) || crate::ui::text::emoji_base(prev).is_some()
+  }
+
+  // tab on a finished overlay (`LULE0`, `🌐0`) with something to land on: it is done, as a space would leave it.
+  // the word gets its space and its picture, and the caret goes past it. a word that is not one (an ordinary
+  // name, a part of one, an overlay with nothing before it) is left to the completion
+  pub(super) fn settle_overlay(&mut self, r: std::ops::Range<usize>) -> bool {
+    let word = &self.line.text[r.clone()];
+    let overlay = crate::ui::text::emoji_overlay(word).is_some() || self.box_emote(word).is_some_and(|f| f.2);
+    if word.is_empty() || self.line.chips.contains(word) || !overlay || !self.base_before(r.start) {
+      return false;
+    }
+    self.line.checkpoint(false);
+    if !self.line.text[r.end..].starts_with(' ') {
+      self.line.replace(r.end..r.end, " ");
+    }
+    self.line.cursor = r.end + 1;
+    self.chip_spaced();
+    self.input_dirty = true;
+    self.wake();
+    true
   }
 
   // a recalled message shows every emote it names, as it looked when sent

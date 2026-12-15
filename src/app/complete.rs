@@ -227,7 +227,7 @@ impl App {
     if self.complete.is_none() {
       self.follower_ask();
       let r = self.line.word_around();
-      if self.settle_modifier(r.clone()) {
+      if self.settle_modifier(r.clone()) || self.settle_overlay(r.clone()) {
         return;
       }
       let word = &self.line.text[r.clone()];
