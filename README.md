@@ -25,6 +25,26 @@ it lands in `~/.local/bin` with a menu entry and an icon. to remove it: `./heats
 
 optional, each turns on one thing: `wl-clipboard` (wayland) or `xclip` (x11) for copy and paste, `libnotify` for notifications, `zenity` for uploads, `mpv` for video links.
 
+debian 11+, ubuntu 20.04+ (x86_64 or aarch64):
+
+```sh
+curl -fLO https://github.com/mellen9999/heatsync-chat/releases/latest/download/heatsync-chat-$(uname -m).deb && sudo apt install ./heatsync-chat-$(uname -m).deb
+```
+
+fedora:
+
+```sh
+curl -fLO https://github.com/mellen9999/heatsync-chat/releases/latest/download/heatsync-chat-$(uname -m).rpm && sudo dnf install ./heatsync-chat-$(uname -m).rpm
+```
+
+opensuse leap 16+:
+
+```sh
+curl -fLO https://github.com/mellen9999/heatsync-chat/releases/latest/download/heatsync-chat-$(uname -m).rpm && sudo zypper install --allow-unsigned-rpm ./heatsync-chat-$(uname -m).rpm
+```
+
+these are the release's own signed binary with no repository, and the files aren't signed themselves, which is why zypper needs its flag. the install pulls the libraries it needs. remove with `sudo apt remove heatsync-chat`, `sudo dnf remove heatsync-chat` or `sudo zypper remove heatsync-chat`. to update, run the same line again.
+
 windows, 64-bit:
 
 1. download `heatsync-chat-x86_64-windows.exe` from the [releases page](https://github.com/mellen9999/heatsync-chat/releases/latest) into a folder of your own (not program files: it updates itself in place)
@@ -46,7 +66,7 @@ arch:
 paru -S heatsync-chat-bin
 ```
 
-updates: a yellow `↑` on the tab bar means one is out. the linux installer and the windows exe update in one click; installed through a package manager, the click opens the release page and the package manager updates it.
+updates: a yellow `↑` on the tab bar means one is out. the linux installer and the windows exe update in one click; installed through a package manager, the click opens the release page: arch updates with `paru`, a `.deb` or `.rpm` with the same install line again.
 
 ## use it
 

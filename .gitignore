@@ -7,3 +7,4 @@
 CLAUDE.md
 /.claude/
 /scripts/wayland-stall/vp/target
+/pkg-v*

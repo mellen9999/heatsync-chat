@@ -7,6 +7,7 @@
 #   <asset>.sig2  what the app checks: covers the version, the asset name and the binary's sha256
 #   <asset>.sig   the binary bytes alone: only copies installed before 0.3.0 read it (x86_64 linux only; drop it
 #                 once nobody runs those)
+# the same binaries also ship as .deb and .rpm (packaging/pkg.sh: x86_64 + aarch64, no repository), listed in SHA256SUMS
 # windows ships as one bare exe, heatsync-chat-x86_64-windows.exe, plus its .sig2: no zip, no installer
 # (the landing page links the exe; the in-app updater takes the same file)
 # when it's out and looks right, the arch and winget packages follow:  sh packaging/aur.sh, sh packaging/winget.sh   (see those files)
@@ -94,6 +95,9 @@ files="$files $name $name.sig2"
 sums="$sums $name"
 # shellcheck disable=SC2086 # file names this script made, no spaces
 (cd "$out" && sha256sum $sums > SHA256SUMS)
+# the .deb and .rpm of the linux binaries just signed, their sums added to SHA256SUMS. the tag will be this commit
+SOURCE_DATE_EPOCH=$(git log -1 --format=%ct HEAD) sh packaging/pkg.sh "$tag" "$out" --from
+for f in "$out"/*.deb "$out"/*.rpm; do files="$files ${f##*/}"; done
 
 upload=""
 for f in $files SHA256SUMS; do upload="$upload $out/$f"; done
@@ -106,8 +110,16 @@ tar xf heatsync-chat-aarch64-linux.tar.gz && ./heatsync-chat/install.sh
 \`\`\`
 (the first line for x86_64 machines, the second for aarch64)
 
+install (debian, ubuntu, fedora, opensuse): download the .deb or .rpm for your machine, then
+\`\`\`
+sudo apt install ./heatsync-chat-x86_64.deb
+sudo dnf install ./heatsync-chat-x86_64.rpm
+sudo zypper install --allow-unsigned-rpm ./heatsync-chat-x86_64.rpm
+\`\`\`
+(aarch64 on arm. there is no repository: update by installing the newest file)
+
 install (windows): download heatsync-chat-x86_64-windows.exe and run it. windows may say \"protected your pc\": click more info, then run anyway. the file's sha256 is in SHA256SUMS.
-already installed? the ↑ button on the tab bar updates in one click." \
+already installed? the ↑ button on the tab bar updates in one click (a .deb or .rpm copy: it opens this page, install the newest file)." \
   $upload
 echo "released $tag"
 echo "next: sh packaging/aur.sh and sh packaging/winget.sh   (refresh the arch and winget packages for it; publishing each is a separate step)"
