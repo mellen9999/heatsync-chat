@@ -473,7 +473,7 @@
  "app.update.done": "päivitetty · sulje sovellus ja avaa se uudelleen käyttääksesi uutta versiota",
  "app.update.downloading": "ladataan {version}…",
  "app.update.label": "↑ {version}",
- "app.update.package": "asennettu paketinhallinnalla: päivitä se siellä (julkaisusivu on auki)",
+ "app.update.package": "asennettu paketinhallinnalla: päivitä se siellä tai asenna uusin pakettitiedosto julkaisusivulta (se on auki)",
  "app.update.package_err": "asennettu paketinhallinnalla: päivitä se siellä ({why})",
  "app.update.updating": "↑ päivitetään…",
  "app.upload.choose": "valitse kuva tai video…",

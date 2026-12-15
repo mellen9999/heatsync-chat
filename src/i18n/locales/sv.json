@@ -473,7 +473,7 @@
  "app.update.done": "uppdaterad · stäng appen och öppna den igen för nya versionen",
  "app.update.downloading": "laddar ner {version}…",
  "app.update.label": "↑ {version}",
- "app.update.package": "installerad via pakethanterare: uppdatera där (releasesidan är öppen)",
+ "app.update.package": "installerad via pakethanterare: uppdatera där, eller installera den nyaste paketfilen från releasesidan (den är öppen)",
  "app.update.package_err": "installerad via pakethanterare: uppdatera där ({why})",
  "app.update.updating": "↑ uppdaterar…",
  "app.upload.choose": "välj en bild eller video…",

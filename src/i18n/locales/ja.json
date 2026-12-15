@@ -469,7 +469,7 @@
  "app.update.done": "更新完了 · アプリを閉じて開き直すと新バージョンになります",
  "app.update.downloading": "{version} をダウンロード中…",
  "app.update.label": "↑ {version}",
- "app.update.package": "パッケージマネージャーで導入済み: そちらで更新 (リリースページを開きました)",
+ "app.update.package": "パッケージマネージャーで導入済み: そちらで更新するか、リリースページ (開きました) から最新のパッケージファイルを入れてください",
  "app.update.package_err": "パッケージマネージャーで導入済み: そちらで更新 ({why})",
  "app.update.updating": "↑ 更新中…",
  "app.upload.choose": "画像か動画を選択…",

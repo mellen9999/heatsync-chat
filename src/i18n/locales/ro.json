@@ -477,7 +477,7 @@
  "app.update.done": "actualizat · închide aplicația și deschide-o din nou pentru versiunea nouă",
  "app.update.downloading": "se descarcă {version}…",
  "app.update.label": "↑ {version}",
- "app.update.package": "instalat printr-un manager de pachete: actualizează de acolo (pagina de versiuni e deschisă)",
+ "app.update.package": "instalat printr-un manager de pachete: actualizează de acolo sau instalează cel mai nou fișier de pachet de pe pagina de versiuni (e deschisă)",
  "app.update.package_err": "instalat printr-un manager de pachete: actualizează de acolo ({why})",
  "app.update.updating": "↑ se actualizează…",
  "app.upload.choose": "alege o poză sau un video…",

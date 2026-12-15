@@ -97,8 +97,16 @@ mod tests {
 
   #[test]
   fn a_release_page_that_would_not_open_is_not_called_open() {
-    assert!(package_manager_line(&Ok(())).ends_with("(the release page is open)"));
+    assert!(package_manager_line(&Ok(())).ends_with("(it is open)"));
     let said = package_manager_line(&Err("can't open links yet, install xdg-utils (paru -S xdg-utils)".into()));
     assert!(!said.contains("is open") && said.contains("xdg-utils"), "{said}");
+  }
+
+  // a .deb or .rpm from the release page has no repository: "update it there" alone leaves its owner nowhere to go
+  #[test]
+  fn a_package_file_copy_is_told_to_install_the_newest_file_from_the_page_that_opened() {
+    let said = package_manager_line(&Ok(()));
+    assert!(said.contains("package manager") && said.contains("update it there"), "{said}");
+    assert!(said.contains("package file") && said.contains("release page"), "{said}");
   }
 }

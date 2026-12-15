@@ -473,7 +473,7 @@
  "app.update.done": "actualizado · cierra la app y ábrela otra vez para usar la nueva versión",
  "app.update.downloading": "descargando {version}…",
  "app.update.label": "↑ {version}",
- "app.update.package": "instalado con un gestor de paquetes: actualiza desde ahí (la página de versiones está abierta)",
+ "app.update.package": "instalado con un gestor de paquetes: actualiza desde ahí o instala el archivo de paquete más reciente desde la página de versiones (está abierta)",
  "app.update.package_err": "instalado con un gestor de paquetes: actualiza desde ahí ({why})",
  "app.update.updating": "↑ actualizando…",
  "app.upload.choose": "elige una imagen o video…",

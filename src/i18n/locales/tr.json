@@ -473,7 +473,7 @@
  "app.update.done": "güncellendi · yeni sürüm için uygulamayı kapatıp tekrar aç",
  "app.update.downloading": "{version} indiriliyor…",
  "app.update.label": "↑ {version}",
- "app.update.package": "paket yöneticisiyle kurulu: güncellemeyi orada yap (sürüm sayfası açık)",
+ "app.update.package": "paket yöneticisiyle kurulu: güncellemeyi orada yap ya da sürüm sayfasındaki (açık) en yeni paket dosyasını kur",
  "app.update.package_err": "paket yöneticisiyle kurulu: güncellemeyi orada yap ({why})",
  "app.update.updating": "↑ güncelleniyor…",
  "app.upload.choose": "resim veya video seç…",

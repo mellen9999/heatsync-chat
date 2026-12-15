@@ -473,7 +473,7 @@
  "app.update.done": "aktualisiert · App schließen und neu öffnen für die neue Version",
  "app.update.downloading": "lade {version} herunter…",
  "app.update.label": "↑ {version}",
- "app.update.package": "per Paketmanager installiert: aktualisiere dort (die Release-Seite ist offen)",
+ "app.update.package": "per Paketmanager installiert: aktualisiere dort oder installiere die neueste Paketdatei von der Release-Seite (sie ist offen)",
  "app.update.package_err": "per Paketmanager installiert: aktualisiere dort ({why})",
  "app.update.updating": "↑ aktualisiere…",
  "app.upload.choose": "Bild oder Video wählen…",

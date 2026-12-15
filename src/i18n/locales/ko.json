@@ -469,7 +469,7 @@
  "app.update.done": "업데이트됨 · 앱을 닫았다가 다시 열면 새 버전 사용",
  "app.update.downloading": "{version} 다운로드 중…",
  "app.update.label": "↑ {version}",
- "app.update.package": "패키지 관리자로 설치됨: 거기서 업데이트 (릴리스 페이지가 열려 있음)",
+ "app.update.package": "패키지 관리자로 설치됨: 거기서 업데이트하거나 릴리스 페이지(열려 있음)에서 최신 패키지 파일을 설치",
  "app.update.package_err": "패키지 관리자로 설치됨: 거기서 업데이트 ({why})",
  "app.update.updating": "↑ 업데이트 중…",
  "app.upload.choose": "사진이나 영상 선택…",

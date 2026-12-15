@@ -469,7 +469,7 @@
  "app.update.done": "dikemas kini · tutup aplikasi dan buka semula untuk guna versi baharu",
  "app.update.downloading": "memuat turun {version}…",
  "app.update.label": "↑ {version}",
- "app.update.package": "dipasang oleh pengurus pakej: kemas kini di sana (halaman keluaran dibuka)",
+ "app.update.package": "dipasang oleh pengurus pakej: kemas kini di sana, atau pasang fail pakej terbaharu dari halaman keluaran (sudah dibuka)",
  "app.update.package_err": "dipasang oleh pengurus pakej: kemas kini di sana ({why})",
  "app.update.updating": "↑ mengemas kini…",
  "app.upload.choose": "pilih gambar atau video…",

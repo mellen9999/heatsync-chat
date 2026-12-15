@@ -489,7 +489,7 @@
  "app.update.done": "تم التحديث · أغلق التطبيق وافتحه مجددًا لاستخدام الإصدار الجديد",
  "app.update.downloading": "جارٍ تنزيل {version}…",
  "app.update.label": "↑ {version}",
- "app.update.package": "مثبّت عبر مدير الحزم: حدّثه من هناك (صفحة الإصدار مفتوحة)",
+ "app.update.package": "مثبّت عبر مدير الحزم: حدّثه من هناك، أو ثبّت أحدث ملف حزمة من صفحة الإصدار (مفتوحة)",
  "app.update.package_err": "مثبّت عبر مدير الحزم: حدّثه من هناك ({why})",
  "app.update.updating": "↑ جارٍ التحديث…",
  "app.upload.choose": "اختر صورة أو فيديو…",

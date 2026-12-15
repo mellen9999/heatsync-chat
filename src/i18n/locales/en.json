@@ -473,7 +473,7 @@
  "app.update.done": "updated · close the app and open it again to use the new version",
  "app.update.downloading": "downloading {version}…",
  "app.update.label": "↑ {version}",
- "app.update.package": "installed by a package manager: update it there (the release page is open)",
+ "app.update.package": "installed by a package manager: update it there, or install the newest package file from the release page (it is open)",
  "app.update.package_err": "installed by a package manager: update it there ({why})",
  "app.update.updating": "↑ updating…",
  "app.upload.choose": "choose a picture or video…",

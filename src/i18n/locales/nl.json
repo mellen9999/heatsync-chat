@@ -473,7 +473,7 @@
  "app.update.done": "bijgewerkt · sluit de app en open hem opnieuw voor de nieuwe versie",
  "app.update.downloading": "{version} downloaden…",
  "app.update.label": "↑ {version}",
- "app.update.package": "geïnstalleerd via een pakketbeheerder: update daar (de releasepagina is open)",
+ "app.update.package": "geïnstalleerd via een pakketbeheerder: update daar, of installeer het nieuwste pakketbestand van de releasepagina (die is open)",
  "app.update.package_err": "geïnstalleerd via een pakketbeheerder: update daar ({why})",
  "app.update.updating": "↑ bijwerken…",
  "app.upload.choose": "kies een afbeelding of video…",

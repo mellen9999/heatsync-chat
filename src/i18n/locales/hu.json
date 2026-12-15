@@ -473,7 +473,7 @@
  "app.update.done": "frissítve · zárd be az appot és nyisd meg újra az új verzióhoz",
  "app.update.downloading": "{version} letöltése…",
  "app.update.label": "↑ {version}",
- "app.update.package": "csomagkezelővel telepítve: ott frissítsd (a kiadási oldal nyitva)",
+ "app.update.package": "csomagkezelővel telepítve: ott frissítsd, vagy telepítsd a legújabb csomagfájlt a kiadási oldalról (nyitva van)",
  "app.update.package_err": "csomagkezelővel telepítve: ott frissítsd ({why})",
  "app.update.updating": "↑ frissítés…",
  "app.upload.choose": "válassz képet vagy videót…",

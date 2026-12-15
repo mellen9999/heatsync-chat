@@ -477,7 +477,7 @@
  "app.update.done": "עודכן · סגור את האפליקציה ופתח שוב כדי להשתמש בגרסה החדשה",
  "app.update.downloading": "מוריד {version}…",
  "app.update.label": "↑ {version}",
- "app.update.package": "הותקן על ידי מנהל חבילות: עדכן שם (דף השחרור פתוח)",
+ "app.update.package": "הותקן על ידי מנהל חבילות: עדכן שם, או התקן את קובץ החבילה החדש ביותר מדף השחרור (הוא פתוח)",
  "app.update.package_err": "הותקן על ידי מנהל חבילות: עדכן שם ({why})",
  "app.update.updating": "↑ מעדכן…",
  "app.upload.choose": "בחר תמונה או וידאו…",

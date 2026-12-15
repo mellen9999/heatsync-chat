@@ -477,7 +477,7 @@
  "app.update.done": "aktualizované · zavri appku a otvor ju znova pre novú verziu",
  "app.update.downloading": "sťahujem {version}…",
  "app.update.label": "↑ {version}",
- "app.update.package": "nainštalované správcom balíkov: aktualizuj tam (stránka vydania je otvorená)",
+ "app.update.package": "nainštalované správcom balíkov: aktualizuj tam, alebo nainštaluj najnovší súbor balíka zo stránky vydania (je otvorená)",
  "app.update.package_err": "nainštalované správcom balíkov: aktualizuj tam ({why})",
  "app.update.updating": "↑ aktualizujem…",
  "app.upload.choose": "vyber obrázok alebo video…",

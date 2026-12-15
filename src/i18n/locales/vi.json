@@ -469,7 +469,7 @@
  "app.update.done": "đã cập nhật · đóng ứng dụng và mở lại để dùng bản mới",
  "app.update.downloading": "đang tải {version}…",
  "app.update.label": "↑ {version}",
- "app.update.package": "cài bằng trình quản lý gói: hãy cập nhật ở đó (trang phát hành đang mở)",
+ "app.update.package": "cài bằng trình quản lý gói: hãy cập nhật ở đó, hoặc cài tệp gói mới nhất từ trang phát hành (đang mở)",
  "app.update.package_err": "cài bằng trình quản lý gói: hãy cập nhật ở đó ({why})",
  "app.update.updating": "↑ đang cập nhật…",
  "app.upload.choose": "chọn ảnh hoặc video…",

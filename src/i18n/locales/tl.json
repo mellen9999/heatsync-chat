@@ -473,7 +473,7 @@
  "app.update.done": "na-update · isara ang app at buksan ulit para magamit ang bagong bersyon",
  "app.update.downloading": "dina-download ang {version}…",
  "app.update.label": "↑ {version}",
- "app.update.package": "na-install ng package manager: doon mag-update (bukas ang release page)",
+ "app.update.package": "na-install ng package manager: doon mag-update, o i-install ang pinakabagong package file mula sa release page (bukas na ito)",
  "app.update.package_err": "na-install ng package manager: doon mag-update ({why})",
  "app.update.updating": "↑ nag-a-update…",
  "app.upload.choose": "pumili ng larawan o video…",

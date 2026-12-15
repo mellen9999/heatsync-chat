@@ -477,7 +477,7 @@
  "app.update.done": "zaktualizowano · zamknij aplikację i otwórz ją ponownie, by użyć nowej wersji",
  "app.update.downloading": "pobieram {version}…",
  "app.update.label": "↑ {version}",
- "app.update.package": "zainstalowano menedżerem pakietów: zaktualizuj tam (strona wydania jest otwarta)",
+ "app.update.package": "zainstalowano menedżerem pakietów: zaktualizuj tam albo zainstaluj najnowszy plik pakietu ze strony wydania (jest otwarta)",
  "app.update.package_err": "zainstalowano menedżerem pakietów: zaktualizuj tam ({why})",
  "app.update.updating": "↑ aktualizuję…",
  "app.upload.choose": "wybierz obraz lub wideo…",

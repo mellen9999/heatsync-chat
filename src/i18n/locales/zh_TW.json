@@ -469,7 +469,7 @@
  "app.update.done": "已更新 · 請關閉並重新開啟應用程式以使用新版本",
  "app.update.downloading": "正在下載 {version}…",
  "app.update.label": "↑ {version}",
- "app.update.package": "由套件管理員安裝：請在那邊更新（已開啟發佈頁面）",
+ "app.update.package": "由套件管理員安裝：請在那邊更新，或從發佈頁面（已開啟）安裝最新的套件檔",
  "app.update.package_err": "由套件管理員安裝：請在那邊更新（{why}）",
  "app.update.updating": "↑ 更新中…",
  "app.upload.choose": "選擇圖片或影片…",

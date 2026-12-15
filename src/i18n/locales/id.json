@@ -469,7 +469,7 @@
  "app.update.done": "diperbarui · tutup app dan buka lagi untuk memakai versi baru",
  "app.update.downloading": "mengunduh {version}…",
  "app.update.label": "↑ {version}",
- "app.update.package": "dipasang lewat package manager: perbarui di sana (halaman rilis terbuka)",
+ "app.update.package": "dipasang lewat package manager: perbarui di sana, atau pasang berkas paket terbaru dari halaman rilis (sudah terbuka)",
  "app.update.package_err": "dipasang lewat package manager: perbarui di sana ({why})",
  "app.update.updating": "↑ memperbarui…",
  "app.upload.choose": "pilih gambar atau video…",
