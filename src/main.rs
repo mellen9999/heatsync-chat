@@ -32,6 +32,24 @@ fn help() -> String {
 // the second launch's one plain sentence, for when the running window can't be reached (an older
 // version, no socket): said to the terminal and as a desktop notification, since a launcher shows neither
 
+// what a start that could not open a window says on stderr. the window library's own words name a file in
+// the machine that built the app, so with no display to open on (a bare terminal, ssh, a container) the line says that, and what to do
+fn no_window_line(why: &str, display: bool) -> String {
+  if display {
+    return format!("event loop: {why}");
+  }
+  "heatsync-chat: no display found (WAYLAND_DISPLAY and DISPLAY are both empty): run it from a desktop session, not a plain terminal or ssh"
+    .into()
+}
+
+// a graphical session names itself in one of these; windows always has one
+fn has_display() -> bool {
+  if cfg!(windows) {
+    return true;
+  }
+  ["WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY"].iter().any(|k| std::env::var_os(k).is_some_and(|v| !v.is_empty()))
+}
+
 fn already_open(given: &[Box<str>]) {
   if store::wake_running(given) {
     return;
@@ -121,7 +139,7 @@ fn main() {
   let el = match EventLoop::<net::NetEvent>::with_user_event().build() {
     Ok(el) => el,
     Err(e) => {
-      eprintln!("event loop: {e}");
+      eprintln!("{}", no_window_line(&e.to_string(), has_display()));
       util::crash::note(&format!("event loop: {e}"));
       util::stdio::alert("heatsync-chat", t("misc.cli.no_window"));
       std::process::exit(1);
@@ -146,5 +164,21 @@ fn main() {
     app.save_all();
     eprintln!("restart: {}", util::crash::restart(&format!("window ended: {e}")));
     std::process::exit(1);
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  // a run with no display exits 1 saying so in one plain line, not with the window library's error and the
+  // path of its source file on the build machine
+  #[test]
+  fn no_display_is_said_in_one_plain_line() {
+    let why = "os error at /home/b/.cargo/registry/src/winit-0.30.13/src/platform_impl/linux/mod.rs:765: neither WAYLAND_DISPLAY nor WAYLAND_SOCKET nor DISPLAY is set.";
+    let said = no_window_line(why, false);
+    assert!(said.contains("no display found") && !said.contains(".cargo") && !said.contains('\n'), "{said}");
+    // with a display the window library's own reason is the useful part
+    assert!(no_window_line("x", true).contains("event loop: x"));
   }
 }
