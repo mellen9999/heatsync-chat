@@ -76,5 +76,12 @@ for s in $sizes; do
 done
 
 echo "done: open 'heatsync chat' from your app menu, or run $app"
+# a bare system can lack a library the app links: say which, and how to get it, now rather than at the first start
+gap=$(ldd "$app" 2>/dev/null | grep 'not found' || true)
+if [ -n "$gap" ]; then
+  echo "but it can't start yet: this system lacks" >&2
+  echo "$gap" >&2
+  echo "install fontconfig (debian, ubuntu: libfontconfig1; fedora, opensuse, arch: fontconfig) and run it again" >&2
+fi
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) echo "(add $HOME/.local/bin to your PATH to run it as just: heatsync-chat)" ;; esac
 echo "to remove it later: sh \"$here/install.sh\" --uninstall"

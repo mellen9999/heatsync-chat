@@ -8,14 +8,15 @@ pkgrel=1
 pkgdesc='twitch, kick and youtube chat in one native window, with heatsync emotes (prebuilt release)'
 url='https://github.com/mellen9999/heatsync-chat'
 license=(MIT)
-depends=(glibc fontconfig libxkbcommon wayland)
+depends=(glibc fontconfig libxkbcommon wayland libx11 libxcb libxcursor libxi libxkbcommon-x11 ca-certificates)
+# the x11 libraries are hard dependencies: the window opens them on an x11 session, and without them it ends at start
+# ("failed to load one of xlib's shared libraries"). wayland-only machines carry a few small libraries more
 optdepends=(
   'libnotify: desktop notification on an @mention'
   'xdg-utils: open the login page and links'
   'zenity: file dialog for uploads'
   'wl-clipboard: copy and paste on wayland'
   'xclip: copy and paste on x11'
-  'libx11: x11 sessions'
   'mpv: video links play in their own window'
   'yt-dlp: lets mpv play youtube and clip links'
   'pipewire: the mention sound (paplay or aplay work too)'
