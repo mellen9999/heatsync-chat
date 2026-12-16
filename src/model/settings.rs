@@ -314,6 +314,10 @@ pub struct Settings {
   pub mention_sound_when: MentionWhen,
   // up / down in the box recall what you sent, also after a restart (ext hs_remember_sent). default on, like the ext
   pub remember_sent: bool,
+  // a line sent with only a send-only sign-in files its picks with heatsync for an emote ticket (net::ticketmint),
+  // so other heatsync apps draw them and the name wears [H]. off: nothing is filed, the line leaves as typed.
+  // default on, like every other app; local (the terminal's `share_emotes`)
+  pub share_emotes: bool,
   // which sound a mention plays, and the wav file behind `custom`. the ext has one fixed ping and a volume, so
   // neither has a key there
   pub ping_sound: PingSound,
@@ -413,6 +417,7 @@ impl Default for Settings {
       mention_volume: Volume::V0,
       mention_sound_when: MentionWhen::Away,
       remember_sent: true,
+      share_emotes: true,
       ping_sound: PingSound::Ping,
       ping_file: Inline::new(),
       streamer: Streamer::Off,
@@ -916,6 +921,7 @@ mod tests {
         mention_volume: Volume::V0,
         mention_sound_when: MentionWhen::Away,
         remember_sent: true,
+        share_emotes: true,
         ping_sound: PingSound::Ping,
         ping_file: Inline::new(),
         streamer: Streamer::Off,

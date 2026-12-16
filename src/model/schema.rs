@@ -228,7 +228,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 89] = [
+pub static DEFS: [Def; 90] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -724,6 +724,18 @@ pub static DEFS: [Def; 89] = [
     alias: "hs_remember_sent history recall up down arrow forget privacy sent messages",
     ctl: pill!(remember_sent),
     fx: Fx::SentHistory,
+    wire: Wire::None,
+  },
+  Def {
+    id: "share_emotes",
+    cmd: Some("/shareemotes"),
+    cat: Cat::Chat,
+    section: "input",
+    label: "tell heatsync the emotes you send",
+    tip: "sending with only a twitch or kick sign-in tells heatsync the emotes in your line, so other heatsync apps draw them and your name gets the [H] mark. off = nothing is told and the line leaves exactly as typed. stays on this computer",
+    alias: "share emotes ticket picks hello mark privacy send note telemetry",
+    ctl: pill!(share_emotes),
+    fx: Fx::None,
     wire: Wire::None,
   },
   Def {

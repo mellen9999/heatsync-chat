@@ -24,7 +24,7 @@ app.account.tip.import	0fa5b23b	43760da4
 app.account.tip.link	b0d9f9cf	9705f6bb
 app.account.tip.login	e1f063d3	40bf031e
 app.account.tip.logout	11a9650d	d552d927
-app.account.tip.send_as	a52c6b4d	6df621b8
+app.account.tip.send_as	7719aa64	dbb60014
 app.account.tip.send_out	3d870493	7abb5fc0
 app.builtin.empty_feed	2d252613	30eb0e13
 app.builtin.empty_mentions	c6934898	e82281ff
@@ -1903,6 +1903,8 @@ settings.section.updates	17860705	dd3c1374
 settings.section.when_the_window_is_away	d91948e8	8c44af67
 settings.section.when_you_get_mentioned	c5c4e885	06023f4c
 settings.section.whispers	2e6639ba	e3e0761e
+settings.share_emotes.label	1043d1dc	7f8076da
+settings.share_emotes.tip	562022d7	f6cd10c4
 settings.show_drugs.label	97bf529b	022e996b
 settings.show_drugs.tip	cb1c1353	2a33f052
 settings.show_hate.label	79faffba	10cbc8e1

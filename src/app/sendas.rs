@@ -81,9 +81,10 @@ impl App {
 
   // a line sent with no heatsync login but a sign-in made to send: its picks (or, once a day, a hello) are filed for a
   // ticket the line carries, so other heatsync apps draw them and the name wears the [H] mark. asked before the
-  // legs go; the net waits a moment for the answer and sends the line plain without it
+  // legs go; the net waits a moment for the answer and sends the line plain without it. setting `share_emotes`
+  // off files nothing: no picks, no hello, and a line with no ticket asked for leaves at once, exactly as typed
   pub(super) fn mint_ticket(&self, open: &[(Platform, Box<str>)], text: &str, picked: &Registry, send: &str) {
-    if self.me.is_some() {
+    if self.me.is_some() || !self.set.share_emotes {
       return;
     }
     let who: Vec<Box<str>> =
@@ -173,6 +174,27 @@ mod tests {
     });
     app.mint_ticket(&to, "zzcatLol hi", &picks, "hsc-3");
     assert!(asked(&mut rx).is_empty());
+  }
+
+  // setting `share_emotes` off: a send with only a send-only sign-in files nothing, picks or hello. its row and
+  // `/shareemotes` are the same switch, and back on the next line files again
+  #[test]
+  fn with_share_emotes_off_a_signed_out_send_files_nothing() {
+    let (net, mut rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    let to = [(Platform::Twitch, Box::<str>::from("forsen"))];
+    let picks = picked("zzcatLol", "60ae958e229664e8667aea38");
+    app.on_grant(Platform::Twitch, Some("amy".into()));
+    let d = crate::model::schema::def("share_emotes").unwrap();
+    assert_eq!(d.on(&app.set), Some(true), "on by default, like every other app");
+    assert_eq!(crate::model::schema::by_cmd("/shareemotes").map(|d| d.id), Some("share_emotes"));
+    app.flip(d);
+    app.mint_ticket(&to, "zzcatLol hi", &picks, "hsc-1");
+    app.mint_ticket(&to, "hi", &picks, "hsc-2");
+    assert!(asked(&mut rx).is_empty(), "no picks filed, and no hello");
+    app.flip(d);
+    app.mint_ticket(&to, "zzcatLol hi", &picks, "hsc-3");
+    assert_eq!(asked(&mut rx).len(), 1);
   }
 
   // a send-only sign-in lets the box speak on its platform: the box names who you send as, the held-send and lock

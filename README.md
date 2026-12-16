@@ -88,7 +88,7 @@ heatsync-chat "forsen kick:forsen"   # quoted: one tab, both chats merged
 
 ## privacy
 
-no analytics, no telemetry, no crash reports sent anywhere. your heatsync login goes to heatsync.org only and is never logged or drawn on screen. a twitch or kick login made just to send stays on this computer, readable by you only; heatsync only helps you sign in and renew it, and keeps nothing. with no heatsync account, a line you send files its emote picks with heatsync so other heatsync apps draw them; for the heatsync mark on your name, heatsync keeps your platform id and chat name until 30 days after your last line. chat isn't saved to disk unless you turn on `/chatlogs`, and whispers never are.
+no analytics, no telemetry, no crash reports sent anywhere. your heatsync login goes to heatsync.org only and is never logged or drawn on screen. a twitch or kick login made just to send stays on this computer, readable by you only; heatsync only helps you sign in and renew it, and keeps nothing. with no heatsync account, a line you send files its emote picks with heatsync so other heatsync apps draw them; for the heatsync mark on your name, heatsync keeps your platform id and chat name until 30 days after your last line. `/shareemotes` turns that off: nothing is filed and the line leaves exactly as typed. chat isn't saved to disk unless you turn on `/chatlogs`, and whispers never are.
 
 [docs/PRIVACY.md](docs/PRIVACY.md) lists every host the app talks to and what it sends, and every file it keeps.
 
