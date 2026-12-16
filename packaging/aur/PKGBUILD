@@ -8,7 +8,8 @@ pkgrel=1
 pkgdesc='twitch, kick and youtube chat in one native window, with heatsync emotes (prebuilt release)'
 url='https://github.com/mellen9999/heatsync-chat'
 license=(MIT)
-depends=(glibc fontconfig libxkbcommon wayland libx11 libxcb libxcursor libxi libxkbcommon-x11 ca-certificates)
+depends=(glibc fontconfig libxkbcommon wayland libx11 libxcb libxcursor libxi libxkbcommon-x11 ca-certificates ttf-font)
+# ttf-font: the window draws the text with a font the computer already has (fontconfig finds it). a bare box with none draws no text
 # the x11 libraries are hard dependencies: the window opens them on an x11 session, and without them it ends at start
 # ("failed to load one of xlib's shared libraries"). wayland-only machines carry a few small libraries more
 optdepends=(

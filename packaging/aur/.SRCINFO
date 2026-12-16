@@ -16,6 +16,7 @@ pkgbase = heatsync-chat-bin
 	depends = libxi
 	depends = libxkbcommon-x11
 	depends = ca-certificates
+	depends = ttf-font
 	optdepends = libnotify: desktop notification on an @mention
 	optdepends = xdg-utils: open the login page and links
 	optdepends = zenity: file dialog for uploads
