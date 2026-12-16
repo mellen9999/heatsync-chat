@@ -969,4 +969,71 @@ mod tests {
     let ink: i32 = (0..h).flat_map(|y| (x0..x1).map(move |x| (y, x))).map(|(y, x)| rest[y * wu + x][3] as i32).sum();
     assert!(ink > 0 && diff * 10 < ink * 4, "diff {diff} vs ink {ink}");
   }
+
+  // a two-colour hard-stop fill, one 20px tile marching: stepped, the name shows only red and blue
+  // and holds each position for a whole beat; the same paint gliding moves every frame.
+  // HSC_DUMP=$d/x.ppm cargo test --release a_stepped_two_colour -- --nocapture  stacks the frames
+  #[test]
+  fn a_stepped_two_colour_fill_shows_only_its_own_colours_and_holds_each_beat() {
+    let mk = |steps: serde_json::Value| {
+      let m = json!({"type": "flow", "speed": 1, "steps": steps});
+      let stops = json!([{"color": "#ff0000", "pos": 0}, {"color": "#ff0000", "pos": 50}, {"color": "#0000ff", "pos": 50}, {"color": "#0000ff", "pos": 100}]);
+      let fill = json!({"angle": 90, "layers": [{"kind": "linear", "stops": stops, "repeat": true, "tile": {"unit": "px", "size": 20}, "motion": m}]});
+      let base = Base { kind: BaseKind::Linear, angle: 90.0, tile: 0.0, stops: vec![(0.0, 0xff4040), (1.0, 0x4040ff)] };
+      let f = Fx::parse(&json!({"v": 2, "fill": fill, "effects": []}), base).unwrap();
+      let mut text = Text::new(3.0);
+      let nick = "wwwwwwww";
+      let w = text
+        .layout(nick, &[Span { range: 0..nick.len(), ink: Ink(theme::fg()), bold: true }], &[], 1e5)
+        .full_width()
+        .ceil() as i32;
+      (AnimArt::build(&mut text, nick, w, &f, true, 0xffffff), Scratch::new())
+    };
+    let times = [0.1f32, 0.3, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5];
+    // the first column holding opaque red ink, and whether any opaque pixel is neither red nor blue
+    let look = |px: &[Px], w: usize| {
+      let first = (0..w).find(|&x| (0..px.len() / w).any(|y| px[y * w + x] == [255, 0, 0, 255])).unwrap_or(w);
+      let other = px.iter().filter(|p| p[3] == 255 && **p != [255, 0, 0, 255] && **p != [0, 0, 255, 255]).count();
+      (first, other)
+    };
+    let mut stack: Vec<Px> = Vec::new();
+    for (label, steps) in [("stepped 4", json!(4)), ("glide", json!(null))] {
+      let (art, mut sc) = mk(steps);
+      let (w, h) = (art.w as usize, art.h as usize);
+      let mut seen = Vec::new();
+      for &t in &times {
+        let px = art.render(Some(t), &mut sc).to_vec();
+        seen.push((t, look(&px, w), hash(&px)));
+        stack.extend_from_slice(&px);
+      }
+      eprintln!("{label}: {}x{} first-red-column / off-palette opaque px / frame hash", w, h);
+      for (t, (first, other), hs) in &seen {
+        eprintln!("  t={t:.1} first_red={first} off_palette={other} hash={hs:016x}");
+      }
+      if label == "stepped 4" {
+        // at 3x a 5 css px beat is 15px, every 0.6s: 0.1,0.3,0.5 hold; 0.7,0.9,1.1 hold; 1.3,1.5 hold
+        assert!(seen.iter().all(|(_, (_, other), _)| *other == 0), "only the paint's own colours");
+        assert_eq!((seen[0].2, seen[1].2), (seen[1].2, seen[2].2));
+        assert_eq!((seen[3].2, seen[4].2), (seen[4].2, seen[5].2));
+        assert_eq!(seen[6].2, seen[7].2);
+        assert!(seen[0].2 != seen[3].2 && seen[3].2 != seen[6].2, "the beat moves the stripes");
+      } else {
+        let hs: std::collections::HashSet<u64> = seen.iter().map(|s| s.2).collect();
+        assert_eq!(hs.len(), times.len(), "a glide moves between every pair of frames");
+      }
+      let _ = h;
+    }
+    if let Some(path) = std::env::var_os("HSC_DUMP") {
+      let w = art_w(&mk(json!(4)).0);
+      let mut out = format!("P6 {} {} 255\n", w, stack.len() / w).into_bytes();
+      for p in &stack {
+        out.extend_from_slice(&[p[0], p[1], p[2]]);
+      }
+      std::fs::write(path, out).unwrap();
+    }
+  }
+
+  fn art_w(a: &AnimArt) -> usize {
+    a.w as usize
+  }
 }
