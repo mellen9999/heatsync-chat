@@ -238,3 +238,24 @@ fn the_licenses_flag_prints_the_shipped_file() {
   assert!(out.status.success());
   assert_eq!(String::from_utf8_lossy(&out.stdout), fs::read_to_string(root().join(FILE)).unwrap());
 }
+
+// what broke for a person: `heatsync-chat --licenses | head -1` panicked "failed printing to stdout" (exit 101)
+#[test]
+fn a_reader_that_stops_early_is_not_a_failure() {
+  use std::io::{BufRead, BufReader};
+  use std::process::Stdio;
+  let mut child = Command::new(env!("CARGO_BIN_EXE_heatsync-chat"))
+    .arg("--licenses")
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped())
+    .spawn()
+    .unwrap();
+  let mut first = String::new();
+  BufReader::new(child.stdout.take().unwrap()).read_line(&mut first).unwrap();
+  assert!(first.starts_with("heatsync chat is built from"), "{first}");
+  // the reader is gone with the rest unread: the file is far bigger than a pipe holds
+  let out = child.wait_with_output().unwrap();
+  let err = String::from_utf8_lossy(&out.stderr);
+  assert!(!err.contains("panicked") && err.is_empty(), "{err}");
+  assert!(out.status.success(), "{:?}", out.status);
+}

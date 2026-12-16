@@ -77,10 +77,21 @@ fn saved_tabs() -> Vec<Box<str>> {
   good
 }
 
-// a closed pipe (`| head`) ends it quietly: the text is long
-fn print_licenses() {
-  use std::io::Write;
-  let _ = std::io::stdout().write_all(include_str!("../THIRD-PARTY-NOTICES.txt").as_bytes());
+// the text to `out`, and the exit status: a closed pipe (`| head`, a pager quit) is a normal quiet end, any other
+// write error is one plain line and a failure
+fn write_all_quietly(out: &mut impl std::io::Write, text: &str) -> i32 {
+  match out.write_all(text.as_bytes()).and_then(|()| out.flush()) {
+    Ok(()) => 0,
+    Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => 0,
+    Err(e) => {
+      eprintln!("heatsync-chat: couldn't write the licenses: {e}");
+      1
+    }
+  }
+}
+
+fn print_licenses() -> i32 {
+  write_all_quietly(&mut std::io::stdout().lock(), include_str!("../THIRD-PARTY-NOTICES.txt"))
 }
 
 fn main() {
@@ -98,7 +109,10 @@ fn main() {
       "-h" | "--help" => return print!("{}", help()),
       "-V" | "--version" => return println!("heatsync-chat {}", env!("CARGO_PKG_VERSION")),
       // the licenses of the open-source packages inside, as the file shipped beside the app carries them
-      "--licenses" => return print_licenses(),
+      "--licenses" => match print_licenses() {
+        0 => return,
+        code => std::process::exit(code),
+      },
       _ => {
         eprintln!("{}", f("misc.cli.bad_option", &[("option", bad)]));
         std::process::exit(2);
@@ -188,5 +202,26 @@ mod tests {
     assert!(said.contains("no display found") && !said.contains(".cargo") && !said.contains('\n'), "{said}");
     // with a display the window library's own reason is the useful part
     assert!(no_window_line("x", true).contains("event loop: x"));
+  }
+
+  // a writer that fails the way a closed pipe or a full disk does
+  struct Fails(std::io::ErrorKind);
+  impl std::io::Write for Fails {
+    fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+      Err(self.0.into())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+      Ok(())
+    }
+  }
+
+  // what broke for a person: `heatsync-chat --licenses | head` panicked "failed printing to stdout"
+  #[test]
+  fn a_closed_pipe_ends_the_licenses_quietly_and_any_other_failure_does_not() {
+    assert_eq!(write_all_quietly(&mut Fails(std::io::ErrorKind::BrokenPipe), "text"), 0);
+    assert_eq!(write_all_quietly(&mut Fails(std::io::ErrorKind::StorageFull), "text"), 1);
+    let mut got = Vec::new();
+    assert_eq!(write_all_quietly(&mut got, "text"), 0);
+    assert_eq!(got, b"text");
   }
 }
