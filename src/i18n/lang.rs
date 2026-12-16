@@ -8,6 +8,20 @@ pub const CODES: [&str; 34] = [
 
 pub const EN: usize = 6;
 
+// the languages a person has read through, the same rule as the website's (`REVIEWED_LOCALES`): on `auto` the app
+// follows the computer's language only into one of these, any other computer language shows english. a language
+// picked in settings is always honoured, reviewed or not. a language joins this list when someone has read it
+pub const REVIEWED: [&str; 1] = ["en"];
+
+// what `auto` lands on for a computer whose language is `os`: that language when `reviewed` lists it, else english
+pub fn auto_in(os: usize, reviewed: &[&str]) -> usize {
+  if reviewed.contains(&CODES[os]) { os } else { EN }
+}
+
+pub fn auto(os: usize) -> usize {
+  auto_in(os, &REVIEWED)
+}
+
 // each language in its own words, for the picker
 pub const NATIVE: [&str; 34] = [
   "العربية",

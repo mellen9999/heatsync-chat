@@ -112,7 +112,7 @@ pub struct Choice {
 }
 
 choice! {
-  // the language every word is shown in: `auto` follows the os, the rest are the 34 of src/i18n (the index is the language's place + 1)
+  // the language every word is shown in: `auto` follows the os into a reviewed language (english otherwise), the rest are the 34 of src/i18n (the index is the language's place + 1)
   Language { Auto = "auto", Ar = "ar", Bg = "bg", Cs = "cs", Da = "da", De = "de", El = "el", En = "en", Es = "es", Fi = "fi", Fr = "fr", He = "he", Hi = "hi", Hu = "hu", Id = "id", It = "it", Ja = "ja", Ko = "ko", Ms = "ms", Nl = "nl", No = "no", Pl = "pl", PtBr = "pt_br", PtPt = "pt_pt", Ro = "ro", Ru = "ru", Sk = "sk", Sv = "sv", Th = "th", Tl = "tl", Tr = "tr", Uk = "uk", Vi = "vi", ZhCn = "zh_cn", ZhTw = "zh_tw" }
 }
 choice! {

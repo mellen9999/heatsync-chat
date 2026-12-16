@@ -79,7 +79,7 @@ fn saved_tabs() -> Vec<Box<str>> {
 
 fn main() {
   util::mem::limit_arenas();
-  // the terminal text (--help, errors) speaks the machine's language until a saved setting says otherwise
+  // the terminal text (--help, errors) speaks the machine's language when it is a reviewed one until a saved setting says otherwise
   i18n::apply(0);
   let args: Vec<String> = std::env::args().skip(1).collect();
   if args.iter().any(|a| a.starts_with('-')) {

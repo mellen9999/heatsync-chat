@@ -241,14 +241,36 @@ fn every_hole_of_a_line_is_filled_by_the_call_that_asks_for_it() {
 #[test]
 fn the_setting_beats_the_os_language() {
   let (de, fr) = (lang::index("de").unwrap(), lang::index("fr").unwrap());
-  // 0 = auto follows the os, any other value is its own language whatever the os says
-  assert_eq!(resolve(0, fr), fr);
+  // 0 = auto follows the os into a reviewed language only, any other value is its own language whatever the os says
+  assert_eq!(resolve(0, lang::EN), lang::EN);
   assert_eq!(resolve(lang::index("ja").unwrap() + 1, fr), lang::index("ja").unwrap());
   assert_eq!(resolve(de + 1, fr), de);
   assert_eq!(crate::model::settings::Language::ALL.len(), lang::CODES.len() + 1);
   for (i, c) in lang::CODES.iter().enumerate() {
     assert_eq!(crate::model::settings::Language::CHOICE.names[i + 1], c.to_lowercase());
   }
+}
+
+// what broke for a person: a computer set to german showed the app in a german nobody had read. auto now lands on
+// english unless the computer's language was reviewed; a picked language still always wins
+#[test]
+fn auto_follows_the_computer_only_into_a_reviewed_language() {
+  let (de, fr, ja) = (lang::index("de").unwrap(), lang::index("fr").unwrap(), lang::index("ja").unwrap());
+  assert_eq!(lang::REVIEWED, ["en"]);
+  // an unreviewed computer language shows english on auto
+  assert_eq!(resolve(0, de), lang::EN);
+  assert_eq!(resolve(0, ja), lang::EN);
+  assert_eq!(resolve(0, lang::EN), lang::EN);
+  // a picked language is that language, reviewed or not, whatever the computer says
+  assert_eq!(resolve(de + 1, fr), de);
+  assert_eq!(resolve(ja + 1, lang::EN), ja);
+  // a language added to the reviewed list is followed again; the others still are not
+  assert_eq!(lang::auto_in(de, &["en", "de"]), de);
+  assert_eq!(lang::auto_in(fr, &["en", "de"]), lang::EN);
+  assert_eq!(lang::auto_in(lang::EN, &["de"]), lang::EN);
+  // the computer's own tag still maps to its nearest language: only the pick is held back
+  assert_eq!(lang::map_tag("de_AT.UTF-8"), Some(de));
+  assert_eq!(lang::auto(lang::map_tag("de_AT.UTF-8").unwrap()), lang::EN);
 }
 
 #[test]

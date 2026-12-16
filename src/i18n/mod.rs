@@ -1,4 +1,4 @@
-// every word the app shows, in the language of the machine (or the one picked in settings).
+// every word the app shows: english, unless the one picked in settings says another (on `auto` the machine's language only counts once it is reviewed).
 // `t("area.key")` looks a string up; `f` fills `{name}` holes; `tn` picks the plural form for a count.
 // the strings live in `locales/<code>.json`, embedded, flat `key → text`. a key a language lacks falls back to
 // english, and one english lacks is a bug a test catches: it draws as nothing, never as the raw key.
@@ -62,9 +62,10 @@ pub fn apply(setting: usize) {
   set(resolve(setting, if cfg!(test) { lang::EN } else { lang::os() }));
 }
 
-// what the setting picks: itself, or the os's language when it is `auto`. the setting wins over the os
+// what the setting picks: itself, or on `auto` the os's language when it is a reviewed one (english otherwise). the
+// setting wins over the os, reviewed or not
 pub fn resolve(setting: usize, os: usize) -> usize {
-  if setting == 0 { os } else { setting - 1 }
+  if setting == 0 { lang::auto(os) } else { setting - 1 }
 }
 
 fn lookup(key: &str) -> Option<&'static str> {
