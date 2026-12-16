@@ -1,12 +1,12 @@
 # heatsync-chat
 
-twitch, kick and youtube chat in one native window, with [heatsync](https://heatsync.org) emotes, paints and badges — the heatsync extension's multichat as its own app, no browser. linux (wayland or x11) and windows 10 or newer.
+twitch, kick and youtube chat in one native window, with [heatsync](https://heatsync.org/?ref=gh) emotes, paints and badges — the heatsync extension's multichat as its own app, no browser. linux (wayland or x11) and windows 10 or newer.
 
 - several channels in one tab, merged or one at a time; feed, whispers and mentions tabs
 - your emotes everywhere: heatsync, 7tv, bttv and ffz, animated, with the same emote rules as the site and the extension
 - paints, badges, name colors and themes, the same as on the site
 - replies and threads, pins, predictions, subs, raids, cheers, mod actions on twitch and kick
-- every language the extension speaks; it follows your system language (`/language`)
+- every language the extension speaks: english until you pick one (`/language`)
 - vim keys if you want them (`/vi`), a mouse if you don't
 - send with just a twitch or kick login: no heatsync account, the login stays on this computer and your lines go straight to the platform. a heatsync account still adds youtube sending, whispers and dms, your own emote inventory, mention rules and settings that follow you
 
@@ -111,4 +111,4 @@ cargo build --release
 
 MIT
 
-the open-source packages inside carry their own licenses: `heatsync-chat --licenses` prints them, and `THIRD-PARTY-NOTICES.txt` ships beside the app in every download and package
+the open-source packages inside carry their own licenses: `heatsync-chat --licenses` prints them, and `THIRD-PARTY-NOTICES.txt` is in every linux archive and package
