@@ -10,7 +10,7 @@
 # the same binaries also ship as .deb and .rpm (packaging/pkg.sh: x86_64 + aarch64, no repository), listed in SHA256SUMS
 # windows ships as one bare exe, heatsync-chat-x86_64-windows.exe, plus its .sig2: no zip, no installer
 # (the landing page links the exe; the in-app updater takes the same file)
-# when it's out and looks right, the arch and winget packages follow:  sh packaging/aur.sh, sh packaging/winget.sh   (see those files)
+# when it's out and looks right, the arch, scoop and winget packages follow:  sh packaging/aur.sh, sh packaging/scoop.sh, sh packaging/winget.sh   (see those files)
 set -eu
 cd "$(git rev-parse --show-toplevel)"
 key="$HOME/.config/heatsync-chat-release/sign.pem"
@@ -122,4 +122,4 @@ install (windows): download heatsync-chat-x86_64-windows.exe and run it. windows
 already installed? the ↑ button on the tab bar updates in one click (a .deb or .rpm copy: it opens this page, install the newest file)." \
   $upload
 echo "released $tag"
-echo "next: sh packaging/aur.sh and sh packaging/winget.sh   (refresh the arch and winget packages for it; publishing each is a separate step)"
+echo "next: sh packaging/aur.sh, sh packaging/scoop.sh and sh packaging/winget.sh   (refresh the arch, scoop and winget packages for it; publishing each is a separate step)"
