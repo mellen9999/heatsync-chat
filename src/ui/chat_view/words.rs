@@ -114,7 +114,6 @@ fn lay_words(
   // (and the end of its word, which holds the 0 of a `🌐0`)
   let mut emoji: Option<(usize, usize, usize, usize)> = None;
   let mut first = true;
-  let mut at = 0usize;
   // the last emote drawn as a base: its box and its native size
   let mut last: Option<(usize, (u16, u16))> = None;
   // the top picture of the stack being built, at its drawn size, and the room the layers under it take
@@ -127,9 +126,7 @@ fn lay_words(
   let mut waiting: Vec<(u32, u32)> = Vec::new();
   // cheer words drawn as art so far on this line
   let mut cheers = 0;
-  for (i, word) in m.body.split(' ').enumerate() {
-    let (a, b) = (at, at + word.len());
-    at = b + 1;
+  for (i, (a, b, word)) in crate::emotes::resolve::words(&m.body).enumerate() {
     // a link folded into its picture is still a link: not a picture of the line
     if folded(fold, a, b) {
       read.push(only::Kind::Text);

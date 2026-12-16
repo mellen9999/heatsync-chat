@@ -25,6 +25,47 @@ pub struct Sources<'a> {
 // url, native size (0 = unknown), zero-width overlay, where it came from
 pub type Found = (Box<str>, (u16, u16), bool, Scope);
 
+// the words of a line the way a row is laid out: split on single spaces, each with its body byte range. layout,
+// its modifier read and `place_own` all walk a body through this, so a range means the same word in all three
+pub fn words(body: &str) -> impl Iterator<Item = (usize, usize, &str)> {
+  let mut at = 0usize;
+  body.split(' ').map(move |w| {
+    let a = at;
+    at = a + w.len() + 1;
+    (a, a + w.len(), w)
+  })
+}
+
+// our own twitch row, made from USERSTATE, carries no emote positions. this puts on it the ones twitch will mark
+// for everyone else: the words that are twitch's globals or our sub / follower emotes, by exact name (the same rule
+// as the OWN read in `exact`). a row that has them keeps them whatever later happens to the sets (a logout, an empty
+// answer); a row made before the sets landed gains them when they do. never over a placement already there.
+// true = the row changed
+pub fn place_own(emotes: &Emotes, chan: &str, m: &mut Message) -> bool {
+  if !m.has(flag::OWN) || m.platform != Platform::Twitch {
+    return false;
+  }
+  let mut add = Vec::new();
+  for (a, b, word) in words(&m.body) {
+    let taken = m.emotes.iter().any(|(r, _)| r.start as usize == a && r.end as usize == b);
+    if taken || word.is_empty() {
+      continue;
+    }
+    if let Some(e) = emotes.twitch_global(word).or_else(|| emotes.sub(chan, word)) {
+      add.push((a as u32..b as u32, e.url.clone()));
+    }
+  }
+  if add.is_empty() {
+    return false;
+  }
+  let mut all = std::mem::take(&mut m.emotes).into_vec();
+  all.extend(add);
+  all.sort_by_key(|(r, _)| r.start);
+  all.truncate(crate::net::relay::MAX_EMOTES);
+  m.emotes = all.into();
+  true
+}
+
 // the word at body bytes a..b as an emote: twitch's own by position, else by name
 pub fn find_word(src: &mut Sources, chan: &str, m: &Message, a: usize, b: usize, word: &str) -> Option<Found> {
   let sender = (m.platform == Platform::Twitch).then(|| m.user_id.parse::<u64>().ok()).flatten();

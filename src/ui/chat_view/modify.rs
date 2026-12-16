@@ -45,11 +45,8 @@ pub(super) fn bindings(
   if !m.body.split(' ').any(mods::is) {
     return Vec::new();
   }
-  let mut at = 0usize;
   let mut line = Vec::new();
-  for word in m.body.split(' ') {
-    let (a, b) = (at, at + word.len());
-    at = b + 1;
+  for (a, b, word) in crate::emotes::resolve::words(&m.body) {
     let kind = if word.is_empty() || folded(fold, a, b) {
       Word::Gap
     } else {

@@ -103,6 +103,13 @@ fn rows(owned: bool, blocked: bool, logged_in: bool, pinned: Option<bool>, url: 
 }
 
 impl App {
+  // your own twitch rows made before an emote set of yours landed take its pictures (`only` = one room's)
+  pub(super) fn place_own_rows(&mut self, only: Option<&str>) {
+    for v in self.tabs.iter_mut().flat_map(super::Tab::views) {
+      v.place_own_all(&self.res.emotes, only);
+    }
+  }
+
   // is this exact emote (same name, same image) in your own heatsync inventory?
   pub(super) fn owned(&mut self, hit: &EmoteHit) -> bool {
     let Some(id) = self.me.as_ref().and_then(|m| m.twitch_id) else { return false };

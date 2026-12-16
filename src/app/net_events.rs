@@ -426,6 +426,8 @@ impl App {
           return;
         }
         self.leg_echo(Platform::Twitch, ch, &m);
+        // your own row has no emote positions: it takes the ones twitch will mark, now, so they outlast the sets
+        crate::emotes::resolve::place_own(&self.res.emotes, ch, &mut m);
         // before a fold can drop it: the copy that folds is the one that knows your badges
         self.note_own(ch, &m);
         self.file_own_twitch(ch, &m);
@@ -1093,6 +1095,7 @@ impl App {
       NetEvent::FavoritesSaved(taken) => self.favorites_answered(taken),
       NetEvent::SubEmotes(set) => {
         self.res.emotes.set_subs(set);
+        self.place_own_rows(None);
         self.relayout_where(None);
         self.input_dirty = true;
         self.wake();
@@ -1101,6 +1104,7 @@ impl App {
         // an answer for an account that has since gone is nobody's
         if self.me.is_some() {
           self.res.emotes.set_followers(&room, set);
+          self.place_own_rows(Some(&room));
           self.relayout_where(None);
           self.input_dirty = true;
           self.wake();

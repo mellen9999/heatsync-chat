@@ -78,4 +78,18 @@ impl ChatView {
     self.stale = true;
     true
   }
+
+  // the sets of your own twitch emotes (your subs', a room's follower emotes) landed: your own rows made before
+  // them take the pictures (`resolve::place_own`). `only` = one room's rows (a follower set is its room's); none =
+  // every row (the subs are yours anywhere). a changed row alone lays out again
+  pub fn place_own_all(&mut self, emotes: &crate::emotes::Emotes, only: Option<&str>) {
+    for r in self.rows.iter_mut().filter(|r| r.msg.has(flag::OWN)) {
+      // your own rows are few: the room is copied out so the row can be written
+      let chan: Box<str> = room(&r.msg, &self.channel).into();
+      if only.is_none_or(|o| o == &*chan) && crate::emotes::resolve::place_own(emotes, &chan, &mut r.msg) {
+        Self::touch(r);
+        self.stale = true;
+      }
+    }
+  }
 }

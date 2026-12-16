@@ -142,3 +142,93 @@ fn twitchs_echo_standing_lends_nothing_and_a_send_to_kick_alone_has_no_twitch_le
   let rows = legs(&mut a, "nl_kripp");
   assert_eq!(rows, [(Platform::Twitch, false), (Platform::Kick, false), (Platform::Twitch, false)]);
 }
+
+// your own twitch row has no emote positions (twitch's USERSTATE names none): the sub emotes and twitch globals in it
+// are put on the row when it is made, so what later happens to the sets (a logout, an empty answer) does not take
+// the picture back, and a row made before the sets landed takes it when they do
+const SUB: &str = "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_dellor/default/dark/1.0";
+
+fn sub_set() -> crate::emotes::Set {
+  let e = crate::emotes::Emote { url: SUB.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
+  [("dellorEat".into(), e)].into()
+}
+
+// your own twitch line as `own_message` makes it: no positions, the OWN flag
+fn own_row(id: &str, body: &str) -> Message {
+  let mut m = echo(Platform::Twitch, id, body);
+  m.flags |= crate::model::message::flag::OWN;
+  m
+}
+
+// the rows of the room's tab
+fn rows(a: &mut App) -> Vec<Message> {
+  let at = a.tabs.iter().position(|t| t.sources.iter().any(|s| &*s.1 == "nl_kripp")).unwrap();
+  a.tabs[at].view.msgs().cloned().collect()
+}
+
+// what the row `id` of the tab draws `word` as (the word is the whole body here)
+fn drawn(a: &mut App, id: &str, word: &str) -> Option<String> {
+  let m = rows(a).into_iter().find(|m| &*m.id == id).expect("the row");
+  crate::emotes::resolve::find_word(&mut a.res.sources(), "nl_kripp", &m, 0, word.len(), word).map(|f| f.0.to_string())
+}
+
+#[test]
+fn own_twitch_row_keeps_its_sub_emote_when_the_sub_set_empties() {
+  let mut a = app();
+  a.res.emotes.set_subs(sub_set());
+  a.on_chat("nl_kripp", Chat::Msg(own_row("o1", "dellorEat")));
+  assert_eq!(drawn(&mut a, "o1", "dellorEat").as_deref(), Some(SUB), "drawn when sent");
+  // a site logout ends the session: no account, no sub list
+  a.on_net(NetEvent::Me(None));
+  assert!(a.res.emotes.sub("nl_kripp", "dellorEat").is_none(), "the set is gone");
+  a.redraw();
+  assert_eq!(drawn(&mut a, "o1", "dellorEat").as_deref(), Some(SUB), "the row keeps its picture");
+}
+
+#[test]
+fn own_row_made_before_subs_land_gains_its_picture_and_keeps_it() {
+  let mut a = app();
+  a.on_chat("nl_kripp", Chat::Msg(own_row("o1", "dellorEat")));
+  assert_eq!(drawn(&mut a, "o1", "dellorEat"), None, "no list yet: a word");
+  a.on_net(NetEvent::SubEmotes(sub_set()));
+  assert_eq!(drawn(&mut a, "o1", "dellorEat").as_deref(), Some(SUB), "the list landed: the row takes it");
+  a.on_net(NetEvent::SubEmotes(Default::default()));
+  a.redraw();
+  assert_eq!(drawn(&mut a, "o1", "dellorEat").as_deref(), Some(SUB), "an empty answer takes nothing back");
+}
+
+#[test]
+fn only_your_own_twitch_rows_take_your_sub_emotes() {
+  use crate::model::message::flag;
+  let mut a = app();
+  a.res.emotes.set_subs(sub_set());
+  let mut theirs = echo(Platform::Twitch, "t1", "dellorEat");
+  theirs.login = "other".into();
+  a.on_chat("nl_kripp", Chat::Msg(theirs));
+  // kick shows the word as text: the flag alone does not make a kick or youtube row twitch's
+  let mut kick = echo(Platform::Kick, "k1", "dellorEat");
+  kick.flags |= flag::OWN;
+  a.on_relay(Platform::Kick, "nl_kripp", vec![kick], false);
+  a.on_net(NetEvent::SubEmotes(sub_set()));
+  let placed: Vec<_> = rows(&mut a).iter().filter(|m| m.kind.said()).map(|m| m.emotes.len()).collect();
+  assert_eq!(placed, [0, 0], "someone else's line and your kick line have no placed emote");
+  assert_eq!(drawn(&mut a, "t1", "dellorEat"), None, "someone else's word stays a word");
+}
+
+#[test]
+fn placing_your_own_emotes_twice_adds_nothing_and_never_overwrites() {
+  use crate::emotes::resolve::place_own;
+  let mut a = app();
+  a.res.emotes.set_subs(sub_set());
+  let mut m = own_row("o1", "hi dellorEat dellorEat");
+  assert!(place_own(&a.res.emotes, "nl_kripp", &mut m));
+  let first = m.emotes.clone();
+  assert_eq!(first.iter().map(|(r, _)| (r.start, r.end)).collect::<Vec<_>>(), [(3, 12), (13, 22)]);
+  assert!(!place_own(&a.res.emotes, "nl_kripp", &mut m), "the second call changes nothing");
+  assert_eq!(m.emotes, first);
+  // a placement already there is the platform's word on it
+  let mut m = own_row("o2", "dellorEat");
+  m.emotes = Box::new([(0..9, "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0".into())]);
+  assert!(!place_own(&a.res.emotes, "nl_kripp", &mut m));
+  assert_eq!(&*m.emotes[0].1, "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0");
+}
