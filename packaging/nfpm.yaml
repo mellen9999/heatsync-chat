@@ -49,6 +49,15 @@ contents:
     expand: true
     type: license
     packager: rpm
+  - src: ${PKG_SRC}/THIRD-PARTY-NOTICES.txt
+    dst: /usr/share/licenses/heatsync-chat/THIRD-PARTY-NOTICES.txt
+    expand: true
+    packager: deb
+  - src: ${PKG_SRC}/THIRD-PARTY-NOTICES.txt
+    dst: /usr/share/licenses/heatsync-chat/THIRD-PARTY-NOTICES.txt
+    expand: true
+    type: license
+    packager: rpm
 
 # what the binary loads: fontconfig is linked, the rest is opened when the window starts (wayland or x11, whichever
 # the session is). all of it is a hard dependency, the x11 libraries too: a recommends is skipped by zypper (and by an

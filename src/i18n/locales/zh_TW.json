@@ -1027,7 +1027,7 @@
  "keys.typing.16": "重送未確認的訊息",
  "keys.typing.name": "輸入",
  "misc.cli.bad_option": "heatsync-chat：沒有這個選項 {option}（heatsync-chat --help 可列出）",
- "misc.cli.help": "heatsync-chat：heatsync multichat 覆蓋層，作為獨立視窗\n\n用法：heatsync-chat [channel ...]\n\n  channel        twitch 名稱（forsen）、kick:name 或 yt:@handle。每個一個分頁；用引號\n                 將多個詞括在一起可合併成一個分頁。它們只在本次執行時開啟：\n                 你保存的分頁維持原樣\n  (no channel)   重新開啟你上次的分頁\n  -h, --help     顯示此說明\n  -V, --version  顯示版本\n  --bench [n]    不開視窗，用 n 行假資料測試繪製速度（預設 10000）\n  --flood        一個充滿假熱門聊天的視窗，用於測試\n\n一次只有一個視窗：開啟第二個會將第一個帶到前面（並開啟你指定的頻道）。\n你的設定與分頁在 {config}，圖片快取在\n{cache}。兩者都僅限你自己使用。",
+ "misc.cli.help": "heatsync-chat：heatsync multichat 覆蓋層，作為獨立視窗\n\n用法：heatsync-chat [channel ...]\n\n  channel        twitch 名稱（forsen）、kick:name 或 yt:@handle。每個一個分頁；用引號\n                 將多個詞括在一起可合併成一個分頁。它們只在本次執行時開啟：\n                 你保存的分頁維持原樣\n  (no channel)   重新開啟你上次的分頁\n  -h, --help     顯示此說明\n  -V, --version  顯示版本\n  --licenses     顯示開源授權\n  --bench [n]    不開視窗，用 n 行假資料測試繪製速度（預設 10000）\n  --flood        一個充滿假熱門聊天的視窗，用於測試\n\n一次只有一個視窗：開啟第二個會將第一個帶到前面（並開啟你指定的頻道）。\n你的設定與分頁在 {config}，圖片快取在\n{cache}。兩者都僅限你自己使用。",
  "misc.cli.no_window": "無法在這台電腦上開啟視窗",
  "misc.cli.open_body": "請找它的視窗",
  "misc.cli.open_said": "heatsync-chat 已經開啟：請找它的視窗（在那裡按 ctrl-t 可新增頻道）。同一時間只會執行一個，這樣兩個就不會覆蓋彼此保存的分頁",

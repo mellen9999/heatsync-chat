@@ -1027,7 +1027,7 @@
  "keys.typing.16": "確認できなかった送信をもう一度送る",
  "keys.typing.name": "入力",
  "misc.cli.bad_option": "heatsync-chat: {option} というオプションはありません (heatsync-chat --help で一覧表示)",
- "misc.cli.help": "heatsync-chat: heatsync multichat オーバーレイを独立ウィンドウで\n\n使い方: heatsync-chat [channel ...]\n\n  channel        twitch 名 (forsen)、kick:name か yt:@handle。1つにつき1タブ。\n                 複数語を引用符で囲むと1つのタブに結合。今回の実行のみ開き、\n                 保存済みのタブはそのまま\n  (channel なし) 前回のタブを開き直す\n  -h, --help     これを表示\n  -V, --version  バージョンを表示\n  --bench [n]    ウィンドウなしで n 行のダミー (既定 10000) で描画速度を確認\n  --flood        テスト用に混雑したダミーチャットのウィンドウ\n\nウィンドウは1つだけ: 2つ目を開くと最初のものが前面に出ます (指定したチャンネルも開く)。\n設定とタブは {config}、画像キャッシュは\n{cache} にあります。どちらもあなた専用です。",
+ "misc.cli.help": "heatsync-chat: heatsync multichat オーバーレイを独立ウィンドウで\n\n使い方: heatsync-chat [channel ...]\n\n  channel        twitch 名 (forsen)、kick:name か yt:@handle。1つにつき1タブ。\n                 複数語を引用符で囲むと1つのタブに結合。今回の実行のみ開き、\n                 保存済みのタブはそのまま\n  (channel なし) 前回のタブを開き直す\n  -h, --help     これを表示\n  -V, --version  バージョンを表示\n  --licenses     オープンソースのライセンスを表示\n  --bench [n]    ウィンドウなしで n 行のダミー (既定 10000) で描画速度を確認\n  --flood        テスト用に混雑したダミーチャットのウィンドウ\n\nウィンドウは1つだけ: 2つ目を開くと最初のものが前面に出ます (指定したチャンネルも開く)。\n設定とタブは {config}、画像キャッシュは\n{cache} にあります。どちらもあなた専用です。",
  "misc.cli.no_window": "このコンピューターでウィンドウを開けません",
  "misc.cli.open_body": "そのウィンドウを探してください",
  "misc.cli.open_said": "heatsync-chat は既に開いています: そのウィンドウを探してください (そこで ctrl-t でチャンネル追加)。同時に動くのは1つだけなので、保存済みタブを上書きし合うことはありません",

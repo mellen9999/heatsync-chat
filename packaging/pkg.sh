@@ -62,7 +62,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 src=$tmp/src
 mkdir -p "$src"
-git archive "$ref" LICENSE packaging/heatsync-chat.desktop assets/icon-48.png assets/icon-96.png assets/icon-128.png \
+git archive "$ref" LICENSE THIRD-PARTY-NOTICES.txt packaging/heatsync-chat.desktop assets/icon-48.png assets/icon-96.png assets/icon-128.png \
   assets/icon-256.png assets/icon-512.png | tar -x -C "$src"
 
 base="https://github.com/$repo/releases/download/$tag"

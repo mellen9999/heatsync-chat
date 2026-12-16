@@ -1027,7 +1027,7 @@
  "keys.typing.16": "重发未确认的消息",
  "keys.typing.name": "输入",
  "misc.cli.bad_option": "heatsync-chat: 没有选项 {option}（heatsync-chat --help 可列出）",
- "misc.cli.help": "heatsync-chat: heatsync multichat 叠加层，作为独立窗口\n\n用法: heatsync-chat [channel ...]\n\n  channel        twitch 名称 (forsen)、kick:name 或 yt:@handle。每个一个标签页；\n                 用引号括起多个词可合并为一个标签页。仅本次运行打开：\n                 已保存的标签页保持不变\n  (无 channel)   重新打开上次的标签页\n  -h, --help     显示此帮助\n  -V, --version  显示版本\n  --bench [n]    不开窗口，用 n 条假消息测试绘制速度（默认 10000）\n  --flood        一个模拟繁忙聊天的窗口，用于测试\n\n同一时间只有一个窗口：打开第二个会把第一个带到前台（并打开你给的频道）。\n你的设置和标签页在 {config}，图片缓存在\n{cache}。两者都仅你可见。",
+ "misc.cli.help": "heatsync-chat: heatsync multichat 叠加层，作为独立窗口\n\n用法: heatsync-chat [channel ...]\n\n  channel        twitch 名称 (forsen)、kick:name 或 yt:@handle。每个一个标签页；\n                 用引号括起多个词可合并为一个标签页。仅本次运行打开：\n                 已保存的标签页保持不变\n  (无 channel)   重新打开上次的标签页\n  -h, --help     显示此帮助\n  -V, --version  显示版本\n  --licenses     显示开源许可证\n  --bench [n]    不开窗口，用 n 条假消息测试绘制速度（默认 10000）\n  --flood        一个模拟繁忙聊天的窗口，用于测试\n\n同一时间只有一个窗口：打开第二个会把第一个带到前台（并打开你给的频道）。\n你的设置和标签页在 {config}，图片缓存在\n{cache}。两者都仅你可见。",
  "misc.cli.no_window": "无法在这台电脑上打开窗口",
  "misc.cli.open_body": "请找它的窗口",
  "misc.cli.open_said": "heatsync-chat 已经打开：请找它的窗口（在那里按 ctrl-t 添加频道）。同一时间只运行一个，这样两个不会覆盖彼此保存的标签页",

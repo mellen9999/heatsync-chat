@@ -77,6 +77,12 @@ fn saved_tabs() -> Vec<Box<str>> {
   good
 }
 
+// a closed pipe (`| head`) ends it quietly: the text is long
+fn print_licenses() {
+  use std::io::Write;
+  let _ = std::io::stdout().write_all(include_str!("../THIRD-PARTY-NOTICES.txt").as_bytes());
+}
+
 fn main() {
   util::mem::limit_arenas();
   // the terminal text (--help, errors) speaks the machine's language when it is a reviewed one until a saved setting says otherwise
@@ -91,6 +97,8 @@ fn main() {
     match bad.as_str() {
       "-h" | "--help" => return print!("{}", help()),
       "-V" | "--version" => return println!("heatsync-chat {}", env!("CARGO_PKG_VERSION")),
+      // the licenses of the open-source packages inside, as the file shipped beside the app carries them
+      "--licenses" => return print_licenses(),
       _ => {
         eprintln!("{}", f("misc.cli.bad_option", &[("option", bad)]));
         std::process::exit(2);

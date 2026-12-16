@@ -110,3 +110,5 @@ cargo build --release
 ## license
 
 MIT
+
+the open-source packages inside carry their own licenses: `heatsync-chat --licenses` prints them, and `THIRD-PARTY-NOTICES.txt` ships beside the app in every download and package

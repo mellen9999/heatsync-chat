@@ -44,4 +44,8 @@ package() {
   install -Dm644 icon-256.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/heatsync-chat.png"
   install -Dm644 icon-512.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/heatsync-chat.png"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  # the licenses of the open-source packages inside. releases cut before this file existed lack it (the guard)
+  if [ -f THIRD-PARTY-NOTICES.txt ]; then
+    install -Dm644 THIRD-PARTY-NOTICES.txt "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-NOTICES.txt"
+  fi
 }

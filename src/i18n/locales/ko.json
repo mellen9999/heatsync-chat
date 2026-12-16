@@ -1027,7 +1027,7 @@
  "keys.typing.16": "확인되지 않은 전송 다시 보내기",
  "keys.typing.name": "입력",
  "misc.cli.bad_option": "heatsync-chat: {option}(이)라는 옵션 없음 (heatsync-chat --help로 목록 확인)",
- "misc.cli.help": "heatsync-chat: heatsync 멀티챗 오버레이를 독립 창으로\n\n사용법: heatsync-chat [channel ...]\n\n  channel        twitch 이름 (forsen), kick:name 또는 yt:@handle. 탭 하나씩; 여러 단어를\n                 따옴표로 묶으면 한 탭으로 병합. 이번 실행에서만 열리며\n                 저장된 탭은 그대로 유지됨\n  (channel 없음)  지난번 탭을 다시 열기\n  -h, --help     이 도움말 보기\n  -V, --version  버전 보기\n  --bench [n]    창 없이 가짜 줄 n개로 그리기 속도 측정 (기본 10000)\n  --flood        테스트용 가짜 폭주 채팅 창\n\n창은 한 번에 하나: 두 번째를 열면 첫 번째가 앞으로 나옴 (주어진 채널도 열림).\n설정과 탭은 {config}에, 사진 캐시는\n{cache}에 있음. 둘 다 나만 접근 가능.",
+ "misc.cli.help": "heatsync-chat: heatsync 멀티챗 오버레이를 독립 창으로\n\n사용법: heatsync-chat [channel ...]\n\n  channel        twitch 이름 (forsen), kick:name 또는 yt:@handle. 탭 하나씩; 여러 단어를\n                 따옴표로 묶으면 한 탭으로 병합. 이번 실행에서만 열리며\n                 저장된 탭은 그대로 유지됨\n  (channel 없음)  지난번 탭을 다시 열기\n  -h, --help     이 도움말 보기\n  -V, --version  버전 보기\n  --licenses     오픈소스 라이선스 보기\n  --bench [n]    창 없이 가짜 줄 n개로 그리기 속도 측정 (기본 10000)\n  --flood        테스트용 가짜 폭주 채팅 창\n\n창은 한 번에 하나: 두 번째를 열면 첫 번째가 앞으로 나옴 (주어진 채널도 열림).\n설정과 탭은 {config}에, 사진 캐시는\n{cache}에 있음. 둘 다 나만 접근 가능.",
  "misc.cli.no_window": "이 컴퓨터에서 창을 열 수 없음",
  "misc.cli.open_body": "그 창을 찾아보세요",
  "misc.cli.open_said": "heatsync-chat이 이미 열려 있음: 그 창을 찾아보세요 (거기서 ctrl-t로 채널 추가). 한 번에 하나만 실행되어 서로 저장된 탭을 덮어쓰지 않음",
