@@ -342,7 +342,7 @@ mod select;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
-mod tests_big;
+pub(crate) mod tests_big;
 #[cfg(test)]
 mod tests_cheer;
 #[cfg(test)]

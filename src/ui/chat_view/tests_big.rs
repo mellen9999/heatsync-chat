@@ -90,6 +90,33 @@ fn lay(res: &mut Res, m: &Message, look: u8, width: i32) -> super::Laid {
   layout_row(res, "c", m, look, width, NO_OPTS)
 }
 
+// the box vectors' room: every name held (the ones in `zw` overlays), the catalog's names too (a picked emote
+// travels with its vouch), and the stacks a line draws in it: per box its emoji base, its pictures, the emoji on it
+pub(crate) fn row_room(room: &[String], catalog: &[String], zw: &[String]) -> Res {
+  let mut res = Res::new(1.0);
+  let e = |n: &str| Emote {
+    url: format!("https://cdn.7tv.app/emote/{n}/1x.webp").into(),
+    w: 28,
+    h: 28,
+    zero_width: zw.iter().any(|z| z == n),
+    season: None,
+    cw: 0,
+  };
+  res.emotes.set(Some("c"), Provider::SevenTv, room.iter().chain(catalog).map(|n| (n.as_str().into(), e(n))).collect());
+  res
+}
+
+pub(crate) type RowShape = (Option<String>, usize, Vec<String>);
+
+pub(crate) fn row_shapes(res: &mut Res, body: &str) -> (Vec<RowShape>, String) {
+  let l = lay(res, &said(body), 0, 400);
+  let boxes = l.boxes.iter().map(|b| {
+    let pics = usize::from(b.img != crate::images::NO_IMG) + b.zw.len();
+    (b.glyph.as_deref().map(str::to_owned), pics, b.over.iter().map(|o| o.1.to_string()).collect())
+  });
+  (boxes.collect(), l.text.to_string())
+}
+
 // the slots of a line, in its order: width, height
 fn slots_at(res: &mut Res, m: &Message, look: u8, width: i32) -> Vec<(f32, f32)> {
   lay(res, m, look, width)
