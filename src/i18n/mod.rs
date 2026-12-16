@@ -37,9 +37,13 @@ mod cur {
 }
 static TABLES: [OnceLock<Table>; 34] = [const { OnceLock::new() }; 34];
 
+#[cfg(test)]
+mod ledger;
 mod locales;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_ledger;
 use locales::SOURCES;
 
 fn table(i: usize) -> &'static Table {
