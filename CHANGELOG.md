@@ -2,6 +2,14 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.71 · 2026-12-16
+
+- feat(paint): a jumpy fill steps in the desktop as it does on the site: same jumps, the 3 a second cap, a bounce as two halves
+- fix(chat): a name or words left open on a direction override end with themselves, not the row: the words no longer run backwards or land left of the name
+- fix(chat): a word with a direction override in it is text, not a link: it read as another address than the one it opened
+- fix(chat): a break in a kick or youtube line is a space, not a second row with no name
+- fix(card): an account or follow 725 days old read `1y 12mo` and now reads `1y 11mo`
+
 ## 0.4.70 · 2026-12-15
 
 - fix(input): `🔥 🌐0` draws stacked in the box the moment the 0 is typed, no space needed; tab on a typed emote overlay (`LULE0`) finishes it like a space does
