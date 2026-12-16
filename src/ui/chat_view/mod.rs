@@ -1279,3 +1279,5 @@ impl ChatView {
     });
   }
 }
+#[cfg(test)]
+mod tests_hostile;

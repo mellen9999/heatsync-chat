@@ -51,6 +51,38 @@ pub fn clamp(s: &str, max: usize) -> &str {
   &s[..end]
 }
 
+// what closes every direction override, embedding and isolate in `s` that it leaves open, in the order they
+// must close. a stranger's name or words with one left open reorder everything after them in the row (the
+// colon, the words, the next name); with these after them they end where the stranger's text ends. a
+// balanced line (honest right-to-left text pasted with its own closing marks) gets nothing
+pub fn bidi_closers(s: &str) -> String {
+  const PDF: char = '\u{202c}';
+  const PDI: char = '\u{2069}';
+  let mut open: Vec<char> = Vec::new();
+  for c in s.chars() {
+    match c {
+      '\u{202a}'..='\u{202b}' | '\u{202d}'..='\u{202e}' => open.push(PDF),
+      '\u{2066}'..='\u{2068}' => open.push(PDI),
+      PDF => {
+        // closes the nearest embedding; one opened inside an isolate is not its to close
+        if let Some(i) = open.iter().rposition(|k| *k == PDF)
+          && !open[i..].contains(&PDI)
+        {
+          open.truncate(i);
+        }
+      }
+      PDI => {
+        // closes the nearest isolate and everything opened inside it
+        if let Some(i) = open.iter().rposition(|k| *k == PDI) {
+          open.truncate(i);
+        }
+      }
+      _ => {}
+    }
+  }
+  open.into_iter().rev().collect()
+}
+
 // one url path segment, RFC 3986 unreserved bytes kept and everything else %XX
 pub fn path_seg(s: &str) -> String {
   let mut out = String::with_capacity(s.len());
@@ -67,6 +99,26 @@ pub fn path_seg(s: &str) -> String {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn what_a_stranger_leaves_open_is_closed_and_what_is_balanced_is_left() {
+    assert_eq!(bidi_closers("bob\u{202e}"), "\u{202c}");
+    assert_eq!(bidi_closers("bob\u{2067}"), "\u{2069}");
+    assert_eq!(bidi_closers("a\u{202b}b\u{2066}c"), "\u{2069}\u{202c}");
+    assert_eq!(bidi_closers("a\u{202e}b\u{202c}"), "");
+    assert_eq!(bidi_closers("a\u{2067}b\u{2069}"), "");
+    // a closing mark with nothing open is nothing
+    assert_eq!(bidi_closers("a\u{202c}\u{2069}b"), "");
+    // an isolate ends what was opened inside it
+    assert_eq!(bidi_closers("\u{2067}\u{202e}x\u{2069}"), "");
+    // the plain direction marks open nothing
+    assert_eq!(bidi_closers("a\u{200f}b\u{200e}"), "");
+    // honest lines in every script need nothing
+    for line in ["مرحبا بالعالم 123", "שלום עולם", "สวัสดีชาวโลก", "नमस्ते दुनिया", "日本語 🔥 👨\u{200d}👩\u{200d}👧"]
+    {
+      assert_eq!(bidi_closers(line), "");
+    }
+  }
 
   #[test]
   fn control_characters_blank_or_go() {

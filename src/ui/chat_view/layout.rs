@@ -284,6 +284,8 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     }
     let n0 = s.len();
     s.push_str(&m.nick);
+    // a name left open on an override ends with the name, not the row
+    s.push_str(&crate::util::bidi_closers(&m.nick));
     nick = n0..s.len();
     if plate {
       ib.push(gap(s.len(), cut as u32));
@@ -348,6 +350,10 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
           unders.push(r.clone());
         }
       }
+    }
+    // and the words left open end with the words
+    if !muted {
+      s.push_str(&crate::util::bidi_closers(&m.body));
     }
     let ink = match (cleared, m.kind) {
       // a cleared line's dim reads on a zebra stripe the way the reply line's does
