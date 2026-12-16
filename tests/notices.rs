@@ -208,7 +208,7 @@ fn generate() -> String {
   // someone else's work the app carries that is not a package
   let mit = &standard["MIT"].1;
   out.push_str(&format!(
-    "\n== bundled files ==\n\n{SEP}\nsrc/model/emoji.txt: the emoji shortcode names follow gemoji (mit licence)\ncopyright github, inc.\n\n{mit}\n"
+    "\n== bundled files ==\n\n{SEP}\nsrc/model/emoji.txt: the emoji shortcode names follow gemoji (mit licence)\nCopyright (c) 2019 GitHub, Inc.\n\n{mit}\n"
   ));
   out
 }

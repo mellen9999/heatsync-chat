@@ -6064,7 +6064,7 @@ have been licensed under extremely permissive terms.
 
 ----------------------------------------
 src/model/emoji.txt: the emoji shortcode names follow gemoji (mit licence)
-copyright github, inc.
+Copyright (c) 2019 GitHub, Inc.
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
