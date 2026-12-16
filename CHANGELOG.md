@@ -9,6 +9,8 @@ one section per tag, newest first, from the commit subjects. a release needs its
 - fix(chat): a word with a direction override in it is text, not a link: it read as another address than the one it opened
 - fix(chat): a break in a kick or youtube line is a space, not a second row with no name
 - fix(card): an account or follow 725 days old read `1y 12mo` and now reads `1y 11mo`
+- fix(start): started with no display (a bare terminal, ssh) it ends with one plain line saying so, not the window library's error and a path on the build machine
+- fix(packaging): the x11 libraries and ca-certificates are dependencies of the deb, rpm and arch packages, not recommends: on opensuse an x11 session ended at start without them; the tarball installer names a library the system lacks
 
 ## 0.4.70 · 2026-12-15
 
