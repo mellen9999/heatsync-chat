@@ -2,6 +2,17 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.72 · 2026-12-16
+
+- fix(i18n): a lit switch reads on in 17 languages, not the "on" of "on twitch.tv" (sur, en, على); the pin label and the allow / deny buttons keep their gaps in 17; the stream events section no longer names twitch alone in 22
+- fix(i18n): the subscribe help, "nothing here to press" and the picker help read in your language in 33 — they were english everywhere; the first-message glow says yellow in 17 languages that said orange, "import follows" no longer names twitch alone in 26, greek stream events lose the capital-T twitch; a test keeps both from coming back
+- fix(aur): the arch package depends on a font (ttf-font) — a bare arch box with none drew no text
+- fix(i18n): auto follows the computer's language only into a reviewed one (english alone today), a picked language always wins — the app showed unread translations to anyone whose computer spoke one
+- feat(licenses): the open-source licenses the app is built from ship with it — THIRD-PARTY-NOTICES.txt (every locked package, its texts and copyright lines), printed by --licenses, in the tarball and the deb, rpm and arch packages; a test fails when Cargo.lock moves and the file did not
+- fix(licenses): --licenses ends quietly when the reader stops early (| head, a pager quit) — it panicked 'failed printing to stdout'; any other write error is one plain line and a failure
+- fix(licenses): the gemoji copyright line reads as its licence writes it (Copyright (c) 2019 GitHub, Inc.)
+- chore(deps): the lockfile leaves five yanked versions (serde, serde_core, serde_derive, pin-project-lite, owned_ttf_parser)
+
 ## 0.4.71 · 2026-12-16
 
 - feat(paint): a jumpy fill steps in the desktop as it does on the site: same jumps, the 3 a second cap, a bounce as two halves
