@@ -2,6 +2,10 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.73 · 2026-12-16
+
+- fix(emotes): your own twitch line keeps its sub emotes after a logout — they are placed on the row when it is made, not looked up each redraw; a row made before your list landed takes them when it does
+
 ## 0.4.72 · 2026-12-16
 
 - fix(i18n): a lit switch reads on in 17 languages, not the "on" of "on twitch.tv" (sur, en, على); the pin label and the allow / deny buttons keep their gaps in 17; the stream events section no longer names twitch alone in 22
