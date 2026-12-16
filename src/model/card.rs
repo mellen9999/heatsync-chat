@@ -52,7 +52,8 @@ pub fn shadow_id(platform: crate::model::message::Platform, user_id: &str) -> Op
 pub fn ago(now: i64, then: i64) -> String {
   let days = (now - then).max(0) / 86_400_000;
   let (y, rest) = (days / 365, days % 365);
-  let (mo, d) = (rest / 30, rest % 30);
+  // the last five days of a 365-day year are 12 "months" of 30: show 11mo, not "1y 12mo"
+  let (mo, d) = ((rest / 30).min(11), rest % 30);
   match (y, mo, d) {
     (0, 0, 0) => {
       let h = (now - then).max(0) / 3_600_000;
@@ -264,6 +265,7 @@ mod tests {
     assert_eq!(ago(NOW, NOW - 3 * day), "3d");
     assert_eq!(ago(NOW, NOW - 100 * day), "3mo 10d");
     assert_eq!(ago(NOW, NOW - 400 * day), "1y 1mo");
+    assert_eq!(ago(NOW, NOW - 725 * day), "1y 11mo");
     assert_eq!(ago(NOW, NOW - 730 * day), "2y");
     assert_eq!(ago(NOW, NOW - 5 * 3_600_000), "5h");
     assert_eq!(ago(NOW, NOW + 5), "just now");
