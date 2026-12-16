@@ -67,6 +67,8 @@ pub struct Motion {
   pub speed: f32,
   pub reverse: bool,
   pub bounce: bool,
+  // clean jumps per pass instead of a glide: 2..=32, 0 = glides (paint-spec.js fillMotionJumps)
+  pub steps: u32,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -172,6 +174,8 @@ fn layer(v: &Value) -> Option<Layer> {
         speed: speed(m),
         reverse: m.get("reverse").and_then(Value::as_bool) == Some(true),
         bounce: m.get("loop").and_then(Value::as_str) == Some("bounce"),
+        // a whole number 2..32 steps; anything else glides, as the ext's isIntInRange
+        steps: num(m, "steps").filter(|n| n.fract() == 0.0 && (2.0..=32.0).contains(n)).map_or(0, |n| n as u32),
       })
     })
   };

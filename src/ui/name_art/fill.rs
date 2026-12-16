@@ -60,6 +60,29 @@ fn lut_of(stops: &[Stop]) -> Box<[Px]> {
     .collect()
 }
 
+// a stepped pass never jumps more than 3 times a second (paint-spec.js MAX_FILL_JUMPS_PER_SECOND): a
+// bounce is two intervals of `steps` jumps, and the pass is slowed to fit, in whole ms as the ext does
+const MAX_JUMPS_PER_S: f32 = 3.0;
+
+fn capped_period(period: f32, m: Motion) -> f32 {
+  let jumps = if m.bounce { m.steps * 2 } else { m.steps } as f32;
+  ((period * 1000.0).round().max((jumps * 1000.0 / MAX_JUMPS_PER_S).ceil())) / 1000.0
+}
+
+// where a stepped layer sits at cycle phase p, 0..1 of its travel: css steps(n) is jump-end, per
+// keyframe interval. a wrap never draws its far end (that frame is the next pass's start); a bounce
+// is out to the far end and back, each half n jumps, the turn itself a jump to the end
+fn jumped(p: f32, n: u32, bounce: bool) -> f32 {
+  let n = n as f32;
+  if !bounce {
+    (p * n).floor() / n
+  } else if p < 0.5 {
+    (2.0 * p * n).floor() / n
+  } else {
+    1.0 - ((2.0 * p - 1.0) * n).floor() / n
+  }
+}
+
 struct Mv {
   m: Motion,
   // seconds per loop at speed 1, over the speed
@@ -99,7 +122,8 @@ impl LayerArt {
       } else {
         FLOW_NAME_S
       };
-      Mv { m, period: base / m.speed.clamp(MIN_SPEED, MAX_SPEED) }
+      let period = base / m.speed.clamp(MIN_SPEED, MAX_SPEED);
+      Mv { m, period: if m.steps > 0 { capped_period(period, m) } else { period } }
     });
     LayerArt { shape: l.shape, deg, sin, cos, lut: lut_of(&l.stops), tile: l.tile, cx: l.cx, cy: l.cy, mv, dot }
   }
@@ -262,7 +286,13 @@ impl FillArt {
     for (k, l) in self.layers.iter().enumerate() {
       if let Some(m) = &l.mv {
         let p = super::motion::phase(t, (m.period * 1000.0).round() / 1000.0);
-        let e = if m.m.bounce { 0.5 - 0.5 * (p * TAU).cos() } else { p };
+        let e = if m.m.steps > 0 {
+          jumped(p, m.m.steps, m.m.bounce)
+        } else if m.m.bounce {
+          0.5 - 0.5 * (p * TAU).cos()
+        } else {
+          p
+        };
         mv[k] = if m.m.reverse { 1.0 - e } else { e };
       }
     }
@@ -400,6 +430,127 @@ mod tests {
     assert!(hi[3] < 200, "{hi:?}");
     let h = art(json!({"layers": [{"stops": [{"color": "#ff0000", "pos": 0}]}], "hue": {"speed": 3}}), true);
     assert_ne!(at(&h, 5.0, 5.0, &h.frame(0.0)), at(&h, 5.0, 5.0, &h.frame(0.5)));
+  }
+
+  fn stepped(extra: serde_json::Value, kind: &str) -> FillArt {
+    let mut m = json!({"type": "flow", "speed": 1});
+    m.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+    art(json!({"angle": 90, "layers": [{"kind": kind, "stops": stops2(), "motion": m}]}), true)
+  }
+
+  fn travel(a: &FillArt, t: f32) -> f32 {
+    a.frame(t).mv[0]
+  }
+
+  #[test]
+  fn a_stepped_flow_holds_each_position_and_moves_only_at_the_jumps() {
+    // 4 jumps over the 2.5s name pass: a jump every 0.625s, positions 0, 1/4, 2/4, 3/4
+    let a = stepped(json!({"steps": 4}), "linear");
+    for (k, want) in [0.0, 0.25, 0.5, 0.75].into_iter().enumerate() {
+      let start = k as f32 * 0.625;
+      for off in [0.001, 0.2, 0.4, 0.6, 0.623] {
+        assert!((travel(&a, start + off) - want).abs() < 1e-4, "jump {k} +{off}s: {}", travel(&a, start + off));
+      }
+    }
+    // the far end is never drawn: the pass wraps to the start
+    assert!((travel(&a, 2.499) - 0.75).abs() < 1e-4 && travel(&a, 2.501) < 1e-3);
+    // a glide of the same paint moves between the jumps
+    let g = stepped(json!({}), "linear");
+    assert!((travel(&g, 0.3) - travel(&g, 0.5)).abs() > 0.05);
+  }
+
+  #[test]
+  fn a_stepped_bounce_is_two_passes_of_jumps_the_far_end_reached_at_the_turn() {
+    let a = stepped(json!({"steps": 3, "loop": "bounce", "speed": 3}), "linear");
+    // 6 jumps over the 0.83s a speed-3 pass would take: held to 3 a second, 2s; each half is 1s of 3 jumps
+    assert_eq!(a.layers[0].mv.as_ref().unwrap().period, 2.0);
+    let at = |t: f32| travel(&a, t);
+    let want = [
+      (0.1, 0.0),
+      (0.4, 1.0 / 3.0),
+      (0.7, 2.0 / 3.0),
+      (1.1, 1.0),
+      (1.4, 2.0 / 3.0),
+      (1.7, 1.0 / 3.0),
+      (1.99, 1.0 / 3.0),
+      (2.01, 0.0),
+    ];
+    for (t, w) in want {
+      assert!((at(t) - w).abs() < 1e-4, "t={t}: {} vs {w}", at(t));
+    }
+  }
+
+  #[test]
+  fn reverse_runs_the_steps_the_other_way() {
+    let f = stepped(json!({"steps": 4}), "linear");
+    let r = stepped(json!({"steps": 4, "reverse": true}), "linear");
+    for t in [0.1, 0.8, 1.4, 2.2] {
+      assert!((travel(&f, t) + travel(&r, t) - 1.0).abs() < 1e-4, "t={t}");
+    }
+  }
+
+  #[test]
+  fn a_stepped_pass_never_jumps_more_than_three_times_a_second() {
+    let per = |v: serde_json::Value, k: &str| stepped(v, k).layers[0].mv.as_ref().unwrap().period;
+    // 8 jumps would be 3.2/s over 2.5s: slowed to 8/3 s
+    assert_eq!(per(json!({"steps": 8}), "linear"), 2.667);
+    // 32 jumps at speed 3 on a 2.4s px tile: 32/3 s
+    let px = art(
+      json!({"layers": [{"kind": "radial", "stops": stops2(), "repeat": true, "tile": {"unit": "px", "size": 32},
+        "motion": {"type": "flow", "speed": 3, "steps": 32}}]}),
+      true,
+    );
+    assert_eq!(px.layers[0].mv.as_ref().unwrap().period, 10.667);
+    // a bounce counts both halves
+    assert_eq!(per(json!({"steps": 4, "loop": "bounce", "speed": 3}), "linear"), 2.667);
+    // within the cap the pass is left alone, and a glide is never held to it
+    assert_eq!(per(json!({"steps": 4}), "linear"), 2.5);
+    assert_eq!(per(json!({"speed": 3}), "linear"), 2.5 / 3.0);
+    let a = stepped(json!({"steps": 8}), "linear");
+    let moves = (1..2000).filter(|i| travel(&a, *i as f32 * 0.005) != travel(&a, (*i - 1) as f32 * 0.005)).count();
+    // 10s of an 8-step pass (2.667s): 3.75 passes of 8 jumps, 30 at most: 3 a second
+    let worst = (moves,);
+    assert!(worst.0 <= 30, "{} jumps in 10s", worst.0);
+  }
+
+  #[test]
+  fn a_spin_steps_too_and_bad_steps_glide() {
+    let s = stepped(json!({"type": "spin", "steps": 6}), "conic");
+    assert!((travel(&s, 0.5) - 0.0).abs() < 1e-4 && (travel(&s, 1.5) - 1.0 / 6.0).abs() < 1e-4);
+    // not a whole number, out of 2..32, or the wrong type: the paint glides, as the ext's isIntInRange
+    for bad in [json!(1), json!(33), json!(2.5), json!("4"), json!(null)] {
+      let g = stepped(json!({"steps": bad}), "linear");
+      assert_eq!(g.layers[0].mv.as_ref().unwrap().m.steps, 0);
+      assert!((travel(&g, 0.3) - travel(&g, 0.5)).abs() > 0.05);
+    }
+  }
+
+  // ground truth: the ext's own compiler (compilePaintCss) on each fill, its stepped box's keyframes
+  // played in chrome with the compiled period and steps(n), every animation paused just either side
+  // of every jump and in the middle of every hold, the transform read back as a fraction of the box's
+  // travel (negative-sense axis flows from a scratch copy of the site with its calc(-1 * var()) fix applied,
+  // named in the file's `made`). fill_motion_ref.json is regenerated by scripts/gen-fill-motion-ref.mjs, never edited by hand
+  #[test]
+  fn every_stepped_fill_matches_the_exts_computed_style() {
+    let data: serde_json::Value = serde_json::from_str(include_str!("fill_motion_ref.json")).unwrap();
+    assert!(data["cases"].as_array().unwrap().len() >= 12 && data["made"].is_string());
+    for c in data["cases"].as_array().unwrap() {
+      let name = c["name"].as_str().unwrap();
+      let a = FillArt::new(&Fill::parse(&c["fill"], false), 1.0, true, 0xffffff);
+      let per = c["period"].as_f64().unwrap() as f32;
+      let mv = a.layers[0].mv.as_ref().unwrap();
+      assert!((mv.period - per).abs() < 1e-4, "{name}: period {} vs ext {per}", mv.period);
+      assert_eq!(mv.m.steps as u64, c["steps"].as_u64().unwrap(), "{name}");
+      let spin = c["spin"].as_bool().unwrap();
+      for r in c["rows"].as_array().unwrap() {
+        let p = r["p"].as_f64().unwrap() as f32;
+        let want = r["mv"].as_f64().unwrap() as f32;
+        let got = travel(&a, p * per);
+        // a turn is the same picture at 0 and at 1
+        let off = if spin { ((got - want + 0.5).rem_euclid(1.0) - 0.5).abs() } else { (got - want).abs() };
+        assert!(off < 2e-3, "{name} p={p}: ours {got} ext {want}");
+      }
+    }
   }
 
   #[test]
