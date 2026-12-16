@@ -110,6 +110,64 @@ fn translations_are_never_empty_or_the_raw_key() {
   }
 }
 
+// a line that is the english one, letter for letter, in all twelve languages that do not share its alphabet was never
+// translated: a reader of arabic or japanese met english in the subscribe key's help, in "nothing here to press", in the
+// example the rules box shows. only a name a person types or reads as a name may stay: the report buttons' legal names,
+// the held-by-automod tag, the gif and nsfw tags, a theme code, the bits count. a line with no word of three letters
+// outside {holes} has nothing to translate
+#[test]
+fn a_line_is_never_english_in_every_far_script_language() {
+  const LEAVE: [&str; 8] = [
+    "app.engage.report_csam",
+    "app.engage.report_ncii",
+    "chat1.held.automod",
+    "chat2.post.tag_gif",
+    "misc.content.nsfw",
+    "settings.theme_code.none",
+    "settings.theme_code.usage",
+    "ui.chat.bits",
+  ];
+  let far: Vec<usize> = ["ar", "he", "hi", "ja", "ko", "th", "zh_CN", "zh_TW", "ru", "uk", "bg", "el"]
+    .iter()
+    .map(|c| lang::index(c).unwrap())
+    .collect();
+  let has_a_word = |s: &str| {
+    let (mut depth, mut run) = (0, 0);
+    s.chars().any(|c| {
+      match c {
+        '{' => depth += 1,
+        '}' => depth -= 1,
+        _ if depth == 0 => run = if c.is_ascii_alphabetic() { run + 1 } else { 0 },
+        _ => {}
+      }
+      run >= 3
+    })
+  };
+  let mut still_english = Vec::new();
+  for k in keys(lang::EN) {
+    let en = raw(lang::EN, k).unwrap();
+    if LEAVE.contains(&k) || !has_a_word(en) {
+      continue;
+    }
+    if far.iter().all(|&i| raw(i, k) == Some(en)) {
+      still_english.push(k);
+    }
+  }
+  assert!(still_english.is_empty(), "english in every far-script language: {still_english:?}");
+}
+
+// a settings title that names one platform (import "twitch" follows, "twitch" events) says something false on a
+// kick or youtube row: the english names none, and no language adds one
+#[test]
+fn a_title_that_covers_every_platform_names_none() {
+  for k in ["settings.import.title", "settings.section.stream_events"] {
+    for (i, code) in lang::CODES.iter().enumerate() {
+      let v = raw(i, k).unwrap();
+      assert!(!v.to_lowercase().contains("twitch"), "{code} {k}: {v}");
+    }
+  }
+}
+
 // the thread hint drops its middle group at a narrow width (Text::elide_keys keeps the first and the last):
 // the way back is the last group in every language, so it is never the one dropped
 #[test]
