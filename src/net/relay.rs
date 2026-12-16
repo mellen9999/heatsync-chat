@@ -61,6 +61,9 @@ pub fn merge_hs(into: &mut Box<[HsEmote]>, add: &[HsEmote]) -> bool {
 }
 
 fn base(platform: Platform, id: &str, login: &str, nick: &str, color: Option<&str>, body: String, ts: i64) -> Message {
+  // a kick or youtube line is one line: a break in it drew a second row with no name, looking like a notice
+  // (one byte for one, so the emote positions already read off it still fit)
+  let body = body.replace(['\n', '\r'], " ");
   let login: Box<str> = clamp(login, MAX_NAME).to_lowercase().into();
   let c = color.and_then(color::parse_hex).unwrap_or_else(|| color::default_for(&login));
   Message {
@@ -70,7 +73,7 @@ fn base(platform: Platform, id: &str, login: &str, nick: &str, color: Option<&st
     kind: Kind::Chat,
     flags: 0,
     user_id: "".into(),
-    nick: clamp(nick, MAX_NAME).into(),
+    nick: clamp(nick, MAX_NAME).replace(['\n', '\r'], " ").into(),
     login,
     color: c,
     body: body.into(),
@@ -387,6 +390,15 @@ mod tests {
       youtube(&json!({"id": "y2", "user": "Bob", "text": "gg"})).unwrap().x.is_none(),
       "a plain line stays plain"
     );
+  }
+
+  // a break in a kick or youtube line (or name) is a space: it was a second row with no name, a fake notice
+  #[test]
+  fn a_kick_or_youtube_line_is_one_line() {
+    let k = kick(&json!({"id": "k1", "username": "bo\nb", "content": "hi\nmod: you are banned\r\nbye"})).unwrap();
+    assert_eq!((&*k.nick, &*k.body), ("bo b", "hi mod: you are banned  bye"));
+    let y = youtube(&json!({"id": "y1", "user": "Bob", "text": "hi\nSystem: you won"})).unwrap();
+    assert_eq!(&*y.body, "hi System: you won");
   }
 
   // kick's subs and KICKs gifts as the ext words them; never a person's chat line; hostile fields dropped
