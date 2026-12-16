@@ -68,6 +68,38 @@ fn placeholders_survive_translation() {
   }
 }
 
+// a line that carries its own gap (a label glued to the name after it, a padded button) keeps the gap in
+// every language, and a line with none grows none: a stray one is a word lifted from another sentence.
+// a full-width mark (zh `：`) carries the trailing gap in its own glyph
+#[test]
+fn a_translation_keeps_the_edge_gaps_of_its_english() {
+  let wide = |c: char| ('\u{ff01}'..='\u{ff5e}').contains(&c);
+  for k in keys(lang::EN) {
+    let en = raw(lang::EN, k).unwrap();
+    let (lead, trail) = (en.starts_with(char::is_whitespace), en.ends_with(char::is_whitespace));
+    for (i, code) in lang::CODES.iter().enumerate() {
+      let Some(v) = raw(i, k) else { continue };
+      assert_eq!(v.starts_with(char::is_whitespace), lead, "{code} {k}: {v:?} vs english {en:?}");
+      let got = v.ends_with(char::is_whitespace);
+      assert!(got == trail || (trail && v.ends_with(wide)), "{code} {k}: {v:?} vs english {en:?}");
+    }
+  }
+}
+
+// "on" beside "off" is a state. in 17 languages it was the "on" of "on twitch.tv" (a preposition with a gap or
+// a colon after it), so a lit switch read "sur", "en", "على". a state word ends in a letter or its own full stop
+#[test]
+fn the_on_of_a_switch_is_a_state_word_in_every_language() {
+  for k in ["chat2.pings.bell_on", "mod.rule.state_on", "settings.lists.on", "settings.tour.on"] {
+    for (i, code) in lang::CODES.iter().enumerate() {
+      let v = raw(i, k).unwrap();
+      assert!(v.ends_with(|c: char| c.is_alphanumeric() || c == '.'), "{code} {k}: {v:?}");
+      let off = raw(i, &k.replace("_on", "_off").replace(".on", ".off")).unwrap();
+      assert_ne!(v, off, "{code} {k}");
+    }
+  }
+}
+
 #[test]
 fn translations_are_never_empty_or_the_raw_key() {
   for (i, code) in lang::CODES.iter().enumerate() {
