@@ -186,7 +186,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
     } else {
       x += cx.put(mark, x, top, theme::dim(), false);
       let at = (x, top.y);
-      let w = cx.text.layout(q, &[], &[], f32::MAX).full_width().ceil() as i32;
+      let w = cx.text.width(q).ceil() as i32;
       super::form::put_picked(cx.c, cx.text, q, v.pick.clone(), at, theme::fg(), top);
       x += w;
       if typing {

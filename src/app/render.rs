@@ -78,8 +78,12 @@ impl App {
     let mut dirty: Option<Rect> = None;
     let (label, showcmd) = self.mode_line();
     let hidden_now = self.hidden();
-    if (&label, &showcmd, hidden_now) != (&self.shown_mode.0, &self.shown_mode.1, self.shown_mode.2) {
-      self.shown_mode = (label.clone(), showcmd.clone(), hidden_now);
+    // the tour card, a form or a screen has the keys: the box below shows no cursor (two carets read as two places to type)
+    let above = self.tour.is_some() || self.form.is_some() || self.screen.is_some();
+    if (&label, &showcmd, hidden_now, above)
+      != (&self.shown_mode.0, &self.shown_mode.1, self.shown_mode.2, self.shown_mode.3)
+    {
+      self.shown_mode = (label.clone(), showcmd.clone(), hidden_now, above);
       self.input_dirty = true;
       self.bar_dirty = true;
     }
@@ -155,7 +159,7 @@ impl App {
         legs: &leg_chips,
         hot_leg: self.hover.leg,
         edit: self.edit.is_some() && prompt.is_none(),
-        blur: bf,
+        blur: bf || above,
         preedit: self.ime.preedit(),
         preedit_caret: self.ime.caret(),
         picker_on: self.picker.is_some() || self.hover.btn,

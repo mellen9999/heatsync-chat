@@ -61,7 +61,7 @@ pub struct Bar<'a> {
   pub hot_leg: Option<usize>,
   // editing your own post: shown dim before its words
   pub edit: bool,
-  // the keys are in the filter bar: no cursor here
+  // the keys are elsewhere (the filter bar, a form, a screen, the tour card): no cursor here
   pub blur: bool,
   // uncommitted input-method text, drawn underlined at the cursor, and its caret (byte offset)
   pub preedit: &'a str,

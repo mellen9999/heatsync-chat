@@ -48,6 +48,38 @@ fn fresh() -> (App, UnboundedReceiver<Cmd>) {
   boot(&[])
 }
 
+// an unbroken run of ink a whole line tall in one column of the box: the insert cursor (no letter is that tall)
+fn box_cursor(app: &mut App) -> bool {
+  app.redraw();
+  let r = app.input_area();
+  let (fg, tall) = (crate::ui::theme::fg(), app.res.text.line_px as i32 - 4);
+  (r.x..r.right()).any(|x| {
+    let mut run = 0;
+    (r.y..r.bottom()).any(|y| {
+      run = if app.canvas.px[(y * app.canvas.w + x) as usize] == fg { run + 1 } else { 0 };
+      run >= tall
+    })
+  })
+}
+
+// the first screen of a new install drew two cursors, the form's and the box's under it: two places to type
+#[test]
+fn the_box_shows_no_cursor_while_a_form_or_a_screen_has_the_keys() {
+  let (mut app, _rx) = fresh();
+  assert!(box_cursor(&mut app), "an empty window: the box has it");
+  app.first_run();
+  assert!(app.form.is_some());
+  assert!(!box_cursor(&mut app), "the form's field has it now");
+  named(&mut app, NamedKey::Escape);
+  assert!(app.form.is_none());
+  assert!(box_cursor(&mut app), "and back in the box");
+  app.toggle_screen(screen::Page::Settings);
+  assert!(app.screen.is_some());
+  assert!(!box_cursor(&mut app), "a screen has the keys");
+  app.toggle_screen(screen::Page::Settings);
+  assert!(box_cursor(&mut app), "closed: the box again");
+}
+
 #[test]
 fn the_first_channel_of_a_new_install_starts_the_tour_once() {
   let (mut app, _rx) = fresh();

@@ -479,7 +479,7 @@ pub struct App {
   mode: Mode,
   vi: Vi,
   // the vi mode line last drawn: a change repaints the bar
-  shown_mode: (Vec<mode_label::Seg>, String, bool),
+  shown_mode: (Vec<mode_label::Seg>, String, bool, bool),
   set: Settings,
   complete: Option<Complete>,
   // replying to this line, sent with the next one

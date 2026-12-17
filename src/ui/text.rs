@@ -260,6 +260,12 @@ impl Text {
     self.layout_at(text, spans, boxes, width, self.line_px, (0..0, 1))
   }
 
+  // how wide `s` lays out on one line, in px. nothing is 0 wide: the layout of an empty string reports one cell,
+  // which put a caret at the start of a box (and the start of a picked stretch) one letter in
+  pub fn width(&mut self, s: &str) -> f32 {
+    if s.is_empty() { 0.0 } else { self.layout(s, &[], &[], f32::MAX).full_width() }
+  }
+
   // `s` cut to fit `max` px of real laid-out width, ending in `…` when it had to be (a translation can run twice as
   // long as english, and cjk glyphs are wider than latin: boxes with a fixed size elide instead of overflowing)
   pub fn elide(&mut self, s: &str, max: i32) -> String {

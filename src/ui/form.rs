@@ -107,8 +107,7 @@ pub(super) fn put_picked(
   let pick =
     pick.filter(|r| r.start < r.end && r.end <= s.len() && s.is_char_boundary(r.start) && s.is_char_boundary(r.end));
   let Some(r) = pick else { return put(c, t, s, at, ink, false, clip) };
-  let width = |t: &mut Text, to: usize| t.layout(&s[..to], &[], &[], f32::MAX).full_width();
-  let (x0, x1) = (width(t, r.start), width(t, r.end));
+  let (x0, x1) = (t.width(&s[..r.start]), t.width(&s[..r.end]));
   c.fill(Rect::new(at.0 + x0 as i32, at.1, (x1 - x0).ceil() as i32, line).intersect(clip), theme::fg());
   let span = |range: std::ops::Range<usize>, ink: u32| Span { range, ink: Ink(ink), bold: false };
   let mut spans = Vec::new();
@@ -161,7 +160,7 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
       put(c, t, &h, (r.x + PAD, at_y), theme::dim(), false, inner);
     }
     // scroll the text so the caret stays inside the box
-    let cx = t.layout(&ln.text[..ln.cursor], &[], &[], f32::MAX).full_width().ceil() as i32;
+    let cx = t.width(&ln.text[..ln.cursor]).ceil() as i32;
     let shift = (cx - (inner.w - 2 * PAD)).max(0);
     put_picked(c, t, &ln.text, ln.selection(), (r.x + PAD - shift, at_y), theme::fg(), inner);
     if on {
@@ -246,6 +245,61 @@ mod tests {
     assert_eq!(hit(&g, g.cancel.x + 2, g.cancel.y + 2), Some(Hit::Cancel));
     assert_eq!(hit(&g, g.fields[1].x + 2, g.fields[1].y + 2), Some(Hit::Field(1)));
     assert_eq!(hit(&g, 0, 0), None);
+  }
+
+  // "channel name" read "dhannel name" on the first screen of a new install: the caret stood on the c
+  #[test]
+  fn over_a_hint_the_caret_stands_clear_of_the_first_letter() {
+    let mut c = Canvas::new(900, 600);
+    let mut t = Text::new(1.0);
+    let area = Rect::new(0, 20, 900, 500);
+    let f = Form::new(None, &Spec::default());
+    let (caret, _) = draw(&mut c, &mut t, area, &f, "add channel", None);
+    let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
+    let g = geo(area, t.line_px as i32, em, 0);
+    let field = g.fields[0];
+    let bg = theme::bg();
+    let drawn = |r: Rect| {
+      (r.y..r.bottom())
+        .flat_map(|y| (r.x..r.right()).map(move |x| (x, y)))
+        .filter(|&(x, y)| c.px[(y * c.w + x) as usize] != bg)
+        .count()
+    };
+    assert!(
+      caret.x > field.x && caret.right() < field.x + PAD,
+      "the caret is inside the box, before the text: {caret:?} in {field:?}"
+    );
+    assert_eq!(drawn(caret), (caret.w * caret.h) as usize, "the caret is whole");
+    assert_eq!(
+      drawn(Rect::new(caret.right(), caret.y, 1, caret.h)),
+      0,
+      "an empty column between the caret and the first letter"
+    );
+    assert!(drawn(Rect::new(caret.right() + 1, caret.y, 12, caret.h)) > 0, "and the hint starts right after it");
+  }
+
+  // ctrl-a in any small text field: the reversed block starts under the first letter, not one letter in (where
+  // it left the first letter black on black)
+  #[test]
+  fn a_stretch_picked_from_the_start_is_reversed_from_the_first_letter() {
+    let mut t = Text::new(1.0);
+    let line = t.line_px as i32;
+    let cell = t.width("a").ceil() as i32;
+    assert_eq!(t.width(""), 0.0, "nothing is 0 wide");
+    let clip = Rect::new(0, 0, 200, line);
+    let mut c = Canvas::new(200, line);
+    put_picked(&mut c, &mut t, "abc", Some(0..3), (10, 0), theme::fg(), clip);
+    let lit = |x: i32| (0..line).filter(|&y| c.px[(y * c.w + x) as usize] != theme::bg()).count() as i32;
+    assert_eq!(lit(9), 0, "nothing before the text");
+    assert!(lit(10) >= line - 2, "the block starts at the text's origin");
+    assert!(lit(10 + 3 * cell - 2) >= line - 6, "and runs to the end of the third letter");
+    assert_eq!(lit(10 + 3 * cell + 2), 0, "no further");
+    // picked from the middle: the first letter keeps its own ink on the plain ground
+    let mut c = Canvas::new(200, line);
+    put_picked(&mut c, &mut t, "abc", Some(1..3), (10, 0), theme::fg(), clip);
+    let lit = |x: i32| (0..line).filter(|&y| c.px[(y * c.w + x) as usize] != theme::bg()).count() as i32;
+    assert!(lit(10 + cell / 2) < line - 6, "the a is not in the block");
+    assert!(lit(10 + cell + 1) >= line - 6, "the block starts at the b");
   }
 
   #[test]

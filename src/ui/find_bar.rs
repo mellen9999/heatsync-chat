@@ -52,12 +52,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, b: &FindBar) -> Rect {
     let l = text.layout(&shown, &[], &[], f32::MAX);
     underline(c, &l, at..at + b.preedit.len(), ox, inner.y as f32, clip);
   }
-  let x = if at + b.preedit.len() == 0 {
-    0.0
-  } else {
-    let head = &shown[..at + b.preedit.len()];
-    text.layout(head, &[], &[], f32::MAX).full_width()
-  };
+  let x = text.width(&shown[..at + b.preedit.len()]);
   let back = if shown.is_empty() { theme::HINT_CARET_BACK } else { 0 };
   let caret = Rect::new((ox + x) as i32 - back, inner.y, 2, inner.h);
   if b.focused {

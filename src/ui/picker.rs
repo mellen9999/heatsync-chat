@@ -257,7 +257,8 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
   }
   let shown_is_hint = ask.is_empty() && s.is_empty();
   if p.focus == Focus::Search && p.up.as_ref().is_none_or(|u| u.typing()) {
-    let x = ox as i32 + if shown_is_hint { 0 } else { l.full_width().ceil() as i32 };
+    // over the hint the caret stands in the padding, clear of its first letter (theme::HINT_CARET_BACK)
+    let x = ox as i32 + if shown_is_hint { -theme::HINT_CARET_BACK } else { l.full_width().ceil() as i32 };
     c.fill(Rect::new(x, g.search.y, 2, g.search.h).intersect(room), theme::fg());
   }
   for (t, r) in Tab::ALL.into_iter().zip(tabs) {
