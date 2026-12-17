@@ -2,6 +2,12 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.75 · 2026-12-17
+
+- fix(ui): one cursor, and never on a letter — the first screen of a new install drew the form's caret on the c of "channel name" and a second caret in the message box under it. the layout of an empty string is one cell wide, so a caret at the start of any small text box stood one letter in, ctrl-a's block started one letter in (its first letter black on black) and the settings search caret sat a cell to the right: Text::width is the one way to measure, and nothing is 0 wide. the emote picker's caret stands clear of its hint like the rest. while the tour card, a form or a screen has the keys the message box draws no caret
+- ci(audit): the lock is checked against the advisory database on every push, once a week and before a release is cut — scripts/audit.sh asks osv.dev about each crate, fails on a vulnerability, prints unmaintained notices, and proves itself each run with one crate known to be vulnerable
+- fix(input): over a hint the caret stands clear of the first letter — at the text's own origin it filled that letter's left edge, so a new profile's "no channels" read "ho channels" and a form's "channel name" lost half its c; the composer, the find bar and the form move it into the padding while the box is empty
+
 ## 0.4.74 · 2026-12-16
 
 - feat(settings): a switch for telling heatsync the emotes you send (/shareemotes) — off, a line sent with only a twitch or kick sign-in files nothing with heatsync and leaves exactly as typed; on, the default, is what the app always did. the sign-in tip no longer says heatsync keeps nothing, in all 34 languages
