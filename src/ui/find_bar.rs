@@ -58,7 +58,8 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, b: &FindBar) -> Rect {
     let head = &shown[..at + b.preedit.len()];
     text.layout(head, &[], &[], f32::MAX).full_width()
   };
-  let caret = Rect::new((ox + x) as i32, inner.y, 2, inner.h);
+  let back = if shown.is_empty() { theme::HINT_CARET_BACK } else { 0 };
+  let caret = Rect::new((ox + x) as i32 - back, inner.y, 2, inner.h);
   if b.focused {
     c.fill(caret.intersect(clip), theme::fg());
   }

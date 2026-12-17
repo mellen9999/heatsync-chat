@@ -207,6 +207,10 @@ pub const WHISPER_ARROW: &str = "→";
 pub const FONT_PX: f32 = 15.0;
 pub const LINE_PX: f32 = 20.0;
 pub const PAD_X: f32 = 4.0;
+// over a hint (an empty box's dim words) the caret stands this far left of the text, in the padding. at the
+// text's own origin it filled the first letter's left edge: "no channels" read "ho channels", and a box's
+// "channel name" lost half its c
+pub const HINT_CARET_BACK: i32 = 3;
 
 #[cfg(test)]
 mod tests {

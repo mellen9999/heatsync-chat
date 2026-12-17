@@ -165,7 +165,8 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
     let shift = (cx - (inner.w - 2 * PAD)).max(0);
     put_picked(c, t, &ln.text, ln.selection(), (r.x + PAD - shift, at_y), theme::fg(), inner);
     if on {
-      caret = Rect::new(r.x + PAD - shift + cx, at_y, 2, line);
+      let back = if ln.text.is_empty() { theme::HINT_CARET_BACK } else { 0 };
+      caret = Rect::new(r.x + PAD - shift + cx - back, at_y, 2, line);
       c.fill(caret.intersect(inner), theme::fg());
     }
   }

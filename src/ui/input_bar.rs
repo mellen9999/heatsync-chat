@@ -423,6 +423,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   let gut = gutter(text, b);
   let (ox, oy) = (area.x as f32 + theme::PAD_X + gut, area.y as f32 - shift);
   let (x, y, h) = ((ox + cx) as i32, (oy + cy0) as i32, (cy1 - cy0) as i32);
+  let x = if hinting(b) { x - theme::HINT_CARET_BACK } else { x };
   // normal mode on a chip: the emote sits on the reversed block
   if b.mode == Mode::Normal
     && let Some((_, _, bw, _)) = on_chip.and_then(|k| chip_box(l, k))
@@ -603,6 +604,41 @@ mod tests {
       .flat_map(|y| (r.x..r.right()).map(move |x| (x, y)))
       .filter(|&(x, y)| Canvas::shade(c.px[(y * c.w + x) as usize], ink))
       .count()
+  }
+
+  // "no channels" read "ho channels": at the text's origin the caret filled the n's left edge
+  #[test]
+  fn over_a_hint_the_caret_stands_clear_of_the_first_letter() {
+    let mut t = Text::new(1.0);
+    let logo = Logo::new(0);
+    let area = Rect::new(0, 0, 400, 40);
+    let mut imgs = Images::new(1.0);
+    let drawn = |c: &Canvas, r: Rect, blank: u32| {
+      (r.y..r.bottom())
+        .flat_map(|y| (r.x..r.right()).map(move |x| (x, y)))
+        .filter(|&(x, y)| c.px[(y * c.w + x) as usize] != blank)
+        .count()
+    };
+    for hint in ["no channels", "channel name", "log in", "mmm"] {
+      let line = Line::default();
+      let mut b = bar(&line, &logo, None);
+      b.hint = hint;
+      let mut c = Canvas::new(400, 40);
+      let (caret, _, _) = draw(&mut c, &mut t, &mut imgs, area, &b);
+      assert!(caret.x >= 1, "{hint}: the caret is still inside the box");
+      let blank = c.px[(caret.y * c.w + caret.x - 1) as usize];
+      assert_eq!(drawn(&c, caret, blank), (caret.w * caret.h) as usize, "{hint}: the caret is whole");
+      let after = Rect::new(caret.right(), caret.y, 1, caret.h);
+      assert_eq!(drawn(&c, after, blank), 0, "{hint}: an empty column between the caret and the first letter");
+      let ink = Rect::new(caret.right() + 1, caret.y, 12, caret.h);
+      assert!(drawn(&c, ink, blank) > 0, "{hint}: and the hint starts right after it");
+    }
+    // typed text keeps the caret on the letter's own edge: nothing moves when the first key lands
+    let mut line = typed(1);
+    line.cursor = 0;
+    let mut c = Canvas::new(400, 40);
+    let (at_start, _, _) = draw(&mut c, &mut t, &mut imgs, area, &bar(&line, &logo, None));
+    assert_eq!(at_start.x, theme::PAD_X as i32, "typed text: the caret is at the text's origin");
   }
 
   #[test]
