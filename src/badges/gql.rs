@@ -372,15 +372,18 @@ mod tests {
   #[cfg(not(windows))]
   #[tokio::test]
   async fn offline_is_not_twitchs_doing_and_never_shuts_the_door() {
-    let gone = {
-      let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-      format!("http://{}/gql", l.local_addr().unwrap())
-    };
+    // a port that refuses for as long as the test runs: bound, never listening. a listener bound and dropped
+    // gives its port back, and a test running beside this one was handed it once: the probe reached that
+    // test's stand-in twitch and read its answer instead of a refusal
+    let held = tokio::net::TcpSocket::new_v4().unwrap();
+    held.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let gone = format!("http://{}/gql", held.local_addr().unwrap());
     let door = Breaker::new();
     for _ in 0..10 {
       assert_eq!(go(&door, &gone).await, Err(Fail::Net));
     }
     assert!(!door.shut());
+    drop(held);
   }
 
   // the same on every os: a peer that accepts and hangs up at once is a dead line, and (unlike a refused
