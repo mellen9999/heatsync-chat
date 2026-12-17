@@ -292,8 +292,10 @@ mod tests {
     let lit = |x: i32| (0..line).filter(|&y| c.px[(y * c.w + x) as usize] != theme::bg()).count() as i32;
     assert_eq!(lit(9), 0, "nothing before the text");
     assert!(lit(10) >= line - 2, "the block starts at the text's origin");
-    assert!(lit(10 + 3 * cell - 2) >= line - 6, "and runs to the end of the third letter");
-    assert_eq!(lit(10 + 3 * cell + 2), 0, "no further");
+    // measured, not 3 cells: a letter is not a whole number of pixels wide in every font
+    let end = 10 + t.width("abc").ceil() as i32;
+    assert!(lit(end - 1) >= line - 6, "and runs to the end of the third letter");
+    assert_eq!(lit(end + 1), 0, "no further");
     // picked from the middle: the first letter keeps its own ink on the plain ground
     let mut c = Canvas::new(200, line);
     put_picked(&mut c, &mut t, "abc", Some(1..3), (10, 0), theme::fg(), clip);
