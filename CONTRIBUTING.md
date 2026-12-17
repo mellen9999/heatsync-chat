@@ -36,7 +36,7 @@ one test compares the brand tokens with the heatsync site checkout and fails if 
 
 ## releases
 
-`CHANGELOG.md` has one section per tag, newest first. a release needs its `## <version> · <date>` section landed first: `packaging/release.sh` refuses without it.
+`CHANGELOG.md` has one section per tag, newest first. a release needs its `## <version> · <date>` section landed first: `packaging/release.sh` refuses without it. it also refuses a lock that holds a crate with a known vulnerability (`sh scripts/audit.sh`, which CI runs on every push and once a week).
 
 ## licence
 

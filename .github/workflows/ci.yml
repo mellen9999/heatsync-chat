@@ -45,6 +45,17 @@ jobs:
           HSC_PARITY_SKIP_OK: '1'
           HSC_NEED_HAN: '1'
 
+  # a crate in the lock with a known vulnerability fails here. the weekly run of the same script is
+  # audit.yml: advisories come out between commits too
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sh scripts/audit.sh
+
   gitleaks:
     runs-on: ubuntu-latest
     timeout-minutes: 10

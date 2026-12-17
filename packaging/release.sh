@@ -43,6 +43,8 @@ win=x86_64-pc-windows-gnu
 command -v zig >/dev/null || { echo "needs zig: paru -S zig"; exit 1; }
 [ -d "$(rustc --print target-libdir --target "$win")" ] || { echo "needs the windows rust target: rustup target add $win"; exit 1; }
 
+# no release is cut from a lock that holds a crate with a known vulnerability
+sh scripts/audit.sh
 cargo test --release
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
