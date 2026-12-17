@@ -2,6 +2,11 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.74 · 2026-12-16
+
+- feat(settings): a switch for telling heatsync the emotes you send (/shareemotes) — off, a line sent with only a twitch or kick sign-in files nothing with heatsync and leaves exactly as typed; on, the default, is what the app always did. the sign-in tip no longer says heatsync keeps nothing, in all 34 languages
+- chore(vectors): the synced-settings contract as the site holds it now — the extension's device-local list gains hs_share_emotes (its own switch for telling heatsync the emotes you send); nothing the app reads changed
+
 ## 0.4.73 · 2026-12-16
 
 - fix(emotes): your own twitch line keeps its sub emotes after a logout — they are placed on the row when it is made, not looked up each redraw; a row made before your list landed takes them when it does
