@@ -289,9 +289,18 @@ mod tests {
 
   #[test]
   fn the_renamed_rows_are_the_ones_the_shared_catalog_names() {
-    let renamed: Vec<_> = bridged().into_iter().filter(|(e, w)| e != w).collect();
-    assert_eq!(renamed.len(), 3, "{renamed:?}");
-    assert!(renamed.contains(&("zebra".into(), "alternatingLines".into())));
+    let mut renamed: Vec<_> = bridged().into_iter().filter(|(e, w)| e != w).collect();
+    renamed.sort();
+    let want = [
+      ("linksEnabled", "clickableLinks"),
+      ("modBanReasons", "banReasons"),
+      ("modConfirmBan", "confirmBan"),
+      ("showPlatformBadges", "platformBadges"),
+      ("timestamps", "chatTimestamps"),
+      ("wysiwygEnabled", "emoteWysiwyg"),
+      ("zebra", "alternatingLines"),
+    ];
+    assert_eq!(renamed, want.map(|(e, w)| (e.to_string(), w.to_string())), "the shared catalog's renamed rows moved");
   }
 
   // a file the site wrote: its names, its shape
