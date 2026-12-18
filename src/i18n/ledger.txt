@@ -328,6 +328,7 @@ app.pop.cancelled	845df81c	dfd711e2
 app.pop.cant_open_browser	6b402e40	1c24179d
 app.pop.chat_logs	4b17fbda	a328d622
 app.pop.copy	e562ea44	229d111c
+app.pop.copy_host	37585686	192b1582
 app.pop.copy_link	d32d2a3c	4d7b566f
 app.pop.copy_message	b1f27f6b	116aaf0c
 app.pop.copy_name	a8b8d8a7	06c5dc99
@@ -350,6 +351,7 @@ app.pop.mod	df9e7283	7e76c7bb
 app.pop.mute	d6069f54	6a374690
 app.pop.no_pings	f98d070e	0fa744f8
 app.pop.op_to_feed	546ddbd9	9414b8c2
+app.pop.open_host	30e412ed	3786ae21
 app.pop.paste	ded516e8	c25b7655
 app.pop.pin	b3ce017b	440e9763
 app.pop.purge	60f1fe04	abd9575b

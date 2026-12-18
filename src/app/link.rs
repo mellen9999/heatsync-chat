@@ -77,16 +77,26 @@ impl App {
   }
 
   // `o` on a picked line
+  // the nth different address in the selected line (the menu's link rows)
+  pub(super) fn nth_link(&self, n: u8) -> Option<String> {
+    let m = self.tabs.get(self.active).and_then(|t| t.view.selected()).filter(|_| self.set.links)?;
+    links::first(&m.body, usize::from(n) + 1).into_iter().nth(usize::from(n))
+  }
+
+  pub(super) fn open_nth_link(&mut self, n: u8) {
+    if let Some(u) = self.nth_link(n) {
+      self.open_link(&u);
+    }
+  }
+
+  pub(super) fn copy_nth_link(&mut self, n: u8) {
+    if let Some(u) = self.nth_link(n) {
+      self.copy(&u, t("app.clip.link_copied"));
+    }
+  }
+
   pub(super) fn open_selected_link(&mut self) {
-    let links_on = self.set.links;
-    let url = self
-      .tabs
-      .get(self.active)
-      .and_then(|t| t.view.selected())
-      .filter(|_| links_on)
-      .and_then(|m| links::find(&m.body).into_iter().next())
-      .map(|l| l.url);
-    match url {
+    match self.nth_link(0) {
       Some(u) => self.open_link(&u),
       None => {
         self.say(t("app.link.none"));

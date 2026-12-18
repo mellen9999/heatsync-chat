@@ -245,6 +245,35 @@ fn a_right_click_inside_the_pick_offers_copy() {
   assert!(app.pop().unwrap().menu.items.iter().any(|i| i.0 == Act::CopyMessage));
 }
 
+#[test]
+fn a_line_with_links_has_an_open_and_a_copy_row_for_each_one() {
+  let (mut app, mut rx) = room();
+  app.on_chat(
+    "forsen",
+    Chat::Msg(said("dave", "see heatsync.org/live and https://www.example.org/a?b=1 and heatsync.org/live")),
+  );
+  app.redraw();
+  let (x, y) = (text_x(&app) + 4, row_y(&app, 0));
+  click_at(&mut app, x, y);
+  app.line_menu_key();
+  let rows: Vec<(Act, String)> = app.pop().unwrap().menu.items.iter().map(|i| (i.0, i.1.to_string())).collect();
+  let at = |a: Act| rows.iter().position(|r| r.0 == a).unwrap();
+  assert_eq!(rows[at(Act::OpenUrl(0))].1, "open heatsync.org");
+  assert_eq!(rows[at(Act::CopyUrl(1))].1, "copy example.org");
+  assert!(!rows.iter().any(|r| r.0 == Act::OpenUrl(2)), "the same address twice is one pair of rows");
+  assert!(at(Act::CopyUrl(1)) < at(Act::Quote), "the link rows sit before quote");
+  let _ = sent(&mut rx);
+  app.act(Act::CopyUrl(1), None, None);
+  assert!(matches!(sent(&mut rx).as_slice(), [Cmd::Copy { text, .. }] if &**text == "https://www.example.org/a?b=1"));
+  assert_eq!(app.nth_link(0).as_deref(), Some("https://heatsync.org/live"));
+  // a line with none has no such rows
+  let y1 = row_y(&app, 1);
+  app.close_pop();
+  click_at(&mut app, x, y1);
+  app.line_menu_key();
+  assert!(!app.pop().unwrap().menu.items.iter().any(|i| matches!(i.0, Act::OpenUrl(_) | Act::CopyUrl(_))));
+}
+
 // ---- the message box ----
 
 fn typed(app: &mut App, s: &str) {

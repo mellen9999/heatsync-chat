@@ -9,6 +9,7 @@ use super::overlay::Overlay;
 use crate::cosmetics::id::PaintId;
 use crate::model::cardlinks::Link;
 use crate::model::filter::{self, DEFAULT_MUTE_MS};
+use crate::model::links;
 use crate::model::message::Platform;
 use crate::model::modcmd::{DURATIONS, Verb};
 use crate::model::report::Reason;
@@ -18,6 +19,9 @@ use crate::net::auth::{Me, Provider};
 use crate::ui::canvas::Rect;
 use crate::ui::menu::Menu;
 use crate::util::time::now_ms;
+
+// the addresses of one line a menu lists (an open row and a copy row each)
+const MAX_LINK_ROWS: usize = 5;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Act {
@@ -72,6 +76,9 @@ pub enum Act {
   // the whole reply chain, oldest first
   CopyThread,
   CopyLink,
+  // the nth address in the selected line: open it, or copy it
+  OpenUrl(u8),
+  CopyUrl(u8),
   // the message's words into the box
   Quote,
   // true = hide them in this tab, false = bring them back
@@ -408,6 +415,8 @@ impl App {
       (Act::CopyMessage, ..) => self.copy_selected(),
       (Act::CopyThread, ..) => self.copy_thread(),
       (Act::CopyLink, ..) => self.copy_link_selected(),
+      (Act::OpenUrl(n), ..) => self.open_nth_link(n),
+      (Act::CopyUrl(n), ..) => self.copy_nth_link(n),
       (Act::Quote, ..) => self.quote_selected(),
       (Act::HideInTab(hide), Some(who), _) => {
         self.filter_cmd(crate::model::filtercmd::Cmd::Hide(who.login.to_string(), hide))
@@ -602,6 +611,19 @@ impl App {
       thread: t.kind == Kind::Chat && self.chain_of(&m.id).is_some_and(|f| f.lines.len() >= 2),
     };
     let mut rows = line_rows(&ctx, mods, person);
+    // each address in the line (the first five): open it, or copy it
+    if self.set.links {
+      let at = rows.iter().position(|r| r.0 == Act::Quote).unwrap_or(rows.len());
+      let found = links::first(&m.body, MAX_LINK_ROWS);
+      let each = found.iter().enumerate().flat_map(|(i, u)| {
+        let (host, i) = (links::host(u), i as u8);
+        [
+          (Act::OpenUrl(i), f("app.pop.open_host", &[("host", &host)])),
+          (Act::CopyUrl(i), f("app.pop.copy_host", &[("host", &host)])),
+        ]
+      });
+      rows.splice(at..at, each.collect::<Vec<_>>());
+    }
     // an automod hold: allow / deny first
     if self.held_selected().is_some() {
       rows.splice(

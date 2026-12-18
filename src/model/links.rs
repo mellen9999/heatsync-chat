@@ -54,6 +54,27 @@ pub fn find(body: &str) -> Vec<Link> {
   out
 }
 
+// the first `n` different addresses in a line, in the order they were typed (the link rows of a line's menu)
+pub fn first(body: &str, n: usize) -> Vec<String> {
+  let mut out: Vec<String> = Vec::new();
+  for l in find(body) {
+    if out.len() < n && !out.contains(&l.url) {
+      out.push(l.url);
+    }
+  }
+  out
+}
+
+// the site an address goes to, for a menu row: the host as it will be reached (no scheme, no `user@`, no
+// `www.`), plain characters only, cut short
+pub fn host(url: &str) -> String {
+  let rest = url.split_once("://").map_or(url, |(_, r)| r);
+  let auth = rest.split(['/', '?', '#']).next().unwrap_or("");
+  let h = auth.rsplit('@').next().unwrap_or(auth);
+  let h = h.strip_prefix("www.").unwrap_or(h);
+  h.chars().filter(char::is_ascii_graphic).take(32).collect()
+}
+
 // the word a link sits in, whitespace to whitespace
 fn word_of<'a>(body: &'a str, r: &Range<usize>) -> &'a str {
   let from = body[..r.start].char_indices().rev().find(|(_, c)| c.is_whitespace()).map_or(0, |(i, c)| i + c.len_utf8());
@@ -412,6 +433,19 @@ mod tests {
   }
 
   // honest lines in other scripts, and plain links beside an override word, are as they were
+  #[test]
+  fn a_menu_row_names_the_host_it_reaches_and_each_address_once() {
+    assert_eq!(host("https://www.heatsync.org/live?x=1"), "heatsync.org");
+    assert_eq!(host("https://heatsync.org@evil.example/x"), "evil.example");
+    assert_eq!(host("http://a\u{202e}b.example/"), "ab.example");
+    assert_eq!(host(&format!("https://{}.example", "a".repeat(80))).len(), 32);
+    let body = "a.com/x b.com/y a.com/x c.com/z d.com/1 e.com/2 f.com/3";
+    let urls = first(body, 5);
+    assert_eq!(urls.len(), 5);
+    assert_eq!(urls.iter().filter(|u| u.contains("a.com")).count(), 1);
+    assert!(!urls.iter().any(|u| u.contains("f.com")));
+  }
+
   #[test]
   fn honest_text_and_other_words_keep_their_links() {
     let body = "مرحبا heatsync.org/x שלום สวัสดี नमस्ते 😀 pasteboard.co/\u{202e}a https://heatsync.org/y";
