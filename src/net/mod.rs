@@ -461,6 +461,8 @@ pub enum NetEvent {
   PostModerated(Box<str>, pushed::Mod),
   // a post bookmarked / un-bookmarked on another device
   Bookmark(Box<str>, bool),
+  // an admin pinned (true) or unpinned a feed post: the pinned list is stale
+  PinMoved(Box<str>, bool),
   // your vote on a post moved on another device
   VoteMine(Box<str>, bool),
   // the account's unread notification count after a look elsewhere

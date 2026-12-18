@@ -797,6 +797,9 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
     "mention:rule-match" => crate::model::mrules::hit(v).and_then(|h| send(NetEvent::RuleHit(h))),
     "notifications:read" => pushed::unread(v).and_then(|n| send(NetEvent::Unread(n))),
     "bookmarks:changed" => pushed::bookmark(v).and_then(|(id, on)| send(NetEvent::Bookmark(id, on))),
+    "message-pinned" | "message-unpinned" => {
+      pushed::pin_moved(v).and_then(|id| send(NetEvent::PinMoved(id, ty == "message-pinned")))
+    }
     "vote:mine" => pushed::vote_mine(v).and_then(|(id, on)| send(NetEvent::VoteMine(id, on))),
     // your account settings changed: plus, and the five flagged-content switches. the rest of the keys are the
     // site's own

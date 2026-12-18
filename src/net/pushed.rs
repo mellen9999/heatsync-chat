@@ -140,6 +140,12 @@ pub fn bookmark(v: &Value) -> Option<(Box<str>, bool)> {
   Some((post_id(v.get("id"))?, v.get("on").and_then(Value::as_bool)?))
 }
 
+// `message-pinned {message_id, pinned_at, pinned_by}` / `message-unpinned {message_id}`: an admin pinned or unpinned a
+// feed post. only which post is read: a pin frame carries nothing to draw, the pinned list is read again for that
+pub fn pin_moved(v: &Value) -> Option<Box<str>> {
+  post_id(body(v).get("message_id"))
+}
+
 // `vote:mine {message_id, voted, score}`: your vote on a post moved on another device. only whether you vote is
 // read; the number the list shows is the post's heat, which comes in its own frames
 pub fn vote_mine(v: &Value) -> Option<(Box<str>, bool)> {
@@ -229,6 +235,18 @@ pub fn note_changed(v: &Value) -> Option<Box<str>> {
 mod tests {
   use super::*;
   use serde_json::json;
+
+  #[test]
+  fn a_pin_frame_names_the_post_and_nothing_else() {
+    assert_eq!(
+      pin_moved(&json!({"message_id": "4A", "pinned_at": "2026-12-18T00:00:00Z", "pinned_by": "3"})).as_deref(),
+      Some("4a")
+    );
+    assert_eq!(pin_moved(&json!({"data": {"message_id": "4a"}})).as_deref(), Some("4a"));
+    for bad in [json!({}), json!({"message_id": 4}), json!({"message_id": "x y"}), json!({"message_id": ""})] {
+      assert_eq!(pin_moved(&bad), None, "{bad}");
+    }
+  }
 
   #[test]
   fn a_vote_moved_elsewhere_names_a_post_and_a_real_bool() {

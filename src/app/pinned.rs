@@ -21,6 +21,8 @@ pub(super) struct Pinned {
   failed: bool,
   // when the list was last asked for, answered or not (0 = never)
   at: i64,
+  // a pin moved while an ask was out: that answer is older than the frame
+  again: bool,
 }
 
 impl Pinned {
@@ -39,10 +41,29 @@ impl App {
     self.net.send(Cmd::Social(social::Cmd::Pinned));
   }
 
+  // an admin pinned or unpinned a post (a frame to every socket): an unpinned one leaves the list now; a pin has
+  // nothing to draw in its frame, so the list is read again, now when the tab is up and on the next look
+  // otherwise. one ask at a time (`due`), so a burst of frames is one read
+  pub(super) fn pin_moved(&mut self, id: &str, on: bool) {
+    if !on && self.pinned.posts.iter().any(|p| &*p.id == id) {
+      self.pinned.posts.retain(|p| &*p.id != id);
+      self.pinned_show();
+    }
+    self.pinned.at = 0;
+    self.pinned.again = self.pinned.loading;
+    if self.kind() == Kind::Pinned {
+      self.pinned_entered();
+    }
+  }
+
   pub(super) fn on_pinned(&mut self, res: Result<Vec<Post>, u16>) {
     self.pinned.loading = false;
     self.pinned.at = now_ms();
     self.pinned.failed = res.is_err();
+    // a pin moved while this ask was out: what it answers is already old
+    if std::mem::take(&mut self.pinned.again) {
+      self.pinned.at = 0;
+    }
     // stale beats empty: a failed ask leaves the list on screen
     if let Ok(posts) = res {
       self.pinned.posts = posts;
@@ -102,6 +123,53 @@ mod tests {
     a.pinned.loading = false;
     a.pinned.at = 1_000_000;
     assert!(!a.pinned.due(1_000_000 + STALE_MS - 1) && a.pinned.due(1_000_000 + STALE_MS));
+  }
+
+  fn asks(rx: &mut tokio::sync::mpsc::UnboundedReceiver<crate::net::Cmd>) -> usize {
+    std::iter::from_fn(|| rx.try_recv().ok())
+      .filter(|c| matches!(c, crate::net::Cmd::Social(crate::net::social::Cmd::Pinned)))
+      .count()
+  }
+
+  fn pin_frame(a: &mut App, ty: &str, id: &str) {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let out = crate::net::Out::Pipe(tx);
+    crate::net::hs_ws::feed_frame(&serde_json::json!({"type": ty, "message_id": id}), &out);
+    for ev in rx.try_iter() {
+      a.on_net(ev);
+    }
+  }
+
+  #[test]
+  fn a_pin_that_moves_leaves_or_rereads_the_list_without_waiting_out_the_minute() {
+    let (net, mut rx) = Net::tap();
+    let mut a = App::new(net, vec!["forsen".into()], false);
+    a.on_net(NetEvent::Pinned(Ok(vec![post("abc"), post("abd")])));
+    let i = a.tab_of(Kind::Pinned).unwrap();
+    assert_eq!(a.tabs[i].view.len(), 2);
+    asks(&mut rx);
+    // unpinned: gone from the tab at once, nothing asked while the tab is not up
+    pin_frame(&mut a, "message-unpinned", "ABC");
+    assert_eq!(a.tabs[i].view.len(), 1);
+    assert_eq!(asks(&mut rx), 0);
+    // a pin: nothing to draw in the frame, so the next look reads the list, inside the minute too
+    pin_frame(&mut a, "message-pinned", "abe");
+    assert!(a.pinned.due(now_ms()));
+    // the tab up: asked now, once for a burst
+    a.select(i);
+    a.pinned.at = 0;
+    for _ in 0..3 {
+      pin_frame(&mut a, "message-pinned", "abe");
+    }
+    assert_eq!(asks(&mut rx), 1);
+    // a pin that moved while that ask was out: its answer is old, the list is read again
+    pin_frame(&mut a, "message-pinned", "abf");
+    a.on_net(NetEvent::Pinned(Ok(vec![post("abd")])));
+    assert!(a.pinned.due(now_ms()) && asks(&mut rx) == 0);
+    // a frame without a post id, or a hostile one, does nothing
+    a.pinned.at = now_ms();
+    pin_frame(&mut a, "message-pinned", "x y");
+    assert!(!a.pinned.due(now_ms()));
   }
 
   #[test]
