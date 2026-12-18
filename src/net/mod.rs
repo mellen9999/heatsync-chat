@@ -626,6 +626,11 @@ pub enum NetEvent {
     list: Vec<(Box<str>, crate::model::dmplace::Place)>,
     unread: u64,
   },
+  // what happened while the app was closed: heatsync notices and what your alerts caught
+  Away {
+    items: Vec<crate::model::inbox::Item>,
+    hits: Vec<(u64, i64, crate::model::mrules::Hit)>,
+  },
   // dms were read on another device or the site: everything (`inbox:read`), or one thread (`dm:read`)
   DmRead {
     all: bool,

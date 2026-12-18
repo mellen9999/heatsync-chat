@@ -671,6 +671,7 @@ impl App {
       NetEvent::ThreadDm(d) => self.on_thread_dm(*d),
       NetEvent::DmThreads { list, unread } => self.on_dm_threads(list, unread),
       NetEvent::DmRead { all } => self.on_dm_read(all),
+      NetEvent::Away { items, hits } => self.on_away(items, hits),
       NetEvent::Feed(p) => self.on_feed(p),
       NetEvent::FeedFailed { status } => self.on_feed_failed(status),
       NetEvent::Pinned(res) => self.on_pinned(res),
@@ -943,6 +944,7 @@ impl App {
         self.set_mention_names();
         if switched {
           self.mentions_restore();
+          self.away_ask();
         }
         self.filter_names();
         self.entered();

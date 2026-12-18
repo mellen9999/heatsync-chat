@@ -614,6 +614,7 @@
  "chat1.inbox.reply_reply": "membalas balasan anda",
  "chat1.inbox.reply_you": "membalas anda",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} belum dibaca di heatsync semasa anda tiada",
  "chat1.inventory.err.channel": "saluran ialah huruf, nombor, - dan _",
  "chat1.inventory.err.name_empty": "taip nama",
  "chat1.inventory.err.name_form": "satu perkataan, tiada ruang, tak bermula dengan / atau .",

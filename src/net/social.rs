@@ -118,6 +118,9 @@ pub enum Cmd {
     with: Box<str>,
     id: Box<str>,
   },
+  // what happened while this app was closed: the unread count and a plus notice (GET /api/notifications) and
+  // what your alerts caught (GET /api/mention-rules/hits)
+  Away,
   // which of your dm threads are one-to-one and which are groups
   DmThreads,
   // you are looking at this dm thread: the account marks it read, for every device
@@ -242,6 +245,11 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
     Cmd::Privacy(op) => super::privacy::run(http, token, op, out).await,
     Cmd::Logs(req) => archive(&http, req, &out).await,
     Cmd::Gifs { q, epoch } => gifs(&http, q, epoch, &out).await,
+    Cmd::Away => {
+      if let Some(t) = token {
+        away(&http, &t, &out).await;
+      }
+    }
     Cmd::DmThreads => super::dmthreads::run(http, token, out).await,
     Cmd::DmMark { thread } => {
       if let Some(t) = token {
@@ -806,6 +814,19 @@ async fn history(http: &reqwest::Client, token: &str, me: Option<u64>, epoch: u3
   all.sort_by_key(|w| w.ts);
   out.send(NetEvent::WhisperPagers { epoch, pagers });
   out.send(NetEvent::Whispers { items: all, live: false, epoch: Some(epoch) });
+}
+
+// the time away: both reads are asked together, and each says nothing when it did not answer
+async fn away(http: &reqwest::Client, token: &str, out: &Out) {
+  let (n, h) = tokio::join!(
+    call(get(http, token, "/api/notifications")),
+    call(get(http, token, "/api/mention-rules/hits?limit=25")),
+  );
+  let items = if n.0 == 200 { crate::model::inbox::away(&n.1, crate::util::time::now_ms()) } else { Vec::new() };
+  let hits = if h.0 == 200 { crate::model::mrules::away_hits(&h.1) } else { Vec::new() };
+  if !items.is_empty() || !hits.is_empty() {
+    out.send(NetEvent::Away { items, hits });
+  }
 }
 
 // the next older page of every conversation that has one. a conversation whose read fails keeps its cursor

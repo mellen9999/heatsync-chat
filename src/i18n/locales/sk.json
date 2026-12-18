@@ -622,6 +622,7 @@
  "chat1.inbox.reply_reply": "odpoveď na tvoju odpoveď",
  "chat1.inbox.reply_you": "odpoveď pre teba",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} neprečítaných na heatsync, kým si bol preč",
  "chat1.inventory.err.channel": "kanál tvoria písmená, čísla, - a _",
  "chat1.inventory.err.name_empty": "napíš názov",
  "chat1.inventory.err.name_form": "jedno slovo, bez medzier, nezačína na / ani .",

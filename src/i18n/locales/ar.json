@@ -634,6 +634,7 @@
  "chat1.inbox.reply_reply": "رد على ردّك",
  "chat1.inbox.reply_you": "رد عليك",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} غير مقروء على heatsync أثناء غيابك",
  "chat1.inventory.err.channel": "القناة حروف وأرقام و - و _",
  "chat1.inventory.err.name_empty": "اكتب اسمًا",
  "chat1.inventory.err.name_form": "كلمة واحدة بلا مسافات ولا تبدأ بـ / أو .",

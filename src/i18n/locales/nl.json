@@ -618,6 +618,7 @@
  "chat1.inbox.reply_reply": "reageerde op je reactie",
  "chat1.inbox.reply_you": "reageerde op jou",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} ongelezen op heatsync terwijl je weg was",
  "chat1.inventory.err.channel": "een kanaal bestaat uit letters, cijfers, - en _",
  "chat1.inventory.err.name_empty": "typ een naam",
  "chat1.inventory.err.name_form": "één woord, zonder spaties, niet beginnend met / of .",

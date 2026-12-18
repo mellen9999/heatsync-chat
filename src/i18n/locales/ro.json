@@ -622,6 +622,7 @@
  "chat1.inbox.reply_reply": "a răspuns la răspunsul tău",
  "chat1.inbox.reply_you": "ți-a răspuns",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} necitite pe heatsync cât timp ai lipsit",
  "chat1.inventory.err.channel": "un canal are litere, cifre, - și _",
  "chat1.inventory.err.name_empty": "scrie un nume",
  "chat1.inventory.err.name_form": "un cuvânt, fără spații, care nu începe cu / sau .",

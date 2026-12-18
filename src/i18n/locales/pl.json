@@ -622,6 +622,7 @@
  "chat1.inbox.reply_reply": "odpowiedź na twoją odpowiedź",
  "chat1.inbox.reply_you": "odpowiedź dla ciebie",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} nieprzeczytanych na heatsync, gdy cię nie było",
  "chat1.inventory.err.channel": "kanał to litery, cyfry, - i _",
  "chat1.inventory.err.name_empty": "wpisz nazwę",
  "chat1.inventory.err.name_form": "jedno słowo, bez spacji, nie zaczyna się od / ani .",

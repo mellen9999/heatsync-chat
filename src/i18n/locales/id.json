@@ -614,6 +614,7 @@
  "chat1.inbox.reply_reply": "membalas balasanmu",
  "chat1.inbox.reply_you": "membalasmu",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} belum dibaca di heatsync selama kamu pergi",
  "chat1.inventory.err.channel": "channel berisi huruf, angka, - dan _",
  "chat1.inventory.err.name_empty": "ketik nama",
  "chat1.inventory.err.name_form": "satu kata, tanpa spasi, tidak diawali / atau .",

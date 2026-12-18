@@ -501,3 +501,48 @@ fn a_picked_sound_file_sends_its_name_and_the_accounts_empty_name_takes_it_off()
   b.on_ui_state(vec![(crate::model::sync::MENTION_NAME, json!(""))]);
   assert!(b.set.ping_file.is_empty() && b.set.ping_sound == PingSound::Ping);
 }
+
+fn away_hits(ids: &[(u64, i64, &str)]) -> Vec<(u64, i64, crate::model::mrules::Hit)> {
+  let v = json!({ "hits": ids.iter().map(|(id, at, s)| json!({
+    "id": id, "platform": "twitch", "channel": "forsen", "username": "amy", "snippet": s,
+    "matched_at": crate::util::time::utc_iso(*at),
+  })).collect::<Vec<_>>() });
+  crate::model::mrules::away_hits(&v)
+}
+
+#[test]
+fn what_came_while_the_app_was_closed_is_rows_in_the_mentions_tab_once() {
+  fresh();
+  let (net, mut rx) = Net::tap();
+  let mut a = App::new(net, vec!["forsen".into()], false);
+  a.focused = true;
+  // signed out: nothing is asked and nothing is shown
+  a.on_away(vec![], away_hits(&[(1, now_ms() - 60_000, "x")]));
+  assert!(rows(&a).is_empty());
+  login(&mut a, "mellen");
+  let mut asked = 0;
+  while let Ok(c) = rx.try_recv() {
+    asked += matches!(c, Cmd::Social(crate::net::social::Cmd::Away)) as usize;
+  }
+  assert_eq!(asked, 1, "one ask for the time away, on login");
+  let tab = a.tab_of(Kind::Mentions).unwrap();
+  let items = crate::model::inbox::away(
+    &json!({ "mentions": 3, "plus_notice": { "code": "ending", "until": "2026-12-25T00:00:00Z" } }),
+    now_ms(),
+  );
+  let hits = away_hits(&[(9, now_ms() - 120_000, "you there"), (8, now_ms() - 240_000, "hello")]);
+  a.on_away(items.clone(), hits.clone());
+  let got = rows(&a);
+  assert_eq!(got.len(), 4, "{got:?}");
+  assert!(got.iter().any(|r| r.0 == "you there" && r.1 & flag::HISTORY != 0), "{got:?}");
+  assert!(a.notif_unread && a.tabs[tab].unread, "the tab is lit, the account is told on look");
+  // the same answer again adds nothing (a second login, a reconnect)
+  a.on_away(items, hits);
+  assert_eq!(rows(&a).len(), 4);
+  // a line the tab already holds live is not drawn twice from the history
+  let mut b = app();
+  login(&mut b, "mellen");
+  b.on_rule_hit(away_hits(&[(5, now_ms(), "same words")]).remove(0).2);
+  b.on_away(vec![], away_hits(&[(5, now_ms(), "same words")]));
+  assert_eq!(rows(&b).len(), 1, "{:?}", rows(&b));
+}

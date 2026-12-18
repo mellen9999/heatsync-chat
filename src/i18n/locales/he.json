@@ -622,6 +622,7 @@
  "chat1.inbox.reply_reply": "תגובה לתגובה שלך",
  "chat1.inbox.reply_you": "תגובה אליך",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} שלא נקראו ב-heatsync בזמן שלא היית",
  "chat1.inventory.err.channel": "ערוץ הוא אותיות, ספרות, - ו-_",
  "chat1.inventory.err.name_empty": "הקלד שם",
  "chat1.inventory.err.name_form": "מילה אחת, בלי רווחים, לא מתחיל ב-/ או .",

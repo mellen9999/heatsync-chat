@@ -614,6 +614,7 @@
  "chat1.inbox.reply_reply": "回覆了你的回覆",
  "chat1.inbox.reply_you": "回覆了你",
  "chat1.inbox.with_content": "{lead}：{content}",
+ "chat1.inbox.away": "你不在時 heatsync 有 {n} 則未讀",
  "chat1.inventory.err.channel": "頻道名稱由字母、數字、- 和 _ 組成",
  "chat1.inventory.err.name_empty": "請輸入名稱",
  "chat1.inventory.err.name_form": "單一詞，不含空格，不以 / 或 . 開頭",

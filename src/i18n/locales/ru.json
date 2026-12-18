@@ -622,6 +622,7 @@
  "chat1.inbox.reply_reply": "ответил на ваш ответ",
  "chat1.inbox.reply_you": "ответил вам",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} непрочитанных на heatsync, пока тебя не было",
  "chat1.inventory.err.channel": "канал — это буквы, цифры, - и _",
  "chat1.inventory.err.name_empty": "введите имя",
  "chat1.inventory.err.name_form": "одно слово, без пробелов, не начинается с / или .",

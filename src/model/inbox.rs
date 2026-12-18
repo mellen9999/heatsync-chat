@@ -153,6 +153,28 @@ fn build(what: What, at: i64, post: &str, text: &str) -> Message {
   m
 }
 
+// what `GET /api/notifications` says of the time you were away: a plus notice that went out (its three codes only)
+// and one line for the unread count (mentions, replies, fixed reports; a count past the server's cap is a floor,
+// which the number says). the count is read to a bound; nothing in the answer but numbers and the plus code is kept
+pub fn away(v: &Value, at: i64) -> Vec<Item> {
+  let mut items = Vec::new();
+  if let Some(text) = v.get("plus_notice").filter(|p| p.is_object()).and_then(plus_text) {
+    items.push(Item { at, what: What::Plus, post: None, text: text.into() });
+  }
+  let n = |k: &str| v.get("unread").unwrap_or(v).get(k).and_then(Value::as_u64).unwrap_or(0).min(1_000_000);
+  let total = ["mentions", "op_replies", "re_replies", "feedback_fixed"].iter().map(|k| n(k)).sum::<u64>();
+  if total > 0 {
+    let plus = if v.get("truncated").and_then(Value::as_bool) == Some(true) { "+" } else { "" };
+    items.push(Item {
+      at,
+      what: What::Mention,
+      post: None,
+      text: f("chat1.inbox.away", &[("n", &format!("{total}{plus}"))]).into(),
+    });
+  }
+  items
+}
+
 // the mentions tab's row for a notification
 pub fn message(it: &Item) -> Message {
   build(it.what, it.at, it.post.as_deref().unwrap_or(""), &it.text)
@@ -278,6 +300,27 @@ mod tests {
     // an id that is not ours, or hostile, is no row
     for bad in ["", "hsn-", "hsn-x-1-ab", "hsn-m-soon-ab", "hsn-m-1-../x", "hsn-m-1-123456789", "abc"] {
       assert!(restore(bad, "x").is_none() && split(bad).is_none(), "{bad}");
+    }
+  }
+
+  #[test]
+  fn the_time_away_is_a_plus_notice_and_one_count_line() {
+    let v = json!({ "mentions": 2, "op_replies": 1, "re_replies": 0, "feedback_fixed": 0, "total": 3, "count": 3,
+      "truncated": false, "plus_notice": { "code": "ending", "until": "2026-12-25T00:00:00Z" } });
+    let got = away(&v, 7);
+    assert_eq!(got.len(), 2);
+    assert!(got[0].what == What::Plus && got[0].text.contains("2026-12-25"));
+    assert!(got[1].what == What::Mention && got[1].text.contains('3') && got[1].at == 7);
+    // nothing unread, no notice: no rows. an unknown notice code is no row
+    assert!(away(&json!({ "mentions": 0, "plus_notice": null }), 7).is_empty());
+    assert!(away(&json!({ "plus_notice": { "code": "x" } }), 7).is_empty());
+    // past the cap the number is a floor and says so; hostile numbers are bounded, never summed past a sane size
+    let big = away(&json!({ "mentions": 201, "truncated": true }), 7);
+    assert!(big[0].text.contains("201+"), "{}", big[0].text);
+    let huge = away(&json!({ "mentions": u64::MAX, "op_replies": u64::MAX }), 7);
+    assert!(huge[0].text.contains("2000000"));
+    for bad in [json!(null), json!({ "mentions": "x" }), json!({ "mentions": -1 }), json!([1])] {
+      assert!(away(&bad, 7).is_empty(), "{bad}");
     }
   }
 }

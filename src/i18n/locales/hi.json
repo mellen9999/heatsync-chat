@@ -618,6 +618,7 @@
  "chat1.inbox.reply_reply": "तुम्हारे जवाब पर जवाब",
  "chat1.inbox.reply_you": "तुम्हें जवाब",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "आपकी अनुपस्थिति में heatsync पर {n} अपठित",
  "chat1.inventory.err.channel": "चैनल में अक्षर, अंक, - और _ होते हैं",
  "chat1.inventory.err.name_empty": "नाम लिखो",
  "chat1.inventory.err.name_form": "एक शब्द, बिना स्पेस, / या . से शुरू नहीं",

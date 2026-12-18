@@ -614,6 +614,7 @@
  "chat1.inbox.reply_reply": "đã trả lời phản hồi của bạn",
  "chat1.inbox.reply_you": "đã trả lời bạn",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} chưa đọc trên heatsync khi bạn vắng mặt",
  "chat1.inventory.err.channel": "kênh gồm chữ cái, số, - và _",
  "chat1.inventory.err.name_empty": "gõ một tên",
  "chat1.inventory.err.name_form": "một từ, không có dấu cách, không bắt đầu bằng / hoặc .",

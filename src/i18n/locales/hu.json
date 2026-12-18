@@ -618,6 +618,7 @@
  "chat1.inbox.reply_reply": "válaszolt a válaszodra",
  "chat1.inbox.reply_you": "válaszolt neked",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} olvasatlan a heatsyncen, amíg távol voltál",
  "chat1.inventory.err.channel": "a csatorna betűkből, számokból, - és _ jelekből áll",
  "chat1.inventory.err.name_empty": "írj be egy nevet",
  "chat1.inventory.err.name_form": "egy szó, szóköz nélkül, nem kezdődhet / vagy . jellel",

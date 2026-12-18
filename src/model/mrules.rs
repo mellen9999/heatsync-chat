@@ -182,6 +182,22 @@ pub fn hit(v: &Value) -> Option<Hit> {
   })
 }
 
+// what your alerts caught while this app was closed: `GET /api/mention-rules/hits` `{hits: [{id, rule_id,
+// platform, channel, username, snippet, matched_at}]}`, newest first. the id (digits) and the time it matched, with
+// the hit as a live one reads. a row that does not name all of them is dropped; no more than 50 are read
+pub fn away_hits(v: &Value) -> Vec<(u64, i64, Hit)> {
+  let rows = v.get("hits").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+  rows
+    .iter()
+    .take(50)
+    .filter_map(|h| {
+      let id = h.get("id").and_then(|i| i.as_u64().or_else(|| i.as_str()?.parse().ok())).filter(|i| *i > 0)?;
+      let at = h.get("matched_at").and_then(Value::as_str).and_then(crate::util::time::parse_iso)?;
+      Some((id, at, hit(h)?))
+    })
+    .collect()
+}
+
 fn sample(v: &Value) -> Option<Sample> {
   let s = |k: &str| v.get(k).and_then(Value::as_str);
   let name = |k: &str| s(k).map(|n| clean(n, MAX_USER)).filter(|n| !n.is_empty());
@@ -605,5 +621,33 @@ mod tests {
     r.on = true;
     r.dormant = true;
     assert_eq!(describe(&r).1, "regex · #forsen #xqc · t k · over your limit, not firing");
+  }
+
+  #[test]
+  fn what_alerts_caught_while_away_reads_to_a_bound() {
+    let v = json!({ "hits": [
+      { "id": 9, "rule_id": 2, "platform": "twitch", "channel": "Forsen", "username": "amy", "snippet": "hi there",
+        "matched_at": "2026-12-18T05:00:00Z" },
+      { "id": "8", "platform": "kick", "channel": "xqc", "username": "bob", "snippet": "yo", "matched_at": "2026-12-18T04:00:00Z" },
+      { "id": 7, "platform": "tiktok", "channel": "x", "username": "c", "snippet": "no", "matched_at": "2026-12-18T04:00:00Z" },
+      { "id": 6, "platform": "twitch", "channel": "x", "username": "c", "snippet": "no time", "matched_at": "soon" },
+      { "id": 0, "platform": "twitch", "channel": "x", "username": "c", "snippet": "no id", "matched_at": "2026-12-18T04:00:00Z" },
+      { "platform": "twitch", "channel": "x", "username": "c", "snippet": "no id", "matched_at": "2026-12-18T04:00:00Z" },
+      { "id": 5, "platform": "twitch", "channel": "../x y", "username": "c", "snippet": "bad room", "matched_at": "2026-12-18T04:00:00Z" },
+      { "id": 4, "platform": "twitch", "channel": "x", "username": "c", "snippet": "  ", "matched_at": "2026-12-18T04:00:00Z" },
+      null, 1,
+    ]});
+    let got = away_hits(&v);
+    let ids: Vec<u64> = got.iter().map(|g| g.0).collect();
+    assert_eq!(ids, [9, 8]);
+    assert_eq!((&*got[0].2.channel, &*got[0].2.user, &*got[0].2.snippet), ("forsen", "amy", "hi there"));
+    assert!(got[0].1 > got[1].1);
+    for bad in [json!(null), json!({}), json!({ "hits": "x" })] {
+      assert!(away_hits(&bad).is_empty());
+    }
+    let many: Vec<Value> = (1..=200)
+      .map(|i| json!({ "id": i, "platform": "twitch", "channel": "x", "username": "c", "snippet": "s", "matched_at": "2026-12-18T04:00:00Z" }))
+      .collect();
+    assert_eq!(away_hits(&json!({ "hits": many })).len(), 50);
   }
 }

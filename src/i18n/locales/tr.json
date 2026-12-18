@@ -618,6 +618,7 @@
  "chat1.inbox.reply_reply": "yanıtına yanıt verdi",
  "chat1.inbox.reply_you": "sana yanıt verdi",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "sen yokken heatsync'te {n} okunmamış",
  "chat1.inventory.err.channel": "kanal harf, rakam, - ve _ olabilir",
  "chat1.inventory.err.name_empty": "bir ad yaz",
  "chat1.inventory.err.name_form": "tek kelime, boşluksuz, / veya . ile başlamaz",

@@ -614,6 +614,7 @@
  "chat1.inbox.reply_reply": "あなたの返信に返信",
  "chat1.inbox.reply_you": "あなたに返信",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "留守中に heatsync で未読 {n} 件",
  "chat1.inventory.err.channel": "チャンネルは英数字、- と _ のみ",
  "chat1.inventory.err.name_empty": "名前を入力",
  "chat1.inventory.err.name_form": "1語、スペースなし、/ や . で始めない",

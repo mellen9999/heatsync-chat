@@ -614,6 +614,7 @@
  "chat1.inbox.reply_reply": "ตอบการตอบกลับของคุณ",
  "chat1.inbox.reply_you": "ตอบคุณ",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} ที่ยังไม่ได้อ่านบน heatsync ระหว่างที่คุณไม่อยู่",
  "chat1.inventory.err.channel": "ช่องใช้ตัวอักษร ตัวเลข - และ _",
  "chat1.inventory.err.name_empty": "พิมพ์ชื่อ",
  "chat1.inventory.err.name_form": "คำเดียว ไม่มีช่องว่าง ไม่ขึ้นต้นด้วย / หรือ .",

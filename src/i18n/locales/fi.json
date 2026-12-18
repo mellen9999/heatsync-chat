@@ -618,6 +618,7 @@
  "chat1.inbox.reply_reply": "vastasi vastaukseesi",
  "chat1.inbox.reply_you": "vastasi sinulle",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} lukematonta heatsyncissä poissaollessasi",
  "chat1.inventory.err.channel": "kanava koostuu kirjaimista, numeroista, - ja _",
  "chat1.inventory.err.name_empty": "kirjoita nimi",
  "chat1.inventory.err.name_form": "yksi sana, ei välilyöntejä, ei alkaen merkillä / tai .",

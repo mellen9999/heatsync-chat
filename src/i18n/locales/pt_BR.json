@@ -618,6 +618,7 @@
  "chat1.inbox.reply_reply": "respondeu à sua resposta",
  "chat1.inbox.reply_you": "respondeu a você",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} não lidas no heatsync enquanto você esteve fora",
  "chat1.inventory.err.channel": "um canal tem letras, números, - e _",
  "chat1.inventory.err.name_empty": "digite um nome",
  "chat1.inventory.err.name_form": "uma palavra, sem espaços, sem começar com / ou .",

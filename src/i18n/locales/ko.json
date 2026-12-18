@@ -614,6 +614,7 @@
  "chat1.inbox.reply_reply": "내 답글에 답글",
  "chat1.inbox.reply_you": "나에게 답글",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "자리 비운 사이 heatsync 안 읽음 {n}개",
  "chat1.inventory.err.channel": "채널은 영문자, 숫자, - 및 _",
  "chat1.inventory.err.name_empty": "이름 입력",
  "chat1.inventory.err.name_form": "한 단어, 공백 없음, / 또는 .로 시작 불가",

@@ -28,7 +28,77 @@ fn same_words(a: &str, b: &str) -> bool {
   !a.is_empty() && !b.is_empty() && (a.starts_with(b) || b.starts_with(a))
 }
 
+// the mentions tab's row for a hit of a rule of yours
+fn rule_row(h: &Hit, ts: i64, id: String) -> Message {
+  let mut m = Message::system(ts, h.platform, "");
+  m.kind = MsgKind::Chat;
+  m.id = id.into();
+  m.flags = flag::ALERT;
+  m.login = h.user.to_lowercase().into();
+  m.nick = h.user.clone();
+  m.color = theme::fg();
+  m.body = h.snippet.clone();
+  m.x = Some(Box::new(Extra {
+    chan: h.channel.clone(),
+    head: Box::new([Seg { text: t("mod.mrules.tag").into(), ink: theme::cyan(), bold: false }]),
+    ..Extra::default()
+  }));
+  m
+}
+
 impl App {
+  // after a login: what happened while the app was closed is asked for, once
+  pub(super) fn away_ask(&mut self) {
+    if self.me.is_some() {
+      self.net.send(Cmd::Social(social::Cmd::Away));
+    }
+  }
+
+  // the time away, in the mentions tab where its live twins show: a plus notice and the unread count as the rows a
+  // `notification:new` makes, and what your alerts caught as the rows `mention:rule-match` makes. each goes where
+  // its time puts it, none pings, sounds or flashes, and one the tab already holds is not added twice. the tab's
+  // dot lights only for what came after you last looked (the seen time every client shares)
+  pub(super) fn on_away(&mut self, items: Vec<crate::model::inbox::Item>, hits: Vec<(u64, i64, Hit)>) {
+    let (Some(i), true) = (self.tab_of(Kind::Mentions), self.me.is_some()) else { return };
+    let mut rows: Vec<Message> = Vec::new();
+    let mut newest = 0;
+    for it in items {
+      let m = crate::model::inbox::message(&it);
+      let held = self.tabs[i].view.msgs().any(|x| x.id == m.id || (crate::model::inbox::is_row(x) && x.body == m.body));
+      if !held {
+        newest = newest.max(it.at);
+        self.notif_unread = true;
+        rows.push(m);
+      }
+    }
+    for (id, at, h) in hits {
+      if !filter::with(|f| f.may_ping(h.platform, &h.user)) {
+        continue;
+      }
+      let mut m = rule_row(&h, at, format!("rule-h{id}"));
+      m.flags |= flag::HISTORY;
+      let held = self.tabs[i].view.msgs().any(|x| {
+        x.id == m.id
+          || (x.platform == h.platform
+            && (x.ts - at).abs() < SAME_LINE_MS
+            && x.login.eq_ignore_ascii_case(&m.login)
+            && x.x.as_ref().is_some_and(|x| x.chan.eq_ignore_ascii_case(&h.channel))
+            && same_words(&x.body, &h.snippet))
+      });
+      if !held {
+        newest = newest.max(at);
+        rows.push(m);
+      }
+    }
+    if rows.is_empty() {
+      return;
+    }
+    self.tabs[i].chat().prepend(rows);
+    self.unseen_note_at(Surface::Mentions, newest);
+    self.mentions_changed();
+    self.wake();
+  }
+
   fn mrules_send(&self, op: Op) {
     self.net.send(Cmd::Social(social::Cmd::MentionRules(op)));
   }
@@ -144,19 +214,7 @@ impl App {
       return;
     }
     let now = now_ms();
-    let mut m = Message::system(now, h.platform, "");
-    m.kind = MsgKind::Chat;
-    m.id = format!("rule-{now}-{}", self.tabs[i].view.len()).into();
-    m.flags = flag::ALERT;
-    m.login = h.user.to_lowercase().into();
-    m.nick = h.user.clone();
-    m.color = theme::fg();
-    m.body = h.snippet.clone();
-    m.x = Some(Box::new(Extra {
-      chan: h.channel.clone(),
-      head: Box::new([Seg { text: t("mod.mrules.tag").into(), ink: theme::cyan(), bold: false }]),
-      ..Extra::default()
-    }));
+    let m = rule_row(&h, now, format!("rule-{now}-{}", self.tabs[i].view.len()));
     self.tabs[i].chat().push(m);
     self.unseen_note(Surface::Mentions);
     self.mentions_changed();

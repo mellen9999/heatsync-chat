@@ -618,6 +618,7 @@
  "chat1.inbox.reply_reply": "απάντησε στην απάντησή σου",
  "chat1.inbox.reply_you": "σου απάντησε",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} αδιάβαστα στο heatsync όσο έλειπες",
  "chat1.inventory.err.channel": "ένα κανάλι έχει γράμματα, αριθμούς, - και _",
  "chat1.inventory.err.name_empty": "γράψε όνομα",
  "chat1.inventory.err.name_form": "μία λέξη, χωρίς κενά, να μην αρχίζει με / ή .",

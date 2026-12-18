@@ -625,6 +625,7 @@ chat1.held.expired	338eb632	8979feeb
 chat1.held.head	c8fa123f	cefac395
 chat1.held.level	f84955b0	e9f9cb52
 chat1.inbox.anon	123aa501	6bee1059
+chat1.inbox.away	b5f866ef	fbe35d1a
 chat1.inbox.fixed	eb43126f	e942663b
 chat1.inbox.mentioned	28efce38	70717bb4
 chat1.inbox.plus_ended	6383deba	c95a3d98

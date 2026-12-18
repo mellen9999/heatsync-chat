@@ -618,6 +618,7 @@
  "chat1.inbox.reply_reply": "отговори на отговора ти",
  "chat1.inbox.reply_you": "отговори ти",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} непрочетени в heatsync, докато те нямаше",
  "chat1.inventory.err.channel": "каналът е букви, цифри, - и _",
  "chat1.inventory.err.name_empty": "напиши име",
  "chat1.inventory.err.name_form": "една дума, без интервали, не започва с / или .",

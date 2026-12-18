@@ -618,6 +618,7 @@
  "chat1.inbox.reply_reply": "sinagot ang sagot mo",
  "chat1.inbox.reply_you": "sinagot ka",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} hindi pa nababasa sa heatsync habang wala ka",
  "chat1.inventory.err.channel": "ang channel ay letra, numero, - at _",
  "chat1.inventory.err.name_empty": "mag-type ng pangalan",
  "chat1.inventory.err.name_form": "isang salita, walang espasyo, hindi nagsisimula sa / o .",

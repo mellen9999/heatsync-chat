@@ -622,6 +622,7 @@
  "chat1.inbox.reply_reply": "відповідь на твою відповідь",
  "chat1.inbox.reply_you": "відповідь тобі",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} непрочитаних на heatsync, поки тебе не було",
  "chat1.inventory.err.channel": "канал — це літери, цифри, - і _",
  "chat1.inventory.err.name_empty": "введи назву",
  "chat1.inventory.err.name_form": "одне слово, без пробілів, не починається з / чи .",

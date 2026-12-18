@@ -618,6 +618,7 @@
  "chat1.inbox.reply_reply": "svarede på dit svar",
  "chat1.inbox.reply_you": "svarede dig",
  "chat1.inbox.with_content": "{lead}: {content}",
+ "chat1.inbox.away": "{n} ulæste på heatsync, mens du var væk",
  "chat1.inventory.err.channel": "en kanal er bogstaver, tal, - og _",
  "chat1.inventory.err.name_empty": "skriv et navn",
  "chat1.inventory.err.name_form": "ét ord, ingen mellemrum, begynder ikke med / eller .",
