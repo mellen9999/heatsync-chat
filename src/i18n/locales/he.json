@@ -1516,6 +1516,8 @@
  "net2.mutes.ping_failed": "לא ניתן לשמור את שינוי הפינגים של {name} ב-heatsync: {why}",
  "net2.mutes.ping_full": "רשימת ללא פינגים מלאה (500)",
  "net2.mutes.unmute_failed": "לא ניתן לשמור את ביטול ההשתקה של {name} ב-heatsync: {why}, ייתכן שזה יחזור בהתחברות הבאה",
+ "net2.mutes.block_failed": "לא ניתן היה לשמור את החסימה שלך של {name} ב-heatsync: {why}",
+ "net2.mutes.unblock_failed": "לא ניתן היה לשמור את ביטול החסימה שלך של {name} ב-heatsync: {why}, היא עלולה לחזור בכניסה הבאה שלך",
  "net2.recent.missed": "לא ניתן להביא את מה שפספסת ב-{channel}",
  "net2.recent.what": "הצ'אט האחרון של {channel}",
  "net2.retry.again": "לא ניתן לטעון {what}, מנסה שוב בעוד {secs}s",

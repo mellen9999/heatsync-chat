@@ -1506,6 +1506,8 @@
  "net2.mutes.ping_failed": "pingien muutosta ({name}) ei voitu tallentaa heatsynciin: {why}",
  "net2.mutes.ping_full": "ei pingejä -listasi on täynnä (500)",
  "net2.mutes.unmute_failed": "vaimennuksen poistoa {name} ei voitu tallentaa heatsyncissä: {why}, se voi palata seuraavassa kirjautumisessa",
+ "net2.mutes.block_failed": "estosi käyttäjästä {name} ei tallentunut heatsyncissä: {why}",
+ "net2.mutes.unblock_failed": "käyttäjän {name} eston poisto ei tallentunut heatsyncissä: {why}, se voi palata seuraavalla kirjautumisella",
  "net2.recent.missed": "kanavalla {channel} missaamaasi ei voitu hakea",
  "net2.recent.what": "kanavan {channel} viimeaikainen chat",
  "net2.retry.again": "{what} ei voi ladata, yritetään uudelleen {secs}s kuluttua",

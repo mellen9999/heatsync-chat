@@ -1506,6 +1506,8 @@
  "net2.mutes.ping_failed": "je wijziging van pings voor {name} kon niet op heatsync worden opgeslagen: {why}",
  "net2.mutes.ping_full": "je lijst zonder pings is vol (500)",
  "net2.mutes.unmute_failed": "kon het opheffen van je demping van {name} niet opslaan op heatsync: {why}, hij komt mogelijk terug bij je volgende login",
+ "net2.mutes.block_failed": "je blokkade van {name} kon niet worden opgeslagen op heatsync: {why}",
+ "net2.mutes.unblock_failed": "het opheffen van je blokkade van {name} kon niet worden opgeslagen op heatsync: {why}, hij kan terugkomen bij je volgende login",
  "net2.recent.missed": "kon niet ophalen wat je miste in {channel}",
  "net2.recent.what": "recente chat van {channel}",
  "net2.retry.again": "kan {what} niet laden, opnieuw proberen over {secs}s",

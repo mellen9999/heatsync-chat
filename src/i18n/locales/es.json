@@ -1506,6 +1506,8 @@
  "net2.mutes.ping_failed": "no se pudo guardar tu cambio de avisos de {name} en heatsync: {why}",
  "net2.mutes.ping_full": "tu lista sin avisos está llena (500)",
  "net2.mutes.unmute_failed": "no se pudo guardar tu quitar silencio de {name} en heatsync: {why}, puede volver en tu próximo login",
+ "net2.mutes.block_failed": "no se pudo guardar tu bloqueo de {name} en heatsync: {why}",
+ "net2.mutes.unblock_failed": "no se pudo guardar tu desbloqueo de {name} en heatsync: {why}, puede volver en tu próximo inicio de sesión",
  "net2.recent.missed": "no se pudo traer lo que te perdiste en {channel}",
  "net2.recent.what": "chat reciente de {channel}",
  "net2.retry.again": "no se puede cargar {what}, reintentando en {secs}s",

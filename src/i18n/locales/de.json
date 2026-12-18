@@ -1506,6 +1506,8 @@
  "net2.mutes.ping_failed": "die änderung der pings von {name} ließ sich auf heatsync nicht speichern: {why}",
  "net2.mutes.ping_full": "deine liste ohne pings ist voll (500)",
  "net2.mutes.unmute_failed": "das Aufheben der Stummschaltung von {name} ließ sich auf heatsync nicht speichern: {why}, sie kommt evtl. bei deinem nächsten Login zurück",
+ "net2.mutes.block_failed": "deine Blockierung von {name} ließ sich auf heatsync nicht speichern: {why}",
+ "net2.mutes.unblock_failed": "das Aufheben der Blockierung von {name} ließ sich auf heatsync nicht speichern: {why}, sie kommt evtl. bei deinem nächsten Login zurück",
  "net2.recent.missed": "was du in {channel} verpasst hast, ließ sich nicht abrufen",
  "net2.recent.what": "letzter Chat von {channel}",
  "net2.retry.again": "{what} lässt sich nicht laden, neuer Versuch in {secs}s",

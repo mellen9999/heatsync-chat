@@ -1506,6 +1506,8 @@
  "net2.mutes.ping_failed": "couldn't save your no pings change for {name} on heatsync: {why}",
  "net2.mutes.ping_full": "your no pings list is full (500)",
  "net2.mutes.unmute_failed": "couldn't save your unmute of {name} on heatsync: {why}, it may come back at your next login",
+ "net2.mutes.block_failed": "couldn't save your block of {name} on heatsync: {why}",
+ "net2.mutes.unblock_failed": "couldn't save your unblock of {name} on heatsync: {why}, it may come back at your next login",
  "net2.recent.missed": "couldn't fetch what you missed in {channel}",
  "net2.recent.what": "{channel}'s recent chat",
  "net2.retry.again": "can't load {what}, trying again in {secs}s",

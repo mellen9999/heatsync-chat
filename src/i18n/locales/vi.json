@@ -1496,6 +1496,8 @@
  "net2.mutes.ping_failed": "không lưu được thay đổi ping cho {name} lên heatsync: {why}",
  "net2.mutes.ping_full": "danh sách không ping đã đầy (500)",
  "net2.mutes.unmute_failed": "không lưu được việc bỏ ẩn {name} trên heatsync: {why}, có thể nó quay lại ở lần đăng nhập sau",
+ "net2.mutes.block_failed": "không lưu được việc bạn chặn {name} trên heatsync: {why}",
+ "net2.mutes.unblock_failed": "không lưu được việc bạn bỏ chặn {name} trên heatsync: {why}, có thể nó quay lại ở lần đăng nhập tiếp theo",
  "net2.recent.missed": "không lấy được những gì bạn bỏ lỡ trong {channel}",
  "net2.recent.what": "chat gần đây của {channel}",
  "net2.retry.again": "không tải được {what}, thử lại sau {secs}s",

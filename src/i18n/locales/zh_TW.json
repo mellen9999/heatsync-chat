@@ -1496,6 +1496,8 @@
  "net2.mutes.ping_failed": "無法把 {name} 的提醒設定儲存到 heatsync: {why}",
  "net2.mutes.ping_full": "免提醒名單已滿 (500)",
  "net2.mutes.unmute_failed": "無法在 heatsync 儲存你對 {name} 的解除靜音：{why}，下次登入時可能會恢復",
+ "net2.mutes.block_failed": "無法把你對 {name} 的封鎖儲存到 heatsync：{why}",
+ "net2.mutes.unblock_failed": "無法把你對 {name} 的解除封鎖儲存到 heatsync：{why}，下次登入時它可能會恢復",
  "net2.recent.missed": "無法取得你在 {channel} 錯過的內容",
  "net2.recent.what": "{channel} 的近期聊天",
  "net2.retry.again": "無法載入{what}，{secs} 秒後重試",

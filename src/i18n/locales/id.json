@@ -1496,6 +1496,8 @@
  "net2.mutes.ping_failed": "gagal menyimpan perubahan ping untuk {name} di heatsync: {why}",
  "net2.mutes.ping_full": "daftar tanpa ping penuh (500)",
  "net2.mutes.unmute_failed": "gagal menyimpan buka bisu {name} di heatsync: {why}, mungkin kembali saat login berikutnya",
+ "net2.mutes.block_failed": "blokirmu terhadap {name} tidak bisa disimpan di heatsync: {why}",
+ "net2.mutes.unblock_failed": "pembatalan blokirmu terhadap {name} tidak bisa disimpan di heatsync: {why}, bisa kembali saat kamu login berikutnya",
  "net2.recent.missed": "gagal mengambil yang kamu lewatkan di {channel}",
  "net2.recent.what": "chat terbaru {channel}",
  "net2.retry.again": "tidak bisa memuat {what}, mencoba lagi dalam {secs}d",

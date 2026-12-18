@@ -1506,6 +1506,8 @@
  "net2.mutes.ping_failed": "impossibile salvare su heatsync il cambio dei ping per {name}: {why}",
  "net2.mutes.ping_full": "la tua lista senza ping è piena (500)",
  "net2.mutes.unmute_failed": "impossibile salvare la tua riattivazione di {name} su heatsync: {why}, potrebbe tornare al prossimo accesso",
+ "net2.mutes.block_failed": "non è stato possibile salvare il tuo blocco di {name} su heatsync: {why}",
+ "net2.mutes.unblock_failed": "non è stato possibile salvare il tuo sblocco di {name} su heatsync: {why}, può tornare al tuo prossimo accesso",
  "net2.recent.missed": "impossibile recuperare cosa ti sei perso in {channel}",
  "net2.recent.what": "la chat recente di {channel}",
  "net2.retry.again": "impossibile caricare {what}, riprovo tra {secs}s",

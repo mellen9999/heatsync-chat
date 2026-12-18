@@ -115,6 +115,8 @@ mod temp;
 #[cfg(test)]
 mod tests_backup;
 #[cfg(test)]
+mod tests_blocks;
+#[cfg(test)]
 mod tests_box_vectors;
 #[cfg(test)]
 mod tests_boxmods;
@@ -402,6 +404,8 @@ pub struct App {
   live_due: Option<Instant>,
   // when the soonest timed mute ends
   mute_due: Option<Instant>,
+  // this login's device-made blocks were offered to the account
+  blocks_offered: bool,
   next_anim: Option<Instant>,
   // when the redraw an animation asked for was asked: it does not ask again until that frame was drawn, or a bound passed
   anim_ask: Option<Instant>,
@@ -729,6 +733,7 @@ impl App {
       live_due: Some(Instant::now() + std::time::Duration::from_secs(2)),
       modes_busy: false,
       mute_due,
+      blocks_offered: false,
       next_anim: None,
       anim_ask: None,
       spun: Default::default(),

@@ -1516,6 +1516,8 @@
  "net2.mutes.ping_failed": "nu s-a putut salva schimbarea notificărilor pentru {name} pe heatsync: {why}",
  "net2.mutes.ping_full": "lista fără notificări este plină (500)",
  "net2.mutes.unmute_failed": "reactivarea lui {name} nu s-a putut salva pe heatsync: {why}, poate reveni la următoarea conectare",
+ "net2.mutes.block_failed": "blocarea lui {name} nu a putut fi salvată pe heatsync: {why}",
+ "net2.mutes.unblock_failed": "deblocarea lui {name} nu a putut fi salvată pe heatsync: {why}, poate reveni la următoarea ta autentificare",
  "net2.recent.missed": "nu s-a putut prelua ce ai ratat în {channel}",
  "net2.recent.what": "chatul recent al {channel}",
  "net2.retry.again": "{what} nu se poate încărca, se reîncearcă în {secs}s",

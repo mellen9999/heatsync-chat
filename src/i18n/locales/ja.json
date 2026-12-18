@@ -1496,6 +1496,8 @@
  "net2.mutes.ping_failed": "{name} の通知設定を heatsync に保存できません: {why}",
  "net2.mutes.ping_full": "通知なしリストがいっぱいです (500)",
  "net2.mutes.unmute_failed": "{name} のミュート解除を heatsync に保存できません: {why}。次回ログイン時に戻る可能性あり",
+ "net2.mutes.block_failed": "{name} のブロックを heatsync に保存できません: {why}",
+ "net2.mutes.unblock_failed": "{name} のブロック解除を heatsync に保存できません: {why}。次回ログイン時に戻る可能性あり",
  "net2.recent.missed": "{channel} の見逃した分を取得できません",
  "net2.recent.what": "{channel} の最近のチャット",
  "net2.retry.again": "{what} を読み込めません、{secs}s 後に再試行",

@@ -1546,6 +1546,8 @@
  "net2.mutes.ping_failed": "تعذّر حفظ تغيير الإشعارات لـ {name} على heatsync: {why}",
  "net2.mutes.ping_full": "قائمة منع الإشعارات ممتلئة (500)",
  "net2.mutes.unmute_failed": "تعذّر حفظ إلغاء كتمك لـ {name} على heatsync: {why}، وقد يعود عند تسجيل دخولك القادم",
+ "net2.mutes.block_failed": "تعذّر حفظ حظرك لـ {name} على heatsync: {why}",
+ "net2.mutes.unblock_failed": "تعذّر حفظ إلغاء حظرك لـ {name} على heatsync: {why}، وقد يعود عند تسجيل دخولك القادم",
  "net2.recent.missed": "تعذّر جلب ما فاتك في {channel}",
  "net2.recent.what": "دردشة {channel} الأخيرة",
  "net2.retry.again": "تعذّر تحميل {what}، إعادة المحاولة بعد {secs}ث",

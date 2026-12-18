@@ -1516,6 +1516,8 @@
  "net2.mutes.ping_failed": "не вдалося зберегти на heatsync зміну пінгів для {name}: {why}",
  "net2.mutes.ping_full": "список без пінгів заповнений (500)",
  "net2.mutes.unmute_failed": "не вдалося зберегти розмьют {name} у heatsync: {why}, він може повернутись при наступному вході",
+ "net2.mutes.block_failed": "не вдалося зберегти твоє блокування {name} у heatsync: {why}",
+ "net2.mutes.unblock_failed": "не вдалося зберегти зняття твого блокування {name} у heatsync: {why}, воно може повернутися під час наступного входу",
  "net2.recent.missed": "не вдалося отримати пропущене в {channel}",
  "net2.recent.what": "нещодавній чат {channel}",
  "net2.retry.again": "не вдалося завантажити {what}, пробую ще за {secs}с",

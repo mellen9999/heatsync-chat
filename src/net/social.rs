@@ -495,7 +495,7 @@ async fn follow(
 }
 
 // who a name is on heatsync (POST /api/card: works signed out; a login adds how you relate)
-async fn profile_of(
+pub(super) async fn profile_of(
   http: &reqwest::Client,
   token: Option<&str>,
   platform: Platform,

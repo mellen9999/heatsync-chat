@@ -1,7 +1,8 @@
 // your mute, block and no-ping lists on heatsync (ext background.js: fetchServerMutes, fetchServerBlocks,
-// syncMuteToServer). mutes sync both ways while you are logged in; blocks are only read from the
-// server (the ext never writes them there), so a block made here stays on this machine. the no-ping list
-// (/api/ping-ignores) rides the same queue and socket: its changes go out in order with the mutes
+// syncMuteToServer, pcToggleBlock). mutes sync both ways while you are logged in; so do blocks: a block made here
+// goes up as the person's heatsync account (looked up from the card), and a person with no heatsync account stays
+// blocked on this machine only. the no-ping list (/api/ping-ignores) rides the same queue and socket: its changes
+// go out in order with the mutes
 use crate::i18n::{f, t};
 use crate::model::ident;
 use serde_json::{Value, json};
@@ -29,6 +30,9 @@ pub enum Op {
   // no pings from a person / pings allowed again (`name` is a platform key, "twitch:bob")
   NoPing(Box<str>),
   AllowPing(Box<str>),
+  // block / unblock a person on the account (`name` is a platform key; one with no platform has no account to find)
+  Block(Box<str>),
+  Unblock(Box<str>),
 }
 
 // the server's lists, to merge into ours
@@ -73,14 +77,55 @@ fn judge(op: &Op, status: u16) -> Result<(), Fail> {
     404 if matches!(op, Op::Remove(_) | Op::AllowPing(_)) => Ok(()),
     // a server that does not have the no-ping list yet: the entry stays here and goes up at a later login
     404 | 405 if matches!(op, Op::NoPing(_)) => Ok(()),
+    // a block the account already holds, a person it has no account for, yourself: nothing to keep trying
+    400 | 404 if matches!(op, Op::Block(_)) => Ok(()),
     409 if matches!(op, Op::NoPing(_)) => Err(Fail::Give(t("net2.mutes.ping_full").into())),
     408 | 425 | 429 | 500.. => Err(Fail::Retry(http::plain_status(status))),
     _ => Err(Fail::Give(http::plain_status(status))),
   }
 }
 
+// the path of one block call: their heatsync id, and for a kick person the name kick cannot resolve by itself
+fn block_path(id: &str, login: &str, on: bool) -> String {
+  let id = crate::util::path_seg(id);
+  if !on {
+    format!("/api/user/block/{id}?sync_twitch=0")
+  } else if id.starts_with("kick_") {
+    format!("/api/user/block/{id}?kickUsername={}", crate::util::path_seg(login))
+  } else {
+    format!("/api/user/block/{id}")
+  }
+}
+
+// one block or unblock on the account: who they are on heatsync comes from the card, and a person it does not know
+// is done (this machine keeps that block); the twitch-side block is never touched
+async fn block_one(http: &reqwest::Client, token: &str, name: &str, on: bool) -> Result<(), Fail> {
+  let (login, platform) = parts(name);
+  let Some(platform) = platform.and_then(crate::model::message::Platform::from_name) else { return Ok(()) };
+  let info = super::social::profile_of(http, Some(token), platform, login)
+    .await
+    .map_err(|_| Fail::Retry(t("net2.http.trouble").into()))?;
+  let Some(id) = info.profile_id.filter(|i| ident::slug(i, 50)) else { return Ok(()) };
+  let path = block_path(&id, login, on);
+  let r = if on {
+    bearer(http, token, reqwest::Method::POST, &path).header("content-type", "application/json").body("{}")
+  } else {
+    bearer(http, token, reqwest::Method::DELETE, &path)
+  };
+  match r.send().await {
+    Ok(r) => {
+      let status = r.status().as_u16();
+      http::lapsed(status);
+      judge(&if on { Op::Block(name.into()) } else { Op::Unblock(name.into()) }, status)
+    }
+    Err(e) => Err(Fail::Retry(http::offline("heatsync", e))),
+  }
+}
+
 async fn send_one(http: &reqwest::Client, token: &str, op: &Op) -> Result<(), Fail> {
   let r = match op {
+    Op::Block(name) => return block_one(http, token, name, true).await,
+    Op::Unblock(name) => return block_one(http, token, name, false).await,
     Op::Add { name, until } => {
       let (user, platform) = parts(name);
       let body = json!({
@@ -129,6 +174,8 @@ fn gave_up(op: &Op, why: &str) -> String {
     Op::Add { name, .. } => f("net2.mutes.mute_failed", &[("name", name), ("why", why)]),
     Op::Remove(name) => f("net2.mutes.unmute_failed", &[("name", name), ("why", why)]),
     Op::NoPing(name) | Op::AllowPing(name) => f("net2.mutes.ping_failed", &[("name", name), ("why", why)]),
+    Op::Block(name) => f("net2.mutes.block_failed", &[("name", name), ("why", why)]),
+    Op::Unblock(name) => f("net2.mutes.unblock_failed", &[("name", name), ("why", why)]),
   }
 }
 
@@ -290,6 +337,33 @@ mod tests {
     assert_eq!(blocks_of(&b), vec![Box::<str>::from("twitch:troll")]);
     let m = json!({ "mutes": [{ "username": "Al", "platform": "kick" }, { "username": "al", "platform": null }] });
     assert_eq!(mutes_of(&m), vec![("kick:al".into(), None), ("al".into(), None)]);
+  }
+
+  #[test]
+  fn a_block_call_names_their_id_and_a_kick_person_by_name() {
+    assert_eq!(block_path("123", "bob", true), "/api/user/block/123");
+    assert_eq!(block_path("kick_9", "Bob X", true), "/api/user/block/kick_9?kickUsername=Bob%20X");
+    assert_eq!(
+      block_path("kick_9", "bob", false),
+      "/api/user/block/kick_9?sync_twitch=0",
+      "the twitch side is never touched"
+    );
+    assert_eq!(block_path("../x", "bob", true), "/api/user/block/..%2Fx", "an id never leaves its place in the path");
+  }
+
+  #[test]
+  fn a_block_that_cannot_land_is_done_and_one_that_may_is_tried_again() {
+    let b = Op::Block("twitch:bob".into());
+    for done in [200, 204, 400, 404] {
+      assert!(judge(&b, done).is_ok(), "{done}");
+    }
+    for later in [429, 500, 503] {
+      assert!(matches!(judge(&b, later), Err(Fail::Retry(_))), "{later}");
+    }
+    assert!(matches!(judge(&b, 401), Err(Fail::Give(_))));
+    // an unblock the account has no record of is done too
+    assert!(judge(&Op::Unblock("twitch:bob".into()), 200).is_ok());
+    assert!(matches!(judge(&Op::Unblock("twitch:bob".into()), 400), Err(Fail::Give(_))));
   }
 
   #[test]

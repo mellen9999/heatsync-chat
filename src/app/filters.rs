@@ -12,6 +12,9 @@ use crate::net::Cmd as NetCmd;
 use crate::net::mutes::{self, Lists, Op, Sync};
 use crate::util::time::now_ms;
 
+// device-made blocks offered to the account in one login (two calls each; the rest wait for the next login)
+const OFFER_MAX: usize = 100;
+
 impl App {
   pub(super) fn push_flags(&self) {
     let s = &self.set;
@@ -48,6 +51,7 @@ impl App {
 
   // another login (or none): the old account's server-synced mutes and blocks leave, yours stay
   pub(super) fn filters_login_changed(&mut self) {
+    self.blocks_offered = false;
     if filter::edit(|f| f.drop_synced()) {
       self.saved();
     }
@@ -163,6 +167,7 @@ impl App {
     if !filter::edit(|f| f.block(&name)) {
       return self.say(f("mod.filter.already_blocked", &[("name", &name)]));
     }
+    self.account_block(&name, true);
     self.saved();
     self.say(f("mod.filter.blocked", &[("name", &name)]));
   }
@@ -172,8 +177,17 @@ impl App {
     if !filter::edit(|f| f.unblock(&name)) {
       return self.say(f("mod.filter.not_blocked", &[("name", &name)]));
     }
+    self.account_block(&name, false);
     self.saved();
     self.say(f("mod.filter.unblocked", &[("name", &name)]));
+  }
+
+  // a block made or lifted here, said to the account: a person on a platform, with a name heatsync can hold
+  fn account_block(&mut self, name: &str, on: bool) {
+    if self.me.is_some() && filter::split(name).0.is_some() && mutes::syncable(name) {
+      let name: Box<str> = name.into();
+      self.net.send(NetCmd::Mute(if on { Op::Block(name) } else { Op::Unblock(name) }));
+    }
   }
 
   fn ban_reason(&mut self, add: bool, text: Option<String>) {
@@ -248,12 +262,24 @@ impl App {
 
   // your lists on heatsync after a login: merged into ours (the ext never removes on a fetch)
   pub(super) fn on_lists(&mut self, l: Lists) {
+    let offered = self.blocks_offered;
+    let mut up: Vec<Box<str>> = Vec::new();
     let added = filter::edit(|f| {
       let mut n = 0;
       for (name, until) in &l.mutes {
         if !f.muted(name, now_ms()) && f.mute_synced(name, *until) {
           n += 1;
         }
+      }
+      // the blocks made on this machine that the account lacks go up, once per login (a person with no heatsync
+      // account stays here); the rest wait for the next login
+      if l.blocks_known && !offered {
+        up = f
+          .device_blocks()
+          .into_iter()
+          .filter(|b| !l.blocks.contains(b) && mutes::syncable(b))
+          .take(OFFER_MAX)
+          .collect();
       }
       for b in &l.blocks {
         n += usize::from(f.block_synced(b));
@@ -264,6 +290,12 @@ impl App {
       }
       n
     });
+    if l.blocks_known && self.me.is_some() {
+      self.blocks_offered = true;
+      for b in up {
+        self.net.send(NetCmd::Mute(Op::Block(b)));
+      }
+    }
     // the no-ping list: the account's entries in, ours it lacks up
     let pings = self.on_ping_list(&l);
     if added > 0 || pings {

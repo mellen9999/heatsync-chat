@@ -1506,6 +1506,8 @@
  "net2.mutes.ping_failed": "kunne ikke gemme din ændring af pings fra {name} på heatsync: {why}",
  "net2.mutes.ping_full": "din liste uden pings er fuld (500)",
  "net2.mutes.unmute_failed": "kunne ikke gemme din fjernelse af mute på {name} på heatsync: {why}, den kan komme tilbage ved dit næste login",
+ "net2.mutes.block_failed": "din blokering af {name} kunne ikke gemmes på heatsync: {why}",
+ "net2.mutes.unblock_failed": "din fjernelse af blokeringen af {name} kunne ikke gemmes på heatsync: {why}, den kan vende tilbage ved dit næste login",
  "net2.recent.missed": "kunne ikke hente hvad du missede i {channel}",
  "net2.recent.what": "{channel}s seneste chat",
  "net2.retry.again": "kan ikke indlæse {what}, prøver igen om {secs}s",

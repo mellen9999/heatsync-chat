@@ -1496,6 +1496,8 @@
  "net2.mutes.ping_failed": "บันทึกการเปลี่ยนการแจ้งเตือนของ {name} บน heatsync ไม่ได้: {why}",
  "net2.mutes.ping_full": "รายการไม่แจ้งเตือนเต็มแล้ว (500)",
  "net2.mutes.unmute_failed": "บันทึกการเปิดเสียง {name} บน heatsync ไม่ได้: {why} อาจกลับมาตอนล็อกอินครั้งถัดไป",
+ "net2.mutes.block_failed": "บันทึกการบล็อก {name} ของคุณบน heatsync ไม่ได้: {why}",
+ "net2.mutes.unblock_failed": "บันทึกการเลิกบล็อก {name} ของคุณบน heatsync ไม่ได้: {why} อาจกลับมาตอนคุณเข้าสู่ระบบครั้งหน้า",
  "net2.recent.missed": "ดึงสิ่งที่คุณพลาดใน {channel} ไม่ได้",
  "net2.recent.what": "แชทล่าสุดของ {channel}",
  "net2.retry.again": "โหลด {what} ไม่ได้ จะลองใหม่ใน {secs} วินาที",

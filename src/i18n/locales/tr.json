@@ -1506,6 +1506,8 @@
  "net2.mutes.ping_failed": "{name} için bildirim değişikliği heatsync'e kaydedilemedi: {why}",
  "net2.mutes.ping_full": "bildirimsiz listen dolu (500)",
  "net2.mutes.unmute_failed": "{name} sesini açman heatsync'e kaydedilemedi: {why}, sonraki girişinde geri gelebilir",
+ "net2.mutes.block_failed": "{name} kişisini engellemen heatsync'e kaydedilemedi: {why}",
+ "net2.mutes.unblock_failed": "{name} kişisinin engelini kaldırman heatsync'e kaydedilemedi: {why}, bir sonraki girişinde geri gelebilir",
  "net2.recent.missed": "{channel} kanalında kaçırdıkların getirilemedi",
  "net2.recent.what": "{channel} son sohbeti",
  "net2.retry.again": "{what} yüklenemiyor, {secs}sn içinde tekrar deneniyor",

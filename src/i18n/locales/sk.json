@@ -1516,6 +1516,8 @@
  "net2.mutes.ping_failed": "nepodarilo sa uložiť zmenu upozornení od {name} na heatsync: {why}",
  "net2.mutes.ping_full": "zoznam bez upozornení je plný (500)",
  "net2.mutes.unmute_failed": "zrušenie stíšenia {name} sa na heatsync nepodarilo uložiť: {why}, pri ďalšom prihlásení sa môže vrátiť",
+ "net2.mutes.block_failed": "nepodarilo sa uložiť tvoje zablokovanie používateľa {name} na heatsync: {why}",
+ "net2.mutes.unblock_failed": "nepodarilo sa uložiť tvoje odblokovanie používateľa {name} na heatsync: {why}, môže sa vrátiť pri ďalšom prihlásení",
  "net2.recent.missed": "nepodarilo sa načítať, čo si zmeškal v {channel}",
  "net2.recent.what": "nedávny chat {channel}",
  "net2.retry.again": "{what} sa nepodarilo načítať, skúsim znova o {secs}s",

@@ -1518,9 +1518,11 @@ net2.mrules.auth	2f04be79	fd11d487
 net2.mrules.gone	ba461081	523140f8
 net2.mrules.limited	cbf43c43	5c4a5e92
 net2.mrules.misc	6a7ced3a	17cbc54c
+net2.mutes.block_failed	a62e5440	90ed0d22
 net2.mutes.mute_failed	f2266ce6	ddb62825
 net2.mutes.ping_failed	bbb029c9	5e07bb3b
 net2.mutes.ping_full	e70a8f53	4db5701b
+net2.mutes.unblock_failed	47dea560	63a4fbc5
 net2.mutes.unmute_failed	95cf1554	a372bc44
 net2.recent.missed	23044023	a22cda19
 net2.recent.what	28f093c9	0880e917

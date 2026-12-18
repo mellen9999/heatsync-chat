@@ -1506,6 +1506,8 @@
  "net2.mutes.ping_failed": "{name} के पिंग का बदलाव heatsync पर सहेज नहीं सका: {why}",
  "net2.mutes.ping_full": "बिना पिंग की सूची भर गई है (500)",
  "net2.mutes.unmute_failed": "heatsync पर {name} का अनम्यूट सहेज नहीं पाए: {why}, अगले लॉगिन पर वापस आ सकता है",
+ "net2.mutes.block_failed": "{name} को ब्लॉक करना heatsync पर सहेजा नहीं जा सका: {why}",
+ "net2.mutes.unblock_failed": "{name} को अनब्लॉक करना heatsync पर सहेजा नहीं जा सका: {why}, यह तुम्हारे अगले लॉगिन पर वापस आ सकता है",
  "net2.recent.missed": "{channel} में जो छूटा वो नहीं ला पाए",
  "net2.recent.what": "{channel} की हाल की चैट",
  "net2.retry.again": "{what} लोड नहीं हो रहा, {secs}s में फिर कोशिश",

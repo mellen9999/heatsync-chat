@@ -1506,6 +1506,8 @@
  "net2.mutes.ping_failed": "не успях да запазя промяната за пингове от {name} в heatsync: {why}",
  "net2.mutes.ping_full": "списъкът без пингове е пълен (500)",
  "net2.mutes.unmute_failed": "не успях да запазя размутването на {name} в heatsync: {why}, може да се върне при следващия вход",
+ "net2.mutes.block_failed": "блокирането на {name} не можа да се запази в heatsync: {why}",
+ "net2.mutes.unblock_failed": "отблокирането на {name} не можа да се запази в heatsync: {why}, може да се върне при следващото ти влизане",
  "net2.recent.missed": "не успях да взема пропуснатото в {channel}",
  "net2.recent.what": "скорошния чат на {channel}",
  "net2.retry.again": "не мога да заредя {what}, опитвам пак след {secs}s",

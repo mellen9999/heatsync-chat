@@ -1506,6 +1506,8 @@
  "net2.mutes.ping_failed": "nem sikerült menteni a(z) {name} pingjeinek módosítását a heatsyncen: {why}",
  "net2.mutes.ping_full": "a ping nélküli lista tele van (500)",
  "net2.mutes.unmute_failed": "nem sikerült elmenteni {name} némításának feloldását a heatsyncen: {why}, a következő belépéskor visszajöhet",
+ "net2.mutes.block_failed": "a(z) {name} letiltását nem sikerült elmenteni a heatsyncen: {why}",
+ "net2.mutes.unblock_failed": "a(z) {name} tiltásának feloldását nem sikerült elmenteni a heatsyncen: {why}, a következő bejelentkezésednél visszatérhet",
  "net2.recent.missed": "nem sikerült lekérni, amit lemaradtál itt: {channel}",
  "net2.recent.what": "{channel} friss chatje",
  "net2.retry.again": "nem tölthető be: {what}, újrapróbálás {secs}s múlva",

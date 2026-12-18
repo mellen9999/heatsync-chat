@@ -1506,6 +1506,8 @@
  "net2.mutes.ping_failed": "δεν αποθηκεύτηκε η αλλαγή ping για {name} στο heatsync: {why}",
  "net2.mutes.ping_full": "η λίστα χωρίς ping είναι γεμάτη (500)",
  "net2.mutes.unmute_failed": "δεν αποθηκεύτηκε η άρση σιωπής του {name} στο heatsync: {why}, μπορεί να επανέλθει στην επόμενη σύνδεση",
+ "net2.mutes.block_failed": "δεν αποθηκεύτηκε ο αποκλεισμός του {name} στο heatsync: {why}",
+ "net2.mutes.unblock_failed": "δεν αποθηκεύτηκε η άρση αποκλεισμού του {name} στο heatsync: {why}, μπορεί να επανέλθει στην επόμενη σύνδεσή σου",
  "net2.recent.missed": "δεν ανακτήθηκε ό,τι έχασες στο {channel}",
  "net2.recent.what": "πρόσφατο chat του {channel}",
  "net2.retry.again": "δεν φορτώνει το {what}, νέα προσπάθεια σε {secs}s",

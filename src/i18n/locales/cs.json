@@ -1516,6 +1516,8 @@
  "net2.mutes.ping_failed": "nepodařilo se uložit změnu upozornění od {name} na heatsync: {why}",
  "net2.mutes.ping_full": "seznam bez upozornění je plný (500)",
  "net2.mutes.unmute_failed": "zrušení ztlumení {name} nelze uložit na heatsync: {why}, může se vrátit při dalším přihlášení",
+ "net2.mutes.block_failed": "nepodařilo se uložit tvé zablokování uživatele {name} na heatsync: {why}",
+ "net2.mutes.unblock_failed": "nepodařilo se uložit tvé odblokování uživatele {name} na heatsync: {why}, může se vrátit při dalším přihlášení",
  "net2.recent.missed": "nelze načíst, co jsi zmeškal v {channel}",
  "net2.recent.what": "nedávný chat {channel}",
  "net2.retry.again": "{what} nelze načíst, zkouším znovu za {secs}s",

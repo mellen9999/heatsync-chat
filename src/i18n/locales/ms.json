@@ -1496,6 +1496,8 @@
  "net2.mutes.ping_failed": "tidak dapat menyimpan perubahan ping untuk {name} di heatsync: {why}",
  "net2.mutes.ping_full": "senarai tanpa ping penuh (500)",
  "net2.mutes.unmute_failed": "tak dapat simpan buka senyap {name} anda di heatsync: {why}, ia mungkin kembali pada log masuk seterusnya",
+ "net2.mutes.block_failed": "sekatan kamu terhadap {name} tidak dapat disimpan di heatsync: {why}",
+ "net2.mutes.unblock_failed": "pembatalan sekatan kamu terhadap {name} tidak dapat disimpan di heatsync: {why}, ia mungkin kembali pada log masuk kamu yang seterusnya",
  "net2.recent.missed": "tak dapat ambil apa yang anda terlepas di {channel}",
  "net2.recent.what": "sembang terkini {channel}",
  "net2.retry.again": "tak dapat muat {what}, mencuba lagi dalam {secs}s",

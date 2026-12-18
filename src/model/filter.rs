@@ -376,6 +376,15 @@ impl Filters {
     bare.is_some_and(|b| self.blocks.remove(b.as_str())) || gone
   }
 
+  // the blocks made on this machine that the account was not known to hold (one that has no platform is no one's
+  // account to put it on, and is left out), sorted
+  pub fn device_blocks(&self) -> Vec<Box<str>> {
+    let mut v: Vec<Box<str>> =
+      self.blocks.iter().filter(|b| !self.synced_blocks.contains(*b) && split(b).0.is_some()).cloned().collect();
+    v.sort_unstable();
+    v
+  }
+
   pub fn blocks_sorted(&self) -> Vec<String> {
     let mut v: Vec<String> = self.blocks.iter().map(|b| b.to_string()).collect();
     v.sort_unstable();

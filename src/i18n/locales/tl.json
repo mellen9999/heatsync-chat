@@ -1506,6 +1506,8 @@
  "net2.mutes.ping_failed": "hindi na-save ang pagbabago ng ping para kay {name} sa heatsync: {why}",
  "net2.mutes.ping_full": "puno na ang listahan mo ng walang ping (500)",
  "net2.mutes.unmute_failed": "hindi na-save sa heatsync ang pag-unmute mo kay {name}: {why}, maaaring bumalik ito sa susunod mong login",
+ "net2.mutes.block_failed": "hindi na-save ang pag-block mo kay {name} sa heatsync: {why}",
+ "net2.mutes.unblock_failed": "hindi na-save ang pag-unblock mo kay {name} sa heatsync: {why}, maaaring bumalik ito sa susunod mong login",
  "net2.recent.missed": "hindi makuha ang na-miss mo sa {channel}",
  "net2.recent.what": "kamakailang chat ng {channel}",
  "net2.retry.again": "hindi ma-load ang {what}, susubukan ulit sa loob ng {secs}s",

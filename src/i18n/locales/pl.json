@@ -1516,6 +1516,8 @@
  "net2.mutes.ping_failed": "nie udało się zapisać zmiany powiadomień od {name} na heatsync: {why}",
  "net2.mutes.ping_full": "lista bez powiadomień jest pełna (500)",
  "net2.mutes.unmute_failed": "nie udało się zapisać zdjęcia wyciszenia {name} na heatsync: {why}, może wrócić przy następnym logowaniu",
+ "net2.mutes.block_failed": "nie udało się zapisać twojej blokady {name} w heatsync: {why}",
+ "net2.mutes.unblock_failed": "nie udało się zapisać odblokowania {name} w heatsync: {why}, blokada może wrócić przy następnym logowaniu",
  "net2.recent.missed": "nie udało się pobrać tego, co ominęło cię w {channel}",
  "net2.recent.what": "ostatni czat {channel}",
  "net2.retry.again": "nie można wczytać {what}, ponawiam za {secs}s",
