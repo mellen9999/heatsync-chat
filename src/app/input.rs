@@ -281,6 +281,10 @@ impl App {
         if self.kind() != Kind::Chat || self.feedish() {
           return self.say(t("app.input.me_in_room"));
         }
+        // a bare /me is no action: it would reach the room as the text "/me"
+        if self.line.text.trim().len() == word.len() + 1 {
+          return self.usage_of("/me");
+        }
       }
     }
     if self.feedish() && !self.line.text.trim().is_empty() {

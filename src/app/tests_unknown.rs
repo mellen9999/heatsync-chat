@@ -147,6 +147,19 @@ fn me_is_for_a_room() {
 }
 
 #[test]
+fn a_bare_me_is_no_line_in_any_room() {
+  for tab in ["forsen", "kick:xqc", "yt:@abc"] {
+    let (mut app, mut rx) = one(tab);
+    refused_with(&mut app, &mut rx, "/me", "usage: /me <text>");
+    app.line.take();
+    refused_with(&mut app, &mut rx, "/ME  ", "usage: /me <text>");
+    app.line.take();
+    type_and_send(&mut app, "/me waves");
+    assert_eq!(out(&mut rx).len(), 1, "{tab}");
+  }
+}
+
+#[test]
 fn a_user_command_that_expands_to_nothing_known_is_refused_and_keeps_what_was_typed() {
   let (mut app, mut rx) = boot();
   app.ucmd_add("gg /shurg {input}").unwrap();
