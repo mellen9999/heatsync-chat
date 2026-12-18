@@ -1405,6 +1405,7 @@
  "net1.relay.subscribed": "{who} ने सब्सक्राइब किया",
  "net1.relay.yt_member": "{who} मेंबर बने",
  "net1.relay.yt_sticker": "{who} सुपर स्टिकर {amount}",
+ "net1.relay.yt_sticker_word": "स्टिकर",
  "net1.relay.yt_superchat": "{who} सुपर चैट {amount}",
  "net1.retrying": "{why}, {secs}s में फिर कोशिश",
  "net1.session.chat_login_failed": "तुम्हारा twitch चैट लॉगिन नहीं मिल पा रहा",

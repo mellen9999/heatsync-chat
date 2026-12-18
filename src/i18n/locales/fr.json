@@ -1405,6 +1405,7 @@
  "net1.relay.subscribed": "{who} s'est abonné",
  "net1.relay.yt_member": "{who} est devenu membre",
  "net1.relay.yt_sticker": "{who} super sticker {amount}",
+ "net1.relay.yt_sticker_word": "sticker",
  "net1.relay.yt_superchat": "{who} superchat {amount}",
  "net1.retrying": "{why}, nouvel essai dans {secs}s",
  "net1.session.chat_login_failed": "impossible d'obtenir ta connexion au chat twitch",

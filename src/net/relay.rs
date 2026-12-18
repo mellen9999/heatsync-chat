@@ -1,6 +1,6 @@
 // kick + youtube lines as the heatsync server relays them (live ws frames and /api/recent rows).
 // every field is hostile: bounded, typed, urls allowlisted
-use crate::i18n::f;
+use crate::i18n::{f, t};
 use serde_json::Value;
 
 use crate::heatsync::content::emote_hidden;
@@ -308,7 +308,16 @@ pub fn youtube(v: &Value) -> Option<Message> {
   // line, or alone when they typed nothing. youtube's other system lines stay plain
   if let Some((said, notice)) = yt_event(v, &m.nick) {
     m.extra().notice = notice;
-    if m.body.is_empty() {
+    if m.body.is_empty()
+      && let Some(url) = sticker(v)
+    {
+      // a super sticker is its picture: a line of one word drawn as that image, the event's words over it. a sticker
+      // whose address is refused keeps the words alone (below)
+      let word = t("net1.relay.yt_sticker_word");
+      m.emotes = Box::new([(0..word.len() as u32, url)]);
+      m.body = word.into();
+      m.system = Some(said.into());
+    } else if m.body.is_empty() {
       m.kind = Kind::System;
       m.body = said.into();
     } else {
@@ -322,6 +331,19 @@ pub fn youtube(v: &Value) -> Option<Message> {
     m.system = Some(clamp(sys, MAX_TEXT).into());
   }
   Some(m)
+}
+
+// a super sticker's picture: the frame's `sticker.url` (youtube sends them protocol-relative, `//lh3...`) on the image
+// allowlist, as the site's ytStickerSrc does (https, google's image hosts). anything else is no picture
+fn sticker(v: &Value) -> Option<Box<str>> {
+  if str_of(v, "type") != Some("supersticker") {
+    return None;
+  }
+  let url = str_of(v.get("sticker")?, "url")?;
+  match url.strip_prefix("//") {
+    Some(rest) => yt_url(&format!("https://{rest}")),
+    None => yt_url(url),
+  }
 }
 
 // what a superchat, super sticker, new member, member milestone or membership gift announces, and what kind of row it is
@@ -591,12 +613,66 @@ mod tests {
     assert!(q.system.is_none());
   }
 
+  // a super sticker is its picture: the frame's address (youtube sends it protocol-relative) on google's image hosts
+  // draws as an image on a one-word line with the event's words over it; any other address leaves today's words
+  #[test]
+  fn a_super_sticker_is_drawn_from_its_address_and_a_foreign_one_is_not() {
+    let frame = |url: &str| {
+      json!({"type": "supersticker", "user": "@Zed", "text": "", "amount": "$2.00", "id": "s",
+        "sticker": {"url": url, "alt": "a sticker\nwith words"}})
+    };
+    for ok in [
+      "https://lh3.googleusercontent.com/abc=s80",
+      "//lh3.googleusercontent.com/abc=w80-h80-l0",
+      "https://yt3.ggpht.com/x",
+    ] {
+      let m = youtube(&frame(ok)).unwrap();
+      assert_eq!(
+        (m.kind, m.notice(), m.system.as_deref()),
+        (Kind::Chat, Notice::Bits, Some("@Zed super sticker $2.00")),
+        "{ok}"
+      );
+      assert_eq!(&*m.body, t("net1.relay.yt_sticker_word"));
+      assert_eq!(m.emotes.len(), 1, "{ok}");
+      let (r, url) = &m.emotes[0];
+      assert_eq!((r.start as usize, r.end as usize), (0, m.body.len()));
+      assert!(url.starts_with("https://") && crate::images::url::allowed(url), "{url}");
+    }
+    assert!(!t("net1.relay.yt_sticker_word").contains(char::is_whitespace));
+    // hostile: an address off the allowlist, plain http, userinfo, an overlong one, junk, a missing or non-string url
+    let long = format!("https://lh3.googleusercontent.com/{}", "a".repeat(3000));
+    let bad = [
+      "https://evil.example/x.png",
+      "http://lh3.googleusercontent.com/x",
+      "https://a@lh3.googleusercontent.com/x",
+      "https://lh3.googleusercontent.com.evil.example/x",
+      "javascript:alert(1)",
+      "//evil.example/x",
+      "",
+      &long,
+    ];
+    for url in bad {
+      let m = youtube(&frame(url)).unwrap();
+      assert_eq!((m.kind, &*m.body, m.emotes.len()), (Kind::System, "@Zed super sticker $2.00", 0), "{url}");
+    }
+    for sticker in [json!(null), json!({"url": 7}), json!({"alt": "x"}), json!("https://lh3.googleusercontent.com/x")] {
+      let mut v = frame("");
+      v["sticker"] = sticker;
+      assert_eq!((youtube(&v).unwrap().kind, 0), (Kind::System, 0));
+    }
+    // the picture is only for a sticker: a superchat that carries a sticker field stays words
+    let mut v = frame("https://lh3.googleusercontent.com/abc");
+    v["type"] = json!("superchat");
+    assert_eq!(youtube(&v).unwrap().emotes.len(), 0);
+  }
+
   // the other paid and member lines, in the shapes the server's parsers make (no real frame of these in the capture):
   // a sticker, a new member, a renewal, a membership gift. a gift's recipient line and a jewel gift stay plain
   #[test]
   fn a_youtube_sticker_member_and_gift_are_event_rows_too() {
     let sticker =
       youtube(&json!({"type": "supersticker", "user": "@Zed", "text": "", "amount": "$2.00", "id": "s"})).unwrap();
+    // (no picture address in that one: the words alone)
     assert_eq!(
       (sticker.kind, sticker.notice(), &*sticker.body),
       (Kind::System, Notice::Bits, "@Zed super sticker $2.00")

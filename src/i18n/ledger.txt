@@ -1421,6 +1421,7 @@ net1.relay.kicks_gift	4eab0369	ff59b099
 net1.relay.subscribed	65eaf06b	bdd44bc4
 net1.relay.yt_member	7614491b	fc292f15
 net1.relay.yt_sticker	fc83ccb7	49eeabbd
+net1.relay.yt_sticker_word	c742341c	f303928d
 net1.relay.yt_superchat	a2bb9ff0	60998d5c
 net1.retrying	41ad2648	a785f3eb
 net1.session.chat_login_failed	2524396b	465e02a4

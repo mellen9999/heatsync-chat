@@ -1405,6 +1405,7 @@
  "net1.relay.subscribed": "{who} abonnerte",
  "net1.relay.yt_member": "{who} ble medlem",
  "net1.relay.yt_sticker": "{who} super sticker {amount}",
+ "net1.relay.yt_sticker_word": "sticker",
  "net1.relay.yt_superchat": "{who} superchat {amount}",
  "net1.retrying": "{why}, prøver igjen om {secs}s",
  "net1.session.chat_login_failed": "kan ikke hente twitch-chatinnloggingen din",

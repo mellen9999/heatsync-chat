@@ -1395,6 +1395,7 @@
  "net1.relay.subscribed": "{who} đã đăng ký",
  "net1.relay.yt_member": "{who} đã trở thành thành viên",
  "net1.relay.yt_sticker": "{who} super sticker {amount}",
+ "net1.relay.yt_sticker_word": "sticker",
  "net1.relay.yt_superchat": "{who} super chat {amount}",
  "net1.retrying": "{why}, thử lại sau {secs}s",
  "net1.session.chat_login_failed": "không lấy được đăng nhập chat twitch của bạn",

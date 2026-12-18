@@ -1415,6 +1415,7 @@
  "net1.relay.subscribed": "{who} נרשם",
  "net1.relay.yt_member": "{who} הפך לחבר",
  "net1.relay.yt_sticker": "{who} סופר סטיקר {amount}",
+ "net1.relay.yt_sticker_word": "סטיקר",
  "net1.relay.yt_superchat": "{who} סופר צ'אט {amount}",
  "net1.retrying": "{why}, מנסה שוב בעוד {secs}s",
  "net1.session.chat_login_failed": "לא ניתן לקבל את התחברות הצ'אט שלך ל-twitch",

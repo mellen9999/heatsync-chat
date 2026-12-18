@@ -1395,6 +1395,7 @@
  "net1.relay.subscribed": "{who}님이 구독",
  "net1.relay.yt_member": "{who} 멤버가 됨",
  "net1.relay.yt_sticker": "{who} 슈퍼 스티커 {amount}",
+ "net1.relay.yt_sticker_word": "스티커",
  "net1.relay.yt_superchat": "{who} 슈퍼챗 {amount}",
  "net1.retrying": "{why}, {secs}초 후 다시 시도",
  "net1.session.chat_login_failed": "twitch 채팅 로그인을 가져올 수 없음",
