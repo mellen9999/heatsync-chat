@@ -558,6 +558,22 @@ fn a_thread_dm_frame_is_one_line_and_a_bad_one_is_dropped() {
   assert!(rx.try_recv().is_err());
 }
 
+// dms read on another device: the frames carry no payload that is read; one thread's must still name a thread
+#[test]
+fn dm_read_frames_become_one_event_each() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  dispatch(&json!({"type": "inbox:read"}), &mut st, &out);
+  assert!(matches!(rx.try_recv(), Ok(NetEvent::DmRead { all: true })));
+  dispatch(&json!({"type": "dm:read", "threadId": "12"}), &mut st, &out);
+  assert!(matches!(rx.try_recv(), Ok(NetEvent::DmRead { all: false })));
+  for bad in [json!({"type": "dm:read"}), json!({"type": "dm:read", "threadId": "../x"})] {
+    dispatch(&bad, &mut st, &out);
+  }
+  assert!(rx.try_recv().is_err());
+}
+
 #[test]
 fn a_typing_frame_is_a_user_id_and_nothing_else() {
   let (tx, rx) = std::sync::mpsc::channel();

@@ -879,6 +879,12 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
     // a dm in one of your threads: the site's dm page sends through the thread routes, which tell this frame and
     // never `dm:new`; the older route tells both for one message (one stored id, so one row)
     "dm:message" => crate::model::dmplace::thread_dm(v).and_then(|d| send(NetEvent::ThreadDm(Box::new(d)))),
+    // dms read on another device or the site: no payload is read, the account's own count is asked for
+    "inbox:read" => send(NetEvent::DmRead { all: true }),
+    "dm:read" => {
+      crate::model::whisper::digits(v.get("threadId"))?;
+      send(NetEvent::DmRead { all: false })
+    }
     // someone is typing a dm: a thread and a user id, nothing else is read
     "dm:typing" => {
       let thread = crate::model::whisper::digits(v.get("threadId"))?;

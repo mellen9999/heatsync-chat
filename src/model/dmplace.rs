@@ -4,7 +4,7 @@
 // app shows yet, so its lines are told apart and left out of the one-to-one ones
 use serde_json::{Value, json};
 
-use super::whisper::{self, Whisper};
+use super::whisper::{self, Whisper, Who};
 
 // threads one answer is read for: more than anyone has, fewer than a hostile reply could send
 pub const MAX_THREADS: usize = 5000;
@@ -95,6 +95,54 @@ pub fn directory(v: &Value) -> Vec<(Box<str>, Place)> {
       }
     })
     .collect()
+}
+
+// a page of one conversation by the thread route (`GET /api/dm/threads/:id/messages`, newest first, which reads
+// nothing as read): the lines as the conversation with `other` has them, and the cursor for the page below, kept
+// as `<thread>.<oldest id held>` when the server says there is more
+pub fn thread_page(v: &Value, thread: &str, other: &Who, max: usize) -> (Vec<Whisper>, Option<Box<str>>) {
+  let rows = v.get("messages").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+  let rows = &rows[..rows.len().min(max)];
+  let items = rows.iter().filter_map(|m| thread_row(m, other)).collect();
+  let oldest = rows.last().and_then(|m| whisper::digits(m.get("id")));
+  let more = v.get("hasMore").and_then(Value::as_bool) == Some(true);
+  (items, oldest.filter(|_| more).map(|id| format!("{thread}.{id}").into()))
+}
+
+fn thread_row(m: &Value, other: &Who) -> Option<Whisper> {
+  let from = whisper::user_id(m.get("sender_id"))?;
+  let w = whisper::parse_dm(
+    &json!({
+      "id": m.get("id")?,
+      "from_user_id": &*from,
+      "content": m.get("content")?,
+      "emote_refs": m.get("emote_refs"),
+      "created_at": m.get("created_at"),
+    }),
+    Some(other),
+  )?;
+  (!w.ext.is_empty()).then_some(w)
+}
+
+// a cursor made by `thread_page`: the thread and the message to resume below, both digits
+pub fn split_cursor(c: &str) -> Option<(&str, &str)> {
+  let (t, id) = c.split_once('.')?;
+  let digits = |s: &str| (1..=20).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit());
+  (digits(t) && digits(id)).then_some((t, id))
+}
+
+// what GET /api/dm/threads says is unread across all your threads (groups too: the site's own dot counts them)
+pub fn unread_total(v: &Value) -> u64 {
+  let Some(list) = v.get("threads").and_then(Value::as_array) else { return 0 };
+  list
+    .iter()
+    .take(MAX_THREADS)
+    .map(|t| match t.get("unread_count") {
+      Some(Value::Number(n)) => n.as_u64().unwrap_or(0),
+      Some(Value::String(s)) => s.trim().parse().unwrap_or(0),
+      _ => 0,
+    })
+    .fold(0, u64::saturating_add)
 }
 
 #[cfg(test)]
@@ -189,6 +237,65 @@ mod tests {
     assert!(d[1].1.holds("5") && !d[1].1.holds("6") && !d[0].1.holds("9"));
     for bad in [json!(null), json!({}), json!({ "threads": "x" }), json!({ "threads": { "a": 1 } })] {
       assert!(directory(&bad).is_empty(), "{bad}");
+    }
+  }
+
+  #[test]
+  fn the_unread_count_is_the_sum_and_nothing_hostile_adds_to_it() {
+    let v = json!({ "threads": [
+      { "id": 1, "unread_count": 2 }, { "id": 2, "unread_count": "3" }, { "id": 3, "unread_count": -4 },
+      { "id": 4, "unread_count": { "a": 1 } }, { "id": 5 }, null, { "id": 6, "unread_count": 1.5 },
+      { "id": 7, "unread_count": u64::MAX }, { "id": 8, "unread_count": 9 },
+    ]});
+    assert_eq!(unread_total(&v), u64::MAX, "saturates, never wraps");
+    assert_eq!(unread_total(&json!({ "threads": [{ "id": 1, "unread_count": "x" }] })), 0);
+    assert_eq!(unread_total(&json!({ "threads": [{ "id": 1, "unread_count": 0 }] })), 0);
+    for bad in [json!(null), json!({}), json!({ "threads": 4 })] {
+      assert_eq!(unread_total(&bad), 0);
+    }
+  }
+
+  fn amy() -> Who {
+    Who { via: whisper::Via::Heatsync, id: "7".into(), login: "amy".into(), name: "Amy".into(), color: 0xffffff }
+  }
+
+  #[test]
+  fn a_thread_page_is_the_conversation_and_hands_back_where_to_resume() {
+    let v = json!({ "hasMore": true, "messages": [
+      { "id": "93", "thread_id": "12", "sender_id": "5", "content": "mine", "created_at": "2026-12-18T10:02:00Z" },
+      { "id": "92", "thread_id": "12", "sender_id": "7", "content": "theirs", "emote_refs": null, "created_at": "2026-12-18T10:01:00Z" },
+      { "id": "91", "sender_id": "../x", "content": "bad sender" },
+      { "id": "90", "sender_id": "7", "content": "  " },
+      { "sender_id": "7", "content": "no id" },
+      { "id": { "a": 1 }, "sender_id": "7", "content": "odd id" },
+      { "id": "89", "sender_id": "7", "content": "older", "created_at": "2026-12-18T10:00:00Z" },
+    ]});
+    let (rows, cursor) = thread_page(&v, "12", &amy(), 40);
+    let texts: Vec<(&str, bool)> = rows.iter().map(|w| (&*w.text, w.out)).collect();
+    assert_eq!(texts, [("mine", true), ("theirs", false), ("older", false)], "yours is yours, theirs is theirs");
+    assert_eq!(rows[0].ext.as_ref(), "dm93", "the id the other routes give the same message");
+    assert_eq!(cursor.as_deref(), Some("12.89"));
+    assert_eq!(split_cursor("12.89"), Some(("12", "89")));
+    // no more pages: no cursor. a page bounded to what was asked for
+    let last = json!({ "hasMore": false, "messages": [{ "id": "5", "sender_id": "7", "content": "first" }] });
+    assert!(thread_page(&last, "12", &amy(), 40).1.is_none());
+    assert!(
+      thread_page(&json!({ "messages": [{ "id": "5", "sender_id": "7", "content": "x" }] }), "12", &amy(), 40)
+        .1
+        .is_none()
+    );
+    let many: Vec<Value> =
+      (1..=200).map(|i| json!({ "id": i.to_string(), "sender_id": "7", "content": "x" })).collect();
+    assert_eq!(thread_page(&json!({ "messages": many }), "12", &amy(), 40).0.len(), 40);
+    for bad in [json!(null), json!({}), json!({ "messages": "x" }), json!({ "messages": [null, 1] })] {
+      assert!(thread_page(&bad, "12", &amy(), 40).0.is_empty(), "{bad}");
+    }
+  }
+
+  #[test]
+  fn only_a_cursor_this_app_made_is_followed() {
+    for bad in ["", "12", "12.", ".5", "a.5", "12.5x", "12.5.6", "12/../x.5", "1234567890123456789012.5"] {
+      assert!(split_cursor(bad).is_none(), "{bad}");
     }
   }
 

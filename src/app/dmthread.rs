@@ -8,23 +8,40 @@ use std::time::{Duration, Instant};
 
 use super::App;
 use crate::model::dmplace::{MAX_THREADS, Place, ThreadDm};
+use crate::model::unseen::Surface;
 use crate::net::{Cmd, social};
+use crate::util::time::now_ms;
 
 // lines held while the thread list is on its way
 const PARKED: usize = 16;
 // the thread list is asked for at most this often
 const ASK_EVERY: Duration = Duration::from_secs(20);
+// a dm read elsewhere asks for the count at most this often
+const READ_ASK_EVERY: Duration = Duration::from_secs(1);
+// a thread is marked read from here at most this often, and this many are remembered
+const MARK_EVERY: Duration = Duration::from_secs(2);
+const MARKED_MAX: usize = 200;
 
 #[derive(Default)]
 pub(super) struct Threads {
   known: HashMap<Box<str>, Place>,
   parked: Vec<ThreadDm>,
   asked: Option<Instant>,
+  // a dm was read elsewhere and the next answer decides whether the whispers dot goes
+  clear_if_none: bool,
+  read_asked: Option<Instant>,
+  // when each thread was last marked read from here
+  marked: HashMap<Box<str>, Instant>,
 }
 
 impl Threads {
   pub(super) fn place(&self, thread: &str) -> Option<&Place> {
     self.known.get(thread)
+  }
+
+  // the one-to-one thread with this person, seen from `me`
+  fn thread_with(&self, peer: &str, me: &str) -> Option<Box<str>> {
+    self.known.iter().find(|(_, p)| p.peer(me).is_some_and(|x| *x == *peer) && p.holds(peer)).map(|(t, _)| t.clone())
   }
 
   fn learn(&mut self, thread: Box<str>, place: Place) {
@@ -50,6 +67,26 @@ impl App {
     if self.me.is_some() && self.whisper.threads.due(now) {
       self.net.send(Cmd::Social(social::Cmd::DmThreads));
     }
+  }
+
+  // you are looking at the conversation with this person (a line of theirs landed while the whispers tab is up, or
+  // you sent them one): the account marks that one thread read. opening the tab reads no conversation as read
+  pub(super) fn dm_looked_at(&mut self, peer: &str) {
+    let Some(me) = self.hs_uid.clone().filter(|_| self.me.is_some() && !peer.is_empty()) else { return };
+    let now = Instant::now();
+    let th = &mut self.whisper.threads;
+    let Some(thread) = th.thread_with(peer, &me) else {
+      // not known which thread it is yet: the list is asked for, and the next look marks it
+      return self.dm_threads_ask(now);
+    };
+    if th.marked.get(&thread).is_some_and(|at| now.duration_since(*at) < MARK_EVERY) {
+      return;
+    }
+    if th.marked.len() >= MARKED_MAX {
+      th.marked.clear();
+    }
+    th.marked.insert(thread.clone(), now);
+    self.net.send(Cmd::Social(social::Cmd::DmMark { thread }));
   }
 
   pub(super) fn on_thread_dm(&mut self, d: ThreadDm) {
@@ -88,7 +125,27 @@ impl App {
     }
   }
 
-  pub(super) fn on_dm_threads(&mut self, list: Vec<(Box<str>, Place)>) {
+  // dms were read on another device or the site. everything read: the whispers dot goes. one thread read: the
+  // dot goes if the account counts nothing unread now (it asks, once a second at most)
+  pub(super) fn on_dm_read(&mut self, all: bool) {
+    if self.me.is_none() {
+      return;
+    }
+    if all {
+      return self.on_seen(Surface::Whispers, now_ms());
+    }
+    let th = &mut self.whisper.threads;
+    th.clear_if_none = true;
+    if th.read_asked.is_none_or(|at| at.elapsed() >= READ_ASK_EVERY) {
+      th.read_asked = Some(Instant::now());
+      self.net.send(Cmd::Social(social::Cmd::DmThreads));
+    }
+  }
+
+  pub(super) fn on_dm_threads(&mut self, list: Vec<(Box<str>, Place)>, unread: u64) {
+    if std::mem::take(&mut self.whisper.threads.clear_if_none) && unread == 0 {
+      self.on_seen(Surface::Whispers, now_ms());
+    }
     for (id, place) in list {
       self.whisper.threads.learn(id, place);
     }
@@ -145,7 +202,10 @@ mod tests {
   }
 
   fn threads(app: &mut App, list: Value) {
-    app.on_net(NetEvent::DmThreads(crate::model::dmplace::directory(&json!({ "threads": list }))));
+    app.on_net(NetEvent::DmThreads {
+      list: crate::model::dmplace::directory(&json!({ "threads": list })),
+      unread: crate::model::dmplace::unread_total(&json!({ "threads": list })),
+    });
   }
 
   fn rows(app: &App) -> Vec<String> {
@@ -276,5 +336,112 @@ mod tests {
     tell(&mut app, &v);
     assert!(rows(&app).is_empty());
     assert_eq!(asks(&mut rx), 0);
+  }
+
+  // the whispers dot, lit by a dm that landed while the tab was not up
+  fn lit(app: &App) -> bool {
+    app.unseen.lit(Surface::Whispers)
+  }
+
+  fn dot(app: &mut App) {
+    // the clock moves on past anything marked seen a moment ago
+    std::thread::sleep(std::time::Duration::from_millis(3));
+    app.select(0);
+    app.unseen_note(Surface::Whispers);
+    assert!(lit(app));
+  }
+
+  // dms read on the site or another device clear the dot here: all of them at once, or one thread when the
+  // account counts nothing unread any more
+  #[test]
+  fn a_dm_read_elsewhere_clears_the_dot_here() {
+    let (mut app, mut rx) = boot();
+    dot(&mut app);
+    app.on_net(NetEvent::DmRead { all: true });
+    assert!(!lit(&app), "everything read: the dot goes");
+    assert_eq!(asks(&mut rx), 0, "nothing asked");
+    // one thread read: the dot waits for the account's count
+    dot(&mut app);
+    app.on_net(NetEvent::DmRead { all: false });
+    assert!(lit(&app));
+    assert_eq!(asks(&mut rx), 1);
+    threads(
+      &mut app,
+      json!([{ "id": 12, "is_group": false, "unread_count": 2, "members": [{ "user_id": "5" }, { "user_id": "7" }] }]),
+    );
+    assert!(lit(&app), "another thread is still unread: the dot stays");
+    // a second read, then the count is zero
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    app.on_net(NetEvent::DmRead { all: false });
+    assert_eq!(asks(&mut rx), 1);
+    threads(
+      &mut app,
+      json!([{ "id": 12, "is_group": false, "unread_count": 0, "members": [{ "user_id": "5" }, { "user_id": "7" }] }]),
+    );
+    assert!(!lit(&app), "nothing unread on the account: the dot goes");
+    // an answer nobody asked for does not clear anything
+    dot(&mut app);
+    threads(&mut app, json!([]));
+    assert!(lit(&app));
+    // signed out: nothing
+    app.me = None;
+    app.on_net(NetEvent::DmRead { all: true });
+    assert!(lit(&app));
+  }
+
+  fn marks(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<String> {
+    std::iter::from_fn(|| rx.try_recv().ok())
+      .filter_map(|c| match c {
+        Cmd::Social(social::Cmd::DmMark { thread }) => Some(thread.to_string()),
+        _ => None,
+      })
+      .collect()
+  }
+
+  // opening the tab reads no conversation as read: only the one you are looking at when a line of theirs lands, or
+  // that you write to, is marked
+  #[test]
+  fn a_conversation_is_marked_read_only_when_you_are_looking_at_it() {
+    let (mut app, mut rx) = boot();
+    threads(
+      &mut app,
+      json!([
+        { "id": 12, "is_group": false, "members": [{ "user_id": "5" }, { "user_id": "7" }] },
+        { "id": 13, "is_group": false, "members": [{ "user_id": "5" }, { "user_id": "8" }] },
+      ]),
+    );
+    marks(&mut rx);
+    let mut v = frame("12", "90", "7", "hello");
+    v["message"]["is_group"] = json!(false);
+    v["message"]["to_user_id"] = json!("5");
+    tell(&mut app, &v);
+    assert_eq!(marks(&mut rx), ["12"], "their line landed while the tab is up: that conversation, not the other");
+    // a burst is one mark
+    let mut v2 = frame("12", "91", "7", "again");
+    v2["message"]["is_group"] = json!(false);
+    v2["message"]["to_user_id"] = json!("5");
+    tell(&mut app, &v2);
+    assert!(marks(&mut rx).is_empty());
+    // looking at something else: nothing is marked
+    app.select(0);
+    let mut v3 = frame("13", "92", "8", "psst");
+    v3["message"]["is_group"] = json!(false);
+    v3["message"]["to_user_id"] = json!("5");
+    tell(&mut app, &v3);
+    assert!(marks(&mut rx).is_empty());
+    // a window that is not in front: nothing is marked
+    let i = app.tab_of(Kind::Whispers).unwrap();
+    app.select(i);
+    app.focused = false;
+    let mut v4 = frame("13", "93", "8", "psst2");
+    v4["message"]["is_group"] = json!(false);
+    v4["message"]["to_user_id"] = json!("5");
+    tell(&mut app, &v4);
+    assert!(marks(&mut rx).is_empty());
+    // signed out: nothing
+    app.focused = true;
+    app.me = None;
+    app.dm_looked_at("8");
+    assert!(marks(&mut rx).is_empty());
   }
 }

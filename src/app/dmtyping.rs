@@ -111,7 +111,7 @@ mod tests {
       { "id": 3, "is_group": false, "members": [{ "user_id": "5" }, { "user_id": "77" }] },
       { "id": 4, "is_group": true, "members": [{ "user_id": "5" }, { "user_id": "77" }, { "user_id": "9" }] },
     ]});
-    app.on_net(NetEvent::DmThreads(crate::model::dmplace::directory(&list)));
+    app.on_net(NetEvent::DmThreads { list: crate::model::dmplace::directory(&list), unread: 0 });
     app
   }
 

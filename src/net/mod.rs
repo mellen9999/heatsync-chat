@@ -617,8 +617,15 @@ pub enum NetEvent {
   },
   // a dm told by the thread store (`dm:message`): the site's dm page, or any thread you are in
   ThreadDm(Box<crate::model::dmplace::ThreadDm>),
-  // the account's dm threads, one-to-one or group, by thread id
-  DmThreads(Vec<(Box<str>, crate::model::dmplace::Place)>),
+  // the account's dm threads, one-to-one or group, by thread id, and how many lines the account counts unread
+  DmThreads {
+    list: Vec<(Box<str>, crate::model::dmplace::Place)>,
+    unread: u64,
+  },
+  // dms were read on another device or the site: everything (`inbox:read`), or one thread (`dm:read`)
+  DmRead {
+    all: bool,
+  },
 }
 
 // event sink back to the ui. false = the ui is gone

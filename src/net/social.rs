@@ -120,6 +120,10 @@ pub enum Cmd {
   },
   // which of your dm threads are one-to-one and which are groups
   DmThreads,
+  // you are looking at this dm thread: the account marks it read, for every device
+  DmMark {
+    thread: Box<str>,
+  },
   // the user card's facts: who, on which platform, and the channel it was opened from
   Card {
     platform: Platform,
@@ -236,6 +240,11 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
     Cmd::Logs(req) => archive(&http, req, &out).await,
     Cmd::Gifs { q, epoch } => gifs(&http, q, epoch, &out).await,
     Cmd::DmThreads => super::dmthreads::run(http, token, out).await,
+    Cmd::DmMark { thread } => {
+      if let Some(t) = token {
+        super::dmthreads::mark_read(&http, &t, &thread).await;
+      }
+    }
     Cmd::Card { platform, login, channel } => card(&http, token.as_deref(), platform, login, channel, &out).await,
     Cmd::Follow { platform, login, profile_id, want } => match token {
       Some(t) => {
@@ -813,7 +822,14 @@ async fn older(
       next.push(p);
       continue;
     };
-    match convo_page(http, token, &p.who, me, Some(&cursor)).await {
+    let page = match p.who.via {
+      Via::Twitch => convo_page(http, token, &p.who, me, Some(&cursor)).await,
+      Via::Heatsync => match crate::model::dmplace::split_cursor(&cursor) {
+        Some((thread, below)) => thread_read(http, token, &p.who, thread, Some(below)).await,
+        None => None,
+      },
+    };
+    match page {
       Some((items, cursor)) => {
         all.extend(items);
         next.push(whisper::Pager { who: p.who, cursor });
@@ -833,10 +849,11 @@ async fn convo_page(
   me: Option<u64>,
   cursor: Option<&str>,
 ) -> Option<(Vec<Whisper>, Option<Box<str>>)> {
-  let base = match who.via {
-    Via::Twitch => format!("/api/whispers/{}", who.id),
-    Via::Heatsync => format!("/api/dm/{}", crate::util::path_seg(&who.id)),
-  };
+  // a heatsync conversation is read by `thread_page`, which marks nothing read
+  if who.via != Via::Twitch {
+    return None;
+  }
+  let base = format!("/api/whispers/{}", who.id);
   let mut url = format!("{base}?limit={PER_CONVERSATION}");
   if let Some(c) = cursor {
     url.push_str(&format!("&cursor={}", crate::util::path_seg(c)));
@@ -847,14 +864,27 @@ async fn convo_page(
   }
   let rows = thread.get("messages").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
   let rows = rows.iter().take(PER_CONVERSATION);
-  let items = match who.via {
-    Via::Twitch => {
-      let me = me?;
-      rows.filter_map(|m| whisper::parse(m, me, Some(who))).collect()
-    }
-    Via::Heatsync => rows.filter_map(|m| whisper::parse_dm(m, Some(who))).collect(),
-  };
+  let me = me?;
+  let items = rows.filter_map(|m| whisper::parse(m, me, Some(who))).collect();
   Some((items, whisper::cursor_of(&thread)))
+}
+
+// one read of a heatsync conversation through its thread: the newest page, or the one below the message the
+// cursor (`<thread>.<id>`) names. the thread route reads nothing as read; `GET /api/dm/:id` marks the whole
+// conversation read on the account, so the app never calls it
+async fn thread_read(
+  http: &reqwest::Client,
+  token: &str,
+  who: &Who,
+  thread: &str,
+  below: Option<&str>,
+) -> Option<(Vec<Whisper>, Option<Box<str>>)> {
+  let mut url = format!("/api/dm/threads/{}/messages?limit={PER_CONVERSATION}", crate::util::path_seg(thread));
+  if let Some(id) = below {
+    url.push_str(&format!("&before_id={}", crate::util::path_seg(id)));
+  }
+  let (status, v) = call(get(http, token, &url)).await;
+  (status == 200).then(|| crate::model::dmplace::thread_page(&v, thread, who, PER_CONVERSATION))
 }
 
 async fn twitch_history(
@@ -917,11 +947,18 @@ async fn dm_history(http: &reqwest::Client, token: &str, out: &Out) -> (Vec<Whis
     out.status(f("net1.social.dms_failed", &[("why", &fail_text(&classify_dm(status, &list, "")))]));
     return Default::default();
   }
+  // each conversation is read through its thread, which reads nothing as read
+  let (status, threads) = call(get(http, token, "/api/dm/threads")).await;
+  if status != 200 {
+    out.status(f("net1.social.dms_failed", &[("why", &fail_text(&classify_dm(status, &threads, "")))]));
+    return Default::default();
+  }
   let (mut all, mut pagers) = (Vec::new(), Vec::new());
   let convos = list.get("conversations").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
   for c in convos.iter().take(CONVERSATIONS) {
     let Some(who) = dm_person(c) else { continue };
-    let Some((items, cursor)) = convo_page(http, token, &who, None, None).await else { continue };
+    let Some(thread) = super::dmdel::thread_with(&threads, &who.id) else { continue };
+    let Some((items, cursor)) = thread_read(http, token, &who, &thread, None).await else { continue };
     all.extend(items);
     pagers.push(whisper::Pager { who, cursor });
   }

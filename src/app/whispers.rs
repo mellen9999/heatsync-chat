@@ -212,6 +212,12 @@ impl App {
     if !live {
       self.whispers_edge();
     }
+    // a dm landed while you are looking at the tab: that conversation is read
+    if live && self.kind() == Kind::Whispers && self.focused {
+      for w in heard.iter().filter(|w| w.who.via == Via::Heatsync) {
+        self.dm_looked_at(&w.who.id);
+      }
+    }
     // someone whispered while you are looking at something else (ext handleIncomingWhisper)
     if self.kind() != Kind::Whispers {
       for w in &heard {
@@ -346,6 +352,10 @@ impl App {
     };
     let Some(w) = self.whisper.timeline.settle(key, status, who).cloned() else { return };
     self.put_row(&w);
+    // you wrote to them from their conversation: you have read what is there
+    if w.status == Status::Sent && w.who.via == Via::Heatsync && self.kind() == Kind::Whispers {
+      self.dm_looked_at(&w.who.id);
+    }
     if w.status == Status::Sent
       && let Some(picks) = self.whisper.saves.remove(&key)
     {
