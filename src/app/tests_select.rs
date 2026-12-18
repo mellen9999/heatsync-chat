@@ -248,6 +248,9 @@ fn a_right_click_inside_the_pick_offers_copy() {
 #[test]
 fn a_line_with_links_has_an_open_and_a_copy_row_for_each_one() {
   let (mut app, mut rx) = room();
+  // wide enough that the link line is one row with any font, so the row above it is carol's
+  app.canvas.resize(1600, 240);
+  app.relayout_body();
   app.on_chat(
     "forsen",
     Chat::Msg(said("dave", "see heatsync.org/live and https://www.example.org/a?b=1 and heatsync.org/live")),
