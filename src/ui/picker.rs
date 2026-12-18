@@ -88,8 +88,8 @@ pub struct View {
   due: Option<Instant>,
   // where the tab names were painted, for clicks
   pub tabs: [Rect; 3],
-  // the chips: 7tv, ffz, hs, exact, here (zero width = not drawn)
-  pub chips: [Rect; 5],
+  // the chips: 7tv, bttv, ffz, hs, exact, here (zero width = not drawn)
+  pub chips: [Rect; 6],
 }
 
 impl View {
@@ -118,28 +118,29 @@ fn tab_rects(text: &mut super::text::Text, row: Rect) -> [Rect; 3] {
   out
 }
 
-// the source chips: three brand names, the exact-match switch and `here`
+// the source chips: four brand names, the exact-match switch and `here`
 fn chip_name(i: usize) -> &'static str {
   match i {
     0 => "7tv",
-    1 => "ffz",
-    2 => "hs",
-    3 => t("ui.picker.chip_exact"),
+    1 => "bttv",
+    2 => "ffz",
+    3 => "hs",
+    4 => t("ui.picker.chip_exact"),
     _ => t("ui.picker.chip_here"),
   }
 }
 
 // the chips, left to right under the filter row: on = white with black text, off = dim on black. with `here`
 // on the provider chips are not drawn (zero width): they have nothing left to filter
-fn draw_chips(c: &mut Canvas, text: &mut super::text::Text, p: &Picker, row: Rect) -> [Rect; 5] {
-  let mut out = [Rect::new(0, 0, 0, 0); 5];
+fn draw_chips(c: &mut Canvas, text: &mut super::text::Text, p: &Picker, row: Rect) -> [Rect; 6] {
+  let mut out = [Rect::new(0, 0, 0, 0); 6];
   if row.h == 0 {
     return out;
   }
   let mut x = row.x + theme::PAD_X as i32;
   #[allow(clippy::needless_range_loop)] // i is the chip and the slot
-  for i in 0..5 {
-    if p.prefs.here && i < 3 {
+  for i in 0..6 {
+    if p.prefs.here && i < 4 {
       continue;
     }
     let name = chip_name(i);
@@ -373,7 +374,7 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
 
   // hint row: what's selected, then the keys that work now
   let keys = match p.focus {
-    _ if p.over_chip == Some(4) => t("ui.picker.here_tip"),
+    _ if p.over_chip == Some(5) => t("ui.picker.here_tip"),
     _ if p.up.as_ref().is_some_and(|u| u.typing()) => t("ui.picker.keys_upload_typing"),
     _ if p.up.is_some() => t("ui.picker.keys_upload_wait"),
     Focus::Search if emoji => t("ui.picker.keys_search_emoji"),
@@ -469,16 +470,19 @@ mod tests {
   fn chips_show_which_providers_are_on() {
     let mut res = Res::new(1.0);
     let mut p = Picker::new(Vec::new(), Vec::new(), vec![item(0, 28)], &Recents::default());
-    p.flip(1);
-    p.flip(3);
+    p.flip(2);
+    p.flip(4);
     let mut c = Canvas::new(400, 300);
     let area = Rect::new(0, 0, 400, 300);
     draw(&mut c, &mut res, area, &mut p, "");
     let g = geo_of(area, &res, Tab::Emotes);
-    let [stv, ffz, hs, exact, here] = p.view.chips;
-    assert!(stv.w > 0 && stv.y == g.chips.y && stv.bottom() <= g.grid.y && ffz.x >= stv.right());
+    let [stv, bttv, ffz, hs, exact, here] = p.view.chips;
+    assert!(stv.w > 0 && stv.y == g.chips.y && stv.bottom() <= g.grid.y && bttv.x >= stv.right());
     let at = |r: Rect| c.px[(r.y * c.w + r.x) as usize];
-    assert_eq!((at(stv), at(ffz), at(hs), at(exact)), (theme::fg(), theme::bg(), theme::fg(), theme::fg()));
+    assert_eq!(
+      (at(stv), at(bttv), at(ffz), at(hs), at(exact)),
+      (theme::fg(), theme::fg(), theme::bg(), theme::fg(), theme::fg())
+    );
     assert_eq!(geo_of(area, &res, Tab::Gifs).chips.h, 0);
     // `here` sits after exact, off = black; on it is white and the provider chips are gone
     assert!(here.w > 0 && here.x >= exact.right());
@@ -486,8 +490,8 @@ mod tests {
     p.prefs.here = true;
     let mut c = Canvas::new(400, 300);
     draw(&mut c, &mut res, area, &mut p, "");
-    let [stv, ffz, hs, exact, here] = p.view.chips;
-    assert_eq!((stv.w, ffz.w, hs.w), (0, 0, 0));
+    let [stv, bttv, ffz, hs, exact, here] = p.view.chips;
+    assert_eq!((stv.w, bttv.w, ffz.w, hs.w), (0, 0, 0, 0));
     let at = |r: Rect| c.px[(r.y * c.w + r.x) as usize];
     assert_eq!((at(exact), at(here)), (theme::fg(), theme::fg()));
     assert!(exact.x < here.x && exact.x <= g.chips.x + theme::PAD_X as i32);

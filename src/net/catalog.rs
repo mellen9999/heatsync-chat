@@ -7,7 +7,7 @@ use std::time::Duration;
 use serde_json::Value;
 
 use super::{NetEvent, ORIGIN, Out};
-use crate::model::catalog::{Page, eligible, parse_7tv, parse_ffz, parse_hs, picker_query};
+use crate::model::catalog::{Page, eligible, parse_7tv, parse_bttv, parse_ffz, parse_hs, picker_query};
 
 // three providers of a few hundred rows each, and the merged list beside them
 const MAX_BODY: usize = 2 << 20;
@@ -18,9 +18,13 @@ fn url(q: &str, providers: &[&str]) -> String {
   format!("{ORIGIN}/api/emote-search?q={}&p={}", crate::util::path_seg(q), providers.join(","))
 }
 
-// the one answer for the providers marked in `ask` ([7tv, ffz, hs]): None = no answer (failed, or nothing to ask)
-async fn ask(http: &reqwest::Client, q: &str, page: u32, ask: [bool; 3]) -> Option<Value> {
-  let names: Vec<&str> = ["7tv", "ffz", "hs"].into_iter().zip(ask).filter(|x| x.1).map(|x| x.0).collect();
+// the route's providers, in the order every list of them in the app keeps (the chips': the ext's)
+const PROVIDERS: [&str; 4] = ["7tv", "bttv", "ffz", "hs"];
+
+// the one answer for the providers marked in `ask` ([7tv, bttv, ffz, hs]): None = no answer (failed, or nothing to
+// ask)
+async fn ask(http: &reqwest::Client, q: &str, page: u32, ask: [bool; 4]) -> Option<Value> {
+  let names: Vec<&str> = PROVIDERS.into_iter().zip(ask).filter(|x| x.1).map(|x| x.0).collect();
   if names.is_empty() || page != 1 {
     return None;
   }
@@ -34,21 +38,31 @@ fn page(v: &Option<Value>, asked: bool, parse: fn(&Value) -> Page) -> Option<Pag
 }
 
 // tab-complete's leg: a word the cycle may search (`eligible`) that the route can take (`picker_query`)
-pub async fn run(http: reqwest::Client, q: Box<str>, epoch: u32, page_no: u32, want: (bool, bool), out: Out) {
+pub async fn run(http: reqwest::Client, q: Box<str>, epoch: u32, page_no: u32, want: (bool, bool, bool), out: Out) {
   let q = picker_query(&q).filter(|_| eligible(&q));
   let v = match &q {
-    Some(q) => ask(&http, q, page_no, [want.0, want.1, false]).await,
+    Some(q) => ask(&http, q, page_no, [want.0, want.2, want.1, false]).await,
     None => None,
   };
-  out.send(NetEvent::Catalog { epoch, stv: page(&v, want.0, parse_7tv), ffz: page(&v, want.1, parse_ffz) });
+  out.send(NetEvent::Catalog {
+    epoch,
+    stv: page(&v, want.0, parse_7tv),
+    ffz: page(&v, want.1, parse_ffz),
+    bttv: page(&v, want.2, parse_bttv),
+  });
 }
 
-// the picker's search: the same answer, heatsync's own uploads (`hs`) beside 7tv's and ffz's. `q` is already
+// the picker's search: the same answer, heatsync's own uploads (`hs`) beside 7tv's, bttv's and ffz's. `q` is already
 // `picker_query`-clean; checked again here because this is what leaves the machine
-pub async fn search(http: reqwest::Client, q: Box<str>, epoch: u32, page_no: u32, want: [bool; 3], out: Out) {
+pub async fn search(http: reqwest::Client, q: Box<str>, epoch: u32, page_no: u32, want: [bool; 4], out: Out) {
   let valid = picker_query(&q).is_some_and(|c| *c == *q);
   let v = if valid { ask(&http, &q, page_no, want).await } else { None };
-  let pages = [page(&v, want[0], parse_7tv), page(&v, want[1], parse_ffz), page(&v, want[2], parse_hs)];
+  let pages = [
+    page(&v, want[0], parse_7tv),
+    page(&v, want[1], parse_bttv),
+    page(&v, want[2], parse_ffz),
+    page(&v, want[3], parse_hs),
+  ];
   out.send(NetEvent::PickerSearch { epoch, pages });
 }
 

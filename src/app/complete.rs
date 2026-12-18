@@ -338,21 +338,22 @@ impl App {
       page: a.page,
       stv: a.stv,
       ffz: a.ffz,
+      bttv: a.bttv,
     });
   }
 
   // a catalog page came back. an answer to anything but the latest ask (the word moved on, the cycle
   // ended) is dropped. new picks only append, so the cycle under the user's fingers never shifts
-  pub(super) fn on_catalog(&mut self, epoch: u32, stv: Option<Page>, ffz: Option<Page>) {
+  pub(super) fn on_catalog(&mut self, epoch: u32, stv: Option<Page>, ffz: Option<Page>, bttv: Option<Page>) {
     // a name that already means an emote here keeps it: a search look-alike never joins the cycle (the
     // picker's search is where another picture of a name is picked on purpose). nor does what you blocked
     let (d, blocked) = (self.draft(), &self.res.blocked);
     let held = |h: &&catalog::Hit| blocked.contains(&h.name, &h.url) || d.word(None, &h.name).is_some();
-    let hits = stv.iter().chain(&ffz).flat_map(|p| &p.hits);
+    let hits = stv.iter().chain(&ffz).chain(&bttv).flat_map(|p| &p.hits);
     let held: std::collections::HashSet<Box<str>> = hits.filter(held).map(|h| h.url.clone()).collect();
     let Some(c) = &mut self.complete else { return };
     let Some(r) = c.remote.as_mut().filter(|r| r.pending && r.epoch == epoch) else { return };
-    let step = r.absorb(stv, ffz, &mut c.matches, |_, u| held.contains(u));
+    let step = r.absorb(stv, ffz, bttv, &mut c.matches, |_, u| held.contains(u));
     let (word, none, done) = (r.search.clone(), c.matches.is_empty(), r.done());
     if step.chase {
       self.ask_catalog(false);
@@ -667,7 +668,7 @@ mod tests {
     };
     let v: serde_json::Value =
       serde_json::from_str(include_str!("../../tests/fixtures/emote_search_vincearrive.json")).unwrap();
-    app.on_net(NetEvent::Catalog { epoch, stv: Some(crate::model::catalog::parse_7tv(&v)), ffz: None });
+    app.on_net(NetEvent::Catalog { epoch, stv: Some(crate::model::catalog::parse_7tv(&v)), ffz: None, bttv: None });
     let c = app.complete.as_ref().expect("the cycle is open");
     let names: Vec<&str> = c.matches.iter().map(|p| &*p.name).collect();
     assert_eq!(names.first(), Some(&"VinceArrive"), "{names:?}");
@@ -707,6 +708,7 @@ mod tests {
         epoch,
         stv: Some(page(vec![hit("IDK", "CHAN"), hit("IDK", "OTHER"), hit("IDKnew", "NEW")], false)),
         ffz: None,
+        bttv: None,
       });
       let names: Vec<&str> = app.complete.as_ref().unwrap().matches.iter().map(|p| &*p.name).collect();
       assert_eq!(names.len(), before.len() + 1, "only the name nothing here answers joined: {names:?}");
@@ -740,7 +742,7 @@ mod tests {
     app.tab_complete(false);
     let ask = asked(&mut rx);
     let (epoch, page_no) = match ask.as_slice() {
-      [Cmd::Catalog { q, epoch, page, stv: true, ffz: true }] if &**q == "zzcat" => (*epoch, *page),
+      [Cmd::Catalog { q, epoch, page, stv: true, ffz: true, bttv: true }] if &**q == "zzcat" => (*epoch, *page),
       _ => panic!("one catalog ask"),
     };
     assert_eq!(page_no, 1);
@@ -754,10 +756,11 @@ mod tests {
       epoch: epoch.wrapping_add(9),
       stv: Some(page(vec![hit("zzcatStale", "S1")], false)),
       ffz: None,
+      bttv: None,
     });
     assert!(app.complete.as_ref().unwrap().matches.is_empty());
     let hits = vec![hit("zzcatLol", "A1"), hit("zzcat", "A2"), hit("zzcatWide", "A3")];
-    app.on_net(NetEvent::Catalog { epoch, stv: Some(page(hits, false)), ffz: None });
+    app.on_net(NetEvent::Catalog { epoch, stv: Some(page(hits, false)), ffz: None, bttv: None });
     // the exact name leads, and the first hit went into the box with its picture
     let c = app.complete.as_ref().unwrap();
     assert_eq!(c.matches.iter().map(|p| &*p.name).collect::<Vec<_>>(), ["zzcat", "zzcatLol", "zzcatWide"]);
@@ -863,7 +866,7 @@ mod tests {
     let mut m = Vec::new();
     cy.ask(1, 0, true);
     let blocked = |n: &str, u: &str| app.res.blocked.contains(n, u);
-    cy.absorb(Some(page(vec![hit("aablk", "2"), hit("aafine", "4")], false)), None, &mut m, blocked);
+    cy.absorb(Some(page(vec![hit("aablk", "2"), hit("aafine", "4")], false)), None, None, &mut m, blocked);
     assert_eq!(m.iter().map(|p| &*p.name).collect::<Vec<_>>(), ["aafine"]);
   }
 
@@ -903,6 +906,7 @@ mod tests {
       epoch,
       stv: Some(page(vec![hit("qqone", "L1"), hit("qqthree", "R2")], true)),
       ffz: None,
+      bttv: None,
     });
     assert_eq!(app.complete.as_ref().unwrap().matches.len(), 3, "the very emote a local already is, is dropped");
     assert_eq!(app.line.text, "qqtwo ", "the pick under the cursor did not move");

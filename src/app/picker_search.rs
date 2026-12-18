@@ -1,5 +1,5 @@
 // the picker's catalog search (ext emotes.js mcTriggerProviderSearches): the word in the filter box is also
-// asked of heatsync's emote search (7tv, ffz and heatsync's own, one page each) after a short rest, and more
+// asked of heatsync's emote search (7tv, bttv, ffz and heatsync's own, one page each) after a short rest, and more
 // follow from a provider that says it has more when the pick nears the end of what is shown. what comes back is
 // tiles in the picker and nothing more: a click registers the name the way tab-complete does (the draft's
 // picks), and only a line SENT with it puts it in your inventory
@@ -60,7 +60,7 @@ impl App {
 
   // a page came back. one for any ask but the newest is dropped. tiles are added and re-ranked; the pick and
   // scroll stay on what they were on
-  pub(super) fn on_picker_search(&mut self, epoch: u32, pages: [Option<Page>; 3]) {
+  pub(super) fn on_picker_search(&mut self, epoch: u32, pages: [Option<Page>; 4]) {
     let Some(p) = self.picker.as_mut() else { return };
     let Some(step) = p.search.absorb(epoch, pages) else { return };
     p.set_note(if step.failed { t("app.picker.catalogs_down").into() } else { String::new() });
@@ -95,18 +95,18 @@ impl App {
     self.wake();
   }
 
-  // chip `i` (7tv, ffz, hs, exact, here) flipped by key or click. `here` is the synced setting pickerRoomOnly:
+  // chip `i` (7tv, bttv, ffz, hs, exact, here) flipped by key or click. `here` is the synced setting pickerRoomOnly:
   // it is flipped and saved like any switch, and `picker_here_follow` brings the picker along. under `here` the
   // provider chips are not drawn, so their keys do nothing
   pub(super) fn picker_chip(&mut self, i: usize) {
     let Some(p) = self.picker.as_mut().filter(|p| p.tab == Tab::Emotes) else { return };
-    if i == 4 {
+    if i == 5 {
       if let Some(d) = crate::model::schema::def("picker_room_only") {
         self.flip(d);
       }
       return;
     }
-    if p.prefs.here && i < 3 {
+    if p.prefs.here && i < 4 {
       return;
     }
     p.flip(i);

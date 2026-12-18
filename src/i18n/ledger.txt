@@ -574,6 +574,7 @@ chat1.card.type.affiliate	a5b29714	73370b01
 chat1.card.type.partner	63d10eb9	e918dcb3
 chat1.card.type.staff	675ca4d1	4ffcc646
 chat1.catalog.7tv	9c07e88c	b74e5e00
+chat1.catalog.bttv	af600b8d	9254f527
 chat1.catalog.ffz	a3c5eba9	f6011d5f
 chat1.catalog.hs	4e6f0878	6d70acf4
 chat1.chan.err.empty	a559aa3a	e4572855
@@ -1008,7 +1009,7 @@ keys.picker.01	184b0014	b6f866e8
 keys.picker.02	2d5b70b9	9c3a5f8c
 keys.picker.03	42de067e	df4ffef3
 keys.picker.04	f8e0e9d4	ec4b2db5
-keys.picker.05	e116a142	66e706cb
+keys.picker.05	85d35ed6	5b3508fa
 keys.picker.06	5526bf0c	56885b6d
 keys.picker.07	6c4ce2a9	5e12fe79
 keys.picker.08	5a5f531b	bd9737ce

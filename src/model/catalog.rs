@@ -1,5 +1,5 @@
 // tab-complete's remote leg (ext input.js fetchRemoteEmoteMatches): when the local pools run out, heatsync's emote
-// search (7tv and ffz, ranked by how many channels carry each) is asked and its answer appended to the cycle. a hit
+// search (7tv, ffz and bttv, ranked by how many channels carry each) is asked and its answer appended to the cycle. a hit
 // is only ever a candidate in the box; stepped onto, it is the draft's pick (`Registry`): the sent line vouches it
 // to the room and adds it to your heatsync inventory. every response is hostile: names, ids, urls and flags are
 // checked here, and a result the viewer's switches hide (or one that says nothing of its flags) is never offered
@@ -33,6 +33,7 @@ pub const MAX_QUERY: usize = 50;
 pub enum Source {
   SevenTv,
   Ffz,
+  Bttv,
   // heatsync's own emote directory (the picker's `hs` chip)
   Heatsync,
 }
@@ -43,6 +44,7 @@ impl Source {
     match self {
       Source::SevenTv => "7tv",
       Source::Ffz => "ffz",
+      Source::Bttv => "bttv",
       Source::Heatsync => "heatsync",
     }
   }
@@ -51,6 +53,7 @@ impl Source {
     match self {
       Source::SevenTv => t("chat1.catalog.7tv"),
       Source::Ffz => t("chat1.catalog.ffz"),
+      Source::Bttv => t("chat1.catalog.bttv"),
       Source::Heatsync => t("chat1.catalog.hs"),
     }
   }
@@ -167,6 +170,25 @@ pub fn parse_ffz(v: &Value) -> Page {
   Page { hits, more: false }
 }
 
+// `results.bttv[{id, name, zeroWidth, cw_cats, nsfw}]`: the catalog's bttv emotes (bttv's own search needs a login the
+// app has not got). the url is built here on bttv's cdn from the id (a 24 hex-digit id, bttv's own shape), never
+// read from the answer
+pub fn parse_bttv(v: &Value) -> Page {
+  let hits = rows(v, "bttv")
+    .filter_map(|e| {
+      let id = e.get("id")?.as_str().filter(|i| i.len() == 24 && i.bytes().all(|b| b.is_ascii_hexdigit()))?;
+      let name = e.get("name")?.as_str().filter(|n| clean_name(n))?;
+      Some(Hit {
+        name: name.into(),
+        url: format!("https://cdn.betterttv.net/emote/{id}/1x.webp").into(),
+        source: Source::Bttv,
+        zero_width: zero_width(e),
+      })
+    })
+    .collect();
+  Page { hits, more: false }
+}
+
 // `results.hs[{name, url, id, animated, pop, cw_cats, nsfw}]`: heatsync's own uploads. names must be legal emote
 // names, urls on the image allowlist
 pub fn parse_hs(v: &Value) -> Page {
@@ -186,6 +208,7 @@ pub struct Ask {
   pub page: u32,
   pub stv: bool,
   pub ffz: bool,
+  pub bttv: bool,
 }
 
 // what one answer did to the cycle
@@ -206,8 +229,8 @@ pub struct Cycle {
   pub pending: bool,
   page: u32,
   chased: u8,
-  // [7tv, ffz] have no next page
-  ex: [bool; 2],
+  // [7tv, ffz, bttv] have no next page
+  ex: [bool; 3],
   maxed: bool,
   // what this cycle added, by its place in the matches: the url and flags a pick needs when it is
   // taken. by place, not name: several emotes can share a name (a channel's IDK and another IDK)
@@ -222,7 +245,7 @@ impl Cycle {
       pending: false,
       page: 0,
       chased: 0,
-      ex: [false; 2],
+      ex: [false; 3],
       maxed: false,
       hits: HashMap::new(),
     }
@@ -230,7 +253,7 @@ impl Cycle {
 
   // nothing left to page through (the cycle then wraps like any list)
   pub fn done(&self) -> bool {
-    self.maxed || self.ex == [true; 2]
+    self.maxed || self.ex == [true; 3]
   }
 
   #[cfg(test)]
@@ -253,7 +276,7 @@ impl Cycle {
     self.epoch = epoch;
     self.pending = true;
     self.page += 1;
-    Some(Ask { page: self.page, stv: !self.ex[0], ffz: !self.ex[1] })
+    Some(Ask { page: self.page, stv: !self.ex[0], ffz: !self.ex[1], bttv: !self.ex[2] })
   }
 
   // an answer (None = that provider failed or was not asked: it is finished for this search). new picks
@@ -264,17 +287,18 @@ impl Cycle {
     &mut self,
     stv: Option<Page>,
     ffz: Option<Page>,
+    bttv: Option<Page>,
     matches: &mut Vec<Pick>,
     skip: impl Fn(&str, &str) -> bool,
   ) -> Step {
     self.pending = false;
-    for (i, p) in [&stv, &ffz].into_iter().enumerate() {
+    for (i, p) in [&stv, &ffz, &bttv].into_iter().enumerate() {
       if p.as_ref().is_none_or(|p| !p.more) {
         self.ex[i] = true;
       }
     }
-    // the emote provider priority (ext emoteProviderPriority default): ffz lists before 7tv
-    let incoming = ffz.into_iter().chain(stv).flat_map(|p| p.hits);
+    // the emote provider priority (ext emoteProviderPriority default, the law's order): ffz, 7tv, bttv
+    let incoming = ffz.into_iter().chain(stv).chain(bttv).flat_map(|p| p.hits);
     let low = self.search.to_lowercase();
     // one result per name, the first to come (the emote law: a look-alike never sits in the cycle; the
     // picker's search is where another picture of a name is picked on purpose). `skip` vetoes a name that
@@ -603,7 +627,7 @@ mod tests {
     let mut cy = Cycle::new("sad");
     let mut m = vec![pick("sadge"), pick("Other")];
     let a = cy.ask(1, m.len(), true).unwrap();
-    assert_eq!(a, Ask { page: 1, stv: true, ffz: true });
+    assert_eq!(a, Ask { page: 1, stv: true, ffz: true, bttv: true });
     assert!(cy.ask(2, m.len(), true).is_none(), "one in flight");
     let blocked = |n: &str, _: &str| n == "SadBlocked";
     let s = cy.absorb(
@@ -612,6 +636,7 @@ mod tests {
         more: true,
       }),
       Some(page(&["SadSub", "SAD", "nothing", "SadBlocked", "sadsub"], true)),
+      None,
       &mut m,
       blocked,
     );
@@ -626,6 +651,67 @@ mod tests {
     assert!(!cy.pending);
   }
 
+  // the catalog's bttv rows: the address is built here on bttv's cdn from a 24 hex-digit id, never read from the
+  // answer, and a row with no flags, a bad id or a bad name is never offered
+  #[test]
+  fn bttv_rows_are_checked_and_the_url_is_ours() {
+    crate::heatsync::content::set_shown([]);
+    let v = answer(
+      "bttv",
+      json!([
+        {"id": "5f1b0186cf6d2144653d2970", "name": "monkaS", "url": "https://evil.example/x.webp", "cw_cats": [], "nsfw": false},
+        {"id": "5e76d338d6581c3724c0f0b2", "name": "WideBoi", "zeroWidth": true, "cw_cats": []},
+        {"id": "5f1b0186cf6d2144653d297", "name": "ShortId", "cw_cats": []},
+        {"id": "5f1b0186cf6d2144653d29zz", "name": "NotHex", "cw_cats": []},
+        {"id": "../../etc/passwd/000000000", "name": "Path", "cw_cats": []},
+        {"id": "5f1b0186cf6d2144653d2971", "name": "has space", "cw_cats": []},
+        {"id": "5f1b0186cf6d2144653d2972", "name": "NoFlags"},
+        {"id": "5f1b0186cf6d2144653d2973", "name": "Flagged", "cw_cats": ["sexual"]},
+        {"name": "NoId", "cw_cats": []},
+        5
+      ]),
+    );
+    let p = parse_bttv(&v);
+    let got: Vec<(&str, &str, bool)> = p.hits.iter().map(|h| (&*h.name, &*h.url, h.zero_width)).collect();
+    assert_eq!(
+      got,
+      [
+        ("monkaS", "https://cdn.betterttv.net/emote/5f1b0186cf6d2144653d2970/1x.webp", false),
+        ("WideBoi", "https://cdn.betterttv.net/emote/5e76d338d6581c3724c0f0b2/1x.webp", true),
+      ]
+    );
+    assert!(p.hits.iter().all(|h| h.source == Source::Bttv && allowed(&h.url)) && !p.more);
+    // the other providers' rows are not bttv's, and junk answers are nothing
+    assert!(
+      parse_bttv(&answer("7tv", json!([{"id": "5f1b0186cf6d2144653d2970", "name": "Sadge", "cw_cats": []}])))
+        .hits
+        .is_empty()
+    );
+    for junk in [json!(null), json!({}), json!({"results": null}), json!({"results": {"bttv": 5}}), json!([1])] {
+      assert!(parse_bttv(&junk).hits.is_empty());
+    }
+    let many: Vec<Value> =
+      (0..PAGE + 40).map(|i| json!({"id": format!("{i:024x}"), "name": format!("b{i}"), "cw_cats": []})).collect();
+    assert_eq!(parse_bttv(&answer("bttv", json!(many))).hits.len(), PAGE, "bounded");
+  }
+
+  // tab asks bttv beside 7tv and ffz, and a bttv hit comes after the same name from ffz or 7tv (the law's order)
+  #[test]
+  fn tab_cycles_bttv_after_ffz_and_7tv() {
+    let mut cy = Cycle::new("pog");
+    let mut m: Vec<Pick> = Vec::new();
+    assert_eq!(cy.ask(1, 0, true), Some(Ask { page: 1, stv: true, ffz: true, bttv: true }));
+    let bttv = Page { hits: vec![hit("PogB", Source::Bttv), hit("PogOnlyB", Source::Bttv)], more: false };
+    let stv = Page { hits: vec![hit("PogB", Source::SevenTv)], more: false };
+    let s = cy.absorb(Some(stv), Some(page(&["PogF"], false)), Some(bttv), &mut m, |_, _| false);
+    assert_eq!(names(&m), ["PogF", "PogB", "PogOnlyB"]);
+    assert_eq!(s.added, 3);
+    assert_eq!(cy.hit(1).map(|h| h.source), Some(Source::SevenTv), "7tv's PogB, not bttv's");
+    assert_eq!(cy.hit(2).map(|h| h.source), Some(Source::Bttv));
+    assert_eq!(m[2].pic.as_ref().map(|r| r.provider), Some("bttv"), "a bttv pick vouches as bttv");
+    assert!(cy.done());
+  }
+
   #[test]
   fn ffz_leads_the_new_block() {
     let run = || {
@@ -634,7 +720,7 @@ mod tests {
       cy.ask(1, 0, true).unwrap();
       let stv = Page { hits: vec![hit("SadA", Source::SevenTv), hit("SadDup", Source::SevenTv)], more: false };
       let ffz = Page { hits: vec![hit("SadB", Source::Ffz), hit("SadDup", Source::Ffz)], more: false };
-      cy.absorb(Some(stv), Some(ffz), &mut m, |_, _| false);
+      cy.absorb(Some(stv), Some(ffz), None, &mut m, |_, _| false);
       (names(&m).into_iter().map(String::from).collect::<Vec<_>>(), cy.hit(1).map(|h| h.source))
     };
     assert_eq!(run(), (["SadB", "SadDup", "SadA"].map(String::from).to_vec(), Some(Source::Ffz)));
@@ -651,6 +737,7 @@ mod tests {
     let other = Hit { url: "https://cdn.7tv.app/emote/IDKmore2/1x.webp".into(), ..hit("IDKmore", Source::SevenTv) };
     let s = cy.absorb(
       Some(Page { hits: vec![hit("IDK", Source::SevenTv), hit("IDKmore", Source::SevenTv), other], more: false }),
+      None,
       None,
       &mut m,
       here,
@@ -687,14 +774,14 @@ mod tests {
     let mut cy = Cycle::new("kek");
     let mut m: Vec<Pick> = Vec::new();
     cy.ask(1, 0, true).unwrap();
-    let s = cy.absorb(None, Some(page(&["Kekw"], true)), &mut m, |_, _| false);
+    let s = cy.absorb(None, Some(page(&["Kekw"], true)), None, &mut m, |_, _| false);
     assert_eq!(s, Step { added: 1, first: true, chase: false });
-    assert!(cy.ex == [true, false] && !cy.done(), "a failed provider is finished, the other pages on");
-    assert_eq!(cy.ask(2, 1, true), Some(Ask { page: 2, stv: false, ffz: true }));
+    assert!(cy.ex == [true, false, true] && !cy.done(), "a failed provider is finished, the other pages on");
+    assert_eq!(cy.ask(2, 1, true), Some(Ask { page: 2, stv: false, ffz: true, bttv: false }));
     // an all-duplicate page chases, up to the budget
     let mut chased = 0;
     loop {
-      let s = cy.absorb(None, Some(page(&["Kekw"], true)), &mut m, |_, _| false);
+      let s = cy.absorb(None, Some(page(&["Kekw"], true)), None, &mut m, |_, _| false);
       if !s.chase {
         break;
       }
@@ -705,7 +792,7 @@ mod tests {
     assert!(!cy.done());
     // a short last page ends it
     cy.ask(11, m.len(), true).unwrap();
-    cy.absorb(None, Some(page(&[], false)), &mut m, |_, _| false);
+    cy.absorb(None, Some(page(&[], false)), None, &mut m, |_, _| false);
     assert!(cy.done() && cy.ask(12, m.len(), true).is_none());
   }
 
@@ -714,7 +801,7 @@ mod tests {
     let mut cy = Cycle::new("em");
     let mut m: Vec<Pick> = (0..MAX_MATCHES - 2).map(|i| pick(&format!("loc{i}"))).collect();
     cy.ask(1, m.len(), true).unwrap();
-    let s = cy.absorb(None, Some(page(&["Em1", "Em2", "Em3", "Em4"], true)), &mut m, |_, _| false);
+    let s = cy.absorb(None, Some(page(&["Em1", "Em2", "Em3", "Em4"], true)), None, &mut m, |_, _| false);
     assert_eq!((m.len(), s.added), (MAX_MATCHES, 2));
     assert!(cy.done());
   }

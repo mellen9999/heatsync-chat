@@ -429,7 +429,7 @@ mod catalog_search {
     }
   }
 
-  fn answer(app: &mut App, epoch: u32, pages: [Option<Page>; 3]) {
+  fn answer(app: &mut App, epoch: u32, pages: [Option<Page>; 4]) {
     app.on_net(NetEvent::PickerSearch { epoch, pages });
   }
 
@@ -497,10 +497,14 @@ mod catalog_search {
     app.picker_search_tick();
     let sent = asks(&mut rx);
     let epoch = epoch_of(&sent);
-    assert!(matches!(&sent[0], Cmd::PickerSearch { q, page: 1, ask: [true, true, true], .. } if &**q == "zzk"));
+    assert!(matches!(&sent[0], Cmd::PickerSearch { q, page: 1, ask: [true, true, true, true], .. } if &**q == "zzk"));
     assert_eq!(app.picker.as_ref().unwrap().note, "searching…");
     // a stale answer changes nothing
-    answer(&mut app, epoch.wrapping_add(5), [Some(page(vec![hit("zzkOld", "o", Source::SevenTv)], false)), None, None]);
+    answer(
+      &mut app,
+      epoch.wrapping_add(5),
+      [Some(page(vec![hit("zzkOld", "o", Source::SevenTv)], false)), None, None, None],
+    );
     assert_eq!(shown(&app), [(Sec::Global, "zzkekLocal".into())]);
     let stv = page(
       vec![
@@ -511,7 +515,7 @@ mod catalog_search {
       false,
     );
     let hs = page(vec![hit("zzkHs", "h", Source::Heatsync)], false);
-    answer(&mut app, epoch, [Some(stv), Some(page(vec![], false)), Some(hs)]);
+    answer(&mut app, epoch, [Some(stv), None, Some(page(vec![], false)), Some(hs)]);
     assert_eq!(
       shown(&app),
       [
@@ -532,7 +536,7 @@ mod catalog_search {
     app.picker_key(Key::Named(NamedKey::Backspace), None);
     app.picker_search_tick();
     let epoch = epoch_of(&asks(&mut rx));
-    answer(&mut app, epoch, [Some(page(vec![hit("zzkWide", "w", Source::SevenTv)], false)), None, None]);
+    answer(&mut app, epoch, [Some(page(vec![hit("zzkWide", "w", Source::SevenTv)], false)), None, None, None]);
     let at = shown(&app).iter().position(|t| t.1 == "zzkWide").expect("the tile is back");
     app.picker.as_mut().unwrap().sel = at;
     app.picker_key(Key::Named(NamedKey::Enter), None);
@@ -565,7 +569,7 @@ mod catalog_search {
     let epoch = epoch_of(&asks(&mut rx));
     let stv = page(vec![hit("zzonlyKek", "RK", Source::SevenTv)], false);
     let hs = page(vec![hit("zzonlyHs", "RH", Source::Heatsync)], false);
-    answer(&mut app, epoch, [Some(stv), None, Some(hs)]);
+    answer(&mut app, epoch, [Some(stv), None, None, Some(hs)]);
     assert_eq!(shown(&app).iter().filter(|t| t.0 == Sec::Remote).count(), 2, "the search found them");
     let line = |who: &str, body: &str| {
       let mut m = Message::system(now_ms(), Platform::Twitch, "x");
@@ -625,14 +629,14 @@ mod catalog_search {
     let epoch = epoch_of(&asks(&mut rx));
     let stv = page(vec![hit("zzmA", "a", Source::SevenTv)], true);
     let ffz = page(vec![hit("zzmB", "b", Source::Ffz)], false);
-    answer(&mut app, epoch, [Some(stv), Some(ffz), Some(page(vec![], false))]);
+    answer(&mut app, epoch, [Some(stv), None, Some(ffz), Some(page(vec![], false))]);
     let sent = asks(&mut rx);
     assert!(
-      matches!(sent.as_slice(), [Cmd::PickerSearch { page: 2, ask: [true, false, false], .. }]),
+      matches!(sent.as_slice(), [Cmd::PickerSearch { page: 2, ask: [true, false, false, false], .. }]),
       "page 2 from the one that has more"
     );
     let epoch = epoch_of(&sent);
-    answer(&mut app, epoch, [Some(page(vec![hit("zzmC", "c", Source::SevenTv)], false)), None, None]);
+    answer(&mut app, epoch, [Some(page(vec![hit("zzmC", "c", Source::SevenTv)], false)), None, None, None]);
     assert_eq!(shown(&app).len(), 3);
     assert!(asks(&mut rx).is_empty(), "done");
     // all of them down: said plainly
@@ -640,7 +644,7 @@ mod catalog_search {
     type_word(&mut app, "zzq");
     app.picker_search_tick();
     let epoch = epoch_of(&asks(&mut rx));
-    answer(&mut app, epoch, [None, None, None]);
+    answer(&mut app, epoch, [None, None, None, None]);
     assert_eq!(app.picker.as_ref().unwrap().note, "can't reach the catalogs");
   }
 
@@ -667,7 +671,7 @@ mod catalog_search {
     app.picker_search_tick();
     let epoch = epoch_of(&asks(&mut rx));
     let stv = page(vec![hit("zzcLocalWide", "a", Source::SevenTv), hit("xxlocalwave", "b", Source::SevenTv)], false);
-    answer(&mut app, epoch, [Some(stv), None, Some(page(vec![], false))]);
+    answer(&mut app, epoch, [Some(stv), None, None, Some(page(vec![], false))]);
     let names: Vec<String> = shown(&app).into_iter().map(|(_, n)| n).collect();
     assert_eq!(names.len(), 2, "{names:?}");
     assert!(names.contains(&"xxlocalwave".to_string()), "a catalog tile that holds the part is kept");
@@ -696,6 +700,11 @@ mod catalog_search {
     );
     app.res.emotes.set(
       None,
+      Provider::Bttv,
+      [("zzkLocalBttv".into(), e("https://cdn.betterttv.net/emote/5f1b0186cf6d2144653d2970/1x.webp"))].into(),
+    );
+    app.res.emotes.set(
+      None,
       Provider::Twitch,
       [("zzkNative".into(), e("https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0"))].into(),
     );
@@ -712,10 +721,17 @@ mod catalog_search {
         source: Source::Ffz,
         zero_width: false,
       };
+      let bttv = Hit {
+        name: "zzkRemBttv".into(),
+        url: "https://cdn.betterttv.net/emote/5f1b0186cf6d2144653d2971/1x.webp".into(),
+        source: Source::Bttv,
+        zero_width: false,
+      };
       let pages = [
         ask[0].then(|| page(vec![hit("zzkRem7", "r7", Source::SevenTv)], false)),
-        ask[1].then(|| page(vec![ffz], false)),
-        ask[2].then(|| page(vec![hit("zzkRemHs", "rh", Source::Heatsync)], false)),
+        ask[1].then(|| page(vec![bttv], false)),
+        ask[2].then(|| page(vec![ffz], false)),
+        ask[3].then(|| page(vec![hit("zzkRemHs", "rh", Source::Heatsync)], false)),
       ];
       app.on_net(NetEvent::PickerSearch { epoch: *epoch, pages });
     };
@@ -725,12 +741,25 @@ mod catalog_search {
       n.sort();
       n
     };
-    let all = ["zzkLocal7", "zzkLocalFfz", "zzkLocalHs", "zzkNative", "zzkRem7", "zzkRemFfz", "zzkRemHs"];
+    let all = [
+      "zzkLocal7",
+      "zzkLocalBttv",
+      "zzkLocalFfz",
+      "zzkLocalHs",
+      "zzkNative",
+      "zzkRem7",
+      "zzkRemBttv",
+      "zzkRemFfz",
+      "zzkRemHs",
+    ];
     assert_eq!(names(&app), all);
-    // chip 0 = 7tv, 1 = ffz, 2 = hs: one off at a time, then back on; each hides exactly its own
-    for (chip, gone) in
-      [(0, ["zzkLocal7", "zzkRem7"]), (1, ["zzkLocalFfz", "zzkRemFfz"]), (2, ["zzkLocalHs", "zzkRemHs"])]
-    {
+    // chip 0 = 7tv, 1 = bttv, 2 = ffz, 3 = hs: one off at a time, then back on; each hides exactly its own
+    for (chip, gone) in [
+      (0, ["zzkLocal7", "zzkRem7"]),
+      (1, ["zzkLocalBttv", "zzkRemBttv"]),
+      (2, ["zzkLocalFfz", "zzkRemFfz"]),
+      (3, ["zzkLocalHs", "zzkRemHs"]),
+    ] {
       app.picker_chip(chip);
       settle(&mut app, &mut rx);
       let want: Vec<&str> = all.iter().copied().filter(|n| !gone.contains(n)).collect();
@@ -739,22 +768,22 @@ mod catalog_search {
       settle(&mut app, &mut rx);
       assert_eq!(names(&app), all, "chip {chip} back on");
     }
-    // all three off: only the tile that has no chip
-    for i in 0..3 {
+    // all four off: only the tile that has no chip
+    for i in 0..4 {
       app.picker_chip(i);
     }
     settle(&mut app, &mut rx);
     assert_eq!(names(&app), ["zzkNative"]);
     // exact is the whole name only, and it still honours the chips
-    app.picker_chip(3);
+    app.picker_chip(4);
     assert!(names(&app).is_empty(), "exact: no tile is named zzk");
-    app.picker_chip(3);
-    for i in 0..3 {
+    app.picker_chip(4);
+    for i in 0..4 {
       app.picker_chip(i);
     }
   }
 
-  // the chips: 7tv ffz hs exact. flipping one is kept on this machine, asks only the providers left on, and
+  // the chips: 7tv bttv ffz hs exact. flipping one is kept on this machine, asks only the providers left on, and
   // exact narrows what is shown (local too) without a new request
   #[test]
   fn chips_choose_providers_are_kept_and_exact_narrows() {
@@ -770,40 +799,40 @@ mod catalog_search {
     };
     app.res.emotes.set(None, Provider::SevenTv, [("zzcLocal".into(), e)].into());
     app.toggle_picker();
-    // alt-2 = ffz off
+    // alt-3 = ffz off
     app.mods = ModifiersState::ALT;
-    app.picker_key(Key::Character("2"), Some("2"));
+    app.picker_key(Key::Character("3"), Some("3"));
     app.mods = ModifiersState::empty();
-    assert_eq!(Prefs::load().on, [true, false, true]);
+    assert_eq!(Prefs::load().on, [true, true, false, true]);
     type_word(&mut app, "zzc");
     app.picker_search_tick();
     let sent = asks(&mut rx);
     let epoch = epoch_of(&sent);
-    assert!(matches!(&sent[0], Cmd::PickerSearch { ask: [true, false, true], .. }));
+    assert!(matches!(&sent[0], Cmd::PickerSearch { ask: [true, true, false, true], .. }));
     let stv = page(vec![hit("zzc", "a", Source::SevenTv), hit("zzcWide", "b", Source::SevenTv)], false);
-    answer(&mut app, epoch, [Some(stv), None, Some(page(vec![], false))]);
+    answer(&mut app, epoch, [Some(stv), None, None, Some(page(vec![], false))]);
     assert_eq!(shown(&app).len(), 3);
     // exact: only the name typed in full, nothing asked again
-    app.picker_chip(3);
+    app.picker_chip(4);
     assert!(Prefs::load().exact);
     assert_eq!(shown(&app), [(Sec::Remote, "zzc".into())]);
     assert!(asks(&mut rx).is_empty());
-    app.picker_chip(3);
+    app.picker_chip(4);
     assert_eq!(shown(&app).len(), 3);
     // a provider flipped back on asks afresh after the rest
-    app.picker_chip(1);
+    app.picker_chip(2);
     assert!(app.pick_due.is_some());
     app.picker_search_tick();
-    assert!(matches!(&asks(&mut rx)[..], [Cmd::PickerSearch { page: 1, ask: [true, true, true], .. }]));
+    assert!(matches!(&asks(&mut rx)[..], [Cmd::PickerSearch { page: 1, ask: [true, true, true, true], .. }]));
     // all off: the word is never sent
-    for i in 0..3 {
+    for i in 0..4 {
       app.picker_chip(i);
     }
     assert!(app.pick_due.is_none() && asks(&mut rx).is_empty());
-    assert_eq!(Prefs::load().on, [false; 3]);
+    assert_eq!(Prefs::load().on, [false; 4]);
   }
 
-  // the here chip (alt-h, chip 4): the synced setting pickerRoomOnly. on, nothing is asked of the catalogs, the
+  // the here chip (alt-h, chip 5): the synced setting pickerRoomOnly. on, nothing is asked of the catalogs, the
   // answers already in are not drawn, the room's, the globals and yours stay and typing still filters them; the
   // provider chips do nothing. off again asks afresh. the setting changed from elsewhere (the account) moves
   // an open picker the same way
@@ -824,7 +853,7 @@ mod catalog_search {
     type_word(&mut app, "zzh");
     app.picker_search_tick();
     let epoch = epoch_of(&asks(&mut rx));
-    answer(&mut app, epoch, [Some(page(vec![hit("zzhRem", "r", Source::SevenTv)], false)), None, None]);
+    answer(&mut app, epoch, [Some(page(vec![hit("zzhRem", "r", Source::SevenTv)], false)), None, None, None]);
     assert_eq!(shown(&app).len(), 2, "the local tile and the catalog's");
     // alt-h: on. the setting is saved, the answer is gone, nothing is asked
     app.mods = ModifiersState::ALT;
@@ -840,13 +869,13 @@ mod catalog_search {
     assert_eq!(shown(&app).len(), 1);
     // the provider chips are not drawn: their keys leave them as they were
     app.picker_chip(0);
-    assert_eq!(Prefs::load().on, [true; 3]);
-    // chip 4 again: off, and the word is asked afresh
-    app.picker_chip(4);
+    assert_eq!(Prefs::load().on, [true; 4]);
+    // chip 5 again: off, and the word is asked afresh
+    app.picker_chip(5);
     assert!(!app.set.picker_room_only && !app.picker.as_ref().unwrap().prefs.here);
     assert!(app.pick_due.is_some());
     app.picker_search_tick();
-    assert!(matches!(&asks(&mut rx)[..], [Cmd::PickerSearch { page: 1, ask: [true, true, true], .. }]));
+    assert!(matches!(&asks(&mut rx)[..], [Cmd::PickerSearch { page: 1, ask: [true, true, true, true], .. }]));
     // the account turns it on while the picker is open
     app.set.picker_room_only = true;
     app.applied(crate::model::schema::Fx::Picker);

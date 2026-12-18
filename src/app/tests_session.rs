@@ -232,7 +232,7 @@ fn session(seed: u32) -> [usize; 6] {
                 asked.filter_map(|c| if let Cmd::Catalog { epoch, .. } = c { Some(epoch) } else { None }).collect();
               let none = || Some(crate::model::catalog::Page { hits: vec![], more: false });
               for epoch in asked {
-                app.on_net(NetEvent::Catalog { epoch, stv: none(), ffz: none() });
+                app.on_net(NetEvent::Catalog { epoch, stv: none(), ffz: none(), bttv: none() });
               }
             }
             if !offers.is_empty() {

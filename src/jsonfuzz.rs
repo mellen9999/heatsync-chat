@@ -522,6 +522,7 @@ fn every_parser(v: &Value) {
   black_box(crate::model::card::chat_color(v));
   black_box(crate::model::catalog::parse_7tv(v));
   black_box(crate::model::catalog::parse_ffz(v));
+  black_box(crate::model::catalog::parse_bttv(v));
   black_box(crate::model::catalog::parse_hs(v));
   black_box(crate::model::chatgif::frame(v));
   black_box(crate::model::engage::parse_edit(v));

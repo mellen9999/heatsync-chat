@@ -26,7 +26,7 @@ fn a_chip_that_is_off_hides_its_providers_tiles_in_every_section() {
     on(Sec::Global, "pogGlobSeven", "https://cdn.7tv.app/emote/B/1x.webp"),
   ];
   let mut p = Picker::new(mine, chan, glob, &Recents::default());
-  let mut at = |chips: [bool; 3], exact: bool, q: &str| {
+  let mut at = |chips: [bool; 4], exact: bool, q: &str| {
     p.prefs.on = chips;
     p.prefs.exact = exact;
     p.query = q.into();
@@ -35,7 +35,7 @@ fn a_chip_that_is_off_hides_its_providers_tiles_in_every_section() {
     n.sort();
     n
   };
-  let native = ["pogKick", "pogTwitch", "pogBttv"];
+  let native = ["pogKick", "pogTwitch"];
   let hs = ["pogHeld", "pogRoomH"];
   let seven = ["pogSeven", "pogGlobSeven"];
   let want = |lists: &[&[&str]]| {
@@ -43,20 +43,21 @@ fn a_chip_that_is_off_hides_its_providers_tiles_in_every_section() {
     n.sort();
     n
   };
-  assert_eq!(at([true; 3], false, "pog"), want(&[&hs, &seven, &["pogFfz"]]));
-  assert_eq!(at([false, true, true], false, "pog"), want(&[&hs, &["pogFfz"]]), "7tv off");
-  assert_eq!(at([true, false, true], false, "pog"), want(&[&hs, &seven]), "ffz off");
+  assert_eq!(at([true; 4], false, "pog"), want(&[&hs, &seven, &["pogFfz", "pogBttv"]]));
+  assert_eq!(at([false, true, true, true], false, "pog"), want(&[&hs, &["pogFfz", "pogBttv"]]), "7tv off");
+  assert_eq!(at([true, true, false, true], false, "pog"), want(&[&hs, &seven, &["pogBttv"]]), "ffz off");
+  assert_eq!(at([true, false, true, true], false, "pog"), want(&[&hs, &seven, &["pogFfz"]]), "bttv off");
   assert_eq!(
-    at([true, true, false], false, "pog"),
-    want(&[&seven, &["pogFfz"]]),
+    at([true, true, true, false], false, "pog"),
+    want(&[&seven, &["pogFfz", "pogBttv"]]),
     "hs off: no H emote, held or the room's"
   );
-  assert_eq!(at([false, false, true], false, "pog"), want(&[&hs]));
-  assert_eq!(at([false; 3], false, "pog"), want(&[]), "all off: only what has no chip");
+  assert_eq!(at([false, false, false, true], false, "pog"), want(&[&hs]));
+  assert_eq!(at([false; 4], false, "pog"), want(&[]), "all off: only what has no chip");
   // exact is still the whole name, and a chip off still hides it
-  assert_eq!(at([true; 3], true, "pogheld"), ["pogHeld"]);
-  assert_eq!(at([true, true, false], true, "pogheld"), Vec::<String>::new());
-  assert_eq!(at([false; 3], true, "pogtwitch"), ["pogTwitch"]);
+  assert_eq!(at([true; 4], true, "pogheld"), ["pogHeld"]);
+  assert_eq!(at([true, true, true, false], true, "pogheld"), Vec::<String>::new());
+  assert_eq!(at([false; 4], true, "pogtwitch"), ["pogTwitch"]);
   // nothing typed: browse, whatever the chips say
-  assert_eq!(at([false; 3], false, "").len(), 8);
+  assert_eq!(at([false; 4], false, "").len(), 8);
 }

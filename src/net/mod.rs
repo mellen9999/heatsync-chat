@@ -429,17 +429,18 @@ pub enum NetEvent {
   ModPanel(pushed::Panel),
   // your note on this heatsync user changed on another copy (`you:changed` for `notes`): their user id
   NoteChanged(Box<str>),
-  // tab-complete's catalog search: one page from 7tv and ffz (None = that one failed or wasn't asked), tagged
+  // tab-complete's catalog search: one page from 7tv, ffz and bttv (None = that one failed or wasn't asked), tagged
   // with the ask it answers
   Catalog {
     epoch: u32,
     stv: Option<crate::model::catalog::Page>,
     ffz: Option<crate::model::catalog::Page>,
+    bttv: Option<crate::model::catalog::Page>,
   },
-  // the emote picker's catalog search: one page from 7tv, ffz and heatsync (None = failed or not asked)
+  // the emote picker's catalog search: one page from 7tv, bttv, ffz and heatsync (None = failed or not asked)
   PickerSearch {
     epoch: u32,
-    pages: [Option<crate::model::catalog::Page>; 3],
+    pages: [Option<crate::model::catalog::Page>; 4],
   },
   // followed streamers' twitch colors (lowercase login, rgb)
   FollowColors(Vec<(Box<str>, u32)>),
@@ -769,10 +770,10 @@ pub enum Cmd {
   Cheermotes(Box<str>),
   // the inventory screen: list, rename, move, remove, undo, restore, sets, share, import
   Inventory(inventory::Op),
-  // search the 7tv / ffz catalogs for tab-complete: the word, the ask's number, which page, from whom
-  Catalog { q: Box<str>, epoch: u32, page: u32, stv: bool, ffz: bool },
-  // the picker's: the same catalogs plus heatsync's directory ([7tv, ffz, hs] = which to ask)
-  PickerSearch { q: Box<str>, epoch: u32, page: u32, ask: [bool; 3] },
+  // search the 7tv / ffz / bttv catalogs for tab-complete: the word, the ask's number, which page, from whom
+  Catalog { q: Box<str>, epoch: u32, page: u32, stv: bool, ffz: bool, bttv: bool },
+  // the picker's: the same catalogs plus heatsync's directory ([7tv, bttv, ffz, hs] = which to ask)
+  PickerSearch { q: Box<str>, epoch: u32, page: u32, ask: [bool; 4] },
   // upload this file / ask a file dialog for one, then upload it
   Upload(std::path::PathBuf),
   // tab-complete a path in the upload prompt, off the ui thread; `seq` tells the answer from an old one
@@ -1245,8 +1246,8 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       Cmd::Emote(c) => {
         let _ = sess_tx.send(session::Cmd::Emote(c));
       }
-      Cmd::Catalog { q, epoch, page, stv, ffz } => {
-        watch("emote search", catalog::run(http.clone(), q, epoch, page, (stv, ffz), out.clone()), out.clone());
+      Cmd::Catalog { q, epoch, page, stv, ffz, bttv } => {
+        watch("emote search", catalog::run(http.clone(), q, epoch, page, (stv, ffz, bttv), out.clone()), out.clone());
       }
       Cmd::Cheermotes(room) => watch("cheermotes", cheermotes::run(http.clone(), room, out.clone()), out.clone()),
       Cmd::Variants(season, names) => {

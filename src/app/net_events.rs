@@ -713,7 +713,7 @@ impl App {
       NetEvent::Reported { res } => self.on_reported(res),
       NetEvent::Logs { epoch, res } => self.on_logs(epoch, res),
       NetEvent::Gifs { epoch, q, res } => self.on_gifs(epoch, q, res),
-      NetEvent::Catalog { epoch, stv, ffz } => self.on_catalog(epoch, stv, ffz),
+      NetEvent::Catalog { epoch, stv, ffz, bttv } => self.on_catalog(epoch, stv, ffz, bttv),
       NetEvent::Variants { season, found } => self.on_variants(season, found),
       NetEvent::Cheermotes { room, art } => self.on_cheermotes(&room, art),
       NetEvent::PickerSearch { epoch, pages } => self.on_picker_search(epoch, pages),

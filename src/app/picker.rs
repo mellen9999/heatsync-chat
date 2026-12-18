@@ -314,8 +314,8 @@ impl App {
       Key::Named(NamedKey::Tab) if ctrl => return self.picker_tab(None),
       Key::Character("u") if alt && !ctrl => return self.emote_up_start(),
       Key::Character("f") if alt && !ctrl => return self.picker_fav(),
-      Key::Character("h") if alt && !ctrl => return self.picker_chip(4),
-      Key::Character(c @ ("1" | "2" | "3" | "4")) if alt && !ctrl => {
+      Key::Character("h") if alt && !ctrl => return self.picker_chip(5),
+      Key::Character(c @ ("1" | "2" | "3" | "4" | "5")) if alt && !ctrl => {
         return self.picker_chip(c.parse::<usize>().map_or(0, |n| n - 1));
       }
       Key::Named(NamedKey::Tab) => p.focus = if focus == Focus::Search { Focus::Grid } else { Focus::Search },

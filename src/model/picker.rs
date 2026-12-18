@@ -546,7 +546,7 @@ impl Picker {
   pub fn flip(&mut self, chip: usize) {
     self.prefs.flip(chip);
     self.prefs.save();
-    if chip == 3 {
+    if chip == 4 {
       self.refilter();
       self.rerank();
     } else {
