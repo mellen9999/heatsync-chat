@@ -21,9 +21,25 @@ pub fn face(text: &str) -> Option<String> {
 pub fn setting(key: &str) -> Option<&'static Def> {
   let k = key.trim().to_ascii_lowercase().replace(['-', ' '], "_");
   let k = k.trim_start_matches('/');
-  DEFS.iter().find(|d| {
-    d.id == k || d.cmd.is_some_and(|c| c.trim_start_matches('/') == k) || d.label.replace([' ', '-'], "_") == k
-  })
+  DEFS
+    .iter()
+    .find(|d| {
+      d.id == k || d.cmd.is_some_and(|c| c.trim_start_matches('/') == k) || d.label.replace([' ', '-'], "_") == k
+    })
+    .or_else(|| by_ext_key(key.trim()))
+}
+
+// the extension's own name for a row (`viMode`, `showPlatformBadges`): the first word of its alias text, or any
+// word written like a key (camelCase, with an underscore) in it. only when exactly one row names it: the plain
+// words the alias text also holds (`clock`, `zebra`) are for searching
+fn by_ext_key(key: &str) -> Option<&'static Def> {
+  let key = key.to_ascii_lowercase();
+  let is_key = |w: &str, first: bool| first || w.contains('_') || w.chars().skip(1).any(|c| c.is_ascii_uppercase());
+  let mut hits = DEFS.iter().filter(|d| {
+    d.alias.split_whitespace().enumerate().any(|(i, w)| is_key(w, i == 0) && w.to_ascii_lowercase() == key)
+  });
+  let one = hits.next()?;
+  hits.next().is_none().then_some(one)
 }
 
 // on / off as people type it (ext /set's words)
@@ -38,6 +54,17 @@ pub fn switch(v: &str) -> Option<bool> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn a_setting_answers_to_the_extensions_key_name_when_it_is_one_rows() {
+    assert_eq!(setting("viMode").map(|d| d.id), Some("vi"));
+    assert_eq!(setting("VIMODE").map(|d| d.id), Some("vi"));
+    assert_eq!(setting("showPlatformBadges").map(|d| d.id), Some("platform_tags"));
+    assert_eq!(setting("hs_readable_names").map(|d| d.id), Some("readable"));
+    // plain search words never are keys: `clock` is on several rows, `rows` only on one but is not key-like
+    assert!(setting("clock").is_none() && setting("rows").is_none());
+    assert!(setting("nosuchkey").is_none());
+  }
 
   #[test]
   fn faces_and_settings_read_like_the_ext() {

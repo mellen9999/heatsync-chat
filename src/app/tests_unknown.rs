@@ -311,3 +311,56 @@ fn status_part_and_help_take_their_word() {
   assert_eq!(said(&app), "no tab called nosuchtab");
   assert_eq!(app.tabs.len(), n - 1);
 }
+
+#[test]
+fn the_other_apps_words_do_what_they_do_there() {
+  use super::screen::Page;
+  let (net, mut rx) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  app.resized(520, 300);
+  app.on_net(NetEvent::Me(Some(me())));
+  while rx.try_recv().is_ok() {}
+  // the built-in tabs by their word
+  type_and_send(&mut app, "/mentions");
+  assert_eq!(app.kind(), Kind::Mentions);
+  type_and_send(&mut app, "/feed");
+  assert_eq!(app.kind(), Kind::Feed);
+  type_and_send(&mut app, "/whispers");
+  assert_eq!(app.kind(), Kind::Whispers);
+  // /j opens a channel; /leave and /close close one (this tab, or the named one)
+  type_and_send(&mut app, "/j kick:abc");
+  assert!(app.tabs.iter().any(|t| t.sources.iter().any(|s| &*s.1 == "abc")));
+  let n = app.tabs.len();
+  type_and_send(&mut app, "/leave xqc");
+  assert_eq!(app.tabs.len(), n - 1);
+  type_and_send(&mut app, "/close forsen");
+  assert_eq!(app.tabs.len(), n - 2);
+  assert!(out(&mut rx).is_empty());
+  let _ = Page::Keys;
+}
+
+#[test]
+fn nopings_and_pings_name_a_person_and_list_them() {
+  let (mut app, mut rx) = one("forsen");
+  type_and_send(&mut app, "/nopings");
+  assert_eq!(said(&app), t("mod.filter.nobody_noping"));
+  type_and_send(&mut app, "/nopings @Bob");
+  assert!(said(&app).contains("bob"), "{}", said(&app));
+  type_and_send(&mut app, "/nopings");
+  assert!(said(&app).starts_with("no pings from: ") && said(&app).contains("twitch:bob"), "{}", said(&app));
+  type_and_send(&mut app, "/pings bob");
+  type_and_send(&mut app, "/nopings");
+  assert_eq!(said(&app), t("mod.filter.nobody_noping"));
+  type_and_send(&mut app, "/pings");
+  assert_eq!(said(&app), "usage: /pings <user>");
+  assert!(out(&mut rx).is_empty());
+}
+
+#[test]
+fn set_takes_the_extensions_own_key_names() {
+  let (mut app, mut rx) = one("forsen");
+  assert!(!app.set.vi);
+  type_and_send(&mut app, "/set viMode on");
+  assert!(app.set.vi, "{}", said(&app));
+  assert!(out(&mut rx).is_empty());
+}

@@ -104,6 +104,16 @@ impl App {
         self.list_people(true, filter::with(|f| f.mutes().into_iter().map(|(n, _)| n.to_owned()).collect()))
       }
       Cmd::Blocks => self.list_blocks(),
+      Cmd::NoPing(who) => self.no_pings(&self.scoped(&who), true),
+      Cmd::Ping(who) => self.no_pings(&self.scoped(&who), false),
+      Cmd::NoPings => {
+        let names: Vec<String> = filter::with(|f| f.no_pings().sorted().into_iter().map(str::to_owned).collect());
+        self.say(if names.is_empty() {
+          t("mod.filter.nobody_noping").to_owned()
+        } else {
+          f("mod.filter.noping_list", &[("names", &names.join(", "))])
+        });
+      }
     }
   }
 

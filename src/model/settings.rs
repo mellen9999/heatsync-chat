@@ -800,6 +800,10 @@ pub fn local_cmd(text: &str) -> Option<Local> {
     "/unfollow" => return Some(Local::Follow(tail.to_owned(), false)),
     "/tab" => return Some(Local::Goto(tail.to_owned())),
     "/login" => return Some(Local::Login(tail.to_ascii_lowercase())),
+    // the built-in tabs by their own word (the terminal's), the same as /tab <name>
+    "/mentions" | "/feed" | "/whispers" | "/modlog" if tail.is_empty() => {
+      return Some(Local::Goto(head[1..].to_ascii_lowercase()));
+    }
     "/status" | "/modes" => {
       // a channel is one twitch name; anything else is no command, and the box keeps it
       let chan = tail.trim_start_matches('#').to_ascii_lowercase();
@@ -1334,6 +1338,11 @@ mod tests {
     assert_eq!(local_cmd("/hidebots on"), Some(Local::Switch("hide_bots", true)));
     assert_eq!(local_cmd("/zebra off now"), None);
     // /status and /modes take a channel, /help a command
+    assert_eq!(local_cmd("/Mentions"), Some(Local::Goto("mentions".into())));
+    assert_eq!(local_cmd("/feed"), Some(Local::Goto("feed".into())));
+    assert_eq!(local_cmd("/whispers"), Some(Local::Goto("whispers".into())));
+    assert_eq!(local_cmd("/modlog"), Some(Local::Goto("modlog".into())));
+    assert_eq!(local_cmd("/feed x"), None);
     assert_eq!(local_cmd("/status"), Some(Local::Status(None)));
     assert_eq!(local_cmd("/Status #SomeChannel"), Some(Local::Status(Some("somechannel".into()))));
     assert_eq!(local_cmd("/modes forsen"), Some(Local::Status(Some("forsen".into()))));

@@ -15,7 +15,7 @@ const fn s(name: &'static str, args: &'static str, desc: &'static str) -> Slash 
   Slash { name, args, desc }
 }
 
-const FIXED: [Slash; 87] = [
+const FIXED: [Slash; 96] = [
   s("/op", "<text>", "keys.cmd.op"),
   s("/re", "<text>", "keys.cmd.re"),
   s("/me", "<text>", "keys.cmd.me"),
@@ -24,7 +24,14 @@ const FIXED: [Slash; 87] = [
   s("/dm", "<user> [text]", "keys.cmd.dm"),
   s("/r", "<text>", "keys.cmd.r"),
   s("/join", "<channel>", "keys.cmd.join"),
+  s("/j", "<channel>", "keys.cmd.join"),
   s("/part", "[channel]", "keys.cmd.part"),
+  s("/leave", "[channel]", "keys.cmd.part"),
+  s("/close", "[channel]", "keys.cmd.part"),
+  s("/mentions", "", "keys.cmd.tab"),
+  s("/feed", "", "keys.cmd.tab"),
+  s("/whispers", "", "keys.cmd.tab"),
+  s("/modlog", "", "keys.cmd.tab"),
   s("/keep", "", "keys.cmd.keep"),
   s("/sharelayout", "", "keys.cmd.sharelayout"),
   s("/layout", "<link>", "keys.cmd.layout"),
@@ -80,6 +87,8 @@ const FIXED: [Slash; 87] = [
   s("/unbanreason", "<reason>", "keys.cmd.unbanreason"),
   s("/rule", "[add|edit|notify|sound|volume|del|on|off|up|down|list] ...", "keys.cmd.rule"),
   s("/mutes", "", "keys.cmd.mutes"),
+  s("/nopings", "[user]", "keys.cmd.nopings"),
+  s("/pings", "<user>", "keys.cmd.pings"),
   s("/blocks", "", "keys.cmd.blocks"),
   s("/login", "[twitch|kick|youtube]", "keys.cmd.login"),
   s("/logout", "", "keys.cmd.logout"),

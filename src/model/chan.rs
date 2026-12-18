@@ -419,8 +419,8 @@ pub fn command(text: &str) -> Option<Cmd> {
   let t = text.trim();
   let (head, rest) = t.split_once(char::is_whitespace).unwrap_or((t, ""));
   match head.to_ascii_lowercase().as_str() {
-    "/join" => Some(Cmd::Join((!rest.trim().is_empty()).then(|| rest.trim().to_owned()))),
-    "/part" => Some(Cmd::Part((!rest.trim().is_empty()).then(|| rest.trim().to_owned()))),
+    "/join" | "/j" => Some(Cmd::Join((!rest.trim().is_empty()).then(|| rest.trim().to_owned()))),
+    "/part" | "/leave" | "/close" => Some(Cmd::Part((!rest.trim().is_empty()).then(|| rest.trim().to_owned()))),
     "/keep" if rest.trim().is_empty() => Some(Cmd::Keep),
     "/watch" if rest.trim().is_empty() => Some(Cmd::Watch),
     // the ext's names; /share and /open stay as aliases
@@ -765,6 +765,9 @@ mod tests {
     assert_eq!(command(" /JOIN  forsen kick:x "), Some(Cmd::Join(Some("forsen kick:x".into()))));
     assert_eq!(command("/part"), Some(Cmd::Part(None)));
     assert_eq!(command("/part  Forsen "), Some(Cmd::Part(Some("Forsen".into()))));
+    assert_eq!(command("/j forsen"), Some(Cmd::Join(Some("forsen".into()))));
+    assert_eq!(command("/leave"), Some(Cmd::Part(None)));
+    assert_eq!(command("/CLOSE xqc"), Some(Cmd::Part(Some("xqc".into()))));
     assert_eq!(command("/keep"), Some(Cmd::Keep));
     assert_eq!(command("/watch"), Some(Cmd::Watch));
     assert_eq!(command("/share"), Some(Cmd::Share));

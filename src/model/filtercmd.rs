@@ -37,6 +37,10 @@ pub enum Cmd {
   // show who is muted / blocked
   Mutes,
   Blocks,
+  // /nopings <user>: their lines never ping you. /pings <user>: they may again. /nopings alone: the list
+  NoPing(String),
+  Ping(String),
+  NoPings,
   Usage(&'static str),
 }
 
@@ -157,6 +161,9 @@ pub fn command(text: &str) -> Option<Cmd> {
     "unbanreason" => Cmd::Usage(t("mod.filter.unbanreason_usage")),
     "rule" => rule(rest),
     // the lists
+    "nopings" if rest.is_empty() => Cmd::NoPings,
+    "nopings" => user(t("mod.filter.noping_usage"), &Cmd::NoPing),
+    "pings" => user(t("mod.filter.pings_usage"), &Cmd::Ping),
     "mutes" if rest.is_empty() => Cmd::Mutes,
     "blocks" if rest.is_empty() => Cmd::Blocks,
     _ => return None,
@@ -166,6 +173,15 @@ pub fn command(text: &str) -> Option<Cmd> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn nopings_and_pings_take_a_person() {
+    assert_eq!(command("/nopings @Bob"), Some(Cmd::NoPing("bob".into())));
+    assert_eq!(command("/nopings"), Some(Cmd::NoPings));
+    assert_eq!(command("/pings bob"), Some(Cmd::Ping("bob".into())));
+    assert!(matches!(command("/pings"), Some(Cmd::Usage(_))));
+    assert!(matches!(command("/nopings b!d"), Some(Cmd::Usage(_))));
+  }
 
   #[test]
   fn ban_reasons_keep_spaces() {

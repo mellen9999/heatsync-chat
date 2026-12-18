@@ -865,10 +865,12 @@ keys.cmd.modes	926a3696	897a82b7
 keys.cmd.modtools	e3fa2f89	75f36f48
 keys.cmd.mute	b247ce02	c4d3813c
 keys.cmd.mutes	8e3e6dde	abe3337f
+keys.cmd.nopings	662abe8f	b93c9a61
 keys.cmd.note	ea53df22	5008d6b0
 keys.cmd.nuke	c6d0393f	3e579ed0
 keys.cmd.op	366b1be3	b6c48425
 keys.cmd.part	158f73fe	3ae6b0b2
+keys.cmd.pings	26512045	ee7a7ed3
 keys.cmd.poll	7707db70	d468c116
 keys.cmd.prediction	b6875051	fe558c6f
 keys.cmd.predictions	fba9f896	12daf041
@@ -1210,6 +1212,9 @@ mod.filter.no_reasons	bed83f4c	fd60ed48
 mod.filter.no_rules	92d405bd	35517541
 mod.filter.nobody_blocked	954ca27e	7b012149
 mod.filter.nobody_muted	ebb0a96d	adc0c25e
+mod.filter.nobody_noping	7d3821ef	96fd3030
+mod.filter.noping_list	b7644863	0a4974e8
+mod.filter.noping_usage	6fcb99d6	ee2699e3
 mod.filter.not_blocked	13d89b09	cd90f2b7
 mod.filter.not_hidden	0e23236a	d76e17b6
 mod.filter.not_muted	d67bc7ee	ef26ed54
@@ -1217,6 +1222,7 @@ mod.filter.not_reason	c70f08bd	44a2cfa8
 mod.filter.notify_off	ec3e799e	8ef771d5
 mod.filter.notify_on	57d3df0a	8e9f1202
 mod.filter.ping_allowed	608db723	54e3405f
+mod.filter.pings_usage	d1126fb3	68377814
 mod.filter.reason_add_failed	a413cdd7	709a5640
 mod.filter.reason_added	82f1544d	3efe7ba0
 mod.filter.reason_removed	da890177	2197cbae
