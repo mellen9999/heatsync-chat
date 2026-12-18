@@ -176,6 +176,12 @@ impl Pop {
   pub fn ask(head: String, at: (i32, i32), rows: Vec<(Act, String)>) -> Self {
     Pop { menu: Menu::new(rows, at).titled(head), subject: None, todo: None }
   }
+
+  // a menu of a chat line: its rows wear their action's colour (menuink.rs)
+  pub fn inked(mut self) -> Self {
+    self.menu = self.menu.inked(super::menuink::ink);
+    self
+  }
 }
 
 // how much of a long ban reason its row shows
@@ -543,8 +549,9 @@ impl App {
     // a went-live / game / offline line has one thing to do: stop that channel's event lines
     if t.view.selected_event().is_some() {
       if let Some(label) = self.hide_events_label() {
-        self.overlay =
-          Some(Overlay::Pop(Pop { menu: Menu::new(vec![(Act::HideEvents, label)], at), subject: None, todo: None }));
+        let channel = t.view.selected_event().map(|m| m.login.trim_start_matches('@').to_owned()).unwrap_or_default();
+        let menu = Menu::new(vec![(Act::HideEvents, label)], at).inked(super::menuink::ink).naming(channel);
+        self.overlay = Some(Overlay::Pop(Pop { menu, subject: None, todo: None }));
         self.pop_changed();
       }
       return;
@@ -594,7 +601,9 @@ impl App {
         ],
       );
     }
-    self.overlay = Some(Overlay::Pop(Pop { menu: Menu::new(rows, at).titled(head), subject: who, todo: None }));
+    // each action's words bold in its colour, the person's name in a row dim (menuink.rs)
+    let menu = Menu::new(rows, at).inked(super::menuink::ink).naming(head.clone()).titled(head);
+    self.overlay = Some(Overlay::Pop(Pop { menu, subject: who, todo: None }));
     self.pop_changed();
   }
 

@@ -161,3 +161,77 @@ fn the_split_keeps_mod_rows_apart_from_a_persons_own() {
   assert!(m.contains(&"delete message") && m.contains(&"ban"), "{m:?}");
   assert!(!own.iter().any(|r| r.1 == "ban"), "mod rows are not in the person's list");
 }
+
+// the line menu as a moderator sees it, drawn: every action's row carries its own colour and no other action's
+// (the one map every heatsync app holds, menuink.rs), the picked row is a plain plate, and the person's name in
+// a row is the dim. HSC_DUMP=path.ppm keeps the picture
+#[test]
+fn the_line_menus_rows_are_drawn_in_their_actions_colour() {
+  use crate::ui::theme;
+  let (mut app, _rx) = boot();
+  app.resized(520, 900);
+  let chat = app.tabs.iter().position(|t| t.kind == crate::model::tabs::Kind::Chat).unwrap();
+  app.select(chat);
+  let bob = line(Platform::Kick, "bob", "m1", &[]);
+  relay(&mut app, bob);
+  relay(&mut app, line(Platform::Kick, "mellen-k", "2", &["broadcaster"]));
+  app.redraw();
+  app.row_mode();
+  // the pick starts on the newest line (ours): one up is bob's
+  if app.tabs[app.active].view.selected().is_some_and(|m| &*m.login != "bob") {
+    app.select_move(-1);
+  }
+  assert_eq!(app.tabs[app.active].view.selected().map(|m| m.login.to_string()).as_deref(), Some("bob"));
+  app.open_line_menu((10, 10));
+  app.redraw();
+  let r = app.draw_pop().expect("the menu is up");
+  crate::bench::dump(&app.canvas);
+  let line_h = app.res.text.line_px as i32;
+  let rows: Vec<crate::app::pop::Act> = app.pop().unwrap().menu.items.iter().map(|r| r.0).collect();
+  let labels: Vec<String> = app.pop().unwrap().menu.items.iter().map(|r| r.1.clone()).collect();
+  assert!(r.h >= (rows.len() as i32 + 1) * line_h, "every row is on view: {} rows in {}px", rows.len(), r.h);
+  let w = app.canvas.w;
+  let px = |i: usize| -> Vec<u32> {
+    let y0 = r.y + 1 + line_h + i as i32 * line_h;
+    (y0..y0 + line_h)
+      .flat_map(|y| (r.x + 1..r.right() - 1).map(move |x| (x, y)))
+      .map(|(x, y)| app.canvas.px[(y * w + x) as usize])
+      .collect()
+  };
+  let accents = [theme::blue(), theme::magenta(), theme::cyan(), theme::yellow(), theme::red()];
+  let mut seen = std::collections::BTreeSet::new();
+  for (i, act) in rows.iter().enumerate() {
+    let ink = crate::app::menuink::ink(act).unwrap_or_else(|| panic!("{act:?} ({}) has no colour", labels[i]));
+    let got = px(i);
+    if i == 0 {
+      // the picked row: a plate in the text colour, no action colour on it
+      assert!(got.contains(&theme::fg()) && accents.iter().all(|a| !got.contains(a)), "the pick is a plain plate");
+      continue;
+    }
+    assert!(got.contains(&ink), "{} is drawn in its colour", labels[i]);
+    for other in accents.iter().filter(|a| **a != ink) {
+      assert!(!got.contains(other), "{} wears another action's colour", labels[i]);
+    }
+    seen.insert(ink);
+  }
+  // a moderator's menu shows every kind but the pick's own: reply, mention, copy, open, mod, danger, plain
+  for (ink, what) in [
+    (theme::blue(), "reply"),
+    (theme::magenta(), "mention"),
+    (theme::dim(), "copy"),
+    (theme::cyan(), "open"),
+    (theme::yellow(), "mod"),
+    (theme::red(), "danger"),
+    (theme::fg(), "plain"),
+  ] {
+    assert!(seen.contains(&ink), "no {what} row in {labels:?}");
+  }
+  // the name in a row is the dim, beside the action's own colour: gray ink in a cyan row can only be the name
+  // (a thin unbold stroke may never reach the full dim, so any gray counts), and a cyan row that names no one has none
+  let gray = |i: usize| {
+    px(i).into_iter().any(|p| (p >> 16) & 0xff == (p >> 8) & 0xff && (p >> 8) & 0xff == p & 0xff && p & 0xff > 0x30)
+  };
+  let row = |l: &str| labels.iter().position(|x| x == l).unwrap_or_else(|| panic!("no row {l:?} in {labels:?}"));
+  assert!(px(row("filter to bob")).contains(&theme::cyan()) && gray(row("filter to bob")), "the name is dim");
+  assert!(!gray(row("chat logs")), "a row that names no one has no dim in it");
+}

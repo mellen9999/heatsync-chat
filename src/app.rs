@@ -61,6 +61,7 @@ mod lock;
 mod logs;
 mod media_peek;
 mod mentions;
+mod menuink;
 mod modbar;
 mod mods;
 mod modseed;

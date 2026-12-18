@@ -47,7 +47,7 @@ impl App {
       return;
     }
     let rows = vec![(Act::DmAsk, t("app.dmdel.delete").to_owned())];
-    self.overlay = Some(Overlay::Pop(Pop::ask(t("app.dmdel.title").to_owned(), at, rows)));
+    self.overlay = Some(Overlay::Pop(Pop::ask(t("app.dmdel.title").to_owned(), at, rows).inked()));
     self.pop_changed();
   }
 

@@ -28,6 +28,10 @@ pub struct Menu<T> {
   // the letter that runs a row (the ext card's underlined key): drawn underlined in the row's words, and only
   // answers while the words have it
   hot: Option<fn(&T) -> Option<char>>,
+  // the colour of a row's action (app/menuink.rs): its words are bold in it. None for a row = drawn plain
+  ink: Option<fn(&T) -> Option<u32>>,
+  // a word in an action row that is not the action (the person's name): dim, not bold
+  extra: Option<String>,
 }
 
 // where `key` sits in `label`, case apart: the stretch to underline
@@ -50,7 +54,46 @@ impl<T: Copy> Menu<T> {
       max_scroll: 0,
       reveal: false,
       hot: None,
+      ink: None,
+      extra: None,
     }
+  }
+
+  // rows whose action has a colour: the action's words are bold in it
+  pub fn inked(mut self, ink: fn(&T) -> Option<u32>) -> Self {
+    self.ink = Some(ink);
+    self
+  }
+
+  // the name an action row can carry: drawn dim and not bold, so the action's word leads
+  pub fn naming(mut self, who: impl Into<String>) -> Self {
+    self.extra = Some(who.into()).filter(|w| !w.is_empty());
+    self
+  }
+
+  // a row's words as spans. an action row is bold in its colour and the name in it is dim; the row under
+  // the pick is one plate (bg ink on fg), whatever its action; a row with no action is as it always was
+  fn spans(&self, i: usize, on: bool) -> Vec<Span> {
+    let (t, label) = &self.items[i];
+    let base = if on { theme::bg() } else { theme::fg() };
+    let Some(tint) = self.ink.and_then(|f| f(t)) else {
+      return vec![Span { range: 0..label.len(), ink: Ink(base), bold: false }];
+    };
+    let ink = if on { base } else { tint };
+    // the name sits where the words put it: last when the row ends with it, else its first place
+    let name = self.extra.as_deref().and_then(|n| {
+      let at = if label.ends_with(n) { label.rfind(n) } else { label.find(n) };
+      at.map(|at| at..at + n.len())
+    });
+    let Some(n) = name else {
+      return vec![Span { range: 0..label.len(), ink: Ink(ink), bold: true }];
+    };
+    let quiet = if on { base } else { theme::dim() };
+    [(0..n.start, ink, true), (n.clone(), quiet, false), (n.end..label.len(), ink, true)]
+      .into_iter()
+      .filter(|(r, ..)| !r.is_empty())
+      .map(|(range, ink, bold)| Span { range, ink: Ink(ink), bold })
+      .collect()
   }
 
   // rows that name their own key
@@ -126,9 +169,13 @@ impl<T: Copy> Menu<T> {
 
   pub fn draw(&mut self, c: &mut Canvas, text: &mut Text, bounds: Rect) -> Rect {
     let line = text.line_px as i32;
-    let labels = self.items.iter().map(|i| i.1.as_str()).chain(self.head.as_deref());
-    let mut w =
-      labels.map(|l| text.layout(l, &[], &[], 1000.0).full_width().ceil() as i32).max().unwrap_or(0) + 2 * PAD + 2;
+    // rows are measured as they are drawn (a bold word can be wider), the head as plain words
+    let rows_w = (0..self.items.len())
+      .map(|i| text.layout(&self.items[i].1, &self.spans(i, false), &[], 1000.0).full_width().ceil() as i32)
+      .max()
+      .unwrap_or(0);
+    let head_w = self.head.as_deref().map_or(0, |h| text.layout(h, &[], &[], 1000.0).full_width().ceil() as i32);
+    let mut w = rows_w.max(head_w) + 2 * PAD + 2;
     // a foot widens a narrow menu up to ~36 cells (never past the room), then wraps within it
     let mut foot_lines = Vec::new();
     if let Some(foot) = &self.foot {
@@ -187,8 +234,10 @@ impl<T: Copy> Menu<T> {
       if on {
         c.fill(row, theme::fg());
       }
-      let ink = if on { theme::bg() } else { theme::fg() };
-      let l = text.layout(label, &[Span { range: 0..label.len(), ink: Ink(ink), bold: false }], &[], 1000.0);
+      let spans = self.spans(i, on);
+      // the hot letter's underline wears the ink of the words it sits in
+      let ink = spans.first().map_or(theme::fg(), |s| s.ink.0);
+      let l = text.layout(label, &spans, &[], 1000.0);
       text.draw(&l, c, (full.x + PAD) as f32, full.y as f32, row, |_, _| {});
       if let Some(u) = self.hot.and_then(|h| h(&self.items[i].0)).and_then(|k| key_at(label, k)) {
         underline_in(c, &l, u, (full.x + PAD) as f32, full.y as f32, row, ink);
@@ -220,6 +269,54 @@ mod tests {
     let under = (r.y + 2 * line + 2..r.bottom() - 1)
       .any(|y| (r.x..r.right()).any(|x| c.px[(y * 420 + x) as usize] != theme::bg()));
     assert!(under);
+  }
+
+  // an action row is bold in its colour and the name in it is dim; the picked row is one plate; a row with no
+  // action is as it always was
+  #[test]
+  fn an_action_row_is_bold_in_its_colour_and_its_name_is_dim() {
+    fn ink(t: &i32) -> Option<u32> {
+      (*t == 1).then(theme::blue)
+    }
+    let m = Menu::new(vec![(1, "filter to bob"), (2, "plain"), (1, "bob’s paint"), (1, "reply")], (0, 0))
+      .inked(ink)
+      .naming("bob");
+    let got = |i, on| m.spans(i, on).into_iter().map(|s| (s.range, s.ink.0, s.bold)).collect::<Vec<_>>();
+    assert_eq!(got(0, false), [(0..10, theme::blue(), true), (10..13, theme::dim(), false)]);
+    assert_eq!(got(1, false), [(0..5, theme::fg(), false)]);
+    assert_eq!(got(2, false), [(0..3, theme::dim(), false), (3..13, theme::blue(), true)]);
+    assert_eq!(got(3, false), [(0..5, theme::blue(), true)]);
+    // under the pick every ink is the plate's, and the action's word stays bold
+    assert_eq!(got(0, true), [(0..10, theme::bg(), true), (10..13, theme::bg(), false)]);
+    assert_eq!(got(1, true), [(0..5, theme::bg(), false)]);
+    // no name given: the whole row is the action
+    let m = Menu::new(vec![(1, "filter to bob")], (0, 0)).inked(ink).naming("");
+    assert_eq!(m.spans(0, false).len(), 1);
+  }
+
+  // the blue of an action row reaches the canvas, and the picked row is black on white with none of it
+  #[test]
+  fn an_action_rows_colour_is_drawn() {
+    use crate::ui::text::Text;
+    fn ink(_: &i32) -> Option<u32> {
+      Some(theme::blue())
+    }
+    let mut text = Text::new(1.0);
+    let line = text.line_px as i32;
+    let mut m = Menu::new(vec![(1, "reply"), (2, "reply")], (0, 0)).inked(ink);
+    let mut c = Canvas::new(200, 120);
+    let r = m.draw(&mut c, &mut text, Rect::new(0, 0, 200, 120));
+    let row = |i: i32| {
+      let (y0, y1) = (r.y + 1 + i * line, r.y + 1 + (i + 1) * line);
+      (y0..y1)
+        .flat_map(|y| (r.x + 1..r.right() - 1).map(move |x| (x, y)))
+        .map(|(x, y)| c.px[(y * 200 + x) as usize])
+        .collect::<Vec<_>>()
+    };
+    // row 0 is the pick: only the plate's two inks (and the blends between them), never blue
+    assert!(row(0).iter().all(|p| *p != theme::blue()), "the picked row gave up its colour");
+    assert!(row(0).contains(&theme::fg()));
+    assert!(row(1).contains(&theme::blue()), "the other row is drawn in its action's colour");
   }
 
   #[test]
