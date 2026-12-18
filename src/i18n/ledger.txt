@@ -219,6 +219,7 @@ app.img_view.loading	66612421	7df666b1
 app.input.lead	1389b458	b7167cd2
 app.input.lead_as	4fd20bde	e36791c4
 app.input.lead_vi	fe33a624	1355e220
+app.input.me_in_room	6acd9b91	7db9f36a
 app.input.mentions	63ef10a2	e06f9aae
 app.input.mentions_readonly	41f63c5a	db2e59da
 app.input.net_down	4eca68fa	602a923d
@@ -231,6 +232,7 @@ app.input.send_to	0aea3ac9	ae1040d9
 app.input.send_to_many	62b98a96	66dfb9db
 app.input.skipped	4a32d812	59f38328
 app.input.thread	35affbea	6eab1062
+app.input.unknown_command	0febf140	104a537b
 app.input.usage	cf96d093	a20d3c89
 app.input.usage_show	bc9cbc46	c5e990dc
 app.input.usage_tabcounter	57b5189d	ff5de303
@@ -810,6 +812,7 @@ keys.cmd.dm	616f3590	9a8f148d
 keys.cmd.emoteonly	b5b6a52a	f5566061
 keys.cmd.emotes	1dc24337	5b02c1fd
 keys.cmd.endpoll	75ee6864	5705c1b0
+keys.cmd.escape	4b74bac5	27797b92
 keys.cmd.exportsettings	3716d7c8	378096ae
 keys.cmd.follow	84879327	dbba03cb
 keys.cmd.followers	0df0ae4f	beedf0ab

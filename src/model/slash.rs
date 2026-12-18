@@ -15,10 +15,11 @@ const fn s(name: &'static str, args: &'static str, desc: &'static str) -> Slash 
   Slash { name, args, desc }
 }
 
-const FIXED: [Slash; 86] = [
+const FIXED: [Slash; 87] = [
   s("/op", "<text>", "keys.cmd.op"),
   s("/re", "<text>", "keys.cmd.re"),
   s("/me", "<text>", "keys.cmd.me"),
+  s("//", "<text>", "keys.cmd.escape"),
   s("/w", "<user> [text]", "keys.cmd.w"),
   s("/dm", "<user> [text]", "keys.cmd.dm"),
   s("/r", "<text>", "keys.cmd.r"),
@@ -117,6 +118,36 @@ pub fn runs_as_typed(c: &Slash, typed: &str) -> bool {
   c.runs_alone() && typed.trim().eq_ignore_ascii_case(c.name)
 }
 
+// the command word a line names: `/` and a letter start one, up to the first space (the ext's /^\/[a-zA-Z]/, the
+// terminal's rule). `/`, `/ x`, `/:)`, `/3` and `/ツ` are text
+pub fn word(text: &str) -> Option<&str> {
+  let t = text.trim().strip_prefix('/')?;
+  t.starts_with(|c: char| c.is_ascii_alphabetic()).then(|| t.split(char::is_whitespace).next().unwrap_or(t))
+}
+
+// `/me` is a line's own form (a room's action), not a command of ours: it reaches the room as typed
+pub fn is_me(word: &str) -> bool {
+  word.eq_ignore_ascii_case("me")
+}
+
+// the line starts with two slashes: the person means a line that starts with one
+pub fn escaped(text: &str) -> bool {
+  text.trim().starts_with("//")
+}
+
+// what a line says once it leaves the box: `//x` is `/x` (the terminal's rule), `/ME x` is `/me x` (what the
+// platforms and the row logic read). everything else as typed
+pub fn said(text: &str) -> std::borrow::Cow<'_, str> {
+  use std::borrow::Cow;
+  if escaped(text) {
+    return Cow::Owned(text.trim().strip_prefix('/').unwrap_or(text).to_owned());
+  }
+  match word(text) {
+    Some(w) if is_me(w) && w != "me" => Cow::Owned(format!("/me{}", &text.trim()[1 + w.len()..])),
+    _ => Cow::Borrowed(text),
+  }
+}
+
 pub fn all() -> Vec<Slash> {
   let switches = schema::DEFS.iter().filter_map(|d| match d.ctl {
     Ctl::Pill(..) => Some(s(d.cmd?, "", d.label_key())),
@@ -144,6 +175,29 @@ mod tests {
     assert!(runs_as_typed(by("/shrug"), "/shrug"));
     assert!(!runs_as_typed(by("/op"), "/op"));
     assert!(!runs_as_typed(by("/lclear"), "/lcle"));
+  }
+
+  #[test]
+  fn a_command_word_is_a_slash_and_a_letter() {
+    assert_eq!(word("/shurg x"), Some("shurg"));
+    assert_eq!(word("  /ME waves"), Some("ME"));
+    assert_eq!(word("/r/foo"), Some("r/foo"));
+    for text in ["/", "/ x", "/:)", "/3", "/ツ", "hi /x", "", "//x"] {
+      assert_eq!(word(text), None, "{text}");
+    }
+  }
+
+  #[test]
+  fn two_slashes_say_one_and_me_is_lowercase() {
+    assert_eq!(said("//x y"), "/x y");
+    assert_eq!(said("///x"), "//x");
+    assert_eq!(said("//"), "/");
+    assert!(escaped(" //x") && !escaped("/x") && !escaped("x//"));
+    assert_eq!(said("/ME waves"), "/me waves");
+    assert_eq!(said("/Me"), "/me");
+    assert_eq!(said("/me waves"), "/me waves");
+    assert_eq!(said("hello"), "hello");
+    assert_eq!(said("/mean"), "/mean");
   }
 
   #[test]

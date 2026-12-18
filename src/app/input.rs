@@ -6,7 +6,7 @@ use crate::model::message::Platform;
 use crate::model::settings::{Local, local_cmd};
 use crate::model::tabs::Kind;
 use crate::model::vi::Mode;
-use crate::model::{chan, whisper};
+use crate::model::{chan, slash, whisper};
 
 impl App {
   pub(super) fn hint(&self) -> String {
@@ -185,6 +185,48 @@ impl App {
     }
   }
 
+  // a typed line that is one of our commands: every parser asked in turn, the one that takes it runs it. true =
+  // taken (the line is out of the box). a built-in always wins a name, then your own commands
+  fn ours(&mut self) -> bool {
+    if let Some(cmd) = local_cmd(&self.line.text) {
+      self.line.take();
+      self.local(cmd);
+    } else if let Some(cmd) = chan::command(&self.line.text) {
+      self.line.take();
+      self.chan_cmd(cmd);
+    } else if let Some(cmd) = crate::model::filtercmd::command(&self.line.text) {
+      self.line.take();
+      self.filter_cmd(cmd);
+    } else if let Some(cmd) = crate::model::notes::command(&self.line.text) {
+      self.line.take();
+      self.note_cmd(cmd);
+    } else if let Some(cmd) = crate::model::modes::command(&self.line.text) {
+      self.line.take();
+      self.modes_slash(cmd);
+    } else if let Some(cmd) = crate::model::modsuite::command(&self.line.text) {
+      self.line.take();
+      self.suite_slash(cmd);
+    } else if let Some(cmd) = crate::model::chantools::command(&self.line.text) {
+      self.line.take();
+      self.chan_tools_slash(cmd);
+    } else if let Some(cmd) = crate::model::modcmd::command(&self.line.text) {
+      self.line.take();
+      self.mod_slash(cmd);
+    } else if let Some(cmd) = crate::model::postcmd::command(&self.line.text) {
+      self.line.take();
+      self.post_slash(cmd);
+    } else {
+      // whisper's come after (they are not asked here), so a name of yours never shadows /w
+      return whisper::command(&self.line.text).is_none() && self.ucmd_send();
+    }
+    true
+  }
+
+  // `//x` says `/x`: the one way to start a line with a slash, never a command
+  fn escaped(&self) -> bool {
+    slash::escaped(&self.line.text)
+  }
+
   pub(super) fn send(&mut self) {
     if self.logs_shown().is_some() {
       return self.say(t("app.input.reading_logs"));
@@ -193,70 +235,36 @@ impl App {
       return self.edit_send();
     }
     self.faces();
-    if let Some(cmd) = local_cmd(&self.line.text) {
-      self.line.take();
-      self.local(cmd);
-      return self.after_send();
-    }
-    if let Some(cmd) = chan::command(&self.line.text) {
-      self.line.take();
-      self.chan_cmd(cmd);
-      return self.after_send();
-    }
-    if let Some(cmd) = crate::model::filtercmd::command(&self.line.text) {
-      self.line.take();
-      self.filter_cmd(cmd);
-      return self.after_send();
-    }
-    if let Some(cmd) = crate::model::notes::command(&self.line.text) {
-      self.line.take();
-      self.note_cmd(cmd);
-      return self.after_send();
-    }
-    if let Some(cmd) = crate::model::modes::command(&self.line.text) {
-      self.line.take();
-      self.modes_slash(cmd);
-      return self.after_send();
-    }
-    if let Some(cmd) = crate::model::modsuite::command(&self.line.text) {
-      self.line.take();
-      self.suite_slash(cmd);
-      return self.after_send();
-    }
-    if let Some(cmd) = crate::model::chantools::command(&self.line.text) {
-      self.line.take();
-      self.chan_tools_slash(cmd);
-      return self.after_send();
-    }
-    if let Some(cmd) = crate::model::modcmd::command(&self.line.text) {
-      self.line.take();
-      self.mod_slash(cmd);
-      return self.after_send();
-    }
-    if let Some(cmd) = crate::model::postcmd::command(&self.line.text) {
-      self.line.take();
-      self.post_slash(cmd);
-      return self.after_send();
-    }
-    // after every built-in had its look (a built-in always wins a name); whisper's come later, so ask here
-    if whisper::command(&self.line.text).is_none() && self.ucmd_send() {
-      return self.after_send();
+    if !self.escaped() {
+      if self.ours() {
+        return self.after_send();
+      }
+      if let Some(cmd) = whisper::command(&self.line.text) {
+        self.whisper.picks = std::mem::take(&mut self.line.picks);
+        self.line.take();
+        self.whisper_slash(cmd);
+        self.whisper.picks = Default::default();
+        return self.after_send();
+      }
+      // a `/word` no parser took is never a line anywhere: the box keeps it and one line says so. `/me` is a
+      // line's own form, and only a room has one
+      if let Some(word) = slash::word(&self.line.text) {
+        if !slash::is_me(word) {
+          return self.say(t("app.input.unknown_command"));
+        }
+        if self.kind() != Kind::Chat || self.feedish() {
+          return self.say(t("app.input.me_in_room"));
+        }
+      }
     }
     if self.feedish() && !self.line.text.trim().is_empty() {
       self.feed_post();
       return self.after_send();
     }
-    if let Some(cmd) = whisper::command(&self.line.text) {
-      self.whisper.picks = std::mem::take(&mut self.line.picks);
-      self.line.take();
-      self.whisper_slash(cmd);
-      self.whisper.picks = Default::default();
-      return self.after_send();
-    }
     if self.kind() == Kind::Whispers {
       self.whisper.picks = std::mem::take(&mut self.line.picks);
       if let Some(text) = self.line.take() {
-        self.reply_whisper(text);
+        self.reply_whisper(slash::said(&text).into_owned());
       }
       self.whisper.picks = Default::default();
       return self.after_send();
@@ -312,6 +320,9 @@ impl App {
       // a copy picked on purpose comes back with the line when it is recalled
       let chosen = self.chosen(&text, &picked);
       self.line.keep(&text, chosen);
+      // `typed` is what comes back to the box if the line fails; the line itself is what it says
+      let typed = text.clone();
+      let text = slash::said(&text).into_owned();
       for (p, k) in &shut {
         if let Some(l) = self.locks.get(*p, k, now) {
           let why = l.text(now);
@@ -322,7 +333,6 @@ impl App {
       if let Some(v) = self.view() {
         v.deselect();
       }
-      let typed = text.clone();
       let text = crate::model::emoji::convert(&text).into_owned();
       let (text, reply) = match (aside, reply) {
         (Some(p), Some(r)) => {

@@ -240,6 +240,8 @@ mod tests_typestart;
 #[cfg(test)]
 mod tests_ulog;
 #[cfg(test)]
+mod tests_unknown;
+#[cfg(test)]
 mod tests_usercmd;
 #[cfg(test)]
 mod tests_visual;

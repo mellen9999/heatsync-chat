@@ -440,7 +440,7 @@ impl App {
   pub(super) fn feed_post(&mut self) {
     let Some(text) = self.line.take() else { return };
     let reply_to = self.feed.thread.as_ref().map(|t| t.id.clone());
-    self.publish(text.clone(), reply_to, text);
+    self.publish(crate::model::slash::said(&text).into_owned(), reply_to, text);
   }
 
   // send a post. `restore` is what goes back in the box if it can't go (logged out, too long) or fails
