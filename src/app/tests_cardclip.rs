@@ -187,12 +187,16 @@ fn a_card_letter_runs_its_row_and_only_while_the_row_shows_it() {
   let key = filter::ukey(Some(Platform::Twitch), "bob");
   assert!(filter::with(|f| f.muted(&key, now_ms())), "bob is muted");
   filter::edit(|f| *f = Default::default());
-  // a kick person has no whisper row: w does nothing there
-  let (mut app, _rx) = boot();
+  // a kick person has the whisper and dm rows too (reached through the account behind them): w asks who that is
+  let (mut app, mut rx) = boot();
   card_of(&mut app, Platform::Kick, "amy", false);
-  assert!(app.card().is_some() && !rows(&app).contains(&"whisper".to_owned()));
+  assert!(rows(&app).contains(&"whisper".to_owned()) && rows(&app).contains(&"dm".to_owned()));
   app.on_key(Key::Character("w"), Some("w"));
-  assert!(app.card().is_some());
+  assert!(app.card().is_none(), "w ran whisper and closed the card");
+  // their card was answered already, with no twitch linked: said plainly, nothing typed, nothing waiting
+  assert_eq!(said(&app), "no twitch linked to amy: try a dm");
+  assert!(app.cards.reach.is_none());
+  let _ = sent(&mut rx);
 }
 
 // the keys are drawn underlined: HSC_DUMP=$d/x.ppm cargo test --release a_card_letter

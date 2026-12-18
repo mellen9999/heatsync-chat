@@ -6,6 +6,7 @@ use winit::keyboard::{Key, NamedKey};
 
 use super::App;
 use super::cardclip::Clip;
+mod reach;
 use super::overlay::Overlay;
 use super::pop::{Act, Subject};
 use crate::cosmetics::id::PaintId;
@@ -43,6 +44,7 @@ fn hotkey(a: &Act) -> Option<char> {
   match a {
     Act::Follow(_) => Some('f'),
     Act::Whisper => Some('w'),
+    Act::Dm => Some('d'),
     Act::Mute | Act::Unmute => Some('m'),
     Act::Block | Act::Unblock => Some('b'),
     Act::Clip => Some('c'),

@@ -77,6 +77,8 @@ app.complete.your_follower	31cf9a82	945c29a2
 app.complete.your_inventory	4b43e6cc	281bdca8
 app.complete.your_set	c6bd2e5e	1f848099
 app.complete.your_sub	4e4074e3	9923e876
+app.dm.no_twitch	f33afbae	445adeda
+app.dm.not_on_heatsync	66768e74	4bd39b88
 app.dmdel.ask	548402e8	dcc815b2
 app.dmdel.delete	dba2ae99	92e8ed90
 app.dmdel.deleted	80aa3a67	4074abd0
@@ -333,6 +335,7 @@ app.pop.copy_thread	77bb1914	18b526f9
 app.pop.cut	f6562dc3	849b3d3c
 app.pop.delete_message	466a36dd	ee83da88
 app.pop.deny	a0f66367	42354a53
+app.pop.dm	641cdb3a	ef95e7df
 app.pop.edit_note	b371f783	97ee2eca
 app.pop.filter_to	ed7d3b29	e843b79f
 app.pop.finish_link	8600e433	be162314
@@ -968,6 +971,7 @@ keys.menus.05	896cefb4	62d5d018
 keys.menus.06	037fc4c3	4d975603
 keys.menus.07	823513a0	2479dcaf
 keys.menus.08	f4f5acb3	3d3dd473
+keys.menus.09	550fd582	0584c4a1
 keys.menus.name	64e6b3bd	0150ad94
 keys.mod.01	0f22fa57	2c82e82e
 keys.mod.02	a8f6f138	e6fd9af2

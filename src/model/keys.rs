@@ -304,6 +304,7 @@ pub static KEYS: [Group; 19] = [
       k("q", "keys.menus.06"),
       k("c", "keys.menus.07"),
       k("h p t i", "keys.menus.08"),
+      k("d", "keys.menus.09"),
     ],
   },
   Group {

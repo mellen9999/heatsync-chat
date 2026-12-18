@@ -36,6 +36,8 @@ struct Entry {
 #[derive(Default)]
 pub struct Cards {
   by: [HashMap<Box<str>, Entry>; 3],
+  // a dm or whisper waiting for heatsync to say who is behind a chatter (card/reach.rs): one at a time
+  pub(super) reach: Option<(super::pop::Act, super::pop::Subject)>,
 }
 
 fn slot(p: Platform) -> usize {
@@ -295,6 +297,7 @@ impl App {
       self.restyle_stream_lines();
     }
     self.cards.put(platform, login, res);
+    self.reach_answered(platform, login);
     self.peek_changed(platform, login);
   }
 

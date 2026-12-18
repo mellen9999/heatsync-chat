@@ -94,6 +94,8 @@ pub enum Act {
   Open(Link),
   Mention,
   Whisper,
+  // a heatsync dm to them, begun in the box (a kick or youtube chatter is looked up first)
+  Dm,
   Mute,
   Unmute,
   // no pings from them / pings allowed again
@@ -418,7 +420,10 @@ impl App {
       (Act::Card, Some(who), _) => self.open_card(who),
       (Act::Open(link), Some(who), _) => self.open_page(link, &who),
       (Act::Mention, Some(who), _) => self.type_into_line(&format!("@{} ", who.nick)),
-      (Act::Whisper, Some(who), _) => self.type_into_line(&format!("/w {} ", who.login)),
+      (Act::Whisper, Some(who), _) if who.platform == Platform::Twitch => {
+        self.type_into_line(&format!("/w {} ", who.login))
+      }
+      (Act::Whisper | Act::Dm, Some(who), _) => self.reach(act, who),
       (Act::Mute, Some(who), _) => {
         self.mute(&filter::ukey(Some(who.platform), &who.login), Some(now_ms() + DEFAULT_MUTE_MS))
       }
@@ -481,8 +486,10 @@ impl App {
       return (mods, rows);
     }
     rows.push((Act::Mention, t("app.pop.mention").into()));
-    if w.platform == Platform::Twitch && self.me.is_some() {
+    // whispers and dms are account things; a kick or youtube chatter is reached through the account behind them
+    if self.me.is_some() {
       rows.push((Act::Whisper, t("app.pop.whisper").into()));
+      rows.push((Act::Dm, t("app.pop.dm").into()));
     }
     let key = filter::ukey(Some(w.platform), &w.login);
     let (muted, blocked, quiet) =
