@@ -4,7 +4,7 @@
 use super::App;
 use crate::i18n::{f, t};
 use crate::model::engage;
-use crate::model::feed::{Feed, MORE_ID};
+use crate::model::feed::{Feed, MORE_ID, VIEW_ID, View};
 use crate::model::message::Message;
 use crate::model::post::{self, Post};
 use crate::model::tabs::Kind;
@@ -113,7 +113,7 @@ impl App {
     }
     self.feed.loading = true;
     let authors = if self.me.is_none() { self.local_follows.authors() } else { Vec::new() };
-    self.net.send(Cmd::Social(social::Cmd::Feed { page, authors }));
+    self.net.send(Cmd::Social(social::Cmd::Feed { page, authors, view: self.feed.view }));
   }
 
   // who you follow changed (a follow, or a login moved them): the list is read again, now if it is in view
@@ -141,6 +141,15 @@ impl App {
     }
   }
 
+  // another view of the feed (enter on its top line): the list starts empty and is read again
+  pub(super) fn feed_view(&mut self, view: View) {
+    self.takeover_close();
+    self.edit_end();
+    self.feed.set_view(view);
+    self.feed_show();
+    self.feed_load(1);
+  }
+
   // a different login reads a different (following) feed
   pub(super) fn feed_reset(&mut self) {
     self.takeover_close();
@@ -153,12 +162,19 @@ impl App {
   }
 
   pub(super) fn on_feed(&mut self, p: Page) {
+    // an answer for a view left in the meantime is not this list's
+    if p.view != self.feed.view {
+      return;
+    }
     self.feed.apply(p, now_ms());
     self.feed_show();
     self.marks_load();
   }
 
-  pub(super) fn on_feed_failed(&mut self, status: u16) {
+  pub(super) fn on_feed_failed(&mut self, status: u16, view: View) {
+    if view != self.feed.view {
+      return;
+    }
     self.feed.failed(status);
     self.feed_show();
   }
@@ -343,6 +359,9 @@ impl App {
     if &*id == MORE_ID {
       return self.feed_load(self.feed.page + 1);
     }
+    if &*id == VIEW_ID {
+      return self.feed_view(self.feed.view.next());
+    }
     if self.feed.thread.is_none() {
       self.feed_open(&id);
     }
@@ -351,7 +370,7 @@ impl App {
 
   // r: read the thread and answer it
   pub(super) fn feed_reply(&mut self) {
-    let Some(id) = self.selected_post_id().filter(|i| &**i != MORE_ID) else { return };
+    let Some(id) = self.selected_post_id().filter(|i| &**i != MORE_ID && &**i != VIEW_ID) else { return };
     if self.feed.thread.is_none() {
       self.feed_open(&id);
     }

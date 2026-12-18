@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 
 use super::{NetEvent, ORIGIN, Out};
 use crate::model::engage;
+use crate::model::feed::View;
 use crate::model::logs;
 use crate::model::message::Platform;
 use crate::model::post::{self, Post};
@@ -21,6 +22,8 @@ const PER_CONVERSATION: usize = 40;
 // one page of the feed. `hot` = the follows feed was empty so this is the hot (or newest) fallback;
 // `cold` = even hot had nothing carrying heat
 pub struct Page {
+  // the view this answers for (the feed ignores an answer for one it has left)
+  pub view: View,
   pub page: u32,
   pub posts: Vec<Post>,
   pub hot: bool,
@@ -34,6 +37,7 @@ pub enum Cmd {
   Feed {
     page: u32,
     authors: Vec<Box<str>>,
+    view: View,
   },
   Thread {
     id: Box<str>,
@@ -181,7 +185,7 @@ pub enum Cmd {
 
 pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Out) {
   match cmd {
-    Cmd::Feed { page, authors } => feed(&http, token.as_deref(), page, &authors, &out).await,
+    Cmd::Feed { page, authors, view } => feed(&http, token.as_deref(), (page, view), &authors, &out).await,
     Cmd::Pinned => pinned(&http, &out).await,
     Cmd::Saved { cursor } => saved(&http, token.as_deref(), cursor, &out).await,
     Cmd::Thread { id } => thread(&http, token.as_deref(), id, &out).await,
@@ -370,33 +374,47 @@ fn posts_of(v: Option<&Value>, ops_only: bool, drop_anon: bool) -> Vec<Post> {
 }
 
 const PER_PAGE: usize = 30;
+// the hot view's one page (the site asks for 50)
+const HOT_ROWS: usize = 50;
 const MAX_ROWS: usize = 150;
 
-// ext fetchFeed: the follows timeline, and on an empty first page the hot posts of the month
-async fn feed(http: &reqwest::Client, token: Option<&str>, page: u32, authors: &[Box<str>], out: &Out) {
-  // a signed-out reader's follows live on the device: their ids are the read (the same ids /api/follow takes)
-  let path = match token {
-    None if !authors.is_empty() => {
-      let ids: Vec<&str> = authors.iter().take(crate::model::localfollow::CAP).map(|a| &**a).collect();
-      format!("/api/messages?sort=time&limit={PER_PAGE}&page={page}&authors={}", ids.join(","))
-    }
-    _ => format!("/api/messages?sort=time&limit={PER_PAGE}&page={page}&following=true"),
-  };
+// the route a feed view reads
+pub(crate) fn feed_path(view: View, page: u32, signed_in: bool, authors: &[Box<str>]) -> String {
+  match view {
+    View::Following => match signed_in {
+      // a signed-out reader's follows live on the device: their ids are the read (the same ids /api/follow takes)
+      false if !authors.is_empty() => {
+        let ids: Vec<&str> = authors.iter().take(crate::model::localfollow::CAP).map(|a| &**a).collect();
+        format!("/api/messages?sort=time&limit={PER_PAGE}&page={page}&authors={}", ids.join(","))
+      }
+      _ => format!("/api/messages?sort=time&limit={PER_PAGE}&page={page}&following=true"),
+    },
+    View::New => format!("/api/messages?sort=time&limit={PER_PAGE}&page={page}"),
+    View::Hot => format!("/api/messages/hot?limit={HOT_ROWS}&hours=720"),
+  }
+}
+
+// ext fetchFeed: the follows timeline, and on an empty first page the hot posts of the month. the site's other two
+// feed views are read the way the site reads them: new = every post by time (`/api/messages?sort=time`, paged),
+// hot = `/api/messages/hot?limit=50&hours=720` (ranked by heat, one page). both are public
+async fn feed(http: &reqwest::Client, token: Option<&str>, (page, view): (u32, View), authors: &[Box<str>], out: &Out) {
+  let path = feed_path(view, page, token.is_some(), authors);
   let (status, v) = call(read(http, token, &path)).await;
   if status != 200 {
-    return void(out.send(NetEvent::FeedFailed { status }));
+    return void(out.send(NetEvent::FeedFailed { status, view }));
   }
-  let posts = posts_of(v.get("messages"), true, true);
-  let more = v.pointer("/pagination/hasMore").and_then(Value::as_bool).unwrap_or(posts.len() >= PER_PAGE);
-  if page == 1 && posts.is_empty() {
+  let posts = posts_of(v.get("messages"), true, view == View::Following);
+  let more =
+    view != View::Hot && v.pointer("/pagination/hasMore").and_then(Value::as_bool).unwrap_or(posts.len() >= PER_PAGE);
+  if view == View::Following && page == 1 && posts.is_empty() {
     let (st, h) = call(read(http, token, "/api/messages/hot?limit=30&hours=720")).await;
     let hot = if st == 200 { posts_of(h.get("messages"), true, false) } else { Vec::new() };
     if !hot.is_empty() {
       let cold = h.get("fallback").and_then(Value::as_bool) == Some(true);
-      return void(out.send(NetEvent::Feed(Page { page, posts: hot, hot: true, cold, more: false })));
+      return void(out.send(NetEvent::Feed(Page { view, page, posts: hot, hot: true, cold, more: false })));
     }
   }
-  void(out.send(NetEvent::Feed(Page { page, posts, hot: false, cold: false, more })))
+  void(out.send(NetEvent::Feed(Page { view, page, posts, hot: false, cold: false, more })))
 }
 
 // `GET /api/messages/pinned` -> `{messages}` (or a bare list): newest pin first, replies and all
@@ -1141,6 +1159,21 @@ pub fn classify_dm(status: u16, v: &Value, login: &str) -> Fail {
 
 #[cfg(test)]
 mod tests {
+  // each feed view reads the route the website's own view reads; the follows read is the only one that depends on a login
+  #[test]
+  fn each_feed_view_reads_its_own_route() {
+    use super::{View, feed_path};
+    let ids: Vec<Box<str>> = vec!["u1".into(), "u2".into()];
+    assert_eq!(feed_path(View::Following, 2, true, &ids), "/api/messages?sort=time&limit=30&page=2&following=true");
+    assert_eq!(feed_path(View::Following, 1, false, &ids), "/api/messages?sort=time&limit=30&page=1&authors=u1,u2");
+    assert_eq!(feed_path(View::Following, 1, false, &[]), "/api/messages?sort=time&limit=30&page=1&following=true");
+    assert_eq!(feed_path(View::New, 3, false, &ids), "/api/messages?sort=time&limit=30&page=3");
+    assert_eq!(feed_path(View::New, 1, true, &ids), "/api/messages?sort=time&limit=30&page=1");
+    // hot is ranked by heat and has no pages
+    assert_eq!(feed_path(View::Hot, 1, true, &ids), "/api/messages/hot?limit=50&hours=720");
+    assert_eq!(feed_path(View::Hot, 5, false, &[]), "/api/messages/hot?limit=50&hours=720");
+  }
+
   #[test]
   fn the_dm_body_carries_the_send_id() {
     let v: serde_json::Value = serde_json::from_str(&super::dm_body("9", "hi", "hsc-dm-1-2", &[])).unwrap();

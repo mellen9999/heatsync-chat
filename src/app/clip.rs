@@ -348,6 +348,7 @@ mod tests {
     .unwrap();
     p.ts = crate::util::time::now_ms() - 5000;
     app.on_net(crate::net::NetEvent::Feed(crate::net::social::Page {
+      view: Default::default(),
       page: 1,
       posts: vec![p],
       hot: false,

@@ -315,11 +315,12 @@ fn headless_feed_markup_draws_bold_and_underline() {
     boot(vec![p("00004a", "plain **bold** and *under* and _also_ with snake_case_x"), p("00004b", long)]);
   dump(&app);
   let bodies = app.tabs[feed].view.bodies();
-  assert_eq!(bodies[0], "plain bold and under and also with snake_case_x");
-  assert!(bodies[1].starts_with("a long underlined run") && !bodies[1].contains('*'));
+  // the first line is the feed's views, then the posts
+  assert_eq!(bodies[1], "plain bold and under and also with snake_case_x");
+  assert!(bodies[2].starts_with("a long underlined run") && !bodies[2].contains('*'));
   let c = &app.canvas;
   // below the tab bar (its selected tab is a white block), above the empty rest of the window
-  let rules = (24..90)
+  let rules = (24..130)
     .filter(|&y| {
       let row = &c.px[(y * c.w) as usize..((y + 1) * c.w) as usize];
       row.chunk_by(|a, b| a == b).any(|run| run[0] == theme::fg() && run.len() >= 24)

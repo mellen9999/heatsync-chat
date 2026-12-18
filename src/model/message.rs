@@ -73,6 +73,8 @@ pub mod flag {
   // the app's own words about what you just did (`Message::status`), or a room's 7tv set edit: no platform
   // said it, so no mark
   pub const STATUS: u16 = 1 << 9;
+  // a line enter presses (the feed's views line and its "more" line): it can be picked like a person's line
+  pub const ACTION: u16 = 1 << 10;
 }
 
 // what kind of event a notice row is (ext main.js noticeKind): its words take the kind's color, bold,

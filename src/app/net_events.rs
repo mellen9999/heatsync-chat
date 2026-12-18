@@ -673,7 +673,7 @@ impl App {
       NetEvent::DmRead { all } => self.on_dm_read(all),
       NetEvent::Away { items, hits } => self.on_away(items, hits),
       NetEvent::Feed(p) => self.on_feed(p),
-      NetEvent::FeedFailed { status } => self.on_feed_failed(status),
+      NetEvent::FeedFailed { status, view } => self.on_feed_failed(status, view),
       NetEvent::Pinned(res) => self.on_pinned(res),
       NetEvent::Saved(later, res) => self.on_saved(later, res),
       NetEvent::Thread { id, res } => self.on_thread(id, res),

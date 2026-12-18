@@ -4,7 +4,7 @@ use crate::i18n::t;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::engage::Marks;
-use super::message::{HsEmote, Message, Platform};
+use super::message::{HsEmote, Message, Platform, flag};
 use super::post::{self, Post, Reveal};
 use super::reaction::{self, Change, Frame, Reaction};
 use crate::net::pushed::Mod;
@@ -19,6 +19,38 @@ pub const STALE_MS: i64 = 120_000;
 const MAX_FOLLOWS: usize = 5000;
 
 pub const MORE_ID: &str = "more";
+// the first row of the list: the views the feed can show, the one shown in [brackets]; enter switches
+pub const VIEW_ID: &str = "view";
+
+// which posts the feed lists (the website's feed sub-row): the people you follow, the hot posts of the month, or
+// everything newest first. the tags view is the site's tag index, not a list of posts, and is not here
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub enum View {
+  #[default]
+  Following,
+  Hot,
+  New,
+}
+
+impl View {
+  pub const ALL: [View; 3] = [View::Following, View::Hot, View::New];
+
+  pub fn next(self) -> View {
+    match self {
+      View::Following => View::Hot,
+      View::Hot => View::New,
+      View::New => View::Following,
+    }
+  }
+
+  pub fn name(self) -> &'static str {
+    match self {
+      View::Following => t("chat1.feed.view_following"),
+      View::Hot => t("chat1.feed.view_hot"),
+      View::New => t("chat1.feed.view_new"),
+    }
+  }
+}
 // posts shown as lines in the chat tabs, kept so their >>id, tag and peek still resolve
 const INLINE: usize = 200;
 
@@ -34,6 +66,8 @@ pub struct Thread {
 
 #[derive(Default)]
 pub struct Feed {
+  // which list this is (a load answers for one view only)
+  pub view: View,
   pub posts: Vec<Post>,
   pub page: u32,
   pub more: bool,
@@ -123,10 +157,31 @@ impl Feed {
     self.follows = names.into_iter().take(MAX_FOLLOWS).collect();
   }
 
-  // a live post is for this view: someone you follow, a reply in the thread open now, or your own (`mine`)
+  // a live post is for this view: someone you follow (the new view takes every post, the hot view none: it is
+  // ranked by heat), a reply in the thread open now, or your own (`mine`)
   pub fn wants_live(&self, p: &Post, mine: bool) -> bool {
     let open = p.reply_to.as_deref().is_some_and(|r| self.thread.as_ref().is_some_and(|t| *t.id == *r));
-    mine || open || self.follows.contains(&*p.user.to_ascii_lowercase())
+    let theirs = match self.view {
+      View::Following => self.follows.contains(&*p.user.to_ascii_lowercase()),
+      View::Hot => false,
+      View::New => true,
+    };
+    mine || open || theirs
+  }
+
+  // another view: its list starts empty and is read again; what belongs to you (bookmarks, votes out, who you
+  // follow, the lines the chat tabs hold) stays
+  pub fn set_view(&mut self, view: View) {
+    *self = Feed {
+      view,
+      marks: std::mem::take(&mut self.marks),
+      voting: std::mem::take(&mut self.voting),
+      reacting: std::mem::take(&mut self.reacting),
+      reveal: std::mem::take(&mut self.reveal),
+      inline: std::mem::take(&mut self.inline),
+      follows: std::mem::take(&mut self.follows),
+      ..Feed::default()
+    };
   }
 
   // a post pushed by the server (or your own just posted). true = the visible rows changed
@@ -440,11 +495,20 @@ impl Feed {
     out
   }
 
-  // the list, newest first
+  // the list: the views on top, then the posts (newest first, the hot view by heat)
   pub fn rows(&self, me: Option<&str>, signed_in: bool) -> Vec<Message> {
     let line = |t: &str| Message::system(0, Platform::Twitch, t);
     let msg = |p: &Post| post::message(p, me, signed_in);
     let mut out = Vec::new();
+    let views: Vec<String> =
+      View::ALL.iter().map(|v| if *v == self.view { format!("[{}]", v.name()) } else { v.name().to_owned() }).collect();
+    let mut head = line(&format!("{}  ·  enter \u{203a}", views.join("  ")));
+    head.id = VIEW_ID.into();
+    head.flags |= flag::ACTION;
+    out.push(head);
+    if self.posts.is_empty() {
+      out.push(line(self.empty_text()));
+    }
     if let Some(cold) = self.hot {
       out.push(line(match (signed_in, cold) {
         (false, _) => t("chat1.feed.hot_signed_out"),
@@ -456,6 +520,7 @@ impl Feed {
     if self.more {
       let mut m = line(t("chat1.feed.more"));
       m.id = MORE_ID.into();
+      m.flags |= flag::ACTION;
       out.push(m);
     }
     out
@@ -492,7 +557,7 @@ mod tests {
   }
 
   fn page(n: u32, posts: Vec<Post>, more: bool) -> Page {
-    Page { page: n, posts, hot: false, cold: false, more }
+    Page { view: View::default(), page: n, posts, hot: false, cold: false, more }
   }
 
   #[test]
@@ -512,11 +577,14 @@ mod tests {
   #[test]
   fn hot_fallback_never_pages() {
     let mut f = Feed::default();
-    f.apply(Page { page: 1, posts: vec![post("a", 1, None)], hot: true, cold: true, more: true }, 1);
+    f.apply(
+      Page { view: View::default(), page: 1, posts: vec![post("a", 1, None)], hot: true, cold: true, more: true },
+      1,
+    );
     assert_eq!(f.hot, Some(true));
     assert!(!f.more);
     let rows = f.rows(None, false);
-    assert_eq!(&*rows[0].body, "hot posts · log in at heatsync.org to follow people");
+    assert_eq!(&*rows[1].body, "hot posts · log in at heatsync.org to follow people");
   }
 
   #[test]
@@ -601,7 +669,7 @@ mod tests {
     let t = f.thread.as_ref().unwrap().op.as_ref().unwrap();
     assert!(f.posts[0].edited && &*f.posts[0].text == "new words" && &*t.text == "new words");
     let m = f.rows(None, false);
-    assert_eq!(&*m[0].body, "new words (edited)");
+    assert_eq!(&*m[1].body, "new words (edited)");
   }
 
   #[test]
@@ -655,6 +723,50 @@ mod tests {
     assert_eq!(f.reveal("4a"), None, "hide");
     assert_eq!(f.toggle_reveal("4a"), None, "the files are here now: show needs no ask");
     assert_eq!(f.reveal("4a"), Some(Reveal::Open));
+  }
+
+  #[test]
+  fn a_live_post_is_wanted_by_the_view_it_belongs_to() {
+    let mut f = Feed::default();
+    f.set_follows(vec!["bob".into()]);
+    let (bob, eve) = (post("a", 1, None), {
+      let mut p = post("b", 2, None);
+      p.user = "eve".into();
+      p
+    });
+    // following: the people you follow, and your own
+    assert!(f.wants_live(&bob, false) && !f.wants_live(&eve, false) && f.wants_live(&eve, true));
+    f.set_view(View::New);
+    assert!(f.wants_live(&bob, false) && f.wants_live(&eve, false), "new takes every post");
+    f.set_view(View::Hot);
+    assert!(!f.wants_live(&bob, false) && !f.wants_live(&eve, false), "hot is ranked by heat, nothing joins it");
+    assert!(f.wants_live(&eve, true), "your own post still shows");
+  }
+
+  #[test]
+  fn another_view_starts_empty_and_keeps_what_is_yours() {
+    let mut f = Feed::default();
+    f.apply(page(1, vec![post("a", 1, None)], true), 5);
+    f.set_follows(vec!["bob".into()]);
+    f.set_view(View::Hot);
+    assert!(f.posts.is_empty() && !f.loaded && !f.more && f.view == View::Hot);
+    assert!(f.wants_live(&post("c", 3, None), true));
+    f.set_view(View::Following);
+    assert!(f.wants_live(&post("c", 3, None), false), "who you follow is kept");
+  }
+
+  #[test]
+  fn the_list_starts_with_its_views_and_says_when_it_is_empty_or_failed() {
+    let mut f = Feed::default();
+    let r = f.rows(None, false);
+    assert_eq!((&*r[0].id, r.len()), (VIEW_ID, 2));
+    assert_eq!(r[1].body.as_ref(), "loading...");
+    f.failed(500);
+    assert_eq!(f.rows(None, false)[1].body.as_ref(), "failed to load feed");
+    f.apply(page(1, vec![], false), 1);
+    assert_eq!(f.rows(None, false)[1].body.as_ref(), "no posts yet");
+    f.set_view(View::New);
+    assert!(f.rows(None, false)[0].body.contains("following  hot  [new]"));
   }
 
   #[test]

@@ -76,7 +76,12 @@ fn a_live_twitch_line_of_yours_does_the_same_even_when_it_folds_away() {
   m.body = "or leftover tkvg".into();
   m.ts = now_ms();
   a.on_chat("nl_kripp", Chat::Msg(m));
-  assert!(a.tabs[0].view.msgs().all(|m| m.platform == Platform::Kick), "the twitch copy folded away");
+  // the room's tab (the feed tab is first, and held no lines): of the lines people said, only kick's stands
+  let room = a.tabs.iter().find(|t| t.kind == Kind::Chat).expect("the room's tab");
+  assert!(
+    room.view.msgs().filter(|m| m.kind.said()).all(|m| m.platform == Platform::Kick),
+    "the twitch copy folded away"
+  );
   assert!(a.res.own.get("nl_kripp").is_some_and(|l| l.color == ORANGE && l.badges.len() == 2));
   assert!(pixels(&mut a, KICK_GREEN) == 0 && pixels(&mut a, ORANGE) > 0);
 }

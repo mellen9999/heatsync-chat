@@ -44,7 +44,7 @@ fn boot(signed_in: bool) -> (App, Asked) {
   let feed = app.tabs.iter().position(|t| t.kind == Kind::Feed).expect("a feed tab");
   app.select(feed);
   let posts = vec![post("00004a", "bob"), post("00004b", "mellen")];
-  app.on_net(NetEvent::Feed(Page { page: 1, posts, hot: false, cold: false, more: false }));
+  app.on_net(NetEvent::Feed(Page { view: Default::default(), page: 1, posts, hot: false, cold: false, more: false }));
   app.redraw();
   while asked.try_recv().is_ok() {}
   (app, asked)

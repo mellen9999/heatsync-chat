@@ -329,6 +329,7 @@ pub enum NetEvent {
   Feed(social::Page),
   FeedFailed {
     status: u16,
+    view: crate::model::feed::View,
   },
   // the pinned tab's posts, or the http status (0 = no answer) that said why not
   Pinned(Result<Vec<crate::model::post::Post>, u16>),

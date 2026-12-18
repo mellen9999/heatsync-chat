@@ -1046,7 +1046,7 @@ impl ChatView {
 
   // the picked line (a folded run is picked too, but it is not a line to reply to or copy: see picked_run)
   pub fn selected(&self) -> Option<&Message> {
-    Some(&self.rows[self.index_of(self.selected?)?].msg).filter(|m| m.kind.said())
+    Some(&self.rows[self.index_of(self.selected?)?].msg).filter(|m| m.kind.said() || m.has(flag::ACTION))
   }
 
   // the picked went-live / game / offline line (a right-click can land on one: its menu hides that channel's events)
@@ -1076,7 +1076,7 @@ impl ChatView {
     while left > 0 {
       i += step;
       let Some(r) = usize::try_from(i).ok().and_then(|j| self.rows.get(j)) else { break };
-      if (r.msg.kind.said() || r.run().is_some()) && !r.hidden() {
+      if (r.msg.kind.said() || r.run().is_some() || r.msg.has(flag::ACTION)) && !r.hidden() {
         found = Some(i as usize);
         left -= 1;
       }

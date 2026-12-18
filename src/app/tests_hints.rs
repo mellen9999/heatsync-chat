@@ -250,6 +250,7 @@ fn a_storm_of_input_never_panics() {
             })
             .collect();
           app.on_net(crate::net::NetEvent::Feed(crate::net::social::Page {
+            view: Default::default(),
             page: 1,
             posts,
             hot: false,

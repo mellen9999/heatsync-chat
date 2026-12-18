@@ -5,7 +5,7 @@ use super::{ChatView, EmoteHit, Laid, Layer, MARK_W, Mentioned, WhoHit, room};
 use crate::emotes::resolve::find_word;
 use crate::images::ImgId;
 use crate::model::filter;
-use crate::model::message::{Kind, Message, Platform};
+use crate::model::message::{Kind, Message, Platform, flag};
 use crate::ui::canvas::Rect;
 use crate::ui::res::Res;
 use crate::ui::text::TextLayout;
@@ -60,7 +60,11 @@ impl ChatView {
       }
       let top = bottom - self.height_at(i, res);
       if y >= top && y < bottom {
-        if !self.rows[i].msg.kind.said() && self.rows[i].run().is_none() && !self.rows[i].msg.hideable() {
+        if !self.rows[i].msg.kind.said()
+          && self.rows[i].run().is_none()
+          && !self.rows[i].msg.hideable()
+          && !self.rows[i].msg.has(flag::ACTION)
+        {
           return false;
         }
         self.selected = Some(self.rows[i].seq);

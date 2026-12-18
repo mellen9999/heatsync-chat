@@ -676,7 +676,7 @@ fn headless_feed_engage() {
   app.select(feed);
   let load = |app: &mut App| {
     let posts = vec![theirs.clone(), mine.clone(), old.clone()];
-    app.on_net(NetEvent::Feed(Page { page: 1, posts, hot: false, cold: false, more: false }));
+    app.on_net(NetEvent::Feed(Page { view: Default::default(), page: 1, posts, hot: false, cold: false, more: false }));
     app.redraw();
   };
   let pick = |app: &mut App, id: &str| {

@@ -610,6 +610,9 @@ chat1.feed.more	e85541e0	6544fe6e
 chat1.feed.newest	25176cd8	960be73c
 chat1.feed.no_replies	3523b724	53670245
 chat1.feed.thread_gone	6b3b8b70	e5ca0f66
+chat1.feed.view_following	9720d998	f9b090c4
+chat1.feed.view_hot	fec3a7d4	fece715e
+chat1.feed.view_new	28999611	42b3742f
 chat1.gifs.building	d22b8ab4	e382d7ec
 chat1.gifs.empty_lib	be0b246d	3982ed3f
 chat1.gifs.fail	b659d0d4	e3b81a0d
