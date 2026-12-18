@@ -13,6 +13,7 @@ use tokio::time::{Instant, interval, sleep, timeout};
 use tokio_tungstenite::tungstenite::Message as Ws;
 
 mod more;
+mod seq;
 mod tags;
 
 use super::http::ws_connect;
@@ -97,8 +98,8 @@ struct State {
   thread: Option<Box<str>>,
   // the other feed rooms joined (more.rs `feed_key`), re-joined on every new socket
   feeds: BTreeSet<Box<str>>,
-  // last `_seq` seen per kick room, so the server can replay what we missed
-  kick_seq: HashMap<Box<str>, u64>,
+  // last `_seq` seen per room we are in, so the server can replay what we missed (seq.rs)
+  seqs: seq::Seqs,
   yt_status: HashMap<Box<str>, Box<str>>,
   // the video each youtube feed was answered with (`youtube:status` videoId): what `youtube:unsubscribe` names
   yt_video: HashMap<Box<str>, Box<str>>,
@@ -213,9 +214,7 @@ fn apply(st: &mut State, c: Cmd) -> Vec<Value> {
       if st.rooms.insert((plat(p), ch.clone())) { join(plat(p), &ch) } else { Vec::new() }
     }
     Cmd::Leave(p, ch) => {
-      if p == Platform::Kick {
-        st.kick_seq.remove(&ch);
-      }
+      st.seqs.forget(&format!("{}/{ch}", plat(p)));
       if !st.rooms.remove(&(plat(p), ch.clone())) {
         return Vec::new();
       }
@@ -290,6 +289,7 @@ fn apply(st: &mut State, c: Cmd) -> Vec<Value> {
       }
       // the room: the server's leave takes twitch and kick only, so for now this one is ignored there
       let key = crate::model::hsorigin::room(&h);
+      st.seqs.forget(&format!("youtube/{key}"));
       if st.rooms.remove(&("youtube", key.clone())) {
         out.push(json!({"type": "channel:leave", "platform": "youtube", "channel": &*key}));
       }
@@ -356,11 +356,7 @@ async fn session(
   let (mut tx, mut read) = ws.split();
   let mut hello: Vec<Value> = st.token.iter().map(authenticate).collect();
   hello.extend(st.rooms.iter().flat_map(|(p, c)| join(p, c)));
-  let acks: Vec<Value> =
-    st.kick_seq.iter().take(200).map(|(c, s)| json!({"channel": format!("kick/{c}"), "lastSeq": s})).collect();
-  if !acks.is_empty() {
-    hello.push(json!({"type": "ack:channels", "channels": acks}));
-  }
+  hello.extend(ack(st));
   hello.extend(st.yt.iter().map(|h| yt_sub(h)));
   hello.extend(st.thread.iter().map(|i| feed_room("feed:join", i)));
   hello.extend(st.feeds.iter().map(|k| json!({"type": "feed:join", "feed": &**k})));
@@ -480,6 +476,18 @@ fn room_platform(p: &str) -> Option<Platform> {
   }
 }
 
+// what a new socket says it last heard in each room, so the server sends back what came after
+fn ack(st: &State) -> Option<Value> {
+  let acks: Vec<Value> = st.seqs.acks().into_iter().map(|(c, s)| json!({"channel": c, "lastSeq": s})).collect();
+  (!acks.is_empty()).then(|| json!({"type": "ack:channels", "channels": acks}))
+}
+
+// `twitch/forsen`: a room this socket joined (a youtube room is named by its lowercase handle without the @)
+fn in_room(st: &State, ch: &str) -> bool {
+  ch.split_once('/')
+    .is_some_and(|(p, k)| ["twitch", "kick", "youtube"].iter().any(|r| *r == p && st.rooms.contains(&(r, k.into()))))
+}
+
 fn kick_room(v: &Value) -> Option<Box<str>> {
   v.get("_ch").and_then(Value::as_str)?.strip_prefix("kick/").filter(|c| ident::relay_key(c)).map(Into::into)
 }
@@ -503,6 +511,13 @@ pub(crate) fn cosmetic_ids(v: &Value) -> Vec<PaintId> {
 fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
   let ty = v.get("type").and_then(Value::as_str)?;
   let send = |ev: NetEvent| (!out.send(ev)).then_some(End::Quit);
+  // a frame the server numbered, for a room we are in: counted for the resume, and not drawn twice if it came back
+  if let Some((ch, n)) = seq::of(v)
+    && in_room(st, ch)
+    && !st.seqs.note(ch, n)
+  {
+    return None;
+  }
   match ty {
     "server:shutdown" => {
       let spread = v.get("reconnectSpreadMs").and_then(Value::as_u64).unwrap_or(60_000);
@@ -512,10 +527,6 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       let data = v.get("data")?;
       let key = kick_room(v)
         .or_else(|| data.get("channel").and_then(Value::as_str).filter(|c| ident::relay_key(c)).map(Into::into))?;
-      // only rooms we are in: a stray frame must not pin a slot in the (capped) resume map
-      if let (Some(seq), true) = (v.get("_seq").and_then(Value::as_u64), st.rooms.contains(&("kick", key.clone()))) {
-        st.kick_seq.insert(key.clone(), seq);
-      }
       let m = relay::kick(data)?;
       send(NetEvent::Relay { platform: Platform::Kick, key, msgs: vec![m], history: false })
     }

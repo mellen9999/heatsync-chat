@@ -597,12 +597,98 @@ fn a_typing_frame_is_a_user_id_and_nothing_else() {
 }
 
 #[test]
-fn leaving_a_kick_room_forgets_its_resume_seq() {
+fn leaving_a_room_forgets_its_resume_seq() {
   let mut st = State::default();
-  apply(&mut st, Cmd::Join(Platform::Kick, "xqc".into()));
-  st.kick_seq.insert("xqc".into(), 7);
+  for (p, c) in [(Platform::Kick, "xqc"), (Platform::Twitch, "forsen")] {
+    apply(&mut st, Cmd::Join(p, c.into()));
+  }
+  apply(&mut st, Cmd::YtSub("@Chan".into()));
+  for ch in ["kick/xqc", "twitch/forsen", "youtube/chan"] {
+    st.seqs.note(ch, 7);
+  }
   apply(&mut st, Cmd::Leave(Platform::Kick, "xqc".into()));
-  assert!(st.kick_seq.is_empty());
+  apply(&mut st, Cmd::Leave(Platform::Twitch, "forsen".into()));
+  apply(&mut st, Cmd::YtUnsub("@Chan".into()));
+  assert!(st.seqs.is_empty());
+}
+
+fn numbered(ch: &str, seq: u64) -> Value {
+  let gif = "https://media.giphy.com/media/joSNxeswxuc74Juo8X/giphy.gif";
+  json!({"type": "chat:gif", "platform": "twitch", "channel": "forsen", "messageId": format!("m{seq}"),
+    "gifs": [{"text": "[Mood Lol GIF by Giphy]", "url": gif}], "_ch": ch, "_seq": seq})
+}
+
+// every kind of room is numbered by the server, not only kick: the last number per room is what a new socket
+// asks the server to send again from, and a frame that comes back with a number already heard is not drawn twice
+#[test]
+fn every_room_kind_is_counted_for_the_resume_and_a_replayed_frame_is_not_drawn_twice() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  apply(&mut st, Cmd::Join(Platform::Twitch, "forsen".into()));
+  apply(&mut st, Cmd::Join(Platform::Kick, "xqc".into()));
+  apply(&mut st, Cmd::YtSub("@Chan".into()));
+  assert!(ack(&st).is_none(), "nothing heard, nothing to resume");
+  for seq in [4, 5] {
+    dispatch(&numbered("twitch/forsen", seq), &mut st, &out);
+  }
+  let kick = json!({"type": "kick-chat-message", "_ch": "kick/xqc", "_seq": 9,
+    "data": {"id": "k1", "content": "hi", "sender": {"username": "bo", "id": 3}, "channel": "xqc"}});
+  dispatch(&kick, &mut st, &out);
+  let yt = json!({"type": "chat:origin_broadcast", "_ch": "youtube/chan", "_seq": 2});
+  dispatch(&yt, &mut st, &out);
+  let ack = ack(&st).expect("an ack");
+  let mut got: Vec<(String, u64)> = ack["channels"]
+    .as_array()
+    .unwrap()
+    .iter()
+    .map(|c| (c["channel"].as_str().unwrap().to_owned(), c["lastSeq"].as_u64().unwrap()))
+    .collect();
+  got.sort();
+  assert_eq!(got, [("kick/xqc".to_owned(), 9), ("twitch/forsen".to_owned(), 5), ("youtube/chan".to_owned(), 2)]);
+  // the server sends 4 and 5 again after the drop: heard once each, drawn once
+  let drawn = |rx: &std::sync::mpsc::Receiver<NetEvent>| {
+    std::iter::from_fn(|| rx.try_recv().ok()).filter(|e| matches!(e, NetEvent::Gif(_))).count()
+  };
+  assert_eq!(drawn(&rx), 2);
+  for seq in [4, 5] {
+    dispatch(&numbered("twitch/forsen", seq), &mut st, &out);
+  }
+  assert_eq!(drawn(&rx), 0, "the replay is not drawn again");
+  // a late number below the highest, never heard, is a frame like any other (workers are not in strict order)
+  dispatch(&numbered("twitch/forsen", 3), &mut st, &out);
+  assert_eq!(drawn(&rx), 1);
+  assert_eq!(st.seqs.top("twitch/forsen"), Some(5));
+}
+
+#[test]
+fn a_numbered_frame_from_a_room_we_are_not_in_takes_no_slot_and_a_restarted_count_is_heard() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  apply(&mut st, Cmd::Join(Platform::Twitch, "forsen".into()));
+  for bad in ["twitch/other", "kick/forsen", "dm/forsen", "twitch/", "twitch/a b", "forsen"] {
+    dispatch(&numbered(bad, 1), &mut st, &out);
+  }
+  assert!(st.seqs.is_empty());
+  // a number that is not a number
+  let mut v = numbered("twitch/forsen", 1);
+  v["_seq"] = json!("1");
+  dispatch(&v, &mut st, &out);
+  v["_seq"] = json!(-1);
+  dispatch(&v, &mut st, &out);
+  assert!(st.seqs.is_empty());
+  while rx.try_recv().is_ok() {}
+  // the server's count restarts after an idle room expires: far below what we heard is a new start, not a repeat
+  dispatch(&numbered("twitch/forsen", 5000), &mut st, &out);
+  dispatch(&numbered("twitch/forsen", 2), &mut st, &out);
+  assert_eq!(st.seqs.top("twitch/forsen"), Some(2));
+  assert_eq!(std::iter::from_fn(|| rx.try_recv().ok()).count(), 2);
+  // never more than the server takes in one ack
+  for i in 0..400 {
+    st.seqs.note(&format!("kick/r{i}"), 1);
+  }
+  assert!(ack(&st).unwrap()["channels"].as_array().unwrap().len() <= 200);
 }
 
 // a twitch room joins heatsync's copy of its chat too, and leaves it with the room
