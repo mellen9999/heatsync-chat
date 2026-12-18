@@ -6,6 +6,7 @@ use crate::emotes::Leg;
 use crate::i18n::{f, t};
 use crate::model::message::{Message, Platform, flag};
 use crate::model::origin::RACE_MS;
+use crate::model::runs::Penalty;
 use crate::model::settings::Counter;
 use crate::model::whisper;
 use crate::net::hs_ws::Cmd as HsCmd;
@@ -494,7 +495,7 @@ impl App {
       }
       Chat::ClearUser { login, secs } => {
         tab.clear_user(Platform::Twitch, &login);
-        let row = removed(Platform::Twitch, Removed::User(&login, secs));
+        let row = removed(Platform::Twitch, Removed::User(&login, Penalty::from_secs(secs), ""));
         self.mod_log(Platform::Twitch, ch, row.body.to_string());
         self.chatlog.log(Platform::Twitch, ch, &row);
         let fold = self.set.collapse_timeouts;
@@ -1121,11 +1122,11 @@ impl App {
       NetEvent::NeedsLink(p, key, why) => self.needs_link(p, &key, &why),
       NetEvent::NotSent(r) => self.held_back(r),
       NetEvent::Leg { send, platform, chan, landed } => self.pending.posted(&send, platform, &chan, landed),
-      NetEvent::RelayClear { platform, key, login, secs } => {
+      NetEvent::RelayClear { platform, key, login, penalty, by } => {
         // a removal must find every line: what is still waiting shows first
         let waiting = self.pacer.flush(&key);
         self.relay_show(platform, &key, waiting, false);
-        let row = removed(platform, Removed::User(&login, secs));
+        let row = removed(platform, Removed::User(&login, penalty, &by));
         self.chatlog.log(platform, &key, &row);
         for i in self.tabs_with(platform, &key) {
           let v = self.tabs[i].chat();
@@ -1205,31 +1206,8 @@ impl App {
   }
 }
 
-// what a moderator took away, as the ext's notice row words it (irc.js CLEARCHAT/CLEARMSG): a timeout
-// green, a ban, a wipe or a deletion red. the line itself stays, dimmed
-pub(super) enum Removed<'a> {
-  Line(&'a str),
-  User(&'a str, Option<u32>),
-  All,
-}
-
-pub(super) fn removed(p: Platform, what: Removed) -> Message {
-  let (text, ink) = match what {
-    Removed::Line("") => (t("app.net.removed_line").to_owned(), theme::red()),
-    Removed::Line(who) => (f("app.net.removed_line_of", &[("who", who)]), theme::red()),
-    Removed::User(who, Some(s)) => (f("app.net.timed_out", &[("who", who), ("secs", &s.to_string())]), theme::green()),
-    Removed::User(who, None) => (f("app.net.banned", &[("who", who)]), theme::red()),
-    Removed::All => (t("app.net.cleared").to_owned(), theme::red()),
-  };
-  let run = match what {
-    Removed::User(who, secs) => Some(Box::new(crate::model::runs::Run::new(who, &text, secs.is_none()))),
-    _ => None,
-  };
-  let mut m = Message::system(now_ms(), p, text);
-  m.color = ink;
-  m.x = run.map(|run| Box::new(crate::model::message::Extra { run: Some(run), ..Default::default() }));
-  m
-}
+mod removed;
+pub(super) use removed::{Removed, removed};
 
 #[cfg(test)]
 mod tests {

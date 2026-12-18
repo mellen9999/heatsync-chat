@@ -289,7 +289,13 @@ fn a_ban_of_either_copys_login_greys_the_sends_row() {
     one_send(&mut a, "mellen", "mellen2");
     match p {
       Platform::Twitch => a.on_chat("forsen", Chat::ClearUser { login: "mellen".into(), secs: Some(60) }),
-      _ => a.on_net(NetEvent::RelayClear { platform: p, key: "xqc".into(), login: "mellen2".into(), secs: Some(60) }),
+      _ => a.on_net(NetEvent::RelayClear {
+        platform: p,
+        key: "xqc".into(),
+        login: "mellen2".into(),
+        penalty: crate::model::runs::Penalty::Timeout(Some(60)),
+        by: "".into(),
+      }),
     }
     assert_eq!(greyed(&a), [("gfm".into(), true), ("bystander".into(), false)], "{p:?} ban");
   }

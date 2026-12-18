@@ -264,7 +264,8 @@ mod tests {
       platform: Platform::Kick,
       key: "xqc".into(),
       login: "bob".into(),
-      secs: Some(60),
+      penalty: crate::model::runs::Penalty::Timeout(Some(60)),
+      by: "".into(),
     });
     assert_eq!(&*app.tabs[i].view.last_msg().unwrap().body, "bob timed out for 60s");
     // and kick's deleted line, by the id it arrived with, even while it waits in the pacer

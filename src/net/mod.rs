@@ -126,12 +126,14 @@ pub enum NetEvent {
     key: Box<str>,
     msgs: Vec<Message>,
   },
-  // a person removed from a relayed room: timed out for `secs`, or banned (None)
+  // a person removed from a relayed room: banned, or timed out (for how long, when the frame says), and by whom
+  // when the frame names the moderator (cleaned, bounded; empty = unnamed)
   RelayClear {
     platform: Platform,
     key: Box<str>,
     login: Box<str>,
-    secs: Option<u32>,
+    penalty: crate::model::runs::Penalty,
+    by: Box<str>,
   },
   // one line a mod deleted in a relayed room, by the id it arrived with (kick names no one)
   RelayDelete {

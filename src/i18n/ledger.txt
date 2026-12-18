@@ -262,12 +262,14 @@ app.mentions.not_open	926ebc11	d1aa6606
 app.mentions.nothing_to_open	0779c316	8d2b2295
 app.mentions.scrolled_out	940f3896	f1a73239
 app.net.banned	60112773	4eb171dc
+app.net.by_mod	12d6fceb	3032e3c0
 app.net.cleared	76a1f987	c6be771e
 app.net.deleted_a_message	53f89ed6	ec2e73c4
 app.net.deleted_message_of	c64d380e	9ce2d7ad
 app.net.removed_line	baf36cf9	7b85fc9b
 app.net.removed_line_of	5d27385b	a1ab4bb3
 app.net.timed_out	ad514e7e	cefa9409
+app.net.timed_out_open	d51f1e22	59bdf451
 app.net.yt_chat_off	4739497b	004d6383
 app.net.yt_ended	6c0446c0	30fe15b1
 app.net.yt_line	bd5f5d21	b6c006e6

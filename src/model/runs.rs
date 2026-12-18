@@ -11,6 +11,20 @@ pub const MAX_LINES: usize = 200;
 const MAX_NAMES: usize = 200;
 const LINE_CHARS: usize = 120;
 
+// what a moderator did to a person: banned with no end, or timed out (for `secs`, when the frame says how long)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Penalty {
+  Ban,
+  Timeout(Option<u32>),
+}
+
+impl Penalty {
+  // twitch's CLEARCHAT: no duration = a ban
+  pub fn from_secs(secs: Option<u32>) -> Self {
+    secs.map_or(Penalty::Ban, |s| Penalty::Timeout(Some(s)))
+  }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Run {
   names: Vec<Box<str>>,

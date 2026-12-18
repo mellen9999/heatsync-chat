@@ -273,15 +273,47 @@ fn a_kick_removal_says_how_long() {
   let mut st = State::default();
   let f = |action: &str, user: &str| json!({"type": "kick-moderation", "channel": "xqc", "action": action, "username": user, "durationSec": 300});
   let got = |rx: &std::sync::mpsc::Receiver<NetEvent>| match rx.try_recv() {
-    Ok(NetEvent::RelayClear { login, secs, .. }) => Some((login.to_string(), secs)),
+    Ok(NetEvent::RelayClear { login, penalty, .. }) => Some((login.to_string(), penalty)),
     _ => None,
   };
   dispatch(&f("timeout", "Bob"), &mut st, &out);
-  assert_eq!(got(&rx), Some(("bob".into(), Some(300))));
+  assert_eq!(got(&rx), Some(("bob".into(), Penalty::Timeout(Some(300)))));
   dispatch(&f("ban", "bob"), &mut st, &out);
-  assert_eq!(got(&rx), Some(("bob".into(), None)));
+  assert_eq!(got(&rx), Some(("bob".into(), Penalty::Ban)));
   dispatch(&f("ban", "a b\n"), &mut st, &out);
   assert_eq!(got(&rx), None);
+}
+
+// a timeout the frame gives no length for is still a timeout, never a ban; the moderator rides along, cleaned
+#[test]
+fn a_kick_timeout_with_no_length_is_not_a_ban_and_names_its_moderator() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  let mut got = |frame: Value| {
+    dispatch(&frame, &mut st, &out);
+    match rx.try_recv() {
+      Ok(NetEvent::RelayClear { penalty, by, .. }) => Some((penalty, by.to_string())),
+      _ => None,
+    }
+  };
+  let base = |extra: Value| {
+    let mut v = json!({"type": "kick-moderation", "channel": "xqc", "action": "timeout", "username": "bob"});
+    v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+    v
+  };
+  assert_eq!(got(base(json!({}))), Some((Penalty::Timeout(None), String::new())));
+  assert_eq!(got(base(json!({"durationSec": 0}))), Some((Penalty::Timeout(None), String::new())));
+  assert_eq!(
+    got(base(json!({"durationSec": 60, "moderator": "Mod One"}))),
+    Some((Penalty::Timeout(Some(60)), "Mod One".into()))
+  );
+  assert_eq!(got(base(json!({"action": "ban", "moderator": "mod"}))), Some((Penalty::Ban, "mod".into())));
+  // hostile: controls and direction marks go, the length is bounded, a non-string is no name
+  let hostile = format!("a\u{202e}b\n\u{0}c{}", "x".repeat(500));
+  let (_, by) = got(base(json!({"moderator": hostile}))).unwrap();
+  assert!(by.starts_with("abc") && by.len() <= 40 && !by.chars().any(|c| c.is_control() || c == '\u{202e}'));
+  assert_eq!(got(base(json!({"moderator": 7}))), Some((Penalty::Timeout(None), String::new())));
 }
 
 // a kick delete names the line, never a person: it greys that line, and a junk or missing id removes nothing

@@ -22,6 +22,7 @@ use crate::cosmetics::id::PaintId;
 use crate::heatsync::valid_name;
 use crate::model::livegate::Ask;
 use crate::model::message::Platform;
+use crate::model::runs::Penalty;
 use crate::model::stream_events::{self, Ev, Gate, Kind};
 
 const URL: &str = "wss://heatsync.org/ws?b=1";
@@ -524,10 +525,15 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       }
       let login: Box<str> =
         v.get("username").and_then(Value::as_str).filter(|u| ident::relay_key(u))?.to_lowercase().into();
-      let secs = (v.get("action").and_then(Value::as_str) == Some("timeout"))
-        .then(|| v.get("durationSec").and_then(Value::as_u64).filter(|&s| s > 0).map(|s| s.min(u32::MAX as u64) as u32))
-        .flatten();
-      send(NetEvent::RelayClear { platform: Platform::Kick, key, login, secs })
+      // the action the frame names decides the words: a timeout with no length is still a timeout
+      let penalty = if v.get("action").and_then(Value::as_str) == Some("timeout") {
+        let secs = v.get("durationSec").and_then(Value::as_u64).filter(|&s| s > 0);
+        Penalty::Timeout(secs.map(|s| s.min(u32::MAX as u64) as u32))
+      } else {
+        Penalty::Ban
+      };
+      let by = v.get("moderator").and_then(Value::as_str).map(relay::mod_name).unwrap_or_default();
+      send(NetEvent::RelayClear { platform: Platform::Kick, key, login, penalty, by })
     }
     "youtube:chat" => {
       let key: Box<str> = v.get("channelId").and_then(Value::as_str).filter(|c| ident::relay_key(c))?.into();

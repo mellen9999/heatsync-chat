@@ -60,6 +60,20 @@ pub fn merge_hs(into: &mut Box<[HsEmote]>, add: &[HsEmote]) -> bool {
   true
 }
 
+// the moderator a kick removal names, as one short plain word: controls and direction marks dropped, bounded
+pub fn mod_name(s: &str) -> Box<str> {
+  let clean: String = s
+    .chars()
+    .filter(|c| {
+      !c.is_control()
+        && !('\u{200b}'..='\u{200f}').contains(c)
+        && !('\u{202a}'..='\u{202e}').contains(c)
+        && !('\u{2066}'..='\u{2069}').contains(c)
+    })
+    .collect();
+  clamp(clean.trim(), 40).into()
+}
+
 fn base(platform: Platform, id: &str, login: &str, nick: &str, color: Option<&str>, body: String, ts: i64) -> Message {
   // a kick or youtube line is one line: a break in it drew a second row with no name, looking like a notice
   // (one byte for one, so the emote positions already read off it still fit)
