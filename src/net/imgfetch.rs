@@ -81,12 +81,74 @@ pub(super) async fn image(
   if let Ok(Some(bytes)) = tokio::task::spawn_blocking(move || file.and_then(|f| cache::read_file(&f))).await {
     return hand_to_decoder(&dec, DecodeJob { id, url, h, bytes, store: false }, &out);
   }
-  let Ok(_permit) = gate.acquire().await else { return };
-  match http::capped(http.get(&*url).send().await, MAX_IMAGE_BYTES).await {
+  // each try takes a place at the gate and gives it back before any wait, so a picture waiting out its
+  // pause never holds one of the few places other pictures need
+  let get = |u: String| {
+    let (http, gate) = (http.clone(), gate.clone());
+    async move {
+      let Ok(_permit) = gate.acquire().await else { return Err("stopped".to_string()) };
+      http::capped(http.get(&u).send().await, MAX_IMAGE_BYTES).await
+    }
+  };
+  match fetch_with_help(&url, get, tokio::time::sleep).await {
     Ok(bytes) => hand_to_decoder(&dec, DecodeJob { id, url, h, bytes, store: true }, &out),
     Err(e) => {
       out.send(NetEvent::Image(id, h, Err(e)));
     }
+  }
+}
+
+// the pauses between the quick tries at a picture a provider failed to send
+const QUICK_WAITS_MS: [u64; 3] = [1_000, 2_000, 4_000];
+// the providers heatsync keeps its own copy of (the server's list, no heatsync host: nothing lends itself)
+const MIRRORED: [&str; 5] =
+  ["cdn.7tv.app", "cdn.betterttv.net", "cdn.frankerfacez.com", "files.kick.com", "static-cdn.jtvnw.net"];
+const MIRROR_MAX_URL: usize = 512;
+
+// heatsync's own copy of a provider's picture (`/api/emotes/cdn`, the site's fallback): only for an address the
+// server would take, so nothing else is ever sent to it
+pub(super) fn mirror(url: &str) -> Option<String> {
+  let host = url::host(url)?.to_ascii_lowercase();
+  let ok = url.len() <= MIRROR_MAX_URL && url::allowed(url) && MIRRORED.contains(&host.as_str());
+  ok.then(|| format!("{}/api/emotes/cdn?u={}", super::ORIGIN, crate::util::path_seg(url)))
+}
+
+// a failure that may pass by itself (no answer, a timeout, a 5xx, "slow down"); a 404 or 403 will not
+fn worth_retrying(e: &str) -> bool {
+  match e.strip_prefix("http ").and_then(|c| c.parse::<u16>().ok()) {
+    Some(code) => code >= 500 || code == 408 || code == 429,
+    None => !matches!(e, "too large" | "stopped"),
+  }
+}
+
+// a picture from its provider: a few quick tries with a growing pause (1s, 2s, 4s) while the failure may pass,
+// then ONE ask of heatsync's own copy, then the error (the registry waits minutes before it asks again). a 404
+// skips the quick tries and goes straight to the copy, which may hold what the provider dropped. at most five
+// requests per picture, whatever the network does, and the caller is the picture's only task
+async fn fetch_with_help<G, GF, W, WF>(url: &str, mut get: G, mut wait: W) -> Result<Vec<u8>, String>
+where
+  G: FnMut(String) -> GF,
+  GF: std::future::Future<Output = Result<Vec<u8>, String>>,
+  W: FnMut(Duration) -> WF,
+  WF: std::future::Future<Output = ()>,
+{
+  let mut err = match get(url.to_owned()).await {
+    Ok(b) => return Ok(b),
+    Err(e) => e,
+  };
+  for ms in QUICK_WAITS_MS {
+    if !worth_retrying(&err) {
+      break;
+    }
+    wait(Duration::from_millis(ms)).await;
+    match get(url.to_owned()).await {
+      Ok(b) => return Ok(b),
+      Err(e) => err = e,
+    }
+  }
+  match mirror(url) {
+    Some(m) => get(m).await.map_err(|_| err),
+    None => Err(err),
   }
 }
 
@@ -175,6 +237,129 @@ mod image_io {
     assert_eq!(failed, 2, "each picture fails instead of loading forever");
     assert_eq!(said.len(), 1, "{said:?}");
     assert_eq!(*said[0], said[0].to_lowercase());
+  }
+
+  // the fetch under test: each url answers from its own script, every ask and every pause is written down
+  struct Net {
+    asked: std::cell::RefCell<Vec<String>>,
+    paused: std::cell::RefCell<Vec<u64>>,
+    script: std::cell::RefCell<std::collections::VecDeque<Result<Vec<u8>, String>>>,
+  }
+
+  fn net(script: &[Result<&[u8], &str>]) -> Net {
+    let script = script.iter().map(|r| r.map(|b| b.to_vec()).map_err(String::from)).collect();
+    Net { asked: Default::default(), paused: Default::default(), script: std::cell::RefCell::new(script) }
+  }
+
+  fn go(n: &Net, url: &str) -> Result<Vec<u8>, String> {
+    run(fetch_with_help(
+      url,
+      |u| {
+        n.asked.borrow_mut().push(u);
+        let r = n.script.borrow_mut().pop_front().unwrap_or_else(|| Err("script ran out".into()));
+        async move { r }
+      },
+      |d| {
+        n.paused.borrow_mut().push(d.as_millis() as u64);
+        async {}
+      },
+    ))
+  }
+
+  const PROVIDER: &str = "https://cdn.7tv.app/emote/01ABC/2x.webp";
+
+  #[test]
+  fn a_picture_that_failed_once_is_asked_for_again_within_seconds() {
+    let n = net(&[Err("http 503"), Err("operation timed out"), Ok(b"png")]);
+    assert_eq!(go(&n, PROVIDER).unwrap(), b"png");
+    assert_eq!(*n.paused.borrow(), [1_000, 2_000], "a growing pause, not minutes");
+    assert!(n.asked.borrow().iter().all(|u| u == PROVIDER), "the provider answered, no copy asked for");
+  }
+
+  #[test]
+  fn a_provider_that_stays_down_costs_four_tries_and_one_ask_of_heatsyncs_copy() {
+    let n = net(&[Err("http 503"), Err("http 503"), Err("http 502"), Err("http 503"), Ok(b"png")]);
+    assert_eq!(go(&n, PROVIDER).unwrap(), b"png", "the copy's picture is drawn");
+    assert_eq!(*n.paused.borrow(), [1_000, 2_000, 4_000]);
+    let asked = n.asked.borrow();
+    assert_eq!(asked.len(), 5);
+    assert_eq!(asked[4], "https://heatsync.org/api/emotes/cdn?u=https%3A%2F%2Fcdn.7tv.app%2Femote%2F01ABC%2F2x.webp");
+  }
+
+  #[test]
+  fn everything_failing_ends_after_five_asks_and_says_the_providers_error() {
+    let n = net(&[Err("connection refused"); 9]);
+    assert_eq!(go(&n, PROVIDER).unwrap_err(), "connection refused");
+    assert_eq!(n.asked.borrow().len(), 5, "never a storm, whatever the network does");
+    let n = net(&[Err("http 503"), Err("http 503"), Err("http 503"), Err("http 503"), Err("http 404")]);
+    assert_eq!(go(&n, PROVIDER).unwrap_err(), "http 503", "the provider's error, not the copy's");
+  }
+
+  #[test]
+  fn a_picture_the_provider_says_is_gone_is_not_asked_for_again_but_the_copy_is() {
+    let n = net(&[Err("http 404"), Ok(b"old")]);
+    assert_eq!(go(&n, PROVIDER).unwrap(), b"old", "the copy may hold what the provider dropped");
+    assert!(n.paused.borrow().is_empty(), "no quick tries for a picture that does not exist");
+    assert_eq!(n.asked.borrow().len(), 2);
+    let n = net(&[Err("http 404"), Err("http 404")]);
+    assert_eq!(go(&n, PROVIDER).unwrap_err(), "http 404");
+    assert!(n.paused.borrow().is_empty());
+    assert_eq!(n.asked.borrow().len(), 2);
+  }
+
+  #[test]
+  fn heatsyncs_own_pictures_have_no_copy_to_ask_and_a_big_one_is_not_retried() {
+    let own = "https://cdn.heatsync.org/uploads/abc.webp";
+    let n = net(&[Err("http 503"); 5]);
+    assert!(go(&n, own).is_err());
+    assert_eq!(n.asked.borrow().len(), 4, "the quick tries, and nothing lent");
+    let n = net(&[Err("too large"), Ok(b"x")]);
+    assert_eq!(go(&n, PROVIDER).unwrap(), b"x");
+    assert!(n.paused.borrow().is_empty());
+  }
+
+  #[test]
+  fn only_a_provider_address_the_server_would_take_is_sent_to_heatsync() {
+    for ok in [
+      "https://cdn.betterttv.net/emote/5f/2x.webp",
+      "https://cdn.frankerfacez.com/emote/1/2",
+      "https://files.kick.com/emotes/9/fullsize",
+      "https://static-cdn.jtvnw.net/emoticons/v2/1/default/dark/2.0",
+    ] {
+      assert!(
+        mirror(ok).is_some_and(|m| m.starts_with("https://heatsync.org/api/emotes/cdn?u=https%3A%2F%2F")),
+        "{ok}"
+      );
+    }
+    let long = format!("https://cdn.7tv.app/emote/{}/1x.webp", "a".repeat(600));
+    for no in [
+      "http://cdn.7tv.app/emote/1/1x.webp",
+      "https://evil.example/emote/1/1x.webp",
+      "https://cdn.7tv.app.evil.example/e/1x.webp",
+      "https://user@cdn.7tv.app/emote/1/1x.webp",
+      "https://cdn.7tv.app:444/emote/1/1x.webp",
+      "https://cdn.heatsync.org/uploads/a.webp",
+      "https://heatsync.org/uploads/a.webp",
+      "https://d3aqoihi2n8ty8.cloudfront.net/x.png",
+      "https://cdn.7tv.app/emote/a b/1x.webp",
+      "",
+      long.as_str(),
+    ] {
+      assert!(mirror(no).is_none(), "{no}");
+    }
+    // a query on the address cannot add a parameter of its own to the copy's address
+    let m = mirror("https://cdn.7tv.app/emote/1/1x.webp?a=1&u=2").unwrap();
+    assert_eq!(m.matches('&').count(), 0, "{m}");
+  }
+
+  #[test]
+  fn which_failures_are_worth_another_try() {
+    for yes in ["http 500", "http 503", "http 429", "http 408", "operation timed out", "error sending request"] {
+      assert!(worth_retrying(yes), "{yes}");
+    }
+    for no in ["http 404", "http 403", "http 410", "http 400", "too large", "stopped"] {
+      assert!(!worth_retrying(no), "{no}");
+    }
   }
 
   // a cache file that blocks on read (a fifo) may hold up only its own picture, not the net thread
