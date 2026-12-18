@@ -7,6 +7,7 @@ use super::App;
 use super::engage::{PostCtx, engage_rows, own_rows};
 use super::overlay::Overlay;
 use crate::cosmetics::id::PaintId;
+use crate::model::cardlinks::Link;
 use crate::model::filter::{self, DEFAULT_MUTE_MS};
 use crate::model::message::Platform;
 use crate::model::modcmd::{DURATIONS, Verb};
@@ -89,6 +90,8 @@ pub enum Act {
   Clip,
   // the person's card, and the things a card (or a line menu) does to them
   Card,
+  // a page of theirs in the browser (the card's rows: heatsync profile, chatter page, a platform's page)
+  Open(Link),
   Mention,
   Whisper,
   Mute,
@@ -413,6 +416,7 @@ impl App {
       (Act::FilterTo, Some(who), _) => self.find_for(&who.login),
       (Act::Logs, Some(who), _) => self.logs_open(&who),
       (Act::Card, Some(who), _) => self.open_card(who),
+      (Act::Open(link), Some(who), _) => self.open_page(link, &who),
       (Act::Mention, Some(who), _) => self.type_into_line(&format!("@{} ", who.nick)),
       (Act::Whisper, Some(who), _) => self.type_into_line(&format!("/w {} ", who.login)),
       (Act::Mute, Some(who), _) => {

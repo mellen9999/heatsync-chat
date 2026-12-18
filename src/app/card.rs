@@ -10,6 +10,7 @@ use super::overlay::Overlay;
 use super::pop::{Act, Subject};
 use crate::cosmetics::id::PaintId;
 use crate::model::card::{Info, shadow_id};
+use crate::model::cardlinks::{self, Link};
 use crate::model::message::Platform;
 use crate::model::tabs::Kind;
 use crate::net::{Cmd, social};
@@ -45,6 +46,11 @@ fn hotkey(a: &Act) -> Option<char> {
     Act::Mute | Act::Unmute => Some('m'),
     Act::Block | Act::Unblock => Some('b'),
     Act::Clip => Some('c'),
+    Act::Open(Link::Profile) => Some('h'),
+    Act::Open(Link::Chatter) => Some('p'),
+    Act::Open(Link::Page(Platform::Twitch)) => Some('t'),
+    Act::Open(Link::Page(Platform::Kick)) => Some('i'),
+    Act::Open(Link::Page(Platform::Youtube)) => Some('y'),
     _ => None,
   }
 }
@@ -142,8 +148,27 @@ impl App {
       rows.push((Act::Follow(!f), if f { t("app.card.unfollow") } else { t("app.card.follow") }.into()));
     }
     rows.extend(self.person_rows(who));
+    // their pages: heatsync profile, chatter page, then each platform they are on
+    let known = if let Load::Done(i) = info { Some(i) } else { None };
+    rows.extend(
+      cardlinks::links(who.platform, &who.login, &who.user_id, known)
+        .into_iter()
+        .map(|l| (Act::Open(l), t(l.label()).to_owned())),
+    );
     rows.extend(self.clip_row(who, info, clip));
     rows
+  }
+
+  // a page of theirs in the browser: the address is built again from the card's checked names
+  pub(super) fn open_page(&mut self, link: Link, who: &Subject) {
+    let known = match self.cards.get(who.platform, &who.login) {
+      Some(Load::Done(i)) => Some(i),
+      _ => None,
+    };
+    let Some(url) = cardlinks::url(link, who.platform, &who.login, &who.user_id, known) else { return };
+    if let Err(e) = crate::util::open::open_url(&url) {
+      self.say(crate::i18n::f("app.pop.cant_open_browser", &[("why", &e.to_string())]));
+    }
   }
 
   // the open card read again from the cache (a follow changed it): its facts and its rows
@@ -237,6 +262,12 @@ impl App {
       Key::Named(NamedKey::Enter) => return self.card_pick(),
       // the ext's hotkey for its clip button
       Key::Character("c") => return self.clip_press(),
+      // their chatter page: its words may not hold a `p` to underline in every language, so the key is its own
+      Key::Character("p") if !self.mods.control_key() && !self.mods.alt_key() => {
+        let Some(i) = c.menu.items.iter().position(|(a, _)| *a == Act::Open(Link::Chatter)) else { return };
+        c.menu.at = i;
+        return self.card_pick();
+      }
       Key::Named(NamedKey::Escape) | Key::Character("q") => self.close_card(),
       Key::Character(k) if !self.mods.control_key() && !self.mods.alt_key() => {
         let Some(i) = k.chars().next().and_then(|ch| c.menu.key_row(ch)).filter(|_| k.chars().count() == 1) else {
@@ -364,5 +395,59 @@ mod tests {
     assert!(has(rows(&app, Platform::Youtube, "UC8yh-UI81uUteMDSOwQyx1g", none())));
     assert!(!has(rows(&app, Platform::Twitch, "55", none())), "twitch ids are not shadowed here");
     assert!(!has(rows(&app, Platform::Kick, "", none())), "no id on the line");
+  }
+
+  // the key of a page row shows underlined only when the row's words hold its letter: every language keeps the
+  // platform's own name in them
+  #[test]
+  fn every_language_keeps_the_letter_of_a_page_key_in_the_words() {
+    for l in 0..crate::i18n::lang::CODES.len() {
+      for link in
+        [Link::Profile, Link::Page(Platform::Twitch), Link::Page(Platform::Kick), Link::Page(Platform::Youtube)]
+      {
+        let words = crate::i18n::raw(l, link.label()).unwrap_or_default();
+        let key = hotkey(&Act::Open(link)).unwrap();
+        assert!(words.to_lowercase().contains(key), "{}: {words}", crate::i18n::lang::CODES[l]);
+      }
+    }
+  }
+
+  // a card lists its person's pages, signed out too: the chatter page and their own platform's page at once, the
+  // heatsync profile and the other platforms once heatsync has said who they are
+  #[test]
+  fn a_card_lists_the_persons_pages() {
+    let (net, _rx) = Net::tap();
+    let app = App::new(net, vec!["forsen".into()], false);
+    let acts = |app: &App, info: Info| -> Vec<Act> {
+      let who = Subject {
+        platform: Platform::Kick,
+        chan: "room".into(),
+        login: "kim".into(),
+        nick: "kim".into(),
+        user_id: "7".into(),
+        msg_id: "".into(),
+        color: 0,
+        own: false,
+        paint: None,
+      };
+      app
+        .card_rows(&who, &Load::Done(info), &Clip::default())
+        .into_iter()
+        .map(|r| r.0)
+        .filter(|a| matches!(a, Act::Open(_)))
+        .collect()
+    };
+    use Link::*;
+    assert_eq!(acts(&app, Info::default()), [Act::Open(Chatter), Act::Open(Page(Platform::Kick))]);
+    let known = Info {
+      registered: true,
+      username: Some("kim".into()),
+      pages: vec![(Platform::Twitch, "kim".into())],
+      ..Info::default()
+    };
+    assert_eq!(
+      acts(&app, known),
+      [Act::Open(Profile), Act::Open(Chatter), Act::Open(Page(Platform::Kick)), Act::Open(Page(Platform::Twitch))]
+    );
   }
 }

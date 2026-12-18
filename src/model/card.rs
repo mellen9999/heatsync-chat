@@ -3,6 +3,7 @@
 // and how much the archive has seen of them. every part may be missing; a missing part shows nothing
 // (never a guess: "not following" only when the server said so)
 use super::ident;
+use super::message::Platform;
 use crate::i18n::{f, t};
 use serde_json::Value;
 
@@ -36,6 +37,10 @@ pub struct Info {
   pub follow: Option<bool>,
   // their twitch channel is live right now (the ext's gate for the card's clip action)
   pub live: bool,
+  // their heatsync username (a real account's: what the profile page is under), and the page names the account
+  // links on each platform, each checked against its platform's rule (what the card's page rows open)
+  pub username: Option<Box<str>>,
+  pub pages: Vec<(Platform, Box<str>)>,
 }
 
 // the account a kick or youtube chatter gets on heatsync when they never signed up (`kick_<id>`,
@@ -220,6 +225,8 @@ pub fn parse(v: &Value, now: i64) -> Info {
     p.get("twitch_is_live").and_then(Value::as_bool) == Some(true)
       || p.pointer("/live_status/twitch").and_then(Value::as_bool) == Some(true)
   });
+  let username = real.and_then(|p| text(p, "/username")).filter(|n| crate::heatsync::valid_name(n)).map(Into::into);
+  let pages = pages_of(real);
   Info {
     registered: profile.is_some() && !anonymous,
     rows,
@@ -233,7 +240,32 @@ pub fn parse(v: &Value, now: i64) -> Info {
     note,
     follow,
     live,
+    username,
+    pages,
   }
+}
+
+// the names the account shows on each platform (`display_identity`, else the linked login), each only if it
+// passes that platform's rule: twitch lowercase, a kick slug, a youtube handle with its `@`
+fn pages_of(profile: Option<&Value>) -> Vec<(Platform, Box<str>)> {
+  let Some(p) = profile else { return Vec::new() };
+  let pick = |a: &str, b: &str| text(p, a).or_else(|| text(p, b));
+  let mut out = Vec::new();
+  if let Some(n) = pick("/display_identity/twitch", "/twitch_username").filter(|n| ident::twitch_login(n)) {
+    out.push((Platform::Twitch, n.to_ascii_lowercase().into()));
+  }
+  if let Some(n) =
+    pick("/display_identity/kick", "/kick_username").map(str::to_ascii_lowercase).filter(|n| ident::kick_slug(n))
+  {
+    out.push((Platform::Kick, n.into()));
+  }
+  if let Some(n) = pick("/display_identity/youtube", "/youtube_username") {
+    let bare = n.strip_prefix('@').unwrap_or(n);
+    if ident::yt_handle(bare) {
+      out.push((Platform::Youtube, format!("@{bare}").into()));
+    }
+  }
+  out
 }
 
 // a picture url we will fetch: an allowlisted image host, bounded
@@ -258,6 +290,30 @@ mod tests {
   use serde_json::json;
 
   const NOW: i64 = 1793399211099; // 2026-10-30
+
+  // the names behind the card's page rows: the heatsync username and one name per platform, each checked
+  #[test]
+  fn the_card_keeps_the_names_its_pages_are_under_and_drops_the_hostile_ones() {
+    let got = |profile: Value| parse(&json!({"profile": profile}), NOW);
+    let i = got(
+      json!({"username": "Alice", "display_identity": {"twitch": "Alice_TV", "kick": "alice-k", "youtube": "alice"}}),
+    );
+    assert_eq!(i.username.as_deref(), Some("Alice"));
+    assert_eq!(
+      i.pages,
+      [(Platform::Twitch, "alice_tv".into()), (Platform::Kick, "alice-k".into()), (Platform::Youtube, "@alice".into())]
+    );
+    // the linked logins stand in when there is no display identity; a handle may already carry its @
+    let i = got(json!({"username": "bob", "twitch_username": "bob", "youtube_username": "@bobyt"}));
+    assert_eq!(i.pages, [(Platform::Twitch, "bob".into()), (Platform::Youtube, "@bobyt".into())]);
+    // hostile: nothing that is not a name makes a page
+    let i = got(json!({"username": "a b", "display_identity": {"twitch": "a/b", "kick": "../x", "youtube": "x y"}}));
+    assert_eq!((i.username, i.pages), (None, vec![]));
+    let i = got(json!({"username": 5, "twitch_username": ["x"], "kick_username": "A".repeat(99)}));
+    assert_eq!((i.username, i.pages), (None, vec![]));
+    // no account: none
+    assert_eq!(parse(&json!({"profile": {"is_anonymous": true, "username": "x"}}), NOW).username, None);
+  }
 
   #[test]
   fn spans_read_short() {
