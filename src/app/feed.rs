@@ -118,6 +118,12 @@ impl App {
 
   // who you follow changed (a follow, or a login moved them): the list is read again, now if it is in view
   pub(super) fn feed_refollowed(&mut self) {
+    self.feed_reread();
+  }
+
+  // what the list holds is out of date (a post came back, who you follow moved): read again, now if it is in view,
+  // else on the next look
+  pub(super) fn feed_reread(&mut self) {
     self.feed.fetched = 0;
     if self.kind() == Kind::Feed {
       self.feed_entered();

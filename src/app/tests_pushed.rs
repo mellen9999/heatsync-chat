@@ -559,3 +559,33 @@ fn a_vote_made_elsewhere_turns_the_arrow_on_every_copy() {
   frame(&mut app, json!({"type": "vote:mine", "message_id": "0000a1", "voted": true}));
   assert!(!voted(&app, "0000a1"));
 }
+
+// a post an admin restored comes back without a restart: the list is read again, now when it is in view
+#[test]
+fn a_restored_post_reads_the_feed_again() {
+  let (mut app, mut asked, feed) = boot();
+  frame(&mut app, json!({"type": "message:hidden", "id": "0000a1", "reason": "x"}));
+  assert!(app.feed.find("0000a1").is_none());
+  sent(&mut asked);
+  app.feed.loading = false;
+  app.feed.fetched = now_ms();
+  frame(&mut app, json!({"type": "message:unhidden", "id": "0000a1"}));
+  let feeds = |asked: &mut Asked| {
+    sent(asked).iter().filter(|c| matches!(c, Cmd::Social(crate::net::social::Cmd::Feed { page: 1, .. }))).count()
+  };
+  assert_eq!(feeds(&mut asked), 1, "the feed tab is up: read again now");
+  // a burst is one ask, and a frame without an id is none
+  frame(&mut app, json!({"type": "message:unhidden", "id": "0000a1"}));
+  frame(&mut app, json!({"type": "message:unhidden"}));
+  assert_eq!(feeds(&mut asked), 0);
+  // not in view: nothing asked, but the next look reads
+  app.feed.loading = false;
+  let other = app.tabs.iter().position(|t| t.kind == Kind::Chat).unwrap();
+  app.select(other);
+  app.feed.fetched = now_ms();
+  frame(&mut app, json!({"type": "message:unhidden", "id": "0000a1"}));
+  assert_eq!(feeds(&mut asked), 0);
+  assert_eq!(app.feed.fetched, 0);
+  app.select(feed);
+  assert_eq!(feeds(&mut asked), 1);
+}

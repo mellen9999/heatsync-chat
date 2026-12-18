@@ -140,6 +140,11 @@ pub fn bookmark(v: &Value) -> Option<(Box<str>, bool)> {
   Some((post_id(v.get("id"))?, v.get("on").and_then(Value::as_bool)?))
 }
 
+// `message:unhidden {id}`: an admin restored a hidden post
+pub fn unhidden(v: &Value) -> Option<Box<str>> {
+  post_id(body(v).get("id"))
+}
+
 // `message-pinned {message_id, pinned_at, pinned_by}` / `message-unpinned {message_id}`: an admin pinned or unpinned a
 // feed post. only which post is read: a pin frame carries nothing to draw, the pinned list is read again for that
 pub fn pin_moved(v: &Value) -> Option<Box<str>> {
@@ -235,6 +240,15 @@ pub fn note_changed(v: &Value) -> Option<Box<str>> {
 mod tests {
   use super::*;
   use serde_json::json;
+
+  #[test]
+  fn a_restored_post_is_named_by_its_id() {
+    assert_eq!(unhidden(&json!({"id": "4A"})).as_deref(), Some("4a"));
+    assert_eq!(unhidden(&json!({"data": {"id": "4a"}})).as_deref(), Some("4a"));
+    for bad in [json!({}), json!({"id": 4}), json!({"id": "../4a"}), json!({"message_id": "4a"})] {
+      assert_eq!(unhidden(&bad), None, "{bad}");
+    }
+  }
 
   #[test]
   fn a_pin_frame_names_the_post_and_nothing_else() {

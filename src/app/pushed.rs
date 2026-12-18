@@ -17,6 +17,7 @@ impl App {
     match ev {
       NetEvent::ProfileColor(c) => self.on_profile_color(c),
       NetEvent::PostHidden(id) => self.post_gone(&id, false),
+      NetEvent::PostUnhidden(id) => self.post_back(&id),
       NetEvent::PostDeleted(id) => self.post_gone(&id, true),
       NetEvent::PostEdited(e) => self.on_post_edited(e),
       NetEvent::PostMeta(m) => self.on_post_meta(m),
@@ -184,6 +185,11 @@ impl App {
 
   // a post is gone for everyone: out of every list and thread. one its author deleted empties its chat line to
   // "message deleted"; one moderation hid is greyed like any delete, its words still readable
+  // an admin restored a hidden post: the rows that dropped it are gone, so the list is read again
+  fn post_back(&mut self, _id: &str) {
+    self.feed_reread();
+  }
+
   pub(super) fn post_gone(&mut self, id: &str, deleted: bool) {
     for t in self.tabs.iter_mut().filter(|t| t.kind == Kind::Chat) {
       if deleted {
