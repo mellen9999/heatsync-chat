@@ -1,6 +1,6 @@
 // the colour of each action word in a message menu. one map for every heatsync app: the site's
 // shared/menu-actions.vectors.json, held here byte for byte (src/ui/menu-actions.vectors.json). an action's
-// words are bold in its kind's colour (reply blue, mention magenta, copy gray, open cyan, mod yellow, delete
+// words are bold in its kind's colour (reply blue, mention magenta, copy green, open cyan, mod yellow, delete
 // and ban red, the rest the text colour); a name in the row is dim and not bold (ui/menu.rs draws it).
 // the tests below fail when this port and the file differ, or when a row of the line menu has no id
 use super::pop::Act;
@@ -19,12 +19,12 @@ pub enum Kind {
 }
 
 impl Kind {
-  // the theme colour it is drawn in (the map's slot: blue, magenta, dim, cyan, yellow, red, fg)
+  // the theme colour it is drawn in (the map's slot: blue, magenta, green, cyan, yellow, red, fg)
   pub fn ink(self) -> u32 {
     match self {
       Kind::Reply => theme::blue(),
       Kind::Mention => theme::magenta(),
-      Kind::Copy => theme::dim(),
+      Kind::Copy => theme::green(),
       Kind::Open => theme::cyan(),
       Kind::Mod => theme::yellow(),
       Kind::Danger => theme::red(),
@@ -146,6 +146,7 @@ mod tests {
       "fg" => theme::fg(),
       "dim" => theme::dim(),
       "red" => theme::red(),
+      "green" => theme::green(),
       "yellow" => theme::yellow(),
       "blue" => theme::blue(),
       "magenta" => theme::magenta(),
@@ -268,7 +269,7 @@ mod tests {
   fn the_asked_colours() {
     assert_eq!(ink(&Act::Reply), Some(theme::blue()));
     assert_eq!(ink(&Act::Mention), Some(theme::magenta()));
-    assert_eq!(ink(&Act::CopyMessage), Some(theme::dim()));
+    assert_eq!(ink(&Act::CopyMessage), Some(theme::green()));
     assert_eq!(ink(&Act::Logs), Some(theme::cyan()));
     assert_eq!(ink(&Act::Do(Verb::Timeout(60))), Some(theme::yellow()));
     assert_eq!(ink(&Act::Do(Verb::Ban)), Some(theme::red()));

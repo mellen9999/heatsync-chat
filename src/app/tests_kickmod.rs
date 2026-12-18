@@ -198,7 +198,7 @@ fn the_line_menus_rows_are_drawn_in_their_actions_colour() {
       .map(|(x, y)| app.canvas.px[(y * w + x) as usize])
       .collect()
   };
-  let accents = [theme::blue(), theme::magenta(), theme::cyan(), theme::yellow(), theme::red()];
+  let accents = [theme::blue(), theme::magenta(), theme::green(), theme::cyan(), theme::yellow(), theme::red()];
   let mut seen = std::collections::BTreeSet::new();
   for (i, act) in rows.iter().enumerate() {
     let ink = crate::app::menuink::ink(act).unwrap_or_else(|| panic!("{act:?} ({}) has no colour", labels[i]));
@@ -218,7 +218,7 @@ fn the_line_menus_rows_are_drawn_in_their_actions_colour() {
   for (ink, what) in [
     (theme::blue(), "reply"),
     (theme::magenta(), "mention"),
-    (theme::dim(), "copy"),
+    (theme::green(), "copy"),
     (theme::cyan(), "open"),
     (theme::yellow(), "mod"),
     (theme::red(), "danger"),
