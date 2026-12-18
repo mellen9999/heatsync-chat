@@ -58,6 +58,8 @@ pub fn id(act: Act) -> Option<&'static str> {
     Act::OpToFeed => "quote",
     Act::Mention => "mention",
     Act::Whisper => "whisper",
+    Act::Dm => "dm",
+    Act::Open(_) => "open",
     Act::CopyName => "copy_name",
     Act::CopyMessage => "copy_message",
     Act::CopyLink => "copy_link",
