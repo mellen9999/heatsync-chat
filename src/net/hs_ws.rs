@@ -100,6 +100,8 @@ struct State {
   // last `_seq` seen per kick room, so the server can replay what we missed
   kick_seq: HashMap<Box<str>, u64>,
   yt_status: HashMap<Box<str>, Box<str>>,
+  // the video each youtube feed was answered with (`youtube:status` videoId): what `youtube:unsubscribe` names
+  yt_video: HashMap<Box<str>, Box<str>>,
   gate: Gate,
   token: Option<String>,
   // a socket has run before, so the next one is a comeback
@@ -276,13 +278,22 @@ fn apply(st: &mut State, c: Cmd) -> Vec<Value> {
     }
     Cmd::YtUnsub(h) => {
       st.yt.remove(&h);
-      st.yt_status.remove(&h);
-      // without a videoId the server ref-counts and reaps on drop
+      let feed = yt_feed(&h);
+      st.yt_status.remove(&feed);
+      let mut out = Vec::new();
+      // the server lets go of a video only when told (`youtube:unsubscribe`), and only this feed's video: another
+      // feed on the same video keeps it
+      if let Some(video) = st.yt_video.remove(&feed)
+        && !st.yt_video.values().any(|v| *v == video)
+      {
+        out.push(json!({"type": "youtube:unsubscribe", "videoId": &*video}));
+      }
+      // the room: the server's leave takes twitch and kick only, so for now this one is ignored there
       let key = crate::model::hsorigin::room(&h);
       if st.rooms.remove(&("youtube", key.clone())) {
-        return vec![json!({"type": "channel:leave", "platform": "youtube", "channel": &*key})];
+        out.push(json!({"type": "channel:leave", "platform": "youtube", "channel": &*key}));
       }
-      Vec::new()
+      out
     }
     _ => Vec::new(),
   }
@@ -325,7 +336,12 @@ fn yt_sub(key: &str) -> Value {
   if ident::yt_channel_id(key) {
     return json!({"type": "youtube:subscribe", "url": format!("https://www.youtube.com/channel/{key}/live"), "channelId": key});
   }
-  json!({"type": "youtube:subscribe", "url": key, "channelId": key.to_ascii_lowercase()})
+  json!({"type": "youtube:subscribe", "url": key, "channelId": yt_feed(key)})
+}
+
+// the name a youtube feed's frames call it by (`channelId`): a channel id as it is, a handle lowercase
+fn yt_feed(key: &str) -> Box<str> {
+  if ident::yt_channel_id(key) { key.into() } else { key.to_ascii_lowercase().into() }
 }
 
 type Socket = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
@@ -568,6 +584,15 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
     "youtube:status" => {
       let key: Box<str> = v.get("channelId").and_then(Value::as_str).filter(|c| ident::relay_key(c))?.into();
       let status: Box<str> = v.get("status").and_then(Value::as_str)?.chars().take(32).collect::<String>().into();
+      // the video the feed is on, kept even when the status is the one it already had (a feed can change video)
+      match v.get("videoId").and_then(Value::as_str).filter(|i| ident::slug(i, 16)) {
+        Some(id) if st.yt_video.len() < MAX_ROOMS || st.yt_video.contains_key(&key) => {
+          st.yt_video.insert(key.clone(), id.into());
+        }
+        Some(_) => {}
+        // a status with no video (not live, an error) says the feed holds none now
+        None => _ = st.yt_video.remove(&key),
+      }
       if st.yt_status.get(&key) == Some(&status) {
         return None;
       }

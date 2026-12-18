@@ -879,6 +879,40 @@ fn a_youtube_feed_joins_its_origin_room_and_leaves_it() {
   assert!(st.rooms.is_empty());
 }
 
+// the server lets go of a youtube video only on `youtube:unsubscribe {videoId}`, and the video is in the answer
+// to the subscribe: closing a feed sends it, once the last feed on that video is gone, and never a made-up id
+#[test]
+fn closing_a_youtube_feed_says_which_video_to_let_go_of() {
+  let (tx, _rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  let status =
+    |ch: &str, video: Value, s: &str| json!({"type": "youtube:status", "channelId": ch, "videoId": video, "status": s});
+  for h in ["@a", "@b", "@c"] {
+    apply(&mut st, Cmd::YtSub(h.into()));
+  }
+  dispatch(&status("@a", json!("vid_AAAAAAA"), "live"), &mut st, &out);
+  dispatch(&status("@b", json!("vid_AAAAAAA"), "live"), &mut st, &out);
+  dispatch(&status("@c", json!("../x"), "live"), &mut st, &out);
+  let unsub = |st: &mut State, h: &str| {
+    apply(st, Cmd::YtUnsub(h.into())).into_iter().filter(|v| v["type"] == "youtube:unsubscribe").collect::<Vec<_>>()
+  };
+  assert!(unsub(&mut st, "@a").is_empty(), "@b is still on that video");
+  assert_eq!(unsub(&mut st, "@b"), [json!({"type": "youtube:unsubscribe", "videoId": "vid_AAAAAAA"})]);
+  assert!(unsub(&mut st, "@c").is_empty(), "an id that is not a video id is never sent");
+  assert!(unsub(&mut st, "@b").is_empty(), "once");
+  // not live: no video to let go of
+  apply(&mut st, Cmd::YtSub("@D".into()));
+  dispatch(&status("@d", json!("vid_BBBBBBB"), "live"), &mut st, &out);
+  dispatch(&status("@d", json!(""), "not-live"), &mut st, &out);
+  assert!(unsub(&mut st, "@D").is_empty());
+  // a handle typed in capitals is named lowercase by the answer, and found again by it
+  apply(&mut st, Cmd::YtSub("@E".into()));
+  dispatch(&status("@e", json!("vid_CCCCCCC"), "live"), &mut st, &out);
+  assert_eq!(unsub(&mut st, "@E").len(), 1);
+  assert!(st.yt_video.is_empty());
+}
+
 // the picture of a twitch gif-keyboard line comes to the room we joined, like `chat:origin`: one event for a
 // room we are in, nothing for another room, a host that is not giphy or tenor, or a frame that names no line
 #[test]
