@@ -4,7 +4,7 @@
 // to the room and adds it to your heatsync inventory. every response is hostile: names, ids, urls and flags are
 // checked here, and a result the viewer's switches hide (or one that says nothing of its flags) is never offered
 use crate::i18n::t;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::Value;
 
@@ -225,6 +225,34 @@ pub struct Step {
   pub chase: bool,
 }
 
+// what an answer adds to a list: the hits whose name holds `low` (the search, lowercased), one result per name,
+// the first to come (the emote law: a look-alike never sits in a list; the picker's search is where another picture
+// of a name is picked on purpose). `have` holds the names the list already has (and takes the ones added); `skip`
+// vetoes a name that already means something here, and what is blocked. the exact name leads, the rest keep the
+// order they came in
+pub fn novel(
+  low: &str,
+  incoming: impl Iterator<Item = Hit>,
+  have: &mut HashSet<Box<str>>,
+  skip: impl Fn(&str, &str) -> bool,
+) -> Vec<Hit> {
+  let mut add: Vec<Hit> = Vec::new();
+  for h in incoming {
+    if !h.name.to_lowercase().contains(low) || have.contains(&h.name) || skip(&h.name, &h.url) {
+      continue;
+    }
+    have.insert(h.name.clone());
+    add.push(h);
+  }
+  add.sort_by_key(|h| !h.name.eq_ignore_ascii_case(low));
+  add
+}
+
+// a catalog hit as a candidate in a list: nothing is picked by arriving (`Registry`)
+pub fn pick_of(h: &Hit) -> Pick {
+  Pick { name: h.name.clone(), what: h.source.what(), emote: true, code: None, pic: Some(Rec::of(h)), mark: None }
+}
+
 // the catalog leg of one tab cycle
 pub struct Cycle {
   pub search: Box<str>,
@@ -306,33 +334,13 @@ impl Cycle {
     }
     // the emote provider priority (ext emoteProviderPriority default, the law's order): ffz, 7tv, bttv
     let incoming = ffz.into_iter().chain(stv).chain(bttv).flat_map(|p| p.hits);
-    let low = self.search.to_lowercase();
-    // one result per name, the first to come (the emote law: a look-alike never sits in the cycle; the
-    // picker's search is where another picture of a name is picked on purpose). `skip` vetoes a name that
-    // already means something here, and what is blocked
-    let mut have: std::collections::HashSet<Box<str>> = self.hits.values().map(|h| h.name.clone()).collect();
-    let mut add: Vec<Hit> = Vec::new();
-    for h in incoming {
-      if !h.name.to_lowercase().contains(&low) || have.contains(&h.name) || skip(&h.name, &h.url) {
-        continue;
-      }
-      have.insert(h.name.clone());
-      add.push(h);
-    }
-    // exact name first inside the new block, the rest in the order they came
-    add.sort_by_key(|h| !h.name.eq_ignore_ascii_case(&low));
+    let mut have: HashSet<Box<str>> = self.hits.values().map(|h| h.name.clone()).collect();
+    let mut add = novel(&self.search.to_lowercase(), incoming, &mut have, skip);
     let was_empty = matches.is_empty();
     add.truncate(MAX_MATCHES.saturating_sub(matches.len()));
     let added = add.len();
     for h in add {
-      matches.push(Pick {
-        name: h.name.clone(),
-        what: h.source.what(),
-        emote: true,
-        code: None,
-        pic: Some(Rec::of(&h)),
-        mark: None,
-      });
+      matches.push(pick_of(&h));
       self.hits.insert(matches.len() - 1, h);
     }
     if matches.len() >= MAX_MATCHES {

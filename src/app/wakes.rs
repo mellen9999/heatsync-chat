@@ -27,6 +27,7 @@ impl App {
         ("tag", self.tag_due()),
         ("gifs", self.gifs.due()),
         ("picker search", self.pick_due),
+        ("list top-up", self.top_up_due()),
         ("alert peek", self.peek_due()),
         ("update", self.upd.due),
         ("heat", self.heat_due),

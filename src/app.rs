@@ -1233,6 +1233,9 @@ impl ApplicationHandler<NetEvent> for App {
     if self.pick_due.is_some_and(|t| t <= now) {
       self.picker_search_tick();
     }
+    if self.top_up_due().is_some_and(|t| t <= now) {
+      self.top_up_tick();
+    }
     if self.peek_due().is_some_and(|t| t <= now) {
       self.peek_tick();
     }

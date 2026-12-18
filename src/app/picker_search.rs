@@ -61,6 +61,10 @@ impl App {
   // a page came back. one for any ask but the newest is dropped. tiles are added and re-ranked; the pick and
   // scroll stay on what they were on
   pub(super) fn on_picker_search(&mut self, epoch: u32, pages: [Option<Page>; 4]) {
+    // the `:` list's own ask comes back by this event too (its epoch is its own): the picker does not read it
+    if self.top_up_answer(epoch, &pages) {
+      return;
+    }
     let Some(p) = self.picker.as_mut() else { return };
     let Some(step) = p.search.absorb(epoch, pages) else { return };
     p.set_note(if step.failed { t("app.picker.catalogs_down").into() } else { String::new() });

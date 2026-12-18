@@ -2,6 +2,8 @@
 // and drawn with the tab tooltip (whichever is up) over the bottom of the chat
 use winit::keyboard::{Key, NamedKey};
 
+mod top;
+
 use super::App;
 use crate::model::complete::Complete;
 use crate::model::message::Platform;
@@ -21,6 +23,8 @@ pub(super) struct SuggestUi {
   pub(super) rows: Vec<(usize, Rect)>,
   // the row the pointer is on (reversed in place of the keyboard's pick until a key moves)
   pub(super) hot: Option<usize>,
+  // the `:` list's catalog top-up (top.rs)
+  pub(super) top: top::TopUp,
 }
 
 impl App {
@@ -37,6 +41,7 @@ impl App {
       return;
     }
     self.sug.at = (text.as_str().into(), cur);
+    self.sug.top.due = None;
     let old = self.sug.list.take();
     let Some((kind, range)) = trigger(text, cur) else {
       // a bare word: its season copies are asked while it is typed
@@ -49,6 +54,8 @@ impl App {
     // the season's own pictures of what the list shows (holiday emotes first); a late one remakes the list
     if kind == Kind::Emote {
       self.ask_variants(&word, items.iter().filter(|p| p.emote).map(|p| p.name.clone()).collect());
+      // the catalog's emotes join the end of the list when it lands (or at once, from a kept answer)
+      self.top_up_plan(&word, &mut items);
     }
     if items.is_empty() {
       return;
