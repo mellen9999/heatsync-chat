@@ -1586,6 +1586,8 @@ settings.ban_reasons.label	5b112c8f	0a5694e7
 settings.ban_reasons.tip	c17ce17d	ae91cb8a
 settings.big_emote_lines.label	e6e348c1	18d05ced
 settings.big_emote_lines.tip	2d057965	b51f6a06
+settings.blocked_emotes.label	5f393a4c	7e16f557
+settings.blocked_emotes.tip	9eae3555	09fe028e
 settings.cat.chat	a24bf9ab	fd578844
 settings.cat.display	4569f715	2d475f35
 settings.cat.filters	abd6be4c	d5817634
@@ -1759,10 +1761,12 @@ settings.lists.btn.row	39fa3544	dce36beb
 settings.lists.btn.timeout	4c7671ad	f296cec4
 settings.lists.btn.unban	df085d5f	bbf143b4
 settings.lists.forever	7a8f8078	8b20e4a9
+settings.lists.from_account	c5db985b	b24231e8
 settings.lists.hidden	a37c15d3	b1a2ddc9
 settings.lists.hint.alerts	ee7fac66	3c2a6e54
 settings.lists.hint.buttons	c88371e6	d47edeaa
 settings.lists.hint.commands	d6913662	3e04957c
+settings.lists.hint.emotes	c87ff58a	d821fcea
 settings.lists.hint.follows	b588be53	2f99e68d
 settings.lists.hint.people	df32a368	006365dd
 settings.lists.hint.reasons	b119eb78	4a66f6fe
@@ -1772,6 +1776,7 @@ settings.lists.keys.addable	55eaa2bd	bc82d8a7
 settings.lists.keys.alerts	3923cd58	41ab757b
 settings.lists.keys.buttons	82bbd886	15d1744e
 settings.lists.keys.edit	e33214f2	1260e7c0
+settings.lists.keys.emotes	eec86e28	b007143a
 settings.lists.keys.follows	c9c118f5	16c01597
 settings.lists.keys.people	346b9dda	6267b460
 settings.lists.keys.rules	e2aa94cc	9dfeec26
@@ -1781,6 +1786,7 @@ settings.lists.more.alerts	c3cbb8a2	6ea24580
 settings.lists.more.rules	93b4e6ae	1677c62d
 settings.lists.muted	7e68976a	3fd7b0ca
 settings.lists.no_pings	6f65f06f	52dbe403
+settings.lists.none.emotes	bb9df2c3	267a80e8
 settings.lists.none.misc	739865dc	b13a0b0b
 settings.lists.none.people	e5b1c038	c0ee210c
 settings.lists.off	ab3a8a0a	8d72a724
@@ -1789,6 +1795,7 @@ settings.lists.prompt	bd167b12	bff0a4c7
 settings.lists.title.alerts	80a687c6	f00a44bc
 settings.lists.title.buttons	494769c1	470d1cca
 settings.lists.title.commands	12c17834	2c83eaac
+settings.lists.title.emotes	5f393a4c	7e16f557
 settings.lists.title.follows	d9e0c3bb	29909971
 settings.lists.title.people	11feda95	10a055c5
 settings.lists.title.reasons	5b112c8f	0a5694e7

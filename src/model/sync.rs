@@ -65,6 +65,7 @@ fn get_cell(d: &Def, s: &Settings) -> Option<Cell> {
     | Ctl::Alerts
     | Ctl::Events
     | Ctl::Commands
+    | Ctl::BlockedEmotes
     | Ctl::Rules
     | Ctl::Reasons
     | Ctl::Buttons(..)

@@ -111,6 +111,8 @@ pub enum Ctl {
   Events,
   // your own slash commands: opens their list screen
   Commands,
+  // the emotes you blocked, by name: opens their list screen
+  BlockedEmotes,
   // the mod toolbar's picked buttons (a mask over model::modbar::CATALOG), typed as `/cmd x 1m ban`
   Buttons(fn(&Settings) -> u16, fn(&mut Settings, u16)),
   // a few words typed as `/cmd words` (a font family, a file path): kept as typed, `off` clears them
@@ -228,7 +230,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 90] = [
+pub static DEFS: [Def; 91] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -460,6 +462,18 @@ pub static DEFS: [Def; 90] = [
     ctl: pill!(render_inventory),
     fx: Fx::Look,
     wire: Wire::Bool("renderInventoryEmotes"),
+  },
+  Def {
+    id: "blocked_emotes",
+    cmd: None,
+    cat: Cat::Display,
+    section: "cosmetics",
+    label: "blocked emotes",
+    tip: "emotes you blocked, listed by name. enter opens the list: x lets one draw again. a block made on another device shows without a name",
+    alias: "blocked emotes unblock block list hidden emote",
+    ctl: Ctl::BlockedEmotes,
+    fx: Fx::None,
+    wire: Wire::None,
   },
   Def {
     id: "personal_emotes",

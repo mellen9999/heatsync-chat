@@ -1075,6 +1075,7 @@ impl App {
       }
       NetEvent::BlockedHashes(h) => {
         self.res.blocked.set_server(h);
+        self.blocked_emotes_sync();
         self.relayout_where(None);
       }
       // the account refused a block or an unblock made here: the change is taken back, as the line said
@@ -1086,6 +1087,7 @@ impl App {
           }
         }
         self.res.blocked.save();
+        self.blocked_emotes_sync();
         self.relayout_where(None);
         self.input_dirty = true;
         self.wake();

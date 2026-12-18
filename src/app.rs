@@ -56,6 +56,7 @@ mod kickleg;
 mod layout;
 mod link;
 mod lists;
+mod lists_emotes;
 mod live_dots;
 mod livepicks;
 mod lock;

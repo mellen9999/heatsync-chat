@@ -9,6 +9,7 @@ use winit::keyboard::{Key, NamedKey};
 use super::App;
 use super::filters::span_text;
 use super::screen::{Page, Target};
+use crate::emotes::block::Entry;
 use crate::i18n::{f, t};
 use crate::model::filter;
 use crate::model::filtercmd::{self, Cmd, RuleCmd};
@@ -32,6 +33,8 @@ pub(super) enum Kind {
   Buttons,
   // which followed channels show their event lines, and for which games (app/followevents.rs)
   Follows,
+  // the emotes you blocked, by name (app/lists_emotes.rs)
+  Emotes,
 }
 
 impl Kind {
@@ -45,6 +48,7 @@ impl Kind {
       Kind::Commands => "commands",
       Kind::Buttons => "buttons",
       Kind::Follows => "follows",
+      Kind::Emotes => "emotes",
     }
   }
 
@@ -53,7 +57,7 @@ impl Kind {
   }
 
   fn addable(self) -> bool {
-    !matches!(self, Kind::People | Kind::Buttons | Kind::Follows)
+    !matches!(self, Kind::People | Kind::Buttons | Kind::Follows | Kind::Emotes)
   }
 
   fn hint(self) -> &'static str {
@@ -82,6 +86,7 @@ impl Kind {
   fn none(self) -> &'static str {
     match self {
       Kind::People => t("settings.lists.none.people"),
+      Kind::Emotes => t("settings.lists.none.emotes"),
       _ => t("settings.lists.none.misc"),
     }
   }
@@ -103,6 +108,8 @@ enum Del {
   Command(String),
   // a mod toolbar button, by its place in the catalog
   Button(usize),
+  // a blocked emote, by its entry in the block list
+  Emote(Entry),
 }
 
 struct Item {
@@ -132,6 +139,8 @@ pub(super) struct Ls {
   pub(super) peek: super::alert_peek::State,
   // the follow events screen: what the account holds, and the search
   pub(super) fe: super::followevents::View,
+  // the blocked emotes as the app holds them (app/lists_emotes.rs)
+  pub(super) emotes: Vec<(Entry, Option<Box<str>>)>,
 }
 
 impl Ls {
@@ -187,6 +196,10 @@ impl Ls {
         })
         .collect(),
       Kind::Follows => Vec::new(),
+      Kind::Emotes => super::lists_emotes::rows(&self.emotes)
+        .into_iter()
+        .map(|(text, detail, e)| item(&text, &detail, Del::Emote(e)))
+        .collect(),
       Kind::Rules => fl
         .rules()
         .describe()
@@ -250,6 +263,7 @@ impl Ls {
       (_, true) if self.kind == Kind::Rules => t("settings.lists.keys.rules"),
       (_, true) => t("settings.lists.keys.addable"),
       _ if self.kind == Kind::Buttons => t("settings.lists.keys.buttons"),
+      _ if self.kind == Kind::Emotes => t("settings.lists.keys.emotes"),
       _ => t("settings.lists.keys.people"),
     }
   }
@@ -269,6 +283,7 @@ impl App {
   pub(super) fn list_open(&mut self, kind: Kind) {
     let hidden = self.tabs.get(self.active).map(|t| t.view.hidden_users()).unwrap_or_default();
     let (mr, mr_note) = (self.mrules.clone(), self.mrules_note());
+    let emotes = if kind == Kind::Emotes { self.res.blocked.entries() } else { Vec::new() };
     self.open_screen(Page::List);
     if let Some(s) = &mut self.screen {
       let cmds = self.ucmds.iter().map(|(n, e)| (n.to_owned(), e.to_owned())).collect();
@@ -286,6 +301,7 @@ impl App {
         mask,
         peek: Default::default(),
         fe: Default::default(),
+        emotes,
       }));
     }
     if kind == Kind::Follows {
@@ -294,6 +310,9 @@ impl App {
     if kind == Kind::Alerts {
       // another device may have changed them since the last read
       self.mrules_look();
+    }
+    if kind == Kind::Emotes {
+      self.blocked_emotes_look();
     }
   }
 
@@ -360,6 +379,7 @@ impl App {
       Del::Rule(n) => self.list_run(Cmd::Rule(RuleCmd::Del(n.to_string()))),
       Del::Alert(id) => self.mrules_remove(id),
       Del::Button(_) => {}
+      Del::Emote(e) => self.blocked_emote_free(&e, &item.text),
       Del::Command(n) => {
         let said = self.ucmd_remove(&n);
         self.list_cmds_sync();
@@ -413,7 +433,7 @@ impl App {
         Some(c) => c,
         None => return,
       },
-      Kind::People | Kind::Alerts | Kind::Commands | Kind::Buttons | Kind::Follows => return,
+      Kind::People | Kind::Alerts | Kind::Commands | Kind::Buttons | Kind::Follows | Kind::Emotes => return,
     };
     // a rule that would not save stays in the box, with why, so it can be fixed
     let refused = editing.is_some() && matches!(cmd, Cmd::Usage(_));

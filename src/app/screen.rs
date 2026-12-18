@@ -302,7 +302,7 @@ fn settings_lines(q: &str, set: &Settings) -> (Vec<L>, Vec<Target>) {
         let n = crate::model::filter::with(|f| f.rules().len());
         (opens(if n == 0 { t("settings.screen.none").to_owned() } else { n.to_string() }), None)
       }
-      Ctl::Alerts | Ctl::Events | Ctl::Commands | Ctl::Link(..) => (OPENS.to_owned(), None),
+      Ctl::Alerts | Ctl::Events | Ctl::Commands | Ctl::BlockedEmotes | Ctl::Link(..) => (OPENS.to_owned(), None),
       Ctl::People => {
         let (m, b) = crate::model::filter::with(|f| (f.mutes().len(), f.blocks_sorted().len()));
         (
@@ -776,6 +776,7 @@ impl App {
         Ctl::Alerts if adjust.is_none() => self.list_open(Kind::Alerts),
         Ctl::Events if adjust.is_none() => self.list_open(Kind::Follows),
         Ctl::Commands if adjust.is_none() => self.list_open(Kind::Commands),
+        Ctl::BlockedEmotes if adjust.is_none() => self.list_open(Kind::Emotes),
         Ctl::Link(url) if adjust.is_none() => self.open_link(url),
         Ctl::Buttons(..) if adjust.is_none() => self.list_open(Kind::Buttons),
         // the font row picks from the installed families
@@ -795,6 +796,7 @@ impl App {
         | Ctl::Alerts
         | Ctl::Events
         | Ctl::Commands
+        | Ctl::BlockedEmotes
         | Ctl::Link(..)
         | Ctl::Buttons(..)
         | Ctl::Text(..) => {}
@@ -1088,13 +1090,14 @@ mod tests {
           | Ctl::Alerts
           | Ctl::Events
           | Ctl::Commands
+          | Ctl::BlockedEmotes
           | Ctl::Buttons(..)
           | Ctl::Link(..)
       ) || d.fx == Fx::Font;
       assert_eq!(b.ends_with(OPENS), opens, "{}: {b:?}", d.id);
       lists += usize::from(opens);
     }
-    assert_eq!(lists, 9, "the seven lists, the font picker and the paint builder's page");
+    assert_eq!(lists, 10, "the eight lists, the font picker and the paint builder's page");
   }
 
   #[test]

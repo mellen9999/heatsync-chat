@@ -149,6 +149,17 @@ fn any_form(url: &str, mut f: impl FnMut(&str) -> bool) -> bool {
   f(sha_hex(url, &mut [0; 64]))
 }
 
+// one block as the blocked emotes list holds it
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Entry {
+  // ours: the emote's key
+  Key(Box<str>),
+  // from before keys were kept: the name
+  Legacy(Box<str>),
+  // only the account knows it: the key, no name
+  Server(Box<str>),
+}
+
 #[derive(Default)]
 pub struct Blocked {
   // our own blocks, one per EXACT emote (rule 9): its key -> the name it was blocked under. a key is
@@ -217,6 +228,39 @@ impl Blocked {
     gone
   }
 
+  // every block there is to show, A to Z by name: ours with the name they were made under, the old
+  // name-only ones, then the account's own that carry no name (its list is hashes only). a key held
+  // both here and on the account is one row
+  pub fn entries(&self) -> Vec<(Entry, Option<Box<str>>)> {
+    let mut named: Vec<(Entry, Option<Box<str>>)> =
+      self.keys.iter().map(|(k, n)| (Entry::Key(k.clone()), Some(n.clone()))).collect();
+    named.extend(self.legacy.iter().map(|n| (Entry::Legacy(n.clone()), Some(n.clone()))));
+    named.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+    let mut bare: Vec<Box<str>> = self.server.iter().filter(|h| !self.keys.contains_key(*h)).cloned().collect();
+    bare.sort();
+    named.extend(bare.into_iter().map(|h| (Entry::Server(h), None)));
+    named
+  }
+
+  // one listed block let go. the keys the account should forget too (none for a name-only one)
+  pub fn forget(&mut self, e: &Entry) -> Vec<String> {
+    match e {
+      Entry::Key(k) => {
+        self.keys.remove(k);
+        self.server.remove(k);
+        vec![k.to_string()]
+      }
+      Entry::Legacy(n) => {
+        self.legacy.remove(n);
+        Vec::new()
+      }
+      Entry::Server(h) => {
+        self.server.remove(h);
+        vec![h.to_string()]
+      }
+    }
+  }
+
   // the account refused a block made here: take it back. true when it was there
   pub fn unfile(&mut self, key: &str) -> bool {
     self.keys.remove(key).is_some()
@@ -274,6 +318,24 @@ pub fn right_click(owned: bool, blocked: bool) -> Click {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  // the list shows every kind of block once, by name, and letting one go leaves the others
+  #[test]
+  fn every_block_is_listed_once_and_one_can_be_let_go() {
+    let mut b = Blocked::default();
+    b.block("Zed", "https://cdn.7tv.app/emote/ZED/1x.webp", Scope::Channel);
+    b.legacy.insert("Old".into());
+    b.set_server(vec!["ZED".into(), "ACCOUNTONLY".into()]);
+    let e = b.entries();
+    let names: Vec<_> = e.iter().map(|(_, n)| n.as_deref()).collect();
+    assert_eq!(names, [Some("Old"), Some("Zed"), None], "A to Z, the nameless last, ZED held twice is one row");
+    assert_eq!(b.forget(&e[1].0), ["ZED"]);
+    assert!(!b.contains("Zed", "https://cdn.7tv.app/emote/ZED/1x.webp"), "gone here and on the account's copy");
+    assert!(b.forget(&e[0].0).is_empty(), "a name-only block has no key for the account");
+    assert_eq!(b.entries().len(), 1);
+    assert_eq!(b.forget(&Entry::Server("ACCOUNTONLY".into())), ["ACCOUNTONLY"]);
+    assert!(b.entries().is_empty());
+  }
 
   #[test]
   fn right_click_precedence() {

@@ -189,3 +189,63 @@ fn the_mod_buttons_row_opens_a_list_of_buttons_to_switch() {
   assert_eq!(app.set.mod_buttons, 0b01);
   assert!(!app.screen.as_ref().unwrap().ls.as_ref().unwrap().adding);
 }
+
+// a block outlives its emote: once it stops drawing nothing on screen offers the unblock, so the emote
+// settings list every block by name and x lets one draw again
+#[test]
+fn blocked_emotes_are_listed_by_name_and_x_lets_one_draw_again() {
+  use crate::emotes::block::Scope;
+  let mut app = boot();
+  app.res.blocked.block("Zed", "https://cdn.7tv.app/emote/ZED/1x.webp", Scope::Channel);
+  app.res.blocked.block("Abe", "https://cdn.betterttv.net/emote/ABE/1x.webp", Scope::Channel);
+  via_settings(&mut app, "blocked_emotes");
+  assert_eq!(rows(&app), ["Abe|", "Zed|"], "by name, nothing to add");
+  press(&mut app, "x");
+  assert!(!app.res.blocked.contains("Abe", "https://cdn.betterttv.net/emote/ABE/1x.webp"));
+  assert!(app.res.blocked.contains("Zed", "https://cdn.7tv.app/emote/ZED/1x.webp"), "the other stays");
+  assert_eq!(rows(&app), ["Zed|"]);
+  press(&mut app, "x");
+  assert_eq!(rows(&app), ["no emotes blocked|"]);
+  app.on_key(Key::Named(NamedKey::Escape), None);
+  assert!(app.screen.is_none());
+}
+
+// the account's list is hashes only: a block made on another device shows by the start of its key, x frees
+// it and tells the account, and the account's refusal puts it back in the list
+#[test]
+fn a_block_from_another_device_is_listed_and_freed_through_the_account() {
+  use crate::emotes::block::Entry;
+  use crate::net::emote_ops::EmoteCmd;
+  let (net, mut rx) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into()], false);
+  app.me = Some(crate::net::auth::Me {
+    username: "m".into(),
+    platform: "twitch".into(),
+    twitch: Some("m".into()),
+    twitch_id: Some(1),
+    names: vec!["m".into()],
+    kick: None,
+    youtube: None,
+    packs: vec![],
+  });
+  app.res.blocked.set_server(vec!["OTHERDEVICEKEY".into()]);
+  via_settings(&mut app, "blocked_emotes");
+  let sent = |rx: &mut tokio::sync::mpsc::UnboundedReceiver<crate::net::Cmd>| -> Vec<EmoteCmd> {
+    std::iter::from_fn(|| rx.try_recv().ok())
+      .filter_map(|c| if let crate::net::Cmd::Emote(e) = c { Some(e) } else { None })
+      .collect()
+  };
+  assert!(sent(&mut rx).iter().any(|c| matches!(c, EmoteCmd::Blocked)), "opening it asks the account again");
+  assert_eq!(rows(&app), ["OTHERDEV|from your account"]);
+  press(&mut app, "x");
+  assert_eq!(rows(&app), ["no emotes blocked|"]);
+  assert!(matches!(&sent(&mut rx)[..], [EmoteCmd::Unblock { hashes, .. }] if hashes == &["OTHERDEVICEKEY"]));
+  // refused: the block is back, and the open list shows it again
+  app.on_net(crate::net::NetEvent::EmoteUndone {
+    block: false,
+    name: "OTHERDEV".into(),
+    hashes: vec!["OTHERDEVICEKEY".into()],
+  });
+  assert!(app.res.blocked.entries().iter().any(|(e, _)| *e == Entry::Key("OTHERDEVICEKEY".into())));
+  assert_eq!(rows(&app), ["OTHERDEV|"]);
+}
