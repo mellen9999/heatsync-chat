@@ -403,7 +403,8 @@ fn token(p: Platform, v: &str) -> String {
 pub enum Cmd {
   // None = open the form
   Join(Option<String>),
-  Part,
+  // None = this tab; Some = the tab of that channel
+  Part(Option<String>),
   // save the temporary tab
   Keep,
   // this tab's stream, in mpv or the browser
@@ -419,7 +420,7 @@ pub fn command(text: &str) -> Option<Cmd> {
   let (head, rest) = t.split_once(char::is_whitespace).unwrap_or((t, ""));
   match head.to_ascii_lowercase().as_str() {
     "/join" => Some(Cmd::Join((!rest.trim().is_empty()).then(|| rest.trim().to_owned()))),
-    "/part" if rest.trim().is_empty() => Some(Cmd::Part),
+    "/part" => Some(Cmd::Part((!rest.trim().is_empty()).then(|| rest.trim().to_owned()))),
     "/keep" if rest.trim().is_empty() => Some(Cmd::Keep),
     "/watch" if rest.trim().is_empty() => Some(Cmd::Watch),
     // the ext's names; /share and /open stay as aliases
@@ -762,7 +763,8 @@ mod tests {
   fn typed_commands() {
     assert_eq!(command("/join"), Some(Cmd::Join(None)));
     assert_eq!(command(" /JOIN  forsen kick:x "), Some(Cmd::Join(Some("forsen kick:x".into()))));
-    assert_eq!(command("/part"), Some(Cmd::Part));
+    assert_eq!(command("/part"), Some(Cmd::Part(None)));
+    assert_eq!(command("/part  Forsen "), Some(Cmd::Part(Some("Forsen".into()))));
     assert_eq!(command("/keep"), Some(Cmd::Keep));
     assert_eq!(command("/watch"), Some(Cmd::Watch));
     assert_eq!(command("/share"), Some(Cmd::Share));
@@ -772,7 +774,7 @@ mod tests {
     assert_eq!(command("/share now"), None);
     assert_eq!(command("/open"), Some(Cmd::Open(None)));
     assert_eq!(command("/OPEN t:xqc"), Some(Cmd::Open(Some("t:xqc".into()))));
-    assert_eq!(command("/part now"), None);
+    assert_eq!(command("/part now"), Some(Cmd::Part(Some("now".into()))), "a word after /part is the channel to leave");
     assert_eq!(command("/joined"), None);
     assert_eq!(command("hello /join"), None);
   }

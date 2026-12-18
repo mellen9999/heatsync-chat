@@ -172,7 +172,15 @@ impl App {
       Local::Emotes => self.inv_open(),
       Local::Blocked => self.blocked_here(),
       Local::Summary => self.summary_here(),
-      Local::Status => self.status_here(),
+      Local::Status(None) => self.status_here(),
+      Local::Status(Some(chan)) => self.status_open(chan.into()),
+      Local::Switch(id, on) => {
+        if let Some(d) = crate::model::schema::def(id) {
+          self.set_switch(d, on);
+          self.say(f(if on { "app.quick.is_on" } else { "app.quick.is_off" }, &[("label", d.label_t())]));
+        }
+      }
+      Local::Help(of) => self.help_of(&of),
       Local::Pred => self.pred_here(),
       Local::ModTools => self.tools_here(),
       Local::Lclear => self.lclear(),
@@ -222,6 +230,19 @@ impl App {
     true
   }
 
+  // a command's line, as the / list shows it: `/ban <user> [reason] — what it does`
+  fn help_of(&mut self, of: &str) {
+    if let Some(c) = slash::all().into_iter().find(|c| c.name == of) {
+      self.say(format!("{} {} — {}", c.name, c.args, t(c.desc)).replace("  ", " "));
+    }
+  }
+
+  // how a command is used, said when it was typed wrong
+  pub(super) fn usage_of(&mut self, name: &str) {
+    let args = slash::all().into_iter().find(|c| c.name == name).map_or("", |c| c.args);
+    self.say(f("app.input.usage", &[("cmd", name), ("args", args)]).trim_end().to_owned());
+  }
+
   // `//x` says `/x`: the one way to start a line with a slash, never a command
   fn escaped(&self) -> bool {
     slash::escaped(&self.line.text)
@@ -249,7 +270,12 @@ impl App {
       // a `/word` no parser took is never a line anywhere: the box keeps it and one line says so. `/me` is a
       // line's own form, and only a room has one
       if let Some(word) = slash::word(&self.line.text) {
+        // a listed command that took no parser was typed with words it does not know: its usage line, and it stays
+        let listed = format!("/{}", word.to_ascii_lowercase());
         if !slash::is_me(word) {
+          if slash::all().iter().any(|c| c.name == listed) {
+            return self.usage_of(&listed);
+          }
           return self.say(t("app.input.unknown_command"));
         }
         if self.kind() != Kind::Chat || self.feedish() {

@@ -41,17 +41,18 @@ impl App {
     }
   }
 
+  // the tab a name points at: a built-in by its name, a channel tab by its name or any of its channels
+  pub(super) fn tab_named(&self, q: &str) -> Option<usize> {
+    self.tabs.iter().position(|t| t.name.eq_ignore_ascii_case(q) || t.kind == Kind::Chat && spec_of(t).answers_to(q))
+  }
+
   // /tab <name>: a built-in tab by its name, or a channel tab by its name or any of its channels
   pub(super) fn goto_tab(&mut self, q: &str) {
     let q = q.trim().trim_start_matches('#').to_ascii_lowercase();
     if q.is_empty() {
       return self.say(t("app.quick.usage_tab"));
     }
-    let hit = self
-      .tabs
-      .iter()
-      .position(|t| t.name.eq_ignore_ascii_case(&q) || t.kind == Kind::Chat && spec_of(t).answers_to(&q));
-    match hit {
+    match self.tab_named(&q) {
       Some(i) if self.visible(i) => self.select(i),
       Some(_) => self.say(f("app.tab_hidden", &[("name", &q), ("key", &q)])),
       None => self.say(f("app.quick.no_tab", &[("name", &q)])),

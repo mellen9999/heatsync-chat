@@ -672,6 +672,8 @@ const RETIRED: [&str; 9] = [
 pub enum Local {
   // a switch from the schema table, by id (`/vi`, `/glow`, `/hidebots`...)
   Toggle(&'static str),
+  // /zebra on, /zebra off: that value, never a flip
+  Switch(&'static str, bool),
   // `/zoom 1.5`; None = no usable number
   Zoom(Option<u16>),
   // `/tabs left`; None = no such side
@@ -694,6 +696,8 @@ pub enum Local {
   SettingsOut,
   SettingsIn,
   Keys,
+  // /help <command>: that command's line
+  Help(String),
   // /tour: the first-run tour again
   Tour,
   // /login [platform], /logout, /account: who you are
@@ -710,8 +714,8 @@ pub enum Local {
   Blocked,
   // /summary: the tab's stream stats
   Summary,
-  // /status: the twitch channel's stream and chat modes
-  Status,
+  // /status [channel]: the twitch channel's stream and chat modes (this tab's when none is named)
+  Status(Option<String>),
   // /predictions: the twitch channel's prediction
   Pred,
   // /modtools: shield, automod, unban requests, chatters
@@ -752,6 +756,12 @@ pub fn local_cmd(text: &str) -> Option<Local> {
     return Some(Local::Counter(Counter::parse(rest)));
   }
   let (word, arg) = low.split_once(char::is_whitespace).unwrap_or((&low, ""));
+  // a switch takes on / off (bare flips it); any other word is no command, and the box says how it is used
+  if let Some(d) = schema::switch_for(word)
+    && !arg.trim().is_empty()
+  {
+    return super::quick::switch(arg).map(|on| Local::Switch(d.id, on));
+  }
   if let Some(d) = schema::by_cmd(word)
     && let Ctl::Pick(c, ..) = d.ctl
   {
@@ -790,6 +800,19 @@ pub fn local_cmd(text: &str) -> Option<Local> {
     "/unfollow" => return Some(Local::Follow(tail.to_owned(), false)),
     "/tab" => return Some(Local::Goto(tail.to_owned())),
     "/login" => return Some(Local::Login(tail.to_ascii_lowercase())),
+    "/status" | "/modes" => {
+      // a channel is one twitch name; anything else is no command, and the box keeps it
+      let chan = tail.trim_start_matches('#').to_ascii_lowercase();
+      return match tail.is_empty() {
+        true => Some(Local::Status(None)),
+        false => super::ident::twitch_login(&chan).then_some(Local::Status(Some(chan))),
+      };
+    }
+    // a command that is listed; any other word is no command, and the box keeps it
+    "/help" | "/keys" | "/?" if !tail.is_empty() => {
+      let name = format!("/{}", tail.trim_start_matches('/').to_ascii_lowercase());
+      return super::slash::all().iter().any(|c| c.name == name).then_some(Local::Help(name));
+    }
     "/set" => {
       let (k, v) = tail.split_once(char::is_whitespace).unwrap_or((tail, ""));
       return Some(Local::Set(k.to_owned(), v.trim().to_owned()));
@@ -813,7 +836,6 @@ pub fn local_cmd(text: &str) -> Option<Local> {
     "/clearsent" => Some(Local::ClearSent),
     "/blocked" => Some(Local::Blocked),
     "/summary" => Some(Local::Summary),
-    "/status" | "/modes" => Some(Local::Status),
     "/predictions" => Some(Local::Pred),
     "/modtools" | "/unbanrequests" => Some(Local::ModTools),
     w => schema::switch_for(w).map(|d| Local::Toggle(d.id)),
@@ -1306,6 +1328,21 @@ mod tests {
     assert_eq!(local_cmd("/vi"), Some(Local::Toggle("vi")));
     assert_eq!(local_cmd("  /AutoHide "), Some(Local::Toggle("auto_hide")));
     assert_eq!(local_cmd("/vi now"), None);
+    // a switch takes on / off (its word, any case); a bare one flips; anything else is not a command
+    assert_eq!(local_cmd("/zebra off"), Some(Local::Switch("zebra", false)));
+    assert_eq!(local_cmd("/vi  ON "), Some(Local::Switch("vi", true)));
+    assert_eq!(local_cmd("/hidebots on"), Some(Local::Switch("hide_bots", true)));
+    assert_eq!(local_cmd("/zebra off now"), None);
+    // /status and /modes take a channel, /help a command
+    assert_eq!(local_cmd("/status"), Some(Local::Status(None)));
+    assert_eq!(local_cmd("/Status #SomeChannel"), Some(Local::Status(Some("somechannel".into()))));
+    assert_eq!(local_cmd("/modes forsen"), Some(Local::Status(Some("forsen".into()))));
+    assert_eq!(local_cmd("/help ban"), Some(Local::Help("/ban".into())));
+    assert_eq!(local_cmd("/?  /ban"), Some(Local::Help("/ban".into())));
+    assert_eq!(local_cmd("/help nosuchthing"), None);
+    assert_eq!(local_cmd("/status not a channel"), None);
+    assert_eq!(local_cmd("/emotes refresh"), None);
+    assert_eq!(local_cmd("/live x"), None);
     assert_eq!(local_cmd("vi"), None);
     assert_eq!(local_cmd("/me waves"), None);
     assert_eq!(local_cmd("/hidebots"), Some(Local::Toggle("hide_bots")));

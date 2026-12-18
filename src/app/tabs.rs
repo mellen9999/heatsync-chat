@@ -483,10 +483,18 @@ impl App {
       ChanCmd::Share => self.share_lineup(),
       ChanCmd::Open(Some(link)) => self.open_layout(&link),
       ChanCmd::Open(None) => self.say(t("app.tabs.paste_layout")),
-      ChanCmd::Part if self.tabs.get(self.active).is_some_and(|t| !t.sources.is_empty()) => {
+      ChanCmd::Part(None) if self.tabs.get(self.active).is_some_and(|t| !t.sources.is_empty()) => {
         self.remove_tab(self.active)
       }
-      ChanCmd::Part => self.say(t("app.tabs.no_channel_to_leave")),
+      ChanCmd::Part(None) => self.say(t("app.tabs.no_channel_to_leave")),
+      // a named channel: its tab goes, wherever you are
+      ChanCmd::Part(Some(name)) => {
+        let q = name.trim().trim_start_matches('#').to_ascii_lowercase();
+        match self.tab_named(&q).filter(|&i| !self.tabs[i].sources.is_empty()) {
+          Some(i) => self.remove_tab(i),
+          None => self.say(f("app.quick.no_tab", &[("name", &q)])),
+        }
+      }
       ChanCmd::Watch => match self.tabs.get(self.active).filter(|t| !t.sources.is_empty()) {
         Some(t) => self.watch(self.active, t.watch_leg(&self.live)),
         None => self.say(t("app.no_channel_to_watch")),

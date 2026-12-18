@@ -63,7 +63,7 @@ fn refused(app: &mut App, rx: &mut Rx, line: &str) {
 fn a_word_nothing_takes_is_not_a_feed_post() {
   let (mut app, mut rx) = boot();
   on(&mut app, Kind::Feed);
-  for line in ["/shurg", "/shurg x", "/zebra off", "/status somechannel", "/help ban", "/r/foo"] {
+  for line in ["/shurg", "/shurg x", "/nosuchword a b", "/r/foo"] {
     app.line.take();
     refused(&mut app, &mut rx, line);
   }
@@ -189,4 +189,75 @@ fn a_refused_two_slash_line_stays_as_typed() {
   type_and_send(&mut app, "//shurg x");
   assert!(out(&mut rx).is_empty());
   assert_eq!(app.line.text, "//shurg x");
+}
+
+// a stray word after a command never sends it as chat: the command takes its natural word, or its usage line is said
+#[test]
+fn a_switch_takes_on_and_off_and_nothing_else() {
+  let (mut app, mut rx) = boot();
+  assert!(!app.set.zebra);
+  type_and_send(&mut app, "/zebra on");
+  assert!(app.set.zebra && app.line.text.is_empty());
+  type_and_send(&mut app, "/zebra on");
+  assert!(app.set.zebra, "on twice is still on, never a flip");
+  type_and_send(&mut app, "/zebra OFF");
+  assert!(!app.set.zebra);
+  assert_eq!(said(&app), "zebra striping off");
+  type_and_send(&mut app, "/zebra");
+  assert!(app.set.zebra, "bare still flips");
+  type_and_send(&mut app, "/vi on");
+  assert!(app.set.vi);
+  type_and_send(&mut app, "/hidebots off");
+  assert!(!app.set.hide_bots);
+  assert!(out(&mut rx).is_empty());
+  app.line.take();
+  refused_with(&mut app, &mut rx, "/zebra now", "usage: /zebra [on|off]");
+}
+
+fn refused_with(app: &mut App, rx: &mut Rx, line: &str, said_is: &str) {
+  type_and_send(app, line);
+  assert_eq!(out(rx), Vec::<String>::new(), "{line} left the machine");
+  assert_eq!(app.line.text, line, "{line} stays in the box");
+  assert_eq!(said(app), said_is, "{line}");
+}
+
+#[test]
+fn a_command_that_takes_no_word_answers_its_usage_line() {
+  let (mut app, mut rx) = boot();
+  refused_with(&mut app, &mut rx, "/live x", "usage: /live");
+  app.line.take();
+  refused_with(&mut app, &mut rx, "/emotes refresh", "usage: /emotes");
+  app.line.take();
+  refused_with(&mut app, &mut rx, "/keep now", "usage: /keep");
+}
+
+#[test]
+fn status_part_and_help_take_their_word() {
+  use super::screen::Page;
+  let (net, mut rx) = Net::tap();
+  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  app.resized(520, 300);
+  app.on_net(NetEvent::Me(Some(me())));
+  while rx.try_recv().is_ok() {}
+  type_and_send(&mut app, "/status somechannel");
+  assert_eq!(app.screen.as_ref().map(|s| s.page()), Some(Page::Status));
+  assert_eq!(app.screen.as_ref().map(|s| &*s.of), Some("somechannel"));
+  assert!(app.line.text.is_empty());
+  app.screen = None;
+  app.line.take();
+  refused_with(&mut app, &mut rx, "/status not a channel", "usage: /status [channel]");
+  app.line.take();
+  type_and_send(&mut app, "/help ban");
+  assert!(said(&app).starts_with("/ban <user> [reason] — "), "{}", said(&app));
+  assert!(app.line.text.is_empty());
+  refused_with(&mut app, &mut rx, "/help nosuchthing", "usage: /help [command]");
+  app.line.take();
+  let n = app.tabs.len();
+  type_and_send(&mut app, "/part xqc");
+  assert_eq!(app.tabs.len(), n - 1);
+  assert!(app.tabs.iter().all(|t| &*t.name != "xqc"));
+  // a channel nobody has open is said, as /tab says it
+  type_and_send(&mut app, "/part nosuchtab");
+  assert_eq!(said(&app), "no tab called nosuchtab");
+  assert_eq!(app.tabs.len(), n - 1);
 }
