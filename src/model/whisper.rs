@@ -577,7 +577,8 @@ pub fn command(line: &str) -> Option<Cmd> {
       let text = text.trim();
       Some(Cmd::To(via, user.to_ascii_lowercase().into(), (!text.is_empty()).then(|| text.to_string())))
     }
-    "/r" | "/reply" => Some(if rest.is_empty() { Cmd::Usage } else { Cmd::Reply(rest.to_string()) }),
+    // (/reply is the feed's: model/postcmd.rs takes it first, wherever the box is)
+    "/r" => Some(if rest.is_empty() { Cmd::Usage } else { Cmd::Reply(rest.to_string()) }),
     _ => None,
   }
 }
@@ -590,6 +591,14 @@ mod tests {
   fn live(id: &str, from: &str, text: &str, ts: &str) -> Value {
     json!({"external_message_id": id, "from_twitch_id": from, "from_twitch_login": "Bob", "from_twitch_display": "Bob",
       "to_twitch_id": "1", "to_twitch_login": "me", "from_color": "#ff0000", "content": text, "created_at": ts})
+  }
+
+  #[test]
+  fn reply_is_the_feeds_word_and_r_the_whispers() {
+    assert_eq!(command("/r hi"), Some(Cmd::Reply("hi".into())));
+    assert_eq!(command("/r"), Some(Cmd::Usage));
+    assert_eq!(command("/reply hi"), None);
+    assert_eq!(crate::model::postcmd::command("/reply hi"), Some(crate::model::postcmd::Cmd::Re("hi".into())));
   }
 
   #[test]
