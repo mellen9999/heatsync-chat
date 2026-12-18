@@ -530,3 +530,32 @@ fn an_open_card_reads_again_when_my_note_on_its_person_changes_elsewhere() {
   frame(&mut app, json!({"type": "you:changed", "what": "notes", "id": "42"}));
   assert!(sent(&mut asked).iter().all(|c| !matches!(c, Cmd::Social(social::Cmd::Card { .. }))));
 }
+
+// a vote cast on the site (or in another app) turns the arrow here without a read of the list
+#[test]
+fn a_vote_made_elsewhere_turns_the_arrow_on_every_copy() {
+  let (mut app, _asked, feed) = boot();
+  app.on_feed_live(post("0000a3", "bob", None));
+  let voted = |app: &App, id: &str| app.feed.find(id).is_some_and(|p| p.voted);
+  assert!(!voted(&app, "0000a1"));
+  frame(&mut app, json!({"type": "vote:mine", "message_id": "0000a1", "voted": true, "score": 4}));
+  assert!(voted(&app, "0000a1"), "the list's copy");
+  assert!(app.feed.find("0000a2").is_some_and(|p| !p.voted), "another post keeps its own");
+  let shown = |app: &App| app.tabs[feed].view.msgs().any(|m| &*m.id == "0000a1");
+  assert!(shown(&app));
+  // taken back
+  frame(&mut app, json!({"type": "vote:mine", "message_id": "0000a1", "voted": false, "score": 3}));
+  assert!(!voted(&app, "0000a1"));
+  // a post not held, or a frame without a real bool, changes nothing
+  frame(&mut app, json!({"type": "vote:mine", "message_id": "0000ff", "voted": true}));
+  frame(&mut app, json!({"type": "vote:mine", "message_id": "0000a1", "voted": 1}));
+  assert!(!voted(&app, "0000a1") && app.feed.find("0000ff").is_none());
+  // your own press is still out: its answer decides, a stale push does not undo the arrow it shows
+  assert!(app.feed.begin_vote("0000a2"));
+  frame(&mut app, json!({"type": "vote:mine", "message_id": "0000a2", "voted": false}));
+  assert!(voted(&app, "0000a2"));
+  // signed out: nothing is taken
+  app.me = None;
+  frame(&mut app, json!({"type": "vote:mine", "message_id": "0000a1", "voted": true}));
+  assert!(!voted(&app, "0000a1"));
+}

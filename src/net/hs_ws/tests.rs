@@ -105,6 +105,11 @@ fn push_frames_become_events_and_bad_ones_become_nothing() {
   ));
   assert!(got(json!({"type": "bookmarks:changed", "id": "4a"})).is_empty());
   assert!(matches!(
+    got(json!({"type": "vote:mine", "message_id": "4a", "voted": true, "score": 2})).as_slice(),
+    [NetEvent::VoteMine(id, true)] if &**id == "4a"
+  ));
+  assert!(got(json!({"type": "vote:mine", "message_id": "4a", "voted": "yes"})).is_empty());
+  assert!(matches!(
     got(json!({"type": "user_settings:update", "plus": false, "ts": 1})).as_slice(),
     [NetEvent::PlusMoved]
   ));

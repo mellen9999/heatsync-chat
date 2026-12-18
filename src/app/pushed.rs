@@ -26,6 +26,12 @@ impl App {
           self.feed.marks.pushed(&id, on);
         }
       }
+      NetEvent::VoteMine(id, on) => {
+        // a press here that is still out settles itself; your own press's echo comes back as the same state
+        if self.me.is_some() && self.feed.voted_elsewhere(&id, on) {
+          self.post_changed(&id);
+        }
+      }
       NetEvent::Unread(n) => {
         // read on another device: nothing here is left to tell the account about
         if n == 0 {

@@ -648,6 +648,7 @@ impl App {
       | NetEvent::PostMeta(_)
       | NetEvent::PostModerated(..)
       | NetEvent::Bookmark(..)
+      | NetEvent::VoteMine(..)
       | NetEvent::Unread(_)
       | NetEvent::PlusMoved
       | NetEvent::ContentPrefs(_)

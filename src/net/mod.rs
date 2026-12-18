@@ -461,6 +461,8 @@ pub enum NetEvent {
   PostModerated(Box<str>, pushed::Mod),
   // a post bookmarked / un-bookmarked on another device
   Bookmark(Box<str>, bool),
+  // your vote on a post moved on another device
+  VoteMine(Box<str>, bool),
   // the account's unread notification count after a look elsewhere
   Unread(u32),
   // your plus moved: ask again how you look

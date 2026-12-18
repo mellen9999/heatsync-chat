@@ -140,6 +140,12 @@ pub fn bookmark(v: &Value) -> Option<(Box<str>, bool)> {
   Some((post_id(v.get("id"))?, v.get("on").and_then(Value::as_bool)?))
 }
 
+// `vote:mine {message_id, voted, score}`: your vote on a post moved on another device. only whether you vote is
+// read; the number the list shows is the post's heat, which comes in its own frames
+pub fn vote_mine(v: &Value) -> Option<(Box<str>, bool)> {
+  Some((post_id(v.get("message_id"))?, v.get("voted").and_then(Value::as_bool)?))
+}
+
 // `notifications:read {unread}`: your unread count after a look elsewhere (never below 0)
 pub fn unread(v: &Value) -> Option<u32> {
   let n = v.get("unread").and_then(Value::as_f64).filter(|n| n.is_finite())?;
@@ -223,6 +229,22 @@ pub fn note_changed(v: &Value) -> Option<Box<str>> {
 mod tests {
   use super::*;
   use serde_json::json;
+
+  #[test]
+  fn a_vote_moved_elsewhere_names_a_post_and_a_real_bool() {
+    assert_eq!(vote_mine(&json!({"message_id": "4A", "voted": true, "score": 3})), Some(("4a".into(), true)));
+    assert_eq!(vote_mine(&json!({"message_id": "4a", "voted": false})), Some(("4a".into(), false)));
+    for bad in [
+      json!({"message_id": "4a"}),
+      json!({"message_id": "4a", "voted": 1}),
+      json!({"message_id": "4a", "voted": "true"}),
+      json!({"message_id": "../x", "voted": true}),
+      json!({"message_id": 4, "voted": true}),
+      json!({"voted": true}),
+    ] {
+      assert_eq!(vote_mine(&bad), None, "{bad}");
+    }
+  }
 
   #[test]
   fn a_panel_and_a_note_are_read_only_when_they_name_one_thing_this_app_has() {

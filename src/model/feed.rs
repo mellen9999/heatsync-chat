@@ -216,6 +216,20 @@ impl Feed {
     });
   }
 
+  // your vote moved on another device (`vote:mine`): the arrow on every copy. true = a copy changed. a vote of
+  // yours that is still out is left to its own answer
+  pub fn voted_elsewhere(&mut self, id: &str, voted: bool) -> bool {
+    if self.voting.contains_key(id) {
+      return false;
+    }
+    let mut hit = false;
+    self.each_copy(id, |x| {
+      hit |= x.voted != voted;
+      x.voted = voted;
+    });
+    hit
+  }
+
   // run `f` on the chips of every copy of a post
   fn each_chips(&mut self, id: &str, mut f: impl FnMut(&mut Vec<Reaction>)) {
     self.each_copy(id, |p| {
