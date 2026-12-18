@@ -76,6 +76,7 @@ pub mod post;
 pub mod postcmd;
 pub mod pred;
 pub mod preview;
+pub mod privacy;
 pub mod pronouns;
 pub mod quick;
 pub mod reaction;

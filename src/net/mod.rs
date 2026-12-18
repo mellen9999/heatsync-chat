@@ -48,6 +48,7 @@ mod personal;
 pub mod pin;
 pub mod pinact;
 pub mod pred;
+pub mod privacy;
 pub mod pushed;
 mod recent;
 pub mod relay;
@@ -598,6 +599,8 @@ pub enum NetEvent {
   },
   // the follow event lists: the checklist's answers and the row menu's hide
   FollowEvents(Result<followevents::Got, followevents::Fail>),
+  // the account's privacy switches: the read, and a write's answer
+  Privacy(Result<privacy::Got, privacy::Fail>),
   // heatsync stored a dm of ours: the row `key` is that dm (digits), so it can be taken back
   DmStored {
     key: u64,

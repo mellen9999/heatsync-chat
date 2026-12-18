@@ -85,6 +85,7 @@ mod platforms;
 mod pointer;
 mod pop;
 mod pred;
+mod privacy;
 mod pronouns;
 mod pushed;
 mod quick;
@@ -198,6 +199,8 @@ mod tests_pin;
 mod tests_pings;
 #[cfg(test)]
 mod tests_platfilter;
+#[cfg(test)]
+mod tests_privacy;
 #[cfg(test)]
 mod tests_pushed;
 #[cfg(test)]
@@ -428,6 +431,8 @@ pub struct App {
   mrules_read: bool,
   // which followed channels show their event lines, as the account holds them (followevents.rs)
   fe: followevents::State,
+  // the account's privacy switches as it holds them (privacy.rs); empty until read
+  privacy: privacy::State,
   // the soonest the next 24h preview may be asked (alert_peek.rs): the server's pace, or a refusal's wait
   peek_at: Option<Instant>,
   // youtube lines waiting their turn, and when the next one is due
@@ -746,6 +751,7 @@ impl App {
       mrules: Vec::new(),
       mrules_read: false,
       fe: followevents::State::kept(),
+      privacy: Default::default(),
       peek_at: None,
       pacer: Default::default(),
       pace_due: None,

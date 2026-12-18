@@ -871,6 +871,8 @@ impl App {
       Some(Target::Import) => t("settings.screen.import_tip"),
       Some(Target::Def(d)) => d.tip_t(),
       Some(Target::Reset) => t(RESET_TIP),
+      // a refused privacy flip says so where the switch is, instead of its tip
+      Some(Target::Account(super::account::Step::Privacy(_))) if !self.privacy.msg.is_empty() => self.privacy.msg,
       Some(Target::Account(step)) => step.tip(),
       _ if s.page == Page::Following => self.following.tip(match targets.get(s.st.at) {
         Some(Target::Live(i)) => Some(*i),

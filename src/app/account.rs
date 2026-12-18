@@ -3,10 +3,12 @@
 // are out, link one you haven't, log out. (acct.rs is the other thing: your settings following the account)
 use super::App;
 use super::pop::Act;
+use super::privacy::{self, State as Privacy};
 use super::screen::{Page, Target};
 use super::sendas::{SENDERS, SendAs};
 use crate::i18n::{f, t};
 use crate::model::message::Platform;
+use crate::model::privacy::Pref;
 use crate::net::Cmd;
 use crate::net::auth::{Me, Provider};
 use crate::ui::sheet::L;
@@ -26,6 +28,8 @@ pub(super) enum Step {
   Import,
   // your twitch chat color: types /color ready to finish
   Color,
+  // one of the account's privacy switches: flips in place, the screen stays
+  Privacy(Pref),
 }
 
 impl Step {
@@ -37,6 +41,7 @@ impl Step {
       Step::Import => t("app.account.tip.import"),
       Step::Color => t("app.account.tip.color"),
       Step::Logout => t("app.account.tip.logout"),
+      Step::Privacy(p) => privacy::tip(p),
       Step::Device(_) => t("app.account.tip.send_as"),
       Step::DeviceOut(_) => t("app.account.tip.send_out"),
     }
@@ -53,7 +58,7 @@ fn platform(p: Provider) -> Platform {
 
 // the screen's rows and what each does. out: one way in per platform. in: your name on the account and on each
 // platform (a missing one links), then the way out
-pub(super) fn rows(me: Option<&Me>, sendas: &SendAs) -> (Vec<L>, Vec<Target>) {
+pub(super) fn rows(me: Option<&Me>, sendas: &SendAs, privacy: &Privacy) -> (Vec<L>, Vec<Target>) {
   let (mut lines, mut marks) = (Vec::new(), Vec::new());
   let mut put = |l: L, t: Target| {
     lines.push(l);
@@ -79,6 +84,9 @@ pub(super) fn rows(me: Option<&Me>, sendas: &SendAs) -> (Vec<L>, Vec<Target>) {
         ),
       }
     }
+    // the privacy switches live on the account: said once, nothing to pick
+    put(L::Head(t("app.privacy.head").into()), Target::None);
+    put(L::Tint { a: t("app.privacy.out").into(), b: String::new(), ink: crate::ui::theme::dim() }, Target::None);
     return (lines, marks);
   };
   put(row("heatsync".into(), me.username.to_string()), Target::None);
@@ -92,6 +100,10 @@ pub(super) fn rows(me: Option<&Me>, sendas: &SendAs) -> (Vec<L>, Vec<Target>) {
   if me.twitch.is_some() {
     put(row(t("app.account.color").into(), "/color".into()), Target::Account(Step::Color));
   }
+  put(L::Head(t("app.privacy.head").into()), Target::None);
+  for (p, l) in privacy.rows() {
+    put(l, Target::Account(Step::Privacy(p)));
+  }
   put(row(t("app.account.logout").into(), "/logout".into()), Target::Account(Step::Logout));
   (lines, marks)
 }
@@ -100,6 +112,7 @@ impl App {
   // /account
   pub(super) fn account_open(&mut self) {
     self.open_screen(Page::Account);
+    self.privacy_load();
     self.account_refresh();
   }
 
@@ -108,7 +121,7 @@ impl App {
     if self.screen.as_ref().is_none_or(|s| s.page() != Page::Account) {
       return;
     }
-    let (lines, marks) = rows(self.me.as_ref(), &self.sendas);
+    let (lines, marks) = rows(self.me.as_ref(), &self.sendas, &self.privacy);
     if let Some(s) = &mut self.screen {
       (s.shown, s.marks) = (lines, marks);
       let (l, _) = s.lines(&self.set);
@@ -118,6 +131,10 @@ impl App {
 
   // a picked row: the screen steps aside, the browser step or the logout shows in the chat
   pub(super) fn account_step(&mut self, step: Step) {
+    // a privacy switch flips where it stands: the screen stays
+    if let Step::Privacy(p) = step {
+      return self.privacy_flip(p);
+    }
     self.close_screen();
     match step {
       Step::Import => self.toggle_import(),
@@ -130,6 +147,7 @@ impl App {
       Step::Logout => self.act(Act::Logout, None, None),
       Step::Device(p) => self.act(Act::Device(p), None, None),
       Step::DeviceOut(p) => self.act(Act::DeviceOut(p), None, None),
+      Step::Privacy(_) => {}
     }
   }
 
@@ -189,7 +207,7 @@ mod tests {
 
   #[test]
   fn out_it_offers_each_platform_to_log_in_with() {
-    let (lines, marks) = rows(None, &SendAs::default());
+    let (lines, marks) = rows(None, &SendAs::default(), &Privacy::default());
     assert_eq!(lines.len(), marks.len());
     assert_eq!(text(&lines)[..2], ["# not logged in", "log in with twitch | "]);
     let steps: Vec<Step> =
@@ -212,7 +230,7 @@ mod tests {
   fn out_a_send_only_sign_in_shows_who_you_send_as_and_how_to_leave_it() {
     let mut sa = SendAs::default();
     sa.set(Platform::Twitch, Some("mellen_tv".into()));
-    let (lines, marks) = rows(None, &sa);
+    let (lines, marks) = rows(None, &sa, &Privacy::default());
     assert_eq!(lines.len(), marks.len());
     let t = text(&lines);
     assert!(t.contains(&"sending as mellen_tv on twitch | no account".to_owned()), "{t:?}");
@@ -224,7 +242,7 @@ mod tests {
   #[test]
   fn in_it_names_you_on_each_platform_and_offers_to_link_the_rest_and_to_log_out() {
     let m = me(Some("mellen_tv"), None);
-    let (lines, marks) = rows(Some(&m), &SendAs::default());
+    let (lines, marks) = rows(Some(&m), &SendAs::default(), &Privacy::default());
     assert_eq!(lines.len(), marks.len());
     let t = text(&lines);
     assert!(t.contains(&"heatsync | mellen".to_owned()) && t.contains(&"twitch | mellen_tv".to_owned()));
@@ -233,7 +251,18 @@ mod tests {
       marks.iter().filter_map(|t| if let Target::Account(s) = t { Some(*s) } else { None }).collect();
     assert_eq!(
       steps,
-      [Step::Link(Provider::Kick), Step::Link(Provider::Youtube), Step::Import, Step::Color, Step::Logout]
+      [
+        Step::Link(Provider::Kick),
+        Step::Link(Provider::Youtube),
+        Step::Import,
+        Step::Color,
+        Step::Privacy(Pref::PublicCrossPlatform),
+        Step::Privacy(Pref::HideChatterStats),
+        Step::Privacy(Pref::HideChatLogs),
+        Step::Privacy(Pref::DelistChannelLogs),
+        Step::Privacy(Pref::OwnNameAlerts),
+        Step::Logout
+      ]
     );
   }
 
@@ -241,7 +270,7 @@ mod tests {
   fn an_account_founded_on_a_platform_is_linked_there_under_its_own_name() {
     let mut m = me(None, None);
     m.platform = "kick".into();
-    let (lines, _) = rows(Some(&m), &SendAs::default());
+    let (lines, _) = rows(Some(&m), &SendAs::default(), &Privacy::default());
     assert!(text(&lines).contains(&"kick | mellen".to_owned()), "{:?}", text(&lines));
   }
 

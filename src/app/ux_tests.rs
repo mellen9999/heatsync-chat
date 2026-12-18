@@ -302,6 +302,8 @@ fn login_logout_and_account_by_name() {
   typed(&mut app, "/account");
   app.redraw();
   dump(&app, "account_in");
+  // opening it signed in reads the account's privacy switches
+  assert!(matches!(asked(&mut rx)[..], [Cmd::Social(crate::net::social::Cmd::Privacy(crate::net::privacy::Op::Load))]));
   let s = app.screen.as_ref().unwrap();
   let (lines, marks) = s.lines(&app.set);
   assert!(lines.iter().any(|l| matches!(l, L::Row { a, b, .. } if a == "twitch" && b == "mellen_tv")));
