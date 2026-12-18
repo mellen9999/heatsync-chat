@@ -536,6 +536,28 @@ fn a_deleted_dm_names_its_row_and_a_bad_frame_is_dropped() {
   assert!(rx.try_recv().is_err());
 }
 
+// a dm told by the thread store (the site's dm page sends nothing else): one line, or nothing for a frame that
+// does not name its thread, its sender and its words
+#[test]
+fn a_thread_dm_frame_is_one_line_and_a_bad_one_is_dropped() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  let msg = json!({"id": "90", "sender_id": "7", "sender_username": "amy", "content": "hi"});
+  dispatch(&json!({"type": "dm:message", "threadId": "12", "message": msg}), &mut st, &out);
+  let Ok(NetEvent::ThreadDm(d)) = rx.try_recv() else { panic!("no thread dm") };
+  assert_eq!((&*d.thread, &*d.from, &*d.line.text, &*d.line.ext), ("12", "7", "hi", "dm90"));
+  for bad in [
+    json!({"type": "dm:message", "message": msg}),
+    json!({"type": "dm:message", "threadId": "12"}),
+    json!({"type": "dm:message", "threadId": "12", "message": {"id": "90", "content": "hi"}}),
+    json!({"type": "dm:message", "threadId": "12", "message": {"sender_id": "7", "sender_username": "a", "content": "x"}}),
+  ] {
+    dispatch(&bad, &mut st, &out);
+  }
+  assert!(rx.try_recv().is_err());
+}
+
 #[test]
 fn a_typing_frame_is_a_user_id_and_nothing_else() {
   let (tx, rx) = std::sync::mpsc::channel();

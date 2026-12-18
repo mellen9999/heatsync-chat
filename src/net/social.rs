@@ -118,6 +118,8 @@ pub enum Cmd {
     with: Box<str>,
     id: Box<str>,
   },
+  // which of your dm threads are one-to-one and which are groups
+  DmThreads,
   // the user card's facts: who, on which platform, and the channel it was opened from
   Card {
     platform: Platform,
@@ -233,6 +235,7 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
     Cmd::FollowEvents(op) => super::followevents::run(http, token, op, out).await,
     Cmd::Logs(req) => archive(&http, req, &out).await,
     Cmd::Gifs { q, epoch } => gifs(&http, q, epoch, &out).await,
+    Cmd::DmThreads => super::dmthreads::run(http, token, out).await,
     Cmd::Card { platform, login, channel } => card(&http, token.as_deref(), platform, login, channel, &out).await,
     Cmd::Follow { platform, login, profile_id, want } => match token {
       Some(t) => {

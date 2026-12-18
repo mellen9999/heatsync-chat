@@ -667,6 +667,8 @@ impl App {
       NetEvent::DmDeleted { id, res } => self.on_dm_deleted(&id, res),
       NetEvent::DmGone(key) => self.on_dm_gone(&key),
       NetEvent::DmTyping(id) => self.on_dm_typing(&id, std::time::Instant::now()),
+      NetEvent::ThreadDm(d) => self.on_thread_dm(*d),
+      NetEvent::DmThreads(list) => self.on_dm_threads(list),
       NetEvent::Feed(p) => self.on_feed(p),
       NetEvent::FeedFailed { status } => self.on_feed_failed(status),
       NetEvent::Pinned(res) => self.on_pinned(res),

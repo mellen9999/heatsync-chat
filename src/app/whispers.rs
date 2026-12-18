@@ -32,6 +32,8 @@ pub(super) struct Whispers {
   pub(super) older_asked: bool,
   // who is typing a dm to you now, for the rows at the foot of the tab
   pub(super) typing: Vec<super::dmtyping::Typing>,
+  // which of your dm threads are one-to-one and which are groups, and the lines waiting to be told which
+  pub(super) threads: super::dmthread::Threads,
   // the toasts still showing, for the per-sender count
   toasts: Vec<Toast>,
   toast_seq: u64,
@@ -146,6 +148,7 @@ impl App {
     self.whisper.timeline = Default::default();
     self.whisper.pending_delete = None;
     self.whisper.typing.clear();
+    self.whisper.threads = Default::default();
     (self.whisper.pagers, self.whisper.older_asked) = (Vec::new(), false);
     self.whisper.loaded = false;
     self.whisper.epoch = self.whisper.epoch.wrapping_add(1);

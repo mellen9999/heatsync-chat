@@ -11,6 +11,7 @@ mod clip;
 mod cosmetics;
 pub mod device;
 pub mod dmdel;
+mod dmthreads;
 pub mod dupe;
 pub mod emote_ops;
 pub mod followevents;
@@ -611,6 +612,10 @@ pub enum NetEvent {
   DmGone(Box<str>),
   // someone is typing a dm to you (`dm:typing`): their user id
   DmTyping(Box<str>),
+  // a dm told by the thread store (`dm:message`): the site's dm page, or any thread you are in
+  ThreadDm(Box<crate::model::dmplace::ThreadDm>),
+  // the account's dm threads, one-to-one or group, by thread id
+  DmThreads(Vec<(Box<str>, crate::model::dmplace::Place)>),
 }
 
 // event sink back to the ui. false = the ui is gone

@@ -851,6 +851,9 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
     "dm:message-deleted" => {
       crate::model::whisper::dm_ext(v.get("messageId")).and_then(|key| send(NetEvent::DmGone(key)))
     }
+    // a dm in one of your threads: the site's dm page sends through the thread routes, which tell this frame and
+    // never `dm:new`; the older route tells both for one message (one stored id, so one row)
+    "dm:message" => crate::model::dmplace::thread_dm(v).and_then(|d| send(NetEvent::ThreadDm(Box::new(d)))),
     // someone is typing a dm to you: a thread and a user id, nothing else is read
     "dm:typing" => {
       v.get("threadId").filter(|t| !t.is_null())?;

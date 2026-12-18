@@ -11,6 +11,7 @@ pub mod cheermotes;
 pub mod color;
 pub mod complete;
 pub mod delivered;
+pub mod dmplace;
 pub mod emoji;
 pub mod emote_up;
 pub mod engage;

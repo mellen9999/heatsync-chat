@@ -26,6 +26,7 @@ mod chips;
 mod clip;
 mod complete;
 mod dmdel;
+mod dmthread;
 mod dmtyping;
 mod emote;
 mod emote_up;
