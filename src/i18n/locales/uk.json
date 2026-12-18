@@ -1580,7 +1580,7 @@
  "net2.upload.too_big_videos": "завелике (макс {mb}МБ для відео)",
  "net2.upload.unreachable": "не вдалося зв'язатися з heatsync",
  "settings.animate_emotes.label": "анімувати emotes",
- "settings.animate_emotes.tip": "emotes і кольори імен рухаються. never = нерухомі картинки, економить cpu. /animateemotes never",
+ "settings.animate_emotes.tip": "emotes і кольори імен рухаються. never = нерухомі картинки, економить cpu. hover — із розширення, тут працює як always. /animateemotes never",
  "settings.auto_hide.label": "автоприховування введення",
  "settings.auto_hide.tip": "ховає поле введення в простої",
  "settings.blocked_emotes.label": "заблоковані емоути",

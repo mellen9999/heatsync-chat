@@ -699,7 +699,7 @@ impl App {
       net.send(crate::net::Cmd::LegEmotes(l.clone(), true));
       net.send(crate::net::Cmd::Owner(l, true));
     }
-    res.arts.set_motion(set.animate_emotes == crate::model::settings::Animate::Always);
+    res.arts.set_motion(set.animate_emotes != crate::model::settings::Animate::Never);
     res.personal.set_on(set.personal_emotes);
     if flood {
       crate::fake::seed_paints(&mut res.cosmetics);

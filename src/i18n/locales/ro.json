@@ -1580,7 +1580,7 @@
  "net2.upload.too_big_videos": "prea mare (max {mb}MB pentru videoclipuri)",
  "net2.upload.unreachable": "heatsync nu a putut fi accesat",
  "settings.animate_emotes.label": "animează emote-urile",
- "settings.animate_emotes.tip": "emote-urile și culorile numelor se mișcă. never = poze statice, economisește cpu. /animateemotes never",
+ "settings.animate_emotes.tip": "emote-urile și culorile numelor se mișcă. never = poze statice, economisește cpu. hover e al extensiei și aici merge ca always. /animateemotes never",
  "settings.auto_hide.label": "ascunde input automat",
  "settings.auto_hide.tip": "ascunde bara de input când e inactivă",
  "settings.blocked_emotes.label": "emoticoane blocate",

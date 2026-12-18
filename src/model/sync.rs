@@ -192,13 +192,10 @@ fn decode(d: &Def, v: &Value) -> Option<Cell> {
     Wire::None => None,
     Wire::Bool(_) => v.as_bool().map(Cell::On),
     Wire::Name(_) | Wire::Alias(..) => {
-      // the ext's emote animation also has `hover` (animate while the pointer is over it). this window has no
-      // per-emote hover state to animate by, and emotes that hold still until pointed at would read as broken
-      // here, so it counts as always: the account keeps `hover` until you change the switch yourself
-      let s = match (d.id, v.as_str()?) {
-        ("animate_emotes", "hover") => "always",
-        (_, s) => s,
-      };
+      // the ext's emote animation also has `hover` (animate while the pointer is over it). it is a value here
+      // too (it plays as always: no per-emote hover state to animate by), so the account's `hover` is held as it
+      // says it and never written over until you pick another value yourself
+      let s = v.as_str()?;
       names(d).into_iter().find(|n| *n == s).map(Cell::Is)
     }
     Wire::Level(_) => {
@@ -1091,18 +1088,29 @@ mod tests {
     assert!(none.is_empty() && s.tab_side == Side::Bottom);
   }
 
-  // the ext's `hover` is on here (no per-emote hover state): it turns animation on, and an animation that is
-  // already on is not touched or written back, so the account keeps its `hover`
+  // the ext's `hover` is held as the account says it (it plays as always here): shown, never written back,
+  // and a value picked here is the only thing that replaces it
   #[test]
-  fn animate_emotes_hover_counts_as_on() {
+  fn animate_emotes_hover_is_held_and_never_written_over() {
+    use crate::model::settings::Animate;
     let mut s = Settings::default();
     let mut a = Acct::new(&s);
-    assert!(a.inbound(&one("animateEmotes", json!("hover")), &mut s, NOW).is_empty());
+    assert_eq!(a.inbound(&one("animateEmotes", json!("hover")), &mut s, NOW).len(), 1);
+    assert_eq!(s.animate_emotes, Animate::Hover);
     assert!(a.outbound(&s, NOW + 1000, true).is_none(), "nothing to write back");
-    assert!(a.inbound(&one("animateEmotes", json!("never")), &mut s, NOW + 1).len() == 1);
-    assert_eq!(s.animate_emotes, crate::model::settings::Animate::Never);
-    assert!(a.inbound(&one("animateEmotes", json!("hover")), &mut s, NOW + 2).len() == 1);
-    assert_eq!(s.animate_emotes, crate::model::settings::Animate::Always);
+    // the same value again, and an unrelated change, leave it alone
+    assert!(a.inbound(&one("animateEmotes", json!("hover")), &mut s, NOW + 2).is_empty());
+    s.zebra = true;
+    a.outbound(&s, NOW + 3, true);
+    let p = a.outbound(&s, NOW + 3 + DEBOUNCE_MS, true).unwrap();
+    assert!(p.get("animateEmotes").is_none(), "{p}");
+    // another device moves it, and a pick made here writes the pick
+    assert_eq!(a.inbound(&one("animateEmotes", json!("never")), &mut s, NOW + 4).len(), 1);
+    assert_eq!(s.animate_emotes, Animate::Never);
+    s.animate_emotes = Animate::Hover;
+    a.outbound(&s, NOW + 5, true);
+    let p = a.outbound(&s, NOW + 5 + DEBOUNCE_MS, true).unwrap();
+    assert_eq!(p["animateEmotes"], json!("hover"));
   }
 
   // the switches that were cut: whatever the account (or an old ext) still holds for them is never read, never

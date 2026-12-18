@@ -364,3 +364,17 @@ fn set_takes_the_extensions_own_key_names() {
   assert!(app.set.vi, "{}", said(&app));
   assert!(out(&mut rx).is_empty());
 }
+
+#[test]
+fn animate_emotes_has_the_extensions_hover_and_plays_it_as_always() {
+  use crate::model::settings::Animate;
+  let (mut app, mut rx) = one("forsen");
+  type_and_send(&mut app, "/animateemotes hover");
+  assert_eq!(app.set.animate_emotes, Animate::Hover);
+  assert!(app.res.look.animate_emotes, "hover plays here");
+  type_and_send(&mut app, "/animateemotes never");
+  assert!(!app.res.look.animate_emotes);
+  type_and_send(&mut app, "/animateemotes always");
+  assert!(app.res.look.animate_emotes && app.set.animate_emotes == Animate::Always);
+  assert!(out(&mut rx).is_empty());
+}

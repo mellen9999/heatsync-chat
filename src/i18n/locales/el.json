@@ -1570,7 +1570,7 @@
  "net2.upload.too_big_videos": "πολύ μεγάλο (το πολύ {mb}MB για βίντεο)",
  "net2.upload.unreachable": "το heatsync δεν ήταν προσβάσιμο",
  "settings.animate_emotes.label": "κίνηση emotes",
- "settings.animate_emotes.tip": "κινούνται τα emotes και τα name paints. never = ακίνητες εικόνες, γλιτώνει cpu. /animateemotes never",
+ "settings.animate_emotes.tip": "κινούνται τα emotes και τα name paints. never = ακίνητες εικόνες, γλιτώνει cpu. το hover είναι της επέκτασης και εδώ παίζει όπως το always. /animateemotes never",
  "settings.auto_hide.label": "αυτόματη απόκρυψη εισόδου",
  "settings.auto_hide.tip": "κρύβει τη μπάρα εισόδου όταν δεν χρησιμοποιείται",
  "settings.blocked_emotes.label": "μπλοκαρισμένα emotes",

@@ -1560,7 +1560,7 @@
  "net2.upload.too_big_videos": "大きすぎます (動画は最大 {mb}MB)",
  "net2.upload.unreachable": "heatsync に接続できなかった",
  "settings.animate_emotes.label": "emote をアニメ再生",
- "settings.animate_emotes.tip": "エモートとネームペイントが動きます。never = 静止画で cpu を節約。/animateemotes never",
+ "settings.animate_emotes.tip": "エモートとネームペイントが動きます。never = 静止画で cpu を節約。hover は拡張機能の値で、ここでは always と同じに動きます。/animateemotes never",
  "settings.auto_hide.label": "入力欄を自動非表示",
  "settings.auto_hide.tip": "アイドル時に入力バーを隠す",
  "settings.blocked_emotes.label": "ブロックしたエモート",

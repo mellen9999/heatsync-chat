@@ -1560,7 +1560,7 @@
  "net2.upload.too_big_videos": "太大（视频最大 {mb}MB）",
  "net2.upload.unreachable": "无法连接 heatsync",
  "settings.animate_emotes.label": "动画 emote",
- "settings.animate_emotes.tip": "表情和名字涂装会动。never = 静态图片，省 cpu。/animateemotes never",
+ "settings.animate_emotes.tip": "表情和名字涂装会动。never = 静态图片，省 cpu。hover 是扩展的值，在这里和 always 一样。/animateemotes never",
  "settings.auto_hide.label": "自动隐藏输入框",
  "settings.auto_hide.tip": "空闲时隐藏输入栏",
  "settings.blocked_emotes.label": "已屏蔽的表情",

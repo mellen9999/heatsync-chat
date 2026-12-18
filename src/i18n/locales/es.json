@@ -1570,7 +1570,7 @@
  "net2.upload.too_big_videos": "demasiado grande (máx. {mb}MB para videos)",
  "net2.upload.unreachable": "no se pudo contactar con heatsync",
  "settings.animate_emotes.label": "animar emotes",
- "settings.animate_emotes.tip": "los emotes y los colores de nombre se mueven. never = imágenes fijas, ahorra cpu. /animateemotes never",
+ "settings.animate_emotes.tip": "los emotes y los colores de nombre se mueven. never = imágenes fijas, ahorra cpu. hover es de la extensión y aquí funciona como always. /animateemotes never",
  "settings.auto_hide.label": "ocultar entrada automáticamente",
  "settings.auto_hide.tip": "oculta la barra de entrada cuando está inactiva",
  "settings.blocked_emotes.label": "emotes bloqueados",

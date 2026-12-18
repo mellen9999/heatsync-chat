@@ -1580,7 +1580,7 @@
  "net2.upload.too_big_videos": "příliš velké (max. {mb}MB pro videa)",
  "net2.upload.unreachable": "heatsync se nepodařilo kontaktovat",
  "settings.animate_emotes.label": "animovat emotes",
- "settings.animate_emotes.tip": "emotky a barvy jmen se hýbou. never = statické obrázky, šetří cpu. /animateemotes never",
+ "settings.animate_emotes.tip": "emotky a barvy jmen se hýbou. never = statické obrázky, šetří cpu. hover je z rozšíření a tady se chová jako always. /animateemotes never",
  "settings.auto_hide.label": "automaticky skrýt vstup",
  "settings.auto_hide.tip": "skryje pole vstupu, když je nečinné",
  "settings.blocked_emotes.label": "zablokované emotikony",

@@ -1570,7 +1570,7 @@
  "net2.upload.too_big_videos": "твърде голямо (до {mb}MB за видеа)",
  "net2.upload.unreachable": "heatsync не е достъпен",
  "settings.animate_emotes.label": "анимирай emotes",
- "settings.animate_emotes.tip": "emotes и бои на имена се движат. never = неподвижни снимки, пести cpu. /animateemotes never",
+ "settings.animate_emotes.tip": "emotes и бои на имена се движат. never = неподвижни снимки, пести cpu. hover е от разширението и тук върви като always. /animateemotes never",
  "settings.auto_hide.label": "автоскриване на вход",
  "settings.auto_hide.tip": "скрива полето за вход, когато е неактивно",
  "settings.blocked_emotes.label": "блокирани емотикони",

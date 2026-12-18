@@ -1580,7 +1580,7 @@
  "net2.upload.too_big_videos": "גדול מדי (עד {mb}MB לווידאו)",
  "net2.upload.unreachable": "לא הצלחנו להגיע ל-heatsync",
  "settings.animate_emotes.label": "הנפש אימוטים",
- "settings.animate_emotes.tip": "אימוג'ים ו-name paints זזים. never = תמונות סטטיות, חוסך cpu. /animateemotes never",
+ "settings.animate_emotes.tip": "אימוג'ים ו-name paints זזים. never = תמונות סטטיות, חוסך cpu. hover הוא של התוסף ומתנהג כאן כמו always. /animateemotes never",
  "settings.auto_hide.label": "הסתר קלט אוטומטית",
  "settings.auto_hide.tip": "מסתיר את סרגל הקלט כשלא בשימוש",
  "settings.blocked_emotes.label": "אימוג'ים חסומים",

@@ -1570,7 +1570,7 @@
  "net2.upload.too_big_videos": "te groot (max {mb}MB voor video's)",
  "net2.upload.unreachable": "heatsync niet bereikbaar",
  "settings.animate_emotes.label": "emotes animeren",
- "settings.animate_emotes.tip": "emotes en naamkleuren bewegen. never = stilstaande afbeeldingen, bespaart cpu. /animateemotes never",
+ "settings.animate_emotes.tip": "emotes en naamkleuren bewegen. never = stilstaande afbeeldingen, bespaart cpu. hover is van de extensie en werkt hier als always. /animateemotes never",
  "settings.auto_hide.label": "invoer automatisch verbergen",
  "settings.auto_hide.tip": "verbergt de invoerbalk bij inactiviteit",
  "settings.blocked_emotes.label": "geblokkeerde emotes",

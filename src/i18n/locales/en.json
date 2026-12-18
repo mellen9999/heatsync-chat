@@ -1570,7 +1570,7 @@
  "net2.upload.too_big_videos": "too big ({mb}MB max for videos)",
  "net2.upload.unreachable": "couldn't reach heatsync",
  "settings.animate_emotes.label": "animate emotes",
- "settings.animate_emotes.tip": "emotes and name paints move. never = still pictures, saves cpu. /animateemotes never",
+ "settings.animate_emotes.tip": "emotes and name paints move. never = still pictures, saves cpu. hover is the extension's and plays as always here. /animateemotes never",
  "settings.auto_hide.label": "auto-hide input",
  "settings.auto_hide.tip": "hides the input bar when idle",
  "settings.blocked_emotes.label": "blocked emotes",

@@ -71,7 +71,7 @@ impl Look {
       readable: s.readable,
       tags: s.platform_tags,
       spacing: s.line_height.ratio(),
-      animate_emotes: s.animate_emotes == Animate::Always,
+      animate_emotes: s.animate_emotes != Animate::Never,
       dim_timeouts: s.dim_timeouts,
       third_badges: s.third_party_badges,
       sub_flair: s.sub_flair,

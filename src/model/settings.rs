@@ -154,8 +154,9 @@ choice! {
   ColonList { Emotes = "emotes", Emoji = "emoji", EmojiOnly = "emoji_only" }
 }
 choice! {
-  // animated emotes: play, or hold their first frame (ext animateEmotes, minus its `hover`)
-  Animate { Always = "always", Never = "never" }
+  // animated emotes: play, or hold their first frame (ext animateEmotes). `hover` is the extension's (move only
+  // under the pointer): held as the account says it so it is never overwritten, and played as `always` here
+  Animate { Always = "always", Never = "never", Hover = "hover" }
 }
 
 impl Volume {
@@ -1190,11 +1191,11 @@ mod tests {
     assert_eq!((s.time_fmt, s.line_height, s.animate_emotes), (TimeFmt::H12, LineHeight::L26, Animate::Never));
     assert_eq!(Settings::parse(&s.render()), s);
     // a value that isn't one of the names leaves the default
-    let bad = Settings::parse("time_fmt=9h\nline_height=21\nanimate_emotes=hover");
+    let bad = Settings::parse("time_fmt=9h\nline_height=21\nanimate_emotes=sometimes");
     assert_eq!(bad, Settings::default());
     assert!((LineHeight::L22.ratio() - 1.1).abs() < 1e-6 && LineHeight::L20.ratio() == 1.0);
     assert_eq!(TimeFmt::CHOICE.usage, "<24h|12h>");
-    assert_eq!(Animate::CHOICE.usage, "<always|never>");
+    assert_eq!(Animate::CHOICE.usage, "<always|never|hover>");
   }
 
   // two settings are gone (the emote provider pick, partial links): a file from before still loads, keeps every
@@ -1220,7 +1221,8 @@ mod tests {
     assert_eq!(local_cmd("/timeformat 12h"), Some(Local::Pick("time_fmt", Some(1))));
     assert_eq!(local_cmd("/lineheight 22"), Some(Local::Pick("line_height", Some(1))));
     assert_eq!(local_cmd("/animateemotes never"), Some(Local::Pick("animate_emotes", Some(1))));
-    assert_eq!(local_cmd("/animateemotes hover"), Some(Local::Pick("animate_emotes", None)));
+    assert_eq!(local_cmd("/animateemotes hover"), Some(Local::Pick("animate_emotes", Some(2))));
+    assert_eq!(local_cmd("/animateemotes sometimes"), Some(Local::Pick("animate_emotes", None)));
     assert_eq!(local_cmd("/pingsound chime"), Some(Local::Pick("ping_sound", Some(3))));
     assert_eq!(local_cmd("/pingsound custom"), Some(Local::Pick("ping_sound", Some(4))));
     assert_eq!(local_cmd("/pingsound bell"), Some(Local::Pick("ping_sound", None)));

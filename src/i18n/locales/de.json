@@ -1570,7 +1570,7 @@
  "net2.upload.too_big_videos": "zu groß (max. {mb}MB für Videos)",
  "net2.upload.unreachable": "heatsync nicht erreichbar",
  "settings.animate_emotes.label": "emotes animieren",
- "settings.animate_emotes.tip": "Emotes und Name-Paints bewegen sich. never = Standbilder, spart CPU. /animateemotes never",
+ "settings.animate_emotes.tip": "Emotes und Name-Paints bewegen sich. never = Standbilder, spart CPU. hover kommt von der Erweiterung und läuft hier wie always. /animateemotes never",
  "settings.auto_hide.label": "eingabe automatisch ausblenden",
  "settings.auto_hide.tip": "blendet die Eingabeleiste im Leerlauf aus",
  "settings.blocked_emotes.label": "blockierte Emotes",

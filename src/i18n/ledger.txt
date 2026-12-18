@@ -1586,7 +1586,7 @@ net2.upload.too_big_server	2380eb0d	3aef3f84
 net2.upload.too_big_videos	c7c33b77	dc6ebfc2
 net2.upload.unreachable	d4366a95	162c2374
 settings.animate_emotes.label	89982731	a190811b
-settings.animate_emotes.tip	087fc0f7	b733de0f
+settings.animate_emotes.tip	9ff02998	4b532a91
 settings.auto_hide.label	d2aa79e9	ba8aaf5a
 settings.auto_hide.tip	3a349832	d3be3495
 settings.avatars.label	2438e659	fcec4639

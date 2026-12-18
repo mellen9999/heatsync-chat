@@ -1610,7 +1610,7 @@
  "net2.upload.too_big_videos": "كبير جدًا ({mb}MB كحد أقصى للفيديو)",
  "net2.upload.unreachable": "تعذّر الوصول إلى heatsync",
  "settings.animate_emotes.label": "تحريك emotes",
- "settings.animate_emotes.tip": "الإيموتس وألوان الأسماء تتحرك. never = صور ثابتة، يوفر المعالج. /animateemotes never",
+ "settings.animate_emotes.tip": "الإيموتس وألوان الأسماء تتحرك. never = صور ثابتة، يوفر المعالج. hover من الإضافة ويعمل هنا مثل always. /animateemotes never",
  "settings.auto_hide.label": "إخفاء الإدخال تلقائيًا",
  "settings.auto_hide.tip": "يخفي شريط الإدخال عند الخمول",
  "settings.blocked_emotes.label": "الإيموجي المحظورة",

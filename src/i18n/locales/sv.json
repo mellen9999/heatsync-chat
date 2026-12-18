@@ -1570,7 +1570,7 @@
  "net2.upload.too_big_videos": "för stor (max {mb}MB för videor)",
  "net2.upload.unreachable": "kunde inte nå heatsync",
  "settings.animate_emotes.label": "animera emotes",
- "settings.animate_emotes.tip": "emotes och namnpaints rör sig. never = stillbilder, sparar cpu. /animateemotes never",
+ "settings.animate_emotes.tip": "emotes och namnpaints rör sig. never = stillbilder, sparar cpu. hover är tilläggets och fungerar som always här. /animateemotes never",
  "settings.auto_hide.label": "dölj inmatning automatiskt",
  "settings.auto_hide.tip": "döljer inmatningsfältet när det är inaktivt",
  "settings.blocked_emotes.label": "blockerade emotes",

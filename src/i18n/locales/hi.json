@@ -1570,7 +1570,7 @@
  "net2.upload.too_big_videos": "बहुत बड़ा (वीडियो के लिए {mb}MB तक)",
  "net2.upload.unreachable": "heatsync तक नहीं पहुँचे",
  "settings.animate_emotes.label": "emotes एनिमेट करो",
- "settings.animate_emotes.tip": "इमोट और नाम paints हिलते हैं। never = स्थिर तस्वीरें, cpu बचता है। /animateemotes never",
+ "settings.animate_emotes.tip": "इमोट और नाम paints हिलते हैं। never = स्थिर तस्वीरें, cpu बचता है। hover एक्सटेंशन का है और यहाँ always जैसा चलता है। /animateemotes never",
  "settings.auto_hide.label": "इनपुट को स्वतः छिपाएं",
  "settings.auto_hide.tip": "खाली रहने पर इनपुट बार छिपाता है",
  "settings.blocked_emotes.label": "ब्लॉक किए इमोट",

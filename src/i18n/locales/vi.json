@@ -1560,7 +1560,7 @@
  "net2.upload.too_big_videos": "quá lớn (tối đa {mb}MB cho video)",
  "net2.upload.unreachable": "không kết nối được heatsync",
  "settings.animate_emotes.label": "hoạt ảnh emote",
- "settings.animate_emotes.tip": "emote và name paint chuyển động. never = ảnh tĩnh, tiết kiệm cpu. /animateemotes never",
+ "settings.animate_emotes.tip": "emote và name paint chuyển động. never = ảnh tĩnh, tiết kiệm cpu. hover là của tiện ích mở rộng và ở đây chạy như always. /animateemotes never",
  "settings.auto_hide.label": "tự ẩn ô nhập",
  "settings.auto_hide.tip": "ẩn thanh nhập khi nhàn rỗi",
  "settings.blocked_emotes.label": "emote đã chặn",

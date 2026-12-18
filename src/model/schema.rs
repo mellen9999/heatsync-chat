@@ -541,7 +541,7 @@ pub static DEFS: [Def; 91] = [
     cat: Cat::Display,
     section: "cosmetics",
     label: "animate emotes",
-    tip: "emotes and name paints move. never = still pictures, saves cpu. /animateemotes never",
+    tip: "emotes and name paints move. never = still pictures, saves cpu. hover is the extension's and plays as always here. /animateemotes never",
     alias: "animateEmotes gif motion static reduced paints animatePaints",
     ctl: pick!(animate_emotes, Animate),
     fx: Fx::Look,

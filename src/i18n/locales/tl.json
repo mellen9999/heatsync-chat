@@ -1570,7 +1570,7 @@
  "net2.upload.too_big_videos": "masyadong malaki ({mb}MB ang max para sa video)",
  "net2.upload.unreachable": "hindi maabot ang heatsync",
  "settings.animate_emotes.label": "i-animate ang emotes",
- "settings.animate_emotes.tip": "gumagalaw ang mga emote at name paint. never = mga larawang hindi gumagalaw, nakakatipid ng cpu. /animateemotes never",
+ "settings.animate_emotes.tip": "gumagalaw ang mga emote at name paint. never = mga larawang hindi gumagalaw, nakakatipid ng cpu. ang hover ay sa extension at gumagana dito tulad ng always. /animateemotes never",
  "settings.auto_hide.label": "auto-hide ng input",
  "settings.auto_hide.tip": "itinatago ang input bar kapag walang ginagawa",
  "settings.blocked_emotes.label": "mga naka-block na emote",

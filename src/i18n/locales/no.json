@@ -1570,7 +1570,7 @@
  "net2.upload.too_big_videos": "for stor (maks {mb}MB for videoer)",
  "net2.upload.unreachable": "fikk ikke kontakt med heatsync",
  "settings.animate_emotes.label": "animer emotes",
- "settings.animate_emotes.tip": "emotes og navnefarger beveger seg. never = stillbilder, sparer cpu. /animateemotes never",
+ "settings.animate_emotes.tip": "emotes og navnefarger beveger seg. never = stillbilder, sparer cpu. hover er utvidelsens og virker som always her. /animateemotes never",
  "settings.auto_hide.label": "skjul input automatisk",
  "settings.auto_hide.tip": "skjuler inputlinjen når den er inaktiv",
  "settings.blocked_emotes.label": "blokkerte emotes",
