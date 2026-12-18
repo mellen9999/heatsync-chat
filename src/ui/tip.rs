@@ -271,9 +271,9 @@ impl Tip {
       self.fit = (lh, max_w as u32);
       self.pics.clear();
       for p in &self.pieces {
-        let first = images.id_fit(p.big.as_deref().unwrap_or(&p.url), lh, max_w as u32);
+        let first = images.id_popup(p.big.as_deref().unwrap_or(&p.url), lh, max_w as u32);
         // a rung the provider lacks falls back to the url as chat has it
-        let alt = p.big.is_some().then(|| images.id_fit(&p.url, lh, max_w as u32));
+        let alt = p.big.is_some().then(|| images.id_popup(&p.url, lh, max_w as u32));
         for i in [Some(first), alt].into_iter().flatten() {
           if !self.ids.contains(&i) {
             self.ids.push(i);
@@ -508,7 +508,10 @@ mod tests {
     assert!(t.draw(&mut c, &mut res, bounds()).is_none(), "nothing paints until the picture is here");
     let wanted = res.images.take_wanted();
     assert_eq!(wanted.len(), 2, "the big rung, and chat's own copy to size it by");
-    assert!(wanted.iter().any(|w| &*w.1 == "https://cdn.7tv.app/emote/x/4x.webp"));
+    assert!(
+      wanted.iter().any(|w| &*w.1 == "https://cdn.7tv.app/emote/x/4x.webp" && w.2 & crate::images::decode::POPUP != 0),
+      "the big rung is decoded the popup's way: a long animation keeps its whole loop"
+    );
     for (id, _, h) in wanted {
       res.images.loaded(id, h, Ok(solid(28, 28, [255, 0, 0])));
     }

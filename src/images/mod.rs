@@ -44,6 +44,8 @@ struct Slot {
   guessed_w: u32,
   // chat pictures only: fit inside this many px of width and never enlarge (0 = emote sizing)
   max_w: u32,
+  // a popup's picture: a long animation is decoded smaller before it loses frames (decode::POPUP)
+  popup: bool,
   // size once decoded, kept after the frames are dropped so rows hold their height
   dims: (u32, u32),
   // how many times in a row it failed, and when (ms since epoch): a failure is tried again later
@@ -158,6 +160,7 @@ impl Images {
       seen_ms: 0,
       guessed_w: 0,
       max_w: 0,
+      popup: false,
       dims: (0, 0),
       fails: 0,
       failed_ms: 0,
@@ -190,6 +193,21 @@ impl Images {
       {
         self.bytes -= d.bytes();
         s.state = State::Idle;
+      }
+    }
+    id
+  }
+
+  // a popup's picture (the emote hover popup): as id_fit, and its frames fit by size first
+  pub fn id_popup(&mut self, url: &str, lh: u16, max_w: u32) -> ImgId {
+    let id = self.id_fit(url, lh, max_w);
+    let Some(i) = self.ix(id) else { return id };
+    let s = &mut self.slots[i];
+    if !s.popup {
+      s.popup = true;
+      // decoded before for something else: decode again the popup's way
+      if let State::Ready(d) = std::mem::replace(&mut s.state, State::Idle) {
+        self.bytes -= d.bytes();
       }
     }
     id
@@ -238,9 +256,9 @@ impl Images {
     self.ix(id).is_some_and(|i| matches!(self.slots[i].state, State::Failed))
   }
 
-  // what the decoder is asked for: physical height, and (chat pictures) max width in the high half
+  // what the decoder is asked for: physical height, a popup's flag, and (chat pictures) max width in the high half
   fn target(&self, s: &Slot) -> u32 {
-    self.px(s.lh) | (s.max_w << 16)
+    self.px(s.lh).min(0x7fff) | (s.max_w << 16) | if s.popup { decode::POPUP } else { 0 }
   }
 
   // width at target height: real if decoded, else from provider dims, else square

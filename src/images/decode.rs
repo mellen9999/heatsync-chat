@@ -21,7 +21,12 @@ impl Decoded {
 
 // hostile-input bounds: no emote needs more than this
 const MAX_SIDE: u32 = 4096;
+// source frames held at once; a longer animation keeps every other one (twice the time each), so
+// its loop still plays whole
 const MAX_FRAMES: usize = 512;
+// frames read from one file, and the source pixels read in all: a hostile file stops here
+const MAX_READS: usize = 4096;
+const MAX_READ_BYTES: usize = 256 << 20;
 const MAX_CANVAS_PX: u64 = 1024 * 1024;
 // a still picture (a feed photo, a linked image) may be a real camera size: decoded once, scaled down
 // right away, so only the moment of decoding holds it
@@ -40,11 +45,16 @@ fn delay(ms: u32) -> u32 {
   if ms <= 10 { 100 } else { ms }
 }
 
-// `target` = height in the low 16 bits. a nonzero high half is a chat picture: fit inside that width
+// in `target`: a popup's picture, shown on its own at a set size. when its frames do not fit the
+// budget at the height asked, it is decoded smaller (down to half) before frames are thinned
+pub const POPUP: u32 = 1 << 15;
+
+// `target` = height in the low 15 bits. a nonzero high half is a chat picture: fit inside that width
 // and the height, never enlarge, and keep its frames under EMBED_BYTES. an emote keeps the frames that fit EMOTE_BYTES, and is never
-// wider than MAX_ASPECT × its height
+// wider than MAX_ASPECT × its height. frames past the budget are thinned evenly, never cut off the end:
+// the loop is as long as the file's, so every size of one animation runs on the same clock
 pub fn decode(bytes: &[u8], target: u32) -> Result<Decoded, String> {
-  let (target_h, max_w) = ((target & 0xffff).clamp(1, 512), target >> 16);
+  let (target_h, max_w, popup) = ((target & 0x7fff).clamp(1, 512), target >> 16, target & POPUP != 0);
   let (w, h, frames) = if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
     webp(bytes)?
   } else if bytes.starts_with(b"GIF8") {
@@ -67,10 +77,10 @@ pub fn decode(bytes: &[u8], target: u32) -> Result<Decoded, String> {
     (((w as f64 * k).round() as u32).clamp(1, MAX_SIDE), ((h as f64 * k).round() as u32).max(1))
   };
   let budget = if max_w == 0 { EMOTE_BYTES } else { EMBED_BYTES };
+  let (tw, th) = if popup { fit_frames(tw, th, frames.len(), budget) } else { (tw, th) };
   let keep = (budget / (tw as usize * th as usize * 4)).max(1);
-  let frames = frames
+  let frames = spread(frames, keep)
     .into_iter()
-    .take(keep)
     .map(|f| Frame {
       rgba: if (tw, th) == (w, h) { f.rgba } else { resize(&f.rgba, w, h, tw, th) },
       delay_ms: f.delay_ms,
@@ -81,6 +91,85 @@ pub fn decode(bytes: &[u8], target: u32) -> Result<Decoded, String> {
 
 fn max_frames(w: u32, h: u32) -> usize {
   (MAX_SRC_BYTES / (w as usize * h as usize * 4).max(1)).clamp(1, MAX_FRAMES)
+}
+
+fn max_reads(w: u32, h: u32) -> usize {
+  (MAX_READ_BYTES / (w as usize * h as usize * 4).max(1)).clamp(1, MAX_READS)
+}
+
+// a popup's frames that would not all fit: smaller first, never below half the size asked
+fn fit_frames(tw: u32, th: u32, n: usize, budget: usize) -> (u32, u32) {
+  let need = n * tw as usize * th as usize * 4;
+  if need <= budget {
+    return (tw, th);
+  }
+  let k = (budget as f64 / need as f64).sqrt().max(0.5);
+  (((tw as f64 * k) as u32).max(1), ((th as f64 * k) as u32).max(1))
+}
+
+// at most `keep` frames spread evenly over the loop, each shown for the time of the frames it stands for
+fn spread(frames: Vec<Frame>, keep: usize) -> Vec<Frame> {
+  let n = frames.len();
+  if n <= keep {
+    return frames;
+  }
+  let mut out: Vec<Frame> = Vec::with_capacity(keep);
+  for (i, f) in frames.into_iter().enumerate() {
+    // frame i starts a new kept frame when it is the first of its share of the loop
+    if out.len() < keep && i == out.len() * n / keep {
+      out.push(f);
+    } else if let Some(last) = out.last_mut() {
+      last.delay_ms = last.delay_ms.saturating_add(f.delay_ms);
+    }
+  }
+  out
+}
+
+// source frames as they are read: past `cap`, every other held frame goes (its time to the one before)
+// and from then on only every other frame read is kept, so a long loop is held whole at half the rate
+struct Held {
+  frames: Vec<Frame>,
+  cap: usize,
+  stride: usize,
+  seen: usize,
+}
+
+impl Held {
+  fn new(cap: usize) -> Self {
+    Self { frames: Vec::new(), cap: cap.max(2), stride: 1, seen: 0 }
+  }
+
+  // false = this frame is not kept: give its time to the last kept one, skip building its pixels
+  fn wants(&mut self, delay_ms: u32) -> bool {
+    let keep = self.seen.is_multiple_of(self.stride);
+    self.seen += 1;
+    if !keep && let Some(last) = self.frames.last_mut() {
+      last.delay_ms = last.delay_ms.saturating_add(delay_ms);
+    }
+    keep
+  }
+
+  fn push(&mut self, f: Frame) {
+    if self.frames.len() == self.cap {
+      let old = std::mem::take(&mut self.frames);
+      let mut it = old.into_iter();
+      while let Some(mut a) = it.next() {
+        if let Some(b) = it.next() {
+          a.delay_ms = a.delay_ms.saturating_add(b.delay_ms);
+        }
+        self.frames.push(a);
+      }
+      self.stride *= 2;
+      // the frame in hand was asked for under the old stride: it is kept only if it still lands on one
+      if !(self.seen - 1).is_multiple_of(self.stride) {
+        if let Some(last) = self.frames.last_mut() {
+          last.delay_ms = last.delay_ms.saturating_add(f.delay_ms);
+        }
+        return;
+      }
+    }
+    self.frames.push(f);
+  }
 }
 
 // `still` = one frame: a bigger canvas is fine; every frame of an animation is held, so those stay small
@@ -107,21 +196,25 @@ fn webp(bytes: &[u8]) -> Result<(u32, u32, Vec<Frame>), String> {
   let to_rgba = |buf: &[u8]| -> Box<[u8]> {
     if alpha { buf.into() } else { buf.as_chunks::<3>().0.iter().flat_map(|p| [p[0], p[1], p[2], 255]).collect() }
   };
-  let mut frames = Vec::new();
-  if d.is_animated() {
-    while frames.len() < max_frames(w, h) {
-      match d.read_frame(&mut buf) {
-        Ok(ms) => frames.push(Frame { rgba: to_rgba(&buf), delay_ms: delay(ms) }),
-        Err(image_webp::DecodingError::NoMoreFrames) => break,
-        Err(e) if frames.is_empty() => return Err(e.to_string()),
-        Err(_) => break,
-      }
-    }
-  } else {
+  if !d.is_animated() {
     d.read_image(&mut buf).map_err(|e| e.to_string())?;
-    frames.push(Frame { rgba: to_rgba(&buf), delay_ms: 0 });
+    return Ok((w, h, vec![Frame { rgba: to_rgba(&buf), delay_ms: 0 }]));
   }
-  Ok((w, h, frames))
+  let mut held = Held::new(max_frames(w, h));
+  while held.seen < max_reads(w, h) {
+    match d.read_frame(&mut buf) {
+      Ok(ms) => {
+        let delay_ms = delay(ms);
+        if held.wants(delay_ms) {
+          held.push(Frame { rgba: to_rgba(&buf), delay_ms });
+        }
+      }
+      Err(image_webp::DecodingError::NoMoreFrames) => break,
+      Err(e) if held.frames.is_empty() => return Err(e.to_string()),
+      Err(_) => break,
+    }
+  }
+  Ok((w, h, held.frames))
 }
 
 fn gif(bytes: &[u8]) -> Result<(u32, u32, Vec<Frame>), String> {
@@ -131,12 +224,12 @@ fn gif(bytes: &[u8]) -> Result<(u32, u32, Vec<Frame>), String> {
   let (w, h) = (d.width() as u32, d.height() as u32);
   check_dims(w, h, false)?;
   let mut canvas = vec![0u8; (w * h * 4) as usize];
-  let mut frames = Vec::new();
-  while frames.len() < max_frames(w, h) {
+  let mut held = Held::new(max_frames(w, h));
+  while held.seen < max_reads(w, h) {
     let f = match d.read_next_frame() {
       Ok(Some(f)) => f,
       Ok(None) => break,
-      Err(e) if frames.is_empty() => return Err(e.to_string()),
+      Err(e) if held.frames.is_empty() => return Err(e.to_string()),
       Err(_) => break,
     };
     let saved = (f.dispose == gif::DisposalMethod::Previous).then(|| canvas.clone());
@@ -155,7 +248,10 @@ fn gif(bytes: &[u8]) -> Result<(u32, u32, Vec<Frame>), String> {
         }
       }
     }
-    frames.push(Frame { rgba: canvas.clone().into(), delay_ms: delay(f.delay as u32 * 10) });
+    let delay_ms = delay(f.delay as u32 * 10);
+    if held.wants(delay_ms) {
+      held.push(Frame { rgba: canvas.clone().into(), delay_ms });
+    }
     match f.dispose {
       // a frame may sit partly or wholly off the canvas: clear only the part on it
       gif::DisposalMethod::Background if fx < w => {
@@ -173,6 +269,7 @@ fn gif(bytes: &[u8]) -> Result<(u32, u32, Vec<Frame>), String> {
       _ => {}
     }
   }
+  let mut frames = held.frames;
   if frames.len() == 1 {
     frames[0].delay_ms = 0;
   }
@@ -269,6 +366,61 @@ mod tests {
       assert!(d.bytes() <= EMOTE_BYTES, "{w}x{h}: {} bytes", d.bytes());
       assert!(!d.frames.is_empty());
       assert!(d.w <= th * MAX_ASPECT, "{w}x{h}: wide {}", d.w);
+    }
+  }
+
+  fn loop_ms(d: &Decoded) -> u32 {
+    d.frames.iter().map(|f| f.delay_ms).sum()
+  }
+
+  #[test]
+  fn an_animation_past_the_budget_keeps_its_whole_loop() {
+    // 190 frames at 336x112 is ~29MB; the budget holds 41 of them. they used to be the first 41,
+    // so the loop ran 4.1s of 19s and restarted early, out of step with the same emote in chat
+    let d = decode(&strip_gif(336, 112, 190), 112 | (1000 << 16)).unwrap();
+    assert_eq!((d.w, d.h), (336, 112), "a chat picture keeps its size");
+    assert!(d.bytes() <= EMBED_BYTES);
+    assert_eq!(d.frames.len(), EMBED_BYTES / (336 * 112 * 4));
+    assert_eq!(loop_ms(&d), 190 * 100, "the loop is as long as the file's");
+  }
+
+  #[test]
+  fn a_popup_decodes_a_long_animation_smaller_before_it_drops_frames() {
+    let d = decode(&strip_gif(336, 112, 190), 112 | (1000 << 16) | POPUP).unwrap();
+    assert_eq!((d.w, d.h), (168, 56), "never below half the size asked");
+    assert!(d.bytes() <= EMBED_BYTES);
+    assert!(d.frames.len() > 160, "{} frames", d.frames.len());
+    assert_eq!(loop_ms(&d), 190 * 100);
+    // a short one keeps its size and every frame
+    let d = decode(&strip_gif(336, 112, 20), 112 | (1000 << 16) | POPUP).unwrap();
+    assert_eq!((d.w, d.h, d.frames.len()), (336, 112, 20));
+  }
+
+  #[test]
+  fn more_source_frames_than_can_be_held_still_play_the_whole_loop() {
+    // 700x700 source frames: only 25 are held at once while reading; 61 are in the file
+    let d = decode(&strip_gif(700, 700, 61), 28).unwrap();
+    assert!(d.frames.len() <= max_frames(700, 700), "{} frames", d.frames.len());
+    assert!(d.frames.len() >= max_frames(700, 700) / 2);
+    assert_eq!(loop_ms(&d), 61 * 100);
+  }
+
+  #[test]
+  fn thinning_spreads_the_kept_frames_and_their_time() {
+    let fr = |ms| Frame { rgba: Box::new([]), delay_ms: ms };
+    let out = spread((1..=10).map(fr).collect(), 4);
+    let got: Vec<u32> = out.iter().map(|f| f.delay_ms).collect();
+    // shares of 10 over 4: frames 0-1, 2-4, 5-6, 7-9
+    assert_eq!(got, [1 + 2, 3 + 4 + 5, 6 + 7, 8 + 9 + 10]);
+    for cap in [2, 3, 5, 8] {
+      let mut held = Held::new(cap);
+      for ms in 1..=40 {
+        if held.wants(ms) {
+          held.push(fr(ms));
+        }
+      }
+      assert!(held.frames.len() <= cap, "cap {cap}: {}", held.frames.len());
+      assert_eq!(held.frames.iter().map(|f| f.delay_ms).sum::<u32>(), (1..=40).sum::<u32>(), "cap {cap}");
     }
   }
 
