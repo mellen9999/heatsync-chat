@@ -568,7 +568,10 @@ pub fn command(line: &str) -> Option<Cmd> {
       let via = if head.eq_ignore_ascii_case("/dm") { Via::Heatsync } else { Via::Twitch };
       let (user, text) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
       let user = user.trim_start_matches('@');
-      if !ident::twitch_login(user) {
+      // a whisper goes to a twitch name. a dm's name is checked against its tab's platform where it is sent
+      // (a kick name has `-`, a youtube one anything): here it only has to be one plain word
+      let word = (1..=100).contains(&user.chars().count()) && !user.chars().any(char::is_control);
+      if !(if via == Via::Heatsync { word } else { ident::twitch_login(user) }) {
         return Some(Cmd::Usage);
       }
       let text = text.trim();
@@ -587,6 +590,15 @@ mod tests {
   fn live(id: &str, from: &str, text: &str, ts: &str) -> Value {
     json!({"external_message_id": id, "from_twitch_id": from, "from_twitch_login": "Bob", "from_twitch_display": "Bob",
       "to_twitch_id": "1", "to_twitch_login": "me", "from_color": "#ff0000", "content": text, "created_at": ts})
+  }
+
+  #[test]
+  fn a_dm_takes_any_plain_name_and_a_whisper_only_a_twitch_one() {
+    assert_eq!(command("/dm some-name hi"), Some(Cmd::To(Via::Heatsync, "some-name".into(), Some("hi".into()))));
+    assert_eq!(command("/dm @a.b"), Some(Cmd::To(Via::Heatsync, "a.b".into(), None)));
+    assert_eq!(command("/w some-name hi"), Some(Cmd::Usage), "twitch has no dash");
+    assert_eq!(command("/w Bob hi"), Some(Cmd::To(Via::Twitch, "bob".into(), Some("hi".into()))));
+    assert_eq!(command("/dm"), Some(Cmd::Usage));
   }
 
   #[test]

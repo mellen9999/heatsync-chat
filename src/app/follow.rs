@@ -18,10 +18,11 @@ impl App {
   // /follow <name>, /unfollow <name>: on this tab's platform (twitch when it has none)
   pub(super) fn follow_slash(&mut self, name: &str, want: bool) {
     let login = name.trim().trim_start_matches('@').to_ascii_lowercase();
-    if !ident::twitch_login(&login) {
+    let platform = self.tabs.get(self.active).and_then(|t| t.sources.first()).map_or(Platform::Twitch, |s| s.0);
+    // the tab's own platform decides what a name may hold: a kick name has `-`, a youtube handle `.`
+    if !ident::person(platform, &login) {
       return self.say(if want { t("app.follow.usage_follow") } else { t("app.follow.usage_unfollow") });
     }
-    let platform = self.tabs.get(self.active).and_then(|t| t.sources.first()).map_or(Platform::Twitch, |s| s.0);
     self.follow(platform, login.into(), "", want);
   }
 

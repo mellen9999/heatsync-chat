@@ -6,6 +6,7 @@
 use super::App;
 use super::card::Load;
 use crate::i18n::{f, t};
+use crate::model::ident;
 use crate::model::message::{Message, Platform};
 use crate::model::tabs::Kind;
 use crate::model::whisper::{self, Cmd as Slash, Status, Timeline, Via, Whisper, Who};
@@ -380,6 +381,10 @@ impl App {
   pub(super) fn whisper_slash(&mut self, c: Slash) {
     match c {
       Slash::Usage => self.say(t("app.whispers.usage")),
+      // a dm's name follows its tab's platform, as /follow's does
+      Slash::To(Via::Heatsync, login, _) if !ident::person(self.dm_platform(), &login) => {
+        self.say(t("app.whispers.usage"))
+      }
       Slash::To(via, login, text) => {
         let who = self.whisper.timeline.known(via, &login).unwrap_or(Who {
           via,

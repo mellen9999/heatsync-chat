@@ -146,6 +146,43 @@ fn me_is_for_a_room() {
   assert!(out(&mut rx).is_empty() && app.line.text == "/me waves");
 }
 
+fn follows(rx: &mut Rx) -> Vec<(Platform, String)> {
+  std::iter::from_fn(|| rx.try_recv().ok())
+    .filter_map(|c| match c {
+      Cmd::Social(crate::net::social::Cmd::Follow { platform, login, .. }) => Some((platform, login.to_string())),
+      _ => None,
+    })
+    .collect()
+}
+
+#[test]
+fn a_name_after_follow_follows_the_rule_of_the_tabs_platform() {
+  let (mut app, mut rx) = one("kick:xqc");
+  type_and_send(&mut app, "/follow some-name");
+  assert_eq!(follows(&mut rx), [(Platform::Kick, "some-name".into())]);
+  type_and_send(&mut app, "/follow a.b");
+  assert!(follows(&mut rx).is_empty(), "a kick name has no dot");
+  let (mut app, mut rx) = one("yt:@abc");
+  type_and_send(&mut app, "/follow @Some.Name-x");
+  assert_eq!(follows(&mut rx), [(Platform::Youtube, "some.name-x".into())]);
+  let (mut app, mut rx) = one("forsen");
+  type_and_send(&mut app, "/follow some-name");
+  assert!(follows(&mut rx).is_empty() && said(&app) == t("app.follow.usage_follow"), "twitch has no dash");
+  type_and_send(&mut app, "/follow forsen_2");
+  assert_eq!(follows(&mut rx), [(Platform::Twitch, "forsen_2".into())]);
+}
+
+#[test]
+fn a_dm_name_follows_the_rule_of_the_tabs_platform_too() {
+  let (mut app, mut rx) = one("kick:xqc");
+  type_and_send(&mut app, "/dm some-name");
+  assert_eq!(said(&app), t("app.whispers.type_dm").replace("{name}", "some-name"));
+  let (mut app, mut rx2) = one("forsen");
+  type_and_send(&mut app, "/dm some-name");
+  assert_eq!(said(&app), t("app.whispers.usage"), "twitch has no dash");
+  assert!(out(&mut rx).is_empty() && out(&mut rx2).is_empty());
+}
+
 #[test]
 fn a_bare_me_is_no_line_in_any_room() {
   for tab in ["forsen", "kick:xqc", "yt:@abc"] {

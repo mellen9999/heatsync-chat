@@ -23,6 +23,18 @@ pub fn twitch_login(s: &str) -> bool {
   (1..=25).contains(&s.len()) && s.bytes().all(name_byte)
 }
 
+// a person as typed after /follow or /dm, on the platform of the tab it is typed in, by the server's own rule
+// (lib/chatter-username.ts): twitch 1-25 of letters, digits, `_`; kick adds `-`; youtube is the name as youtube
+// shows it, 1-100 of anything but a control character
+pub fn person(p: super::message::Platform, s: &str) -> bool {
+  use super::message::Platform;
+  match p {
+    Platform::Twitch => twitch_login(s),
+    Platform::Kick => slug(s, 25),
+    Platform::Youtube => (1..=100).contains(&s.chars().count()) && !s.chars().any(char::is_control),
+  }
+}
+
 // a twitch room as irc joins it: a login in lowercase (irc wants it so), 1-25 of a-z 0-9 _
 pub fn twitch_room(s: &str) -> bool {
   (1..=25).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
@@ -69,6 +81,28 @@ pub fn relay_key(s: &str) -> bool {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn a_person_is_named_by_the_rule_of_their_platform() {
+    use super::super::message::Platform::{Kick, Twitch, Youtube};
+    for (p, name, ok) in [
+      (Twitch, "forsen_2", true),
+      (Twitch, "some-name", false),
+      (Twitch, "a.b", false),
+      (Kick, "some-name", true),
+      (Kick, "a.b", false),
+      (Kick, "", false),
+      (Kick, &"x".repeat(26), false),
+      (Youtube, "some.name-x", true),
+      (Youtube, "@Some Name", true),
+      (Youtube, "ab", true),
+      (Youtube, "", false),
+      (Youtube, "a\x07b", false),
+      (Youtube, &"x".repeat(101), false),
+    ] {
+      assert_eq!(person(p, name), ok, "{p:?} {name}");
+    }
+  }
 
   // (the word, does each rule take it) for the rules that differ only by case, dash and length
   #[test]
