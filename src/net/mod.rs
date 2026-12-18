@@ -610,8 +610,11 @@ pub enum NetEvent {
   },
   // a dm was taken down by one of its two people, on any client (`dm:message-deleted`): its key in the list
   DmGone(Box<str>),
-  // someone is typing a dm to you (`dm:typing`): their user id
-  DmTyping(Box<str>),
+  // someone is typing a dm (`dm:typing`): the thread and their user id
+  DmTyping {
+    thread: Box<str>,
+    user: Box<str>,
+  },
   // a dm told by the thread store (`dm:message`): the site's dm page, or any thread you are in
   ThreadDm(Box<crate::model::dmplace::ThreadDm>),
   // the account's dm threads, one-to-one or group, by thread id

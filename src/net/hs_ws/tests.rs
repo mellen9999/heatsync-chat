@@ -564,14 +564,16 @@ fn a_typing_frame_is_a_user_id_and_nothing_else() {
   let out = Out::Pipe(tx);
   let mut st = State::default();
   dispatch(&json!({"type": "dm:typing", "threadId": "3", "userId": "77"}), &mut st, &out);
-  assert!(matches!(rx.try_recv(), Ok(NetEvent::DmTyping(id)) if &*id == "77"));
+  assert!(matches!(rx.try_recv(), Ok(NetEvent::DmTyping { thread, user }) if &*thread == "3" && &*user == "77"));
   dispatch(&json!({"type": "dm:typing", "threadId": "3", "userId": 78}), &mut st, &out);
-  assert!(matches!(rx.try_recv(), Ok(NetEvent::DmTyping(id)) if &*id == "78"), "a number reads the same");
+  assert!(matches!(rx.try_recv(), Ok(NetEvent::DmTyping { user, .. }) if &*user == "78"), "a number reads the same");
   for bad in [
     json!({"type": "dm:typing", "threadId": "3"}),
     json!({"type": "dm:typing", "userId": "77"}),
     json!({"type": "dm:typing", "threadId": "3", "userId": "../x"}),
     json!({"type": "dm:typing", "threadId": "3", "userId": {"a": 1}}),
+    json!({"type": "dm:typing", "threadId": "../x", "userId": "77"}),
+    json!({"type": "dm:typing", "threadId": null, "userId": "77"}),
   ] {
     dispatch(&bad, &mut st, &out);
   }

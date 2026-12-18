@@ -854,10 +854,11 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
     // a dm in one of your threads: the site's dm page sends through the thread routes, which tell this frame and
     // never `dm:new`; the older route tells both for one message (one stored id, so one row)
     "dm:message" => crate::model::dmplace::thread_dm(v).and_then(|d| send(NetEvent::ThreadDm(Box::new(d)))),
-    // someone is typing a dm to you: a thread and a user id, nothing else is read
+    // someone is typing a dm: a thread and a user id, nothing else is read
     "dm:typing" => {
-      v.get("threadId").filter(|t| !t.is_null())?;
-      crate::model::whisper::user_id(v.get("userId")).and_then(|id| send(NetEvent::DmTyping(id)))
+      let thread = crate::model::whisper::digits(v.get("threadId"))?;
+      let user = crate::model::whisper::user_id(v.get("userId"))?;
+      send(NetEvent::DmTyping { thread, user })
     }
     _ => more::more(ty, v, st, out),
   }
