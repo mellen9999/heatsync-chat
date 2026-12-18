@@ -422,3 +422,16 @@ fn a_tab_cycle_ends_when_another_line_is_put_in_the_box() {
   app.on_key(Key::Named(winit::keyboard::NamedKey::Tab), None);
   assert_eq!(app.line.text, "שלום ", "nothing was cut");
 }
+
+// shift + a label letter opens that place's menu instead of pressing it: the same name that opens a card on a plain
+// press opens the line's menu
+#[test]
+fn shift_and_a_letter_open_the_places_menu() {
+  let (mut app, _rx) = boot();
+  press(&mut app, "f");
+  app.mods = ModifiersState::SHIFT;
+  app.on_key(Key::Character("F"), Some("F"));
+  app.mods = ModifiersState::empty();
+  assert!(app.hints.is_none());
+  assert!(matches!(app.overlay, Some(Overlay::Pop(_))), "the name's menu, not its card");
+}

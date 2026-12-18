@@ -340,6 +340,10 @@ impl App {
     if self.prompt.is_some() {
       return self.prompt_key(k, t);
     }
+    // a tile's menu opened over the picker takes the keys first
+    if self.picker.is_some() && self.menu().is_some() {
+      return self.menu_key(k);
+    }
     if self.picker.is_some() {
       return self.picker_key(k, t);
     }

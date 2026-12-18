@@ -116,6 +116,27 @@ impl App {
     self.res.senders.lookup(id, &hit.name, now_ms()).is_some_and(|x| x.url == hit.url)
   }
 
+  // the emote menu for the picker's selected tile (alt-m, a right-click on a tile): the rows an emote in a line
+  // has, the pin first (what a right-click on a tile did before it was a menu)
+  pub(super) fn picker_menu(&mut self, at: (i32, i32)) {
+    use crate::model::picker::{Sec, Tab};
+    let Some(p) = self.picker.as_ref().filter(|p| p.tab == Tab::Emotes) else { return };
+    let Some(it) = p.selected() else { return };
+    let (name, url, sec) = (it.name.clone(), it.url.clone(), it.sec);
+    let zero_width = p.selected_hit().map_or_else(|| self.pick_of(&name, &url).zero_width, |h| h.zero_width);
+    let scope = if sec == Sec::Global { Scope::Global } else { Scope::Channel };
+    let hit = EmoteHit { name, url, zero_width, scope, over: Vec::new(), mods: Vec::new(), fx: Vec::new() };
+    let (blocked, owned) = (self.res.blocked.contains(&hit.name, &hit.url), self.owned(&hit));
+    let pinned = self.res.favorites.has(&hit.name, &hit.url);
+    let mut rows = rows(owned, blocked, self.me.is_some(), (pinned || !blocked).then_some(pinned), &hit.url);
+    if let Some(i) = rows.iter().position(|r| matches!(r.0, Act::Pin | Act::Unpin)) {
+      let pin = rows.remove(i);
+      rows.insert(0, pin);
+    }
+    self.overlay = Some(Overlay::Emote(Open { menu: Menu::new(rows, at), hit, owned }));
+    self.wake();
+  }
+
   pub(super) fn emote_under_pointer(&mut self) -> Option<EmoteHit> {
     let (x, y) = self.pointer;
     let chat = self.chat_area();
@@ -371,6 +392,8 @@ impl App {
     if let Some(t) = self.tabs.get_mut(self.active) {
       t.view.invalidate();
     }
+    // over the picker: it repaints under the menu's old place
+    self.input_dirty = true;
     self.wake();
   }
 

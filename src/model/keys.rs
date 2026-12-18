@@ -104,6 +104,7 @@ pub static KEYS: [Group; 19] = [
       v("v", "keys.picked_line.13"),
       v("f", "keys.picked_line.14"),
       v("s", "keys.picked_line.15"),
+      v("shift-f", "keys.picked_line.16"),
     ],
   },
   Group {
@@ -166,7 +167,8 @@ pub static KEYS: [Group; 19] = [
       k("alt-1 alt-2 alt-3 alt-4 alt-5", "keys.picker.05"),
       k("alt-u", "keys.picker.06"),
       k("alt-h", "keys.picker.12"),
-      k("alt-f  right-click", "keys.picker.11"),
+      k("alt-f", "keys.picker.11"),
+      k("alt-m  right-click", "keys.picker.13"),
       k("g G", "keys.picker.07"),
       k("ctrl-d ctrl-u  pagedown pageup", "keys.picker.08"),
       k("backspace  ctrl-w", "keys.picker.09"),

@@ -18,6 +18,8 @@ pub(super) struct Hints {
   // the tab they were made on: a line's seq is its tab's own count
   tab: usize,
   pub(super) typed: String,
+  // a letter was typed with shift: the place's menu opens instead of its plain press
+  pub(super) menu: bool,
 }
 
 // every label the same length, so none is the start of another: one letter up to 26 places, then two
@@ -44,7 +46,7 @@ impl App {
       return true;
     }
     let spots = labels(spots.len()).into_iter().zip(spots).map(|(l, (seq, k, ..))| (l, seq, k)).collect();
-    self.hints = Some(Hints { spots, tab: self.active, typed: String::new() });
+    self.hints = Some(Hints { spots, tab: self.active, typed: String::new(), menu: false });
     self.wake();
     true
   }
@@ -70,17 +72,28 @@ impl App {
     if self.mods.control_key() || self.mods.alt_key() || c.len() != 1 {
       return self.hints_end();
     }
-    h.typed.push_str(c);
+    // shift + a letter is the letter, and says "its menu" (the keys' own case does not matter to the labels)
+    h.menu |= c.chars().any(|ch| ch.is_ascii_uppercase());
+    h.typed.push_str(&c.to_ascii_lowercase());
     let typed = h.typed.clone();
     if h.spots.iter().any(|(l, ..)| *l == typed) {
+      let menu = h.menu;
       let spot = self.hints_at().into_iter().find(|(l, ..)| *l == typed);
       self.hints_end();
       // a place that has gone from the screen is not pressed
       if let Some((_, x, y)) = spot {
         let was = self.pointer;
         self.pointer = (x, y);
-        self.click();
-        self.pointer = was;
+        if menu {
+          // the menu, never the one-press action a bare right-click on an emote may be set to: shift says so
+          let held = self.mods;
+          self.mods |= winit::keyboard::ModifiersState::SHIFT;
+          self.right_click();
+          self.mods = held;
+        } else {
+          self.click();
+          self.pointer = was;
+        }
       }
       return true;
     }

@@ -294,3 +294,50 @@ fn pins_the_account_has_no_room_for_stay_here_and_the_line_says_so_once() {
   assert_eq!(said(&app), 1, "once, not at every reload");
   assert_eq!(kept_names(), ["zqAaa"]);
 }
+
+// a tile has the emote menu a line's emote has, the pin first; alt-m reaches it from the keyboard, a right-click on
+// the tile from the mouse; its keys are the menu's while it is up, and escape closes only it
+#[test]
+fn a_picker_tile_has_the_emote_menu_with_the_pin_first_and_keys_to_reach_it() {
+  use super::emote::Act;
+  let (mut app, mut rx) = app();
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(720, 400);
+  app.toggle_picker();
+  for c in ["z", "q", "A"] {
+    app.picker_key(Key::Character(c), Some(c));
+  }
+  app.redraw();
+  assert_eq!(tiles(&app)[0].1, "zqAaa");
+  let acts = |app: &App| app.menu().map(|o| o.menu.items.iter().map(|r| r.0).collect::<Vec<_>>());
+  assert_eq!(acts(&app), None);
+  app.mods = ModifiersState::ALT;
+  app.on_key(Key::Character("m"), Some("m"));
+  app.mods = ModifiersState::empty();
+  let rows = acts(&app).expect("alt-m opens the tile's menu");
+  assert_eq!(rows[0], Act::Pin, "the pin leads");
+  assert!(rows.contains(&Act::Block) && rows.contains(&Act::Copy) && rows.contains(&Act::Add), "{rows:?}");
+  // escape closes the menu and leaves the picker
+  app.on_key(Key::Named(NamedKey::Escape), None);
+  assert!(app.menu().is_none() && app.picker.is_some());
+  // the mouse: a right-click on the first tile
+  let g = app.picker_geo();
+  let m = g.m;
+  let at = (0..g.grid.h)
+    .step_by(3)
+    .flat_map(|y| (0..g.grid.w).step_by(3).map(move |x| (x, y)))
+    .find(|&(x, y)| app.picker.as_ref().and_then(|p| p.cell_at(x, y, m)).is_some())
+    .expect("a point on a tile");
+  app.pointer = (g.grid.x + at.0, g.grid.y + at.1);
+  app.right_click();
+  assert_eq!(acts(&app).and_then(|r| r.first().copied()), Some(Act::Pin), "a right-click opens it too");
+  // a second right-click closes it; reopen and pick the pin with enter: the favorite is written
+  app.right_click();
+  assert!(app.menu().is_none());
+  app.right_click();
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  assert!(app.menu().is_none(), "the pick closed the menu");
+  assert_eq!(sent(&mut rx).len(), 1, "the pin went to the account");
+  assert!(app.picker.is_some());
+}

@@ -178,8 +178,13 @@ impl App {
     self.fav_toggle(&name, &url, zw);
   }
 
-  // a right-click in the picker: on a tile it pins or unpins that emote; anywhere else it does nothing
+  // a right-click in the picker: on a tile it opens that emote's menu (pin first); an open menu closes; anywhere
+  // else it does nothing
   pub(super) fn picker_right_click(&mut self) {
+    if self.menu().is_some() {
+      self.close_menu();
+      return self.menu_changed();
+    }
     let g = self.picker_geo();
     let (x, y) = self.pointer;
     let Some(p) = &mut self.picker else { return };
@@ -192,7 +197,7 @@ impl App {
       && let Some(i) = p.cell_at(x - g.grid.x, y - g.grid.y, g.m)
     {
       p.sel = i;
-      self.picker_fav();
+      self.picker_menu((x, y));
     }
   }
 
@@ -249,6 +254,10 @@ impl App {
   }
 
   pub fn picker_hover(&mut self) {
+    // a menu over the grid owns the pointer
+    if self.overlay.is_some() {
+      return;
+    }
     let g = self.picker_geo();
     let (x, y) = self.pointer;
     let Some(p) = &mut self.picker else { return };
@@ -314,6 +323,8 @@ impl App {
       Key::Named(NamedKey::Tab) if ctrl => return self.picker_tab(None),
       Key::Character("u") if alt && !ctrl => return self.emote_up_start(),
       Key::Character("f") if alt && !ctrl => return self.picker_fav(),
+      // the menu of the picked tile, from the keyboard: it opens at the grid's top left
+      Key::Character("m") if alt && !ctrl => return self.picker_menu((g.grid.x + 24, g.grid.y + 24)),
       Key::Character("h") if alt && !ctrl => return self.picker_chip(5),
       Key::Character(c @ ("1" | "2" | "3" | "4" | "5")) if alt && !ctrl => {
         return self.picker_chip(c.parse::<usize>().map_or(0, |n| n - 1));
