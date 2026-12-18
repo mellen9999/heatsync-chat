@@ -193,6 +193,10 @@ pub struct Emotes {
   // twitch emotes you may send anywhere (your subs'), as heatsync reads them off your twitch account.
   // yours only: tab, the picker, the box and your own lines, never someone else's line
   subs: Set,
+  // the two lists `subs` is made of: heatsync's answer for your account, and twitch's own for the twitch login
+  // chat runs on (its emote sets, read with no account at all). heatsync's copy of a name wins
+  subs_heatsync: Set,
+  subs_twitch: Set,
   // twitch FOLLOWER emotes: yours to use in one room (the streamer's) and only there. one set per room, by the
   // tab's channel; never in `subs`, so no other room offers, draws or ships them. `asked` = when each room was
   // last asked for and whether an answer came
@@ -475,7 +479,20 @@ impl Emotes {
   }
 
   pub fn set_subs(&mut self, subs: Set) {
-    self.subs = subs;
+    self.subs_heatsync = subs;
+    self.merge_subs();
+  }
+
+  // twitch's own list for the login chat runs on (empty: signed out of twitch)
+  pub fn set_twitch_subs(&mut self, subs: Set) {
+    self.subs_twitch = subs;
+    self.merge_subs();
+  }
+
+  fn merge_subs(&mut self) {
+    let mut all = self.subs_twitch.clone();
+    all.extend(self.subs_heatsync.iter().map(|(k, e)| (k.clone(), e.clone())));
+    self.subs = all;
   }
 
   // your twitch emote of a word in this room: your subs' anywhere, then this room's follower emotes
@@ -565,6 +582,21 @@ mod tests {
 
   fn e(url: &str) -> Emote {
     Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 }
+  }
+
+  // twitch's own list for the chat login and heatsync's for the account are both yours; the account's copy of a
+  // name wins, and signing out of the account keeps what twitch said
+  #[test]
+  fn your_sub_emotes_are_the_accounts_and_twitchs_together() {
+    let mut em = Emotes::default();
+    em.set_twitch_subs([("krippBird".into(), e("tw")), ("Both".into(), e("tw2"))].into());
+    em.set_subs([("Both".into(), e("hs")), ("HsOnly".into(), e("hs2"))].into());
+    assert!(em.sub("r", "krippBird").is_some() && em.sub("r", "HsOnly").is_some());
+    assert_eq!(em.sub("r", "Both").map(|x| x.url.clone()), Some(e("hs").url));
+    em.set_subs(Default::default());
+    assert!(em.sub("r", "krippBird").is_some() && em.sub("r", "HsOnly").is_none());
+    em.set_twitch_subs(Default::default());
+    assert!(em.sub("r", "krippBird").is_none());
   }
 
   // a follower emote is yours in its own room only: never another room's, never your subs'

@@ -547,6 +547,7 @@ impl App {
         | NetEvent::OwnerEmotes(..)
         | NetEvent::KickEmotes(..)
         | NetEvent::SubEmotes(..)
+        | NetEvent::TwitchSubEmotes(..)
         | NetEvent::FollowerEmotes { .. }
         | NetEvent::Senders(..)
         | NetEvent::Personal(..)
@@ -1106,6 +1107,13 @@ impl App {
         self.favorites_persist();
       }
       NetEvent::FavoritesSaved(taken) => self.favorites_answered(taken),
+      NetEvent::TwitchSubEmotes(set) => {
+        self.res.emotes.set_twitch_subs(set);
+        self.place_own_rows(None);
+        self.relayout_where(None);
+        self.input_dirty = true;
+        self.wake();
+      }
       NetEvent::SubEmotes(set) => {
         self.res.emotes.set_subs(set);
         self.place_own_rows(None);

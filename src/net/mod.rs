@@ -63,6 +63,7 @@ pub mod standing;
 pub mod ticketmint;
 pub mod tickets;
 pub mod twclip;
+mod twitch_sets;
 pub mod update;
 pub mod upload;
 mod variants;
@@ -215,6 +216,8 @@ pub enum NetEvent {
   FavoritesSaved(bool), // the account answered a write: true = it took it
   // your twitch sub emotes (empty: none, or logged out)
   SubEmotes(crate::emotes::Set),
+  // the same, read off twitch for the twitch login chat runs on, account or none (net/twitch_sets.rs)
+  TwitchSubEmotes(crate::emotes::Set),
   // a twitch room's follower emotes for you (empty: it holds none), by the tab's channel
   FollowerEmotes {
     room: Box<str>,

@@ -548,6 +548,30 @@ mod tests {
     assert_eq!(app.box_url("delloreat").as_deref(), Some(url));
   }
 
+  // nl_kripp's room: typed all lowercase, your sub emote of that exact name comes first, ahead of the room's 7tv
+  // emote that only starts with it (krippbird gave krippBirdge alone)
+  #[test]
+  fn a_lowercase_word_tabs_to_your_sub_emote_of_that_name_before_a_longer_room_emote() {
+    use crate::emotes::Provider;
+    let (net, _rx) = Net::tap();
+    let mut app = App::new(net, vec!["nl_kripp".into()], false);
+    let e = |u: &str| crate::emotes::Emote { url: u.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
+    let sub = "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_bird/default/dark/1.0";
+    app.res.emotes.set(
+      Some("nl_kripp"),
+      Provider::SevenTv,
+      [("krippBirdge".into(), e("https://cdn.7tv.app/emote/B1/1x.webp"))].into(),
+    );
+    // a twitch login with no heatsync account: the list comes off twitch (net/twitch_sets.rs), not the account
+    app.on_net(crate::net::NetEvent::TwitchSubEmotes([("krippBird".into(), e(sub))].into()));
+    let names: Vec<String> = app.candidates("krippbird", false).iter().map(|p| p.name.to_string()).collect();
+    assert_eq!(names.first().map(String::as_str), Some("krippBird"), "{names:?}");
+    assert!(names.iter().any(|n| n == "krippBirdge"), "{names:?}");
+    app.line.insert("krippbird");
+    app.tab_complete(false);
+    assert_eq!(app.line.text.trim_end(), "krippBird");
+  }
+
   // a follower emote is tab-completed in its own room and nowhere else
   #[test]
   fn follower_emotes_tab_complete_in_their_room_only() {

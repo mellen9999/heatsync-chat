@@ -651,6 +651,10 @@ async fn session(
       return End::Reconnect;
     }
   }
+  // read-only: no twitch login, so none of its emotes are yours here
+  if creds.is_none() {
+    out.send(super::NetEvent::TwitchSubEmotes(Default::default()));
+  }
   let mut last_rx = Instant::now();
   let mut tick = interval(PING_EVERY);
   tick.tick().await;
@@ -675,6 +679,11 @@ async fn session(
             "RECONNECT" => return End::Reconnect,
             "GLOBALUSERSTATE" => {
               me_id = line.tag("user-id").filter(|u| u.bytes().all(|b| b.is_ascii_digit())).unwrap_or_default().into();
+              // the emote sets this login may use: read off twitch, so a login with no account has its subs too
+              if let Some(c) = creds.as_ref() {
+                let sets = super::twitch_sets::ids(&line.tag("emote-sets").unwrap_or_default());
+                tokio::spawn(super::twitch_sets::load(c.token.clone(), super::grant::TWITCH_APP, sets, out.clone()));
+              }
             }
             // a bad/expired token: say so and fall back to reading anonymously while the session gets a new one
             "NOTICE" if creds.is_some() && auth_rejected(&line) => {

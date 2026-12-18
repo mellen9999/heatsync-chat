@@ -18,7 +18,7 @@ const MAX_LIFE_S: u64 = 400 * 86_400;
 const EARLY_MS: i64 = 5 * 60_000;
 // heatsync's public twitch app id (it is in every sign-in address): twitch's revoke asks for it. the fallback only,
 // for a token twitch has already turned away at validate; the real answer is twitch's own (twitch_app)
-const TWITCH_APP: &str = "sg83a8lhh4pqoas0u9runkijxmz2ds";
+pub(crate) const TWITCH_APP: &str = "sg83a8lhh4pqoas0u9runkijxmz2ds";
 const TWITCH_ID: &str = "https://id.twitch.tv/oauth2";
 const KICK_ID: &str = "https://id.kick.com/oauth";
 // twitch asks every app that holds a token to check it at start and then hourly
