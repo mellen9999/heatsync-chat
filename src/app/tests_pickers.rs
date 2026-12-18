@@ -630,15 +630,9 @@ mod catalog_search {
     let stv = page(vec![hit("zzmA", "a", Source::SevenTv)], true);
     let ffz = page(vec![hit("zzmB", "b", Source::Ffz)], false);
     answer(&mut app, epoch, [Some(stv), None, Some(ffz), Some(page(vec![], false))]);
-    let sent = asks(&mut rx);
-    assert!(
-      matches!(sent.as_slice(), [Cmd::PickerSearch { page: 2, ask: [true, false, false, false], .. }]),
-      "page 2 from the one that has more"
-    );
-    let epoch = epoch_of(&sent);
-    answer(&mut app, epoch, [Some(page(vec![hit("zzmC", "c", Source::SevenTv)], false)), None, None, None]);
-    assert_eq!(shown(&app).len(), 3);
-    assert!(asks(&mut rx).is_empty(), "done");
+    // 7tv says it has more, but the route has one page: no second ask, and the tiles stay
+    assert!(asks(&mut rx).is_empty(), "no page 2");
+    assert_eq!(shown(&app).len(), 2);
     // all of them down: said plainly
     app.picker.as_mut().unwrap().clear_query();
     type_word(&mut app, "zzq");

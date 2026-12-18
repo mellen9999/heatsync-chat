@@ -873,7 +873,7 @@ mod tests {
   // local hits first; nearing the end asks for the next page, the cycle holds at the end until it
   // lands, the new picks append behind what was cycled
   #[test]
-  fn catalog_pages_in_near_the_end_and_holds_there() {
+  fn catalog_page_comes_in_near_the_end_and_holds_there() {
     use crate::emotes::{Emote, Provider};
     use crate::net::NetEvent;
     let (net, mut rx) = Net::tap();
@@ -912,9 +912,9 @@ mod tests {
     assert_eq!(app.line.text, "qqtwo ", "the pick under the cursor did not move");
     app.tab_complete(false);
     assert_eq!(app.line.text, "qqthree ");
-    // the next trigger asks page 2, from 7tv only (ffz had nothing / failed)
-    let next = asked(&mut rx);
-    assert!(matches!(next.as_slice(), [Cmd::Catalog { page: 2, stv: true, ffz: false, .. }]), "{}", next.len());
+    // 7tv said it has more, but the route has one page: nothing is asked again
+    app.tab_complete(false);
+    assert!(asked(&mut rx).is_empty(), "no page 2");
   }
 
   fn url7(id: &str) -> String {

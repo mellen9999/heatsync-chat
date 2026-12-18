@@ -4,7 +4,7 @@
 // (`Registry`, then auto-add on send puts it in YOUR inventory). nothing here is visible to the render path
 use std::collections::HashSet;
 
-use super::catalog::{Hit, Page};
+use super::catalog::{Hit, PAGES, Page};
 use crate::store;
 
 // 7tv, bttv, ffz, hs: the chip order (the ext's), and the index everywhere below
@@ -13,10 +13,9 @@ pub const NAMES: [&str; 4] = ["7tv", "bttv", "ffz", "hs"];
 const FFZ: usize = 2;
 const HS: usize = 3;
 const FILE: &str = "picker-search";
-// stored hits per provider, tiles shown, pages asked, and all-duplicate pages chased per trigger
+// stored hits per provider, tiles shown, and all-duplicate pages chased per trigger
 const ROW_CAP: usize = 600;
 const SHOWN_CAP: usize = 800;
-const MAX_PAGE: u32 = 12;
 pub const CHASE: u8 = 6;
 
 // the chips: which providers are searched, exact-name-only (this machine only: the ext's localStorage) and `here`
@@ -122,17 +121,33 @@ pub struct Step {
   pub failed: bool,
 }
 
-#[derive(Default)]
 pub struct Search {
   // the word the rows below answer (empty = none asked)
   pub q: Box<str>,
   // the ask whose answer is wanted
   epoch: u32,
   page: u32,
+  // pages asked at most (`catalog::PAGES`; a test raises it to walk the paging)
+  pub pages: u32,
   pending: bool,
   ex: [bool; 4],
   rows: [Vec<Hit>; 4],
   chased: u8,
+}
+
+impl Default for Search {
+  fn default() -> Self {
+    Search {
+      q: Box::default(),
+      epoch: 0,
+      page: 0,
+      pages: PAGES,
+      pending: false,
+      ex: [false; 4],
+      rows: Default::default(),
+      chased: 0,
+    }
+  }
 }
 
 impl Search {
@@ -151,7 +166,7 @@ impl Search {
 
   // nothing left to page through for the providers that are on
   pub fn done(&self, prefs: &Prefs) -> bool {
-    prefs.here || self.page >= MAX_PAGE || (0..4).all(|i| !prefs.on[i] || self.ex[i] || self.rows[i].len() >= ROW_CAP)
+    prefs.here || self.page >= self.pages || (0..4).all(|i| !prefs.on[i] || self.ex[i] || self.rows[i].len() >= ROW_CAP)
   }
 
   // the next page from each provider that is on and has one. None while one is out or nothing is left.
@@ -187,7 +202,7 @@ impl Search {
         self.ex[i] = true;
         continue;
       };
-      self.ex[i] = !page.more;
+      self.ex[i] = !page.more || self.page >= self.pages;
       let have: HashSet<Box<str>> = self.rows[i].iter().map(|h| h.url.clone()).collect();
       let fresh: Vec<Hit> = page.hits.into_iter().filter(|h| !have.contains(&h.url)).collect();
       let room = ROW_CAP.saturating_sub(self.rows[i].len());
@@ -378,6 +393,7 @@ mod tests {
   #[test]
   fn paging_asks_each_provider_once_hs_only_the_first_page() {
     let mut s = search("kek");
+    s.pages = 99;
     let p = Prefs::default();
     assert_eq!(s.ask(1, &p, true), Some(Ask { page: 1, which: [true; 4] }));
     assert!(s.ask(2, &p, true).is_none(), "one in flight");
@@ -404,6 +420,7 @@ mod tests {
   #[test]
   fn duplicate_pages_chase_to_a_budget_and_rows_are_bounded() {
     let mut s = search("kek");
+    s.pages = 99;
     let p = Prefs { on: [true, false, false, false], exact: false, here: false };
     let one = || page(vec![hit("kek", "1", Source::SevenTv)], true);
     s.ask(1, &p, true).unwrap();
@@ -423,12 +440,27 @@ mod tests {
     assert_eq!(chased, CHASE);
     // a flood is cut at the row cap
     let mut s = search("a1");
+    s.pages = 99;
     s.ask(1, &p, true).unwrap();
     let many: Vec<Hit> =
       (0..ROW_CAP + 50).map(|i| hit(&format!("a1x{i}"), &format!("i{i}"), Source::SevenTv)).collect();
     s.absorb(1, [Some(page(many, true)), None, None, None]).unwrap();
     assert_eq!(s.rows[0].len(), ROW_CAP);
     assert!(s.done(&p));
+  }
+
+  // the route answers one page and the net leg answers nothing for another: a provider that says `more` is still
+  // never asked for page 2 (it used to be, and the answer was "failed", which ended the provider with no message)
+  #[test]
+  fn the_route_has_one_page_so_no_second_is_asked() {
+    let mut s = search("kek");
+    let p = Prefs::default();
+    assert_eq!(s.ask(1, &p, true), Some(Ask { page: 1, which: [true; 4] }));
+    let more = |n: &str| Some(page(vec![hit(n, n, Source::SevenTv)], true));
+    let st = s.absorb(1, [more("kek1"), more("kek2"), more("kek3"), None]).unwrap();
+    assert_eq!(st, Step { added: 3, chase: false, failed: false });
+    assert!(s.done(&p) && s.ask(2, &p, true).is_none(), "done after the one page");
+    assert!(!s.pending());
   }
 
   #[test]

@@ -20,6 +20,10 @@ pub const LOOKAHEAD: usize = 5;
 pub const MAX_MATCHES: usize = 1000;
 // all-duplicate pages chased per trigger before giving up on it
 pub const CHASE: u8 = 4;
+// pages asked of a provider: the route answers one, whatever a parsed page's `more` says (`net/catalog.rs` answers
+// nothing for another page, so asking one only ever ended a provider as failed). the paging below stays for the
+// day the route has a second page: this is the one number to change
+pub const PAGES: u32 = 1;
 // picks one draft can hold
 pub const REGISTRY_CAP: usize = 300;
 // picks one sent line can carry
@@ -228,6 +232,8 @@ pub struct Cycle {
   pub epoch: u32,
   pub pending: bool,
   page: u32,
+  // pages asked at most (`PAGES`; a test raises it to walk the paging)
+  pub pages: u32,
   chased: u8,
   // [7tv, ffz, bttv] have no next page
   ex: [bool; 3],
@@ -244,6 +250,7 @@ impl Cycle {
       epoch: 0,
       pending: false,
       page: 0,
+      pages: PAGES,
       chased: 0,
       ex: [false; 3],
       maxed: false,
@@ -293,7 +300,7 @@ impl Cycle {
   ) -> Step {
     self.pending = false;
     for (i, p) in [&stv, &ffz, &bttv].into_iter().enumerate() {
-      if p.as_ref().is_none_or(|p| !p.more) {
+      if p.as_ref().is_none_or(|p| !p.more) || self.page >= self.pages {
         self.ex[i] = true;
       }
     }
@@ -772,6 +779,7 @@ mod tests {
   #[test]
   fn first_hit_when_there_were_no_locals_and_chasing_dupes() {
     let mut cy = Cycle::new("kek");
+    cy.pages = 99;
     let mut m: Vec<Pick> = Vec::new();
     cy.ask(1, 0, true).unwrap();
     let s = cy.absorb(None, Some(page(&["Kekw"], true)), None, &mut m, |_, _| false);
@@ -794,6 +802,24 @@ mod tests {
     cy.ask(11, m.len(), true).unwrap();
     cy.absorb(None, Some(page(&[], false)), None, &mut m, |_, _| false);
     assert!(cy.done() && cy.ask(12, m.len(), true).is_none());
+  }
+
+  // the route answers one page and the net leg answers nothing for another: a provider that says `more` is still
+  // never asked for page 2 (it used to be, and the answer was "failed", which ended the provider with no message)
+  #[test]
+  fn the_route_has_one_page_so_no_second_is_asked() {
+    let mut cy = Cycle::new("kek");
+    let mut m: Vec<Pick> = Vec::new();
+    assert_eq!(cy.ask(1, 0, true).map(|a| a.page), Some(1));
+    let s = cy.absorb(
+      Some(page(&["Kek1"], true)),
+      Some(page(&["Kek2"], true)),
+      Some(page(&["Kek3"], true)),
+      &mut m,
+      |_, _| false,
+    );
+    assert_eq!(s, Step { added: 3, first: true, chase: false });
+    assert!(cy.done() && cy.ask(2, m.len(), true).is_none(), "done after the one page");
   }
 
   #[test]

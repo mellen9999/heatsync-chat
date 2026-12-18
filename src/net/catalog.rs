@@ -7,7 +7,7 @@ use std::time::Duration;
 use serde_json::Value;
 
 use super::{NetEvent, ORIGIN, Out};
-use crate::model::catalog::{Page, eligible, parse_7tv, parse_bttv, parse_ffz, parse_hs, picker_query};
+use crate::model::catalog::{PAGES, Page, eligible, parse_7tv, parse_bttv, parse_ffz, parse_hs, picker_query};
 
 // three providers of a few hundred rows each, and the merged list beside them
 const MAX_BODY: usize = 2 << 20;
@@ -25,7 +25,7 @@ const PROVIDERS: [&str; 4] = ["7tv", "bttv", "ffz", "hs"];
 // ask)
 async fn ask(http: &reqwest::Client, q: &str, page: u32, ask: [bool; 4]) -> Option<Value> {
   let names: Vec<&str> = PROVIDERS.into_iter().zip(ask).filter(|x| x.1).map(|x| x.0).collect();
-  if names.is_empty() || page != 1 {
+  if names.is_empty() || page == 0 || page > PAGES {
     return None;
   }
   let r = http.get(url(q, &names)).timeout(TIMEOUT).send().await;
