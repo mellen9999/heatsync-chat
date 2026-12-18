@@ -45,7 +45,7 @@ pub fn kind(id: &str) -> Option<Kind> {
     "delete" | "delete_message" | "ban" | "block" | "report" | "remove_post" => Kind::Danger,
     "follow" | "unfollow" | "unblock" | "mute" | "unmute" | "hide" | "unhide" | "hide_in_tab" | "unhide_in_tab"
     | "no_pings" | "allow_pings" | "paint_hide" | "paint_show" | "hide_events" | "upvote" | "remove_upvote"
-    | "bookmark" | "remove_bookmark" | "edit" | "note" | "block_emote" | "cancel" => Kind::Plain,
+    | "bookmark" | "remove_bookmark" | "edit" | "note" | "block_emote" | "clip" | "cancel" => Kind::Plain,
     _ => return None,
   })
 }
@@ -102,6 +102,7 @@ pub fn id(act: Act) -> Option<&'static str> {
     Act::Bookmark => "bookmark",
     Act::Edit => "edit",
     Act::Note => "note",
+    Act::Clip => "clip",
     _ => return None,
   })
 }
@@ -241,6 +242,11 @@ mod tests {
       Act::Held(false),
       Act::HideEvents,
       Act::DmAsk,
+      // the user card's own rows (card.rs card_rows)
+      Act::Logs,
+      Act::Follow(true),
+      Act::Follow(false),
+      Act::Clip,
     ]);
     acts
   }

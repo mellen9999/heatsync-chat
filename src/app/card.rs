@@ -111,7 +111,11 @@ impl App {
       }
     };
     let clip = Clip::default();
-    let menu = Menu::new(self.card_rows(&who, &info, &clip), (0, 0)).hotkeys(hotkey);
+    // the card's actions wear the line menu's colours (menuink.rs)
+    let menu = Menu::new(self.card_rows(&who, &info, &clip), (0, 0))
+      .hotkeys(hotkey)
+      .inked(super::menuink::ink)
+      .naming(who.nick.to_string());
     self.hide_peek();
     self.overlay = Some(Overlay::Card(Card { who, info, recent, menu, clip, rect: Rect::new(0, 0, 0, 0) }));
     self.want_pronouns(self.card_twitch_id());
