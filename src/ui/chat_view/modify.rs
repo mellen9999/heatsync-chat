@@ -33,6 +33,13 @@ pub(super) fn look(
   (found, blocked)
 }
 
+// the room a hidden emote's stub takes: the emote's own width when it is known, never narrower than its word with
+// the border (2px) and a little air (4px) either side, so the word is never clipped. unknown size: the word's room
+pub(super) fn stub_width(res: &mut Res, word: &'static str, dims: (u16, u16), h: u32) -> u32 {
+  let own = if dims.0 > 0 && dims.1 > 0 { (dims.0 as u32 * h).div_ceil(dims.1 as u32) } else { 0 };
+  own.max(res.text.label_width(word) as u32 + 12)
+}
+
 // for each word of the line, the word of the emote it changes when it is a modifier bound to one
 // (emotes::mods::bind is the rule). empty for a line with no modifier word: nearly every line
 pub(super) fn bindings(

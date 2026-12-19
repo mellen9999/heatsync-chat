@@ -129,6 +129,16 @@ pub fn magenta() -> u32 {
 pub fn cyan() -> u32 {
   store::get(7)
 }
+// a hidden emote's stub, by category word (the site's .hs-emote-cw[data-cw]); weapons and anything unknown are cyan
+pub fn stub_ink(word: &str) -> u32 {
+  match word {
+    "sexual" => magenta(),
+    "gore" => red(),
+    "drugs" => green(),
+    "hate" => fg(),
+    _ => cyan(),
+  }
+}
 pub fn zebra() -> u32 {
   store::get(ZEBRA)
 }

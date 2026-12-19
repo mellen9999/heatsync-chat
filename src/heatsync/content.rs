@@ -44,7 +44,20 @@ impl Cat {
   pub fn bit(self) -> u8 {
     1 << self as u8
   }
+
+  // the word a hidden emote's stub carries: the server's name for the category (cw_cats), lowercase
+  pub fn word(self) -> &'static str {
+    match self {
+      Cat::Sexual => "sexual",
+      Cat::Violence => "gore",
+      Cat::Weapons => "weapons",
+      Cat::Drugs => "drugs",
+      Cat::Hate => "hate",
+    }
+  }
 }
+
+const CATS: [Cat; 5] = [Cat::Sexual, Cat::Violence, Cat::Drugs, Cat::Hate, Cat::Weapons];
 
 #[cfg(not(test))]
 static SHOWN: AtomicU8 = AtomicU8::new(0);
@@ -105,6 +118,17 @@ pub fn cw_mask(e: &Value) -> Cw {
 // flagged with something the viewer has not switched on
 pub fn cw_hidden(m: Cw) -> bool {
   m & ALWAYS != 0 || m & !mask() != 0
+}
+
+// what the stub of a hidden emote says: the first category it is flagged with that the viewer has not switched on;
+// a flag no switch covers (`ALWAYS`) says `hidden`. None while heatsync has not said (`UNREAD`: that is loading, a
+// plain word) and for what nothing hides
+pub fn stub_word(cw: Cw) -> Option<&'static str> {
+  if cw & UNREAD != 0 || !cw_hidden(cw) {
+    return None;
+  }
+  let own = CATS.iter().find(|c| cw & c.bit() != 0 && !shown(**c)).map(|c| c.word());
+  own.or(Some("hidden"))
 }
 
 // the account keeps each category twice: the emote half (`show_<x>_emotes`, users) and the picture half (`allow_*`,

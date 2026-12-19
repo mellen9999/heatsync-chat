@@ -125,7 +125,8 @@ impl App {
     let (name, url, sec) = (it.name.clone(), it.url.clone(), it.sec);
     let zero_width = p.selected_hit().map_or_else(|| self.pick_of(&name, &url).zero_width, |h| h.zero_width);
     let scope = if sec == Sec::Global { Scope::Global } else { Scope::Channel };
-    let hit = EmoteHit { name, url, zero_width, scope, over: Vec::new(), mods: Vec::new(), fx: Vec::new() };
+    let hit =
+      EmoteHit { name, url, zero_width, scope, over: Vec::new(), mods: Vec::new(), fx: Vec::new(), hidden: None };
     let (blocked, owned) = (self.res.blocked.contains(&hit.name, &hit.url), self.owned(&hit));
     let pinned = self.res.favorites.has(&hit.name, &hit.url);
     let mut rows = rows(owned, blocked, self.me.is_some(), (pinned || !blocked).then_some(pinned), &hit.url);
@@ -151,6 +152,10 @@ impl App {
   // true when the press landed on an emote and was handled
   pub fn emote_press(&mut self, right: bool) -> bool {
     let Some(hit) = self.emote_under_pointer() else { return false };
+    // a hidden emote is inert: no picture to copy, block or put in the box
+    if hit.hidden.is_some() {
+      return false;
+    }
     let blocked = self.res.blocked.contains(&hit.name, &hit.url);
     let owned = self.owned(&hit);
     if !right {
@@ -445,6 +450,7 @@ mod tests {
       over: Vec::new(),
       mods: Vec::new(),
       fx: Vec::new(),
+      hidden: None,
     }
   }
 

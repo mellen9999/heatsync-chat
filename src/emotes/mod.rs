@@ -13,6 +13,7 @@ pub mod mods;
 pub mod motion;
 pub mod only;
 pub mod page;
+pub mod peek;
 pub mod personal;
 pub mod providers;
 pub mod resolve;
@@ -21,6 +22,8 @@ pub mod say;
 mod tests_cw;
 #[cfg(test)]
 mod tests_fold;
+#[cfg(test)]
+mod tests_hidden;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -68,7 +71,7 @@ pub struct Emote {
 impl Emote {
   // the viewer's switches hide it: every read of a set skips it, so the word stays a word
   pub fn hidden(&self) -> bool {
-    self.cw != 0 && crate::heatsync::content::cw_hidden(self.cw)
+    peek::hides(self.cw)
   }
 }
 
@@ -484,6 +487,14 @@ impl Emotes {
 
   pub fn global_all(&self) -> Vec<(&str, Provider, &Emote)> {
     self.names.global.all().collect()
+  }
+
+  // what heatsync flags the emote at `url` as in this room or the globals (0 = nothing known): a pick is a url alone
+  pub fn url_cw(&self, room: &str, url: &str) -> crate::heatsync::content::Cw {
+    let Some(id) = providers::emote_id(url) else { return 0 };
+    let n = &*self.names;
+    let known = n.flags.get(room).into_iter().chain(n.global_flags.as_ref());
+    known.flat_map(HashMap::values).filter_map(|m| m.get(id)).fold(0, |a, b| a | b)
   }
 
   pub fn global(&self, word: &str) -> Option<&Emote> {

@@ -58,6 +58,7 @@ pub(super) fn chips(
         bg: r.mine.then_some(theme::fg()),
         word: (0, 0),
         blocked: false,
+        stub: None,
         stand_in: None,
         glyph: None,
         glyph_word: (0, 0),

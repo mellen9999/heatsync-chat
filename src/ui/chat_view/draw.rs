@@ -29,6 +29,15 @@ pub(super) fn stand_in(c: &mut Canvas, text: &mut Text, r: Rect, ch: char, ink: 
   text.draw(&l, c, x, y, r.intersect(clip), |_, _| {});
 }
 
+// a hidden emote: a 2px dashed square in its category's colour holding the category word, centred. on a picked row
+// (white ground) it is black, as the text there is
+pub(super) fn stub_box(c: &mut Canvas, text: &mut Text, r: Rect, word: &str, ink: u32, clip: Rect) {
+  c.dashed(r, clip, ink);
+  let l = text.layout(word, &[Span { range: 0..word.len(), ink: Ink(ink), bold: false }], &[], f32::MAX);
+  let (x, y) = (r.x as f32 + (r.w as f32 - l.full_width()) / 2.0, r.y as f32 + (r.h as f32 - l.height()) / 2.0);
+  text.draw(&l, c, x, y, r.intersect(clip), |_, _| {});
+}
+
 // an emoji as big as the emote slot it sits in, centered (an overlay emote goes on top)
 pub fn emoji_glyph(c: &mut Canvas, text: &mut Text, r: Rect, g: &str, clip: Rect) {
   let k = ((r.h as f32 / text.font_px).round() as u16).max(1);
@@ -371,6 +380,7 @@ impl ChatView {
           };
           let mut stills = Vec::new();
           let mut stand_ins = Vec::new();
+          let mut stubs = Vec::new();
           let mut on_emoji = Vec::new();
           text.draw(&laid.layout, c, x, top as f32, clip, |c, b| {
             let Some(eb) = laid.boxes.get(b.id as usize) else {
@@ -383,6 +393,10 @@ impl ChatView {
             }
             if eb.blocked {
               c.dashed(rect, clip, theme::fg());
+              return;
+            }
+            if let Some((word, ink)) = eb.stub {
+              stubs.push((rect, word, if picked { theme::bg() } else { ink }));
               return;
             }
             // a name's picture not yet drawable (loading, failed, none): its stand-in
@@ -434,6 +448,9 @@ impl ChatView {
           text.lit = None;
           for r in stills {
             play_mark(c, r, clip);
+          }
+          for (r, word, ink) in stubs {
+            stub_box(c, text, r, word, ink, clip);
           }
           for (r, ch, ink) in stand_ins {
             stand_in(c, text, r, ch, ink, clip);

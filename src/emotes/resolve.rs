@@ -68,8 +68,7 @@ pub fn place_own(emotes: &Emotes, chan: &str, m: &mut Message) -> bool {
 
 // the word at body bytes a..b as an emote: twitch's own by position, else by name
 pub fn find_word(src: &mut Sources, chan: &str, m: &Message, a: usize, b: usize, word: &str) -> Option<Found> {
-  let sender = (m.platform == Platform::Twitch).then(|| m.user_id.parse::<u64>().ok()).flatten();
-  let sender = sender.or_else(|| m.x.as_ref().map(|x| x.sender).filter(|s| *s != 0));
+  let sender = sender_of(m);
   // a placed emote is the platform's own (twitch tags, kick tokens, an archive's provider mirrors). a
   // heatsync inventory image never is, whoever placed it: it goes through `resolve` like any other word
   let placed = m.emotes.iter().find(|(r, _)| r.start as usize == a && r.end as usize == b);
@@ -78,6 +77,34 @@ pub fn find_word(src: &mut Sources, chan: &str, m: &Message, a: usize, b: usize,
     None if word.is_empty() => None,
     None => resolve(src, chan, m, sender, word),
   }
+}
+
+fn sender_of(m: &Message) -> Option<u64> {
+  let sender = (m.platform == Platform::Twitch).then(|| m.user_id.parse::<u64>().ok()).flatten();
+  sender.or_else(|| m.x.as_ref().map(|x| x.sender).filter(|s| *s != 0))
+}
+
+// a word that is an emote the viewer's switches hide: what its stub says and the size of the emote it stands for.
+// `find_word` answers None for it (it is a word to every read); this reads the same road with nothing skipped and
+// keeps the emote it landed on, so the line can draw a stub in its place. none while heatsync has not said what is
+// flagged (held, a plain word) and for every word that is no emote at all
+pub fn hidden_word(src: &mut Sources, chan: &str, m: &Message, a: usize, b: usize, word: &str) -> Option<Hidden> {
+  let native = m
+    .emotes
+    .iter()
+    .any(|(r, url)| r.start as usize == a && r.end as usize == b && !crate::heatsync::inventory_url(url));
+  if word.is_empty() || native {
+    return None;
+  }
+  let (found, seen) = super::peek::through(|| resolve(src, chan, m, sender_of(m), word));
+  let (cw, dims) = seen.filter(|_| found.is_some())?;
+  Some(Hidden { word: crate::heatsync::content::stub_word(cw)?, dims })
+}
+
+pub struct Hidden {
+  pub word: &'static str,
+  // the emote's own size (0 = unknown)
+  pub dims: (u16, u16),
 }
 
 // the emote law's read order (the site's docs/emote-law.md; src/law is the same rule as one pure module,
@@ -139,7 +166,10 @@ fn exact(
   stripped: bool,
   fold: bool,
 ) -> Option<Found> {
-  let e = |e: &Emote, sc| (e.url.clone(), (e.w, e.h), e.zero_width, sc);
+  let e = |e: &Emote, sc| {
+    super::peek::note(e.cw, (e.w, e.h));
+    (e.url.clone(), (e.w, e.h), e.zero_width, sc)
+  };
   // the one gate for renderInventoryEmotes: off, nothing that came through heatsync ever draws
   let inventory = src.inventory;
   // our own echoed line carries no emote positions: twitch's globals and our sub emotes by name, there
@@ -161,7 +191,17 @@ fn exact(
   });
   if inventory && let Some((_, u, zw)) = pick {
     // a pick that was taken down is text, never a look-alike of the same name
-    return (!u.is_empty()).then(|| (u.clone(), (0, 0), *zw, Scope::Hs));
+    if u.is_empty() {
+      return None;
+    }
+    // a pick is a url alone: what heatsync flags that picture as is read now, so a switch turned off after the
+    // send hides it too. nothing known, nothing hidden
+    let cw = src.emotes.url_cw(chan, u);
+    if super::peek::hides(cw) {
+      return None;
+    }
+    super::peek::note(cw, (0, 0));
+    return Some((u.clone(), (0, 0), *zw, Scope::Hs));
   }
   // a 7tv personal emote is a 7tv emote: a block files it under its 7tv id, like a channel's
   if let Some(x) = sender.and_then(|id| src.personal.lookup_as(id, word, fold)) {

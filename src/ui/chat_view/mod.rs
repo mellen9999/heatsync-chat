@@ -36,6 +36,9 @@ struct EmoteBox {
   word: (u32, u32),
   // blocked: the image is never drawn or fetched, a dashed outline holds the slot
   blocked: bool,
+  // a hidden emote (the viewer's content switches): its category word and colour. a dashed box of that colour
+  // holds the slot with the word inside; the picture is never asked for
+  stub: Option<(&'static str, u32)>,
   // a name's picture: what stands in until it is drawn (or when there is none)
   stand_in: Option<(char, u32)>,
   // an emoji under the images (an overlay emote sent right after it, like the ext): drawn first
@@ -64,6 +67,8 @@ pub struct EmoteHit {
   pub mods: Vec<Box<str>>,
   // what they do to each layer of it (0 = the base), as the line draws it: the popup previews the same
   pub fx: Vec<(u8, Fx)>,
+  // a hidden emote's category word: it has no picture to show, only its name
+  pub hidden: Option<&'static str>,
 }
 
 // one piece of a stacked emote
@@ -345,6 +350,8 @@ mod tests;
 pub(crate) mod tests_big;
 #[cfg(test)]
 mod tests_cheer;
+#[cfg(test)]
+mod tests_cw;
 #[cfg(test)]
 mod tests_gif;
 #[cfg(test)]

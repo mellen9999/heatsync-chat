@@ -131,6 +131,21 @@ impl ChatView {
         })?;
         let (a, b) = (eb.word.0 as usize, eb.word.1 as usize);
         let word = m.body.get(a..b).filter(|w| !w.is_empty())?;
+        // a hidden emote's stub is its name and nothing else: no picture to show, nothing to put in the box
+        if let Some((hidden, _)) = eb.stub {
+          let scope = crate::emotes::block::Scope::Global;
+          let (over, mods, fx) = (Vec::new(), Vec::new(), Vec::new());
+          return Some(EmoteHit {
+            name: word.into(),
+            url: "".into(),
+            zero_width: false,
+            scope,
+            over,
+            mods,
+            fx,
+            hidden: Some(hidden),
+          });
+        }
         let (url, _, zero_width, scope) = find_word(&mut res.sources(), room(m, &self.channel), m, a, b, word)?;
         let over = eb
           .zw_words
@@ -143,7 +158,16 @@ impl ChatView {
           })
           .collect();
         let mods = eb.mods.iter().filter_map(|&(a, b)| m.body.get(a as usize..b as usize)).map(Into::into).collect();
-        return Some(EmoteHit { name: word.into(), url, zero_width, scope, over, mods, fx: eb.fx.clone() });
+        return Some(EmoteHit {
+          name: word.into(),
+          url,
+          zero_width,
+          scope,
+          over,
+          mods,
+          fx: eb.fx.clone(),
+          hidden: None,
+        });
       }
       bottom = top;
     }

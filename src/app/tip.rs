@@ -17,7 +17,7 @@ const ANIM_MIN_MS: u32 = 33;
 // an emote under the pointer: name, url, in your own set, from a heatsync inventory, and the
 // zero-width overlays stacked on it,
 // and the modifier words on it, with what they do to each layer
-type Cand = (Box<str>, Box<str>, bool, bool, Vec<Layer>, Vec<Box<str>>, Vec<(u8, Fx)>);
+type Cand = (Box<str>, Box<str>, bool, bool, Vec<Layer>, Vec<Box<str>>, Vec<(u8, Fx)>, Option<&'static str>);
 
 impl App {
   pub(super) fn tip_free(&self) -> bool {
@@ -35,11 +35,11 @@ impl App {
       let it =
         g.grid.contains(x, y).then(|| p.cell_at(x - g.grid.x, y - g.grid.y, g.m)).flatten().and_then(|i| p.item(i))?;
       let mine = it.sec == Sec::Mine;
-      return Some((it.name.clone(), it.url.clone(), mine, mine, Vec::new(), Vec::new(), Vec::new()));
+      return Some((it.name.clone(), it.url.clone(), mine, mine, Vec::new(), Vec::new(), Vec::new(), None));
     }
     let hit = self.emote_under_pointer()?;
     let owned = self.owned(&hit);
-    Some((hit.name, hit.url, owned, hit.scope == Scope::Hs, hit.over, hit.mods, hit.fx))
+    Some((hit.name, hit.url, owned, hit.scope == Scope::Hs, hit.over, hit.mods, hit.fx, hit.hidden))
   }
 
   // the pointer moved: open, keep or close the popup
@@ -52,8 +52,13 @@ impl App {
     match (want, &self.tip) {
       (None, None) => {}
       (None, Some(_)) => self.hide_tip(),
-      (Some((n, u, _, _, over, mods, _)), Some(t)) if t.is(&n, &u, &over, &mods) => {}
-      (Some((n, u, owned, hs, over, mods, fx)), _) => {
+      (Some((n, u, _, _, over, mods, ..)), Some(t)) if t.is(&n, &u, &over, &mods) => {}
+      (Some((n, _, _, _, _, _, _, Some(word))), _) => {
+        self.hide_tip();
+        self.tip = Some(Tip::hidden(&n, word, self.pointer));
+        self.tip_repaint();
+      }
+      (Some((n, u, owned, hs, over, mods, fx, None)), _) => {
         self.hide_tip();
         let blocked = self.res.blocked.contains(&n, &u);
         self.tip = Some(Tip::new(&n, &u, owned, hs, blocked, self.pointer, &over).with_mods(mods).with_fx(fx));

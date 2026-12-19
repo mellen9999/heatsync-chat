@@ -152,6 +152,13 @@ impl Tip {
     }
   }
 
+  // an emote the viewer's switches hide: its name and its category, never its picture (nothing is fetched)
+  pub fn hidden(name: &str, word: &'static str, anchor: (i32, i32)) -> Self {
+    let mut t = Self::new(name, "", false, false, true, anchor, &[]);
+    (t.label, t.chip) = (word, Chip::Border(theme::stub_ink(word)));
+    t
+  }
+
   // the modifier words the emote wears: named after it on the name line
   pub fn with_mods(mut self, mods: Vec<Box<str>>) -> Self {
     self.mods = mods;

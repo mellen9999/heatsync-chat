@@ -3,7 +3,7 @@
 // is only pictures (emotes/only.rs), in which case it is laid out again at twice the height
 
 use super::layout::inline;
-use super::modify::{bindings, land, look, settle};
+use super::modify::{bindings, land, look, settle, stub_width};
 use super::{EmoteBox, Mention, Words};
 use crate::emotes::mods::Fx;
 use crate::emotes::only::{self, BIG_SCALE};
@@ -156,14 +156,17 @@ fn lay_words(
       }
     }
     let (found, blocked) = look(res, chan, m, (a, b), word, px);
+    // an emote the viewer's switches hide: a stub with its category word, in the room its picture would take
+    let hidden =
+      if found.is_none() { crate::emotes::resolve::hidden_word(&mut res.sources(), chan, m, a, b, word) } else { None };
     // a twitch cheer word on a line twitch tagged with bits: its art, then its amount
-    let mut cheer = if found.is_none() && cheers < crate::model::cheermotes::MAX_PER_LINE {
+    let mut cheer = if found.is_none() && hidden.is_none() && cheers < crate::model::cheermotes::MAX_PER_LINE {
       cheer_art(res, chan, m, word)
     } else {
       None
     };
     // `🌐0` where no emote of that name is: an emoji on top of the emote or emoji before it, else the emoji alone
-    let over = if found.is_none() && cheer.is_none() { text::emoji_overlay(word) } else { None };
+    let over = if found.is_none() && cheer.is_none() && hidden.is_none() { text::emoji_overlay(word) } else { None };
     if let Some(g) = over {
       if prev_emote && let Some(last) = boxes.last_mut() {
         read.push(only::Kind::Overlay);
@@ -193,6 +196,7 @@ fn lay_words(
           bg: None,
           word: (a as u32, b as u32),
           blocked: false,
+          stub: None,
           stand_in: None,
           glyph: Some(m.body[ea..eb].into()),
           glyph_word: (ea as u32, end as u32),
@@ -223,6 +227,7 @@ fn lay_words(
           bg: None,
           word: (a as u32, b as u32),
           blocked: false,
+          stub: None,
           stand_in: None,
           glyph: Some(m.body[ea..eb].into()),
           glyph_word: (ea as u32, end as u32),
@@ -273,6 +278,7 @@ fn lay_words(
           bg: None,
           word: (a as u32, b as u32),
           blocked,
+          stub: None,
           stand_in: None,
           glyph: None,
           glyph_word: (0, 0),
@@ -283,6 +289,35 @@ fn lay_words(
         settle(ib, boxes, layer, under, std::mem::take(&mut ahead));
         land(boxes, &mut waiting);
         prev_emote = true;
+      }
+      None if let Some(hd) = hidden => {
+        read.push(only::Kind::Text);
+        // modifiers wait for an emote, never for a later one past a stub
+        ahead = Fx::default();
+        waiting.clear();
+        if !first {
+          s.push(' ');
+        }
+        let w = stub_width(res, hd.word, hd.dims, h);
+        emoji = None;
+        ib.push(inline(boxes.len(), s.len(), w, h));
+        boxes.push(EmoteBox {
+          img: NO_IMG,
+          zw: Vec::new(),
+          zw_words: Vec::new(),
+          mods: Vec::new(),
+          bg: None,
+          word: (a as u32, b as u32),
+          blocked: false,
+          stub: Some((hd.word, crate::ui::theme::stub_ink(hd.word))),
+          stand_in: None,
+          glyph: None,
+          glyph_word: (0, 0),
+          over: Vec::new(),
+          over_words: Vec::new(),
+          fx: Vec::new(),
+        });
+        prev_emote = false;
       }
       None if let Some((url, amount)) = cheer.take() => {
         cheers += 1;
@@ -304,6 +339,7 @@ fn lay_words(
           bg: None,
           word: (a as u32, b as u32),
           blocked: false,
+          stub: None,
           stand_in: None,
           glyph: None,
           glyph_word: (0, 0),
