@@ -17,6 +17,7 @@ pub mod emote_ops;
 pub mod followevents;
 pub mod following;
 mod font;
+mod global_emotes;
 pub mod grant;
 pub mod held;
 pub mod hs_ws;
@@ -104,6 +105,8 @@ pub enum NetEvent {
   Emotes(Option<Box<str>>, Provider, Set),
   // heatsync's flags on a twitch channel's 7tv / bttv / ffz emotes
   EmoteFlags(Box<str>, crate::emotes::providers::Flags),
+  // heatsync's flags on the global 7tv / bttv / ffz emotes, off its catalog
+  GlobalEmoteFlags(crate::emotes::providers::Flags),
   Image(ImgId, u32, Result<decode::Decoded, String>),
   TwitchBadges(Option<Box<str>>, TwitchSet),
   // a channel's own ffz mod / vip badge art
@@ -948,40 +951,6 @@ async fn channel_badges(http: reqwest::Client, ch: Box<str>, tab: retry::Watch, 
   }
 }
 
-// every global emote source, each its own retrying task: one down doesn't hold up the rest
-async fn global_emotes(http: reqwest::Client, out: Out) {
-  type Parse = fn(&serde_json::Value) -> Set;
-  // twitch's: the ext's list (every helix global: LUL, :P) laid over the catalog's twitch rows (the
-  // event unlocks, which that list lacks). either alone is short; one failing still leaves the other,
-  // so each landing sends what the two have so far
-  let twitch: Arc<std::sync::Mutex<[Set; 2]>> = Arc::default();
-  for (i, u) in [providers::TWITCH_GLOBAL, providers::HEATSYNC_GLOBAL].into_iter().enumerate() {
-    let (http, out, twitch) = (http.clone(), out.clone(), twitch.clone());
-    tokio::spawn(async move {
-      let Some(v) = retry::until(&out, "twitch emotes", || true, || providers::fetch(&http, u)).await else { return };
-      let mut sets = twitch.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-      sets[i] = providers::twitch_global(&v);
-      let mut all = sets[0].clone();
-      providers::merge(&mut all, sets[1].clone());
-      out.send(NetEvent::Emotes(None, Provider::Twitch, all));
-    });
-  }
-  let sets: [(Provider, &str, Parse); 3] = [
-    (Provider::SevenTv, providers::SEVENTV_GLOBAL, providers::seventv),
-    (Provider::Bttv, providers::BTTV_GLOBAL, providers::bttv_global),
-    (Provider::Ffz, providers::FFZ_GLOBAL, providers::ffz_global),
-  ];
-  for (p, u, parse) in sets {
-    let (http, out) = (http.clone(), out.clone());
-    tokio::spawn(async move {
-      let what = format!("{} emotes", provider_name(p));
-      if let Some(v) = retry::until(&out, &what, || true, || providers::fetch(&http, u)).await {
-        out.send(NetEvent::Emotes(None, p, parse(&v)));
-      }
-    });
-  }
-}
-
 // a long-lived part of the network side; if it crashes, say so instead of going quiet
 fn watch(name: &'static str, task: impl std::future::Future<Output = ()> + Send + 'static, out: Out) {
   use futures_util::FutureExt;
@@ -1072,7 +1041,7 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
   http::on_lapse(sess_tx.clone());
   let (irc_tx, irc_rx) = mpsc::unbounded_channel();
   watch("chat", irc::run(irc_rx, sess_tx.clone(), http.clone(), out.clone()), out.clone());
-  watch("emotes", global_emotes(http.clone(), out.clone()), out.clone());
+  watch("emotes", global_emotes::read(http.clone(), out.clone()), out.clone());
   watch("badges", global_badges(http.clone(), out.clone()), out.clone());
   let (hs_tx, hs_rx) = mpsc::unbounded_channel();
   let (pin_tx, pin_rx) = mpsc::unbounded_channel();

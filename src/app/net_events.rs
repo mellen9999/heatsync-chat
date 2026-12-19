@@ -543,6 +543,7 @@ impl App {
       ev,
       NetEvent::Emotes(..)
         | NetEvent::EmoteFlags(..)
+        | NetEvent::GlobalEmoteFlags(..)
         | NetEvent::LegEmotes(..)
         | NetEvent::OwnerEmotes(..)
         | NetEvent::KickEmotes(..)
@@ -765,6 +766,11 @@ impl App {
         self.res.emotes.stamp(&ch, flags);
         self.input_dirty = true;
         self.relayout_where(Some(&ch));
+      }
+      NetEvent::GlobalEmoteFlags(flags) => {
+        self.res.emotes.stamp_global(flags);
+        self.input_dirty = true;
+        self.relayout_where(None);
       }
       NetEvent::Preview(url, p) => {
         if self.res.previews.answered(&url, p) {

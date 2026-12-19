@@ -161,6 +161,8 @@ struct Names {
   // heatsync's flags on each twitch channel's third-party emotes: put on its sets as they come, and kept for the
   // ones still to come (a provider that answers late, a live 7tv add)
   flags: HashMap<Box<str>, providers::Flags>,
+  // the same for the global 7tv / bttv / ffz sets, off heatsync's catalog: None until it has answered
+  global_flags: Option<providers::Flags>,
 }
 
 // every name the case setting's index is built from, and the index. the names are only reached through
@@ -225,7 +227,12 @@ impl Emotes {
         }
         n.channels.entry(c.into()).or_default()
       }
-      None => &mut n.global,
+      None => {
+        if let Some(f) = &n.global_flags {
+          providers::stamp(p, &mut set, f);
+        }
+        &mut n.global
+      }
     };
     scope.sets.insert(p, set);
   }
@@ -245,11 +252,28 @@ impl Emotes {
     n.flags.insert(channel.into(), flags);
   }
 
-  // a provider's answer for a room as the net hands it over: `set`, except that until heatsync has said what is
-  // flagged in the room (`stamp`) its emotes are words, not pictures. the provider's own answer says nothing of the
-  // scan, and nothing drawn beats unfiltered
+  // the same for the global sets (`stamp`'s twin, off heatsync's catalog): a global a provider sent before this
+  // is held until it, and released by it
+  pub fn stamp_global(&mut self, flags: providers::Flags) {
+    let n = &mut *self.names;
+    for (p, set) in &mut n.global.sets {
+      for e in set.values_mut() {
+        e.cw &= !UNREAD;
+      }
+      providers::stamp(*p, set, &flags);
+    }
+    n.global_flags = Some(flags);
+  }
+
+  // a provider's answer for a room (or, with no room, for everyone) as the net hands it over: `set`, except that
+  // until heatsync has said what is flagged there (`stamp`, `stamp_global`) its emotes are words, not pictures.
+  // the provider's own answer says nothing of the scan, and nothing drawn beats unfiltered
   pub fn arrived(&mut self, channel: Option<&str>, p: Provider, mut set: Set) {
-    if channel.is_some_and(|c| !self.names.flags.contains_key(c)) {
+    let known = match channel {
+      Some(c) => self.names.flags.contains_key(c),
+      None => self.names.global_flags.is_some(),
+    };
+    if !known {
       hold(p, &mut set);
     }
     self.set(channel, p, set);

@@ -104,6 +104,47 @@ fn a_twitch_rooms_sets_are_held_until_heatsyncs_flags_land_then_stamped_whicheve
   assert!(em.channel_on("c", Platform::Twitch, "Dog").is_none(), "a closed channel's flags go with it");
 }
 
+// the same gap on the globals: 7tv, bttv and ffz's global sets came straight from the providers with no flag, so a
+// scanner-flagged global drew for everyone. they are held until heatsync's catalog has said what it flags, then
+// stamped, whichever lands first
+#[test]
+fn the_global_sets_are_held_until_heatsyncs_catalog_lands_then_stamped_whichever_comes_first() {
+  set_shown([]);
+  let mut em = Emotes::default();
+  let flags = providers::flags(&copy(json!([
+    {"provider": "7tv", "url": "https://cdn.7tv.app/emote/BAD7/2x.webp", "cw_cats": ["sexual"]},
+    {"provider": "bttv", "url": "https://cdn.betterttv.net/emote/B1/3x.webp", "cw_cats": ["drugs"]},
+    {"provider": "ffz", "url": "https://cdn.frankerfacez.com/emote/2/2", "cw_cats": ["gore"]},
+    {"provider": "7tv", "url": "https://cdn.7tv.app/emote/CLEAN7/2x.webp"},
+  ])));
+  em.arrived(None, Provider::SevenTv, [("Bad".into(), e(&url7("BAD7"))), ("Fine".into(), e(&url7("CLEAN7")))].into());
+  em.arrived(None, Provider::Bttv, [("Dog".into(), e("https://cdn.betterttv.net/emote/B1/1x.webp"))].into());
+  assert!(em.global("Fine").is_none() && em.global("Bad").is_none(), "before the catalog answers nothing is drawn");
+  assert!(em.global_all().is_empty() && em.global_entries().is_empty(), "nor offered to tab or the picker");
+  em.stamp_global(flags);
+  assert!(em.global("Fine").is_some(), "the clean one is released");
+  assert!(em.global("Bad").is_none() && em.global("Dog").is_none(), "the flagged ones stay words");
+  em.arrived(None, Provider::Ffz, [("Gore".into(), e("https://cdn.frankerfacez.com/emote/2/1"))].into());
+  assert!(em.global("Gore").is_none(), "and a set that comes after is stamped on arrival");
+  set_shown([(Cat::Sexual, true), (Cat::Drugs, true), (Cat::Violence, true)]);
+  assert!(
+    em.global("Bad").is_some() && em.global("Dog").is_some() && em.global("Gore").is_some(),
+    "a switch frees them"
+  );
+  set_shown([]);
+  // heatsync that cannot say (no answer, so no stamp) shows nothing, never everything
+  let mut silent = Emotes::default();
+  silent.arrived(None, Provider::SevenTv, [("Fine".into(), e(&url7("CLEAN7")))].into());
+  assert!(silent.global("Fine").is_none());
+  // twitch's own globals carry no scan to wait for
+  silent.arrived(
+    None,
+    Provider::Twitch,
+    [("LUL".into(), e("https://static-cdn.jtvnw.net/emoticons/v2/425618/default/dark/1.0"))].into(),
+  );
+  assert!(silent.global("LUL").is_some());
+}
+
 // a live add before the flags land is held with the rest, and released with them
 #[test]
 fn a_live_add_before_the_flags_is_held_and_released_with_them() {
