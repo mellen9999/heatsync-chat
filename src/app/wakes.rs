@@ -47,6 +47,7 @@ impl App {
         ("following", self.following_due()),
         ("live", self.live_due()),
         ("community mutes", self.crowd_due()),
+        ("mod log watch", self.modwatch_due()),
         ("pushed", self.pushed_due()),
         ("dm typing", self.typing_due()),
         ("prediction", self.pred_due(now)),

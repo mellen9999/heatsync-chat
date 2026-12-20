@@ -97,6 +97,11 @@ impl Names {
   }
 }
 
+// a twitch room id as heatsync's watch route takes it: digits only, 1 to 20 of them
+pub fn room_id(s: &str) -> bool {
+  (1..=20).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit())
+}
+
 fn login(v: &Value, key: &str) -> Option<Box<str>> {
   let s = v.get(key)?.as_str()?;
   ident::twitch_login(&s.to_ascii_lowercase()).then(|| s.to_ascii_lowercase().into())
@@ -163,6 +168,14 @@ mod tests {
       n.frame(named("a", &format!("zz{i}"), "m", 1_000), "", 1_000);
     }
     assert!(n.open.len() <= KEEP && n.told.len() <= KEEP);
+  }
+
+  #[test]
+  fn only_a_plain_room_id_goes_to_the_watch_route() {
+    assert!(room_id("22484632") && room_id(&"9".repeat(20)));
+    for bad in ["", "abc", "12 3", "12\"}", "-5", "1.5", "١٢٣", &"9".repeat(21)] {
+      assert!(!room_id(bad), "{bad:?}");
+    }
   }
 
   #[test]

@@ -39,6 +39,7 @@ pub mod livepicks;
 pub mod marks;
 pub mod modact;
 pub mod modes;
+mod modlogwatch;
 pub mod modsuite;
 pub mod modtools;
 pub mod mrules;
@@ -795,6 +796,8 @@ pub enum Cmd {
   Variants(crate::law::Season, Vec<Box<str>>),
   // a twitch room's cheermote art
   Cheermotes(Box<str>),
+  // keep heatsync's mod log watch alive for a twitch room (its id) you moderate
+  ModLogWatch(Box<str>),
   // a twitch or kick channel's community mutes, at this threshold
   Crowd(crate::model::message::Platform, Box<str>, u32),
   // the inventory screen: list, rename, move, remove, undo, restore, sets, share, import
@@ -1245,6 +1248,9 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
         watch("emote search", catalog::run(http.clone(), q, epoch, page, (stv, ffz, bttv), out.clone()), out.clone());
       }
       Cmd::Cheermotes(room) => watch("cheermotes", cheermotes::run(http.clone(), room, out.clone()), out.clone()),
+      Cmd::ModLogWatch(room) => {
+        let _ = sess_tx.send(session::Cmd::ModLogWatch(room));
+      }
       Cmd::Crowd(p, room, n) => {
         watch("community mutes", crowd::run(http.clone(), p, room, n, out.clone()), out.clone())
       }

@@ -519,6 +519,7 @@ impl App {
           self.net.send(Cmd::Room(ch.into(), id));
           self.sync_personal();
           self.held_sweep();
+          self.modwatch_sweep();
         }
         return;
       }
@@ -933,6 +934,7 @@ impl App {
         // a relink may have brought the automod permission
         self.held.reset();
         self.held_sweep();
+        self.modwatch_sweep();
         if self.me.is_some() {
           self.following_arm();
           self.net.send(Cmd::Social(crate::net::social::Cmd::FollowedUsers));

@@ -42,6 +42,7 @@ impl App {
       self.mod_in.insert(ch.into());
       self.mod_buttons_seed();
       self.held_sweep();
+      self.modwatch_sweep();
     } else if !on && had {
       self.mod_in.remove(ch);
     }

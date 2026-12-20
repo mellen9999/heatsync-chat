@@ -91,6 +91,7 @@ pub enum Cmd {
   Import,
   Blocked(Box<str>, super::blocked::Op),
   Modes(Box<str>, crate::model::modes::Set),
+  ModLogWatch(Box<str>),
   StreamInfo(Box<str>),
   Pred(Box<str>),
   Suite(Box<str>, crate::model::modsuite::Cmd),
@@ -366,6 +367,9 @@ pub async fn run(
         }
         Some(Cmd::Modes(chan, set)) => {
           tokio::spawn(super::modes::run(st.http.clone(), st.token.clone(), chan, set, st.out.clone()));
+        }
+        Some(Cmd::ModLogWatch(room)) => {
+          tokio::spawn(super::modlogwatch::run(st.http.clone(), st.token.clone(), room));
         }
         Some(Cmd::StreamInfo(chan)) => {
           tokio::spawn(super::modes::info(st.http.clone(), chan, st.out.clone()));

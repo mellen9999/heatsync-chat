@@ -70,6 +70,7 @@ mod mods;
 mod modseed;
 mod modsuite;
 mod modtools;
+mod modwatch;
 mod mrules;
 mod net_events;
 mod nopings;
@@ -559,6 +560,7 @@ pub struct App {
   mod_by: Vec<(Box<str>, Box<str>, i64)>,
   // the mod log rows that name no moderator yet, and the frames that name one (model::modactor)
   mod_names: crate::model::modactor::Names,
+  modwatch: modwatch::State,
   // alt-r row mode is on: keys drive the picked line, not the box (never set with vi, whose normal mode does)
   rows: bool,
   // the settings screen or the key map, covering the chat
@@ -830,6 +832,7 @@ impl App {
       rover: None,
       mod_by: Vec::new(),
       mod_names: Default::default(),
+      modwatch: Default::default(),
       rows: false,
       screen: None,
       bar_hits: Vec::new(),
@@ -1292,6 +1295,9 @@ impl ApplicationHandler<NetEvent> for App {
     }
     if self.crowd_due().is_some_and(|t| t <= now) {
       self.crowd_tick(now);
+    }
+    if self.modwatch_due().is_some_and(|t| t <= now) {
+      self.modwatch_sweep();
     }
     if self.pushed_due().is_some_and(|t| t <= now) {
       self.pushed_tick(now);
