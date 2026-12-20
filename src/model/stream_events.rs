@@ -191,6 +191,12 @@ pub fn clean(s: &str) -> Box<str> {
   crate::util::blank(s).take(MAX_GAME).collect::<String>().trim().into()
 }
 
+// a whole line the server worded (a poll, a prediction): cleaned and capped, longer than a game name
+const MAX_WORDS: usize = 400;
+pub fn words(s: &str) -> Box<str> {
+  crate::util::blank(s).take(MAX_WORDS).collect::<String>().trim().into()
+}
+
 // lib/stream-event-text.js streamEventBody
 fn body(kind: Kind, game: &str, prev: &str) -> Option<String> {
   match kind {

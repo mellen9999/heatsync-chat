@@ -887,6 +887,36 @@ fn a_new_sub_is_a_line_in_its_own_room_only() {
   assert!(st.unknown.is_empty(), "stream:sub is read now");
 }
 
+// a connected twitch streamer's poll or prediction is the server's line in the room's own tab, olive like a prediction
+#[test]
+fn a_twitch_poll_and_prediction_are_lines_in_their_own_room_only() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  st.rooms.insert(("twitch", "alpha".into()));
+  let frame = |ty: &str, ch: &str, msg: &str| json!({"type": ty, "platform": "twitch", "channel": ch, "phase": "begin", "id": "p1", "message": msg});
+  assert!(
+    dispatch(&frame("stream:poll", "Alpha", "poll: best pizza?\u{0}\n — pepperoni / cheese"), &mut st, &out).is_none()
+  );
+  assert!(dispatch(&frame("stream:prediction", "alpha", "prediction: win? — yes / no"), &mut st, &out).is_none());
+  let got: Vec<_> = rx.try_iter().collect();
+  assert!(
+    matches!(got.as_slice(), [NetEvent::Stream(a), NetEvent::Stream(b)]
+    if a.tone == stream_events::Tone::Pred && b.tone == stream_events::Tone::Pred
+      && &*a.text == "[alpha] ◆ poll: best pizza?   — pepperoni / cheese" && &*b.text == "[alpha] ◆ prediction: win? — yes / no"),
+    "a poll and a prediction are two olive lines"
+  );
+  dispatch(&frame("stream:poll", "forsen", "poll: x"), &mut st, &out);
+  dispatch(&frame("stream:poll", "alpha", ""), &mut st, &out);
+  dispatch(&frame("stream:poll", "alpha", "x".repeat(5000).as_str()), &mut st, &out);
+  let more: Vec<_> = rx.try_iter().collect();
+  assert!(
+    matches!(more.as_slice(), [NetEvent::Stream(l)] if l.text.chars().count() < 450),
+    "not our room and no words are nothing, long words are capped"
+  );
+  assert!(st.unknown.is_empty(), "both are read now");
+}
+
 // a channel emote broadcast asks for the sender's set again: only for a real login, a real name and an image
 // host we allow
 #[test]

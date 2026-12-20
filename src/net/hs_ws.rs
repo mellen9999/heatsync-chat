@@ -713,6 +713,22 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       let tone = if raid { stream_events::Tone::Raid } else { stream_events::Tone::Gift };
       st.gate.news(crate::util::time::now_ms(), platform, channel, tone, &what).and_then(|l| send(NetEvent::Stream(l)))
     }
+    // a connected twitch streamer's poll or prediction, in the room's own tab: the server's whole line
+    // ("poll: <question> — a / b"). there is no poll switch here, so both ride the prediction one
+    "stream:poll" | "stream:prediction" => {
+      let platform = room_platform(v.get("platform").and_then(Value::as_str)?)?;
+      let channel: Box<str> = v.get("channel").and_then(Value::as_str)?.to_ascii_lowercase().into();
+      if !ident::relay_key(&channel) || !st.rooms.contains(&(plat(platform), channel.clone())) {
+        return None;
+      }
+      let what = stream_events::words(v.get("message").and_then(Value::as_str).unwrap_or(""));
+      if what.is_empty() {
+        return None;
+      }
+      st.gate
+        .news(crate::util::time::now_ms(), platform, channel, stream_events::Tone::Pred, &what)
+        .and_then(|l| send(NetEvent::Stream(l)))
+    }
     "stream:redeem" => {
       let platform = room_platform(v.get("platform").and_then(Value::as_str)?)?;
       let channel: Box<str> = v.get("channel").and_then(Value::as_str)?.to_ascii_lowercase().into();
