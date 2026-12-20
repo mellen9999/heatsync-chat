@@ -230,7 +230,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 91] = [
+pub static DEFS: [Def; 93] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -858,6 +858,30 @@ pub static DEFS: [Def; 91] = [
     alias: "log logging history save disk record",
     ctl: pill!(chat_logs),
     fx: Fx::ChatLogs,
+    wire: Wire::None,
+  },
+  Def {
+    id: "erase_archive",
+    cmd: None,
+    cat: Cat::System,
+    section: "privacy",
+    label: "erase my messages",
+    tip: "remove your messages from the public heatsync archive. enter opens the page",
+    alias: "erase delete remove archive messages forget",
+    ctl: Ctl::Link("https://heatsync.org/erase"),
+    fx: Fx::None,
+    wire: Wire::None,
+  },
+  Def {
+    id: "account_data",
+    cmd: None,
+    cat: Cat::System,
+    section: "privacy",
+    label: "export or delete my account",
+    tip: "export your data or delete your heatsync account. enter opens the page",
+    alias: "export download data delete account gdpr",
+    ctl: Ctl::Link("https://heatsync.org/settings"),
+    fx: Fx::None,
     wire: Wire::None,
   },
   Def {
@@ -1650,6 +1674,19 @@ mod tests {
     assert!(DEFS.iter().all(|d| d.id != "show_weapons"));
     assert!(by_cmd("/weapons").is_none());
     assert!(!crate::model::settings::Settings::default().show_weapons);
+  }
+
+  // the account's two doors live on the site: a row opens its page (enter), holds no value and syncs nothing
+  #[test]
+  fn the_account_doors_open_the_sites_erase_and_settings_pages() {
+    let e = def("erase_archive").unwrap();
+    assert!(matches!(e.ctl, Ctl::Link("https://heatsync.org/erase")));
+    let a = def("account_data").unwrap();
+    assert!(matches!(a.ctl, Ctl::Link("https://heatsync.org/settings")));
+    for d in [e, a] {
+      assert_eq!((d.cmd, d.wire), (None, Wire::None), "{}", d.id);
+      assert_eq!(d.section, def("chat_logs").unwrap().section, "{} sits with the privacy rows", d.id);
+    }
   }
 
   // the builder lives on the site: the row only opens its page (enter), holds no value and syncs nothing

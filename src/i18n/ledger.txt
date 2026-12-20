@@ -1587,6 +1587,8 @@ net2.upload.too_big_pictures	8db0d0a2	4c86725f
 net2.upload.too_big_server	2380eb0d	3aef3f84
 net2.upload.too_big_videos	c7c33b77	dc6ebfc2
 net2.upload.unreachable	d4366a95	162c2374
+settings.account_data.label	4f5aee3c	1fea5164
+settings.account_data.tip	7bd0eedc	c9c948d3
 settings.animate_emotes.label	89982731	a190811b
 settings.animate_emotes.tip	9ff02998	4b532a91
 settings.auto_hide.label	d2aa79e9	ba8aaf5a
@@ -1615,6 +1617,8 @@ settings.confirm_ban.label	e34531f7	8be74d55
 settings.confirm_ban.tip	d15462cc	9f3830a3
 settings.dim_timeouts.label	23d74425	046e6a4a
 settings.dim_timeouts.tip	8ddc88e8	7f2b15b7
+settings.erase_archive.label	b4e33ebf	5ea7ca92
+settings.erase_archive.tip	e8671cfe	dfc0dc6f
 settings.ev_game.label	692a543d	e5b0b0af
 settings.ev_game.tip	86008353	ab5928d3
 settings.ev_offline.label	63820934	bfc7a38f

@@ -1097,7 +1097,7 @@ mod tests {
       assert_eq!(b.ends_with(OPENS), opens, "{}: {b:?}", d.id);
       lists += usize::from(opens);
     }
-    assert_eq!(lists, 10, "the eight lists, the font picker and the paint builder's page");
+    assert_eq!(lists, 12, "the eight lists, the font picker, the paint builder's page and the two account doors");
   }
 
   #[test]
