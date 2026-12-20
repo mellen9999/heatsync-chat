@@ -1149,3 +1149,50 @@ fn another_refusal_leaves_the_socket_alone() {
   let end = dispatch(&json!({"type": "error", "message": "too many requests"}), &mut st, &Out::Pipe(tx));
   assert!(end.is_none() && st.socket_authed);
 }
+
+// the last day of a kick room's subs, gifts and kicks arrives once, when the room opens: history rows in that
+// room, each under the id and time its live frame carries, as the site, ext and terminal draw them
+#[test]
+fn a_kick_rooms_day_of_celebrations_is_history_in_that_room() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  st.rooms.insert(("kick", "xqc".into()));
+  let sub = |id: &str, at: i64, who: &str| {
+    json!({"type": "kick-sub-event", "platform": "kick", "channel": "someoneelse", "id": id, "timestamp": at,
+      "username": who, "eventType": "renewal", "months": 3, "message": format!("{who} resubscribed for 3 months!")})
+  };
+  let kicks = json!({"type": "kick-kicks-event", "platform": "kick", "channel": "xqc", "id": "kn-2", "timestamp": 2000,
+    "username": "amy", "amount": 500, "giftName": "rage", "message": "gg"});
+  let frame = json!({"type": "kick-notices-backfill", "channel": "XQC",
+    "notices": [sub("kn-1", 1000, "Bob"), kicks, {"type": "chat-thing"}, "nope", 7, sub("kn-3", 3000, "a b")]});
+  assert!(dispatch(&frame, &mut st, &out).is_none());
+  let got: Vec<_> = rx.try_iter().collect();
+  let [NetEvent::Relay { platform, key, msgs, history }] = got.as_slice() else {
+    panic!("one history batch, got {} events", got.len())
+  };
+  assert_eq!((*platform, &**key, *history), (Platform::Kick, "xqc", true));
+  assert_eq!(
+    msgs.iter().map(|m| (&*m.id, m.ts, &*m.login)).collect::<Vec<_>>(),
+    [("kn-1", 1000, "bob"), ("kn-2", 2000, "amy")],
+    "a notice of another type, a hostile one and a name with a space are skipped; ids and times kept"
+  );
+  assert_eq!(&*msgs[0].body, "Bob resubscribed for 3 months!");
+  assert_eq!(msgs[1].system.as_deref(), Some("amy gifted 500 KICKs (rage)"));
+  assert!(st.unknown.is_empty(), "the frame is read");
+  // not a room we are in, no channel, no list, an empty list: nothing
+  for f in [
+    json!({"type": "kick-notices-backfill", "channel": "forsen", "notices": [sub("kn-4", 1, "bob")]}),
+    json!({"type": "kick-notices-backfill", "notices": [sub("kn-4", 1, "bob")]}),
+    json!({"type": "kick-notices-backfill", "channel": "xqc", "notices": "x"}),
+    json!({"type": "kick-notices-backfill", "channel": "xqc", "notices": []}),
+  ] {
+    assert!(dispatch(&f, &mut st, &out).is_none());
+  }
+  assert!(rx.try_iter().next().is_none());
+  // the server keeps 100 a room: a longer list is read to the hundredth
+  let many: Vec<_> = (0..300).map(|i| sub(&format!("kn-m{i}"), i, "bob")).collect();
+  dispatch(&json!({"type": "kick-notices-backfill", "channel": "xqc", "notices": many}), &mut st, &out);
+  let got: Vec<_> = rx.try_iter().collect();
+  assert!(matches!(got.as_slice(), [NetEvent::Relay { msgs, .. }] if msgs.len() == 100));
+}

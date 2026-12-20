@@ -35,6 +35,8 @@ const STABLE: Duration = Duration::from_secs(30);
 const MAX_FRAME: usize = 2 << 20;
 const MAX_BATCH: usize = 256;
 const MAX_ROOMS: usize = 50;
+// the notices one join's `kick-notices-backfill` is read for (the server keeps 100 a room)
+const NOTICES_MAX: usize = 100;
 
 pub enum Cmd {
   Join(Platform, Box<str>),
@@ -543,6 +545,27 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       }
       let m = relay::kick_event(v, ty == "kick-kicks-event")?;
       send(NetEvent::Relay { platform: Platform::Kick, key, msgs: vec![m], history: false })
+    }
+    // the last day of a kick room's subs, gifts and kicks, sent once when the room opens: history rows in that room,
+    // each under the id and time its live frame carries (a row already on screen is not drawn twice). the server
+    // keeps 100 a room; a notice of another type or one that is not an object is skipped
+    "kick-notices-backfill" => {
+      let key: Box<str> =
+        v.get("channel").and_then(Value::as_str).filter(|c| ident::relay_key(c))?.to_lowercase().into();
+      if !st.rooms.contains(&("kick", key.clone())) {
+        return None;
+      }
+      let msgs: Vec<_> = v
+        .get("notices")
+        .and_then(Value::as_array)?
+        .iter()
+        .take(NOTICES_MAX)
+        .filter_map(|n| match n.get("type").and_then(Value::as_str)? {
+          t @ ("kick-sub-event" | "kick-kicks-event") => relay::kick_event(n, t == "kick-kicks-event"),
+          _ => None,
+        })
+        .collect();
+      (!msgs.is_empty()).then(|| send(NetEvent::Relay { platform: Platform::Kick, key, msgs, history: true })).flatten()
     }
     "kick-moderation" => {
       let key: Box<str> = v.get("channel").and_then(Value::as_str).filter(|c| ident::relay_key(c))?.into();

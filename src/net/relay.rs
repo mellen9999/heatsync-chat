@@ -183,7 +183,7 @@ pub fn kick(v: &Value) -> Option<Message> {
 
 // a kick sub / gift (`kick-sub-event`) or KICKs gift (`kick-kicks-event`), as the ext's irc.js words it:
 // the event's own line in its color; a KICKs gift's words follow under the giver's name. never a chat
-// line (no id: nothing to reply to), so never counted as one
+// line (nothing to reply to), so never counted as one
 pub fn kick_event(v: &Value, kicks: bool) -> Option<Message> {
   let who = str_of(v, "username").filter(|u| crate::model::ident::relay_key(u))?;
   let flat = |s: &str, n: usize| clamp(s, n).chars().map(|c| if c.is_control() { ' ' } else { c }).collect::<String>();
@@ -197,7 +197,9 @@ pub fn kick_event(v: &Value, kicks: bool) -> Option<Message> {
     (said, Notice::Sub)
   };
   let words = if kicks { str_of(v, "message").map(|t| flat(t, MAX_TEXT)).unwrap_or_default() } else { String::new() };
-  let mut m = base(Platform::Kick, "", who, who, None, String::new(), now_ms());
+  // the id and time the frame carries: the live frame and the join's day of them (`kick-notices-backfill`) are
+  // one line under the same pair, so a row seen live is not drawn again when the room opens
+  let mut m = base(Platform::Kick, str_of(v, "id").unwrap_or(""), who, who, None, String::new(), ts(v));
   if words.trim().is_empty() {
     m.kind = Kind::System;
     m.body = said.into();
@@ -465,6 +467,22 @@ mod tests {
     assert!(kick_event(&json!({"username": "amy", "amount": -3}), true).is_none());
     let long = json!({"username": "amy", "message": "x".repeat(5000)});
     assert!(kick_event(&long, false).unwrap().body.len() <= 200);
+  }
+
+  // a kick celebration is known by the id and time its frame carries (the live frame and the join's day of
+  // them carry the same ones), so the row seen live is not drawn again and a replayed one goes in by its time
+  #[test]
+  fn a_kick_event_wears_the_id_and_time_its_frame_carries() {
+    let sub =
+      json!({"username": "Bob", "id": "kn-ab12", "timestamp": 1_700_000_000_123_i64, "message": "Bob subscribed!"});
+    let m = kick_event(&sub, false).unwrap();
+    assert_eq!((&*m.id, m.ts), ("kn-ab12", 1_700_000_000_123));
+    let kicks = json!({"username": "amy", "amount": 5, "id": "kn-cd34", "timestamp": 1_700_000_000_456_i64});
+    let m = kick_event(&kicks, true).unwrap();
+    assert_eq!((&*m.id, m.ts), ("kn-cd34", 1_700_000_000_456));
+    // a frame from before the stamp: no id, the time it arrived
+    let m = kick_event(&json!({"username": "amy", "message": "hi"}), false).unwrap();
+    assert!(m.id.is_empty() && m.ts > 1_700_000_000_000);
   }
 
   #[test]
