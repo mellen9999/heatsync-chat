@@ -817,7 +817,11 @@ mod tests {
     assert_eq!(judge(&f, &line("a", "gg wp")) & MARKED, MARKED);
     assert_eq!(judge(&f, &line("a", "oggy")), 0);
     assert_eq!(judge(&f, &line("a", "BUY 500 Followers")), HIDDEN);
-    assert_eq!(judge(&f, &line("a", "well OH(NO then")), HIDDEN, "a pattern that is not a regex is text, as before");
+    assert_eq!(
+      judge(&f, &line("a", "well OH(NO then")),
+      0,
+      "a pattern that is not a regex matches nothing, the rule kept"
+    );
     assert!(f.blocked("troll"), "everything else in the file stays");
     // rewritten without the old lines; loading that, or the old file again, adds no second copy
     let now = f.render();

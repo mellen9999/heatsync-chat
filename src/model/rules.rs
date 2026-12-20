@@ -446,7 +446,8 @@ fn compile(raw: &Value) -> Option<Compiled> {
   let lower = |s: &str| if cs { s.to_owned() } else { s.to_lowercase() };
   let test = match ty {
     "keyword" => Test::Keyword { val: lower(val), cs },
-    "regex" => Test::Re(safe_regex(val, !cs)?),
+    // a pattern the engine refuses is kept and matches nothing, until it is fixed
+    "regex" => Test::Re(safe_regex(val, !cs).unwrap_or(Pat::Never)),
     "expr" => Test::Expr(parse_expr(val)?),
     "user" => Test::User { val: bare(&lower(val)).to_owned(), cs },
     "badge" => Test::Badge(val.to_lowercase()),
@@ -508,8 +509,6 @@ pub enum Old {
 
 // the longest term or pattern taken from an old file
 const MAX_OLD: usize = 4096;
-// no lower case, 8+ capitals, 11+ chars; the ext's string, character for character
-const CAPS: &str = "^(?=.{9}..)[^a-zA-Z]*[A-Z][^a-zA-Z]*[A-Z][^a-zA-Z]*[A-Z][^a-zA-Z]*[A-Z][^a-zA-Z]*[A-Z][^a-zA-Z]*[A-Z][^a-zA-Z]*[A-Z][^a-zA-Z]*[A-Z][^a-z]*$";
 const MARK_INK: &str = "#ffff00";
 
 // the ext's own regex escape, so the rule reads the same in both
@@ -586,7 +585,7 @@ impl Old {
     match self {
       Old::Hidden(t) => vec![("hide", js_escape(t), false)],
       Old::Pattern(t) => vec![("hide", t.clone(), false)],
-      Old::Caps => vec![("hide", CAPS.to_owned(), true)],
+      Old::Caps => vec![("hide", crate::model::automod::OLD_ALL_CAPS.to_owned(), true)],
       Old::Marked(t) => t
         .split([',', '\n'])
         .map(str::trim)
@@ -1149,9 +1148,11 @@ mod tests {
     let r = rules(&[rule("hide", "regex", "(a+)+$")]);
     assert_eq!(judge(&r, &line("a", &format!("{}!", "a".repeat(250)))), Verdict::Pass);
     assert_eq!(judge(&r, &line("a", "aaa")), Verdict::Hide);
-    // js-only syntax is text, not a crash, not dropped
+    // js-only syntax matches nothing, never its own text: not a crash, not dropped
     let r = rules(&[rule("hide", "regex", "(?<=a)b")]);
-    assert_eq!(judge(&r, &line("a", "x (?<=a)b y")), Verdict::Hide);
+    assert_eq!(r.len(), 1);
+    assert_eq!(judge(&r, &line("a", "x (?<=a)b y")), Verdict::Pass);
+    assert_eq!(judge(&r, &line("a", "ab")), Verdict::Pass);
   }
 
   #[test]
@@ -1309,29 +1310,20 @@ mod tests {
   }
 
   #[test]
-  fn a_leading_lookahead_is_two_patterns_and_nothing_else_is() {
-    let m = |p: &str, ci: bool, t: &str| crate::model::automod::safe_regex(p, ci).unwrap().is_match(t);
-    // both must hold at the start of the line
-    assert!(m("^(?=.{5})[a-z]+$", false, "abcdef"));
-    assert!(!m("^(?=.{5})[a-z]+$", false, "abc"));
-    assert!(!m("^(?=.{5})[a-z]+$", false, "abcdef1"));
-    // the lookahead sees past what the rest consumes
-    assert!(m("^(?=.*\\d)\\w", false, "a1"));
-    assert!(!m("^(?=.*\\d)\\w", false, "ab"));
-    // parens in a class or escaped are not groups; a group inside the lookahead is fine
-    assert!(m("^(?=[)(]x(?:y|z))[()]", false, "(xz"));
-    assert!(m(r"^(?=\)a)\)", false, ")a"));
-    // case follows the rule
-    assert!(m("^(?=[A-Z])[a-z]", true, "a"));
-    assert!(!m("^(?=[A-Z])[a-z]", false, "a"));
-    // a nested or later lookaround, a lookbehind, a negative one: still not a regex, so text as before
-    assert!(m("^(?=a(?=b))a", false, "^(?=a(?=b))a"));
-    assert!(!m("^(?=a(?=b))a", false, "ab"));
-    assert!(m("^(?!a)b", false, "^(?!a)b"));
-    assert!(!m("^(?!a)b", false, "b"));
-    assert!(m("x(?=y)", false, "x(?=y)"));
-    assert!(!m("x(?=y)", false, "xy"));
-    assert!(m("(?=a)a", false, "(?=a)a"));
+  fn a_lookaround_is_refused_and_matches_nothing_never_its_own_text() {
+    // the site's engine runs no lookahead (bar the old all-caps text), no lookbehind, no back-reference
+    for p in ["^(?=.{5})[a-z]+$", "^(?=.*\\d)\\w", "^(?=a(?=b))a", "^(?!a)b", "x(?=y)", "(?=a)a", "(?<=a)b", "(a)\\1"] {
+      assert!(crate::model::automod::safe_regex(p, false).is_none(), "{p}");
+      let r = rules(&[rule("hide", "regex", p)]);
+      assert_eq!(r.len(), 1, "{p}: the rule is kept");
+      for t in [p, "abcdef", "ab", "a1", "xy", "b", "aa"] {
+        assert_eq!(judge(&r, &line("a", t)), Verdict::Pass, "{p} on {t}");
+      }
+    }
+    // the same pattern as a term of an expression makes the whole rule invalid (kept, never fires), as on the site
+    let r = rules(&[rule("hide", "expr", "regex:^(?=.{5})[a-z]+$")]);
+    assert_eq!(judge(&r, &line("a", "abcdef")), Verdict::Pass);
+    assert!(r.describe()[0].contains("invalid"));
   }
 
   #[test]

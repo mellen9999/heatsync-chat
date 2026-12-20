@@ -81,6 +81,7 @@ pub mod pronouns;
 pub mod quick;
 pub mod reaction;
 pub mod reasons;
+pub mod regex_engine;
 pub mod report;
 pub mod rooms;
 pub mod rules;
