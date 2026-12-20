@@ -27,6 +27,12 @@ impl App {
 
   // ask for the watch of every open twitch room we moderate that has none lately, and plan the next look
   pub(super) fn modwatch_sweep(&mut self) {
+    self.modwatch_sweep_at(Instant::now())
+  }
+
+  // the sweep at a given moment: a test moves the clock forward, never an Instant back (a windows runner a few
+  // minutes after boot cannot hold an Instant 25 minutes old)
+  fn modwatch_sweep_at(&mut self, now: Instant) {
     self.modwatch.due = None;
     let granted = self.me.as_ref().is_some_and(|m| m.has_pack("modlog"));
     let rooms: Vec<(Box<str>, Box<str>)> = if granted {
@@ -34,7 +40,6 @@ impl App {
     } else {
       Vec::new()
     };
-    let now = Instant::now();
     self.modwatch.asked.retain(|ch, _| rooms.iter().any(|r| r.0 == *ch));
     for (ch, id) in rooms {
       if self.modwatch.asked.get(&ch).is_none_or(|t| now >= *t + RENEW) {
@@ -89,10 +94,7 @@ mod tests {
     assert!(watched(&mut asked).is_empty(), "renewed by the clock, not on every look");
     assert!(app.modwatch_due().is_some_and(|t| t > Instant::now() + RENEW - Duration::from_secs(5)));
     // 25 minutes on, it is asked again
-    for t in app.modwatch.asked.values_mut() {
-      *t -= RENEW;
-    }
-    app.modwatch_sweep();
+    app.modwatch_sweep_at(Instant::now() + RENEW);
     assert_eq!(watched(&mut asked), vec!["22484632".into()]);
     // a moderator in a second room: asked at once, from the news that we are one
     app.on_chat("xqc", Chat::Mod(true));
