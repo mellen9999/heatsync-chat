@@ -256,7 +256,13 @@ fn apart(body: &str, emotes: &mut [(std::ops::Range<u32>, Box<str>)]) -> String 
 
 // live `youtube:chat.messages[]` / `/api/recent/youtube` rows
 pub fn youtube(v: &Value) -> Option<Message> {
-  let nick = str_of(v, "user").or_else(|| str_of(v, "display_name")).or_else(|| str_of(v, "sender"))?;
+  // an anonymous giving donation, a poll and a room mode change have no author: the line is the server's own words
+  // ("Anonymous donated $50.00 to ...", "poll: ...", "Slow mode is on"), so they draw with no name
+  let nameless_gift = matches!(str_of(v, "type"), Some("gift" | "poll" | "mode")) && str_of(v, "systemMsg").is_some();
+  let nick = str_of(v, "user")
+    .or_else(|| str_of(v, "display_name"))
+    .or_else(|| str_of(v, "sender"))
+    .or(nameless_gift.then_some(""))?;
   let (text, ticket) = super::dupe::strip(str_of(v, "text").or_else(|| str_of(v, "message")).unwrap_or(""));
   let body = clamp(text, MAX_TEXT).to_owned();
   let mut m = base(Platform::Youtube, str_of(v, "id").unwrap_or(""), nick, nick, str_of(v, "color"), body, ts(v));
@@ -694,6 +700,22 @@ mod tests {
       let p = youtube(&json!({"type": plain, "user": "@Zed", "text": "", "systemMsg": "@Zed was gifted a membership"}))
         .unwrap();
       assert_eq!((p.kind, p.notice()), (Kind::System, Notice::Plain), "{plain}");
+    }
+    // a giving donation by nobody (youtube's "Anonymous" is a word in the line, the frame has no user) is still a row
+    let anon = youtube(
+      &json!({"type": "gift", "user": "", "text": "", "systemMsg": "Anonymous donated $50.00 to Chain of Hope Kc"}),
+    )
+    .unwrap();
+    assert_eq!(
+      (anon.kind, anon.notice(), &*anon.body),
+      (Kind::System, Notice::Plain, "Anonymous donated $50.00 to Chain of Hope Kc")
+    );
+    assert!(youtube(&json!({"type": "gift", "user": "", "text": ""})).is_none(), "nothing to say");
+    // a poll and a room mode change are plain system rows in youtube's own words
+    for (kind, words) in [("poll", "poll: tacos or pizza? — tacos / pizza"), ("mode", "Slow mode is on")] {
+      let p = youtube(&json!({"type": kind, "user": "", "text": "", "systemMsg": words, "id": kind})).unwrap();
+      assert_eq!((p.kind, p.notice(), &*p.body), (Kind::System, Notice::Plain, words), "{kind}");
+      assert!(youtube(&json!({"type": kind, "user": "", "text": ""})).is_none(), "{kind}: nothing to say");
     }
     // a name with a line break in it stays one line
     let odd = youtube(&json!({"type": "superchat", "user": "a\nb", "text": "", "amount": "$1.00"})).unwrap();
