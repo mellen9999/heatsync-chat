@@ -46,6 +46,7 @@ impl App {
         ("ui state", self.ui_state_due(now)),
         ("following", self.following_due()),
         ("live", self.live_due()),
+        ("community mutes", self.crowd_due()),
         ("pushed", self.pushed_due()),
         ("dm typing", self.typing_due()),
         ("prediction", self.pred_due(now)),

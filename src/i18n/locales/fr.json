@@ -1579,6 +1579,8 @@
  "settings.auto_hide.tip": "masque la barre de saisie au repos",
  "settings.blocked_emotes.label": "émotes bloquées",
  "settings.blocked_emotes.tip": "les émotes que tu as bloquées, par nom. entrée ouvre la liste : x la laisse s'afficher de nouveau. un blocage fait sur un autre appareil apparaît sans nom",
+ "settings.community_mutes.label": "mutes de la communauté",
+ "settings.community_mutes.tip": "masque les personnes que beaucoup d'autres ont mises en sourdine dans une chaîne. heatsync ne reçoit que le nom de la chaîne, rien de toi",
  "settings.erase_archive.label": "effacer mes messages",
  "settings.erase_archive.tip": "retire tes messages de l'archive publique de heatsync. entrée ouvre la page",
  "settings.fe.device_note": "masque les lignes d'événements d'une chaîne depuis le menu de sa ligne · gardé sur cet appareil, un compte le garde partout",

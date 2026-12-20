@@ -9,6 +9,7 @@ pub mod chantools;
 mod cheermotes;
 mod clip;
 mod cosmetics;
+mod crowd;
 pub mod device;
 pub mod dmdel;
 mod dmthreads;
@@ -237,6 +238,12 @@ pub enum NetEvent {
   Cheermotes {
     room: Box<str>,
     art: Option<crate::model::cheermotes::Art>,
+  },
+  // a channel's community mutes (None: the ask failed, keep what was held)
+  Crowd {
+    platform: crate::model::message::Platform,
+    room: Box<str>,
+    names: Option<std::collections::HashSet<Box<str>>>,
   },
   // holiday emotes first: what the route said of the names asked (a name it left out is not here)
   Variants {
@@ -786,6 +793,8 @@ pub enum Cmd {
   Variants(crate::law::Season, Vec<Box<str>>),
   // a twitch room's cheermote art
   Cheermotes(Box<str>),
+  // a twitch or kick channel's community mutes, at this threshold
+  Crowd(crate::model::message::Platform, Box<str>, u32),
   // the inventory screen: list, rename, move, remove, undo, restore, sets, share, import
   Inventory(inventory::Op),
   // search the 7tv / ffz / bttv catalogs for tab-complete: the word, the ask's number, which page, from whom
@@ -1234,6 +1243,9 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
         watch("emote search", catalog::run(http.clone(), q, epoch, page, (stv, ffz, bttv), out.clone()), out.clone());
       }
       Cmd::Cheermotes(room) => watch("cheermotes", cheermotes::run(http.clone(), room, out.clone()), out.clone()),
+      Cmd::Crowd(p, room, n) => {
+        watch("community mutes", crowd::run(http.clone(), p, room, n, out.clone()), out.clone())
+      }
       Cmd::Variants(season, names) => {
         watch("holiday emotes", variants::run(http.clone(), season, names, out.clone()), out.clone())
       }

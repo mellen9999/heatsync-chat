@@ -1619,6 +1619,8 @@
  "settings.auto_hide.tip": "يخفي شريط الإدخال عند الخمول",
  "settings.blocked_emotes.label": "الإيموجي المحظورة",
  "settings.blocked_emotes.tip": "الإيموجي التي حظرتها، بالاسم. enter يفتح القائمة: x يسمح لواحدة بالظهور من جديد. الحظر من جهاز آخر يظهر بلا اسم",
+ "settings.community_mutes.label": "كتم المجتمع",
+ "settings.community_mutes.tip": "أخفِ الأشخاص الذين كتمهم كثيرون في قناة. يُسأل heatsync عن اسم القناة فقط، ولا شيء منك",
  "settings.erase_archive.label": "احذف رسائلي",
  "settings.erase_archive.tip": "احذف رسائلك من أرشيف heatsync العام. enter يفتح الصفحة",
  "settings.fe.device_note": "أخفِ أسطر أحداث قناة من قائمة صفها · تُحفظ على هذا الجهاز، والحساب يحفظها في كل مكان",

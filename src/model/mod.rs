@@ -11,6 +11,7 @@ pub mod chatters;
 pub mod cheermotes;
 pub mod color;
 pub mod complete;
+pub mod crowd;
 pub mod delivered;
 pub mod dmplace;
 pub mod emoji;

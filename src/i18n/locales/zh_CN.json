@@ -1569,6 +1569,8 @@
  "settings.auto_hide.tip": "空闲时隐藏输入栏",
  "settings.blocked_emotes.label": "已屏蔽的表情",
  "settings.blocked_emotes.tip": "你屏蔽的表情,按名称列出。enter 打开列表:x 让一个重新显示。在别的设备上做的屏蔽没有名称",
+ "settings.community_mutes.label": "社区静音",
+ "settings.community_mutes.tip": "隐藏频道里被很多人静音的人。只向 heatsync 询问频道名，不发送你的任何信息",
  "settings.erase_archive.label": "删除我的消息",
  "settings.erase_archive.tip": "从 heatsync 的公开存档里删除你的消息。按 enter 打开页面",
  "settings.fe.device_note": "可在某一行的菜单里隐藏该频道的事件行 · 保存在本设备，有账号则处处保留",

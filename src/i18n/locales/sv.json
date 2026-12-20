@@ -1579,6 +1579,8 @@
  "settings.auto_hide.tip": "döljer inmatningsfältet när det är inaktivt",
  "settings.blocked_emotes.label": "blockerade emotes",
  "settings.blocked_emotes.tip": "emotes du blockerat, efter namn. enter öppnar listan: x låter en ritas igen. ett block från en annan enhet visas utan namn",
+ "settings.community_mutes.label": "communityns mutes",
+ "settings.community_mutes.tip": "dölj personer som många andra har tystat i en kanal. heatsync får bara kanalens namn, inget från dig",
  "settings.erase_archive.label": "radera mina meddelanden",
  "settings.erase_archive.tip": "ta bort dina meddelanden ur heatsyncs offentliga arkiv. enter öppnar sidan",
  "settings.fe.device_note": "dölj en kanals händelserader från radens meny · sparas på den här enheten, ett konto behåller dem överallt",

@@ -1589,6 +1589,8 @@
  "settings.auto_hide.tip": "ukrywa pasek wprowadzania, gdy bezczynny",
  "settings.blocked_emotes.label": "zablokowane emotki",
  "settings.blocked_emotes.tip": "emotki, które zablokowałeś, według nazwy. enter otwiera listę: x pozwala jednej znów się rysować. blokada z innego urządzenia pokazuje się bez nazwy",
+ "settings.community_mutes.label": "wyciszenia społeczności",
+ "settings.community_mutes.tip": "ukryj osoby, które wiele innych wyciszyło na kanale. heatsync dostaje tylko nazwę kanału, nic od ciebie",
  "settings.erase_archive.label": "usuń moje wiadomości",
  "settings.erase_archive.tip": "usuń swoje wiadomości z publicznego archiwum heatsync. enter otwiera stronę",
  "settings.fe.device_note": "ukryj linie zdarzeń kanału z menu jego wiersza · zostają na tym urządzeniu, konto trzyma je wszędzie",

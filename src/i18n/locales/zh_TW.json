@@ -1569,6 +1569,8 @@
  "settings.auto_hide.tip": "閒置時隱藏輸入列",
  "settings.blocked_emotes.label": "已封鎖的表情",
  "settings.blocked_emotes.tip": "你封鎖的表情,按名稱列出。enter 開啟清單:x 讓一個重新顯示。在其他裝置上做的封鎖沒有名稱",
+ "settings.community_mutes.label": "社群靜音",
+ "settings.community_mutes.tip": "隱藏頻道中被很多人靜音的人。只向 heatsync 詢問頻道名稱，不傳送你的任何資訊",
  "settings.erase_archive.label": "刪除我的訊息",
  "settings.erase_archive.tip": "從 heatsync 的公開存檔中刪除你的訊息。按 enter 開啟頁面",
  "settings.fe.device_note": "可在某一行的選單中隱藏該頻道的事件行 · 儲存在本機，有帳號則處處保留",

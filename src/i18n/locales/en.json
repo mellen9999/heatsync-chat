@@ -1579,6 +1579,8 @@
  "settings.auto_hide.tip": "hides the input bar when idle",
  "settings.blocked_emotes.label": "blocked emotes",
  "settings.blocked_emotes.tip": "emotes you blocked, listed by name. enter opens the list: x lets one draw again. a block made on another device shows without a name",
+ "settings.community_mutes.label": "community mutes",
+ "settings.community_mutes.tip": "hide the people many others muted in a channel. the channel's name is asked of heatsync, nothing of yours",
  "settings.erase_archive.label": "erase my messages",
  "settings.erase_archive.tip": "remove your messages from the public heatsync archive. enter opens the page",
  "settings.fe.device_note": "hide a channel's event lines from its row menu · kept on this device, an account keeps them everywhere",

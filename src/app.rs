@@ -25,6 +25,7 @@ mod cheers;
 mod chips;
 mod clip;
 mod complete;
+mod crowd;
 mod dmdel;
 mod dmthread;
 mod dmtyping;
@@ -408,6 +409,8 @@ pub struct App {
   // which open channels are live (the tab's red dot), and when to ask again
   live: crate::model::live_dots::Live,
   live_due: Option<Instant>,
+  // community mutes (a switch): the lists held per channel and when each was asked
+  crowd: crowd::State,
   // when the soonest timed mute ends
   mute_due: Option<Instant>,
   // this login's device-made blocks were offered to the account
@@ -739,6 +742,7 @@ impl App {
       told: Default::default(),
       live: Default::default(),
       live_due: Some(Instant::now() + std::time::Duration::from_secs(2)),
+      crowd: crowd::State::default(),
       modes_busy: false,
       mute_due,
       blocks_offered: false,
@@ -1282,6 +1286,9 @@ impl ApplicationHandler<NetEvent> for App {
     }
     if self.live_due().is_some_and(|t| t <= now) {
       self.live_tick(now);
+    }
+    if self.crowd_due().is_some_and(|t| t <= now) {
+      self.crowd_tick(now);
     }
     if self.pushed_due().is_some_and(|t| t <= now) {
       self.pushed_tick(now);

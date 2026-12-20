@@ -1589,6 +1589,8 @@
  "settings.auto_hide.tip": "skryje vstupnú lištu pri nečinnosti",
  "settings.blocked_emotes.label": "zablokované emotikony",
  "settings.blocked_emotes.tip": "emotikony, ktoré si zablokoval, podľa mena. enter otvorí zoznam: x nechá jednu znova kresliť. blokácia z iného zariadenia je bez mena",
+ "settings.community_mutes.label": "komunitné stíšenia",
+ "settings.community_mutes.tip": "skry ľudí, ktorých v kanáli stíšilo veľa iných. heatsync sa pýta len na názov kanála, nič z tvojho",
  "settings.erase_archive.label": "zmazať moje správy",
  "settings.erase_archive.tip": "odstráň svoje správy z verejného archívu heatsync. enter otvorí stránku",
  "settings.fe.device_note": "skry riadky udalostí kanála v ponuke jeho riadku · držia sa na tomto zariadení, účet ich drží všade",

@@ -1613,6 +1613,8 @@ settings.collapse_timeouts.label	81107b4d	d1585340
 settings.collapse_timeouts.tip	15018b66	80061293
 settings.colon_list.label	43b0a6d5	7e195ae7
 settings.colon_list.tip	f4aed758	c3f2aa04
+settings.community_mutes.label	1c96fba8	4275fe94
+settings.community_mutes.tip	03de401c	7089e525
 settings.confirm_ban.label	e34531f7	8be74d55
 settings.confirm_ban.tip	d15462cc	9f3830a3
 settings.dim_timeouts.label	23d74425	046e6a4a

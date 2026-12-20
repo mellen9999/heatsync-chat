@@ -1579,6 +1579,8 @@
  "settings.auto_hide.tip": "oculta la barra de entrada cuando está inactiva",
  "settings.blocked_emotes.label": "emotes bloqueados",
  "settings.blocked_emotes.tip": "los emotes que bloqueaste, por nombre. enter abre la lista: x deja que uno se dibuje otra vez. un bloqueo hecho en otro dispositivo aparece sin nombre",
+ "settings.community_mutes.label": "silencios de la comunidad",
+ "settings.community_mutes.tip": "oculta a la gente que muchos otros silenciaron en un canal. a heatsync solo se le pide el nombre del canal, nada tuyo",
  "settings.erase_archive.label": "borrar mis mensajes",
  "settings.erase_archive.tip": "quita tus mensajes del archivo público de heatsync. enter abre la página",
  "settings.fe.device_note": "oculta las líneas de eventos de un canal desde el menú de su línea · se guardan en este dispositivo, una cuenta las guarda en todos",

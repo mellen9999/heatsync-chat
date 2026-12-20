@@ -1579,6 +1579,8 @@
  "settings.auto_hide.tip": "itinatago ang input bar kapag walang ginagawa",
  "settings.blocked_emotes.label": "mga naka-block na emote",
  "settings.blocked_emotes.tip": "ang mga emote na na-block mo, ayon sa pangalan. binubuksan ng enter ang listahan: pinapaguhit ng x ulit ang isa. ang block mula sa ibang device ay walang pangalan",
+ "settings.community_mutes.label": "mga mute ng komunidad",
+ "settings.community_mutes.tip": "itago ang mga taong na-mute ng marami sa isang channel. pangalan lang ng channel ang itatanong sa heatsync, wala ng sa iyo",
  "settings.erase_archive.label": "burahin ang aking mga mensahe",
  "settings.erase_archive.tip": "alisin ang iyong mga mensahe sa pampublikong arkibo ng heatsync. binubuksan ng enter ang pahina",
  "settings.fe.device_note": "itago ang mga linya ng event ng isang channel mula sa menu ng row nito · nakatago sa device na ito, iniingatan ng account saanman",

@@ -1579,6 +1579,8 @@
  "settings.auto_hide.tip": "tétlenség esetén elrejti a beviteli sávot",
  "settings.blocked_emotes.label": "letiltott emoték",
  "settings.blocked_emotes.tip": "a letiltott emoték név szerint. enter megnyitja a listát: x újra kirajzolhatóvá tesz egyet. egy másik eszközön tett tiltás név nélkül látszik",
+ "settings.community_mutes.label": "közösségi némítások",
+ "settings.community_mutes.tip": "rejtsd el azokat, akiket sokan elnémítottak egy csatornán. a heatsync csak a csatorna nevét kapja, tőled semmit",
  "settings.erase_archive.label": "üzeneteim törlése",
  "settings.erase_archive.tip": "told ki az üzeneteidet a heatsync nyilvános archívumából. az enter megnyitja az oldalt",
  "settings.fe.device_note": "rejtsd el egy csatorna eseménysorait a sora menüjéből · ezen az eszközön marad, fiókkal mindenhol",

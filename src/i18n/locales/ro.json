@@ -1589,6 +1589,8 @@
  "settings.auto_hide.tip": "ascunde bara de input când e inactivă",
  "settings.blocked_emotes.label": "emoticoane blocate",
  "settings.blocked_emotes.tip": "emoticoanele pe care le-ai blocat, după nume. enter deschide lista: x lasă una să se deseneze din nou. un blocaj făcut pe alt dispozitiv apare fără nume",
+ "settings.community_mutes.label": "mute-uri ale comunității",
+ "settings.community_mutes.tip": "ascunde oamenii pe care mulți alții i-au dat pe mute într-un canal. heatsync primește doar numele canalului, nimic de la tine",
  "settings.erase_archive.label": "șterge mesajele mele",
  "settings.erase_archive.tip": "scoate-ți mesajele din arhiva publică heatsync. enter deschide pagina",
  "settings.fe.device_note": "ascunde liniile de eveniment ale unui canal din meniul rândului · rămân pe acest dispozitiv, un cont le ține peste tot",

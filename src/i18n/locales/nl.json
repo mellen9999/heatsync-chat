@@ -1579,6 +1579,8 @@
  "settings.auto_hide.tip": "verbergt de invoerbalk bij inactiviteit",
  "settings.blocked_emotes.label": "geblokkeerde emotes",
  "settings.blocked_emotes.tip": "emotes die je blokkeerde, op naam. enter opent de lijst: x laat er een weer tekenen. een blokkade van een ander apparaat staat zonder naam",
+ "settings.community_mutes.label": "community-mutes",
+ "settings.community_mutes.tip": "verberg de mensen die veel anderen in een kanaal hebben gedempt. heatsync krijgt alleen de kanaalnaam, niets van jou",
  "settings.erase_archive.label": "mijn berichten wissen",
  "settings.erase_archive.tip": "verwijder je berichten uit het openbare heatsync-archief. enter opent de pagina",
  "settings.fe.device_note": "verberg de gebeurtenisregels van een kanaal via het regelmenu · bewaard op dit apparaat, een account bewaart ze overal",

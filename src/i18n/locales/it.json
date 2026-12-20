@@ -1579,6 +1579,8 @@
  "settings.auto_hide.tip": "nasconde la barra di input quando è inattiva",
  "settings.blocked_emotes.label": "emote bloccate",
  "settings.blocked_emotes.tip": "le emote che hai bloccato, per nome. invio apre l'elenco: x ne lascia disegnare una di nuovo. un blocco fatto su un altro dispositivo appare senza nome",
+ "settings.community_mutes.label": "mute della community",
+ "settings.community_mutes.tip": "nascondi le persone che molti altri hanno messo in muto in un canale. a heatsync si chiede solo il nome del canale, niente di tuo",
  "settings.erase_archive.label": "cancella i miei messaggi",
  "settings.erase_archive.tip": "rimuovi i tuoi messaggi dall'archivio pubblico di heatsync. invio apre la pagina",
  "settings.fe.device_note": "nascondi le righe evento di un canale dal menu della riga · restano su questo dispositivo, un account le tiene ovunque",

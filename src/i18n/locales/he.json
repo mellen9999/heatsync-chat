@@ -1589,6 +1589,8 @@
  "settings.auto_hide.tip": "מסתיר את סרגל הקלט כשלא בשימוש",
  "settings.blocked_emotes.label": "אימוג'ים חסומים",
  "settings.blocked_emotes.tip": "האימוג'ים שחסמת, לפי שם. enter פותח את הרשימה: x נותן לאחד להצטייר שוב. חסימה ממכשיר אחר מוצגת בלי שם",
+ "settings.community_mutes.label": "השתקות הקהילה",
+ "settings.community_mutes.tip": "הסתר אנשים שרבים אחרים השתיקו בערוץ. heatsync מקבל רק את שם הערוץ, שום דבר שלך",
  "settings.erase_archive.label": "מחק את ההודעות שלי",
  "settings.erase_archive.tip": "הסר את ההודעות שלך מהארכיון הציבורי של heatsync. enter פותח את הדף",
  "settings.fe.device_note": "הסתר שורות אירועים של ערוץ מתפריט השורה שלו · נשמר במכשיר הזה, חשבון שומר אותן בכל מקום",

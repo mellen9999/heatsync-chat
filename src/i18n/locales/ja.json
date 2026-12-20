@@ -1569,6 +1569,8 @@
  "settings.auto_hide.tip": "アイドル時に入力バーを隠す",
  "settings.blocked_emotes.label": "ブロックしたエモート",
  "settings.blocked_emotes.tip": "ブロックしたエモートを名前で一覧。enter で一覧を開く: x で 1 つを再び表示。別の端末でのブロックは名前なしで出る",
+ "settings.community_mutes.label": "コミュニティミュート",
+ "settings.community_mutes.tip": "チャンネルで多くの人がミュートした人を隠す。heatsync に聞くのはチャンネル名だけで、あなたの情報は送らない",
  "settings.erase_archive.label": "自分のメッセージを消す",
  "settings.erase_archive.tip": "heatsync の公開アーカイブから自分のメッセージを消す。enter でページを開く",
  "settings.fe.device_note": "チャンネルのイベント行は、その行のメニューから非表示にできます · このデバイスに保存され、アカウントならどこでも使えます",

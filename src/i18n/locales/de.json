@@ -1579,6 +1579,8 @@
  "settings.auto_hide.tip": "blendet die Eingabeleiste im Leerlauf aus",
  "settings.blocked_emotes.label": "blockierte Emotes",
  "settings.blocked_emotes.tip": "Emotes, die du blockiert hast, nach Namen. enter öffnet die Liste: x lässt eines wieder zeichnen. eine Sperre von einem anderen Gerät steht ohne Namen da",
+ "settings.community_mutes.label": "community-stummschaltungen",
+ "settings.community_mutes.tip": "blende die leute aus, die viele andere in einem kanal stummgeschaltet haben. heatsync erfährt nur den kanalnamen, nichts von dir",
  "settings.erase_archive.label": "meine nachrichten löschen",
  "settings.erase_archive.tip": "entferne deine nachrichten aus dem öffentlichen heatsync-archiv. enter öffnet die seite",
  "settings.fe.device_note": "blende die ereigniszeilen eines kanals über das zeilenmenü aus · gespeichert auf diesem gerät, ein konto hält sie überall",

@@ -270,6 +270,8 @@ pub struct Settings {
   pub ev_redeem: bool,
   // a banner under the tabs while a prediction is open or locked (ext hermesEvents pred)
   pub ev_pred: bool,
+  // hide the people many others muted in a channel (the site's useCommunityMutes, off): the lists come from heatsync
+  pub community_mutes: bool,
   pub moments: bool,
   // a whisper or dm while you are on another tab: a toast line (ext whisperToast, default on)
   pub whisper_toast: bool,
@@ -394,6 +396,7 @@ impl Default for Settings {
       ev_sub: true,
       ev_redeem: true,
       ev_pred: true,
+      community_mutes: false,
       moments: true,
       whisper_toast: true,
       media: true,
@@ -924,6 +927,7 @@ mod tests {
         ev_sub: true,
         ev_redeem: true,
         ev_pred: true,
+        community_mutes: false,
         moments: true,
         whisper_toast: true,
         media: true,

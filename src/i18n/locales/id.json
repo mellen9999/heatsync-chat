@@ -1569,6 +1569,8 @@
  "settings.auto_hide.tip": "menyembunyikan bar input saat diam",
  "settings.blocked_emotes.label": "emote yang diblokir",
  "settings.blocked_emotes.tip": "emote yang kamu blokir, menurut nama. enter membuka daftar: x membiarkan satu tampil lagi. blokir dari perangkat lain tampil tanpa nama",
+ "settings.community_mutes.label": "bisu komunitas",
+ "settings.community_mutes.tip": "sembunyikan orang yang dibisukan banyak orang di sebuah kanal. heatsync hanya ditanya nama kanalnya, tidak ada milikmu",
  "settings.erase_archive.label": "hapus pesanku",
  "settings.erase_archive.tip": "hapus pesanmu dari arsip publik heatsync. enter membuka halamannya",
  "settings.fe.device_note": "sembunyikan baris acara sebuah kanal dari menu barisnya · disimpan di perangkat ini, akun menyimpannya di mana saja",

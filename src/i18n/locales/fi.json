@@ -1579,6 +1579,8 @@
  "settings.auto_hide.tip": "piilottaa syöttöpalkin kun ei käytössä",
  "settings.blocked_emotes.label": "estetyt emotet",
  "settings.blocked_emotes.tip": "estämäsi emotet nimen mukaan. enter avaa listan: x päästää yhden piirtymään taas. toisella laitteella tehty esto näkyy ilman nimeä",
+ "settings.community_mutes.label": "yhteisön mykistykset",
+ "settings.community_mutes.tip": "piilota ihmiset, jotka moni muu on mykistänyt kanavalla. heatsyncilta kysytään vain kanavan nimeä, ei mitään sinusta",
  "settings.erase_archive.label": "poista viestini",
  "settings.erase_archive.tip": "poista viestisi heatsyncin julkisesta arkistosta. enter avaa sivun",
  "settings.fe.device_note": "piilota kanavan tapahtumarivit rivin valikosta · pysyvät tällä laitteella, tili pitää ne kaikkialla",

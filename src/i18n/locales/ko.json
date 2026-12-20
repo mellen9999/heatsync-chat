@@ -1569,6 +1569,8 @@
  "settings.auto_hide.tip": "유휴 상태에서 입력창을 숨김",
  "settings.blocked_emotes.label": "차단한 이모트",
  "settings.blocked_emotes.tip": "차단한 이모트를 이름으로 보여줘요. enter 로 목록 열기: x 는 하나를 다시 보이게 해요. 다른 기기에서 한 차단은 이름 없이 나와요",
+ "settings.community_mutes.label": "커뮤니티 뮤트",
+ "settings.community_mutes.tip": "채널에서 많은 사람이 뮤트한 사람을 숨깁니다. heatsync에는 채널 이름만 묻고, 당신의 정보는 보내지 않습니다",
  "settings.erase_archive.label": "내 메시지 지우기",
  "settings.erase_archive.tip": "heatsync 공개 보관소에서 내 메시지를 지웁니다. enter로 페이지를 엽니다",
  "settings.fe.device_note": "채널의 이벤트 줄은 줄 메뉴에서 숨길 수 있어요 · 이 기기에 저장되고, 계정이 있으면 어디서나 유지돼요",

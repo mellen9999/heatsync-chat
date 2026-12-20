@@ -1579,6 +1579,8 @@
  "settings.auto_hide.tip": "boştayken girdi çubuğunu gizler",
  "settings.blocked_emotes.label": "engellenen emotelar",
  "settings.blocked_emotes.tip": "engellediğin emotelar, ada göre. enter listeyi açar: x birini yeniden çizdirir. başka bir cihazda yapılan engel adsız görünür",
+ "settings.community_mutes.label": "topluluk susturmaları",
+ "settings.community_mutes.tip": "bir kanalda çok kişinin susturduğu kişileri gizle. heatsync'e yalnızca kanalın adı sorulur, seninle ilgili hiçbir şey değil",
  "settings.erase_archive.label": "mesajlarımı sil",
  "settings.erase_archive.tip": "mesajlarını heatsync'in herkese açık arşivinden kaldır. enter sayfayı açar",
  "settings.fe.device_note": "bir kanalın olay satırlarını satır menüsünden gizle · bu cihazda tutulur, hesap her yerde tutar",

@@ -1569,6 +1569,8 @@
  "settings.auto_hide.tip": "sorok bar input bila melahu",
  "settings.blocked_emotes.label": "emote disekat",
  "settings.blocked_emotes.tip": "emote yang kamu sekat, ikut nama. enter membuka senarai: x biarkan satu dilukis semula. sekatan dari peranti lain muncul tanpa nama",
+ "settings.community_mutes.label": "bisu komuniti",
+ "settings.community_mutes.tip": "sembunyikan orang yang dibisukan ramai orang dalam sesebuah saluran. heatsync hanya ditanya nama saluran, tiada apa-apa milik anda",
  "settings.erase_archive.label": "padam mesej saya",
  "settings.erase_archive.tip": "buang mesej anda daripada arkib awam heatsync. enter membuka halaman",
  "settings.fe.device_note": "sembunyikan baris acara saluran dari menu barisnya · disimpan pada peranti ini, akaun menyimpannya di mana-mana",

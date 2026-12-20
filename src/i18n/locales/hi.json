@@ -1579,6 +1579,8 @@
  "settings.auto_hide.tip": "खाली रहने पर इनपुट बार छिपाता है",
  "settings.blocked_emotes.label": "ब्लॉक किए इमोट",
  "settings.blocked_emotes.tip": "तुमने जो इमोट ब्लॉक किए, नाम से। enter सूची खोलता है: x एक को फिर से दिखने देता है। दूसरे डिवाइस का ब्लॉक बिना नाम के दिखता है",
+ "settings.community_mutes.label": "समुदाय म्यूट",
+ "settings.community_mutes.tip": "चैनल में जिन लोगों को कई दूसरों ने म्यूट किया है उन्हें छिपाओ। heatsync को सिर्फ चैनल का नाम भेजा जाता है, तुम्हारा कुछ नहीं",
  "settings.erase_archive.label": "मेरे संदेश मिटाओ",
  "settings.erase_archive.tip": "heatsync के सार्वजनिक संग्रह से अपने संदेश हटाओ। enter पन्ना खोलता है",
  "settings.fe.device_note": "किसी चैनल की इवेंट लाइनें उसकी पंक्ति के मेनू से छिपाएँ · इस डिवाइस पर रहती हैं, खाता उन्हें हर जगह रखता है",

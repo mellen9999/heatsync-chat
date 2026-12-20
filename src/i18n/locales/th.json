@@ -1569,6 +1569,8 @@
  "settings.auto_hide.tip": "ซ่อนแถบพิมพ์เมื่อไม่ได้ใช้งาน",
  "settings.blocked_emotes.label": "อีโมตที่บล็อก",
  "settings.blocked_emotes.tip": "อีโมตที่คุณบล็อกไว้ เรียงตามชื่อ enter เปิดรายการ: x ให้อันหนึ่งแสดงอีกครั้ง การบล็อกจากอุปกรณ์อื่นจะไม่มีชื่อ",
+ "settings.community_mutes.label": "การปิดเสียงโดยชุมชน",
+ "settings.community_mutes.tip": "ซ่อนคนที่หลายคนปิดเสียงไว้ในช่อง heatsync ถูกถามแค่ชื่อช่อง ไม่มีอะไรของคุณ",
  "settings.erase_archive.label": "ลบข้อความของฉัน",
  "settings.erase_archive.tip": "ลบข้อความของคุณออกจากคลังสาธารณะของ heatsync. enter เปิดหน้านั้น",
  "settings.fe.device_note": "ซ่อนบรรทัดเหตุการณ์ของช่องได้จากเมนูของบรรทัดนั้น · เก็บไว้ในอุปกรณ์นี้ ถ้ามีบัญชีจะเก็บไว้ทุกที่",

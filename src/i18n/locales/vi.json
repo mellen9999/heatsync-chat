@@ -1569,6 +1569,8 @@
  "settings.auto_hide.tip": "ẩn thanh nhập khi nhàn rỗi",
  "settings.blocked_emotes.label": "emote đã chặn",
  "settings.blocked_emotes.tip": "các emote bạn đã chặn, theo tên. enter mở danh sách: x cho một emote hiện lại. lệnh chặn từ thiết bị khác hiện không có tên",
+ "settings.community_mutes.label": "tắt tiếng của cộng đồng",
+ "settings.community_mutes.tip": "ẩn những người mà nhiều người khác đã tắt tiếng trong một kênh. heatsync chỉ được hỏi tên kênh, không có gì của bạn",
  "settings.erase_archive.label": "xóa tin nhắn của tôi",
  "settings.erase_archive.tip": "xóa tin nhắn của bạn khỏi kho lưu công khai của heatsync. enter mở trang",
  "settings.fe.device_note": "ẩn các dòng sự kiện của một kênh từ menu của dòng · lưu trên thiết bị này, tài khoản giữ chúng ở mọi nơi",

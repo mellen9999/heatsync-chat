@@ -230,7 +230,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 93] = [
+pub static DEFS: [Def; 94] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -1241,6 +1241,18 @@ pub static DEFS: [Def; 93] = [
     tip: "everyone you muted, blocked or hid. enter opens the list: x lets one back in, enter on a name opens their card",
     alias: "mutes blocks hidden users mute block unmute unblock",
     ctl: Ctl::People,
+    fx: Fx::None,
+    wire: Wire::None,
+  },
+  Def {
+    id: "community_mutes",
+    cmd: Some("/communitymutes"),
+    cat: Cat::Filters,
+    section: "people",
+    label: "community mutes",
+    tip: "hide the people many others muted in a channel. the channel's name is asked of heatsync, nothing of yours",
+    alias: "crowd mute hide spam bots",
+    ctl: pill!(community_mutes),
     fx: Fx::None,
     wire: Wire::None,
   },

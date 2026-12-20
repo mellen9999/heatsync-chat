@@ -285,6 +285,8 @@ pub struct ChatView {
   tab_hidden: HashSet<Box<str>>,
   // platforms whose lines this tab hides (model::platfilter bits): a view choice, nothing is deleted
   hide_plat: u8,
+  // people the channel's crowd muted (model::crowd, a switch): their lines stay out of this tab
+  crowd: HashSet<Box<str>>,
   // the text of the last line shown, for hide duplicates
   last_text: Box<str>,
   // the search typed with / or ctrl-f: only matching lines show, hits in reverse video
@@ -325,6 +327,7 @@ macro_rules! opts {
 }
 
 mod clear;
+mod crowd;
 mod draw;
 mod enrich;
 mod fill;
@@ -400,6 +403,7 @@ impl ChatView {
       filtered: false,
       tab_hidden: HashSet::new(),
       hide_plat: 0,
+      crowd: HashSet::new(),
       last_text: "".into(),
       search: None,
     }
@@ -412,6 +416,7 @@ impl ChatView {
     (v.zebra, v.timestamps, v.tags, v.filtered) = (self.zebra, self.timestamps, self.tags, self.filtered);
     v.tab_hidden = self.tab_hidden.clone();
     v.hide_plat = self.hide_plat;
+    v.crowd = self.crowd.clone();
     v.resize(self.width);
     v
   }
@@ -681,7 +686,11 @@ impl ChatView {
 
   // a line of a platform this tab hides (notices and stream lines are never filtered)
   fn plat_look(&self, m: &Message) -> u8 {
-    if self.hide_plat & platfilter::bit(m.platform) != 0 && m.kind.said() { filter::HIDDEN } else { 0 }
+    if self.hide_plat & platfilter::bit(m.platform) != 0 && m.kind.said() || crowd::hides(&self.crowd, m) {
+      filter::HIDDEN
+    } else {
+      0
+    }
   }
 
   // the platforms this tab hides changed: every line is judged again
@@ -703,7 +712,13 @@ impl ChatView {
     filter::with(|f| {
       for r in &mut self.rows {
         let look = f.judge(&r.msg, &self.channel, now, &self.tab_hidden, &mut last)
-          | if self.hide_plat & platfilter::bit(r.msg.platform) != 0 && r.msg.kind.said() { filter::HIDDEN } else { 0 };
+          | if self.hide_plat & platfilter::bit(r.msg.platform) != 0 && r.msg.kind.said()
+            || crowd::hides(&self.crowd, &r.msg)
+          {
+            filter::HIDDEN
+          } else {
+            0
+          };
         if look != r.look {
           r.look = look;
           Self::touch(r);
@@ -752,6 +767,7 @@ impl ChatView {
     let Some(i) = self.rows.iter().position(|r| &*r.msg.id == id) else { return false };
     let look = if self.filtered {
       filter::with(|f| f.judge(&m, &self.channel, now_ms(), &self.tab_hidden, &mut "".into()))
+        | if crowd::hides(&self.crowd, &m) { filter::HIDDEN } else { 0 }
     } else {
       0
     };
