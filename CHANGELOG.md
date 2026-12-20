@@ -2,6 +2,20 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.77 · 2026-12-20
+
+- feat(events): a twitch room's hype train is a line when it starts and one when it ends, in its own tab, on by default, with a plain hype trains switch beside the other stream event switches
+- feat(modlog): a twitch ban, timeout or delete names the moderator who did it, and an unban or a lifted timeout is a row of its own. once the modlog permission is granted the app keeps the mod log watch alive for each room you moderate, so a moderator is named without the site or the extension open
+- feat(chat): community mutes, off by default — each twitch and kick channel a tab holds is asked of heatsync for the names enough people muted there (every ten minutes, only the channel's name leaves the machine), and their lines stay out of that tab; your own never do
+- feat(twitch): a connected streamer's poll and prediction draw as lines in their room's tab, on the prediction switch
+- feat(kick): the day's subs, gifts and kicks draw when a kick room opens
+- fix(kick): a redeem's typed words follow its cost, like the site's redeem line
+- fix(youtube): a giving donation by nobody, a poll and a room mode change draw as rows instead of being dropped
+- feat(rules): a regex rule runs by the site's engine — what it refuses matches nothing and never its own text
+- feat(emotes): hidden emotes draw as a category stub, and your own picks re-hide when you flip the switch
+- fix(emotes): global 7tv, bttv and ffz emotes wait for heatsync's catalog flags before they draw — they came bare from the providers, so a scanner-flagged global drew for viewers who had that category off
+- feat(account): two settings rows open the site's erase page (remove your messages from the public archive) and its settings page (export your data, delete the account)
+
 ## 0.4.76 · 2026-12-18
 
 - fix(emotes): a twitch login with no heatsync account has its sub emotes — your sub emotes came only from the heatsync account, so a login made with twitch alone (the device sign-in) had none: "krippbird" + tab offered only the room's 7tv krippBirdge, never your krippBird. the emote sets twitch names at login (GLOBALUSERSTATE emote-sets) are now read with helix's get emote sets, which needs no permission past chat, and join the account's list (its copy of a name wins). a read-only connect clears them
