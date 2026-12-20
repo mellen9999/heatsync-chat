@@ -1196,3 +1196,139 @@ fn a_kick_rooms_day_of_celebrations_is_history_in_that_room() {
   let got: Vec<_> = rx.try_iter().collect();
   assert!(matches!(got.as_slice(), [NetEvent::Relay { msgs, .. }] if msgs.len() == 100));
 }
+
+// the room-gated stream frames the audit named: a channel's own news reaches its tab and no other
+#[test]
+fn a_rooms_offline_update_raid_gift_and_redeem_frames_wait_at_the_room_gate() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  st.rooms.insert(("twitch", "alpha".into()));
+  let f = |ty: &str, ch: &str, extra: Value| {
+    let mut v = json!({"type": ty, "platform": "twitch", "channel": ch});
+    v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+    v
+  };
+  let seen = |rx: &std::sync::mpsc::Receiver<NetEvent>| -> Vec<(stream_events::Tone, String)> {
+    rx.try_iter()
+      .filter_map(|e| match e {
+        NetEvent::Stream(l) => Some((l.tone, l.text.to_string())),
+        _ => None,
+      })
+      .collect()
+  };
+  use stream_events::Tone;
+  // our room: each says its own thing in its own tone
+  for (ty, extra) in [
+    ("stream:offline", json!({})),
+    ("stream:raid", json!({"target": "beta", "viewers": 12})),
+    ("stream:sub-gift", json!({"user": "Bob", "count": 5})),
+    ("stream:redeem", json!({"user": "Bob", "title": "hydrate", "cost": 500, "input": "now"})),
+  ] {
+    dispatch(&f(ty, "alpha", extra), &mut st, &out);
+  }
+  let ours = seen(&rx);
+  assert_eq!(ours.iter().map(|(t, _)| *t).collect::<Vec<_>>(), [Tone::Offline, Tone::Raid, Tone::Gift, Tone::Redeem]);
+  assert!(ours[1].1.contains("raided beta with 12 viewers") && ours[2].1.contains("gifted 5 subs"), "{ours:?}");
+  assert!(ours[3].1.contains("redeemed \"hydrate\" (500): now"), "{ours:?}");
+  // a room we hold no tab for: none of them
+  for (ty, extra) in [
+    ("stream:offline", json!({})),
+    ("stream:update", json!({"game": "Doom", "prevGame": "Quake"})),
+    ("stream:raid", json!({"target": "beta", "viewers": 12})),
+    ("stream:sub-gift", json!({"user": "Bob", "count": 5})),
+    ("stream:redeem", json!({"user": "Bob", "title": "hydrate"})),
+  ] {
+    dispatch(&f(ty, "forsen", extra), &mut st, &out);
+  }
+  assert!(seen(&rx).is_empty());
+  // a hostile channel name is no room
+  dispatch(&f("stream:raid", "al pha\n", json!({"target": "beta", "viewers": 1})), &mut st, &out);
+  assert!(seen(&rx).is_empty());
+  // an update for our room is read (the gate may hold it for its twin; it is never an unknown frame)
+  dispatch(&f("stream:update", "alpha", json!({"game": "Doom", "prevGame": "Quake"})), &mut st, &out);
+  assert!(st.unknown.is_empty());
+}
+
+// the room's spike, the followed channels' colours, the room's pin, a mod's held line ending: each is read into its
+// one event, and a hostile frame into none
+#[test]
+fn spike_follow_colour_pin_and_held_end_frames_become_their_events() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  let mut got = |v: Value| {
+    assert!(dispatch(&v, &mut st, &out).is_none());
+    rx.try_iter().collect::<Vec<_>>()
+  };
+  let e =
+    got(json!({"type": "moment:spike", "platform": "twitch", "channel": "Alpha", "rate": 120.4, "baseline": 30.0}));
+  assert!(
+    matches!(e.as_slice(), [NetEvent::Moment { key, text, .. }] if &**key == "alpha" && text.contains("exploding"))
+  );
+  assert!(got(json!({"type": "moment:spike", "channel": "alpha", "rate": "x"})).is_empty(), "no numbers, no line");
+  assert!(got(json!({"type": "moment:spike", "channel": "a b", "rate": 1, "baseline": 1})).is_empty());
+  let e = got(json!({"type": "follow:colors", "colors": {"Alpha": "#ff0000", "b c": "#00ff00", "beta": "red"}}));
+  assert!(matches!(e.as_slice(), [NetEvent::FollowColors(c)] if c.len() == 1 && &*c[0].0 == "alpha"));
+  assert!(got(json!({"type": "follow:colors", "colors": {}})).is_empty());
+  let pin = json!({"id": "1", "content": "hello"});
+  let e = got(json!({"type": "pin:set", "platform": "kick", "channel": "XQC", "pin": pin}));
+  assert!(matches!(e.as_slice(), [NetEvent::Pin { key, pin: Some(_), .. }] if &**key == "xqc"));
+  let e = got(json!({"type": "pin:clear", "platform": "kick", "channel": "xqc"}));
+  assert!(matches!(e.as_slice(), [NetEvent::Pin { pin: None, .. }]));
+  assert!(got(json!({"type": "pin:set", "platform": "kick", "channel": "xqc"})).is_empty(), "a set with no pin");
+  assert!(got(json!({"type": "pin:clear", "platform": "mixer", "channel": "xqc"})).is_empty());
+  let e = got(
+    json!({"type": "automod:update", "msgId": "abc-123", "broadcasterLogin": "Alpha", "status": "approved", "modLogin": "Mod"}),
+  );
+  assert!(matches!(e.as_slice(), [NetEvent::HeldEnd { chan, id, .. }] if &**chan == "alpha" && &**id == "abc-123"));
+  assert!(got(json!({"type": "automod:update", "broadcasterLogin": "alpha", "status": "denied"})).is_empty(), "no id");
+}
+
+// a kick room's recent lines arrive once on opening it, as history; a post, an unhidden post, a whisper, your settings and
+// a shutdown notice are each their one event
+#[test]
+fn backfill_feed_whisper_settings_and_shutdown_frames_become_their_events() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  let mut got = |v: Value| {
+    let end = dispatch(&v, &mut st, &out);
+    (end, rx.try_iter().collect::<Vec<_>>())
+  };
+  let line = |id: &str, text: &str| json!({"id": id, "content": text, "username": "bo"});
+  let (end, e) = got(
+    json!({"type": "kick-chat-backfill", "channel": "xqc", "messages": [line("k1", "one"), line("k2", "two"), "junk", 7]}),
+  );
+  assert!(end.is_none());
+  assert!(
+    matches!(e.as_slice(), [NetEvent::Relay { key, msgs, history: true, .. }] if &**key == "xqc" && msgs.len() == 2),
+    "history, the junk entries skipped"
+  );
+  assert!(got(json!({"type": "kick-chat-backfill", "channel": "x q", "messages": []})).1.is_empty());
+  let post = json!({"base36_id": "4a", "content": "hello", "username": "amy", "user_id": 7, "created_at": "2026-12-20T10:00:00Z"});
+  let (_, e) = got(json!({"type": "new-message", "data": post}));
+  assert!(matches!(e.as_slice(), [NetEvent::FeedLive(p)] if &*p.id == "4a"), "x");
+  assert!(got(json!({"type": "new-message", "data": {"content": "no id"}})).1.is_empty());
+  assert!(got(json!({"type": "new-message"})).1.is_empty());
+  let (_, e) = got(json!({"type": "message:unhidden", "id": "4a"}));
+  assert!(matches!(e.as_slice(), [NetEvent::PostUnhidden(i)] if &**i == "4a"));
+  assert!(got(json!({"type": "message:unhidden", "id": "4a4a4a4a4a"})).1.is_empty(), "an id past 8 is no id");
+  let (_, e) = got(
+    json!({"type": "whisper:new", "from_twitch_id": "12", "to_twitch_id": "34", "from_twitch_login": "Amy", "content": "psst"}),
+  );
+  assert!(matches!(e.as_slice(), [NetEvent::Whispers { items, live: true, .. }] if items.len() == 1), "x");
+  assert!(
+    got(json!({"type": "whisper:new", "from_twitch_id": "12", "content": ""})).1.is_empty(),
+    "no words, no whisper"
+  );
+  assert!(got(json!({"type": "whisper:new", "content": "x"})).1.is_empty(), "no sender, no whisper");
+  let (_, e) = got(json!({"type": "ui-state:update", "state": {"showNamePaints": false}}));
+  assert!(matches!(e.as_slice(), [NetEvent::UiState(s)] if !s.is_empty()), "x");
+  assert!(got(json!({"type": "ui-state:update", "state": {"noSuchKey": 1}})).1.is_empty());
+  assert!(got(json!({"type": "ui-state:update"})).1.is_empty());
+  let (end, _) = got(json!({"type": "server:shutdown", "reconnectSpreadMs": 5000}));
+  assert!(matches!(end, Some(End::Shutdown(5000))));
+  let (end, _) = got(json!({"type": "server:shutdown"}));
+  assert!(matches!(end, Some(End::Shutdown(60_000))), "no spread says a minute");
+}
