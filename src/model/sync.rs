@@ -726,10 +726,6 @@ mod tests {
     }
   }
 
-  // rows that start on here while the ext's registry still starts them off (hype trains: on in every app, 12-20). the
-  // account keeps no default, each app keeps its own; the day the vector file flips this list fails and the row leaves it
-  const AHEAD_OF_THE_EXT: [&str; 1] = ["ev_hype"];
-
   #[test]
   fn defaults_match_the_ext() {
     let fx = fixture();
@@ -747,10 +743,6 @@ mod tests {
         Wire::None => None,
       };
       // a tab the ext hides by default (pinned, modlog, discover) is not one of ours
-      if AHEAD_OF_THE_EXT.contains(&d.id) {
-        assert_ne!(Some(ours), theirs, "{} agrees with the ext now: take it off AHEAD_OF_THE_EXT", d.id);
-        continue;
-      }
       assert_eq!(Some(ours), theirs, "{} ({key})", d.id);
     }
   }
