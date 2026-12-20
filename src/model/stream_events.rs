@@ -191,6 +191,12 @@ pub fn clean(s: &str) -> Box<str> {
   crate::util::blank(s).take(MAX_GAME).collect::<String>().trim().into()
 }
 
+// what a viewer typed with a redeem (kick's `user_input`, the frame's `input`): the ext and the site cut it at 500
+const MAX_TYPED: usize = 500;
+fn typed_words(s: &str) -> Box<str> {
+  crate::util::blank(s).take(MAX_TYPED).collect::<String>().trim().into()
+}
+
 // a whole line the server worded (a poll, a prediction): cleaned and capped, longer than a game name
 const MAX_WORDS: usize = 400;
 pub fn words(s: &str) -> Box<str> {
@@ -265,11 +271,17 @@ impl Gate {
       return None;
     }
     let cost = v.get("cost").and_then(serde_json::Value::as_u64).unwrap_or(0).min(100_000_000);
-    let what = if cost > 0 {
+    let mut what = if cost > 0 {
       f("chat2.stream.redeemed_cost", &[("title", &title), ("cost", &cost.to_string())])
     } else {
       f("chat2.stream.redeemed", &[("title", &title)])
     };
+    // kick sends what the viewer typed only inside the redeem, never as a chat line: it follows the cost
+    // (site redeemLine, ext main.js), the words only when they typed some
+    let typed = typed_words(v.get("input").and_then(serde_json::Value::as_str).unwrap_or(""));
+    if !typed.is_empty() {
+      what = format!("{what}: {typed}");
+    }
     let e = Ev {
       kind: Kind::Update,
       platform,
@@ -443,6 +455,39 @@ mod tests {
     assert!(g.redeem(20, Platform::Twitch, "xqc".into(), &f("Bob")).is_none(), "the same one twice is one");
     assert!(g.redeem(30, Platform::Twitch, "xqc".into(), &f("a b")).is_none());
     assert!(g.redeem(30, Platform::Twitch, "xqc".into(), &json!({"user": "c", "title": ""})).is_none());
+  }
+
+  // kick sends what the viewer typed with a redeem only inside the redeem frame: the site's redeemLine
+  // puts it after the cost (`<user> redeemed <title> (<cost>): <input>`), the words only when they typed some
+  #[test]
+  fn a_redeem_carries_what_the_viewer_typed() {
+    use super::*;
+    use serde_json::json;
+    let mut g = Gate::default();
+    let v = json!({"user": "Bob", "title": "hydrate", "cost": 500, "input": "  drink up\n now "});
+    let l = g.redeem(0, Platform::Kick, "xqc".into(), &v).unwrap();
+    assert_eq!(&*l.verb, "◆ redeemed \"hydrate\" (500): drink up  now");
+    assert_eq!(&*l.text, "[xqc] Bob ◆ redeemed \"hydrate\" (500): drink up  now");
+    // no cost known: the words still follow the title
+    let v = json!({"user": "Amy", "title": "hydrate", "input": "hi"});
+    let l = g.redeem(1, Platform::Kick, "xqc".into(), &v).unwrap();
+    assert_eq!(&*l.verb, "◆ redeemed \"hydrate\": hi");
+    // nothing typed (empty, blank, missing, not a string): the line is the old one
+    for (i, input) in [json!(""), json!("   \n "), json!(null), json!(7)].into_iter().enumerate() {
+      let v = json!({"user": format!("u{i}"), "title": "hydrate", "cost": 5, "input": input});
+      let l = g.redeem(2, Platform::Kick, "xqc".into(), &v).unwrap();
+      assert_eq!(&*l.verb, "◆ redeemed \"hydrate\" (5)", "input {i}");
+    }
+    // hostile: cut at 500 characters on a character boundary
+    let v = json!({"user": "Cy", "title": "t", "input": "é".repeat(900)});
+    let l = g.redeem(3, Platform::Kick, "xqc".into(), &v).unwrap();
+    assert_eq!(l.verb.chars().count(), "◆ redeemed \"t\": ".chars().count() + 500);
+    // two typed texts on one reward are two lines; the same one again within a minute is one
+    let a = json!({"user": "Di", "title": "t", "input": "one"});
+    let b = json!({"user": "Di", "title": "t", "input": "two"});
+    assert!(g.redeem(4, Platform::Kick, "xqc".into(), &a).is_some());
+    assert!(g.redeem(5, Platform::Kick, "xqc".into(), &b).is_some());
+    assert!(g.redeem(6, Platform::Kick, "xqc".into(), &a).is_none());
   }
 
   #[test]
