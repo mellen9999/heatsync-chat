@@ -1236,6 +1236,8 @@
  "mod.level.sexuality": "сексуалност, пол или джендър",
  "mod.level.swearing": "псувни",
  "mod.log.by": "{what} · от {by}",
+ "mod.log.unbanned": "{target} е отблокиран",
+ "mod.log.untimeout": "таймаутът на {target} е вдигнат",
  "mod.mode.emote": "само емотикони",
  "mod.mode.followers": "само последователи",
  "mod.mode.off": "{mode} изкл.",

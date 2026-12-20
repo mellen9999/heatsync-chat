@@ -723,6 +723,7 @@ impl App {
       NetEvent::Variants { season, found } => self.on_variants(season, found),
       NetEvent::Cheermotes { room, art } => self.on_cheermotes(&room, art),
       NetEvent::Crowd { platform, room, names } => self.on_crowd(platform, room, names),
+      NetEvent::ModActor(n) => self.on_mod_actor(n),
       NetEvent::PickerSearch { epoch, pages } => self.on_picker_search(epoch, pages),
       NetEvent::FeedLive(p) => {
         let mine = self.my_name().is_some_and(|n| n.eq_ignore_ascii_case(&p.user));

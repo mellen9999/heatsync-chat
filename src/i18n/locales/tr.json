@@ -1236,6 +1236,8 @@
  "mod.level.sexuality": "cinsel yönelim, cinsiyet veya toplumsal cinsiyet",
  "mod.level.swearing": "küfür",
  "mod.log.by": "{what} · {by} tarafından",
+ "mod.log.unbanned": "{target} yasağı kaldırıldı",
+ "mod.log.untimeout": "{target} zaman aşımı kaldırıldı",
  "mod.mode.emote": "yalnızca emote",
  "mod.mode.followers": "yalnızca takipçi",
  "mod.mode.off": "{mode} kapalı",

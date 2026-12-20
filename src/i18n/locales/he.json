@@ -1243,6 +1243,8 @@
  "mod.level.sexuality": "נטייה מינית, מין או מגדר",
  "mod.level.swearing": "קללות",
  "mod.log.by": "{what} · על ידי {by}",
+ "mod.log.unbanned": "החסימה של {target} הוסרה",
+ "mod.log.untimeout": "ההשהיה של {target} הוסרה",
  "mod.mode.emote": "אימוטים בלבד",
  "mod.mode.followers": "עוקבים בלבד",
  "mod.mode.off": "{mode} כבוי",

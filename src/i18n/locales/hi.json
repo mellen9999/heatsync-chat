@@ -1236,6 +1236,8 @@
  "mod.level.sexuality": "कामुकता, लिंग या जेंडर",
  "mod.level.swearing": "गाली-गलौज",
  "mod.log.by": "{what} · {by} द्वारा",
+ "mod.log.unbanned": "{target} का बैन हटाया गया",
+ "mod.log.untimeout": "{target} का टाइमआउट हटाया गया",
  "mod.mode.emote": "सिर्फ़ इमोट",
  "mod.mode.followers": "सिर्फ़ फ़ॉलोअर",
  "mod.mode.off": "{mode} बंद",

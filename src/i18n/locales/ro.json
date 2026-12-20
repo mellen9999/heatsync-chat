@@ -1243,6 +1243,8 @@
  "mod.level.sexuality": "sexualitate, sex sau gen",
  "mod.level.swearing": "înjurături",
  "mod.log.by": "{what} · de {by}",
+ "mod.log.unbanned": "{target} a fost debanat",
+ "mod.log.untimeout": "timeout-ul lui {target} a fost ridicat",
  "mod.mode.emote": "doar emote",
  "mod.mode.followers": "doar urmăritori",
  "mod.mode.off": "{mode} oprit",

@@ -1243,6 +1243,8 @@
  "mod.level.sexuality": "seksualność, płeć lub tożsamość płciowa",
  "mod.level.swearing": "przekleństwa",
  "mod.log.by": "{what} · przez {by}",
+ "mod.log.unbanned": "{target} został odbanowany",
+ "mod.log.untimeout": "timeout dla {target} został zdjęty",
  "mod.mode.emote": "tylko emotki",
  "mod.mode.followers": "tylko obserwujący",
  "mod.mode.off": "{mode} wył.",

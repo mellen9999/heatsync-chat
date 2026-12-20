@@ -1236,6 +1236,8 @@
  "mod.level.sexuality": "σεξουαλικότητα, φύλο ή ταυτότητα φύλου",
  "mod.level.swearing": "βρισιές",
  "mod.log.by": "{what} · από {by}",
+ "mod.log.unbanned": "ο {target} έχασε το ban",
+ "mod.log.untimeout": "το timeout του {target} άρθηκε",
  "mod.mode.emote": "μόνο emotes",
  "mod.mode.followers": "μόνο ακόλουθοι",
  "mod.mode.off": "{mode} off",

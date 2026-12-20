@@ -1229,6 +1229,8 @@
  "mod.level.sexuality": "xu hướng tính dục, giới tính",
  "mod.level.swearing": "chửi thề",
  "mod.log.by": "{what} · bởi {by}",
+ "mod.log.unbanned": "{target} đã được bỏ cấm",
+ "mod.log.untimeout": "đã gỡ timeout của {target}",
  "mod.mode.emote": "chỉ emote",
  "mod.mode.followers": "chỉ người theo dõi",
  "mod.mode.off": "{mode} tắt",

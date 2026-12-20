@@ -164,6 +164,44 @@ mod tests {
     assert!(app.tabs[i].unread);
   }
 
+  // twitch's echo of a ban says no mod: the mod log watch's frame names it, whether the frame comes after the echo or
+  // before it; an unban or a lifted timeout has no echo and is a row of its own; another room or person is never named
+  #[test]
+  fn a_mod_frame_names_the_mod_of_twitchs_echo_either_way_round() {
+    use crate::model::modactor::{Do, Named};
+    use crate::net::irc::Chat;
+    use crate::net::{Net, NetEvent};
+    let (net, _rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+    let i = app.tab_of(Kind::ModLog).unwrap();
+    let now = crate::util::time::now_ms();
+    let frame = |chan: &str, what: Do, target: &str, by: &str| {
+      NetEvent::ModActor(Named { chan: chan.into(), what, target: target.into(), by: by.into(), at: now })
+    };
+    let last = |app: &App| app.tabs[i].view.last_msg().unwrap().body.to_string();
+    // the echo, then the frame: the row is named in place
+    app.on_chat("forsen", Chat::ClearUser { login: "bob".into(), secs: Some(600) });
+    assert!(!last(&app).contains("by modman"));
+    let n = app.tabs[i].view.len();
+    app.on_net(frame("xqc", Do::Timeout, "bob", "wrongroom"));
+    app.on_net(frame("forsen", Do::Timeout, "cat", "wrongperson"));
+    assert!(!last(&app).contains("by "), "another room or person is never named");
+    app.on_net(frame("forsen", Do::Timeout, "bob", "modman"));
+    assert_eq!(app.tabs[i].view.len(), n, "named in place, not a second row");
+    assert!(last(&app).starts_with("forsen \u{b7} bob") && last(&app).ends_with("\u{b7} by modman"), "{}", last(&app));
+    // the frame, then the echo: the row is born named
+    app.on_net(frame("forsen", Do::Delete, "amy", "other"));
+    app.on_chat("forsen", Chat::ClearMsg("m1".into(), "amy".into()));
+    assert!(last(&app).contains("amy") && last(&app).ends_with("\u{b7} by other"), "{}", last(&app));
+    // an unban and a lifted timeout are rows of their own
+    let n = app.tabs[i].view.len();
+    app.on_net(frame("forsen", Do::Unban, "bob", "modman"));
+    assert_eq!(app.tabs[i].view.len(), n + 1);
+    assert_eq!(last(&app), "forsen \u{b7} bob was unbanned \u{b7} by modman");
+    app.on_net(frame("forsen", Do::Untimeout, "cat", "modman"));
+    assert_eq!(last(&app), "forsen \u{b7} cat's timeout was lifted \u{b7} by modman");
+  }
+
   // your own line sent through heatsync.org wears [H], whether its echo lands before or after the site's
   // word; someone else saying the same words does not
   #[test]

@@ -1229,6 +1229,8 @@
  "mod.level.sexuality": "seksualiti, jantina atau gender",
  "mod.level.swearing": "carutan",
  "mod.log.by": "{what} · oleh {by}",
+ "mod.log.unbanned": "{target} dinyahlarang",
+ "mod.log.untimeout": "timeout {target} ditarik balik",
  "mod.mode.emote": "emote sahaja",
  "mod.mode.followers": "pengikut sahaja",
  "mod.mode.off": "{mode} mati",

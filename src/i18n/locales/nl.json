@@ -1236,6 +1236,8 @@
  "mod.level.sexuality": "seksualiteit, geslacht of gender",
  "mod.level.swearing": "schelden",
  "mod.log.by": "{what} · door {by}",
+ "mod.log.unbanned": "{target} is geunbanned",
+ "mod.log.untimeout": "de timeout van {target} is opgeheven",
  "mod.mode.emote": "alleen emotes",
  "mod.mode.followers": "alleen volgers",
  "mod.mode.off": "{mode} uit",

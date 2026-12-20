@@ -752,6 +752,12 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
         .news(crate::util::time::now_ms(), platform, channel, stream_events::Tone::Pred, &what)
         .and_then(|l| send(NetEvent::Stream(l)))
     }
+    // pushed only to the moderator's own sockets, while a client of theirs keeps the mod log watch alive: which mod
+    // did a twitch ban, timeout, unban, untimeout or delete
+    "modlog:action" => {
+      let n = crate::model::modactor::frame(v, crate::util::time::now_ms())?;
+      send(NetEvent::ModActor(n))
+    }
     "stream:redeem" => {
       let platform = room_platform(v.get("platform").and_then(Value::as_str)?)?;
       let channel: Box<str> = v.get("channel").and_then(Value::as_str)?.to_ascii_lowercase().into();

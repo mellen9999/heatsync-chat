@@ -109,11 +109,28 @@ impl App {
   // `modlog` file, so a restart brings it back
   pub(super) fn mod_log(&mut self, p: Platform, chan: &str, what: String) {
     let Some(i) = self.tab_of(crate::model::tabs::Kind::ModLog) else { return };
+    let mut id: Box<str> = "".into();
     let what = match self.mod_actor(chan, &what) {
       Some(by) => f("mod.log.by", &[("what", &what), ("by", &by)]),
+      // twitch's own echo names no one: heatsync's mod log watch (a frame, `modlog:action`) does, before or after it
+      None if p == Platform::Twitch => {
+        match self.mod_names.echo(chan, &what, t("app.net.deleted_a_message"), now_ms()) {
+          Ok(by) => f("mod.log.by", &[("what", &what), ("by", &by)]),
+          Err(open) => {
+            id = open;
+            what
+          }
+        }
+      }
       None => what,
     };
-    let mut row = Message::system(now_ms(), p, format!("{chan} \u{b7} {what}"));
+    self.mod_log_row(i, p, chan, what, id, now_ms());
+  }
+
+  // the row itself, in the tab and the file
+  fn mod_log_row(&mut self, i: usize, p: Platform, chan: &str, what: String, id: Box<str>, at: i64) {
+    let mut row = Message::system(at, p, format!("{chan} \u{b7} {what}"));
+    row.id = id;
     // which channel it is of: what keeps a made-up row out of the file (a system row shows no tag for it)
     row.extra().chan = chan.into();
     self.tabs[i].chat().push(row);
@@ -121,6 +138,33 @@ impl App {
     if i != self.active {
       self.tabs[i].unread = true;
       self.bar_dirty = true;
+    }
+  }
+
+  // `modlog:action`: a twitch moderator's action, named. an unban or a lifted timeout leaves no echo to name: it is a
+  // row of its own; the rest name the row their echo wrote (or wait for the echo that has not come yet)
+  pub(super) fn on_mod_actor(&mut self, n: crate::model::modactor::Named) {
+    use crate::model::modactor::Do;
+    let Some(i) = self.tab_of(crate::model::tabs::Kind::ModLog) else { return };
+    let (by, chan) = (n.by.clone(), n.chan.clone());
+    let now = now_ms();
+    match n.what {
+      Do::Unban | Do::Untimeout => {
+        let key = if n.what == Do::Unban { "mod.log.unbanned" } else { "mod.log.untimeout" };
+        let said = f(key, &[("target", &n.target)]);
+        let what = f("mod.log.by", &[("what", &said), ("by", &by)]);
+        self.mod_log_row(i, Platform::Twitch, &chan, what, "".into(), n.at);
+      }
+      _ => {
+        let Some((id, what, at)) = self.mod_names.frame(n, t("app.net.deleted_a_message"), now) else { return };
+        let what = f("mod.log.by", &[("what", &what), ("by", &by)]);
+        let mut row = Message::system(at, Platform::Twitch, format!("{chan} \u{b7} {what}"));
+        row.id = id.clone();
+        row.extra().chan = chan;
+        if self.tabs[i].chat().replace(&id, row) {
+          self.modlog_save(i);
+        }
+      }
     }
   }
 

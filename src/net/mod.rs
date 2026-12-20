@@ -239,6 +239,8 @@ pub enum NetEvent {
     room: Box<str>,
     art: Option<crate::model::cheermotes::Art>,
   },
+  // a twitch moderator's action in a room you moderate, with the moderator named (the mod log watch)
+  ModActor(crate::model::modactor::Named),
   // a channel's community mutes (None: the ask failed, keep what was held)
   Crowd {
     platform: crate::model::message::Platform,

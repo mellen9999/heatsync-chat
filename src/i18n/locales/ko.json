@@ -1229,6 +1229,8 @@
  "mod.level.sexuality": "성적 지향, 성별 또는 젠더",
  "mod.level.swearing": "욕설",
  "mod.log.by": "{what} · {by}",
+ "mod.log.unbanned": "{target}의 밴이 해제됨",
+ "mod.log.untimeout": "{target}의 타임아웃이 해제됨",
  "mod.mode.emote": "이모티콘 전용",
  "mod.mode.followers": "팔로워 전용",
  "mod.mode.off": "{mode} 꺼짐",

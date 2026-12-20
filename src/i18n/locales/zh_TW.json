@@ -1229,6 +1229,8 @@
  "mod.level.sexuality": "性傾向、性別",
  "mod.level.swearing": "髒話",
  "mod.log.by": "{what} · 由 {by}",
+ "mod.log.unbanned": "已解除 {target} 的封鎖",
+ "mod.log.untimeout": "已解除 {target} 的禁言",
  "mod.mode.emote": "僅表情",
  "mod.mode.followers": "僅追隨者",
  "mod.mode.off": "{mode}關",

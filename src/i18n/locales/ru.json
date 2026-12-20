@@ -1243,6 +1243,8 @@
  "mod.level.sexuality": "сексуальность, пол или гендер",
  "mod.level.swearing": "ругань",
  "mod.log.by": "{what} · {by}",
+ "mod.log.unbanned": "{target} разбанен",
+ "mod.log.untimeout": "тайм-аут {target} снят",
  "mod.mode.emote": "только эмоуты",
  "mod.mode.followers": "для подписчиков",
  "mod.mode.off": "{mode} выкл",

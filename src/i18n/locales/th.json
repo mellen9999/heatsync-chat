@@ -1229,6 +1229,8 @@
  "mod.level.sexuality": "รสนิยมทางเพศ เพศ หรือเพศสภาพ",
  "mod.level.swearing": "คำหยาบ",
  "mod.log.by": "{what} · โดย {by}",
+ "mod.log.unbanned": "{target} ถูกปลดแบน",
+ "mod.log.untimeout": "ยกเลิกไทม์เอาต์ของ {target} แล้ว",
  "mod.mode.emote": "อีโมตเท่านั้น",
  "mod.mode.followers": "เฉพาะผู้ติดตาม",
  "mod.mode.off": "{mode} ปิด",

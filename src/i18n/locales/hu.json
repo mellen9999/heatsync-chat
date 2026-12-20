@@ -1236,6 +1236,8 @@
  "mod.level.sexuality": "szexualitás, nem vagy nemi identitás",
  "mod.level.swearing": "káromkodás",
  "mod.log.by": "{what} · {by} által",
+ "mod.log.unbanned": "{target} tiltása feloldva",
+ "mod.log.untimeout": "{target} időkorlátja feloldva",
  "mod.mode.emote": "csak emote",
  "mod.mode.followers": "csak követők",
  "mod.mode.off": "{mode} ki",

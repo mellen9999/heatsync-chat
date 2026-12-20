@@ -1236,6 +1236,8 @@
  "mod.level.sexuality": "sexualidade, sexo ou género",
  "mod.level.swearing": "palavrões",
  "mod.log.by": "{what} · por {by}",
+ "mod.log.unbanned": "{target} foi desbanido",
+ "mod.log.untimeout": "o timeout de {target} foi retirado",
  "mod.mode.emote": "só emotes",
  "mod.mode.followers": "só seguidores",
  "mod.mode.off": "{mode} desligado",

@@ -52,6 +52,7 @@ pub mod mention;
 pub mod mention_file;
 mod mention_joins;
 pub mod message;
+pub mod modactor;
 pub mod modbar;
 pub mod modcmd;
 pub mod modes;

@@ -1236,6 +1236,8 @@
  "mod.level.sexuality": "seksuaalisuus, sukupuoli",
  "mod.level.swearing": "kiroilu",
  "mod.log.by": "{what} · {by}",
+ "mod.log.unbanned": "{target}n bannit poistettiin",
+ "mod.log.untimeout": "{target}n jäähy poistettiin",
  "mod.mode.emote": "vain emotet",
  "mod.mode.followers": "vain seuraajat",
  "mod.mode.off": "{mode} pois",

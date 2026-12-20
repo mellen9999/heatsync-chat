@@ -1243,6 +1243,8 @@
  "mod.level.sexuality": "сексуальність, стать або гендер",
  "mod.level.swearing": "лайка",
  "mod.log.by": "{what} · від {by}",
+ "mod.log.unbanned": "{target} розбанено",
+ "mod.log.untimeout": "тайм-аут {target} знято",
  "mod.mode.emote": "лише емоути",
  "mod.mode.followers": "лише фоловери",
  "mod.mode.off": "{mode} вимк",

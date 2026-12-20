@@ -557,6 +557,8 @@ pub struct App {
   rover: Option<rover::Rover>,
   // our own mod actions waiting for twitch's echo, so the mod log can name who did them: (room, target, when)
   mod_by: Vec<(Box<str>, Box<str>, i64)>,
+  // the mod log rows that name no moderator yet, and the frames that name one (model::modactor)
+  mod_names: crate::model::modactor::Names,
   // alt-r row mode is on: keys drive the picked line, not the box (never set with vi, whose normal mode does)
   rows: bool,
   // the settings screen or the key map, covering the chat
@@ -827,6 +829,7 @@ impl App {
       chain: None,
       rover: None,
       mod_by: Vec::new(),
+      mod_names: Default::default(),
       rows: false,
       screen: None,
       bar_hits: Vec::new(),

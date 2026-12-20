@@ -1236,6 +1236,8 @@
  "mod.level.sexuality": "sekswalidad, kasarian o gender",
  "mod.level.swearing": "pagmumura",
  "mod.log.by": "{what} · ni {by}",
+ "mod.log.unbanned": "na-unban si {target}",
+ "mod.log.untimeout": "inalis ang timeout ni {target}",
  "mod.mode.emote": "emote lang",
  "mod.mode.followers": "followers lang",
  "mod.mode.off": "{mode} off",

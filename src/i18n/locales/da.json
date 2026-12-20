@@ -1236,6 +1236,8 @@
  "mod.level.sexuality": "seksualitet, køn eller kønsidentitet",
  "mod.level.swearing": "bandeord",
  "mod.log.by": "{what} · af {by}",
+ "mod.log.unbanned": "{target} blev ophævet fra bandlysning",
+ "mod.log.untimeout": "{target}s timeout blev ophævet",
  "mod.mode.emote": "emote-only",
  "mod.mode.followers": "followers-only",
  "mod.mode.off": "{mode} fra",

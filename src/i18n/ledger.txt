@@ -1252,6 +1252,8 @@ mod.level.sex_terms	7cf07442	428b9726
 mod.level.sexuality	e8e79df5	9527ebd6
 mod.level.swearing	eea6b6f3	ecfb79ee
 mod.log.by	e3460f5e	a71d2f4b
+mod.log.unbanned	8fbec15a	f35406ed
+mod.log.untimeout	85bf6e46	9a64b2a9
 mod.mode.emote	408e656c	8945af17
 mod.mode.followers	1557113d	3bf427df
 mod.mode.off	5371d041	78978f4d

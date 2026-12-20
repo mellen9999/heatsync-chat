@@ -1264,6 +1264,8 @@
  "mod.level.sexuality": "الميول أو الجنس أو الهوية الجندرية",
  "mod.level.swearing": "الشتائم",
  "mod.log.by": "{what} · بواسطة {by}",
+ "mod.log.unbanned": "أُلغي حظر {target}",
+ "mod.log.untimeout": "رُفع كتم {target} المؤقت",
  "mod.mode.emote": "الرموز فقط",
  "mod.mode.followers": "للمتابعين فقط",
  "mod.mode.off": "{mode} متوقف",

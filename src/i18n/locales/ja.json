@@ -1229,6 +1229,8 @@
  "mod.level.sexuality": "性的指向、性別、ジェンダー",
  "mod.level.swearing": "暴言",
  "mod.log.by": "{what} · {by} による",
+ "mod.log.unbanned": "{target} のBANが解除された",
+ "mod.log.untimeout": "{target} のタイムアウトが解除された",
  "mod.mode.emote": "エモートのみ",
  "mod.mode.followers": "フォロワーのみ",
  "mod.mode.off": "{mode} オフ",
