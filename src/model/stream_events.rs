@@ -30,6 +30,8 @@ pub enum Tone {
   Redeem,
   // a new twitch prediction opened (ext event-pred)
   Pred,
+  // a twitch room's hype train started or ended (ext hermesEvents hype)
+  Hype,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -384,6 +386,12 @@ pub fn news_text(v: &serde_json::Value, raid: bool) -> Option<String> {
   }
 }
 
+// `stream:hype-start` / `stream:hype-end {level}`: the train's level, at least 1 and bounded
+pub fn hype_text(v: &serde_json::Value, ending: bool) -> String {
+  let level = v.get("level").and_then(serde_json::Value::as_u64).unwrap_or(1).clamp(1, 1000);
+  f(if ending { "chat2.stream.hype_end" } else { "chat2.stream.hype_start" }, &[("level", &level.to_string())])
+}
+
 // `stream:sub {user}`: someone subscribed to the channel (the gifted ones come as `stream:sub-gift`)
 pub fn sub_text(v: &serde_json::Value) -> Option<String> {
   let who = clean(v.get("user").and_then(serde_json::Value::as_str).unwrap_or(""));
@@ -421,6 +429,18 @@ impl Moments {
 
 #[cfg(test)]
 mod tests {
+  #[test]
+  fn a_hype_train_says_its_level_clamped() {
+    use super::*;
+    use serde_json::json;
+    assert_eq!(hype_text(&json!({"level": 2}), false), "hype train — level 2");
+    assert_eq!(hype_text(&json!({"level": 5}), true), "hype train ended — level 5");
+    assert_eq!(hype_text(&json!({}), false), "hype train — level 1", "no level is the first");
+    assert_eq!(hype_text(&json!({"level": 0}), false), "hype train — level 1");
+    assert_eq!(hype_text(&json!({"level": u64::MAX}), true), "hype train ended — level 1000");
+    assert_eq!(hype_text(&json!({"level": "9"}), false), "hype train — level 1", "a word is no level");
+  }
+
   #[test]
   fn raids_and_gifts_read_like_the_ext_and_dedupe() {
     use super::*;

@@ -230,7 +230,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 94] = [
+pub static DEFS: [Def; 95] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -1135,6 +1135,18 @@ pub static DEFS: [Def; 94] = [
     ctl: pill!(ev_pred),
     fx: Fx::None,
     wire: Wire::Flag("hermesEvents", "pred"),
+  },
+  Def {
+    id: "ev_hype",
+    cmd: Some("/hype"),
+    cat: Cat::Notifs,
+    section: "stream events",
+    label: "hype trains",
+    tip: "a line in a twitch room's tab when its hype train starts and ends",
+    alias: "hype train level",
+    ctl: pill!(ev_hype),
+    fx: Fx::None,
+    wire: Wire::Flag("hermesEvents", "hype"),
   },
   Def {
     id: "moments",

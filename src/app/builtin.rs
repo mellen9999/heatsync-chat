@@ -266,6 +266,37 @@ mod tests {
     assert_eq!(&*app.tabs[pos(&app, "forsen")].view.last_msg().unwrap().login, "bob", "off: not shown");
   }
 
+  // a hype train line is on by default (every app ships it on), lands only in its room's tab, and its switch
+  // takes it off
+  #[test]
+  fn a_hype_train_line_is_on_by_default_and_the_switch_hides_it() {
+    use crate::model::message::Platform;
+    use crate::model::stream_events::{Gate, Tone, hype_text};
+    use crate::net::Net;
+    let (net, _rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+    assert!(app.set.ev_hype, "on by default");
+    let pos = |app: &App, n: &str| app.tabs.iter().position(|t| &*t.name == n).unwrap();
+    let (fi, xi) = (pos(&app, "forsen"), pos(&app, "xqc"));
+    let before = app.tabs[xi].view.len();
+    let v = serde_json::json!({"level": 3});
+    app.on_stream(
+      Gate::default().news(0, Platform::Twitch, "forsen".into(), Tone::Hype, &hype_text(&v, false)).unwrap(),
+    );
+    let n = app.tabs[fi].view.len();
+    // an event row keeps its words in its tail
+    let said = |app: &App, i: usize| -> String {
+      let m = app.tabs[i].view.last_msg().unwrap();
+      m.x.as_ref().map(|x| x.tail.iter().map(|s| s.text.to_string()).collect::<Vec<_>>().join("|")).unwrap_or_default()
+    };
+    assert!(said(&app, fi).contains("hype train \u{2014} level 3"), "drawn in its room: {}", said(&app, fi));
+    assert_eq!(app.tabs[xi].view.len(), before, "not in other rooms");
+    app.set.ev_hype = false;
+    app
+      .on_stream(Gate::default().news(0, Platform::Twitch, "forsen".into(), Tone::Hype, &hype_text(&v, true)).unwrap());
+    assert_eq!(app.tabs[fi].view.len(), n, "off: not shown");
+  }
+
   // the room shows what a mod did in the ext's words and colors, and the line taken stays, dimmed
   #[test]
   fn a_deleted_line_is_dimmed_and_told() {

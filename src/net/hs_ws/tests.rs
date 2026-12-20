@@ -1332,3 +1332,34 @@ fn backfill_feed_whisper_settings_and_shutdown_frames_become_their_events() {
   let (end, _) = got(json!({"type": "server:shutdown"}));
   assert!(matches!(end, Some(End::Shutdown(60_000))), "no spread says a minute");
 }
+
+// a twitch room's hype train is one line when it starts and one when it ends, in that room's own tab only, olive on
+// the hype switch; a hostile level is clamped, and a room we do not hold is nothing
+#[test]
+fn a_hype_train_is_two_lines_in_its_own_room_only() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  st.rooms.insert(("twitch", "alpha".into()));
+  let frame =
+    |ty: &str, ch: &str, level: Value| json!({"type": ty, "platform": "twitch", "channel": ch, "level": level});
+  assert!(dispatch(&frame("stream:hype-start", "Alpha", json!(2)), &mut st, &out).is_none());
+  assert!(dispatch(&frame("stream:hype-end", "alpha", json!(4)), &mut st, &out).is_none());
+  let got: Vec<_> = rx.try_iter().collect();
+  assert!(
+    matches!(got.as_slice(), [NetEvent::Stream(a), NetEvent::Stream(b)]
+    if a.tone == stream_events::Tone::Hype && b.tone == stream_events::Tone::Hype
+      && &*a.text == "[alpha] ◆ hype train — level 2" && &*b.text == "[alpha] ◆ hype train ended — level 4"),
+    "x"
+  );
+  dispatch(&frame("stream:hype-start", "forsen", json!(3)), &mut st, &out);
+  dispatch(&frame("stream:hype-start", "alpha", json!(99_999_999_999u64)), &mut st, &out);
+  dispatch(&frame("stream:hype-end", "alpha", json!("x")), &mut st, &out);
+  let more: Vec<_> = rx.try_iter().collect();
+  assert!(
+    matches!(more.as_slice(), [NetEvent::Stream(a), NetEvent::Stream(b)]
+    if a.text.ends_with("level 1000") && b.text.ends_with("level 1")),
+    "not our room is nothing, a wild level is clamped"
+  );
+  assert!(st.unknown.is_empty(), "both are read now");
+}

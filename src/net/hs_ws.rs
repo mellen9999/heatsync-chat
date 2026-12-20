@@ -758,6 +758,18 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       let n = crate::model::modactor::frame(v, crate::util::time::now_ms())?;
       send(NetEvent::ModActor(n))
     }
+    // a twitch room's hype train, in the room's own tab: one line when it starts, one when it ends
+    "stream:hype-start" | "stream:hype-end" => {
+      let platform = room_platform(v.get("platform").and_then(Value::as_str)?)?;
+      let channel: Box<str> = v.get("channel").and_then(Value::as_str)?.to_ascii_lowercase().into();
+      if !ident::relay_key(&channel) || !st.rooms.contains(&(plat(platform), channel.clone())) {
+        return None;
+      }
+      let what = stream_events::hype_text(v, ty == "stream:hype-end");
+      st.gate
+        .news(crate::util::time::now_ms(), platform, channel, stream_events::Tone::Hype, &what)
+        .and_then(|l| send(NetEvent::Stream(l)))
+    }
     "stream:redeem" => {
       let platform = room_platform(v.get("platform").and_then(Value::as_str)?)?;
       let channel: Box<str> = v.get("channel").and_then(Value::as_str)?.to_ascii_lowercase().into();

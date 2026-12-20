@@ -270,6 +270,8 @@ pub struct Settings {
   pub ev_redeem: bool,
   // a banner under the tabs while a prediction is open or locked (ext hermesEvents pred)
   pub ev_pred: bool,
+  // a twitch room's hype train starting and ending, one line each in its tab (hermesEvents hype; on here)
+  pub ev_hype: bool,
   // hide the people many others muted in a channel (the site's useCommunityMutes, off): the lists come from heatsync
   pub community_mutes: bool,
   pub moments: bool,
@@ -396,6 +398,7 @@ impl Default for Settings {
       ev_sub: true,
       ev_redeem: true,
       ev_pred: true,
+      ev_hype: true,
       community_mutes: false,
       moments: true,
       whisper_toast: true,
@@ -927,6 +930,7 @@ mod tests {
         ev_sub: true,
         ev_redeem: true,
         ev_pred: true,
+        ev_hype: true,
         community_mutes: false,
         moments: true,
         whisper_toast: true,

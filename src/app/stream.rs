@@ -24,7 +24,7 @@ const SIMULCAST_MS: i64 = 30 * 60_000;
 // the label's colour on the row's fill (tokens `labels`): every stream line wears olive's yellow
 fn color(t: Tone) -> u32 {
   match t {
-    Tone::Online | Tone::Switch | Tone::Offline | Tone::Moment | Tone::Pred => theme::label_olive(),
+    Tone::Online | Tone::Switch | Tone::Offline | Tone::Moment | Tone::Pred | Tone::Hype => theme::label_olive(),
     Tone::Raid => theme::label_purple(),
     Tone::Gift => theme::label_navy(),
     Tone::Redeem => theme::label_teal(),
@@ -241,6 +241,7 @@ impl App {
       Tone::Gift => self.set.ev_sub,
       Tone::Redeem => self.set.ev_redeem,
       Tone::Pred => self.set.ev_pred,
+      Tone::Hype => self.set.ev_hype,
     };
     if !shown {
       return;
@@ -398,7 +399,7 @@ mod tests {
     assert_eq!(app.stream_alert(&live), Some(("xqc went live".into(), "just chatting".into())));
     assert_eq!(app.stream_alert(&line(Tone::Online, "")), Some(("xqc went live".into(), "".into())));
     assert_eq!(app.stream_alert(&line(Tone::Switch, "chess")), Some(("xqc switched game".into(), "chess".into())));
-    for t in [Tone::Offline, Tone::Moment, Tone::Raid, Tone::Gift, Tone::Redeem] {
+    for t in [Tone::Offline, Tone::Moment, Tone::Raid, Tone::Gift, Tone::Redeem, Tone::Hype] {
       assert_eq!(app.stream_alert(&line(t, "x")), None);
     }
   }
