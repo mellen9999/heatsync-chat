@@ -30,10 +30,13 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # fontique links fontconfig on linux; wqy-microhei is the han font the elide tests need (windows ships one)
       - if: runner.os == 'Linux'
-        # refresh the index first: the runner image's is stale (404 on uuid-dev), retry for flaky mirrors
+        # refresh the index first: the runner image's is stale (404 on uuid-dev), retry for flaky mirrors.
+        # the refresh never decides the step: a source the image ships and we never use can refuse it
+        # (packages.microsoft.com 403, 12-20) while ubuntu's own refresh fine. the install is the check
         run: |
           for i in 1 2 3; do
-            sudo apt-get update && sudo apt-get install -y --no-install-recommends libfontconfig1-dev fonts-wqy-microhei && exit 0
+            sudo apt-get update || true
+            sudo apt-get install -y --no-install-recommends libfontconfig1-dev fonts-wqy-microhei && exit 0
             sleep 5
           done
           exit 1
