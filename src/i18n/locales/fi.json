@@ -2172,5 +2172,6 @@
  "settings.lists.adding.try": "rivi kokeiltavaksi",
  "settings.lists.keys.try": "kirjoita rivi · enter kokeilee · esc sulkee",
  "settings.lists.try.alert_yes": "tuo rivi hälyttäisi sinulle",
- "settings.lists.try.alert_no": "tuo rivi ei hälyttäisi sinulle"
+ "settings.lists.try.alert_no": "tuo rivi ei hälyttäisi sinulle",
+ "keys.cmd.feedback": "avaa palautetaulu selaimessa"
 }

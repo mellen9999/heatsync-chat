@@ -2172,5 +2172,6 @@
  "settings.lists.adding.try": "isang linya na susubukan",
  "settings.lists.keys.try": "mag-type ng linya · enter subukan · esc isara",
  "settings.lists.try.alert_yes": "aalertuhan ka ng linyang iyon",
- "settings.lists.try.alert_no": "hindi ka aalertuhan ng linyang iyon"
+ "settings.lists.try.alert_no": "hindi ka aalertuhan ng linyang iyon",
+ "keys.cmd.feedback": "buksan ang feedback board sa browser"
 }

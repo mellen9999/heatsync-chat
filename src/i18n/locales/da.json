@@ -2172,5 +2172,6 @@
  "settings.lists.adding.try": "en linje at prøve på",
  "settings.lists.keys.try": "skriv en linje · enter prøver · esc lukker",
  "settings.lists.try.alert_yes": "den linje ville advare dig",
- "settings.lists.try.alert_no": "den linje ville ikke advare dig"
+ "settings.lists.try.alert_no": "den linje ville ikke advare dig",
+ "keys.cmd.feedback": "åbn feedback-tavlen i browseren"
 }

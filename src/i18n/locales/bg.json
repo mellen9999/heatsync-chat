@@ -2172,5 +2172,6 @@
  "settings.lists.adding.try": "ред за проба",
  "settings.lists.keys.try": "напиши ред · enter пробва · esc затваря",
  "settings.lists.try.alert_yes": "цял ред би те известил",
- "settings.lists.try.alert_no": "този ред не би те известил"
+ "settings.lists.try.alert_no": "този ред не би те известил",
+ "keys.cmd.feedback": "отвори таблото за обратна връзка в браузъра"
 }

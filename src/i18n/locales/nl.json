@@ -2172,5 +2172,6 @@
  "settings.lists.adding.try": "een regel om te proberen",
  "settings.lists.keys.try": "typ een regel · enter probeert · esc sluit",
  "settings.lists.try.alert_yes": "die regel zou je waarschuwen",
- "settings.lists.try.alert_no": "die regel zou je niet waarschuwen"
+ "settings.lists.try.alert_no": "die regel zou je niet waarschuwen",
+ "keys.cmd.feedback": "het feedbackbord in de browser openen"
 }

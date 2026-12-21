@@ -12,6 +12,7 @@ impl App {
       Cmd::Tag(w) => self.tag_follow(&w, true),
       Cmd::Untag(w) => self.tag_follow(&w, false),
       Cmd::Tags => self.tag_list(),
+      Cmd::Feedback => self.open_link(crate::model::sitecmd::FEEDBACK),
       Cmd::Cats => self.browse_open(Ask::Cats),
       Cmd::Search(q) if q.is_empty() => self.usage_of("/search"),
       Cmd::Search(q) => self.browse_open(Ask::Search(q)),

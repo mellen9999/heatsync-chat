@@ -1,6 +1,9 @@
 // the slash commands that ask heatsync.org for something or tell it something: mark every dm and whisper read,
 // and the lists and lookups the site has (trending people, the hottest streams, categories, the archive search).
 // a word with no use here is no command of ours and falls through to the next parser
+// the feedback board: the site's page, opened in the browser (where feedback is written and answered)
+pub const FEEDBACK: &str = "https://heatsync.org/feedback";
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Cmd {
   // /readall: every dm and every whisper read, on the account (and so on every client)
@@ -15,6 +18,8 @@ pub enum Cmd {
   Search(String),
   // /searchposts <words>: feed posts; empty words = how it is used
   Posts(String),
+  // /feedback: the board, in the browser
+  Feedback,
   // /tag <name> and /untag <name>: follow or stop following a feed tag (the word as typed; empty = how it is used)
   Tag(String),
   Untag(String),
@@ -35,6 +40,7 @@ pub fn command(text: &str) -> Option<Cmd> {
     "/tag" => Some(Cmd::Tag(rest.to_owned())),
     "/untag" => Some(Cmd::Untag(rest.to_owned())),
     "/tags" if rest.is_empty() => Some(Cmd::Tags),
+    "/feedback" if rest.is_empty() => Some(Cmd::Feedback),
     "/searchposts" => Some(Cmd::Posts(super::browse::query(rest).unwrap_or_default())),
     _ => None,
   }
@@ -83,6 +89,15 @@ mod tests {
     assert_eq!(command("/searchposts the app"), Some(Cmd::Posts("the app".into())));
     assert_eq!(command("/search"), Some(Cmd::Search(String::new())));
     assert_eq!(command("/searches"), None);
+  }
+
+  #[test]
+  fn feedback_takes_no_words_and_is_a_link_the_browser_door_takes() {
+    assert_eq!(command("/feedback"), Some(Cmd::Feedback));
+    assert_eq!(command(" /Feedback "), Some(Cmd::Feedback));
+    assert_eq!(command("/feedback the app is great"), None);
+    assert_eq!(command("/feedbacks"), None);
+    assert!(FEEDBACK.starts_with("https://heatsync.org/") && !FEEDBACK.contains(char::is_whitespace));
   }
 
   #[test]

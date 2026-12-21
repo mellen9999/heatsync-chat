@@ -2183,5 +2183,6 @@
  "settings.lists.adding.try": "שורה לניסיון",
  "settings.lists.keys.try": "הקלד שורה · enter מנסה · esc סוגר",
  "settings.lists.try.alert_yes": "השורה הזאת הייתה מתריעה לך",
- "settings.lists.try.alert_no": "השורה הזאת לא הייתה מתריעה לך"
+ "settings.lists.try.alert_no": "השורה הזאת לא הייתה מתריעה לך",
+ "keys.cmd.feedback": "פתח את לוח המשוב בדפדפן"
 }

@@ -866,6 +866,7 @@ keys.cmd.emotes	1dc24337	5b02c1fd
 keys.cmd.endpoll	75ee6864	5705c1b0
 keys.cmd.escape	4b74bac5	27797b92
 keys.cmd.exportsettings	3716d7c8	378096ae
+keys.cmd.feedback	0c503a43	8f3ed42b
 keys.cmd.follow	84879327	dbba03cb
 keys.cmd.followers	0df0ae4f	beedf0ab
 keys.cmd.following	79401eff	4f182586

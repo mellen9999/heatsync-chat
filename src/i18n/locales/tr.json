@@ -2172,5 +2172,6 @@
  "settings.lists.adding.try": "denemek için bir satır",
  "settings.lists.keys.try": "bir satır yaz · enter dener · esc kapatır",
  "settings.lists.try.alert_yes": "bu satır seni uyarırdı",
- "settings.lists.try.alert_no": "bu satır seni uyarmazdı"
+ "settings.lists.try.alert_no": "bu satır seni uyarmazdı",
+ "keys.cmd.feedback": "geri bildirim panosunu tarayıcıda aç"
 }

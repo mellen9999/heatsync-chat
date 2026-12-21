@@ -2172,5 +2172,6 @@
  "settings.lists.adding.try": "egy sor a kipróbáláshoz",
  "settings.lists.keys.try": "írj egy sort · enter kipróbál · esc bezár",
  "settings.lists.try.alert_yes": "ez a sor riasztana",
- "settings.lists.try.alert_no": "ez a sor nem riasztana"
+ "settings.lists.try.alert_no": "ez a sor nem riasztana",
+ "keys.cmd.feedback": "a visszajelzési tábla megnyitása a böngészőben"
 }

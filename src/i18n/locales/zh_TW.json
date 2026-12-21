@@ -2161,5 +2161,6 @@
  "settings.lists.adding.try": "一行用來試試",
  "settings.lists.keys.try": "輸入一行 · enter 試試 · esc 關閉",
  "settings.lists.try.alert_yes": "這行會提醒你",
- "settings.lists.try.alert_no": "這行不會提醒你"
+ "settings.lists.try.alert_no": "這行不會提醒你",
+ "keys.cmd.feedback": "在瀏覽器中開啟回饋板"
 }

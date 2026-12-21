@@ -2172,5 +2172,6 @@
  "settings.lists.adding.try": "आज़माने के लिए एक पंक्ति",
  "settings.lists.keys.try": "पंक्ति लिखो · enter आज़माता है · esc बंद",
  "settings.lists.try.alert_yes": "यह पंक्ति तुम्हें अलर्ट करती",
- "settings.lists.try.alert_no": "यह पंक्ति तुम्हें अलर्ट नहीं करती"
+ "settings.lists.try.alert_no": "यह पंक्ति तुम्हें अलर्ट नहीं करती",
+ "keys.cmd.feedback": "फ़ीडबैक बोर्ड ब्राउज़र में खोलो"
 }

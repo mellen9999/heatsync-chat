@@ -2172,5 +2172,6 @@
  "settings.lists.adding.try": "μια γραμμή για δοκιμή",
  "settings.lists.keys.try": "γράψε γραμμή · enter δοκιμάζει · esc κλείνει",
  "settings.lists.try.alert_yes": "αυτή η γραμμή θα σε ειδοποιούσε",
- "settings.lists.try.alert_no": "αυτή η γραμμή δεν θα σε ειδοποιούσε"
+ "settings.lists.try.alert_no": "αυτή η γραμμή δεν θα σε ειδοποιούσε",
+ "keys.cmd.feedback": "άνοιξε τον πίνακα σχολίων στον browser"
 }

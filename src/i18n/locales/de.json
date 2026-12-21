@@ -2172,5 +2172,6 @@
  "settings.lists.adding.try": "eine Zeile zum Testen",
  "settings.lists.keys.try": "Zeile tippen · enter testet · esc schließt",
  "settings.lists.try.alert_yes": "diese Zeile würde dich benachrichtigen",
- "settings.lists.try.alert_no": "diese Zeile würde dich nicht benachrichtigen"
+ "settings.lists.try.alert_no": "diese Zeile würde dich nicht benachrichtigen",
+ "keys.cmd.feedback": "die Feedback-Tafel im Browser öffnen"
 }

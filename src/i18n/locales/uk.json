@@ -2183,5 +2183,6 @@
  "settings.lists.adding.try": "рядок для перевірки",
  "settings.lists.keys.try": "введи рядок · enter перевірить · esc закриває",
  "settings.lists.try.alert_yes": "цей рядок би тебе сповістив",
- "settings.lists.try.alert_no": "цей рядок би тебе не сповістив"
+ "settings.lists.try.alert_no": "цей рядок би тебе не сповістив",
+ "keys.cmd.feedback": "відкрити дошку відгуків у браузері"
 }

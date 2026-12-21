@@ -2172,5 +2172,6 @@
  "settings.lists.adding.try": "una riga da provare",
  "settings.lists.keys.try": "scrivi una riga · enter prova · esc chiude",
  "settings.lists.try.alert_yes": "quella riga ti avviserebbe",
- "settings.lists.try.alert_no": "quella riga non ti avviserebbe"
+ "settings.lists.try.alert_no": "quella riga non ti avviserebbe",
+ "keys.cmd.feedback": "apri la bacheca dei feedback nel browser"
 }

@@ -2183,5 +2183,6 @@
  "settings.lists.adding.try": "linia do wypróbowania",
  "settings.lists.keys.try": "wpisz linię · enter próbuje · esc zamyka",
  "settings.lists.try.alert_yes": "ta linia by cię powiadomiła",
- "settings.lists.try.alert_no": "ta linia by cię nie powiadomiła"
+ "settings.lists.try.alert_no": "ta linia by cię nie powiadomiła",
+ "keys.cmd.feedback": "otwórz tablicę opinii w przeglądarce"
 }

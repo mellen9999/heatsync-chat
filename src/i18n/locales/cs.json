@@ -2183,5 +2183,6 @@
  "settings.lists.adding.try": "řádek k vyzkoušení",
  "settings.lists.keys.try": "napiš řádek · enter zkusí · esc zavře",
  "settings.lists.try.alert_yes": "tenhle řádek by tě upozornil",
- "settings.lists.try.alert_no": "tenhle řádek by tě neupozornil"
+ "settings.lists.try.alert_no": "tenhle řádek by tě neupozornil",
+ "keys.cmd.feedback": "otevřít v prohlížeči nástěnku zpětné vazby"
 }

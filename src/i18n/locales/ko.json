@@ -2161,5 +2161,6 @@
  "settings.lists.adding.try": "시험할 한 줄",
  "settings.lists.keys.try": "한 줄 입력 · enter 시험 · esc 닫기",
  "settings.lists.try.alert_yes": "그 줄은 알림이 옴",
- "settings.lists.try.alert_no": "그 줄은 알림이 오지 않음"
+ "settings.lists.try.alert_no": "그 줄은 알림이 오지 않음",
+ "keys.cmd.feedback": "피드백 게시판을 브라우저에서 열기"
 }

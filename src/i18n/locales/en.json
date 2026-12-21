@@ -2172,5 +2172,6 @@
  "settings.lists.adding.try": "a line to try it on",
  "settings.lists.keys.try": "type a line · enter tries it · esc closes",
  "settings.lists.try.alert_yes": "that line would alert you",
- "settings.lists.try.alert_no": "that line would not alert you"
+ "settings.lists.try.alert_no": "that line would not alert you",
+ "keys.cmd.feedback": "open the feedback board in your browser"
 }
