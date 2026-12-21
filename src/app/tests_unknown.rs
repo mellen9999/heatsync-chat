@@ -378,3 +378,21 @@ fn animate_emotes_has_the_extensions_hover_and_plays_it_as_always() {
   assert!(app.res.look.animate_emotes && app.set.animate_emotes == Animate::Always);
   assert!(out(&mut rx).is_empty());
 }
+
+#[test]
+fn name_paints_have_their_own_switch_and_hold_with_the_emotes() {
+  use crate::model::settings::{Animate, Motion, Settings};
+  use crate::ui::res::Look;
+  let mut s = Settings::default();
+  assert!(Look::of(&s).paints_move);
+  s.animate_paints = Motion::Never;
+  let look = Look::of(&s);
+  assert!(!look.paints_move && look.animate_emotes, "paints held, emotes still play");
+  s.animate_paints = Motion::Always;
+  s.animate_emotes = Animate::Never;
+  assert!(!Look::of(&s).paints_move, "the emote switch holds both");
+  let (mut app, _rx) = one("forsen");
+  type_and_send(&mut app, "/animatepaints never");
+  assert_eq!(app.set.animate_paints, Motion::Never);
+  assert!(!app.res.look.paints_move);
+}

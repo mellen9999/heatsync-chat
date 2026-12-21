@@ -1569,6 +1569,8 @@
  "settings.account_data.tip": "导出你的数据或删除 heatsync 账号。按 enter 打开页面",
  "settings.animate_emotes.label": "动画 emote",
  "settings.animate_emotes.tip": "表情和名字涂装会动。never = 静态图片，省 cpu。hover 是扩展的值，在这里和 always 一样。/animateemotes never",
+ "settings.animate_paints.label": "动画涂装",
+ "settings.animate_paints.tip": "名字涂装会动。never = 静止，省 cpu。表情设为 never 时它们也静止。/animatepaints never",
  "settings.auto_hide.label": "自动隐藏输入框",
  "settings.auto_hide.tip": "空闲时隐藏输入栏",
  "settings.blocked_emotes.label": "已屏蔽的表情",

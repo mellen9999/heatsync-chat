@@ -1579,6 +1579,8 @@
  "settings.account_data.tip": "εξήγαγε τα δεδομένα σου ή διέγραψε τον λογαριασμό σου στο heatsync. το enter ανοίγει τη σελίδα",
  "settings.animate_emotes.label": "κίνηση emotes",
  "settings.animate_emotes.tip": "κινούνται τα emotes και τα name paints. never = ακίνητες εικόνες, γλιτώνει cpu. το hover είναι της επέκτασης και εδώ παίζει όπως το always. /animateemotes never",
+ "settings.animate_paints.label": "κίνηση paints",
+ "settings.animate_paints.tip": "τα name paints κινούνται. never = ακίνητα, γλιτώνει cpu. μένουν ακίνητα και όταν τα emotes είναι στο never. /animatepaints never",
  "settings.auto_hide.label": "αυτόματη απόκρυψη εισόδου",
  "settings.auto_hide.tip": "κρύβει τη μπάρα εισόδου όταν δεν χρησιμοποιείται",
  "settings.blocked_emotes.label": "μπλοκαρισμένα emotes",

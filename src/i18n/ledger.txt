@@ -1595,6 +1595,8 @@ settings.account_data.label	4f5aee3c	1fea5164
 settings.account_data.tip	7bd0eedc	c9c948d3
 settings.animate_emotes.label	89982731	a190811b
 settings.animate_emotes.tip	9ff02998	4b532a91
+settings.animate_paints.label	75bf213d	0f070d05
+settings.animate_paints.tip	cc619277	2cbc6b14
 settings.auto_hide.label	d2aa79e9	ba8aaf5a
 settings.auto_hide.tip	3a349832	d3be3495
 settings.avatars.label	2438e659	fcec4639

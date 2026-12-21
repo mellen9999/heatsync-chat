@@ -1589,6 +1589,8 @@
  "settings.account_data.tip": "exportă-ți datele sau șterge-ți contul heatsync. enter deschide pagina",
  "settings.animate_emotes.label": "animează emote-urile",
  "settings.animate_emotes.tip": "emote-urile și culorile numelor se mișcă. never = poze statice, economisește cpu. hover e al extensiei și aici merge ca always. /animateemotes never",
+ "settings.animate_paints.label": "animează paint-urile",
+ "settings.animate_paints.tip": "culorile numelor se mișcă. never = statice, economisește cpu. rămân statice și când emote-urile sunt pe never. /animatepaints never",
  "settings.auto_hide.label": "ascunde input automat",
  "settings.auto_hide.tip": "ascunde bara de input când e inactivă",
  "settings.blocked_emotes.label": "emoticoane blocate",

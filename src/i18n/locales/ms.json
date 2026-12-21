@@ -1569,6 +1569,8 @@
  "settings.account_data.tip": "eksport data anda atau padam akaun heatsync anda. enter membuka halaman",
  "settings.animate_emotes.label": "animasikan emote",
  "settings.animate_emotes.tip": "emote dan paint nama bergerak. never = gambar pegun, jimat cpu. hover milik sambungan dan di sini berjalan seperti always. /animateemotes never",
+ "settings.animate_paints.label": "animasikan paint",
+ "settings.animate_paints.tip": "paint nama bergerak. never = pegun, jimat cpu. ia turut pegun apabila emote ditetapkan never. /animatepaints never",
  "settings.auto_hide.label": "auto-sembunyi input",
  "settings.auto_hide.tip": "sorok bar input bila melahu",
  "settings.blocked_emotes.label": "emote disekat",

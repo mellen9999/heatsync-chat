@@ -1589,6 +1589,8 @@
  "settings.account_data.tip": "wyeksportuj swoje dane lub usuń konto heatsync. enter otwiera stronę",
  "settings.animate_emotes.label": "animuj emotki",
  "settings.animate_emotes.tip": "emotki i paints nicków się ruszają. never = nieruchome obrazy, oszczędza cpu. hover jest z rozszerzenia i tu działa jak always. /animateemotes never",
+ "settings.animate_paints.label": "animuj paints",
+ "settings.animate_paints.tip": "paints nicków się ruszają. never = nieruchome, oszczędza cpu. stoją też, gdy emotki mają never. /animatepaints never",
  "settings.auto_hide.label": "auto-ukrywanie inputu",
  "settings.auto_hide.tip": "ukrywa pasek wprowadzania, gdy bezczynny",
  "settings.blocked_emotes.label": "zablokowane emotki",

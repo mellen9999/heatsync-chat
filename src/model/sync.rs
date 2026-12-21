@@ -806,7 +806,6 @@ mod tests {
     o.insert("platformFilters".into(), json!({"x": 1}));
     o.insert("hs_emote_size".into(), json!("4x"));
     o.insert("textBadges".into(), json!(true));
-    o.insert("animatePaints".into(), json!("never"));
     o.insert("viewer_show_nsfw".into(), json!(true));
     let (inb, bad) = pluck(&Value::Object(o));
     assert_eq!((inb.len(), bad), (1, 0), "only zebra is ours");
@@ -1113,13 +1112,33 @@ mod tests {
     assert_eq!(p["animateEmotes"], json!("hover"));
   }
 
+  // the account's paint switch is read and written, and it keeps its own value when the emotes are touched
+  #[test]
+  fn animate_paints_is_the_accounts_own_switch() {
+    use crate::model::settings::{Animate, Motion};
+    let mut s = Settings::default();
+    let mut a = Acct::new(&s);
+    assert_eq!(a.inbound(&one("animatePaints", json!("never")), &mut s, NOW).len(), 1);
+    assert_eq!((s.animate_paints, s.animate_emotes), (Motion::Never, Animate::Always));
+    assert!(a.inbound(&one("animatePaints", json!("sideways")), &mut s, NOW + 1).is_empty());
+    assert_eq!(s.animate_paints, Motion::Never, "a value off the list moves nothing");
+    s.animate_emotes = Animate::Never;
+    a.outbound(&s, NOW + 2, true);
+    let p = a.outbound(&s, NOW + 2 + DEBOUNCE_MS, true).unwrap();
+    assert_eq!(p["animateEmotes"], json!("never"));
+    assert!(p.get("animatePaints").is_none(), "{p}");
+    s.animate_paints = Motion::Always;
+    a.outbound(&s, NOW + 3, true);
+    let p = a.outbound(&s, NOW + 3 + DEBOUNCE_MS, true).unwrap();
+    assert_eq!(p["animatePaints"], json!("always"));
+  }
+
   // the switches that were cut: whatever the account (or an old ext) still holds for them is never read, never
   // counted as hostile and never written back
   #[test]
   fn cut_switches_are_ignored_quietly_and_never_written() {
     let old = json!({
       "textBadges": true,
-      "animatePaints": "never",
       "hs_emote_size": "4x",
       "hs_emoji_size": "4x",
       "subsystems": {"stream-stats": false},
@@ -1145,7 +1164,7 @@ mod tests {
     a.outbound(&s, NOW, true);
     let p = a.outbound(&s, NOW + DEBOUNCE_MS, true).unwrap();
     assert_eq!(p["inlineNotifs"]["dm"], json!(true));
-    for gone in ["textBadges", "animatePaints", "subsystems"] {
+    for gone in ["textBadges", "subsystems"] {
       assert!(p.get(gone).is_none(), "{gone}");
       assert!(!keys().contains(&gone), "{gone}");
     }
@@ -1153,8 +1172,7 @@ mod tests {
 
   // every key of a cut switch, as the ext or the site spells it. the site still bridges textBadges: a stale value
   // from here would be wrong, so none of them may ever be written
-  const CUT: [&str; 7] =
-    ["textBadges", "subsystems", "animatePaints", "hs_emote_size", "hs_emoji_size", "inlineFeed", "paintMotion"];
+  const CUT: [&str; 6] = ["textBadges", "subsystems", "hs_emote_size", "hs_emoji_size", "inlineFeed", "paintMotion"];
 
   #[test]
   fn a_sync_write_holds_none_of_the_cut_keys() {

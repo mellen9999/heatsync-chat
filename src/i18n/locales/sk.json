@@ -1589,6 +1589,8 @@
  "settings.account_data.tip": "exportuj svoje údaje alebo zmaž účet heatsync. enter otvorí stránku",
  "settings.animate_emotes.label": "animovať emotky",
  "settings.animate_emotes.tip": "emotky a farby mien sa hýbu. never = statické obrázky, šetrí cpu. hover je z rozšírenia a tu sa správa ako always. /animateemotes never",
+ "settings.animate_paints.label": "animovať paints",
+ "settings.animate_paints.tip": "farby mien sa hýbu. never = statické, šetrí cpu. stoja aj vtedy, keď emotky majú never. /animatepaints never",
  "settings.auto_hide.label": "automaticky skryť vstup",
  "settings.auto_hide.tip": "skryje vstupnú lištu pri nečinnosti",
  "settings.blocked_emotes.label": "zablokované emotikony",

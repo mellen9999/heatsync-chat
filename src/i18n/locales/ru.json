@@ -1589,6 +1589,8 @@
  "settings.account_data.tip": "выгрузить свои данные или удалить аккаунт heatsync. enter открывает страницу",
  "settings.animate_emotes.label": "анимация эмоутов",
  "settings.animate_emotes.tip": "эмоуты и покраски ников движутся. never = статичные картинки, экономит cpu. hover — из расширения, здесь работает как always. /animateemotes never",
+ "settings.animate_paints.label": "анимация paints",
+ "settings.animate_paints.tip": "покраски ников движутся. never = статичные, экономит cpu. стоят и когда эмоуты на never. /animatepaints never",
  "settings.auto_hide.label": "авто-скрытие ввода",
  "settings.auto_hide.tip": "прячет поле ввода в простое",
  "settings.blocked_emotes.label": "заблокированные эмоуты",

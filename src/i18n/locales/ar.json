@@ -1619,6 +1619,8 @@
  "settings.account_data.tip": "صدّر بياناتك أو احذف حسابك في heatsync. enter يفتح الصفحة",
  "settings.animate_emotes.label": "تحريك emotes",
  "settings.animate_emotes.tip": "الإيموتس وألوان الأسماء تتحرك. never = صور ثابتة، يوفر المعالج. hover من الإضافة ويعمل هنا مثل always. /animateemotes never",
+ "settings.animate_paints.label": "تحريك paints",
+ "settings.animate_paints.tip": "ألوان الأسماء تتحرك. never = ثابتة، يوفر المعالج. وتثبت أيضًا عندما تكون الإيموتس على never. /animatepaints never",
  "settings.auto_hide.label": "إخفاء الإدخال تلقائيًا",
  "settings.auto_hide.tip": "يخفي شريط الإدخال عند الخمول",
  "settings.blocked_emotes.label": "الإيموجي المحظورة",

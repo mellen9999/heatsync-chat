@@ -1579,6 +1579,8 @@
  "settings.account_data.tip": "verilerini dışa aktar veya heatsync hesabını sil. enter sayfayı açar",
  "settings.animate_emotes.label": "emotes'ları canlandır",
  "settings.animate_emotes.tip": "emote'lar ve isim paint'leri hareket eder. never = sabit resimler, cpu tasarrufu. hover eklentiye aittir, burada always gibi çalışır. /animateemotes never",
+ "settings.animate_paints.label": "paints'i canlandır",
+ "settings.animate_paints.tip": "isim paint'leri hareket eder. never = sabit, cpu tasarrufu. emote'lar never iken onlar da sabit kalır. /animatepaints never",
  "settings.auto_hide.label": "girdiyi otomatik gizle",
  "settings.auto_hide.tip": "boştayken girdi çubuğunu gizler",
  "settings.blocked_emotes.label": "engellenen emotelar",

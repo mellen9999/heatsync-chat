@@ -1569,6 +1569,8 @@
  "settings.account_data.tip": "データを書き出す、または heatsync のアカウントを削除する。enter でページを開く",
  "settings.animate_emotes.label": "emote をアニメ再生",
  "settings.animate_emotes.tip": "エモートとネームペイントが動きます。never = 静止画で cpu を節約。hover は拡張機能の値で、ここでは always と同じに動きます。/animateemotes never",
+ "settings.animate_paints.label": "ペイントをアニメ再生",
+ "settings.animate_paints.tip": "ネームペイントが動きます。never = 静止して cpu を節約。エモートが never のときも止まります。/animatepaints never",
  "settings.auto_hide.label": "入力欄を自動非表示",
  "settings.auto_hide.tip": "アイドル時に入力バーを隠す",
  "settings.blocked_emotes.label": "ブロックしたエモート",

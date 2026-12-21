@@ -1579,6 +1579,8 @@
  "settings.account_data.tip": "exporteer je gegevens of verwijder je heatsync-account. enter opent de pagina",
  "settings.animate_emotes.label": "emotes animeren",
  "settings.animate_emotes.tip": "emotes en naamkleuren bewegen. never = stilstaande afbeeldingen, bespaart cpu. hover is van de extensie en werkt hier als always. /animateemotes never",
+ "settings.animate_paints.label": "paints animeren",
+ "settings.animate_paints.tip": "naamkleuren bewegen. never = stil, bespaart cpu. ze staan ook stil als emotes op never staan. /animatepaints never",
  "settings.auto_hide.label": "invoer automatisch verbergen",
  "settings.auto_hide.tip": "verbergt de invoerbalk bij inactiviteit",
  "settings.blocked_emotes.label": "geblokkeerde emotes",

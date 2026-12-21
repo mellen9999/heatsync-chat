@@ -12,7 +12,7 @@ use crate::heatsync::senders::Senders;
 use crate::images::Images;
 use crate::model::chatters::Chatters;
 use crate::model::color;
-use crate::model::settings::{Animate, Settings, TimeFmt};
+use crate::model::settings::{Animate, Motion, Settings, TimeFmt};
 
 use super::logo::Logo;
 use super::name_art::NameArts;
@@ -44,6 +44,8 @@ pub struct Look {
   // times the base line height
   pub spacing: f32,
   pub animate_emotes: bool,
+  // name paints move: the paint switch on, and the emotes not held still (the emote switch holds both)
+  pub paints_move: bool,
   pub dim_timeouts: bool,
   // bttv, ffz and chatterino badges per chatter
   pub third_badges: bool,
@@ -72,6 +74,7 @@ impl Look {
       tags: s.platform_tags,
       spacing: s.line_height.ratio(),
       animate_emotes: s.animate_emotes != Animate::Never,
+      paints_move: s.animate_emotes != Animate::Never && s.animate_paints == Motion::Always,
       dim_timeouts: s.dim_timeouts,
       third_badges: s.third_party_badges,
       sub_flair: s.sub_flair,
@@ -180,8 +183,8 @@ impl Res {
       self.senders.drop_fold();
     }
     self.text.language(crate::i18n::current());
-    // name paints move or hold still with the emotes
-    self.arts.set_motion(self.look.animate_emotes);
+    // name paints move or hold still: their own switch, and the emotes' too
+    self.arts.set_motion(self.look.paints_move);
   }
 
   // what a word may become an emote from (`emotes::resolve`, the one render chokepoint)

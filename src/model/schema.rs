@@ -232,7 +232,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 98] = [
+pub static DEFS: [Def; 99] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -544,10 +544,22 @@ pub static DEFS: [Def; 98] = [
     section: "cosmetics",
     label: "animate emotes",
     tip: "emotes and name paints move. never = still pictures, saves cpu. hover is the extension's and plays as always here. /animateemotes never",
-    alias: "animateEmotes gif motion static reduced paints animatePaints",
+    alias: "animateEmotes gif motion static reduced",
     ctl: pick!(animate_emotes, Animate),
     fx: Fx::Look,
     wire: Wire::Name("animateEmotes"),
+  },
+  Def {
+    id: "animate_paints",
+    cmd: Some("/animatepaints"),
+    cat: Cat::Display,
+    section: "cosmetics",
+    label: "animate paints",
+    tip: "name paints move. never = still, saves cpu. they hold still too when emotes are set to never. /animatepaints never",
+    alias: "animatePaints name paint motion static reduced",
+    ctl: pick!(animate_paints, Motion),
+    fx: Fx::Look,
+    wire: Wire::Name("animatePaints"),
   },
   Def {
     id: "pronouns",

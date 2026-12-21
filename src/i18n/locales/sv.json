@@ -1579,6 +1579,8 @@
  "settings.account_data.tip": "exportera dina data eller radera ditt heatsync-konto. enter öppnar sidan",
  "settings.animate_emotes.label": "animera emotes",
  "settings.animate_emotes.tip": "emotes och namnpaints rör sig. never = stillbilder, sparar cpu. hover är tilläggets och fungerar som always här. /animateemotes never",
+ "settings.animate_paints.label": "animera paints",
+ "settings.animate_paints.tip": "namnpaints rör sig. never = stilla, sparar cpu. de står också stilla när emotes är satta till never. /animatepaints never",
  "settings.auto_hide.label": "dölj inmatning automatiskt",
  "settings.auto_hide.tip": "döljer inmatningsfältet när det är inaktivt",
  "settings.blocked_emotes.label": "blockerade emotes",

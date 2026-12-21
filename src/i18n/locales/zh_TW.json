@@ -1569,6 +1569,8 @@
  "settings.account_data.tip": "匯出你的資料或刪除 heatsync 帳號。按 enter 開啟頁面",
  "settings.animate_emotes.label": "動畫 emote",
  "settings.animate_emotes.tip": "emote 和名字塗裝會動。never = 靜態圖片，節省 cpu。hover 是擴充功能的值，在這裡和 always 一樣。/animateemotes never",
+ "settings.animate_paints.label": "動畫塗裝",
+ "settings.animate_paints.tip": "名字塗裝會動。never = 靜止，節省 cpu。emote 設為 never 時它們也靜止。/animatepaints never",
  "settings.auto_hide.label": "自動隱藏輸入",
  "settings.auto_hide.tip": "閒置時隱藏輸入列",
  "settings.blocked_emotes.label": "已封鎖的表情",

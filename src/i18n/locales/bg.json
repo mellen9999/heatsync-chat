@@ -1579,6 +1579,8 @@
  "settings.account_data.tip": "изнеси данните си или изтрий акаунта си в heatsync. enter отваря страницата",
  "settings.animate_emotes.label": "анимирай emotes",
  "settings.animate_emotes.tip": "emotes и бои на имена се движат. never = неподвижни снимки, пести cpu. hover е от разширението и тук върви като always. /animateemotes never",
+ "settings.animate_paints.label": "анимирай paints",
+ "settings.animate_paints.tip": "боите на имена се движат. never = неподвижни, пести cpu. стоят неподвижни и когато emotes е на never. /animatepaints never",
  "settings.auto_hide.label": "автоскриване на вход",
  "settings.auto_hide.tip": "скрива полето за вход, когато е неактивно",
  "settings.blocked_emotes.label": "блокирани емотикони",

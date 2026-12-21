@@ -1569,6 +1569,8 @@
  "settings.account_data.tip": "ekspor datamu atau hapus akun heatsync-mu. enter membuka halamannya",
  "settings.animate_emotes.label": "animasikan emote",
  "settings.animate_emotes.tip": "emote dan paint nama bergerak. never = gambar diam, hemat cpu. hover milik ekstensi dan di sini berjalan seperti always. /animateemotes never",
+ "settings.animate_paints.label": "animasikan cat",
+ "settings.animate_paints.tip": "paint nama bergerak. never = diam, hemat cpu. ikut diam juga saat emote diatur never. /animatepaints never",
  "settings.auto_hide.label": "sembunyikan input otomatis",
  "settings.auto_hide.tip": "menyembunyikan bar input saat diam",
  "settings.blocked_emotes.label": "emote yang diblokir",

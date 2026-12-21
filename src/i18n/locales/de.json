@@ -1579,6 +1579,8 @@
  "settings.account_data.tip": "exportiere deine daten oder lösche dein heatsync-konto. enter öffnet die seite",
  "settings.animate_emotes.label": "emotes animieren",
  "settings.animate_emotes.tip": "Emotes und Name-Paints bewegen sich. never = Standbilder, spart CPU. hover kommt von der Erweiterung und läuft hier wie always. /animateemotes never",
+ "settings.animate_paints.label": "paints animieren",
+ "settings.animate_paints.tip": "Name-Paints bewegen sich. never = Standbild, spart CPU. sie stehen auch still, wenn Emotes auf never stehen. /animatepaints never",
  "settings.auto_hide.label": "eingabe automatisch ausblenden",
  "settings.auto_hide.tip": "blendet die Eingabeleiste im Leerlauf aus",
  "settings.blocked_emotes.label": "blockierte Emotes",

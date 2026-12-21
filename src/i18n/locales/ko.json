@@ -1569,6 +1569,8 @@
  "settings.account_data.tip": "내 데이터를 내보내거나 heatsync 계정을 삭제합니다. enter로 페이지를 엽니다",
  "settings.animate_emotes.label": "emote 애니메이션",
  "settings.animate_emotes.tip": "이모트와 이름 페인트가 움직임. never = 정지 이미지, cpu 절약. hover는 확장 프로그램의 값이며 여기서는 always처럼 동작함. /animateemotes never",
+ "settings.animate_paints.label": "페인트 애니메이션",
+ "settings.animate_paints.tip": "이름 페인트가 움직임. never = 정지, cpu 절약. 이모트가 never일 때도 멈춤. /animatepaints never",
  "settings.auto_hide.label": "입력창 자동 숨기기",
  "settings.auto_hide.tip": "유휴 상태에서 입력창을 숨김",
  "settings.blocked_emotes.label": "차단한 이모트",

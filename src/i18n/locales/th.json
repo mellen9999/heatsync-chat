@@ -1569,6 +1569,8 @@
  "settings.account_data.tip": "ส่งออกข้อมูลของคุณหรือลบบัญชี heatsync. enter เปิดหน้านั้น",
  "settings.animate_emotes.label": "อีโมตเคลื่อนไหว",
  "settings.animate_emotes.tip": "อีโมตและสีชื่อเคลื่อนไหว never = ภาพนิ่ง ประหยัด cpu hover เป็นของส่วนขยาย และที่นี่ทำงานเหมือน always /animateemotes never",
+ "settings.animate_paints.label": "เล่น paints เคลื่อนไหว",
+ "settings.animate_paints.tip": "สีชื่อเคลื่อนไหว never = นิ่ง ประหยัด cpu และจะนิ่งด้วยเมื่ออีโมตเป็น never /animatepaints never",
  "settings.auto_hide.label": "ซ่อนช่องพิมพ์อัตโนมัติ",
  "settings.auto_hide.tip": "ซ่อนแถบพิมพ์เมื่อไม่ได้ใช้งาน",
  "settings.blocked_emotes.label": "อีโมตที่บล็อก",

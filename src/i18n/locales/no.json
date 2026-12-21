@@ -1579,6 +1579,8 @@
  "settings.account_data.tip": "eksporter dataene dine eller slett heatsync-kontoen din. enter åpner siden",
  "settings.animate_emotes.label": "animer emotes",
  "settings.animate_emotes.tip": "emotes og navnefarger beveger seg. never = stillbilder, sparer cpu. hover er utvidelsens og virker som always her. /animateemotes never",
+ "settings.animate_paints.label": "animer paints",
+ "settings.animate_paints.tip": "navnefarger beveger seg. never = stille, sparer cpu. de står også stille når emotes er satt til never. /animatepaints never",
  "settings.auto_hide.label": "skjul input automatisk",
  "settings.auto_hide.tip": "skjuler inputlinjen når den er inaktiv",
  "settings.blocked_emotes.label": "blokkerte emotes",

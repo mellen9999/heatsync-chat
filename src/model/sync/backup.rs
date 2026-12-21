@@ -241,7 +241,7 @@ pub fn import(text: &str, now: &Settings) -> Result<(Settings, Took), Refused> {
 #[cfg(test)]
 mod tests {
   use super::*;
-  use crate::model::settings::{Animate, Counter, Side};
+  use crate::model::settings::{Animate, Counter, Motion, Side};
 
   // a settings value that differs from the default in a row of every kind the file carries
   fn changed() -> Settings {
@@ -251,6 +251,7 @@ mod tests {
       zebra: false,
       fold_emotes: true,
       animate_emotes: Animate::Never,
+      animate_paints: Motion::Never,
       tab_side: Side::Left,
       tab_counter: Counter::Heat,
       tab_feed: false,

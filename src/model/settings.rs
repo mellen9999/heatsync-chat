@@ -159,6 +159,11 @@ choice! {
   Animate { Always = "always", Never = "never", Hover = "hover" }
 }
 
+choice! {
+  // name paint motion (ext animatePaints): `never` holds every paint on its first frame
+  Motion { Always = "always", Never = "never" }
+}
+
 impl Volume {
   pub fn percent(self) -> u8 {
     [0, 10, 20, 30, 50, 70, 100][self as usize]
@@ -231,6 +236,7 @@ pub struct Settings {
   pub theme: Scheme,
   pub theme_custom: Inline<THEME_MAX>,
   pub animate_emotes: Animate,
+  pub animate_paints: Motion,
   pub right_click: RightClick,
   // a timed-out or banned person's lines go dim (ext hs_dim_timeouts). default on
   pub dim_timeouts: bool,
@@ -382,6 +388,7 @@ impl Default for Settings {
       theme: Scheme::Heatsync,
       theme_custom: Inline::new(),
       animate_emotes: Animate::Always,
+      animate_paints: Motion::Always,
       right_click: RightClick::Menu,
       dim_timeouts: true,
       collapse_timeouts: true,
@@ -917,6 +924,7 @@ mod tests {
         theme: Scheme::Heatsync,
         theme_custom: Inline::new(),
         animate_emotes: Animate::Always,
+        animate_paints: Motion::Always,
         right_click: RightClick::Menu,
         dim_timeouts: true,
         collapse_timeouts: true,

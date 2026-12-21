@@ -1579,6 +1579,8 @@
  "settings.account_data.tip": "exporta tus datos o borra tu cuenta de heatsync. enter abre la página",
  "settings.animate_emotes.label": "animar emotes",
  "settings.animate_emotes.tip": "los emotes y los colores de nombre se mueven. never = imágenes fijas, ahorra cpu. hover es de la extensión y aquí funciona como always. /animateemotes never",
+ "settings.animate_paints.label": "animar paints",
+ "settings.animate_paints.tip": "los colores de nombre se mueven. never = fijos, ahorra cpu. también se quedan fijos si los emotes están en never. /animatepaints never",
  "settings.auto_hide.label": "ocultar entrada automáticamente",
  "settings.auto_hide.tip": "oculta la barra de entrada cuando está inactiva",
  "settings.blocked_emotes.label": "emotes bloqueados",

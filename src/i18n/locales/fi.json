@@ -1579,6 +1579,8 @@
  "settings.account_data.tip": "vie tietosi tai poista heatsync-tilisi. enter avaa sivun",
  "settings.animate_emotes.label": "animoi emotet",
  "settings.animate_emotes.tip": "emotet ja nimipaintit liikkuvat. never = still-kuvat, säästää cpu:ta. hover on laajennuksen ja toimii täällä kuten always. /animateemotes never",
+ "settings.animate_paints.label": "animoi paintit",
+ "settings.animate_paints.tip": "nimipaintit liikkuvat. never = paikallaan, säästää cpu:ta. ne pysyvät paikallaan myös kun emotet ovat never. /animatepaints never",
  "settings.auto_hide.label": "piilota syöttö automaattisesti",
  "settings.auto_hide.tip": "piilottaa syöttöpalkin kun ei käytössä",
  "settings.blocked_emotes.label": "estetyt emotet",

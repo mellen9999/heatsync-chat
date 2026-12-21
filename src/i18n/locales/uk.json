@@ -1589,6 +1589,8 @@
  "settings.account_data.tip": "вивантажити свої дані або видалити акаунт heatsync. enter відкриває сторінку",
  "settings.animate_emotes.label": "анімувати emotes",
  "settings.animate_emotes.tip": "emotes і кольори імен рухаються. never = нерухомі картинки, економить cpu. hover — із розширення, тут працює як always. /animateemotes never",
+ "settings.animate_paints.label": "анімувати paints",
+ "settings.animate_paints.tip": "кольори імен рухаються. never = нерухомі, економить cpu. стоять і тоді, коли emotes на never. /animatepaints never",
  "settings.auto_hide.label": "автоприховування введення",
  "settings.auto_hide.tip": "ховає поле введення в простої",
  "settings.blocked_emotes.label": "заблоковані емоути",

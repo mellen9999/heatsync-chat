@@ -1579,6 +1579,8 @@
  "settings.account_data.tip": "अपना डेटा निर्यात करो या अपना heatsync खाता हटाओ। enter पन्ना खोलता है",
  "settings.animate_emotes.label": "emotes एनिमेट करो",
  "settings.animate_emotes.tip": "इमोट और नाम paints हिलते हैं। never = स्थिर तस्वीरें, cpu बचता है। hover एक्सटेंशन का है और यहाँ always जैसा चलता है। /animateemotes never",
+ "settings.animate_paints.label": "paints एनिमेट करो",
+ "settings.animate_paints.tip": "नाम paints हिलते हैं। never = स्थिर, cpu बचता है। इमोट never पर हों तो ये भी स्थिर रहते हैं। /animatepaints never",
  "settings.auto_hide.label": "इनपुट को स्वतः छिपाएं",
  "settings.auto_hide.tip": "खाली रहने पर इनपुट बार छिपाता है",
  "settings.blocked_emotes.label": "ब्लॉक किए इमोट",

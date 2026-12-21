@@ -1579,6 +1579,8 @@
  "settings.account_data.tip": "exporte tes données ou supprime ton compte heatsync. entrée ouvre la page",
  "settings.animate_emotes.label": "animer les emotes",
  "settings.animate_emotes.tip": "emotes et name paints bougent. never = images fixes, économise le cpu. hover vient de l'extension et joue comme always ici. /animateemotes never",
+ "settings.animate_paints.label": "animer les paints",
+ "settings.animate_paints.tip": "les name paints bougent. never = fixes, économise le cpu. elles restent fixes aussi quand les emotes sont sur never. /animatepaints never",
  "settings.auto_hide.label": "masquer la saisie automatiquement",
  "settings.auto_hide.tip": "masque la barre de saisie au repos",
  "settings.blocked_emotes.label": "émotes bloquées",
