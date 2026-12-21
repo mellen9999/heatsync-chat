@@ -416,6 +416,7 @@ impl App {
         self.relayout_where(None);
       }
       Fx::Streamer => self.streamer_follow(),
+      Fx::FeedRoom => self.feed_room_sync(),
       Fx::Holiday => self.warm_variants(),
       Fx::Picker => self.picker_here_follow(),
       Fx::ChatLogs => {

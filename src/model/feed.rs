@@ -89,6 +89,8 @@ pub struct Feed {
   reveal: HashMap<Box<str>, Reveal>,
   // posts put into the chat tabs, newest last
   inline: VecDeque<Post>,
+  // the thread a reply on an inline row pointed `/re` at, until a newer [OP] is heard
+  answering: Option<Box<str>>,
   // the heatsync names you follow (lowercase), as the account says: which live posts are for you. empty until
   // the list lands, so nothing live is taken before then
   follows: HashSet<Box<str>>,
@@ -149,12 +151,25 @@ impl Feed {
       self.inline.pop_front();
     }
     self.inline.push_back(p.clone());
+    if p.is_op || p.thread_op {
+      self.answering = None;
+    }
     true
+  }
+
+  // a reply on an inline row: `/re` now answers that post's thread (ext lastInlineFeedOpId)
+  pub fn answer(&mut self, p: &Post) {
+    self.answering = Some(p.reply_to.clone().unwrap_or_else(|| p.id.clone()));
   }
 
   // the names you follow, as the account just said
   pub fn set_follows(&mut self, names: Vec<Box<str>>) {
     self.follows = names.into_iter().take(MAX_FOLLOWS).collect();
+  }
+
+  // a post by someone you follow (the account's list, as the server last said it)
+  pub fn follows_user(&self, user: &str) -> bool {
+    self.follows.contains(&*user.to_ascii_lowercase())
   }
 
   // a live post is for this view: someone you follow (the new view takes every post, the hot view none: it is
@@ -179,6 +194,7 @@ impl Feed {
       reacting: std::mem::take(&mut self.reacting),
       reveal: std::mem::take(&mut self.reveal),
       inline: std::mem::take(&mut self.inline),
+      answering: self.answering.take(),
       follows: std::mem::take(&mut self.follows),
       ..Feed::default()
     };
@@ -407,6 +423,9 @@ impl Feed {
   // the thread an `/re` answers: the newest [OP] shown in chat, as its root post (an OP's own reply
   // answers the thread it is in)
   pub fn last_op(&self) -> Option<Box<str>> {
+    if let Some(id) = &self.answering {
+      return Some(id.clone());
+    }
     let p = self.inline.iter().rev().find(|p| p.is_op || p.thread_op)?;
     Some(p.reply_to.clone().unwrap_or_else(|| p.id.clone()))
   }

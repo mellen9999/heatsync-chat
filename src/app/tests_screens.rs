@@ -814,6 +814,7 @@ fn headless_feed_engage() {
   app.send();
   assert!(cmds(&mut asked).is_empty(), "no [OP] in chat yet: nothing sent");
   assert_eq!(app.line.text, "", "the say line took it");
+  app.feed.set_follows(vec![theirs.user.to_lowercase().into(), "bob".into()]);
   app.on_feed_live(theirs.clone());
   app.on_feed_live(post("00004d", "bob", now));
   app.line.insert("/re yes");

@@ -380,6 +380,7 @@ fn headless_thread_takeover() {
   let op =
     parse(&serde_json::json!({"base36_id": "00003t", "username": "alice", "user_id": "5", "content": "a thread"}))
       .unwrap();
+  app.feed.set_follows(vec!["alice".into()]);
   app.on_feed_live(op.clone());
   app.on_feed_live(op.clone());
   let rows = app.tabs[chat].view.len();

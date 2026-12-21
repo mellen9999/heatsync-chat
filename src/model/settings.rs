@@ -275,6 +275,11 @@ pub struct Settings {
   // hide the people many others muted in a channel (the site's useCommunityMutes, off): the lists come from heatsync
   pub community_mutes: bool,
   pub moments: bool,
+  // a feed post by someone you follow (or you) as a row in every chat tab, by kind: a top-level post [OP], the
+  // thread starter answering in their own thread [OP], any other reply [RE] (ext inlineNotifs op, mop, re; on)
+  pub feed_op: bool,
+  pub feed_mop: bool,
+  pub feed_re: bool,
   // a whisper or dm while you are on another tab: a toast line (ext whisperToast, default on)
   pub whisper_toast: bool,
   // inline pictures under chat lines. default on, like the ext (mediaEmbedsEnabled)
@@ -401,6 +406,9 @@ impl Default for Settings {
       ev_hype: true,
       community_mutes: false,
       moments: true,
+      feed_op: true,
+      feed_mop: true,
+      feed_re: true,
       whisper_toast: true,
       media: true,
       link_previews: true,
@@ -933,6 +941,9 @@ mod tests {
         ev_hype: true,
         community_mutes: false,
         moments: true,
+        feed_op: true,
+        feed_mop: true,
+        feed_re: true,
         whisper_toast: true,
         media: true,
         link_previews: true,

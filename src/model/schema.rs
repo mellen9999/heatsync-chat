@@ -83,6 +83,8 @@ pub enum Fx {
   ChatLogs,
   // remember sent messages flipped: off removes the saved copy, on starts a fresh list
   SentHistory,
+  // an inline feed switch flipped: the `new` room is joined, or let go when nothing needs it
+  FeedRoom,
   // a built-in tab came or went
   Tab(Kind),
 }
@@ -230,7 +232,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 95] = [
+pub static DEFS: [Def; 98] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -1159,6 +1161,42 @@ pub static DEFS: [Def; 95] = [
     ctl: pill!(moments),
     fx: Fx::None,
     wire: Wire::Flag("inlineNotifs", "moment"),
+  },
+  Def {
+    id: "feed_op",
+    cmd: Some("/feedop"),
+    cat: Cat::Notifs,
+    section: "inline notifications",
+    label: "posts",
+    tip: "a post by someone you follow shows as an [OP] row in chat",
+    alias: "feed op posts follow inline",
+    ctl: pill!(feed_op),
+    fx: Fx::FeedRoom,
+    wire: Wire::Flag("inlineNotifs", "op"),
+  },
+  Def {
+    id: "feed_mop",
+    cmd: Some("/feedmop"),
+    cat: Cat::Notifs,
+    section: "inline notifications",
+    label: "thread starter replies",
+    tip: "when someone you follow answers in a thread they started, an [OP] row shows in chat",
+    alias: "feed mop thread starter follow inline",
+    ctl: pill!(feed_mop),
+    fx: Fx::FeedRoom,
+    wire: Wire::Flag("inlineNotifs", "mop"),
+  },
+  Def {
+    id: "feed_re",
+    cmd: Some("/feedre"),
+    cat: Cat::Notifs,
+    section: "inline notifications",
+    label: "replies",
+    tip: "a reply by someone you follow shows as a [RE] row in chat",
+    alias: "feed re replies follow inline",
+    ctl: pill!(feed_re),
+    fx: Fx::FeedRoom,
+    wire: Wire::Flag("inlineNotifs", "re"),
   },
   Def {
     id: "mod_buttons",

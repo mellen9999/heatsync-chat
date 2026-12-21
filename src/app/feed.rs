@@ -137,10 +137,12 @@ impl App {
     }
   }
 
-  // the `new` room (every new post on the site) is joined while you are signed in and the feed tab is up, and
-  // let go when either stops. the posts it brings are filtered to the people you follow (Feed::wants_live)
+  // the `new` room (every new post on the site) is joined while you are signed in and either the feed tab is up
+  // or an inline feed switch is on, and let go when that stops. what it brings is sorted per use: the list takes
+  // the view's posts (Feed::wants_live), the chat tabs take the people you follow and you (inline_wanted)
   pub(super) fn feed_room_sync(&mut self) {
-    let want = self.me.is_some() && self.set.shown(Kind::Feed);
+    let inline = self.set.feed_op || self.set.feed_mop || self.set.feed_re;
+    let want = self.me.is_some() && (self.set.shown(Kind::Feed) || inline);
     if want != self.feed_room {
       self.feed_room = want;
       self.net.send(Cmd::Hs(HsCmd::Feed("new".into(), want)));
@@ -201,10 +203,24 @@ impl App {
     m
   }
 
+  // a post shows as a chat row for the people you follow and for you, by its kind's switch: a top-level post
+  // (op), the thread starter answering in their own thread (mop), any other reply (re). never an anonymous one
+  fn inline_wanted(&self, p: &Post) -> bool {
+    let kind_on = if p.thread_op {
+      self.set.feed_mop
+    } else if p.is_op {
+      self.set.feed_op
+    } else {
+      self.set.feed_re
+    };
+    let mine = self.my_name().is_some_and(|n| n.eq_ignore_ascii_case(&p.user));
+    kind_on && !p.anon && (mine || self.feed.follows_user(&p.user))
+  }
+
   // a feed post as a line in every chat tab (ext injectInlineNotif): the >>id opens its thread right
   // there. your own post too (a receipt, not news)
-  fn feed_inline(&mut self, p: &Post) {
-    if p.anon || !self.feed.heard(p) {
+  pub(super) fn feed_inline(&mut self, p: &Post) {
+    if !self.inline_wanted(p) || !self.feed.heard(p) {
       return;
     }
     let m = self.inline_line(p);

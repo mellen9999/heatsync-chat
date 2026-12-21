@@ -1125,14 +1125,19 @@ mod tests {
       "subsystems": {"stream-stats": false},
       "inlineNotifs": {"op": false, "mop": false, "re": false, "dm": true},
     });
-    // only the shared map is read, and only for the entries that still have a row
+    // only the shared map is read, and only for the entries that still have a row: op, mop and re are ours
+    // (the inline feed rows), dm is the one that has none here
     let (inb, bad) = pluck(&old);
     assert_eq!(bad, 0);
     assert_eq!(inb.iter().map(|(k, _)| *k).collect::<Vec<_>>(), ["inlineNotifs"]);
     let mut s = Settings::default();
     let mut a = Acct::new(&s);
-    assert!(a.inbound(&inb, &mut s, NOW).is_empty());
-    assert_eq!(s, Settings::default(), "op / mop / re / dm moved nothing");
+    a.inbound(&inb, &mut s, NOW);
+    assert_eq!(
+      s,
+      Settings { feed_op: false, feed_mop: false, feed_re: false, ..Settings::default() },
+      "dm moved nothing"
+    );
     assert_eq!(a.ignored, 0);
     assert!(a.outbound(&s, NOW + 1000, true).is_none());
     // a change of ours carries the map's other entries through, dm included
@@ -1172,11 +1177,12 @@ mod tests {
     for k in CUT {
       assert!(p.get(k).is_none(), "{k}");
     }
-    // the map keeps the ext's op / mop / re / dm entries as they were, and adds none of its own
+    // the map carries op / mop / re as ours (flipped above) and the ext's dm entry as it was
     let m = p["inlineNotifs"].as_object().unwrap();
-    for k in ["op", "mop", "re", "dm"] {
-      assert_eq!(m.get(k), Some(&json!(true)), "{k}");
+    for k in ["op", "mop", "re"] {
+      assert_eq!(m.get(k), Some(&json!(false)), "{k}");
     }
+    assert_eq!(m.get("dm"), Some(&json!(true)), "dm");
   }
 
   // the reply button rides under the key the site and the ext use, on until the account says off

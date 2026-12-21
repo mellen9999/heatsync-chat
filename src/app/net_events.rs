@@ -728,9 +728,12 @@ impl App {
       NetEvent::PickerSearch { epoch, pages } => self.on_picker_search(epoch, pages),
       NetEvent::FeedLive(p) => {
         let mine = self.my_name().is_some_and(|n| n.eq_ignore_ascii_case(&p.user));
-        // the `new` room is every post on the site: only the ones for this view go on
-        if self.feed.wants_live(&p, mine) {
+        // the `new` room is every post on the site: the list takes the ones for its view (while its tab is
+        // shown), the chat tabs the ones from people you follow and you (feed_inline)
+        if self.set.shown(crate::model::tabs::Kind::Feed) && self.feed.wants_live(&p, mine) {
           self.on_feed_live(p)
+        } else {
+          self.feed_inline(&p);
         }
       }
       NetEvent::UserLog(v) => self.on_user_log(&v),

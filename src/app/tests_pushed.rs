@@ -41,6 +41,7 @@ fn boot() -> (App, Asked, usize) {
   });
   app.feed.posts = vec![post("0000a1", "Bob", None), post("0000a2", "carol", None)];
   app.feed.loaded = true;
+  app.feed.set_follows(vec!["bob".into()]);
   let feed = app.tabs.iter().position(|t| t.kind == Kind::Feed).expect("a feed tab");
   app.select(feed);
   app.feed_show();
@@ -152,6 +153,7 @@ fn hidden_edited_updated_and_moderated_posts_change_everywhere() {
   frame(&mut app, json!({"type": "message-deleted", "message_id": "0000a4"}));
   assert!(app.feed.find("0000a4").is_none());
   // the author's delete empties the chat copy instead of greying it
+  app.feed.set_follows(vec!["bob".into(), "eve".into()]);
   app.on_feed_live(post("0000a5", "eve", None));
   frame(&mut app, json!({"type": "message-deleted", "message_id": "0000a5"}));
   let line = app.tabs[chat].view.msgs().find(|m| &*m.id == "0000a5").unwrap();
@@ -448,15 +450,28 @@ fn live_feed_posts_are_the_ones_you_follow() {
   app.feed.open("0000a1", None);
   assert!(live(&mut app, "0000b5", "frank", Some("0000a1")));
   assert!(!live(&mut app, "0000b6", "frank", Some("0000a2")), "another thread");
-  // the tab put away, or signed out: the room is let go
+  // the tab put away: the inline rows still want the room; with all three switches off it is let go, and a
+  // switch coming back on joins it again
   app.set.show(Kind::Feed, false);
   app.fix_active();
+  assert!(rooms(&mut asked).is_empty(), "the inline switches hold it");
+  let flip = |app: &mut App, on: bool| {
+    (app.set.feed_op, app.set.feed_mop, app.set.feed_re) = (on, on, on);
+    app.applied(crate::model::schema::Fx::FeedRoom);
+  };
+  flip(&mut app, false);
   assert_eq!(rooms(&mut asked), [("new".to_string(), false)]);
+  flip(&mut app, true);
+  assert_eq!(rooms(&mut asked), [("new".to_string(), true)]);
+  flip(&mut app, false);
+  assert_eq!(rooms(&mut asked), [("new".to_string(), false)]);
+  // signed out: the room is let go
   app.set.show(Kind::Feed, true);
   app.fix_active();
+  assert_eq!(rooms(&mut asked), [("new".to_string(), true)]);
   app.me = None;
   app.feed_room_sync();
-  assert_eq!(rooms(&mut asked), [("new".to_string(), true), ("new".to_string(), false)]);
+  assert_eq!(rooms(&mut asked), [("new".to_string(), false)]);
 }
 
 // a profile change for the open card's person reads it again, and its `feed:author` room is joined while it is up
@@ -588,4 +603,70 @@ fn a_restored_post_reads_the_feed_again() {
   assert_eq!(app.feed.fetched, 0);
   app.select(feed);
   assert_eq!(feeds(&mut asked), 1);
+}
+
+// the chat tabs show a feed post for the people you follow and for you, by its kind's switch: never a stranger's
+#[test]
+fn only_followed_authors_and_your_own_posts_show_in_chat_by_kind() {
+  let (mut app, _asked, _) = boot();
+  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let shown = |app: &App, id: &str| app.tabs[chat].view.msgs().any(|m| &*m.id == id);
+  let live = |app: &mut App, id: &str, user: &str, to: Option<&str>| app.on_net(NetEvent::FeedLive(post(id, user, to)));
+  live(&mut app, "0000c1", "bob", None);
+  live(&mut app, "0000c2", "frank", None);
+  live(&mut app, "0000c3", "mellen", None);
+  live(&mut app, "0000c4", "frank", Some("0000a1"));
+  assert!(shown(&app, "0000c1"), "a followed post");
+  assert!(!shown(&app, "0000c2"), "a stranger's post is the feed's, not the chat's");
+  assert!(shown(&app, "0000c3"), "your own");
+  assert!(!shown(&app, "0000c4"), "a stranger's reply, even in a thread you follow");
+  // each kind has its switch
+  app.set.feed_op = false;
+  live(&mut app, "0000c5", "bob", None);
+  assert!(!shown(&app, "0000c5"), "posts off");
+  app.set.feed_re = false;
+  live(&mut app, "0000c6", "bob", Some("0000a2"));
+  assert!(!shown(&app, "0000c6"), "replies off");
+  app.set.feed_re = true;
+  live(&mut app, "0000c7", "bob", Some("0000a2"));
+  assert!(shown(&app, "0000c7"), "replies on");
+  // an anonymous post is never one
+  let anon = parse(&json!({"base36_id": "0000c8", "username": "Anonymous", "user_id": "9", "content": "x",
+    "user_color": "#ff0000", "created_at": "2026-11-05T00:00:00Z", "is_anonymous": true}))
+  .unwrap();
+  app.feed.set_follows(vec!["bob".into(), "anonymous".into()]);
+  app.on_net(NetEvent::FeedLive(anon));
+  assert!(!shown(&app, "0000c8"), "anonymous");
+}
+
+// the room is joined for the inline rows with the feed tab put away, and its list takes nothing then
+#[test]
+fn the_feed_list_takes_nothing_while_its_tab_is_put_away() {
+  let (mut app, _asked, _) = boot();
+  app.set.show(Kind::Feed, false);
+  app.fix_active();
+  app.on_net(NetEvent::FeedLive(post("0000d1", "bob", None)));
+  assert!(app.feed.posts.iter().all(|p| &*p.id != "0000d1"), "not in the list");
+  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  assert!(app.tabs[chat].view.msgs().any(|m| &*m.id == "0000d1"), "in the chat");
+}
+
+// a reply on an inline row points /re at that post's thread and starts it in the box
+#[test]
+fn reply_on_an_inline_post_row_answers_its_thread() {
+  let (mut app, _asked, _) = boot();
+  app.on_net(NetEvent::FeedLive(post("0000e1", "bob", Some("0000a1"))));
+  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  app.select(chat);
+  app.redraw();
+  let h = app.chat_area().h;
+  let res = &mut app.res;
+  assert!(app.tabs[chat].view.select_id("0000e1", res, h));
+  app.reply_to(None);
+  assert_eq!(app.feed.last_op().as_deref(), Some("0000a1"), "its thread's root");
+  assert!(app.reply.is_none(), "not a platform reply");
+  assert_eq!(app.line.text, "/re ");
+  // a newer [OP] heard takes the answer back
+  app.on_net(NetEvent::FeedLive(post("0000e2", "bob", None)));
+  assert_eq!(app.feed.last_op().as_deref(), Some("0000e2"));
 }

@@ -1665,6 +1665,12 @@ settings.fe.none	821425c4	b4975cb1
 settings.fe.relink	00d0e08b	7aafa122
 settings.fe.search	7291d2f7	0716e9b0
 settings.fe.uncheck_all	4d7720cd	3b192022
+settings.feed_mop.label	9eb03e52	aff0e275
+settings.feed_mop.tip	271cc310	b7def320
+settings.feed_op.label	4c2edfdc	a4bb0820
+settings.feed_op.tip	77e6cc3a	9f7d41f7
+settings.feed_re.label	fdcadebf	4a57d06c
+settings.feed_re.tip	21f2e7e8	083194f3
 settings.filter_rules.label	a56f7d90	235e1ec1
 settings.filter_rules.tip	6ff2732c	11f21299
 settings.first_glow.label	6b10e660	2c7fe366

@@ -506,7 +506,19 @@ impl App {
   // reply to the line `seq` (None: the picked one) on its own platform: the line menu's reply, and the
   // hover button's
   pub(super) fn reply_to(&mut self, seq: Option<i64>) {
-    let Some(t) = self.tabs.get_mut(self.active).filter(|t| t.kind == Kind::Chat) else { return };
+    let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat) else { return };
+    let Some(m) = (match seq {
+      Some(s) => t.view.message(s),
+      None => t.view.selected(),
+    }) else {
+      return;
+    };
+    // a feed post a chat tab holds: the answer is a post in its thread, not a line on a platform
+    if let Some(p) = self.row_post(m).cloned() {
+      self.feed.answer(&p);
+      return self.type_into_line("/re ");
+    }
+    let Some(t) = self.tabs.get_mut(self.active) else { return };
     let Some(m) = (match seq {
       Some(s) => t.view.message(s),
       None => t.view.selected(),
