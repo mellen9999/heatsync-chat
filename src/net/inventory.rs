@@ -28,6 +28,8 @@ pub enum Op {
   Redo,
   Restore(u64),
   Apply(u64),
+  // star a saved set, or take the star off (the server flips it and says which)
+  Star(u64),
   Share,
   Unshare,
   Import(Box<str>),
@@ -44,6 +46,8 @@ pub enum Got {
   // undo, redo, restore, apply, import: the inventory changed in ways only a fresh read shows. the line
   // says what happened
   Changed(String),
+  // a saved set (id) starred or not, as the server now holds it
+  Starred(u64, bool),
   Shared(String),
   Unshared,
 }
@@ -73,6 +77,7 @@ pub fn request(op: &Op) -> Req {
     Op::Redo => req(Method::POST, "/api/user/emotes/redo", None),
     Op::Restore(id) => req(Method::POST, format!("/api/user/emotes/removed/{id}/restore"), None),
     Op::Apply(id) => req(Method::POST, format!("/api/user/sets/{id}/apply"), None),
+    Op::Star(id) => req(Method::PUT, format!("/api/user/sets/{id}/star"), None),
     Op::Share => req(Method::POST, "/api/user/emotes/share", Some(json!({}))),
     Op::Unshare => req(Method::DELETE, "/api/user/emotes/share", None),
     Op::Import(channel) => req(Method::POST, "/api/user/emotes/import-channel", Some(json!({ "channel": channel }))),
@@ -112,6 +117,7 @@ fn answer(op: Op, v: &Value) -> Result<Got, String> {
     Op::Rename(slot, _, name) => Got::Renamed(slot, v.get("name").and_then(Value::as_str).map_or(name, Into::into)),
     Op::Move(from, to) => Got::Moved(from, to),
     Op::Remove(slot, name) => Got::Dropped(slot, name),
+    Op::Star(id) => Got::Starred(id, v.get("starred").and_then(Value::as_bool).ok_or(t("net2.inv.star_unknown"))?),
     Op::Share => Got::Shared(link(v).ok_or(t("net2.inv.no_link"))?),
     Op::Unshare => Got::Unshared,
     ref o => Got::Changed(changed(o, v)),
@@ -129,7 +135,7 @@ fn gone_name(op: &Op) -> Option<Box<str>> {
 
 // does this op change the inventory (so your own lines should refetch it)
 fn writes(op: &Op) -> bool {
-  !matches!(op, Op::List | Op::Removed | Op::Sets | Op::Share | Op::Unshare)
+  !matches!(op, Op::List | Op::Removed | Op::Sets | Op::Star(_) | Op::Share | Op::Unshare)
 }
 
 // what a rename or a remove that did not work says: the contract's line for the answer (the same words in every
@@ -180,6 +186,14 @@ async fn ask(http: &reqwest::Client, token: &str, op: Op) -> Result<Got, String>
 mod tests {
   use super::*;
 
+  #[test]
+  fn a_star_is_what_the_server_says_it_now_is() {
+    assert_eq!(answer(Op::Star(9), &json!({"success": true, "starred": true})), Ok(Got::Starred(9, true)));
+    assert_eq!(answer(Op::Star(9), &json!({"success": true, "starred": false})), Ok(Got::Starred(9, false)));
+    assert!(answer(Op::Star(9), &json!({"success": true})).is_err(), "no answer to the question is no guess");
+    assert!(!writes(&Op::Star(9)), "a star changes no emote");
+  }
+
   // the inventory screen's rename and remove say the contract's lines, picked by the status
   #[test]
   fn a_rename_or_remove_that_did_not_work_says_why_in_the_contracts_words() {
@@ -224,6 +238,8 @@ mod tests {
     let (s, u) = (request(&Op::Share), request(&Op::Unshare));
     assert_eq!((s.method, u.method, u.path.as_str()), (Method::POST, Method::DELETE, "/api/user/emotes/share"));
     assert_eq!(request(&Op::Sets).path, "/api/user/sets");
+    let star = request(&Op::Star(9));
+    assert_eq!((star.method, star.path.as_str(), star.body), (Method::PUT, "/api/user/sets/9/star", None));
     assert_eq!(request(&Op::Removed).path, "/api/user/emotes/removed");
     assert_eq!(request(&Op::List).path, "/api/user/emotes");
   }

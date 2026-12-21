@@ -1694,7 +1694,7 @@
  "settings.inventory.keys.filter": "输入以筛选 · enter 或 esc 停止",
  "settings.inventory.keys.mine": "j k · J K 移动 · n 名称 · m 槽位 · x 移除 · u 撤销 · s 分享 · i 导入 · [ ] 标签页",
  "settings.inventory.keys.removed": "j k 移动 · enter 恢复 · [ ] 标签页 · / 筛选 · esc 关闭",
- "settings.inventory.keys.sets": "j k 移动 · enter 应用 · [ ] 标签页 · / 筛选 · esc 关闭",
+ "settings.inventory.keys.sets": "j k 移动 · enter 应用 · s ★ · [ ] 标签页 · / 筛选 · esc 关闭",
  "settings.inventory.keys.sure": "y 是 · n 否",
  "settings.inventory.loading": "加载中…",
  "settings.inventory.login_first": "请先登录 (ctrl-l)",
@@ -2154,5 +2154,8 @@
  "app.tags.none": "你没有关注任何标签",
  "app.tags.bad": "标签是 2 到 30 个字母、数字或 _，以字母开头",
  "app.tags.missing": "没有 #{tag} 这个标签",
- "app.tags.failed": "连不上你的标签 · 稍后再试"
+ "app.tags.failed": "连不上你的标签 · 稍后再试",
+ "settings.inventory.starred": "已为“{name}”加星标",
+ "settings.inventory.unstarred": "已取消“{name}”的星标",
+ "net2.inv.star_unknown": "服务器没说是否已加星标 · 按 R 重新读取"
 }

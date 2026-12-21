@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "type to filter · enter or esc stops",
  "settings.inventory.keys.mine": "j k · J K carry · n name · m slot · x remove · u undo · s share · i import · [ ] tab",
  "settings.inventory.keys.removed": "j k move · enter restores · [ ] tab · / filter · esc closes",
- "settings.inventory.keys.sets": "j k move · enter applies · [ ] tab · / filter · esc closes",
+ "settings.inventory.keys.sets": "j k move · enter applies · s ★ · [ ] tab · / filter · esc closes",
  "settings.inventory.keys.sure": "y yes · n no",
  "settings.inventory.loading": "loading…",
  "settings.inventory.login_first": "log in first (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "you follow no tags",
  "app.tags.bad": "a tag is 2 to 30 letters, digits or _, starting with a letter",
  "app.tags.missing": "no tag called #{tag}",
- "app.tags.failed": "couldn't reach your tags · try again in a moment"
+ "app.tags.failed": "couldn't reach your tags · try again in a moment",
+ "settings.inventory.starred": "starred \"{name}\"",
+ "settings.inventory.unstarred": "unstarred \"{name}\"",
+ "net2.inv.star_unknown": "heatsync didn't say if it is starred · R reads again"
 }

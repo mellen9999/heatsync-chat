@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "tippen zum Filtern · enter oder esc stoppt",
  "settings.inventory.keys.mine": "j k · J K tragen · n name · m platz · x entfernen · u rückgängig · s teilen · i import · [ ] tab",
  "settings.inventory.keys.removed": "j k bewegen · enter stellt wieder her · [ ] tab · / filter · esc schließt",
- "settings.inventory.keys.sets": "j k bewegen · enter wendet an · [ ] tab · / filter · esc schließt",
+ "settings.inventory.keys.sets": "j k bewegen · enter wendet an · s ★ · [ ] tab · / filter · esc schließt",
  "settings.inventory.keys.sure": "y ja · n nein",
  "settings.inventory.loading": "lädt…",
  "settings.inventory.login_first": "zuerst anmelden (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "du folgst keinen Tags",
  "app.tags.bad": "ein Tag hat 2 bis 30 Buchstaben, Ziffern oder _ und beginnt mit einem Buchstaben",
  "app.tags.missing": "es gibt kein Tag #{tag}",
- "app.tags.failed": "deine Tags waren nicht erreichbar · versuch es gleich nochmal"
+ "app.tags.failed": "deine Tags waren nicht erreichbar · versuch es gleich nochmal",
+ "settings.inventory.starred": "\"{name}\" hat einen Stern",
+ "settings.inventory.unstarred": "\"{name}\" hat keinen Stern mehr",
+ "net2.inv.star_unknown": "der Server sagte nicht, ob er einen Stern hat · R liest neu"
 }

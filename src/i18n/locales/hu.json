@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "írj a szűréshez · enter vagy esc leáll",
  "settings.inventory.keys.mine": "j k · J K visz · n név · m hely · x eltávolít · u visszavon · s megoszt · i import · [ ] tab",
  "settings.inventory.keys.removed": "j k mozgat · enter visszaállít · [ ] tab · / szűr · esc bezár",
- "settings.inventory.keys.sets": "j k mozgat · enter alkalmaz · [ ] tab · / szűr · esc bezár",
+ "settings.inventory.keys.sets": "j k mozgat · enter alkalmaz · s ★ · [ ] tab · / szűr · esc bezár",
  "settings.inventory.keys.sure": "y igen · n nem",
  "settings.inventory.loading": "betöltés…",
  "settings.inventory.login_first": "előbb lépj be (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "nem követsz címkét",
  "app.tags.bad": "a címke 2–30 betű, számjegy vagy _, és betűvel kezdődik",
  "app.tags.missing": "nincs #{tag} nevű címke",
- "app.tags.failed": "a címkéid nem érhetők el · próbáld újra egy perc múlva"
+ "app.tags.failed": "a címkéid nem érhetők el · próbáld újra egy perc múlva",
+ "settings.inventory.starred": "\"{name}\" csillagot kapott",
+ "settings.inventory.unstarred": "\"{name}\" csillaga levéve",
+ "net2.inv.star_unknown": "a szerver nem mondta meg, van-e csillag · R újraolvas"
 }

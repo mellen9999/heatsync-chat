@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "пиши за филтър · enter или esc спира",
  "settings.inventory.keys.mine": "j k · J K мести · n име · m слот · x маха · u отмяна · s споделя · i импорт · [ ] таб",
  "settings.inventory.keys.removed": "j k движи · enter връща · [ ] таб · / филтър · esc затваря",
- "settings.inventory.keys.sets": "j k движи · enter прилага · [ ] таб · / филтър · esc затваря",
+ "settings.inventory.keys.sets": "j k движи · enter прилага · s ★ · [ ] таб · / филтър · esc затваря",
  "settings.inventory.keys.sure": "y да · n не",
  "settings.inventory.loading": "зареждане…",
  "settings.inventory.login_first": "влез първо (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "не следваш никакви тагове",
  "app.tags.bad": "tag е от 2 до 30 букви, цифри или _ и започва с буква",
  "app.tags.missing": "няма таг #{tag}",
- "app.tags.failed": "не успях да стигна до таговете ти · опитай след малко"
+ "app.tags.failed": "не успях да стигна до таговете ти · опитай след малко",
+ "settings.inventory.starred": "\"{name}\" е със звезда",
+ "settings.inventory.unstarred": "\"{name}\" вече е без звезда",
+ "net2.inv.star_unknown": "сървърът не каза дали е със звезда · R чете отново"
 }

@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "escribe para filtrar · enter o esc detiene",
  "settings.inventory.keys.mine": "j k · J K mover · n nombre · m casilla · x quitar · u deshacer · s compartir · i importar · [ ] pestaña",
  "settings.inventory.keys.removed": "j k mover · enter restaura · [ ] pestaña · / filtrar · esc cierra",
- "settings.inventory.keys.sets": "j k mover · enter aplica · [ ] pestaña · / filtrar · esc cierra",
+ "settings.inventory.keys.sets": "j k mover · enter aplica · s ★ · [ ] pestaña · / filtrar · esc cierra",
  "settings.inventory.keys.sure": "y sí · n no",
  "settings.inventory.loading": "cargando…",
  "settings.inventory.login_first": "inicia sesión primero (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "no sigues ninguna etiqueta",
  "app.tags.bad": "una etiqueta tiene de 2 a 30 letras, dígitos o _ y empieza con una letra",
  "app.tags.missing": "no existe la etiqueta #{tag}",
- "app.tags.failed": "no se pudo llegar a tus etiquetas · prueba en un momento"
+ "app.tags.failed": "no se pudo llegar a tus etiquetas · prueba en un momento",
+ "settings.inventory.starred": "\"{name}\" tiene estrella",
+ "settings.inventory.unstarred": "\"{name}\" ya no tiene estrella",
+ "net2.inv.star_unknown": "el servidor no dijo si tiene estrella · R vuelve a leer"
 }

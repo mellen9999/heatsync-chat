@@ -1716,7 +1716,7 @@
  "settings.inventory.keys.filter": "הקלד לסינון · enter או esc עוצר",
  "settings.inventory.keys.mine": "j k · J K העברה · n שם · m משבצת · x הסרה · u ביטול · s שיתוף · i ייבוא · [ ] לשונית",
  "settings.inventory.keys.removed": "j k הזזה · enter משחזר · [ ] לשונית · / סינון · esc סוגר",
- "settings.inventory.keys.sets": "j k הזזה · enter מחיל · [ ] לשונית · / סינון · esc סוגר",
+ "settings.inventory.keys.sets": "j k הזזה · enter מחיל · s ★ · [ ] לשונית · / סינון · esc סוגר",
  "settings.inventory.keys.sure": "y כן · n לא",
  "settings.inventory.loading": "טוען…",
  "settings.inventory.login_first": "התחבר תחילה (ctrl-l)",
@@ -2176,5 +2176,8 @@
  "app.tags.none": "אינך עוקב אחרי תגיות",
  "app.tags.bad": "תגית היא 2 עד 30 אותיות, ספרות או _ ומתחילה באות",
  "app.tags.missing": "אין תגית בשם #{tag}",
- "app.tags.failed": "לא ניתן להגיע לתגיות שלך · נסה שוב עוד רגע"
+ "app.tags.failed": "לא ניתן להגיע לתגיות שלך · נסה שוב עוד רגע",
+ "settings.inventory.starred": "\"{name}\" סומן בכוכב",
+ "settings.inventory.unstarred": "הכוכב של \"{name}\" הוסר",
+ "net2.inv.star_unknown": "השרת לא אמר אם יש כוכב · R קורא שוב"
 }

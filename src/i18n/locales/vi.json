@@ -1694,7 +1694,7 @@
  "settings.inventory.keys.filter": "gõ để lọc · enter hoặc esc dừng",
  "settings.inventory.keys.mine": "j k · J K chuyển · n tên · m ô · x gỡ · u hoàn tác · s chia sẻ · i nhập · [ ] tab",
  "settings.inventory.keys.removed": "j k di chuyển · enter khôi phục · [ ] tab · / lọc · esc đóng",
- "settings.inventory.keys.sets": "j k di chuyển · enter áp dụng · [ ] tab · / lọc · esc đóng",
+ "settings.inventory.keys.sets": "j k di chuyển · enter áp dụng · s ★ · [ ] tab · / lọc · esc đóng",
  "settings.inventory.keys.sure": "y có · n không",
  "settings.inventory.loading": "đang tải…",
  "settings.inventory.login_first": "đăng nhập trước (ctrl-l)",
@@ -2154,5 +2154,8 @@
  "app.tags.none": "bạn chưa theo dõi tag nào",
  "app.tags.bad": "tag gồm 2 đến 30 chữ, số hoặc _ và bắt đầu bằng chữ cái",
  "app.tags.missing": "không có tag #{tag}",
- "app.tags.failed": "không tới được tag của bạn · thử lại sau chút"
+ "app.tags.failed": "không tới được tag của bạn · thử lại sau chút",
+ "settings.inventory.starred": "đã gắn sao \"{name}\"",
+ "settings.inventory.unstarred": "đã bỏ sao \"{name}\"",
+ "net2.inv.star_unknown": "máy chủ không nói có sao hay không · R đọc lại"
 }

@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "फ़िल्टर के लिए टाइप करो · enter या esc से रुको",
  "settings.inventory.keys.mine": "j k · J K ले जाओ · n नाम · m स्लॉट · x हटाओ · u undo · s शेयर · i इम्पोर्ट · [ ] टैब",
  "settings.inventory.keys.removed": "j k हिलाओ · enter वापस लाता है · [ ] टैब · / फ़िल्टर · esc बंद",
- "settings.inventory.keys.sets": "j k हिलाओ · enter लगाता है · [ ] टैब · / फ़िल्टर · esc बंद",
+ "settings.inventory.keys.sets": "j k हिलाओ · enter लगाता है · s ★ · [ ] टैब · / फ़िल्टर · esc बंद",
  "settings.inventory.keys.sure": "y हाँ · n नहीं",
  "settings.inventory.loading": "लोड हो रहा है…",
  "settings.inventory.login_first": "पहले लॉग इन करो (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "तुम कोई टैग फ़ॉलो नहीं करते",
  "app.tags.bad": "टैग 2 से 30 अक्षर, अंक या _ का होता है और अक्षर से शुरू होता है",
  "app.tags.missing": "#{tag} नाम का कोई टैग नहीं",
- "app.tags.failed": "तुम्हारे टैग तक नहीं पहुँचा · थोड़ी देर में फिर कोशिश करो"
+ "app.tags.failed": "तुम्हारे टैग तक नहीं पहुँचा · थोड़ी देर में फिर कोशिश करो",
+ "settings.inventory.starred": "\"{name}\" पर तारा लगा",
+ "settings.inventory.unstarred": "\"{name}\" से तारा हटा",
+ "net2.inv.star_unknown": "सर्वर ने नहीं बताया कि तारा है या नहीं · R फिर पढ़ता है"
 }

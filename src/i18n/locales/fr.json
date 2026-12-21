@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "tape pour filtrer · entrée ou esc arrête",
  "settings.inventory.keys.mine": "j k · J K déplacer · n nom · m emplacement · x retirer · u annuler · s partager · i importer · [ ] onglet",
  "settings.inventory.keys.removed": "j k déplacer · entrée restaure · [ ] onglet · / filtre · esc ferme",
- "settings.inventory.keys.sets": "j k déplacer · entrée applique · [ ] onglet · / filtre · esc ferme",
+ "settings.inventory.keys.sets": "j k déplacer · entrée applique · s ★ · [ ] onglet · / filtre · esc ferme",
  "settings.inventory.keys.sure": "y oui · n non",
  "settings.inventory.loading": "chargement…",
  "settings.inventory.login_first": "connecte-toi d'abord (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "tu ne suis aucun tag",
  "app.tags.bad": "un tag fait 2 à 30 lettres, chiffres ou _ et commence par une lettre",
  "app.tags.missing": "aucun tag #{tag}",
- "app.tags.failed": "tes tags sont injoignables · réessaie dans un instant"
+ "app.tags.failed": "tes tags sont injoignables · réessaie dans un instant",
+ "settings.inventory.starred": "\"{name}\" a une étoile",
+ "settings.inventory.unstarred": "\"{name}\" n'a plus d'étoile",
+ "net2.inv.star_unknown": "le serveur n'a pas dit s'il a une étoile · R relit"
 }

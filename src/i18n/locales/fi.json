@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "kirjoita suodattaaksesi · enter tai esc lopettaa",
  "settings.inventory.keys.mine": "j k · J K vie · n nimi · m paikka · x poista · u kumoa · s jaa · i tuo · [ ] välilehti",
  "settings.inventory.keys.removed": "j k siirry · enter palauttaa · [ ] välilehti · / suodata · esc sulkee",
- "settings.inventory.keys.sets": "j k siirry · enter ottaa käyttöön · [ ] välilehti · / suodata · esc sulkee",
+ "settings.inventory.keys.sets": "j k siirry · enter ottaa käyttöön · s ★ · [ ] välilehti · / suodata · esc sulkee",
  "settings.inventory.keys.sure": "y kyllä · n ei",
  "settings.inventory.loading": "ladataan…",
  "settings.inventory.login_first": "kirjaudu ensin (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "et seuraa yhtään tagia",
  "app.tags.bad": "tagissa on 2–30 kirjainta, numeroa tai _ ja se alkaa kirjaimella",
  "app.tags.missing": "tagia #{tag} ei ole",
- "app.tags.failed": "tageihin ei saatu yhteyttä · yritä hetken päästä uudelleen"
+ "app.tags.failed": "tageihin ei saatu yhteyttä · yritä hetken päästä uudelleen",
+ "settings.inventory.starred": "\"{name}\" tähdellä",
+ "settings.inventory.unstarred": "\"{name}\" ei ole enää tähdellä",
+ "net2.inv.star_unknown": "palvelin ei kertonut onko tähti · R lukee uudelleen"
 }

@@ -453,6 +453,11 @@ impl App {
         iv.load[tab.at()] = Load::Not;
         self.inv_load(tab);
       }
+      Key::Character("s") if tab == Tab::Sets => {
+        if let Some(id) = row.and_then(|i| iv.sets.get(i)).map(|s| s.id) {
+          self.inv_act(Op::Star(id));
+        }
+      }
       _ if tab != Tab::Mine => return false,
       Key::Character("u") => self.inv_act(Op::Undo),
       Key::Character("s") => self.inv_act(Op::Share),
@@ -541,6 +546,13 @@ impl App {
         iv.load[Tab::Mine.at()] = Load::Not;
         iv.load[Tab::Removed.at()] = Load::Not;
         reload = Some(iv.tab).filter(|t| *t != Tab::Sets);
+      }
+      Ok(Got::Starred(id, on)) => {
+        if let Some(set) = iv.sets.iter_mut().find(|s| s.id == id) {
+          set.starred = on;
+          let name = [("name", &*set.name)];
+          iv.msg = if on { f("settings.inventory.starred", &name) } else { f("settings.inventory.unstarred", &name) };
+        }
       }
       Ok(Got::Shared(url)) => {
         iv.msg = f("settings.inventory.shared", &[("url", &url)]);
@@ -756,6 +768,29 @@ mod tests {
     press(&mut app, &["["]);
     press(&mut app, &["["]);
     assert_eq!(asked(&mut rx), [Op::Removed, Op::List]);
+  }
+
+  #[test]
+  fn s_on_a_set_stars_it_and_the_answer_flips_the_mark() {
+    let (mut app, mut rx) = app();
+    open(&mut app, &mut rx);
+    press(&mut app, &["]", "]"]);
+    assert_eq!(asked(&mut rx), [Op::Removed, Op::Sets]);
+    let sets = vec![
+      Saved { id: 5, name: "my pogs".into(), count: 12, starred: true },
+      Saved { id: 6, name: "cats".into(), count: 3, starred: false },
+    ];
+    answer(&mut app, Op::Sets, Ok(Got::Sets(sets)));
+    press(&mut app, &["j", "s"]);
+    assert_eq!(asked(&mut rx), [Op::Star(6)]);
+    assert_eq!(rows(&app), ["★ my pogs", "cats"], "nothing changes until heatsync says yes");
+    answer(&mut app, Op::Star(6), Ok(Got::Starred(6, true)));
+    assert_eq!(rows(&app), ["★ my pogs", "★ cats"]);
+    press(&mut app, &["k", "s"]);
+    assert_eq!(asked(&mut rx), [Op::Star(5)]);
+    answer(&mut app, Op::Star(5), Ok(Got::Starred(5, false)));
+    assert_eq!(rows(&app), ["my pogs", "★ cats"]);
+    assert!(asked(&mut rx).is_empty(), "no read again: the answer is the mark");
   }
 
   #[test]

@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "scrivi per filtrare · enter o esc ferma",
  "settings.inventory.keys.mine": "j k · J K sposta · n nome · m slot · x rimuovi · u annulla · s condividi · i importa · [ ] tab",
  "settings.inventory.keys.removed": "j k muovi · enter ripristina · [ ] tab · / filtra · esc chiude",
- "settings.inventory.keys.sets": "j k muovi · enter applica · [ ] tab · / filtra · esc chiude",
+ "settings.inventory.keys.sets": "j k muovi · enter applica · s ★ · [ ] tab · / filtra · esc chiude",
  "settings.inventory.keys.sure": "y sì · n no",
  "settings.inventory.loading": "caricamento…",
  "settings.inventory.login_first": "accedi prima (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "non segui nessun tag",
  "app.tags.bad": "un tag ha da 2 a 30 lettere, cifre o _ e inizia con una lettera",
  "app.tags.missing": "nessun tag #{tag}",
- "app.tags.failed": "impossibile raggiungere i tuoi tag · riprova tra poco"
+ "app.tags.failed": "impossibile raggiungere i tuoi tag · riprova tra poco",
+ "settings.inventory.starred": "\"{name}\" ha la stella",
+ "settings.inventory.unstarred": "\"{name}\" non ha più la stella",
+ "net2.inv.star_unknown": "il server non ha detto se ha la stella · R rilegge"
 }

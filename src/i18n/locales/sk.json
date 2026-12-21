@@ -1716,7 +1716,7 @@
  "settings.inventory.keys.filter": "píš na filtrovanie · enter alebo esc zastaví",
  "settings.inventory.keys.mine": "j k · J K presun · n názov · m slot · x odstrániť · u späť · s zdieľať · i import · [ ] karta",
  "settings.inventory.keys.removed": "j k pohyb · enter obnoví · [ ] karta · / filter · esc zavrie",
- "settings.inventory.keys.sets": "j k pohyb · enter použije · [ ] karta · / filter · esc zavrie",
+ "settings.inventory.keys.sets": "j k pohyb · enter použije · s ★ · [ ] karta · / filter · esc zavrie",
  "settings.inventory.keys.sure": "y áno · n nie",
  "settings.inventory.loading": "načítavam…",
  "settings.inventory.login_first": "najskôr sa prihlás (ctrl-l)",
@@ -2176,5 +2176,8 @@
  "app.tags.none": "nesleduješ žiadne tagy",
  "app.tags.bad": "tag má 2 až 30 písmen, číslic alebo _ a začína písmenom",
  "app.tags.missing": "tag #{tag} neexistuje",
- "app.tags.failed": "tagy sa nepodarilo načítať · skús o chvíľu"
+ "app.tags.failed": "tagy sa nepodarilo načítať · skús o chvíľu",
+ "settings.inventory.starred": "\"{name}\" má hviezdu",
+ "settings.inventory.unstarred": "\"{name}\" už nemá hviezdu",
+ "net2.inv.star_unknown": "server nepovedal, či má hviezdu · R načíta znova"
 }

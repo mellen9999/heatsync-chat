@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "digite para filtrar · enter ou esc para",
  "settings.inventory.keys.mine": "j k · J K levar · n nome · m slot · x remover · u desfazer · s compartilhar · i importar · [ ] aba",
  "settings.inventory.keys.removed": "j k mover · enter restaura · [ ] aba · / filtro · esc fecha",
- "settings.inventory.keys.sets": "j k mover · enter aplica · [ ] aba · / filtro · esc fecha",
+ "settings.inventory.keys.sets": "j k mover · enter aplica · s ★ · [ ] aba · / filtro · esc fecha",
  "settings.inventory.keys.sure": "y sim · n não",
  "settings.inventory.loading": "carregando…",
  "settings.inventory.login_first": "entre primeiro (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "você não segue nenhuma tag",
  "app.tags.bad": "uma tag tem de 2 a 30 letras, dígitos ou _ e começa com uma letra",
  "app.tags.missing": "não existe a tag #{tag}",
- "app.tags.failed": "não deu para alcançar suas tags · tente de novo daqui a pouco"
+ "app.tags.failed": "não deu para alcançar suas tags · tente de novo daqui a pouco",
+ "settings.inventory.starred": "\"{name}\" ganhou estrela",
+ "settings.inventory.unstarred": "\"{name}\" perdeu a estrela",
+ "net2.inv.star_unknown": "o servidor não disse se tem estrela · R lê de novo"
 }

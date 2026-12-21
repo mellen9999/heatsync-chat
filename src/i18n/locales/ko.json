@@ -1694,7 +1694,7 @@
  "settings.inventory.keys.filter": "입력하여 필터 · enter 또는 esc로 중지",
  "settings.inventory.keys.mine": "j k · J K 옮김 · n 이름 · m 슬롯 · x 제거 · u 되돌리기 · s 공유 · i 가져오기 · [ ] 탭",
  "settings.inventory.keys.removed": "j k 이동 · enter 복원 · [ ] 탭 · / 필터 · esc 닫기",
- "settings.inventory.keys.sets": "j k 이동 · enter 적용 · [ ] 탭 · / 필터 · esc 닫기",
+ "settings.inventory.keys.sets": "j k 이동 · enter 적용 · s ★ · [ ] 탭 · / 필터 · esc 닫기",
  "settings.inventory.keys.sure": "y 예 · n 아니오",
  "settings.inventory.loading": "불러오는 중…",
  "settings.inventory.login_first": "먼저 로그인 (ctrl-l)",
@@ -2154,5 +2154,8 @@
  "app.tags.none": "팔로우 중인 태그 없음",
  "app.tags.bad": "태그는 영문자로 시작하는 2~30자의 영문, 숫자, _ 입니다",
  "app.tags.missing": "#{tag} 태그가 없음",
- "app.tags.failed": "태그에 닿지 못함 · 잠시 후 다시 시도"
+ "app.tags.failed": "태그에 닿지 못함 · 잠시 후 다시 시도",
+ "settings.inventory.starred": "\"{name}\" 별표함",
+ "settings.inventory.unstarred": "\"{name}\" 별표 해제함",
+ "net2.inv.star_unknown": "별표 여부를 알려주지 않음 · R로 다시 읽기"
 }

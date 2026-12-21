@@ -1716,7 +1716,7 @@
  "settings.inventory.keys.filter": "pisz, by filtrować · enter lub esc kończy",
  "settings.inventory.keys.mine": "j k · J K przenieś · n nazwa · m slot · x usuń · u cofnij · s udostępnij · i import · [ ] karta",
  "settings.inventory.keys.removed": "j k ruch · enter przywraca · [ ] karta · / filtr · esc zamyka",
- "settings.inventory.keys.sets": "j k ruch · enter stosuje · [ ] karta · / filtr · esc zamyka",
+ "settings.inventory.keys.sets": "j k ruch · enter stosuje · s ★ · [ ] karta · / filtr · esc zamyka",
  "settings.inventory.keys.sure": "y tak · n nie",
  "settings.inventory.loading": "ładuję…",
  "settings.inventory.login_first": "zaloguj się najpierw (ctrl-l)",
@@ -2176,5 +2176,8 @@
  "app.tags.none": "nie obserwujesz żadnych tagów",
  "app.tags.bad": "tag ma od 2 do 30 liter, cyfr lub _ i zaczyna się literą",
  "app.tags.missing": "nie ma tagu #{tag}",
- "app.tags.failed": "nie udało się dotrzeć do tagów · spróbuj za chwilę"
+ "app.tags.failed": "nie udało się dotrzeć do tagów · spróbuj za chwilę",
+ "settings.inventory.starred": "\"{name}\" ma gwiazdkę",
+ "settings.inventory.unstarred": "\"{name}\" nie ma już gwiazdki",
+ "net2.inv.star_unknown": "serwer nie powiedział, czy jest gwiazdka · R czyta ponownie"
 }

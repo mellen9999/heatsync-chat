@@ -1749,7 +1749,7 @@
  "settings.inventory.keys.filter": "اكتب للتصفية · enter أو esc يوقف",
  "settings.inventory.keys.mine": "j k · J K نقل · n الاسم · m الخانة · x إزالة · u تراجع · s مشاركة · i استيراد · [ ] تبويب",
  "settings.inventory.keys.removed": "j k تنقل · enter استعادة · [ ] تبويب · / تصفية · esc إغلاق",
- "settings.inventory.keys.sets": "j k تنقل · enter تطبيق · [ ] تبويب · / تصفية · esc إغلاق",
+ "settings.inventory.keys.sets": "j k تنقل · enter تطبيق · s ★ · [ ] تبويب · / تصفية · esc إغلاق",
  "settings.inventory.keys.sure": "y نعم · n لا",
  "settings.inventory.loading": "جارٍ التحميل…",
  "settings.inventory.login_first": "سجّل الدخول أولًا (ctrl-l)",
@@ -2209,5 +2209,8 @@
  "app.tags.none": "لا تتابع أي وسم",
  "app.tags.bad": "الوسم من 2 إلى 30 حرفًا أو رقمًا أو _ ويبدأ بحرف",
  "app.tags.missing": "لا يوجد وسم باسم #{tag}",
- "app.tags.failed": "تعذّر الوصول إلى وسومك · حاول بعد قليل"
+ "app.tags.failed": "تعذّر الوصول إلى وسومك · حاول بعد قليل",
+ "settings.inventory.starred": "وُضعت نجمة على \"{name}\"",
+ "settings.inventory.unstarred": "أُزيلت النجمة عن \"{name}\"",
+ "net2.inv.star_unknown": "لم يقل الخادم إن كانت المجموعة بنجمة · اضغط R للقراءة من جديد"
 }

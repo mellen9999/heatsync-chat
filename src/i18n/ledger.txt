@@ -1573,6 +1573,7 @@ net2.inv.imported_n	baeb5998	ea6929dd
 net2.inv.no_link	8119e7ec	a71460f8
 net2.inv.redone	871bfc80	9da5a4f7
 net2.inv.restored	563101ef	65f05279
+net2.inv.star_unknown	1735ea94	fb230ca3
 net2.inv.undone	4ea24982	4c2f5585
 net2.links.accounts	2fcb5619	abd9475e
 net2.links.history	bc34a5f8	1582f1d0
@@ -1772,7 +1773,7 @@ settings.inventory.keys.ask	c4e315e2	037befea
 settings.inventory.keys.filter	230831da	907d11fe
 settings.inventory.keys.mine	0c0a75da	758af9de
 settings.inventory.keys.removed	1a69eef6	e61cfeac
-settings.inventory.keys.sets	dd5e31c3	441520ed
+settings.inventory.keys.sets	16901ea2	dd5477d6
 settings.inventory.keys.sure	1fd22beb	aa4c5c6c
 settings.inventory.loading	66612421	7df666b1
 settings.inventory.login_first	40825305	c740770a
@@ -1782,6 +1783,7 @@ settings.inventory.removed_msg	0a550f79	40bd02b8
 settings.inventory.renamed	2b31b592	7af10338
 settings.inventory.retry	da79aab9	88ddffd9
 settings.inventory.shared	8134d8f7	7ff90c88
+settings.inventory.starred	af597c2b	d163ef85
 settings.inventory.sure_apply	c16fc617	539d1899
 settings.inventory.sure_remove	ce763a2f	411dd5ce
 settings.inventory.tab.mine	7e89edb6	dc07dd5d
@@ -1797,6 +1799,7 @@ settings.inventory.tip.unshare	ca7d246c	4f9c9460
 settings.inventory.title	f105872d	de172109
 settings.inventory.title_n	85cd6d98	c4fcda48
 settings.inventory.unshared	dccebaca	f345527f
+settings.inventory.unstarred	f6dad2f0	31888a5b
 settings.inventory.upload	3c5c055c	920d3da5
 settings.inventory.uses	df3d6349	9226b76b
 settings.inventory.was	f4953f37	f2b2e0ce

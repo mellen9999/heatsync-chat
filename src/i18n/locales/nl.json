@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "typ om te filteren · enter of esc stopt",
  "settings.inventory.keys.mine": "j k · J K verplaatsen · n naam · m slot · x verwijderen · u ongedaan · s delen · i importeren · [ ] tab",
  "settings.inventory.keys.removed": "j k bewegen · enter herstelt · [ ] tab · / filter · esc sluit",
- "settings.inventory.keys.sets": "j k bewegen · enter past toe · [ ] tab · / filter · esc sluit",
+ "settings.inventory.keys.sets": "j k bewegen · enter past toe · s ★ · [ ] tab · / filter · esc sluit",
  "settings.inventory.keys.sure": "y ja · n nee",
  "settings.inventory.loading": "laden…",
  "settings.inventory.login_first": "log eerst in (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "je volgt geen tags",
  "app.tags.bad": "een tag is 2 tot 30 letters, cijfers of _ en begint met een letter",
  "app.tags.missing": "geen tag #{tag}",
- "app.tags.failed": "je tags zijn niet bereikbaar · probeer zo opnieuw"
+ "app.tags.failed": "je tags zijn niet bereikbaar · probeer zo opnieuw",
+ "settings.inventory.starred": "\"{name}\" heeft een ster",
+ "settings.inventory.unstarred": "\"{name}\" heeft geen ster meer",
+ "net2.inv.star_unknown": "de server zei niet of er een ster op staat · R leest opnieuw"
 }

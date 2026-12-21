@@ -1694,7 +1694,7 @@
  "settings.inventory.keys.filter": "ketik untuk filter · enter atau esc berhenti",
  "settings.inventory.keys.mine": "j k · J K bawa · n nama · m slot · x hapus · u urungkan · s bagikan · i impor · [ ] tab",
  "settings.inventory.keys.removed": "j k pindah · enter pulihkan · [ ] tab · / filter · esc tutup",
- "settings.inventory.keys.sets": "j k pindah · enter terapkan · [ ] tab · / filter · esc tutup",
+ "settings.inventory.keys.sets": "j k pindah · enter terapkan · s ★ · [ ] tab · / filter · esc tutup",
  "settings.inventory.keys.sure": "y ya · n tidak",
  "settings.inventory.loading": "memuat…",
  "settings.inventory.login_first": "masuk dulu (ctrl-l)",
@@ -2154,5 +2154,8 @@
  "app.tags.none": "kamu tidak mengikuti tag",
  "app.tags.bad": "tag terdiri dari 2 sampai 30 huruf, angka atau _ dan diawali huruf",
  "app.tags.missing": "tidak ada tag #{tag}",
- "app.tags.failed": "tidak bisa menjangkau tag-mu · coba lagi sebentar lagi"
+ "app.tags.failed": "tidak bisa menjangkau tag-mu · coba lagi sebentar lagi",
+ "settings.inventory.starred": "\"{name}\" diberi bintang",
+ "settings.inventory.unstarred": "bintang \"{name}\" dilepas",
+ "net2.inv.star_unknown": "server tidak bilang apakah berbintang · R baca lagi"
 }

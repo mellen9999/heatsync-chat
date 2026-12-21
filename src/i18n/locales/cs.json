@@ -1716,7 +1716,7 @@
  "settings.inventory.keys.filter": "piš pro filtr · enter nebo esc zastaví",
  "settings.inventory.keys.mine": "j k · J K přesun · n název · m slot · x odebrat · u zpět · s sdílet · i import · [ ] tab",
  "settings.inventory.keys.removed": "j k pohyb · enter obnoví · [ ] tab · / filtr · esc zavře",
- "settings.inventory.keys.sets": "j k pohyb · enter použije · [ ] tab · / filtr · esc zavře",
+ "settings.inventory.keys.sets": "j k pohyb · enter použije · s ★ · [ ] tab · / filtr · esc zavře",
  "settings.inventory.keys.sure": "y ano · n ne",
  "settings.inventory.loading": "načítám…",
  "settings.inventory.login_first": "nejdřív se přihlas (ctrl-l)",
@@ -2176,5 +2176,8 @@
  "app.tags.none": "nesleduješ žádné tagy",
  "app.tags.bad": "tag má 2 až 30 písmen, číslic nebo _ a začíná písmenem",
  "app.tags.missing": "tag #{tag} neexistuje",
- "app.tags.failed": "tagy se nepodařilo načíst · zkus to za chvíli"
+ "app.tags.failed": "tagy se nepodařilo načíst · zkus to za chvíli",
+ "settings.inventory.starred": "\"{name}\" má hvězdu",
+ "settings.inventory.unstarred": "\"{name}\" už nemá hvězdu",
+ "net2.inv.star_unknown": "server neřekl, jestli má hvězdu · R načte znovu"
 }

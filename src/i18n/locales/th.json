@@ -1694,7 +1694,7 @@
  "settings.inventory.keys.filter": "พิมพ์เพื่อกรอง · enter หรือ esc หยุด",
  "settings.inventory.keys.mine": "j k · J K เลื่อนช่อง · n ชื่อ · m ช่อง · x นำออก · u เลิกทำ · s แชร์ · i นำเข้า · [ ] แท็บ",
  "settings.inventory.keys.removed": "j k เลื่อน · enter กู้คืน · [ ] แท็บ · / กรอง · esc ปิด",
- "settings.inventory.keys.sets": "j k เลื่อน · enter ใช้ · [ ] แท็บ · / กรอง · esc ปิด",
+ "settings.inventory.keys.sets": "j k เลื่อน · enter ใช้ · s ★ · [ ] แท็บ · / กรอง · esc ปิด",
  "settings.inventory.keys.sure": "y ใช่ · n ไม่",
  "settings.inventory.loading": "กำลังโหลด…",
  "settings.inventory.login_first": "ล็อกอินก่อน (ctrl-l)",
@@ -2154,5 +2154,8 @@
  "app.tags.none": "ยังไม่ได้ติดตามแท็กใดเลย",
  "app.tags.bad": "แท็กยาว 2 ถึง 30 ตัว เป็นตัวอักษร ตัวเลข หรือ _ และขึ้นต้นด้วยตัวอักษร",
  "app.tags.missing": "ไม่มีแท็ก #{tag}",
- "app.tags.failed": "เข้าถึงแท็กของคุณไม่ได้ · ลองใหม่อีกครู่"
+ "app.tags.failed": "เข้าถึงแท็กของคุณไม่ได้ · ลองใหม่อีกครู่",
+ "settings.inventory.starred": "ติดดาว \"{name}\" แล้ว",
+ "settings.inventory.unstarred": "เอาดาวออกจาก \"{name}\" แล้ว",
+ "net2.inv.star_unknown": "เซิร์ฟเวอร์ไม่บอกว่ามีดาวหรือไม่ · กด R อ่านใหม่"
 }

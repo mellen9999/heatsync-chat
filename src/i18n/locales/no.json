@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "skriv for å filtrere · enter eller esc stopper",
  "settings.inventory.keys.mine": "j k · J K bær · n navn · m plass · x fjern · u angre · s del · i importer · [ ] fane",
  "settings.inventory.keys.removed": "j k flytt · enter gjenoppretter · [ ] fane · / filter · esc lukker",
- "settings.inventory.keys.sets": "j k flytt · enter bruker · [ ] fane · / filter · esc lukker",
+ "settings.inventory.keys.sets": "j k flytt · enter bruker · s ★ · [ ] fane · / filter · esc lukker",
  "settings.inventory.keys.sure": "y ja · n nei",
  "settings.inventory.loading": "laster…",
  "settings.inventory.login_first": "logg inn først (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "du følger ingen tagger",
  "app.tags.bad": "en tagg er 2 til 30 bokstaver, sifre eller _ og starter med en bokstav",
  "app.tags.missing": "ingen tagg #{tag}",
- "app.tags.failed": "kunne ikke nå taggene dine · prøv igjen om litt"
+ "app.tags.failed": "kunne ikke nå taggene dine · prøv igjen om litt",
+ "settings.inventory.starred": "\"{name}\" har fått stjerne",
+ "settings.inventory.unstarred": "\"{name}\" har ikke stjerne lenger",
+ "net2.inv.star_unknown": "serveren sa ikke om den har stjerne · R leser på nytt"
 }

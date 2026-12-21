@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "mag-type para mag-filter · enter o esc para tumigil",
  "settings.inventory.keys.mine": "j k · J K ibaba/itaas · n pangalan · m slot · x alisin · u undo · s i-share · i i-import · [ ] tab",
  "settings.inventory.keys.removed": "j k lumipat · enter ibalik · [ ] tab · / filter · esc isara",
- "settings.inventory.keys.sets": "j k lumipat · enter ilapat · [ ] tab · / filter · esc isara",
+ "settings.inventory.keys.sets": "j k lumipat · enter ilapat · s ★ · [ ] tab · / filter · esc isara",
  "settings.inventory.keys.sure": "y oo · n hindi",
  "settings.inventory.loading": "naglo-load…",
  "settings.inventory.login_first": "mag-log in muna (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "wala kang sinusundang tag",
  "app.tags.bad": "ang tag ay 2 hanggang 30 titik, numero o _, nagsisimula sa titik",
  "app.tags.missing": "walang tag na #{tag}",
- "app.tags.failed": "hindi maabot ang mga tag mo · subukan ulit mamaya"
+ "app.tags.failed": "hindi maabot ang mga tag mo · subukan ulit mamaya",
+ "settings.inventory.starred": "may star na ang \"{name}\"",
+ "settings.inventory.unstarred": "wala nang star ang \"{name}\"",
+ "net2.inv.star_unknown": "hindi sinabi ng server kung may star · R basahin ulit"
 }

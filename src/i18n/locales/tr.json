@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "filtrelemek için yaz · enter veya esc durdurur",
  "settings.inventory.keys.mine": "j k · J K taşı · n ad · m slot · x kaldır · u geri al · s paylaş · i içe aktar · [ ] sekme",
  "settings.inventory.keys.removed": "j k gez · enter geri yükler · [ ] sekme · / filtre · esc kapatır",
- "settings.inventory.keys.sets": "j k gez · enter uygular · [ ] sekme · / filtre · esc kapatır",
+ "settings.inventory.keys.sets": "j k gez · enter uygular · s ★ · [ ] sekme · / filtre · esc kapatır",
  "settings.inventory.keys.sure": "y evet · n hayır",
  "settings.inventory.loading": "yükleniyor…",
  "settings.inventory.login_first": "önce giriş yap (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "hiçbir etiketi takip etmiyorsun",
  "app.tags.bad": "etiket 2 ile 30 harf, rakam veya _ olur ve harfle başlar",
  "app.tags.missing": "#{tag} diye bir etiket yok",
- "app.tags.failed": "etiketlerine ulaşılamadı · biraz sonra tekrar dene"
+ "app.tags.failed": "etiketlerine ulaşılamadı · biraz sonra tekrar dene",
+ "settings.inventory.starred": "\"{name}\" yıldızlandı",
+ "settings.inventory.unstarred": "\"{name}\" yıldızı kaldırıldı",
+ "net2.inv.star_unknown": "sunucu yıldız durumunu söylemedi · R yeniden okur"
 }

@@ -1694,7 +1694,7 @@
  "settings.inventory.keys.filter": "輸入以篩選 · enter 或 esc 停止",
  "settings.inventory.keys.mine": "j k · J K 搬移 · n 名稱 · m 欄位 · x 移除 · u 復原 · s 分享 · i 匯入 · [ ] 分頁",
  "settings.inventory.keys.removed": "j k 移動 · enter 還原 · [ ] 分頁 · / 篩選 · esc 關閉",
- "settings.inventory.keys.sets": "j k 移動 · enter 套用 · [ ] 分頁 · / 篩選 · esc 關閉",
+ "settings.inventory.keys.sets": "j k 移動 · enter 套用 · s ★ · [ ] 分頁 · / 篩選 · esc 關閉",
  "settings.inventory.keys.sure": "y 是 · n 否",
  "settings.inventory.loading": "載入中…",
  "settings.inventory.login_first": "請先登入（ctrl-l）",
@@ -2154,5 +2154,8 @@
  "app.tags.none": "你沒有追蹤任何標籤",
  "app.tags.bad": "標籤是 2 到 30 個字母、數字或 _，以字母開頭",
  "app.tags.missing": "沒有 #{tag} 這個標籤",
- "app.tags.failed": "連不上你的標籤 · 稍後再試"
+ "app.tags.failed": "連不上你的標籤 · 稍後再試",
+ "settings.inventory.starred": "已為「{name}」加星號",
+ "settings.inventory.unstarred": "已取消「{name}」的星號",
+ "net2.inv.star_unknown": "伺服器沒說是否已加星號 · 按 R 重新讀取"
 }

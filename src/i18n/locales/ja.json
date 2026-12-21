@@ -1694,7 +1694,7 @@
  "settings.inventory.keys.filter": "入力で絞り込み · enter か esc で終了",
  "settings.inventory.keys.mine": "j k · J K 移動 · n 名前 · m スロット · x 削除 · u 元に戻す · s 共有 · i インポート · [ ] タブ",
  "settings.inventory.keys.removed": "j k 移動 · enter 復元 · [ ] タブ · / 絞り込み · esc 閉じる",
- "settings.inventory.keys.sets": "j k 移動 · enter 適用 · [ ] タブ · / 絞り込み · esc 閉じる",
+ "settings.inventory.keys.sets": "j k 移動 · enter 適用 · s ★ · [ ] タブ · / 絞り込み · esc 閉じる",
  "settings.inventory.keys.sure": "y はい · n いいえ",
  "settings.inventory.loading": "読み込み中…",
  "settings.inventory.login_first": "先にログイン (ctrl-l)",
@@ -2154,5 +2154,8 @@
  "app.tags.none": "フォロー中のタグはありません",
  "app.tags.bad": "タグは英字で始まる2〜30字の英数字か _ です",
  "app.tags.missing": "#{tag} というタグはありません",
- "app.tags.failed": "タグに届きませんでした · 少し待ってもう一度"
+ "app.tags.failed": "タグに届きませんでした · 少し待ってもう一度",
+ "settings.inventory.starred": "「{name}」にスターを付けた",
+ "settings.inventory.unstarred": "「{name}」のスターを外した",
+ "net2.inv.star_unknown": "スターの有無が返りませんでした · R で読み直す"
 }

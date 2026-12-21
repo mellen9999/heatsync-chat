@@ -1716,7 +1716,7 @@
  "settings.inventory.keys.filter": "печатайте для фильтра · enter или esc прекращает",
  "settings.inventory.keys.mine": "j k · J K сдвиг · n имя · m слот · x убрать · u отмена · s поделиться · i импорт · [ ] вкладка",
  "settings.inventory.keys.removed": "j k ход · enter вернуть · [ ] вкладка · / фильтр · esc закрыть",
- "settings.inventory.keys.sets": "j k ход · enter применить · [ ] вкладка · / фильтр · esc закрыть",
+ "settings.inventory.keys.sets": "j k ход · enter применить · s ★ · [ ] вкладка · / фильтр · esc закрыть",
  "settings.inventory.keys.sure": "y да · n нет",
  "settings.inventory.loading": "загрузка…",
  "settings.inventory.login_first": "сначала войдите (ctrl-l)",
@@ -2176,5 +2176,8 @@
  "app.tags.none": "ты не следишь ни за одним тегом",
  "app.tags.bad": "тег: от 2 до 30 букв, цифр или _, начинается с буквы",
  "app.tags.missing": "нет тега #{tag}",
- "app.tags.failed": "не достучался до твоих тегов · попробуй ещё раз через минуту"
+ "app.tags.failed": "не достучался до твоих тегов · попробуй ещё раз через минуту",
+ "settings.inventory.starred": "\"{name}\" со звездой",
+ "settings.inventory.unstarred": "у \"{name}\" больше нет звезды",
+ "net2.inv.star_unknown": "сервер не сказал, есть ли звезда · R читает заново"
 }

@@ -1705,7 +1705,7 @@
  "settings.inventory.keys.filter": "γράψε για φίλτρο · enter ή esc σταματά",
  "settings.inventory.keys.mine": "j k · J K μεταφορά · n όνομα · m θέση · x αφαίρεση · u αναίρεση · s κοινοποίηση · i εισαγωγή · [ ] καρτέλα",
  "settings.inventory.keys.removed": "j k κίνηση · enter επαναφέρει · [ ] καρτέλα · / φίλτρο · esc κλείνει",
- "settings.inventory.keys.sets": "j k κίνηση · enter εφαρμόζει · [ ] καρτέλα · / φίλτρο · esc κλείνει",
+ "settings.inventory.keys.sets": "j k κίνηση · enter εφαρμόζει · s ★ · [ ] καρτέλα · / φίλτρο · esc κλείνει",
  "settings.inventory.keys.sure": "y ναι · n όχι",
  "settings.inventory.loading": "φόρτωση…",
  "settings.inventory.login_first": "συνδέσου πρώτα (ctrl-l)",
@@ -2165,5 +2165,8 @@
  "app.tags.none": "δεν ακολουθείς κανένα tag",
  "app.tags.bad": "ένα tag έχει 2 έως 30 γράμματα, ψηφία ή _ και αρχίζει με γράμμα",
  "app.tags.missing": "δεν υπάρχει tag #{tag}",
- "app.tags.failed": "δεν έφτασα τα tags σου · δοκίμασε σε λίγο"
+ "app.tags.failed": "δεν έφτασα τα tags σου · δοκίμασε σε λίγο",
+ "settings.inventory.starred": "το \"{name}\" πήρε αστέρι",
+ "settings.inventory.unstarred": "το \"{name}\" έχασε το αστέρι",
+ "net2.inv.star_unknown": "ο server δεν είπε αν έχει αστέρι · R διαβάζει ξανά"
 }

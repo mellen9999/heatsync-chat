@@ -1716,7 +1716,7 @@
  "settings.inventory.keys.filter": "пиши для фільтра · enter чи esc зупиняє",
  "settings.inventory.keys.mine": "j k · J K перенести · n назва · m слот · x видалити · u скасувати · s поділитись · i імпорт · [ ] вкладка",
  "settings.inventory.keys.removed": "j k рух · enter відновлює · [ ] вкладка · / фільтр · esc закриває",
- "settings.inventory.keys.sets": "j k рух · enter застосовує · [ ] вкладка · / фільтр · esc закриває",
+ "settings.inventory.keys.sets": "j k рух · enter застосовує · s ★ · [ ] вкладка · / фільтр · esc закриває",
  "settings.inventory.keys.sure": "y так · n ні",
  "settings.inventory.loading": "завантаження…",
  "settings.inventory.login_first": "спочатку увійди (ctrl-l)",
@@ -2176,5 +2176,8 @@
  "app.tags.none": "ти не стежиш за жодним тегом",
  "app.tags.bad": "тег: від 2 до 30 літер, цифр або _, починається з літери",
  "app.tags.missing": "немає тега #{tag}",
- "app.tags.failed": "не вдалося дістатися до твоїх тегів · спробуй ще раз за хвилину"
+ "app.tags.failed": "не вдалося дістатися до твоїх тегів · спробуй ще раз за хвилину",
+ "settings.inventory.starred": "\"{name}\" зі зіркою",
+ "settings.inventory.unstarred": "\"{name}\" більше без зірки",
+ "net2.inv.star_unknown": "сервер не сказав, чи є зірка · R читає знову"
 }

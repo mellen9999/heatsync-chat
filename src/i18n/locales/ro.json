@@ -1716,7 +1716,7 @@
  "settings.inventory.keys.filter": "scrie ca să filtrezi · enter sau esc oprește",
  "settings.inventory.keys.mine": "j k · J K mută · n nume · m slot · x elimină · u anulează · s distribuie · i importă · [ ] tab",
  "settings.inventory.keys.removed": "j k mută · enter restaurează · [ ] tab · / filtrează · esc închide",
- "settings.inventory.keys.sets": "j k mută · enter aplică · [ ] tab · / filtrează · esc închide",
+ "settings.inventory.keys.sets": "j k mută · enter aplică · s ★ · [ ] tab · / filtrează · esc închide",
  "settings.inventory.keys.sure": "y da · n nu",
  "settings.inventory.loading": "se încarcă…",
  "settings.inventory.login_first": "conectează-te mai întâi (ctrl-l)",
@@ -2176,5 +2176,8 @@
  "app.tags.none": "nu urmărești niciun tag",
  "app.tags.bad": "un tag are 2 până la 30 de litere, cifre sau _ și începe cu o literă",
  "app.tags.missing": "nu există tagul #{tag}",
- "app.tags.failed": "nu am ajuns la tagurile tale · încearcă din nou în scurt timp"
+ "app.tags.failed": "nu am ajuns la tagurile tale · încearcă din nou în scurt timp",
+ "settings.inventory.starred": "\"{name}\" are stea",
+ "settings.inventory.unstarred": "\"{name}\" nu mai are stea",
+ "net2.inv.star_unknown": "serverul n-a spus dacă are stea · R citește din nou"
 }
