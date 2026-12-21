@@ -1167,6 +1167,30 @@ impl App {
         }
         self.mod_log(platform, &key, row.body.to_string());
       }
+      NetEvent::RelayUnban { platform, key, login, by } => {
+        // the lines still waiting show first, so the grey comes off the ones the ban took
+        let waiting = self.pacer.flush(&key);
+        self.relay_show(platform, &key, waiting, false);
+        let row = unbanned(platform, &login, &by);
+        self.chatlog.log(platform, &key, &row);
+        for i in self.tabs_with(platform, &key) {
+          let v = self.tabs[i].chat();
+          v.lift_ban(platform, &login);
+          v.push(row.clone());
+          self.touched(i);
+        }
+        self.mod_log(platform, &key, row.body.to_string());
+      }
+      NetEvent::RelayModes { platform, key, sets } => {
+        for set in sets {
+          let row = Message::system(now_ms(), platform, set.done());
+          self.chatlog.log(platform, &key, &row);
+          for i in self.tabs_with(platform, &key) {
+            self.tabs[i].chat().push(row.clone());
+            self.touched(i);
+          }
+        }
+      }
       NetEvent::RelayDelete { platform, key, id } => {
         // the line may still be waiting in the pacer: show it first, then grey it
         let waiting = self.pacer.flush(&key);
@@ -1238,7 +1262,7 @@ impl App {
 }
 
 mod removed;
-pub(super) use removed::{Removed, removed};
+pub(super) use removed::{Removed, removed, unbanned};
 
 #[cfg(test)]
 mod tests {

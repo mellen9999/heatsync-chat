@@ -731,6 +731,7 @@
  "chat2.stream.hype_start": "hype train — level {level}",
  "chat2.stream.subbed": "nag-subscribe si {who}",
  "chat2.stream.raided": "nag-raid sa {to} kasama ang {viewers} viewer",
+ "chat2.stream.raided_in": "nag-raid si {from} kasama ang {viewers} viewers",
  "chat2.stream.redeemed": "nag-redeem ng \"{title}\"",
  "chat2.stream.redeemed_cost": "nag-redeem ng \"{title}\" ({cost})",
  "chat2.stream.switched_to": "lumipat sa {game}",

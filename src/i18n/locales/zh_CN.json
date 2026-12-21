@@ -727,6 +727,7 @@
  "chat2.stream.hype_start": "hype train — 等级 {level}",
  "chat2.stream.subbed": "{who} 订阅了",
  "chat2.stream.raided": "带着 {viewers} 位观众突袭了 {to}",
+ "chat2.stream.raided_in": "{from} 带着 {viewers} 位观众突袭而来",
  "chat2.stream.redeemed": "兑换了「{title}」",
  "chat2.stream.redeemed_cost": "兑换了「{title}」（{cost}）",
  "chat2.stream.switched_to": "切换到 {game}",

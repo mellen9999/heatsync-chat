@@ -735,6 +735,7 @@
  "chat2.stream.hype_start": "hype train — poziom {level}",
  "chat2.stream.subbed": "{who} subskrybuje",
  "chat2.stream.raided": "zrobił rajd na {to} z {viewers} widzami",
+ "chat2.stream.raided_in": "{from} zrobił raid z {viewers} widzami",
  "chat2.stream.redeemed": "wykupił „{title}”",
  "chat2.stream.redeemed_cost": "wykupił „{title}” ({cost})",
  "chat2.stream.switched_to": "zmienił grę na {game}",

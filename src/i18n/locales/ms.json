@@ -727,6 +727,7 @@
  "chat2.stream.hype_start": "hype train — tahap {level}",
  "chat2.stream.subbed": "{who} melanggan",
  "chat2.stream.raided": "raid {to} dengan {viewers} penonton",
+ "chat2.stream.raided_in": "{from} raid masuk dengan {viewers} penonton",
  "chat2.stream.redeemed": "menebus \"{title}\"",
  "chat2.stream.redeemed_cost": "menebus \"{title}\" ({cost})",
  "chat2.stream.switched_to": "bertukar ke {game}",

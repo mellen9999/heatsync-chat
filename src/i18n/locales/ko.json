@@ -727,6 +727,7 @@
  "chat2.stream.hype_start": "하이프 트레인 — 레벨 {level}",
  "chat2.stream.subbed": "{who} 구독",
  "chat2.stream.raided": "시청자 {viewers}명과 {to} 레이드",
+ "chat2.stream.raided_in": "{from}이(가) 시청자 {viewers}명과 레이드 옴",
  "chat2.stream.redeemed": "\"{title}\" 리딤",
  "chat2.stream.redeemed_cost": "\"{title}\" 리딤 ({cost})",
  "chat2.stream.switched_to": "{game}(으)로 변경",

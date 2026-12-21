@@ -735,6 +735,7 @@
  "chat2.stream.hype_start": "hype train — רמה {level}",
  "chat2.stream.subbed": "{who} נרשם",
  "chat2.stream.raided": "עשה raid ל-{to} עם {viewers} צופים",
+ "chat2.stream.raided_in": "{from} הגיע ב-raid עם {viewers} צופים",
  "chat2.stream.redeemed": "מימש \"{title}\"",
  "chat2.stream.redeemed_cost": "מימש \"{title}\" ({cost})",
  "chat2.stream.switched_to": "עבר ל-{game}",

@@ -159,6 +159,25 @@ pub fn roomstate(tag: impl Fn(&str) -> Option<String>) -> Vec<Set> {
   out
 }
 
+// kick's `stream:room-mode` as changes: only the modes it names, in a twitch ROOMSTATE's units (slow seconds, followers
+// minutes with -1 off, subs and emote flags). Hostile: a mode of the wrong type is left out, numbers are bounded
+pub fn kick_moved(v: &Value) -> Vec<Set> {
+  let mut out = Vec::new();
+  if let Some(n) = v.get("slow").and_then(Value::as_i64) {
+    out.push(Set { mode: Mode::Slow, on: (n > 0).then(|| n.min(86_400) as u32) });
+  }
+  if let Some(on) = v.get("subs").and_then(Value::as_bool) {
+    out.push(Set { mode: Mode::Subs, on: on.then_some(0) });
+  }
+  if let Some(on) = v.get("emote").and_then(Value::as_bool) {
+    out.push(Set { mode: Mode::Emote, on: on.then_some(0) });
+  }
+  if let Some(n) = v.get("followers").and_then(Value::as_i64) {
+    out.push(Set { mode: Mode::Followers, on: (n >= 0).then(|| n.min(i64::from(FOLLOW_MAX)) as u32) });
+  }
+  out
+}
+
 // a typed duration (ext _parseModeDuration): seconds for slow (bare = s; m, h), minutes for followers
 // (bare = m; h, d, w; s rounds up to a minute)
 fn duration(arg: &str, secs: bool) -> Option<u32> {

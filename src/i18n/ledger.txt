@@ -747,6 +747,7 @@ chat2.stream.gifted	8bf99f66	bb0cd098
 chat2.stream.hype_end	42986713	c6e3fe5b
 chat2.stream.hype_start	302b50b7	f9ef771c
 chat2.stream.raided	964fc465	3b5dbbba
+chat2.stream.raided_in	bebe75db	0a962f1f
 chat2.stream.redeemed	e62afe50	2e7d8cb4
 chat2.stream.redeemed_cost	8311c81e	ef35d19a
 chat2.stream.subbed	65eaf06b	c41f59b6

@@ -144,6 +144,21 @@ pub enum NetEvent {
     penalty: crate::model::runs::Penalty,
     by: Box<str>,
   },
+  // a ban or timeout lifted in a relayed room (kick's unban): the grey comes off their lines and one row says so,
+  // "by <mod>" when the frame names the moderator (cleaned, bounded; empty = unnamed)
+  RelayUnban {
+    platform: Platform,
+    key: Box<str>,
+    login: Box<str>,
+    by: Box<str>,
+  },
+  // the modes that just moved in a relayed room (kick's slow, followers-only, subs-only, emote-only): one row each,
+  // in the words a twitch room's own mode change gets
+  RelayModes {
+    platform: Platform,
+    key: Box<str>,
+    sets: Vec<crate::model::modes::Set>,
+  },
   // one line a mod deleted in a relayed room, by the id it arrived with (kick names no one)
   RelayDelete {
     platform: Platform,

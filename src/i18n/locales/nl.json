@@ -731,6 +731,7 @@
  "chat2.stream.hype_start": "hype train — level {level}",
  "chat2.stream.subbed": "{who} heeft zich geabonneerd",
  "chat2.stream.raided": "raidde {to} met {viewers} kijkers",
+ "chat2.stream.raided_in": "{from} raidde binnen met {viewers} kijkers",
  "chat2.stream.redeemed": "wisselde \"{title}\" in",
  "chat2.stream.redeemed_cost": "wisselde \"{title}\" in ({cost})",
  "chat2.stream.switched_to": "wisselde naar {game}",

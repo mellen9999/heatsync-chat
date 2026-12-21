@@ -735,6 +735,7 @@
  "chat2.stream.hype_start": "hype train — nivel {level}",
  "chat2.stream.subbed": "{who} s-a abonat",
  "chat2.stream.raided": "a făcut raid pe {to} cu {viewers} spectatori",
+ "chat2.stream.raided_in": "{from} a venit în raid cu {viewers} spectatori",
  "chat2.stream.redeemed": "a răscumpărat \"{title}\"",
  "chat2.stream.redeemed_cost": "a răscumpărat \"{title}\" ({cost})",
  "chat2.stream.switched_to": "a trecut la {game}",

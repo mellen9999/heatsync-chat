@@ -575,6 +575,11 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       }
       let login: Box<str> =
         v.get("username").and_then(Value::as_str).filter(|u| ident::relay_key(u))?.to_lowercase().into();
+      let by = v.get("moderator").and_then(Value::as_str).map(relay::mod_name).unwrap_or_default();
+      // a lifted ban: the grey comes off, a row says so (a room we hold no tab for finds no tab to draw it in)
+      if v.get("action").and_then(Value::as_str) == Some("unban") {
+        return send(NetEvent::RelayUnban { platform: Platform::Kick, key, login, by });
+      }
       // the action the frame names decides the words: a timeout with no length is still a timeout
       let penalty = if v.get("action").and_then(Value::as_str) == Some("timeout") {
         let secs = v.get("durationSec").and_then(Value::as_u64).filter(|&s| s > 0);
@@ -582,7 +587,6 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       } else {
         Penalty::Ban
       };
-      let by = v.get("moderator").and_then(Value::as_str).map(relay::mod_name).unwrap_or_default();
       send(NetEvent::RelayClear { platform: Platform::Kick, key, login, penalty, by })
     }
     "youtube:chat" => {
@@ -735,6 +739,32 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       let what = if ty == "stream:sub" { stream_events::sub_text(v)? } else { stream_events::news_text(v, raid)? };
       let tone = if raid { stream_events::Tone::Raid } else { stream_events::Tone::Gift };
       st.gate.news(crate::util::time::now_ms(), platform, channel, tone, &what).and_then(|l| send(NetEvent::Stream(l)))
+    }
+    // a kick channel landing on this room, in the room's own tab: the raid row, under the raids switch
+    "stream:raid-in" => {
+      let channel: Box<str> = v.get("channel").and_then(Value::as_str)?.to_ascii_lowercase().into();
+      if v.get("platform").and_then(Value::as_str) != Some("kick")
+        || !ident::relay_key(&channel)
+        || !st.rooms.contains(&("kick", channel.clone()))
+      {
+        return None;
+      }
+      let what = stream_events::raid_in_text(v)?;
+      st.gate
+        .news(crate::util::time::now_ms(), Platform::Kick, channel, stream_events::Tone::Raid, &what)
+        .and_then(|l| send(NetEvent::Stream(l)))
+    }
+    // a kick room's modes that just moved (the server keeps the baseline and names only what changed): one row each
+    "stream:room-mode" => {
+      let channel: Box<str> = v.get("channel").and_then(Value::as_str)?.to_ascii_lowercase().into();
+      if v.get("platform").and_then(Value::as_str) != Some("kick")
+        || !ident::relay_key(&channel)
+        || !st.rooms.contains(&("kick", channel.clone()))
+      {
+        return None;
+      }
+      let sets = crate::model::modes::kick_moved(v);
+      (!sets.is_empty()).then(|| send(NetEvent::RelayModes { platform: Platform::Kick, key: channel, sets })).flatten()
     }
     // a connected twitch streamer's poll or prediction, in the room's own tab: the server's whole line
     // ("poll: <question> — a / b"). there is no poll switch here, so both ride the prediction one

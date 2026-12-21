@@ -727,6 +727,7 @@
  "chat2.stream.hype_start": "ハイプトレイン — レベル {level}",
  "chat2.stream.subbed": "{who} がサブスク",
  "chat2.stream.raided": "{viewers} 人で {to} をレイド",
+ "chat2.stream.raided_in": "{from} が視聴者 {viewers} 人でレイドしてきた",
  "chat2.stream.redeemed": "「{title}」を交換",
  "chat2.stream.redeemed_cost": "「{title}」を交換 ({cost})",
  "chat2.stream.switched_to": "{game} に変更",

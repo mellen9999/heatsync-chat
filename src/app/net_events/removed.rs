@@ -38,6 +38,11 @@ pub(in crate::app) fn removed(p: Platform, what: Removed) -> Message {
   m
 }
 
+// a ban or timeout lifted, as the ext's notice row words it: "bob was unbanned (by mod)"
+pub(in crate::app) fn unbanned(p: Platform, who: &str, by: &str) -> Message {
+  Message::system(now_ms(), p, by_mod(f("mod.log.unbanned", &[("target", who)]), by))
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;

@@ -735,6 +735,7 @@
  "chat2.stream.hype_start": "hype train — úroveň {level}",
  "chat2.stream.subbed": "{who} odoberá",
  "chat2.stream.raided": "raidoval {to} s {viewers} divákmi",
+ "chat2.stream.raided_in": "{from} raidol s {viewers} divákmi",
  "chat2.stream.redeemed": "uplatnil „{title}“",
  "chat2.stream.redeemed_cost": "uplatnil „{title}“ ({cost})",
  "chat2.stream.switched_to": "prepol na {game}",

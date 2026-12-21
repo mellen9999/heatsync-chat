@@ -386,6 +386,13 @@ pub fn news_text(v: &serde_json::Value, raid: bool) -> Option<String> {
   }
 }
 
+// kick's `stream:raid-in {from, viewers}`: a channel raided this room
+pub fn raid_in_text(v: &serde_json::Value) -> Option<String> {
+  let from = clean(v.get("from").and_then(serde_json::Value::as_str).unwrap_or(""));
+  let viewers = v.get("viewers").and_then(serde_json::Value::as_u64).unwrap_or(0).min(10_000_000);
+  (!from.is_empty()).then(|| f("chat2.stream.raided_in", &[("from", &from), ("viewers", &viewers.to_string())]))
+}
+
 // `stream:hype-start` / `stream:hype-end {level}`: the train's level, at least 1 and bounded
 pub fn hype_text(v: &serde_json::Value, ending: bool) -> String {
   let level = v.get("level").and_then(serde_json::Value::as_u64).unwrap_or(1).clamp(1, 1000);

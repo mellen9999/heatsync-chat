@@ -163,3 +163,66 @@ fn a_kick_removal_folds_the_same_way() {
   let i = a.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
   assert_eq!(a.tabs[i].view.bodies(), ["▸ 2 people timed out"]);
 }
+
+// a kick unban takes the grey off the person's kick lines, says so once (by whom when named), and leaves a twitch
+// namesake and a deleted line alone
+#[test]
+fn a_kick_unban_lifts_the_grey_and_says_so() {
+  let (net, _rx) = Net::tap();
+  let mut a = App::new(net, vec!["kick:xqc".into()], false);
+  a.resized(720, 400);
+  let i = a.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
+  let mut line = |id: &str, login: &str| {
+    let mut m = Message::system(1, Platform::Kick, "hi");
+    (m.id, m.login, m.nick, m.kind) = (id.into(), login.into(), login.into(), MsgKind::Chat);
+    a.tabs[i].chat().push(m);
+  };
+  line("a", "bob");
+  line("b", "bob");
+  line("c", "cat");
+  a.on_net(NetEvent::RelayClear {
+    platform: Platform::Kick,
+    key: "xqc".into(),
+    login: "bob".into(),
+    penalty: crate::model::runs::Penalty::Ban,
+    by: "".into(),
+  });
+  a.on_net(NetEvent::RelayDelete { platform: Platform::Kick, key: "xqc".into(), id: "b".into() });
+  let grey = |a: &App| {
+    a.tabs[i].view.msgs().filter(|m| m.kind == MsgKind::Chat).map(|m| m.has(flag::CLEARED)).collect::<Vec<_>>()
+  };
+  assert_eq!(grey(&a), [true, true, false]);
+  a.on_net(NetEvent::RelayUnban {
+    platform: Platform::Kick,
+    key: "xqc".into(),
+    login: "bob".into(),
+    by: "modman".into(),
+  });
+  assert_eq!(grey(&a), [false, true, false], "the banned line is back, the deleted one is not");
+  assert!(
+    a.tabs[i].view.bodies().iter().any(|b| &**b == "bob was unbanned (by modman)"),
+    "{:?}",
+    a.tabs[i].view.bodies()
+  );
+}
+
+// kick's moved modes are one row each, in the words a twitch room's own mode change gets
+#[test]
+fn a_kick_mode_change_is_one_row_per_mode() {
+  use crate::model::modes::{Mode, Set};
+  let (net, _rx) = Net::tap();
+  let mut a = App::new(net, vec!["kick:xqc".into()], false);
+  a.resized(720, 400);
+  a.on_net(NetEvent::RelayModes {
+    platform: Platform::Kick,
+    key: "xqc".into(),
+    sets: vec![
+      Set { mode: Mode::Slow, on: Some(30) },
+      Set { mode: Mode::Subs, on: Some(0) },
+      Set { mode: Mode::Followers, on: None },
+    ],
+  });
+  let i = a.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
+  let b = a.tabs[i].view.bodies();
+  assert_eq!(b.iter().map(|s| &**s).collect::<Vec<_>>(), ["slow mode on (30s)", "subs-only on", "followers-only off"]);
+}

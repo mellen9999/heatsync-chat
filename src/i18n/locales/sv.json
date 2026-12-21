@@ -731,6 +731,7 @@
  "chat2.stream.hype_start": "hype train — nivå {level}",
  "chat2.stream.subbed": "{who} prenumererade",
  "chat2.stream.raided": "raidade {to} med {viewers} tittare",
+ "chat2.stream.raided_in": "{from} raidade in med {viewers} tittare",
  "chat2.stream.redeemed": "löste in \"{title}\"",
  "chat2.stream.redeemed_cost": "löste in \"{title}\" ({cost})",
  "chat2.stream.switched_to": "bytte till {game}",

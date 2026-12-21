@@ -731,6 +731,7 @@
  "chat2.stream.hype_start": "hype train — επίπεδο {level}",
  "chat2.stream.subbed": "ο/η {who} έγινε συνδρομητής",
  "chat2.stream.raided": "έκανε raid στο {to} με {viewers} θεατές",
+ "chat2.stream.raided_in": "ο/η {from} έκανε raid με {viewers} θεατές",
  "chat2.stream.redeemed": "εξαργύρωσε \"{title}\"",
  "chat2.stream.redeemed_cost": "εξαργύρωσε \"{title}\" ({cost})",
  "chat2.stream.switched_to": "άλλαξε σε {game}",

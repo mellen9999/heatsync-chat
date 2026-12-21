@@ -735,6 +735,7 @@
  "chat2.stream.hype_start": "хайп-трейн — рівень {level}",
  "chat2.stream.subbed": "{who} підписався",
  "chat2.stream.raided": "зарейдив {to} із {viewers} глядачами",
+ "chat2.stream.raided_in": "{from} зарейдив із {viewers} глядачами",
  "chat2.stream.redeemed": "обміняв \"{title}\"",
  "chat2.stream.redeemed_cost": "обміняв \"{title}\" ({cost})",
  "chat2.stream.switched_to": "перейшов на {game}",

@@ -731,6 +731,7 @@
  "chat2.stream.hype_start": "hype train — level {level}",
  "chat2.stream.subbed": "{who} hat abonniert",
  "chat2.stream.raided": "hat {to} mit {viewers} Zuschauern geraidet",
+ "chat2.stream.raided_in": "{from} ist mit {viewers} zuschauern reingeraidet",
  "chat2.stream.redeemed": "hat \"{title}\" eingelöst",
  "chat2.stream.redeemed_cost": "hat \"{title}\" eingelöst ({cost})",
  "chat2.stream.switched_to": "wechselte zu {game}",

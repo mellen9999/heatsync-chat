@@ -731,6 +731,7 @@
  "chat2.stream.hype_start": "hype train — ниво {level}",
  "chat2.stream.subbed": "{who} се абонира",
  "chat2.stream.raided": "рейдна {to} с {viewers} зрители",
+ "chat2.stream.raided_in": "{from} направи raid с {viewers} зрители",
  "chat2.stream.redeemed": "осребри „{title}“",
  "chat2.stream.redeemed_cost": "осребри „{title}“ ({cost})",
  "chat2.stream.switched_to": "смени на {game}",

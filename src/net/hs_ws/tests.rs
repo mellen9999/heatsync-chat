@@ -336,6 +336,102 @@ fn a_kick_timeout_with_no_length_is_not_a_ban_and_names_its_moderator() {
   assert_eq!(got(base(json!({"moderator": 7}))), Some((Penalty::Timeout(None), String::new())));
 }
 
+// a kick unban names the person and the moderator, cleaned; a junk name is no unban, and it is never read as a ban
+#[test]
+fn a_kick_unban_names_the_person_and_the_moderator() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  let f = |user: Value, extra: Value| {
+    let mut v = json!({"type": "kick-moderation", "platform": "kick", "channel": "xqc", "action": "unban", "username": user, "timestamp": 1});
+    v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+    v
+  };
+  let mut got = |frame: Value| {
+    dispatch(&frame, &mut st, &out);
+    rx.try_iter().collect::<Vec<_>>()
+  };
+  let one = got(f(json!("Bob"), json!({"moderator": "Mod One"})));
+  assert!(
+    matches!(one.as_slice(), [NetEvent::RelayUnban { platform: Platform::Kick, key, login, by }]
+      if &**key == "xqc" && &**login == "bob" && &**by == "Mod One"),
+    "an unban lifts, it is not a ban"
+  );
+  let bare = got(f(json!("bob"), json!({})));
+  assert!(matches!(bare.as_slice(), [NetEvent::RelayUnban { by, .. }] if by.is_empty()));
+  for junk in [json!("a b\n"), json!(""), json!(7), Value::Null] {
+    assert!(got(f(junk, json!({}))).is_empty(), "no name drawable, nobody unbanned");
+  }
+  let hostile = format!("a\u{202e}b\n\u{0}c{}", "x".repeat(500));
+  let h = got(f(json!("bob"), json!({"moderator": hostile})));
+  assert!(matches!(h.as_slice(), [NetEvent::RelayUnban { by, .. }]
+    if by.starts_with("abc") && by.len() <= 40 && !by.chars().any(|c| c.is_control() || c == '\u{202e}')));
+}
+
+// kick's room modes that moved: each named mode is one change, in a twitch ROOMSTATE's units, in our rooms only
+#[test]
+fn a_kick_room_mode_frame_is_the_modes_that_moved() {
+  use crate::model::modes::{Mode, Set};
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  st.rooms.insert(("kick", "xqc".into()));
+  let f = |ch: &str, platform: &str, extra: Value| {
+    let mut v = json!({"type": "stream:room-mode", "platform": platform, "channel": ch});
+    v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+    v
+  };
+  assert!(
+    dispatch(&f("XQC", "kick", json!({"slow": 3, "subs": true, "emote": false, "followers": 10})), &mut st, &out)
+      .is_none()
+  );
+  let got: Vec<_> = rx.try_iter().collect();
+  assert!(matches!(got.as_slice(), [NetEvent::RelayModes { platform: Platform::Kick, key, sets }]
+  if &**key == "xqc" && sets == &[
+    Set { mode: Mode::Slow, on: Some(3) }, Set { mode: Mode::Subs, on: Some(0) },
+    Set { mode: Mode::Emote, on: None }, Set { mode: Mode::Followers, on: Some(10) },
+  ]));
+  // off: slow 0 and followers -1
+  dispatch(&f("xqc", "kick", json!({"slow": 0, "followers": -1})), &mut st, &out);
+  let off: Vec<_> = rx.try_iter().collect();
+  assert!(matches!(off.as_slice(), [NetEvent::RelayModes { sets, .. }]
+    if sets == &[Set { mode: Mode::Slow, on: None }, Set { mode: Mode::Followers, on: None }]));
+  // not our room, not kick, a hostile name, no modes, wrong types: nothing
+  dispatch(&f("forsen", "kick", json!({"slow": 3})), &mut st, &out);
+  dispatch(&f("xqc", "twitch", json!({"slow": 3})), &mut st, &out);
+  dispatch(&f("x q\n", "kick", json!({"slow": 3})), &mut st, &out);
+  dispatch(&f("xqc", "kick", json!({})), &mut st, &out);
+  dispatch(&f("xqc", "kick", json!({"slow": "3", "subs": 1, "emote": null, "followers": "x"})), &mut st, &out);
+  assert!(rx.try_iter().next().is_none());
+  // a long wait is bounded
+  dispatch(&f("xqc", "kick", json!({"slow": 9_000_000_000_i64, "followers": 9_000_000_000_i64})), &mut st, &out);
+  let big: Vec<_> = rx.try_iter().collect();
+  assert!(matches!(big.as_slice(), [NetEvent::RelayModes { sets, .. }]
+    if sets == &[Set { mode: Mode::Slow, on: Some(86_400) }, Set { mode: Mode::Followers, on: Some(129_600) }]));
+  assert!(st.unknown.is_empty(), "read, never an unknown frame");
+}
+
+// a kick channel raiding a room is the raid row in that room only, with the raider cleaned and the count bounded
+#[test]
+fn a_kick_raid_in_is_a_raid_line_in_its_own_room_only() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  st.rooms.insert(("kick", "alpha".into()));
+  let f = |ch: &str, platform: &str, from: Value, viewers: Value| json!({"type": "stream:raid-in", "platform": platform, "channel": ch, "from": from, "viewers": viewers});
+  dispatch(&f("Alpha", "kick", json!("Big\nRaider"), json!(346)), &mut st, &out);
+  let got: Vec<_> = rx.try_iter().collect();
+  assert!(matches!(got.as_slice(), [NetEvent::Stream(l)]
+      if l.tone == stream_events::Tone::Raid && &*l.text == "[alpha] ◆ Big Raider raided in with 346 viewers"));
+  dispatch(&f("forsen", "kick", json!("x"), json!(1)), &mut st, &out);
+  dispatch(&f("alpha", "twitch", json!("x"), json!(1)), &mut st, &out);
+  dispatch(&f("al pha\n", "kick", json!("x"), json!(1)), &mut st, &out);
+  dispatch(&f("alpha", "kick", json!(""), json!(1)), &mut st, &out);
+  dispatch(&f("alpha", "kick", Value::Null, json!(1)), &mut st, &out);
+  assert!(rx.try_iter().next().is_none(), "not our room, not kick, no raider are nothing");
+  assert!(st.unknown.is_empty());
+}
+
 // a kick delete names the line, never a person: it greys that line, and a junk or missing id removes nothing
 #[test]
 fn a_kick_delete_names_the_line() {
