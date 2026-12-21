@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "henüz okunamadı · birazdan tekrar dene",
  "settings.lists.title.named": "adın",
  "settings.said_name.label": "adın",
- "settings.said_name.tip": "sen yokken adını söyleyen satırlar"
+ "settings.said_name.tip": "sen yokken adını söyleyen satırlar",
+ "keys.cmd.readall": "tüm dm ve fısıltıları okundu say",
+ "app.readall.done": "tüm dm ve fısıltılar okundu",
+ "app.readall.failed": "okundu olarak işaretlenemedi · birazdan yeniden dene"
 }

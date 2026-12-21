@@ -2149,5 +2149,8 @@
  "settings.lists.named.wait": "поки не вдалося прочитати · спробуй ще раз трохи згодом",
  "settings.lists.title.named": "твоє ім'я",
  "settings.said_name.label": "твоє ім'я",
- "settings.said_name.tip": "рядки, де назвали твоє ім'я, поки тебе не було"
+ "settings.said_name.tip": "рядки, де назвали твоє ім'я, поки тебе не було",
+ "keys.cmd.readall": "позначити всі dm і шепоти прочитаними",
+ "app.readall.done": "усі dm і шепоти прочитано",
+ "app.readall.failed": "не вдалося позначити прочитаними · спробуй за хвилину"
 }

@@ -2127,5 +2127,8 @@
  "settings.lists.named.wait": "暂时读取不了 · 请稍后再试",
  "settings.lists.title.named": "你的名字",
  "settings.said_name.label": "你的名字",
- "settings.said_name.tip": "你不在时提到你名字的行"
+ "settings.said_name.tip": "你不在时提到你名字的行",
+ "keys.cmd.readall": "把所有私信和悄悄话标为已读",
+ "app.readall.done": "所有私信和悄悄话已读",
+ "app.readall.failed": "没能标为已读 · 稍后再试"
 }

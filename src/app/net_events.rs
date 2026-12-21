@@ -637,6 +637,7 @@ impl App {
       NetEvent::FollowEvents(res) => self.on_follow_events(res),
       NetEvent::Privacy(res) => self.on_privacy(res),
       NetEvent::OwnName(res) => self.on_ownname(res),
+      NetEvent::ReadAll(res) => self.on_read_all(res),
       NetEvent::RuleHit(h) => self.on_rule_hit(h),
       NetEvent::MuteSync(s) => self.on_mute_sync(s),
       NetEvent::ProfileColor(_)

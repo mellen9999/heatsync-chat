@@ -2149,5 +2149,8 @@
  "settings.lists.named.wait": "zatím se nepodařilo načíst · zkus to za chvíli",
  "settings.lists.title.named": "tvé jméno",
  "settings.said_name.label": "tvé jméno",
- "settings.said_name.tip": "řádky, které řekly tvé jméno, když jsi byl pryč"
+ "settings.said_name.tip": "řádky, které řekly tvé jméno, když jsi byl pryč",
+ "keys.cmd.readall": "označit všechna dm a whispery jako přečtená",
+ "app.readall.done": "všechna dm a whispery přečtena",
+ "app.readall.failed": "nepodařilo se je označit · zkus to za chvíli"
 }

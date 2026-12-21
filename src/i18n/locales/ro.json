@@ -2149,5 +2149,8 @@
  "settings.lists.named.wait": "încă nu s-a putut citi · încearcă din nou într-un moment",
  "settings.lists.title.named": "numele tău",
  "settings.said_name.label": "numele tău",
- "settings.said_name.tip": "rândurile care ți-au spus numele cât ai lipsit"
+ "settings.said_name.tip": "rândurile care ți-au spus numele cât ai lipsit",
+ "keys.cmd.readall": "marchează toate dm-urile și whisper-urile ca citite",
+ "app.readall.done": "toate dm-urile și whisper-urile citite",
+ "app.readall.failed": "nu am putut să le marchez citite · mai încearcă într-un moment"
 }

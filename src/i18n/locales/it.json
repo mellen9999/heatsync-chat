@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "non si riesce ancora a leggere · riprova tra un attimo",
  "settings.lists.title.named": "il tuo nome",
  "settings.said_name.label": "il tuo nome",
- "settings.said_name.tip": "le righe che hanno detto il tuo nome mentre non c'eri"
+ "settings.said_name.tip": "le righe che hanno detto il tuo nome mentre non c'eri",
+ "keys.cmd.readall": "segna tutti i dm e whisper come letti",
+ "app.readall.done": "tutti i dm e whisper letti",
+ "app.readall.failed": "impossibile segnarli come letti · riprova tra un attimo"
 }

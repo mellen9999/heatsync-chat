@@ -7,7 +7,9 @@ use super::App;
 use crate::i18n::f;
 use crate::model::message::Platform;
 use crate::model::usercmd::{self, Ctx};
-use crate::model::{chan, chantools, filtercmd, modcmd, modes, modsuite, notes, postcmd, settings, slash, whisper};
+use crate::model::{
+  chan, chantools, filtercmd, modcmd, modes, modsuite, notes, postcmd, settings, sitecmd, slash, whisper,
+};
 
 // does a built-in answer to `/name`? (the listed ones, and the aliases that are not listed)
 pub(super) fn builtin(name: &str) -> bool {
@@ -25,6 +27,7 @@ pub(super) fn builtin(name: &str) -> bool {
       || chantools::command(t).is_some()
       || modcmd::command(t).is_some()
       || postcmd::command(t).is_some()
+      || sitecmd::command(t).is_some()
       || whisper::command(t).is_some()
   })
 }

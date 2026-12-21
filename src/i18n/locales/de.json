@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "noch nicht lesbar · versuch es gleich nochmal",
  "settings.lists.title.named": "dein Name",
  "settings.said_name.label": "dein Name",
- "settings.said_name.tip": "die zeilen, die deinen namen sagten, als du weg warst"
+ "settings.said_name.tip": "die zeilen, die deinen namen sagten, als du weg warst",
+ "keys.cmd.readall": "alle DMs und Flüstern als gelesen markieren",
+ "app.readall.done": "alle DMs und Flüstern gelesen",
+ "app.readall.failed": "konnte sie nicht als gelesen markieren · gleich nochmal"
 }

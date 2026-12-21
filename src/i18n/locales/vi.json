@@ -2127,5 +2127,8 @@
  "settings.lists.named.wait": "chưa đọc được · thử lại sau ít phút",
  "settings.lists.title.named": "tên bạn",
  "settings.said_name.label": "tên bạn",
- "settings.said_name.tip": "những dòng nhắc tên bạn lúc bạn vắng mặt"
+ "settings.said_name.tip": "những dòng nhắc tên bạn lúc bạn vắng mặt",
+ "keys.cmd.readall": "đánh dấu đã đọc mọi dm và whisper",
+ "app.readall.done": "đã đọc hết dm và whisper",
+ "app.readall.failed": "không đánh dấu đã đọc được · thử lại sau giây lát"
 }

@@ -2127,5 +2127,8 @@
  "settings.lists.named.wait": "ยังอ่านไม่ได้ · ลองอีกครั้งในอีกสักครู่",
  "settings.lists.title.named": "ชื่อคุณ",
  "settings.said_name.label": "ชื่อคุณ",
- "settings.said_name.tip": "บรรทัดที่พูดชื่อคุณตอนที่คุณไม่อยู่"
+ "settings.said_name.tip": "บรรทัดที่พูดชื่อคุณตอนที่คุณไม่อยู่",
+ "keys.cmd.readall": "ทำเครื่องหมายอ่านแล้วทุก dm และการกระซิบ",
+ "app.readall.done": "อ่าน dm และการกระซิบทั้งหมดแล้ว",
+ "app.readall.failed": "ทำเครื่องหมายว่าอ่านแล้วไม่ได้ · ลองใหม่อีกครู่"
 }

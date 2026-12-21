@@ -2127,5 +2127,8 @@
  "settings.lists.named.wait": "まだ読み込めません · しばらくしてからもう一度",
  "settings.lists.title.named": "自分の名前",
  "settings.said_name.label": "自分の名前",
- "settings.said_name.tip": "留守中にあなたの名前を呼んだ行"
+ "settings.said_name.tip": "留守中にあなたの名前を呼んだ行",
+ "keys.cmd.readall": "すべての dm と whisper を既読にする",
+ "app.readall.done": "すべての dm と whisper を既読にしました",
+ "app.readall.failed": "既読にできませんでした · しばらくしてからもう一度"
 }

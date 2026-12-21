@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "impossible de lire pour l'instant · réessaie dans un moment",
  "settings.lists.title.named": "ton nom",
  "settings.said_name.label": "ton nom",
- "settings.said_name.tip": "les lignes qui ont dit ton nom pendant ton absence"
+ "settings.said_name.tip": "les lignes qui ont dit ton nom pendant ton absence",
+ "keys.cmd.readall": "marquer tous les dm et chuchotements comme lus",
+ "app.readall.done": "tous les dm et chuchotements lus",
+ "app.readall.failed": "impossible de les marquer comme lus · réessaie dans un instant"
 }

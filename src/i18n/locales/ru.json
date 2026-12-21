@@ -2149,5 +2149,8 @@
  "settings.lists.named.wait": "пока не удалось прочитать · попробуй ещё раз чуть позже",
  "settings.lists.title.named": "твоё имя",
  "settings.said_name.label": "твоё имя",
- "settings.said_name.tip": "строки, где назвали твоё имя, пока тебя не было"
+ "settings.said_name.tip": "строки, где назвали твоё имя, пока тебя не было",
+ "keys.cmd.readall": "отметить все лс и шёпоты прочитанными",
+ "app.readall.done": "все лс и шёпоты прочитаны",
+ "app.readall.failed": "не удалось отметить прочитанными · попробуй через минуту"
 }

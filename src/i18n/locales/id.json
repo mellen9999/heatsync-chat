@@ -2127,5 +2127,8 @@
  "settings.lists.named.wait": "belum bisa dibaca · coba lagi sebentar lagi",
  "settings.lists.title.named": "namamu",
  "settings.said_name.label": "namamu",
- "settings.said_name.tip": "baris yang menyebut namamu saat kamu pergi"
+ "settings.said_name.tip": "baris yang menyebut namamu saat kamu pergi",
+ "keys.cmd.readall": "tandai semua dm dan whisper sudah dibaca",
+ "app.readall.done": "semua dm dan whisper sudah dibaca",
+ "app.readall.failed": "gagal menandai dibaca · coba lagi sebentar lagi"
 }

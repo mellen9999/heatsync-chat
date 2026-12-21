@@ -223,6 +223,9 @@ impl App {
     } else if let Some(cmd) = crate::model::postcmd::command(&self.line.text) {
       self.line.take();
       self.post_slash(cmd);
+    } else if let Some(cmd) = crate::model::sitecmd::command(&self.line.text) {
+      self.line.take();
+      self.site_slash(cmd);
     } else {
       // whisper's come after (they are not asked here), so a name of yours never shadows /w
       return whisper::command(&self.line.text).is_none() && self.ucmd_send();

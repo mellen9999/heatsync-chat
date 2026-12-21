@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "couldn't read it yet · try again in a moment",
  "settings.lists.title.named": "your name",
  "settings.said_name.label": "your name",
- "settings.said_name.tip": "the lines that said your name while you were away"
+ "settings.said_name.tip": "the lines that said your name while you were away",
+ "keys.cmd.readall": "mark every dm and whisper read",
+ "app.readall.done": "all dms and whispers read",
+ "app.readall.failed": "couldn't mark them read · try again in a moment"
 }

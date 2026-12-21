@@ -2149,5 +2149,8 @@
  "settings.lists.named.wait": "jeszcze nie udało się wczytać · spróbuj za chwilę",
  "settings.lists.title.named": "twój nick",
  "settings.said_name.label": "twój nick",
- "settings.said_name.tip": "wiersze, które wypowiedziały twoje imię, gdy cię nie było"
+ "settings.said_name.tip": "wiersze, które wypowiedziały twoje imię, gdy cię nie było",
+ "keys.cmd.readall": "oznacz wszystkie dm i whispery jako przeczytane",
+ "app.readall.done": "wszystkie dm i whispery przeczytane",
+ "app.readall.failed": "nie udało się oznaczyć jako przeczytane · spróbuj za chwilę"
 }

@@ -98,6 +98,7 @@ pub mod sendto;
 pub mod sent_file;
 pub mod sentfold;
 pub mod settings;
+pub mod sitecmd;
 pub mod slash;
 pub mod stats;
 pub mod status;

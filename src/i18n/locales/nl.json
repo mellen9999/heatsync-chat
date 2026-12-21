@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "nog niet te lezen · probeer het zo opnieuw",
  "settings.lists.title.named": "jouw naam",
  "settings.said_name.label": "jouw naam",
- "settings.said_name.tip": "de regels die je naam zeiden terwijl je weg was"
+ "settings.said_name.tip": "de regels die je naam zeiden terwijl je weg was",
+ "keys.cmd.readall": "alle dm's en whispers als gelezen markeren",
+ "app.readall.done": "alle dm's en whispers gelezen",
+ "app.readall.failed": "kon ze niet als gelezen markeren · probeer zo opnieuw"
 }

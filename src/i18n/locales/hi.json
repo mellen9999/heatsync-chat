@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "अभी पढ़ा नहीं जा सका · थोड़ी देर में फिर कोशिश करें",
  "settings.lists.title.named": "तुम्हारा नाम",
  "settings.said_name.label": "तुम्हारा नाम",
- "settings.said_name.tip": "वे पंक्तियाँ जिन्होंने आपकी अनुपस्थिति में आपका नाम लिया"
+ "settings.said_name.tip": "वे पंक्तियाँ जिन्होंने आपकी अनुपस्थिति में आपका नाम लिया",
+ "keys.cmd.readall": "सभी dm और whisper पढ़े हुए करो",
+ "app.readall.done": "सभी dm और whisper पढ़े गए",
+ "app.readall.failed": "पढ़ा हुआ नहीं कर पाए · थोड़ी देर में फिर कोशिश करो"
 }

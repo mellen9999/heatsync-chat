@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "още не може да се прочете · опитай след малко",
  "settings.lists.title.named": "името ти",
  "settings.said_name.label": "името ти",
- "settings.said_name.tip": "редовете, в които е споменато името ти, докато те нямаше"
+ "settings.said_name.tip": "редовете, в които е споменато името ти, докато те нямаше",
+ "keys.cmd.readall": "маркирай всички dm и whisper като прочетени",
+ "app.readall.done": "всички dm и whisper са прочетени",
+ "app.readall.failed": "не успях да ги маркирам · опитай след малко"
 }

@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "hindi pa mabasa · subukan ulit mamaya",
  "settings.lists.title.named": "pangalan mo",
  "settings.said_name.label": "pangalan mo",
- "settings.said_name.tip": "ang mga linyang bumanggit ng pangalan mo habang wala ka"
+ "settings.said_name.tip": "ang mga linyang bumanggit ng pangalan mo habang wala ka",
+ "keys.cmd.readall": "markahan na nabasa ang lahat ng dm at whisper",
+ "app.readall.done": "nabasa na ang lahat ng dm at whisper",
+ "app.readall.failed": "hindi namarkahan na nabasa · subukan ulit sa ilang sandali"
 }

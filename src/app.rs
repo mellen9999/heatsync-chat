@@ -95,6 +95,7 @@ mod pushed;
 mod quick;
 mod raise;
 mod react;
+mod readall;
 mod render;
 mod report;
 mod resend;
@@ -108,6 +109,7 @@ mod select;
 mod sendas;
 mod sendto;
 mod sent;
+mod sitecmd;
 mod stats;
 mod status;
 mod stream;
@@ -218,6 +220,8 @@ mod tests_pushed;
 mod tests_reach;
 #[cfg(test)]
 mod tests_react;
+#[cfg(test)]
+mod tests_readall;
 #[cfg(test)]
 mod tests_report;
 #[cfg(test)]

@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "kunde inte läsas än · försök igen om en stund",
  "settings.lists.title.named": "ditt namn",
  "settings.said_name.label": "ditt namn",
- "settings.said_name.tip": "raderna som sa ditt namn medan du var borta"
+ "settings.said_name.tip": "raderna som sa ditt namn medan du var borta",
+ "keys.cmd.readall": "markera alla dm och viskningar som lästa",
+ "app.readall.done": "alla dm och viskningar lästa",
+ "app.readall.failed": "kunde inte markera som lästa · försök igen om en stund"
 }

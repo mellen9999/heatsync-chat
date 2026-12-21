@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "aún no se pudo leer · prueba en un momento",
  "settings.lists.title.named": "tu nombre",
  "settings.said_name.label": "tu nombre",
- "settings.said_name.tip": "las líneas que dijeron tu nombre mientras no estabas"
+ "settings.said_name.tip": "las líneas que dijeron tu nombre mientras no estabas",
+ "keys.cmd.readall": "marcar todos los dm y susurros como leídos",
+ "app.readall.done": "todos los dm y susurros leídos",
+ "app.readall.failed": "no se pudieron marcar como leídos · prueba en un momento"
 }

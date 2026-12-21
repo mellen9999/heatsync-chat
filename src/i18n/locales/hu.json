@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "még nem sikerült beolvasni · próbáld újra egy pillanat múlva",
  "settings.lists.title.named": "neved",
  "settings.said_name.label": "neved",
- "settings.said_name.tip": "a sorok, amelyek a távolléted alatt kimondták a neved"
+ "settings.said_name.tip": "a sorok, amelyek a távolléted alatt kimondták a neved",
+ "keys.cmd.readall": "minden dm és whisper olvasottnak jelölése",
+ "app.readall.done": "minden dm és whisper olvasott",
+ "app.readall.failed": "nem sikerült olvasottnak jelölni · próbáld újra egy pillanat múlva"
 }

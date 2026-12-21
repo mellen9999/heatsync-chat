@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "ainda não foi possível ler · tenta de novo daqui a pouco",
  "settings.lists.title.named": "o teu nome",
  "settings.said_name.label": "o teu nome",
- "settings.said_name.tip": "as linhas que disseram o teu nome enquanto estavas ausente"
+ "settings.said_name.tip": "as linhas que disseram o teu nome enquanto estavas ausente",
+ "keys.cmd.readall": "marcar todos os dms e sussurros como lidos",
+ "app.readall.done": "todos os dms e sussurros lidos",
+ "app.readall.failed": "não foi possível marcar como lidos · tenta daqui a pouco"
 }

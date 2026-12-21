@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "δεν διαβάστηκε ακόμη · δοκίμασε ξανά σε λίγο",
  "settings.lists.title.named": "το όνομά σου",
  "settings.said_name.label": "το όνομά σου",
- "settings.said_name.tip": "οι γραμμές που ανέφεραν το όνομά σου όσο έλειπες"
+ "settings.said_name.tip": "οι γραμμές που ανέφεραν το όνομά σου όσο έλειπες",
+ "keys.cmd.readall": "σήμανση όλων των dm και whisper ως αναγνωσμένα",
+ "app.readall.done": "όλα τα dm και whisper διαβάστηκαν",
+ "app.readall.failed": "δεν σημάνθηκαν ως αναγνωσμένα · δοκίμασε σε λίγο"
 }

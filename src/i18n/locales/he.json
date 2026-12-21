@@ -2149,5 +2149,8 @@
  "settings.lists.named.wait": "עדיין לא ניתן לקרוא · נסה שוב עוד רגע",
  "settings.lists.title.named": "השם שלך",
  "settings.said_name.label": "השם שלך",
- "settings.said_name.tip": "השורות שאמרו את שמך בזמן שלא היית"
+ "settings.said_name.tip": "השורות שאמרו את שמך בזמן שלא היית",
+ "keys.cmd.readall": "סמן את כל ה-DM וה-whisper כנקראו",
+ "app.readall.done": "כל ה-DM וה-whisper נקראו",
+ "app.readall.failed": "לא הצלחתי לסמן כנקראו · נסה שוב עוד רגע"
 }

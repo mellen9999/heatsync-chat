@@ -152,6 +152,8 @@ pub enum Cmd {
   Privacy(super::privacy::Op),
   // the said-your-name list: read it, or say it was looked at
   OwnName(super::ownname::Op),
+  // every dm and every whisper read
+  ReadAll,
   // your private note on a heatsync account (empty text clears it)
   PutNote {
     platform: Platform,
@@ -261,6 +263,7 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
     Cmd::FollowEvents(op) => super::followevents::run(http, token, op, out).await,
     Cmd::Privacy(op) => super::privacy::run(http, token, op, out).await,
     Cmd::OwnName(op) => super::ownname::run(http, token, op, out).await,
+    Cmd::ReadAll => super::readall::run(http, token, out).await,
     Cmd::Logs(req) => archive(&http, req, &out).await,
     Cmd::Gifs { q, epoch } => gifs(&http, q, epoch, &out).await,
     Cmd::Away => {

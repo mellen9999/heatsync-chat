@@ -404,6 +404,8 @@ app.quick.usage_set	710a5370	36e1da53
 app.quick.usage_tab	121011a5	85dd9d32
 app.quick.usage_user	e8ec9c97	e363608e
 app.quick.use_on_off	35be8f44	642c772e
+app.readall.done	6e3f7128	f376b6ac
+app.readall.failed	cda48ae8	c4ae1b3b
 app.render.back	7063489e	fa1d56a0
 app.render.prompt_filter	0b223520	e8c62c1f
 app.render.prompt_logs	832ae3cd	293c6886
@@ -883,6 +885,7 @@ keys.cmd.predictions	fba9f896	12daf041
 keys.cmd.purge	3a0ddb33	f4e660db
 keys.cmd.r	3eb1aa72	9ef39b5b
 keys.cmd.re	9658aeed	d070fc1d
+keys.cmd.readall	153e3537	88f84012
 keys.cmd.reset	abea8e80	9cc11bd5
 keys.cmd.resolveprediction	7840cbac	5b6f47a3
 keys.cmd.rule	17f967eb	df4748ae

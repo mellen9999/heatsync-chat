@@ -2182,5 +2182,8 @@
  "settings.lists.named.wait": "تعذّرت القراءة الآن · حاول بعد قليل",
  "settings.lists.title.named": "اسمك",
  "settings.said_name.label": "اسمك",
- "settings.said_name.tip": "الأسطر التي ذكرت اسمك وأنت غائب"
+ "settings.said_name.tip": "الأسطر التي ذكرت اسمك وأنت غائب",
+ "keys.cmd.readall": "وضع علامة مقروء على كل الرسائل الخاصة والهمسات",
+ "app.readall.done": "تم وضع علامة مقروء على كل الرسائل والهمسات",
+ "app.readall.failed": "تعذّر وضع علامة مقروء · حاول بعد قليل"
 }

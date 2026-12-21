@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "ei voitu vielä lukea · yritä hetken päästä uudelleen",
  "settings.lists.title.named": "nimesi",
  "settings.said_name.label": "nimesi",
- "settings.said_name.tip": "rivit, jotka sanoivat nimesi sinun ollessasi poissa"
+ "settings.said_name.tip": "rivit, jotka sanoivat nimesi sinun ollessasi poissa",
+ "keys.cmd.readall": "merkitse kaikki dm:t ja kuiskaukset luetuiksi",
+ "app.readall.done": "kaikki dm:t ja kuiskaukset luettu",
+ "app.readall.failed": "luetuiksi merkitseminen ei onnistunut · yritä hetken päästä"
 }

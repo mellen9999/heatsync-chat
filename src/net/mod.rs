@@ -54,6 +54,7 @@ pub mod pinact;
 pub mod pred;
 pub mod privacy;
 pub mod pushed;
+pub mod readall;
 mod recent;
 pub mod relay;
 mod retry;
@@ -645,6 +646,8 @@ pub enum NetEvent {
   Privacy(Result<privacy::Got, privacy::Fail>),
   // the said-your-name list: the read
   OwnName(Result<crate::model::ownname::View, ownname::Fail>),
+  // /readall: every dm and whisper marked read on the account
+  ReadAll(Result<(), readall::Fail>),
   // heatsync stored a dm of ours: the row `key` is that dm (digits), so it can be taken back
   DmStored {
     key: u64,

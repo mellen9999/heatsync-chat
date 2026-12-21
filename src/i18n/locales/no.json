@@ -2138,5 +2138,8 @@
  "settings.lists.named.wait": "kunne ikke leses ennå · prøv igjen om litt",
  "settings.lists.title.named": "navnet ditt",
  "settings.said_name.label": "navnet ditt",
- "settings.said_name.tip": "linjene som nevnte navnet ditt mens du var borte"
+ "settings.said_name.tip": "linjene som nevnte navnet ditt mens du var borte",
+ "keys.cmd.readall": "merk alle dm og whispers som lest",
+ "app.readall.done": "alle dm og whispers lest",
+ "app.readall.failed": "kunne ikke merke dem som lest · prøv igjen om litt"
 }
