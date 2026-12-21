@@ -2152,5 +2152,9 @@
  "settings.said_name.tip": "השורות שאמרו את שמך בזמן שלא היית",
  "keys.cmd.readall": "סמן את כל ה-DM וה-whisper כנקראו",
  "app.readall.done": "כל ה-DM וה-whisper נקראו",
- "app.readall.failed": "לא הצלחתי לסמן כנקראו · נסה שוב עוד רגע"
+ "app.readall.failed": "לא הצלחתי לסמן כנקראו · נסה שוב עוד רגע",
+ "keys.cmd.trending": "האנשים עם הכי הרבה heat",
+ "app.browse.title.trending": "במגמה",
+ "app.browse.empty": "אין כאן כלום",
+ "settings.screen.hint_browse": "j k הזזה · enter פותח · r שואל שוב · esc סוגר"
 }

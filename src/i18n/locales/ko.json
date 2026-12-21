@@ -2130,5 +2130,9 @@
  "settings.said_name.tip": "자리를 비운 사이 내 이름을 말한 줄",
  "keys.cmd.readall": "모든 dm과 whisper를 읽음으로 표시",
  "app.readall.done": "모든 dm과 whisper를 읽음 처리했어요",
- "app.readall.failed": "읽음 처리하지 못했어요 · 잠시 후 다시 시도하세요"
+ "app.readall.failed": "읽음 처리하지 못했어요 · 잠시 후 다시 시도하세요",
+ "keys.cmd.trending": "heat가 가장 많은 사람들",
+ "app.browse.title.trending": "인기",
+ "app.browse.empty": "여기엔 아무것도 없어요",
+ "settings.screen.hint_browse": "j k 이동 · enter 열기 · r 다시 요청 · esc 닫기"
 }

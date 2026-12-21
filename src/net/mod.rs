@@ -3,6 +3,7 @@
 pub mod auth;
 mod avatars;
 pub mod blocked;
+pub mod browse;
 mod catalog;
 mod chan_emotes;
 pub mod chantools;
@@ -648,6 +649,11 @@ pub enum NetEvent {
   OwnName(Result<crate::model::ownname::View, ownname::Fail>),
   // /readall: every dm and whisper marked read on the account
   ReadAll(Result<(), readall::Fail>),
+  // a list of the site read for the browse screen: the ask's number, then its rows or the status that said why not
+  Browse {
+    id: u32,
+    res: Result<browse::Got, u16>,
+  },
   // heatsync stored a dm of ours: the row `key` is that dm (digits), so it can be taken back
   DmStored {
     key: u64,

@@ -2130,5 +2130,9 @@
  "settings.said_name.tip": "baris yang menyebut namamu semasa kamu tiada",
  "keys.cmd.readall": "tandakan semua dm dan whisper sebagai dibaca",
  "app.readall.done": "semua dm dan whisper sudah dibaca",
- "app.readall.failed": "tidak dapat menandakan dibaca · cuba lagi sebentar"
+ "app.readall.failed": "tidak dapat menandakan dibaca · cuba lagi sebentar",
+ "keys.cmd.trending": "orang dengan heat paling banyak",
+ "app.browse.title.trending": "sedang tular",
+ "app.browse.empty": "tiada apa-apa di sini",
+ "settings.screen.hint_browse": "j k alih · enter buka · r tanya semula · esc tutup"
 }

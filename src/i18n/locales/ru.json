@@ -2152,5 +2152,9 @@
  "settings.said_name.tip": "строки, где назвали твоё имя, пока тебя не было",
  "keys.cmd.readall": "отметить все лс и шёпоты прочитанными",
  "app.readall.done": "все лс и шёпоты прочитаны",
- "app.readall.failed": "не удалось отметить прочитанными · попробуй через минуту"
+ "app.readall.failed": "не удалось отметить прочитанными · попробуй через минуту",
+ "keys.cmd.trending": "люди с самым большим heat",
+ "app.browse.title.trending": "в тренде",
+ "app.browse.empty": "здесь пусто",
+ "settings.screen.hint_browse": "j k вверх-вниз · enter открыть · r спросить снова · esc закрыть"
 }

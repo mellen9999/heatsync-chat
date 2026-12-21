@@ -5,6 +5,8 @@
 pub enum Cmd {
   // /readall: every dm and every whisper read, on the account (and so on every client)
   ReadAll,
+  // /trending: the people with the most heat
+  Trending,
 }
 
 pub fn command(text: &str) -> Option<Cmd> {
@@ -13,6 +15,7 @@ pub fn command(text: &str) -> Option<Cmd> {
   let rest = rest.trim();
   match word.to_ascii_lowercase().as_str() {
     "/readall" if rest.is_empty() => Some(Cmd::ReadAll),
+    "/trending" if rest.is_empty() => Some(Cmd::Trending),
     _ => None,
   }
 }
@@ -28,5 +31,13 @@ mod tests {
     assert_eq!(command("/readall now"), None);
     assert_eq!(command("/read"), None);
     assert_eq!(command("readall"), None);
+  }
+
+  #[test]
+  fn trending_takes_no_words() {
+    assert_eq!(command("/trending"), Some(Cmd::Trending));
+    assert_eq!(command(" /Trending "), Some(Cmd::Trending));
+    assert_eq!(command("/trending now"), None);
+    assert_eq!(command("/trend"), None);
   }
 }

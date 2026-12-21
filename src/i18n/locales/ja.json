@@ -2130,5 +2130,9 @@
  "settings.said_name.tip": "留守中にあなたの名前を呼んだ行",
  "keys.cmd.readall": "すべての dm と whisper を既読にする",
  "app.readall.done": "すべての dm と whisper を既読にしました",
- "app.readall.failed": "既読にできませんでした · しばらくしてからもう一度"
+ "app.readall.failed": "既読にできませんでした · しばらくしてからもう一度",
+ "keys.cmd.trending": "heat が一番多い人たち",
+ "app.browse.title.trending": "トレンド",
+ "app.browse.empty": "ここには何もありません",
+ "settings.screen.hint_browse": "j k 移動 · enter 開く · r もう一度 · esc 閉じる"
 }

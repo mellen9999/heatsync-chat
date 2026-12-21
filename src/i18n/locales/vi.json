@@ -2130,5 +2130,9 @@
  "settings.said_name.tip": "những dòng nhắc tên bạn lúc bạn vắng mặt",
  "keys.cmd.readall": "đánh dấu đã đọc mọi dm và whisper",
  "app.readall.done": "đã đọc hết dm và whisper",
- "app.readall.failed": "không đánh dấu đã đọc được · thử lại sau giây lát"
+ "app.readall.failed": "không đánh dấu đã đọc được · thử lại sau giây lát",
+ "keys.cmd.trending": "những người có nhiều heat nhất",
+ "app.browse.title.trending": "thịnh hành",
+ "app.browse.empty": "không có gì ở đây",
+ "settings.screen.hint_browse": "j k di chuyển · enter mở · r hỏi lại · esc đóng"
 }

@@ -2141,5 +2141,9 @@
  "settings.said_name.tip": "a sorok, amelyek a távolléted alatt kimondták a neved",
  "keys.cmd.readall": "minden dm és whisper olvasottnak jelölése",
  "app.readall.done": "minden dm és whisper olvasott",
- "app.readall.failed": "nem sikerült olvasottnak jelölni · próbáld újra egy pillanat múlva"
+ "app.readall.failed": "nem sikerült olvasottnak jelölni · próbáld újra egy pillanat múlva",
+ "keys.cmd.trending": "a legtöbb heattel rendelkező emberek",
+ "app.browse.title.trending": "felkapott",
+ "app.browse.empty": "itt nincs semmi",
+ "settings.screen.hint_browse": "j k mozgás · enter megnyit · r újra kér · esc bezár"
 }

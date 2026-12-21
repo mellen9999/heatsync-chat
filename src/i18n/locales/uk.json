@@ -2152,5 +2152,9 @@
  "settings.said_name.tip": "рядки, де назвали твоє ім'я, поки тебе не було",
  "keys.cmd.readall": "позначити всі dm і шепоти прочитаними",
  "app.readall.done": "усі dm і шепоти прочитано",
- "app.readall.failed": "не вдалося позначити прочитаними · спробуй за хвилину"
+ "app.readall.failed": "не вдалося позначити прочитаними · спробуй за хвилину",
+ "keys.cmd.trending": "люди з найбільшим heat",
+ "app.browse.title.trending": "у тренді",
+ "app.browse.empty": "тут порожньо",
+ "settings.screen.hint_browse": "j k вгору-вниз · enter відкрити · r спитати знову · esc закрити"
 }

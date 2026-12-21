@@ -2141,5 +2141,9 @@
  "settings.said_name.tip": "linjerne, der nævnte dit navn, mens du var væk",
  "keys.cmd.readall": "markér alle dm og whispers som læst",
  "app.readall.done": "alle dm og whispers læst",
- "app.readall.failed": "kunne ikke markere dem læst · prøv igen om lidt"
+ "app.readall.failed": "kunne ikke markere dem læst · prøv igen om lidt",
+ "keys.cmd.trending": "folkene med mest heat",
+ "app.browse.title.trending": "trender",
+ "app.browse.empty": "intet her",
+ "settings.screen.hint_browse": "j k flyt · enter åbner · r spørger igen · esc lukker"
 }

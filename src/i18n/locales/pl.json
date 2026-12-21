@@ -2152,5 +2152,9 @@
  "settings.said_name.tip": "wiersze, które wypowiedziały twoje imię, gdy cię nie było",
  "keys.cmd.readall": "oznacz wszystkie dm i whispery jako przeczytane",
  "app.readall.done": "wszystkie dm i whispery przeczytane",
- "app.readall.failed": "nie udało się oznaczyć jako przeczytane · spróbuj za chwilę"
+ "app.readall.failed": "nie udało się oznaczyć jako przeczytane · spróbuj za chwilę",
+ "keys.cmd.trending": "ludzie z największym heatem",
+ "app.browse.title.trending": "na czasie",
+ "app.browse.empty": "nic tu nie ma",
+ "settings.screen.hint_browse": "j k ruch · enter otwiera · r pyta ponownie · esc zamyka"
 }

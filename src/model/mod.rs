@@ -1,5 +1,6 @@
 pub mod automod;
 pub mod blocked;
+pub mod browse;
 pub mod card;
 pub mod cardlinks;
 pub mod catalog;

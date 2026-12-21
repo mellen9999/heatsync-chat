@@ -2141,5 +2141,9 @@
  "settings.said_name.tip": "rivit, jotka sanoivat nimesi sinun ollessasi poissa",
  "keys.cmd.readall": "merkitse kaikki dm:t ja kuiskaukset luetuiksi",
  "app.readall.done": "kaikki dm:t ja kuiskaukset luettu",
- "app.readall.failed": "luetuiksi merkitseminen ei onnistunut · yritä hetken päästä"
+ "app.readall.failed": "luetuiksi merkitseminen ei onnistunut · yritä hetken päästä",
+ "keys.cmd.trending": "ihmiset joilla on eniten heat",
+ "app.browse.title.trending": "trendaavat",
+ "app.browse.empty": "ei mitään täällä",
+ "settings.screen.hint_browse": "j k liiku · enter avaa · r kysyy uudelleen · esc sulkee"
 }

@@ -2130,5 +2130,9 @@
  "settings.said_name.tip": "baris yang menyebut namamu saat kamu pergi",
  "keys.cmd.readall": "tandai semua dm dan whisper sudah dibaca",
  "app.readall.done": "semua dm dan whisper sudah dibaca",
- "app.readall.failed": "gagal menandai dibaca · coba lagi sebentar lagi"
+ "app.readall.failed": "gagal menandai dibaca · coba lagi sebentar lagi",
+ "keys.cmd.trending": "orang dengan heat terbanyak",
+ "app.browse.title.trending": "trending",
+ "app.browse.empty": "tidak ada apa-apa",
+ "settings.screen.hint_browse": "j k pindah · enter buka · r tanya lagi · esc tutup"
 }

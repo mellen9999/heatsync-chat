@@ -26,6 +26,8 @@ app.account.tip.login	e1f063d3	40bf031e
 app.account.tip.logout	11a9650d	d552d927
 app.account.tip.send_as	7719aa64	dbb60014
 app.account.tip.send_out	3d870493	7abb5fc0
+app.browse.empty	9132d4f0	e131525d
+app.browse.title.trending	e7307d98	d87550c9
 app.builtin.empty_feed	2d252613	30eb0e13
 app.builtin.empty_mentions	c6934898	e82281ff
 app.builtin.empty_modlog	89674336	78a36519
@@ -906,6 +908,7 @@ keys.cmd.tab	5a5cf07c	aff7e816
 keys.cmd.tableflip	812c8c32	9902b6cc
 keys.cmd.timeout	bf02de90	f722060a
 keys.cmd.tour	9501a59b	c275938c
+keys.cmd.trending	c985de81	5d650b68
 keys.cmd.unban	e3918868	d25064ee
 keys.cmd.unbanreason	7799ac52	e9c24cff
 keys.cmd.unbanrequests	e683b9bb	f894ae34
@@ -1916,6 +1919,7 @@ settings.screen.hint_account	38c2dc4f	b632f150
 settings.screen.hint_add_term	555966a2	deba22c9
 settings.screen.hint_blocked	3bb93d85	6b47fcbe
 settings.screen.hint_blocked_confirm	2ef36dfb	cdb9457c
+settings.screen.hint_browse	72c66c65	585fe77f
 settings.screen.hint_esc_closes	0268cfef	6547eefc
 settings.screen.hint_filter	230831da	907d11fe
 settings.screen.hint_following	54e7f84d	0730d4ff

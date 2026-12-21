@@ -2130,5 +2130,9 @@
  "settings.said_name.tip": "บรรทัดที่พูดชื่อคุณตอนที่คุณไม่อยู่",
  "keys.cmd.readall": "ทำเครื่องหมายอ่านแล้วทุก dm และการกระซิบ",
  "app.readall.done": "อ่าน dm และการกระซิบทั้งหมดแล้ว",
- "app.readall.failed": "ทำเครื่องหมายว่าอ่านแล้วไม่ได้ · ลองใหม่อีกครู่"
+ "app.readall.failed": "ทำเครื่องหมายว่าอ่านแล้วไม่ได้ · ลองใหม่อีกครู่",
+ "keys.cmd.trending": "คนที่มี heat มากที่สุด",
+ "app.browse.title.trending": "มาแรง",
+ "app.browse.empty": "ไม่มีอะไรที่นี่",
+ "settings.screen.hint_browse": "j k เลื่อน · enter เปิด · r ถามใหม่ · esc ปิด"
 }

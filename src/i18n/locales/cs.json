@@ -2152,5 +2152,9 @@
  "settings.said_name.tip": "řádky, které řekly tvé jméno, když jsi byl pryč",
  "keys.cmd.readall": "označit všechna dm a whispery jako přečtená",
  "app.readall.done": "všechna dm a whispery přečtena",
- "app.readall.failed": "nepodařilo se je označit · zkus to za chvíli"
+ "app.readall.failed": "nepodařilo se je označit · zkus to za chvíli",
+ "keys.cmd.trending": "lidé s nejvíc heatu",
+ "app.browse.title.trending": "populární",
+ "app.browse.empty": "nic tu není",
+ "settings.screen.hint_browse": "j k pohyb · enter otevře · r znovu načte · esc zavře"
 }

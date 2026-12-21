@@ -2141,5 +2141,9 @@
  "settings.said_name.tip": "वे पंक्तियाँ जिन्होंने आपकी अनुपस्थिति में आपका नाम लिया",
  "keys.cmd.readall": "सभी dm और whisper पढ़े हुए करो",
  "app.readall.done": "सभी dm और whisper पढ़े गए",
- "app.readall.failed": "पढ़ा हुआ नहीं कर पाए · थोड़ी देर में फिर कोशिश करो"
+ "app.readall.failed": "पढ़ा हुआ नहीं कर पाए · थोड़ी देर में फिर कोशिश करो",
+ "keys.cmd.trending": "सबसे ज़्यादा heat वाले लोग",
+ "app.browse.title.trending": "ट्रेंडिंग",
+ "app.browse.empty": "यहाँ कुछ नहीं",
+ "settings.screen.hint_browse": "j k चलो · enter खोलता है · r फिर पूछो · esc बंद"
 }

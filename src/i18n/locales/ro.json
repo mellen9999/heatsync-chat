@@ -2152,5 +2152,9 @@
  "settings.said_name.tip": "rândurile care ți-au spus numele cât ai lipsit",
  "keys.cmd.readall": "marchează toate dm-urile și whisper-urile ca citite",
  "app.readall.done": "toate dm-urile și whisper-urile citite",
- "app.readall.failed": "nu am putut să le marchez citite · mai încearcă într-un moment"
+ "app.readall.failed": "nu am putut să le marchez citite · mai încearcă într-un moment",
+ "keys.cmd.trending": "oamenii cu cel mai mult heat",
+ "app.browse.title.trending": "în tendințe",
+ "app.browse.empty": "nimic aici",
+ "settings.screen.hint_browse": "j k mută · enter deschide · r cere din nou · esc închide"
 }

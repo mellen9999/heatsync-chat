@@ -2141,5 +2141,9 @@
  "settings.said_name.tip": "the lines that said your name while you were away",
  "keys.cmd.readall": "mark every dm and whisper read",
  "app.readall.done": "all dms and whispers read",
- "app.readall.failed": "couldn't mark them read · try again in a moment"
+ "app.readall.failed": "couldn't mark them read · try again in a moment",
+ "keys.cmd.trending": "the people with the most heat",
+ "app.browse.title.trending": "trending",
+ "app.browse.empty": "nothing here",
+ "settings.screen.hint_browse": "j k move · enter opens · r asks again · esc closes"
 }

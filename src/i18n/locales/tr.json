@@ -2141,5 +2141,9 @@
  "settings.said_name.tip": "sen yokken adını söyleyen satırlar",
  "keys.cmd.readall": "tüm dm ve fısıltıları okundu say",
  "app.readall.done": "tüm dm ve fısıltılar okundu",
- "app.readall.failed": "okundu olarak işaretlenemedi · birazdan yeniden dene"
+ "app.readall.failed": "okundu olarak işaretlenemedi · birazdan yeniden dene",
+ "keys.cmd.trending": "en çok heat'i olan insanlar",
+ "app.browse.title.trending": "trend",
+ "app.browse.empty": "burada bir şey yok",
+ "settings.screen.hint_browse": "j k git · enter açar · r yeniden sorar · esc kapatır"
 }

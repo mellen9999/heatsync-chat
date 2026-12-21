@@ -1,0 +1,124 @@
+// the lists the site keeps that anyone may read, drawn as rows on one screen (app/browse.rs): the people with the most
+// heat, the hottest streams, the live categories and the searches. pure: no ui, no net. every row came from a
+// server and every word of it is a stranger's, so a name or a line is cleaned and cut here and the count is capped
+use serde_json::Value;
+
+use super::message::Platform;
+
+// the most rows one list keeps
+pub const MAX_ROWS: usize = 100;
+const NAME: usize = 40;
+
+// what enter does on a row
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Act {
+  // nothing to open
+  None,
+  // a person's card: where they were seen (platform, room: may be empty) and their login
+  Who(Platform, Box<str>, Box<str>),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Row {
+  pub a: String,
+  pub b: String,
+  pub act: Act,
+}
+
+// one line of a stranger's words: control characters blank, runs of space one, cut to `max` characters
+pub fn one_line(s: &str, max: usize) -> String {
+  let s: String = crate::util::blank(s).take(max * 4).collect();
+  s.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(max).collect()
+}
+
+fn text<'a>(v: &'a Value, k: &str) -> &'a str {
+  v.get(k).and_then(Value::as_str).unwrap_or("")
+}
+
+// a login as the platforms keep it: short, no spaces or controls (the card asks the site, which checks it again)
+fn login(s: &str) -> Option<Box<str>> {
+  let s = s.trim();
+  ((1..=40).contains(&s.chars().count()) && !s.chars().any(|c| c.is_control() || c.is_whitespace() || c == '/'))
+    .then(|| s.to_ascii_lowercase().into())
+}
+
+// `GET /api/profiles/trending`: the people with the most heat, hottest first. None = no list in the answer. a
+// person with no name is left out
+pub fn trending(v: &Value) -> Option<Vec<Row>> {
+  let list = v.get("profiles")?.as_array()?;
+  let mut rows = Vec::new();
+  for p in list {
+    if rows.len() >= MAX_ROWS {
+      break;
+    }
+    let name = ["displayName", "username"].into_iter().map(|k| one_line(text(p, k), NAME)).find(|n| !n.is_empty());
+    let Some(name) = name else { continue };
+    let heat = p
+      .pointer("/stats/total_heat")
+      .and_then(|h| h.as_u64().or_else(|| h.as_f64().map(|f| f.max(0.0) as u64)))
+      .unwrap_or(0);
+    let mut b = match heat {
+      0 => String::new(),
+      1..=9 => heat.to_string(),
+      _ => format!("{heat}°"),
+    };
+    for (k, w) in [("twitch_is_live", "twitch"), ("kick_is_live", "kick")] {
+      if p.get(k).and_then(Value::as_bool) == Some(true) {
+        b.push_str(&format!("  ●{w}"));
+      }
+    }
+    let act = [(Platform::Twitch, "twitch_username"), (Platform::Kick, "kick_username")]
+      .into_iter()
+      .find_map(|(pl, k)| login(text(p, k)).map(|l| Act::Who(pl, "".into(), l)))
+      .unwrap_or(Act::None);
+    rows.push(Row { a: format!("{:>2} {name}", rows.len() + 1), b: b.trim_start().to_owned(), act });
+  }
+  Some(rows)
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  use serde_json::json;
+
+  #[test]
+  fn trending_is_the_servers_order_with_heat_and_where_they_are_live() {
+    let v = json!({"profiles": [
+      {"displayName": "Amy", "username": "amy", "twitch_username": "Amy", "stats": {"total_heat": 1200},
+       "twitch_is_live": true, "kick_is_live": true},
+      {"displayName": null, "username": "bob", "kick_username": "bob_k", "stats": {"total_heat": 7}, "kick_is_live": true},
+      {"displayName": "Cat", "stats": {"total_heat": 0}, "twitch_is_live": false},
+      {"stats": {"total_heat": 5}},
+      {"displayName": "Dan", "stats": {}},
+    ]});
+    let r = trending(&v).unwrap();
+    let lines: Vec<String> = r.iter().map(|r| format!("{}|{}", r.a, r.b)).collect();
+    assert_eq!(lines, [" 1 Amy|1200°  ●twitch  ●kick", " 2 bob|7  ●kick", " 3 Cat|", " 4 Dan|"]);
+    assert_eq!(r[0].act, Act::Who(Platform::Twitch, "".into(), "amy".into()));
+    assert_eq!(r[1].act, Act::Who(Platform::Kick, "".into(), "bob_k".into()));
+    assert_eq!(r[2].act, Act::None, "no platform name: nothing to open");
+  }
+
+  #[test]
+  fn a_stranger_is_cleaned_and_cut_and_the_list_is_capped() {
+    let v = json!({"profiles": [
+      {"displayName": " a\u{1b}[31m  b\nc ", "stats": {"total_heat": 3}},
+      {"displayName": "x".repeat(200), "twitch_username": "a/b", "stats": {"total_heat": 3.9}},
+    ]});
+    let r = trending(&v).unwrap();
+    assert_eq!(r[0].a, " 1 a [31m b c");
+    assert_eq!(r[1].a.chars().count(), 3 + NAME);
+    assert_eq!(r[1].b, "3", "a fraction is a whole number");
+    assert_eq!(r[1].act, Act::None, "a name with a slash is not a login");
+    let many: Vec<Value> = (0..MAX_ROWS + 20).map(|i| json!({"username": format!("u{i}")})).collect();
+    assert_eq!(trending(&json!({ "profiles": many })).unwrap().len(), MAX_ROWS);
+  }
+
+  #[test]
+  fn an_answer_with_no_list_is_no_answer_and_an_empty_list_is_empty() {
+    for bad in [json!(null), json!({"error": "x"}), json!({"profiles": "no"}), json!([])] {
+      assert!(trending(&bad).is_none(), "{bad}");
+    }
+    assert_eq!(trending(&json!({"profiles": []})), Some(Vec::new()));
+  }
+}

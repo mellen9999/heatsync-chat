@@ -2141,5 +2141,9 @@
  "settings.said_name.tip": "ang mga linyang bumanggit ng pangalan mo habang wala ka",
  "keys.cmd.readall": "markahan na nabasa ang lahat ng dm at whisper",
  "app.readall.done": "nabasa na ang lahat ng dm at whisper",
- "app.readall.failed": "hindi namarkahan na nabasa · subukan ulit sa ilang sandali"
+ "app.readall.failed": "hindi namarkahan na nabasa · subukan ulit sa ilang sandali",
+ "keys.cmd.trending": "ang mga taong may pinakamaraming heat",
+ "app.browse.title.trending": "trending",
+ "app.browse.empty": "walang laman dito",
+ "settings.screen.hint_browse": "j k galaw · enter buksan · r tanungin ulit · esc isara"
 }

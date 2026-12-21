@@ -2152,5 +2152,9 @@
  "settings.said_name.tip": "riadky, ktoré povedali tvoje meno, kým si bol preč",
  "keys.cmd.readall": "označiť všetky dm a šepoty ako prečítané",
  "app.readall.done": "všetky dm a šepoty prečítané",
- "app.readall.failed": "nepodarilo sa ich označiť · skús to o chvíľu"
+ "app.readall.failed": "nepodarilo sa ich označiť · skús to o chvíľu",
+ "keys.cmd.trending": "ľudia s najväčším heatom",
+ "app.browse.title.trending": "trendy",
+ "app.browse.empty": "nič tu nie je",
+ "settings.screen.hint_browse": "j k pohyb · enter otvorí · r znova načíta · esc zavrie"
 }

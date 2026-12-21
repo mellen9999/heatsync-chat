@@ -15,6 +15,7 @@ mod acct;
 mod alert_peek;
 mod backup;
 mod blocked;
+mod browse;
 mod builtin;
 mod card;
 mod cardclip;
@@ -128,6 +129,8 @@ mod tests_blocks;
 mod tests_box_vectors;
 #[cfg(test)]
 mod tests_boxmods;
+#[cfg(test)]
+mod tests_browse;
 #[cfg(test)]
 mod tests_cardclip;
 #[cfg(test)]
@@ -497,6 +500,8 @@ pub struct App {
   following: following::Following,
   // your twitch follows being picked into tabs (import.rs)
   import: import::Import,
+  // the site's public lists screen (browse.rs)
+  browse: browse::Browse,
   // the saved posts screen (saved.rs)
   saved: saved::Saved,
   // hint mode: the letters over what can be pressed
@@ -807,6 +812,7 @@ impl App {
       held: Default::default(),
       following: Default::default(),
       import: Default::default(),
+      browse: Default::default(),
       saved: Default::default(),
       hints: None,
       notes: crate::model::notes::Notes::load(),

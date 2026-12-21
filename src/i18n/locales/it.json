@@ -2141,5 +2141,9 @@
  "settings.said_name.tip": "le righe che hanno detto il tuo nome mentre non c'eri",
  "keys.cmd.readall": "segna tutti i dm e whisper come letti",
  "app.readall.done": "tutti i dm e whisper letti",
- "app.readall.failed": "impossibile segnarli come letti · riprova tra un attimo"
+ "app.readall.failed": "impossibile segnarli come letti · riprova tra un attimo",
+ "keys.cmd.trending": "le persone con più heat",
+ "app.browse.title.trending": "in tendenza",
+ "app.browse.empty": "niente qui",
+ "settings.screen.hint_browse": "j k muovi · enter apre · r richiede · esc chiude"
 }

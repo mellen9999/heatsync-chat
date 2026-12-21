@@ -2141,5 +2141,9 @@
  "settings.said_name.tip": "редовете, в които е споменато името ти, докато те нямаше",
  "keys.cmd.readall": "маркирай всички dm и whisper като прочетени",
  "app.readall.done": "всички dm и whisper са прочетени",
- "app.readall.failed": "не успях да ги маркирам · опитай след малко"
+ "app.readall.failed": "не успях да ги маркирам · опитай след малко",
+ "keys.cmd.trending": "хората с най-много heat",
+ "app.browse.title.trending": "в тренд",
+ "app.browse.empty": "тук няма нищо",
+ "settings.screen.hint_browse": "j k движение · enter отваря · r пита пак · esc затваря"
 }

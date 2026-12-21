@@ -2141,5 +2141,9 @@
  "settings.said_name.tip": "raderna som sa ditt namn medan du var borta",
  "keys.cmd.readall": "markera alla dm och viskningar som lästa",
  "app.readall.done": "alla dm och viskningar lästa",
- "app.readall.failed": "kunde inte markera som lästa · försök igen om en stund"
+ "app.readall.failed": "kunde inte markera som lästa · försök igen om en stund",
+ "keys.cmd.trending": "folket med mest heat",
+ "app.browse.title.trending": "trendar",
+ "app.browse.empty": "inget här",
+ "settings.screen.hint_browse": "j k flytta · enter öppnar · r frågar igen · esc stänger"
 }

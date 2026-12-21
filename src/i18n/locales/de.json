@@ -2141,5 +2141,9 @@
  "settings.said_name.tip": "die zeilen, die deinen namen sagten, als du weg warst",
  "keys.cmd.readall": "alle DMs und Flüstern als gelesen markieren",
  "app.readall.done": "alle DMs und Flüstern gelesen",
- "app.readall.failed": "konnte sie nicht als gelesen markieren · gleich nochmal"
+ "app.readall.failed": "konnte sie nicht als gelesen markieren · gleich nochmal",
+ "keys.cmd.trending": "die Leute mit der meisten Heat",
+ "app.browse.title.trending": "im Trend",
+ "app.browse.empty": "hier ist nichts",
+ "settings.screen.hint_browse": "j k bewegen · enter öffnet · r fragt neu · esc schließt"
 }

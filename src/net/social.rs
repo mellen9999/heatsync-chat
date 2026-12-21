@@ -154,6 +154,11 @@ pub enum Cmd {
   OwnName(super::ownname::Op),
   // every dm and every whisper read
   ReadAll,
+  // a public list of the site for the browse screen (the ask's number comes back with the answer)
+  Browse {
+    id: u32,
+    ask: super::browse::Ask,
+  },
   // you are typing in this dm thread (its id, digits)
   DmTyping {
     thread: Box<str>,
@@ -268,6 +273,7 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
     Cmd::Privacy(op) => super::privacy::run(http, token, op, out).await,
     Cmd::OwnName(op) => super::ownname::run(http, token, op, out).await,
     Cmd::ReadAll => super::readall::run(http, token, out).await,
+    Cmd::Browse { id, ask } => super::browse::run(http, id, ask, out).await,
     Cmd::DmTyping { thread } => {
       if let Some(t) = token {
         super::dmthreads::typing(&http, &t, &thread).await;
