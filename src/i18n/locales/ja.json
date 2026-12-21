@@ -2113,5 +2113,18 @@
  "chat1.inbox.plus_ending": "plusは{date}に終了します。続けるには更新してください",
  "chat1.inbox.plus_ended": "plusは{date}に終了しました。戻すには更新してください",
  "settings.paint_builder.label": "ペイント・シーンビルダー",
- "settings.paint_builder.tip": "heatsync.org で自分の名前のペイントやシーンを作れます。plus 機能。enter でページを開きます"
+ "settings.paint_builder.tip": "heatsync.org で自分の名前のペイントやシーンを作れます。plus 機能。enter でページを開きます",
+ "app.ownname.unread": "{n}件の新着: 誰かがあなたの名前を呼びました · 設定 › 自分の名前",
+ "settings.lists.hint.named": "留守中にあなたの名前を呼んだ行",
+ "settings.lists.keys.named": "j k 移動 · enterでサイトで行を開く · escで閉じる",
+ "settings.lists.named.empty": "この1日、あなたの名前を呼んだ人はいません",
+ "settings.lists.named.login": "ログインすると、誰があなたの名前を呼んだか見られます",
+ "settings.lists.named.no_name": "先にtwitch、kick、youtubeの名前をアカウントに連携してください",
+ "settings.lists.named.off": "オフ · アカウント画面で「自分の名前を含む行を残す」をオンに",
+ "settings.lists.named.pending": "この1日を確認中…",
+ "settings.lists.named.timeout": "この1日を確認できませんでした。新しい行はこれまでどおりここに表示されます",
+ "settings.lists.named.wait": "まだ読み込めません · しばらくしてからもう一度",
+ "settings.lists.title.named": "自分の名前",
+ "settings.said_name.label": "自分の名前",
+ "settings.said_name.tip": "留守中にあなたの名前を呼んだ行"
 }

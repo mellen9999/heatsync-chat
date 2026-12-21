@@ -47,6 +47,7 @@ pub mod mutes;
 mod origin;
 mod origins;
 mod owner;
+pub mod ownname;
 mod personal;
 pub mod pin;
 pub mod pinact;
@@ -627,6 +628,8 @@ pub enum NetEvent {
   FollowEvents(Result<followevents::Got, followevents::Fail>),
   // the account's privacy switches: the read, and a write's answer
   Privacy(Result<privacy::Got, privacy::Fail>),
+  // the said-your-name list: the read
+  OwnName(Result<crate::model::ownname::View, ownname::Fail>),
   // heatsync stored a dm of ours: the row `key` is that dm (digits), so it can be taken back
   DmStored {
     key: u64,

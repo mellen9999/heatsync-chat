@@ -2124,5 +2124,18 @@
  "chat1.inbox.plus_ending": "seu plus termina em {date}. renove para mantê-lo",
  "chat1.inbox.plus_ended": "seu plus terminou em {date}. renove para tê-lo de volta",
  "settings.paint_builder.label": "criador de pinturas e cenas",
- "settings.paint_builder.tip": "crie sua própria pintura ou cena de nome no heatsync.org, um recurso plus. enter abre a página"
+ "settings.paint_builder.tip": "crie sua própria pintura ou cena de nome no heatsync.org, um recurso plus. enter abre a página",
+ "app.ownname.unread": "{n} novas: alguém disse seu nome · ajustes › seu nome",
+ "settings.lists.hint.named": "as linhas que disseram seu nome enquanto você estava fora",
+ "settings.lists.keys.named": "j k mover · enter abre a linha no site · esc fecha",
+ "settings.lists.named.empty": "ninguém falou seu nome no último dia",
+ "settings.lists.named.login": "entre para ver quem disse seu nome",
+ "settings.lists.named.no_name": "vincule primeiro um nome do twitch, kick ou youtube à sua conta",
+ "settings.lists.named.off": "desligado · ligue «guardar linhas que dizem meu nome» na tela da conta",
+ "settings.lists.named.pending": "checando o último dia…",
+ "settings.lists.named.timeout": "não deu pra checar o último dia. as linhas novas ainda vão aparecer aqui",
+ "settings.lists.named.wait": "ainda não deu para ler · tente de novo daqui a pouco",
+ "settings.lists.title.named": "seu nome",
+ "settings.said_name.label": "seu nome",
+ "settings.said_name.tip": "as linhas que disseram seu nome enquanto você estava fora"
 }

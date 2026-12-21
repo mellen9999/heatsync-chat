@@ -2135,5 +2135,18 @@
  "chat1.inbox.plus_ending": "твій plus закінчується {date}. подовж, щоб зберегти його",
  "chat1.inbox.plus_ended": "твій plus закінчився {date}. подовж, щоб повернути його",
  "settings.paint_builder.label": "конструктор фарб і сцен",
- "settings.paint_builder.tip": "зроби власну фарбу або сцену для ніка на heatsync.org, функція plus. enter відкриває сторінку"
+ "settings.paint_builder.tip": "зроби власну фарбу або сцену для ніка на heatsync.org, функція plus. enter відкриває сторінку",
+ "app.ownname.unread": "{n} нових: хтось назвав твоє ім'я · налаштування › твоє ім'я",
+ "settings.lists.hint.named": "рядки, де назвали твоє ім'я, поки тебе не було",
+ "settings.lists.keys.named": "j k переміщення · enter відкриває рядок на сайті · esc закриває",
+ "settings.lists.named.empty": "за останню добу ніхто не назвав твоє ім'я",
+ "settings.lists.named.login": "увійди, щоб побачити, хто назвав твоє ім'я",
+ "settings.lists.named.no_name": "спершу прив'яжи до облікового запису ім'я twitch, kick або youtube",
+ "settings.lists.named.off": "вимкнено · увімкни «зберігати рядки з моїм іменем» на екрані облікового запису",
+ "settings.lists.named.pending": "перевіряю останню добу…",
+ "settings.lists.named.timeout": "не вдалося перевірити останню добу. нові рядки все одно з'являться тут",
+ "settings.lists.named.wait": "поки не вдалося прочитати · спробуй ще раз трохи згодом",
+ "settings.lists.title.named": "твоє ім'я",
+ "settings.said_name.label": "твоє ім'я",
+ "settings.said_name.tip": "рядки, де назвали твоє ім'я, поки тебе не було"
 }

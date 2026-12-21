@@ -2124,5 +2124,18 @@
  "chat1.inbox.plus_ending": "matatapos ang plus mo sa {date}. mag-renew para manatili ito",
  "chat1.inbox.plus_ended": "natapos ang plus mo noong {date}. mag-renew para maibalik ito",
  "settings.paint_builder.label": "tagabuo ng pintura at eksena",
- "settings.paint_builder.tip": "gumawa ng sariling pintura o eksena ng pangalan sa heatsync.org, feature ng plus. binubuksan ng enter ang pahina"
+ "settings.paint_builder.tip": "gumawa ng sariling pintura o eksena ng pangalan sa heatsync.org, feature ng plus. binubuksan ng enter ang pahina",
+ "app.ownname.unread": "{n} bago: may bumanggit ng pangalan mo · settings › pangalan mo",
+ "settings.lists.hint.named": "ang mga linyang bumanggit ng pangalan mo habang wala ka",
+ "settings.lists.keys.named": "j k lipat · binubuksan ng enter ang linya sa site · isinasara ng esc",
+ "settings.lists.named.empty": "walang nagsabi ng pangalan mo nitong huling araw",
+ "settings.lists.named.login": "mag-log in para makita kung sino ang bumanggit ng pangalan mo",
+ "settings.lists.named.no_name": "ikabit muna ang pangalan sa twitch, kick o youtube sa account mo",
+ "settings.lists.named.off": "naka-off · i-on ang «itago ang mga linyang may pangalan ko» sa screen ng account",
+ "settings.lists.named.pending": "tinitingnan ang huling araw…",
+ "settings.lists.named.timeout": "hindi natingnan ang huling araw. lalabas pa rin dito ang mga bagong linya",
+ "settings.lists.named.wait": "hindi pa mabasa · subukan ulit mamaya",
+ "settings.lists.title.named": "pangalan mo",
+ "settings.said_name.label": "pangalan mo",
+ "settings.said_name.tip": "ang mga linyang bumanggit ng pangalan mo habang wala ka"
 }

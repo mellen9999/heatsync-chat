@@ -2113,5 +2113,18 @@
  "chat1.inbox.plus_ending": "plus của bạn kết thúc vào {date}. gia hạn để giữ lại",
  "chat1.inbox.plus_ended": "plus của bạn đã kết thúc vào {date}. gia hạn để lấy lại",
  "settings.paint_builder.label": "trình tạo sơn và cảnh",
- "settings.paint_builder.tip": "tạo sơn hoặc cảnh tên của riêng bạn trên heatsync.org, tính năng plus. enter mở trang"
+ "settings.paint_builder.tip": "tạo sơn hoặc cảnh tên của riêng bạn trên heatsync.org, tính năng plus. enter mở trang",
+ "app.ownname.unread": "{n} mới: có người nhắc tên bạn · cài đặt › tên bạn",
+ "settings.lists.hint.named": "những dòng nhắc tên bạn lúc bạn vắng mặt",
+ "settings.lists.keys.named": "j k di chuyển · enter mở dòng trên trang · esc đóng",
+ "settings.lists.named.empty": "một ngày qua không ai nhắc tên bạn",
+ "settings.lists.named.login": "đăng nhập để xem ai đã nhắc tên bạn",
+ "settings.lists.named.no_name": "hãy liên kết tên twitch, kick hoặc youtube với tài khoản của bạn trước",
+ "settings.lists.named.off": "đang tắt · bật «giữ các dòng nhắc tên tôi» ở màn hình tài khoản",
+ "settings.lists.named.pending": "đang kiểm tra một ngày qua…",
+ "settings.lists.named.timeout": "không kiểm tra được một ngày qua. dòng mới vẫn sẽ hiện ở đây",
+ "settings.lists.named.wait": "chưa đọc được · thử lại sau ít phút",
+ "settings.lists.title.named": "tên bạn",
+ "settings.said_name.label": "tên bạn",
+ "settings.said_name.tip": "những dòng nhắc tên bạn lúc bạn vắng mặt"
 }

@@ -2124,5 +2124,18 @@
  "chat1.inbox.plus_ending": "il tuo plus finisce il {date}. rinnovalo per tenerlo",
  "chat1.inbox.plus_ended": "il tuo plus è finito il {date}. rinnovalo per riaverlo",
  "settings.paint_builder.label": "creatore di vernici e scene",
- "settings.paint_builder.tip": "crea la tua vernice o scena del nome su heatsync.org, una funzione plus. invio apre la pagina"
+ "settings.paint_builder.tip": "crea la tua vernice o scena del nome su heatsync.org, una funzione plus. invio apre la pagina",
+ "app.ownname.unread": "{n} nuove: qualcuno ha detto il tuo nome · impostazioni › il tuo nome",
+ "settings.lists.hint.named": "le righe che hanno detto il tuo nome mentre non c'eri",
+ "settings.lists.keys.named": "j k muovi · invio apre la riga sul sito · esc chiude",
+ "settings.lists.named.empty": "nessuno ha detto il tuo nome nell'ultimo giorno",
+ "settings.lists.named.login": "accedi per vedere chi ha detto il tuo nome",
+ "settings.lists.named.no_name": "prima collega un nome twitch, kick o youtube al tuo account",
+ "settings.lists.named.off": "spento · attiva «tieni le righe che dicono il mio nome» nella schermata dell'account",
+ "settings.lists.named.pending": "controllo l'ultimo giorno…",
+ "settings.lists.named.timeout": "non sono riuscito a controllare l'ultimo giorno. le nuove righe compariranno comunque qui",
+ "settings.lists.named.wait": "non si riesce ancora a leggere · riprova tra un attimo",
+ "settings.lists.title.named": "il tuo nome",
+ "settings.said_name.label": "il tuo nome",
+ "settings.said_name.tip": "le righe che hanno detto il tuo nome mentre non c'eri"
 }

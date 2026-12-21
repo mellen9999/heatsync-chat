@@ -2135,5 +2135,18 @@
  "chat1.inbox.plus_ending": "plus-ul tău se termină pe {date}. reînnoiește-l ca să îl păstrezi",
  "chat1.inbox.plus_ended": "plus-ul tău s-a terminat pe {date}. reînnoiește-l ca să îl recapeți",
  "settings.paint_builder.label": "creator de culori și scene",
- "settings.paint_builder.tip": "creează-ți propria culoare sau scenă de nume pe heatsync.org, o funcție plus. enter deschide pagina"
+ "settings.paint_builder.tip": "creează-ți propria culoare sau scenă de nume pe heatsync.org, o funcție plus. enter deschide pagina",
+ "app.ownname.unread": "{n} noi: cineva ți-a spus numele · setări › numele tău",
+ "settings.lists.hint.named": "rândurile care ți-au spus numele cât ai lipsit",
+ "settings.lists.keys.named": "j k mută · enter deschide rândul pe site · esc închide",
+ "settings.lists.named.empty": "nimeni nu ți-a zis numele în ultima zi",
+ "settings.lists.named.login": "autentifică-te ca să vezi cine ți-a spus numele",
+ "settings.lists.named.no_name": "leagă mai întâi un nume twitch, kick sau youtube de contul tău",
+ "settings.lists.named.off": "oprit · pornește «păstrează rândurile cu numele meu» în ecranul contului",
+ "settings.lists.named.pending": "verific ultima zi…",
+ "settings.lists.named.timeout": "n-am putut verifica ultima zi. rândurile noi tot vor apărea aici",
+ "settings.lists.named.wait": "încă nu s-a putut citi · încearcă din nou într-un moment",
+ "settings.lists.title.named": "numele tău",
+ "settings.said_name.label": "numele tău",
+ "settings.said_name.tip": "rândurile care ți-au spus numele cât ai lipsit"
 }

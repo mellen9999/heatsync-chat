@@ -2124,5 +2124,18 @@
  "chat1.inbox.plus_ending": "ton plus se termine le {date}. renouvelle-le pour le garder",
  "chat1.inbox.plus_ended": "ton plus s'est terminé le {date}. renouvelle-le pour le retrouver",
  "settings.paint_builder.label": "créateur de peintures et de scènes",
- "settings.paint_builder.tip": "crée ta propre peinture ou scène de pseudo sur heatsync.org, une fonction plus. entrée ouvre la page"
+ "settings.paint_builder.tip": "crée ta propre peinture ou scène de pseudo sur heatsync.org, une fonction plus. entrée ouvre la page",
+ "app.ownname.unread": "{n} nouvelles : quelqu'un a dit ton nom · réglages › ton nom",
+ "settings.lists.hint.named": "les lignes qui ont dit ton nom pendant ton absence",
+ "settings.lists.keys.named": "j k déplacer · entrée ouvre la ligne sur le site · échap ferme",
+ "settings.lists.named.empty": "personne n'a dit ton nom ces dernières 24 h",
+ "settings.lists.named.login": "connecte-toi pour voir qui a dit ton nom",
+ "settings.lists.named.no_name": "lie d'abord un nom twitch, kick ou youtube à ton compte",
+ "settings.lists.named.off": "désactivé · active «garder les lignes qui disent mon nom» dans l'écran du compte",
+ "settings.lists.named.pending": "vérification des dernières 24 h…",
+ "settings.lists.named.timeout": "impossible de vérifier les dernières 24 h. les nouvelles lignes s'afficheront quand même ici",
+ "settings.lists.named.wait": "impossible de lire pour l'instant · réessaie dans un moment",
+ "settings.lists.title.named": "ton nom",
+ "settings.said_name.label": "ton nom",
+ "settings.said_name.tip": "les lignes qui ont dit ton nom pendant ton absence"
 }

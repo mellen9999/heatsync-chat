@@ -77,6 +77,7 @@ mod nopings;
 mod notes;
 mod overlay;
 mod own_wait;
+mod ownname;
 mod peek;
 mod personal;
 mod picker;
@@ -191,6 +192,8 @@ mod tests_onelook;
 mod tests_owner;
 #[cfg(test)]
 mod tests_ownlook;
+#[cfg(test)]
+mod tests_ownname;
 #[cfg(test)]
 mod tests_ownwait;
 #[cfg(test)]
@@ -447,6 +450,8 @@ pub struct App {
   fe: followevents::State,
   // the account's privacy switches as it holds them (privacy.rs); empty until read
   privacy: privacy::State,
+  // the said-your-name list as the account last said it (ownname.rs)
+  ownname: ownname::Held,
   // the soonest the next 24h preview may be asked (alert_peek.rs): the server's pace, or a refusal's wait
   peek_at: Option<Instant>,
   // youtube lines waiting their turn, and when the next one is due
@@ -771,6 +776,7 @@ impl App {
       mrules_read: false,
       fe: followevents::State::kept(),
       privacy: Default::default(),
+      ownname: Default::default(),
       peek_at: None,
       pacer: Default::default(),
       pace_due: None,

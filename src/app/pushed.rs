@@ -136,6 +136,7 @@ impl App {
       Ask::EmoteBlocks => self.net.send(Cmd::Emote(EmoteCmd::Blocked)),
       Ask::Blocks => self.net.send(Cmd::Lists),
       Ask::MentionRules => self.mrules_ask(),
+      Ask::OwnName => self.ownname_ask(),
     }
   }
 
@@ -161,7 +162,7 @@ impl App {
     if self.me.is_none() {
       return;
     }
-    for ask in [Ask::Follows, Ask::EmoteBlocks, Ask::Blocks, Ask::MentionRules] {
+    for ask in [Ask::Follows, Ask::EmoteBlocks, Ask::Blocks, Ask::MentionRules, Ask::OwnName] {
       self.on_refetch(ask);
     }
     self.net.send(Cmd::Social(crate::net::social::Cmd::SeenGet));

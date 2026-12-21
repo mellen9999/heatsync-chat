@@ -2168,5 +2168,18 @@
  "chat1.inbox.plus_ending": "ينتهي plus الخاص بك في {date}. جدّد للاحتفاظ به",
  "chat1.inbox.plus_ended": "انتهى plus الخاص بك في {date}. جدّد لاستعادته",
  "settings.paint_builder.label": "منشئ الألوان والمشاهد",
- "settings.paint_builder.tip": "ابنِ لونًا أو مشهدًا لاسمك على heatsync.org، ميزة plus. enter يفتح الصفحة"
+ "settings.paint_builder.tip": "ابنِ لونًا أو مشهدًا لاسمك على heatsync.org، ميزة plus. enter يفتح الصفحة",
+ "app.ownname.unread": "{n} جديد: ذكر أحدهم اسمك · الإعدادات › اسمك",
+ "settings.lists.hint.named": "الأسطر التي ذكرت اسمك وأنت غائب",
+ "settings.lists.keys.named": "j k تنقل · enter يفتح السطر على الموقع · esc إغلاق",
+ "settings.lists.named.empty": "لم يذكر أحد اسمك خلال آخر يوم",
+ "settings.lists.named.login": "سجّل الدخول لترى من ذكر اسمك",
+ "settings.lists.named.no_name": "اربط اسم twitch أو kick أو youtube بحسابك أولًا",
+ "settings.lists.named.off": "متوقف · فعّل «حفظ الأسطر التي تذكر اسمي» في شاشة الحساب",
+ "settings.lists.named.pending": "جارٍ فحص آخر يوم…",
+ "settings.lists.named.timeout": "تعذّر فحص آخر يوم. ستظهر السطور الجديدة هنا رغم ذلك",
+ "settings.lists.named.wait": "تعذّرت القراءة الآن · حاول بعد قليل",
+ "settings.lists.title.named": "اسمك",
+ "settings.said_name.label": "اسمك",
+ "settings.said_name.tip": "الأسطر التي ذكرت اسمك وأنت غائب"
 }

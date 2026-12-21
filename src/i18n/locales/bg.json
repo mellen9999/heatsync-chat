@@ -2124,5 +2124,18 @@
  "chat1.inbox.plus_ending": "plus свършва на {date}. поднови, за да го запазиш",
  "chat1.inbox.plus_ended": "plus свърши на {date}. поднови, за да си го върнеш",
  "settings.paint_builder.label": "конструктор на бои и сцени",
- "settings.paint_builder.tip": "направи собствена боя или сцена за името си на heatsync.org, функция на plus. enter отваря страницата"
+ "settings.paint_builder.tip": "направи собствена боя или сцена за името си на heatsync.org, функция на plus. enter отваря страницата",
+ "app.ownname.unread": "{n} нови: някой каза името ти · настройки › името ти",
+ "settings.lists.hint.named": "редовете, в които е споменато името ти, докато те нямаше",
+ "settings.lists.keys.named": "j k движение · enter отваря реда в сайта · esc затваря",
+ "settings.lists.named.empty": "никой не спомена името ти през последния ден",
+ "settings.lists.named.login": "влез, за да видиш кой е казал името ти",
+ "settings.lists.named.no_name": "първо свържи име от twitch, kick или youtube с профила си",
+ "settings.lists.named.off": "изключено · включи «пази редовете с моето име» в екрана на профила",
+ "settings.lists.named.pending": "проверявам последния ден…",
+ "settings.lists.named.timeout": "не успях да проверя последния ден. новите редове пак ще се появяват тук",
+ "settings.lists.named.wait": "още не може да се прочете · опитай след малко",
+ "settings.lists.title.named": "името ти",
+ "settings.said_name.label": "името ти",
+ "settings.said_name.tip": "редовете, в които е споменато името ти, докато те нямаше"
 }

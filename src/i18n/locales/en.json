@@ -2124,5 +2124,18 @@
  "chat1.inbox.plus_ending": "your plus ends {date}. renew to keep it",
  "chat1.inbox.plus_ended": "your plus ended {date}. renew to get it back",
  "settings.paint_builder.label": "paint + scene builder",
- "settings.paint_builder.tip": "build your own name paint or scene on heatsync.org, a plus feature. enter opens the page"
+ "settings.paint_builder.tip": "build your own name paint or scene on heatsync.org, a plus feature. enter opens the page",
+ "app.ownname.unread": "{n} new: someone said your name · settings › your name",
+ "settings.lists.hint.named": "the lines that said your name while you were away",
+ "settings.lists.keys.named": "j k move · enter opens the line on the site · esc closes",
+ "settings.lists.named.empty": "nobody said your name in the last day",
+ "settings.lists.named.login": "log in to see who said your name",
+ "settings.lists.named.no_name": "link a twitch, kick or youtube name to your account first",
+ "settings.lists.named.off": "off · turn on keep lines that say my name in the account screen",
+ "settings.lists.named.pending": "checking the last day…",
+ "settings.lists.named.timeout": "couldn't check the last day. new lines will still show up here",
+ "settings.lists.named.wait": "couldn't read it yet · try again in a moment",
+ "settings.lists.title.named": "your name",
+ "settings.said_name.label": "your name",
+ "settings.said_name.tip": "the lines that said your name while you were away"
 }

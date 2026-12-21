@@ -1,4 +1,4 @@
-// pushes that mean "ask the server again" (follows, blocked emotes, blocks, mention rules): a frame flood must not become
+// pushes that mean "ask the server again" (follows, blocked emotes, blocks, mention rules, the said-your-name list): a frame flood must not become
 // a request flood. the first push goes at once; ones inside `GAP` of the last ask fold into one trailing ask
 // when the gap ends. pure: the app feeds it the clock
 use std::time::{Duration, Instant};
@@ -11,9 +11,10 @@ pub enum Ask {
   EmoteBlocks,
   Blocks,
   MentionRules,
+  OwnName,
 }
 
-const ALL: [Ask; 4] = [Ask::Follows, Ask::EmoteBlocks, Ask::Blocks, Ask::MentionRules];
+const ALL: [Ask; 5] = [Ask::Follows, Ask::EmoteBlocks, Ask::Blocks, Ask::MentionRules, Ask::OwnName];
 
 fn slot(a: Ask) -> usize {
   a as usize
@@ -21,8 +22,8 @@ fn slot(a: Ask) -> usize {
 
 #[derive(Default)]
 pub struct Gates {
-  last: [Option<Instant>; 4],
-  due: [Option<Instant>; 4],
+  last: [Option<Instant>; 5],
+  due: [Option<Instant>; 5],
 }
 
 impl Gates {

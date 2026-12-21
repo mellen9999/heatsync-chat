@@ -2135,5 +2135,18 @@
  "chat1.inbox.plus_ending": "твой plus закончится {date}. продли, чтобы сохранить его",
  "chat1.inbox.plus_ended": "твой plus закончился {date}. продли, чтобы вернуть его",
  "settings.paint_builder.label": "конструктор красок и сцен",
- "settings.paint_builder.tip": "сделай свою краску или сцену для ника на heatsync.org, функция plus. enter открывает страницу"
+ "settings.paint_builder.tip": "сделай свою краску или сцену для ника на heatsync.org, функция plus. enter открывает страницу",
+ "app.ownname.unread": "{n} новых: кто-то назвал твоё имя · настройки › твоё имя",
+ "settings.lists.hint.named": "строки, где назвали твоё имя, пока тебя не было",
+ "settings.lists.keys.named": "j k перемещение · enter открывает строку на сайте · esc закрывает",
+ "settings.lists.named.empty": "за последний день никто не назвал твоё имя",
+ "settings.lists.named.login": "войди, чтобы увидеть, кто назвал твоё имя",
+ "settings.lists.named.no_name": "сначала привяжи к аккаунту имя twitch, kick или youtube",
+ "settings.lists.named.off": "выключено · включи «хранить строки с моим именем» на экране аккаунта",
+ "settings.lists.named.pending": "проверяю последний день…",
+ "settings.lists.named.timeout": "не удалось проверить последний день. новые строки всё равно появятся здесь",
+ "settings.lists.named.wait": "пока не удалось прочитать · попробуй ещё раз чуть позже",
+ "settings.lists.title.named": "твоё имя",
+ "settings.said_name.label": "твоё имя",
+ "settings.said_name.tip": "строки, где назвали твоё имя, пока тебя не было"
 }

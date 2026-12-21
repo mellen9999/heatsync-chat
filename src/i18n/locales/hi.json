@@ -2124,5 +2124,18 @@
  "chat1.inbox.plus_ending": "आपका plus {date} को खत्म होगा। रखने के लिए नवीनीकरण करें",
  "chat1.inbox.plus_ended": "आपका plus {date} को खत्म हो गया। वापस पाने के लिए नवीनीकरण करें",
  "settings.paint_builder.label": "पेंट और सीन बिल्डर",
- "settings.paint_builder.tip": "heatsync.org पर अपने नाम का पेंट या सीन बनाओ, plus फ़ीचर। enter पेज खोलता है"
+ "settings.paint_builder.tip": "heatsync.org पर अपने नाम का पेंट या सीन बनाओ, plus फ़ीचर। enter पेज खोलता है",
+ "app.ownname.unread": "{n} नई: किसी ने आपका नाम लिया · सेटिंग › आपका नाम",
+ "settings.lists.hint.named": "वे पंक्तियाँ जिन्होंने आपकी अनुपस्थिति में आपका नाम लिया",
+ "settings.lists.keys.named": "j k चलें · enter साइट पर पंक्ति खोलता है · esc बंद",
+ "settings.lists.named.empty": "पिछले एक दिन में किसी ने तुम्हारा नाम नहीं लिया",
+ "settings.lists.named.login": "किसने आपका नाम लिया यह देखने के लिए लॉग इन करें",
+ "settings.lists.named.no_name": "पहले अपने खाते से twitch, kick या youtube का नाम जोड़ें",
+ "settings.lists.named.off": "बंद · खाता स्क्रीन में «मेरा नाम वाली पंक्तियाँ रखें» चालू करें",
+ "settings.lists.named.pending": "पिछला एक दिन जाँच रहा हूँ…",
+ "settings.lists.named.timeout": "पिछला एक दिन जाँच नहीं सका। नई लाइनें फिर भी यहाँ दिखेंगी",
+ "settings.lists.named.wait": "अभी पढ़ा नहीं जा सका · थोड़ी देर में फिर कोशिश करें",
+ "settings.lists.title.named": "तुम्हारा नाम",
+ "settings.said_name.label": "तुम्हारा नाम",
+ "settings.said_name.tip": "वे पंक्तियाँ जिन्होंने आपकी अनुपस्थिति में आपका नाम लिया"
 }

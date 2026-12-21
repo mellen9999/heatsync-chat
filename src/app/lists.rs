@@ -16,6 +16,7 @@ use crate::model::filtercmd::{self, Cmd, RuleCmd};
 use crate::model::line::Line;
 use crate::model::modcmd::Verb;
 use crate::model::mrules::{self, Rule};
+use crate::model::ownname::Hit;
 use crate::ui::sheet::L;
 use crate::ui::theme;
 use crate::util::time::now_ms;
@@ -35,6 +36,8 @@ pub(super) enum Kind {
   Follows,
   // the emotes you blocked, by name (app/lists_emotes.rs)
   Emotes,
+  // the lines that said your name while you were away (app/ownname.rs)
+  Named,
 }
 
 impl Kind {
@@ -49,6 +52,7 @@ impl Kind {
       Kind::Buttons => "buttons",
       Kind::Follows => "follows",
       Kind::Emotes => "emotes",
+      Kind::Named => "named",
     }
   }
 
@@ -57,7 +61,7 @@ impl Kind {
   }
 
   fn addable(self) -> bool {
-    !matches!(self, Kind::People | Kind::Buttons | Kind::Follows | Kind::Emotes)
+    !matches!(self, Kind::People | Kind::Buttons | Kind::Follows | Kind::Emotes | Kind::Named)
   }
 
   fn hint(self) -> &'static str {
@@ -108,6 +112,8 @@ enum Del {
   Command(String),
   // a mod toolbar button, by its place in the catalog
   Button(usize),
+  // a line that said your name: its address on the site, when it has one
+  Said(Option<Box<str>>),
   // a blocked emote, by its entry in the block list
   Emote(Entry),
 }
@@ -141,6 +147,9 @@ pub(super) struct Ls {
   pub(super) fe: super::followevents::View,
   // the blocked emotes as the app holds them (app/lists_emotes.rs)
   pub(super) emotes: Vec<(Entry, Option<Box<str>>)>,
+  // the lines that said your name, and what an empty list says (app/ownname.rs)
+  said: Vec<Hit>,
+  said_note: &'static str,
 }
 
 impl Ls {
@@ -196,6 +205,20 @@ impl Ls {
         })
         .collect(),
       Kind::Follows => Vec::new(),
+      Kind::Named => {
+        let now = now_ms();
+        self
+          .said
+          .iter()
+          .map(|h| {
+            item(
+              &format!("{}: {}", h.name, h.snippet),
+              &format!("{} {} · {}", h.platform.name(), h.channel, crate::model::card::ago(now, h.at)),
+              Del::Said(h.url.clone()),
+            )
+          })
+          .collect()
+      }
       Kind::Emotes => super::lists_emotes::rows(&self.emotes)
         .into_iter()
         .map(|(text, detail, e)| item(&text, &detail, Del::Emote(e)))
@@ -219,7 +242,11 @@ impl Ls {
     let mut lines: Vec<L> = items.iter().map(|i| row(i.text.clone(), i.detail.clone())).collect();
     let mut marks: Vec<Target> = (0..items.len()).map(Target::Item).collect();
     if items.is_empty() {
-      let none = if self.kind == Kind::Alerts { self.mr_note } else { self.kind.none() };
+      let none = match self.kind {
+        Kind::Alerts => self.mr_note,
+        Kind::Named => self.said_note,
+        _ => self.kind.none(),
+      };
       lines.push(row(none.into(), String::new()));
       marks.push(Target::None);
     }
@@ -264,6 +291,7 @@ impl Ls {
       (_, true) => t("settings.lists.keys.addable"),
       _ if self.kind == Kind::Buttons => t("settings.lists.keys.buttons"),
       _ if self.kind == Kind::Emotes => t("settings.lists.keys.emotes"),
+      _ if self.kind == Kind::Named => t("settings.lists.keys.named"),
       _ => t("settings.lists.keys.people"),
     }
   }
@@ -283,6 +311,7 @@ impl App {
   pub(super) fn list_open(&mut self, kind: Kind) {
     let hidden = self.tabs.get(self.active).map(|t| t.view.hidden_users()).unwrap_or_default();
     let (mr, mr_note) = (self.mrules.clone(), self.mrules_note());
+    let (said, said_note) = (self.ownname_hits(), self.ownname_note());
     let emotes = if kind == Kind::Emotes { self.res.blocked.entries() } else { Vec::new() };
     self.open_screen(Page::List);
     if let Some(s) = &mut self.screen {
@@ -302,6 +331,8 @@ impl App {
         peek: Default::default(),
         fe: Default::default(),
         emotes,
+        said,
+        said_note,
       }));
     }
     if kind == Kind::Follows {
@@ -314,13 +345,18 @@ impl App {
     if kind == Kind::Emotes {
       self.blocked_emotes_look();
     }
+    if kind == Kind::Named {
+      self.ownname_look();
+    }
   }
 
   // the mention rules changed (or were read): the open list shows the new ones
   pub(super) fn list_sync(&mut self) {
     let (mr, mr_note) = (self.mrules.clone(), self.mrules_note());
+    let (said, said_note) = (self.ownname_hits(), self.ownname_note());
     if let Some(l) = self.ls() {
       (l.mr, l.mr_note) = (mr, mr_note);
+      (l.said, l.said_note) = (said, said_note);
     }
   }
 
@@ -378,7 +414,7 @@ impl App {
       Del::Reason(text) => self.list_run(Cmd::Reason { add: false, text: Some(text) }),
       Del::Rule(n) => self.list_run(Cmd::Rule(RuleCmd::Del(n.to_string()))),
       Del::Alert(id) => self.mrules_remove(id),
-      Del::Button(_) => {}
+      Del::Button(_) | Del::Said(_) => {}
       Del::Emote(e) => self.blocked_emote_free(&e, &item.text),
       Del::Command(n) => {
         let said = self.ucmd_remove(&n);
@@ -433,7 +469,9 @@ impl App {
         Some(c) => c,
         None => return,
       },
-      Kind::People | Kind::Alerts | Kind::Commands | Kind::Buttons | Kind::Follows | Kind::Emotes => return,
+      Kind::People | Kind::Alerts | Kind::Commands | Kind::Buttons | Kind::Follows | Kind::Emotes | Kind::Named => {
+        return;
+      }
     };
     // a rule that would not save stays in the box, with why, so it can be fixed
     let refused = editing.is_some() && matches!(cmd, Cmd::Usage(_));
@@ -549,6 +587,14 @@ impl App {
           self.ls().filter(|l| l.kind == Kind::Alerts).and_then(|l| l.items().into_iter().nth(i)).map(|x| x.del)
         {
           return self.mrules_toggle(id);
+        }
+        if let Some(Del::Said(url)) =
+          self.ls().filter(|l| l.kind == Kind::Named).and_then(|l| l.items().into_iter().nth(i)).map(|x| x.del)
+        {
+          if let Some(url) = url {
+            self.open_link(&url);
+          }
+          return;
         }
         if let Some(Del::Button(b)) =
           self.ls().filter(|l| l.kind == Kind::Buttons).and_then(|l| l.items().into_iter().nth(i)).map(|x| x.del)

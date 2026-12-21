@@ -2124,5 +2124,18 @@
  "chat1.inbox.plus_ending": "plus'ın {date} tarihinde bitiyor. korumak için yenile",
  "chat1.inbox.plus_ended": "plus'ın {date} tarihinde bitti. geri almak için yenile",
  "settings.paint_builder.label": "boya ve sahne oluşturucu",
- "settings.paint_builder.tip": "heatsync.org'da kendi isim boyanı veya sahneni yap, bir plus özelliği. enter sayfayı açar"
+ "settings.paint_builder.tip": "heatsync.org'da kendi isim boyanı veya sahneni yap, bir plus özelliği. enter sayfayı açar",
+ "app.ownname.unread": "{n} yeni: biri adını söyledi · ayarlar › adın",
+ "settings.lists.hint.named": "sen yokken adını söyleyen satırlar",
+ "settings.lists.keys.named": "j k git · enter satırı sitede açar · esc kapatır",
+ "settings.lists.named.empty": "son bir günde kimse adını söylemedi",
+ "settings.lists.named.login": "adını kimin söylediğini görmek için giriş yap",
+ "settings.lists.named.no_name": "önce hesabına bir twitch, kick veya youtube adı bağla",
+ "settings.lists.named.off": "kapalı · hesap ekranında «adımı söyleyen satırları sakla» seçeneğini aç",
+ "settings.lists.named.pending": "son bir gün kontrol ediliyor…",
+ "settings.lists.named.timeout": "son bir gün kontrol edilemedi. yeni satırlar yine de burada görünür",
+ "settings.lists.named.wait": "henüz okunamadı · birazdan tekrar dene",
+ "settings.lists.title.named": "adın",
+ "settings.said_name.label": "adın",
+ "settings.said_name.tip": "sen yokken adını söyleyen satırlar"
 }

@@ -2124,5 +2124,18 @@
  "chat1.inbox.plus_ending": "a plusod lejár: {date}. újítsd meg, hogy megtartsd",
  "chat1.inbox.plus_ended": "a plusod lejárt: {date}. újítsd meg, hogy visszakapd",
  "settings.paint_builder.label": "festék- és jelenetszerkesztő",
- "settings.paint_builder.tip": "készíts saját névfestéket vagy jelenetet a heatsync.org-on, plus funkció. az enter megnyitja az oldalt"
+ "settings.paint_builder.tip": "készíts saját névfestéket vagy jelenetet a heatsync.org-on, plus funkció. az enter megnyitja az oldalt",
+ "app.ownname.unread": "{n} új: valaki kimondta a neved · beállítások › a neved",
+ "settings.lists.hint.named": "a sorok, amelyek a távolléted alatt kimondták a neved",
+ "settings.lists.keys.named": "j k mozgás · az enter megnyitja a sort az oldalon · esc bezár",
+ "settings.lists.named.empty": "az elmúlt egy napban senki nem mondta ki a neved",
+ "settings.lists.named.login": "jelentkezz be, hogy lásd, ki mondta ki a neved",
+ "settings.lists.named.no_name": "előbb kapcsolj a fiókodhoz egy twitch-, kick- vagy youtube-nevet",
+ "settings.lists.named.off": "kikapcsolva · kapcsold be a „a nevemet mondó sorok megtartását” a fiók képernyőn",
+ "settings.lists.named.pending": "az elmúlt nap ellenőrzése…",
+ "settings.lists.named.timeout": "az elmúlt napot nem sikerült ellenőrizni. az új sorok így is megjelennek itt",
+ "settings.lists.named.wait": "még nem sikerült beolvasni · próbáld újra egy pillanat múlva",
+ "settings.lists.title.named": "neved",
+ "settings.said_name.label": "neved",
+ "settings.said_name.tip": "a sorok, amelyek a távolléted alatt kimondták a neved"
 }

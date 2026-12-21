@@ -65,6 +65,7 @@ fn push_frames_become_events_and_bad_ones_become_nothing() {
     ("user:blocked", Ask::Blocks),
     ("user:unblocked", Ask::Blocks),
     ("mention-rules:changed", Ask::MentionRules),
+    ("own-name:changed", Ask::OwnName),
   ] {
     assert!(matches!(got(json!({"type": ty})).as_slice(), [NetEvent::Refetch(a)] if *a == ask), "{ty}");
   }

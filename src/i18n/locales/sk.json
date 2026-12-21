@@ -2135,5 +2135,18 @@
  "chat1.inbox.plus_ending": "tvoj plus končí {date}. obnov ho, aby ti zostal",
  "chat1.inbox.plus_ended": "tvoj plus skončil {date}. obnov ho, aby si ho mal späť",
  "settings.paint_builder.label": "tvorca farieb a scén",
- "settings.paint_builder.tip": "vytvor si vlastnú farbu alebo scénu mena na heatsync.org, funkcia plus. enter otvorí stránku"
+ "settings.paint_builder.tip": "vytvor si vlastnú farbu alebo scénu mena na heatsync.org, funkcia plus. enter otvorí stránku",
+ "app.ownname.unread": "{n} nových: niekto povedal tvoje meno · nastavenia › tvoje meno",
+ "settings.lists.hint.named": "riadky, ktoré povedali tvoje meno, kým si bol preč",
+ "settings.lists.keys.named": "j k pohyb · enter otvorí riadok na webe · esc zavrie",
+ "settings.lists.named.empty": "za posledný deň tvoje meno nikto nespomenul",
+ "settings.lists.named.login": "prihlás sa a uvidíš, kto povedal tvoje meno",
+ "settings.lists.named.no_name": "najprv prepoj s účtom meno z twitchu, kicku alebo youtube",
+ "settings.lists.named.off": "vypnuté · zapni „uchovať riadky s mojím menom“ na obrazovke účtu",
+ "settings.lists.named.pending": "kontrolujem posledný deň…",
+ "settings.lists.named.timeout": "posledný deň sa nepodarilo skontrolovať. nové riadky sa tu aj tak objavia",
+ "settings.lists.named.wait": "zatiaľ sa nepodarilo načítať · skús to o chvíľu",
+ "settings.lists.title.named": "tvoje meno",
+ "settings.said_name.label": "tvoje meno",
+ "settings.said_name.tip": "riadky, ktoré povedali tvoje meno, kým si bol preč"
 }

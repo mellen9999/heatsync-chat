@@ -2124,5 +2124,18 @@
  "chat1.inbox.plus_ending": "plussasi päättyy {date}. uusi se pitääksesi sen",
  "chat1.inbox.plus_ended": "plussasi päättyi {date}. uusi se saadaksesi sen takaisin",
  "settings.paint_builder.label": "värien ja kohtausten rakentaja",
- "settings.paint_builder.tip": "rakenna oma nimiväri tai kohtaus heatsync.orgissa, plus-ominaisuus. enter avaa sivun"
+ "settings.paint_builder.tip": "rakenna oma nimiväri tai kohtaus heatsync.orgissa, plus-ominaisuus. enter avaa sivun",
+ "app.ownname.unread": "{n} uutta: joku sanoi nimesi · asetukset › nimesi",
+ "settings.lists.hint.named": "rivit, jotka sanoivat nimesi sinun ollessasi poissa",
+ "settings.lists.keys.named": "j k liiku · enter avaa rivin sivustolla · esc sulkee",
+ "settings.lists.named.empty": "kukaan ei maininnut nimeäsi viimeisen vuorokauden aikana",
+ "settings.lists.named.login": "kirjaudu sisään nähdäksesi, kuka sanoi nimesi",
+ "settings.lists.named.no_name": "liitä ensin twitch-, kick- tai youtube-nimi tiliisi",
+ "settings.lists.named.off": "pois · laita päälle «säilytä rivit, joissa on nimeni» tilinäkymässä",
+ "settings.lists.named.pending": "tarkistan viimeisen vuorokauden…",
+ "settings.lists.named.timeout": "viimeistä vuorokautta ei voitu tarkistaa. uudet rivit näkyvät silti tässä",
+ "settings.lists.named.wait": "ei voitu vielä lukea · yritä hetken päästä uudelleen",
+ "settings.lists.title.named": "nimesi",
+ "settings.said_name.label": "nimesi",
+ "settings.said_name.tip": "rivit, jotka sanoivat nimesi sinun ollessasi poissa"
 }

@@ -2135,5 +2135,18 @@
  "chat1.inbox.plus_ending": "ה-plus שלך מסתיים ב-{date}. חדש כדי לשמור עליו",
  "chat1.inbox.plus_ended": "ה-plus שלך הסתיים ב-{date}. חדש כדי לקבל אותו בחזרה",
  "settings.paint_builder.label": "בונה צבעים וסצנות",
- "settings.paint_builder.tip": "בנה צבע או סצנה משלך לשם ב-heatsync.org, תכונת plus. enter פותח את הדף"
+ "settings.paint_builder.tip": "בנה צבע או סצנה משלך לשם ב-heatsync.org, תכונת plus. enter פותח את הדף",
+ "app.ownname.unread": "{n} חדשות: מישהו אמר את שמך · הגדרות › שמך",
+ "settings.lists.hint.named": "השורות שאמרו את שמך בזמן שלא היית",
+ "settings.lists.keys.named": "j k הזזה · enter פותח את השורה באתר · esc סוגר",
+ "settings.lists.named.empty": "אף אחד לא אמר את השם שלך ביממה האחרונה",
+ "settings.lists.named.login": "התחבר כדי לראות מי אמר את שמך",
+ "settings.lists.named.no_name": "קשר קודם שם twitch, kick או youtube לחשבון שלך",
+ "settings.lists.named.off": "כבוי · הפעל «שמור שורות שאומרות את שמי» במסך החשבון",
+ "settings.lists.named.pending": "בודק את היממה האחרונה…",
+ "settings.lists.named.timeout": "לא הצלחתי לבדוק את היממה האחרונה. שורות חדשות עדיין יופיעו כאן",
+ "settings.lists.named.wait": "עדיין לא ניתן לקרוא · נסה שוב עוד רגע",
+ "settings.lists.title.named": "השם שלך",
+ "settings.said_name.label": "השם שלך",
+ "settings.said_name.tip": "השורות שאמרו את שמך בזמן שלא היית"
 }

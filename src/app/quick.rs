@@ -35,6 +35,7 @@ impl App {
       | Ctl::Events
       | Ctl::Commands
       | Ctl::BlockedEmotes
+      | Ctl::SaidName
       | Ctl::Buttons(..) => match d.cmd {
         Some(c) => self.say(f("app.quick.is_list_cmd", &[("label", d.label_t()), ("cmd", c)])),
         None => self.say(f("app.quick.is_list", &[("label", d.label_t())])),

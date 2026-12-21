@@ -117,6 +117,8 @@ pub enum Ctl {
   Commands,
   // the emotes you blocked, by name: opens their list screen
   BlockedEmotes,
+  // the lines that said your name while you were away: opens their list screen
+  SaidName,
   // the mod toolbar's picked buttons (a mask over model::modbar::CATALOG), typed as `/cmd x 1m ban`
   Buttons(fn(&Settings) -> u16, fn(&mut Settings, u16)),
   // a few words typed as `/cmd words` (a font family, a file path): kept as typed, `off` clears them
@@ -234,7 +236,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 101] = [
+pub static DEFS: [Def; 102] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -981,6 +983,18 @@ pub static DEFS: [Def; 101] = [
     tip: "words the server watches for in every channel and pings you with here, like an @. enter opens the list: a adds, enter turns one on or off, x removes. needs a heatsync login",
     alias: "alerts mention-rules keyword watch ping server",
     ctl: Ctl::Alerts,
+    fx: Fx::None,
+    wire: Wire::None,
+  },
+  Def {
+    id: "said_name",
+    cmd: None,
+    cat: Cat::Notifs,
+    section: "when you get @mentioned",
+    label: "your name",
+    tip: "the lines that said your name while you were away",
+    alias: "said your name own name mentioned inbox away missed lines",
+    ctl: Ctl::SaidName,
     fx: Fx::None,
     wire: Wire::None,
   },

@@ -2113,5 +2113,18 @@
  "chat1.inbox.plus_ending": "你的 plus 將在 {date} 結束。續訂以保留",
  "chat1.inbox.plus_ended": "你的 plus 已在 {date} 結束。續訂以恢復",
  "settings.paint_builder.label": "塗裝與場景編輯器",
- "settings.paint_builder.tip": "在 heatsync.org 製作你自己的名字塗裝或場景，plus 功能。按 enter 開啟頁面"
+ "settings.paint_builder.tip": "在 heatsync.org 製作你自己的名字塗裝或場景，plus 功能。按 enter 開啟頁面",
+ "app.ownname.unread": "{n} 則新的: 有人提到了你的名字 · 設定 › 你的名字",
+ "settings.lists.hint.named": "你不在時提到你名字的行",
+ "settings.lists.keys.named": "j k 移動 · enter 在網站上開啟該行 · esc 關閉",
+ "settings.lists.named.empty": "過去一天沒有人提到你的名字",
+ "settings.lists.named.login": "登入後可以看到誰提到了你的名字",
+ "settings.lists.named.no_name": "請先把 twitch、kick 或 youtube 的名字連結到你的帳號",
+ "settings.lists.named.off": "已關閉 · 在帳號畫面開啟「保留提到我名字的行」",
+ "settings.lists.named.pending": "正在檢查過去一天…",
+ "settings.lists.named.timeout": "沒能檢查過去一天。新訊息仍會顯示在這裡",
+ "settings.lists.named.wait": "暫時讀取不了 · 請稍後再試",
+ "settings.lists.title.named": "你的名字",
+ "settings.said_name.label": "你的名字",
+ "settings.said_name.tip": "你不在時提到你名字的行"
 }

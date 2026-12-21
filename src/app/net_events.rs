@@ -636,6 +636,7 @@ impl App {
       NetEvent::MentionRules(res) => self.on_mrules(res),
       NetEvent::FollowEvents(res) => self.on_follow_events(res),
       NetEvent::Privacy(res) => self.on_privacy(res),
+      NetEvent::OwnName(res) => self.on_ownname(res),
       NetEvent::RuleHit(h) => self.on_rule_hit(h),
       NetEvent::MuteSync(s) => self.on_mute_sync(s),
       NetEvent::ProfileColor(_)
@@ -901,6 +902,7 @@ impl App {
           self.res.emotes.forget_followers();
           self.fe_forget();
           self.privacy_forget();
+          self.ownname_forget();
         }
         if switched {
           self.mrules_forget();
@@ -937,6 +939,7 @@ impl App {
           self.following_arm();
           self.net.send(Cmd::Social(crate::net::social::Cmd::FollowedUsers));
           self.mrules_ask();
+          self.ownname_ask();
           self.net.send(Cmd::Social(crate::net::social::Cmd::SeenGet));
           self.net.send(Cmd::Emote(crate::net::emote_ops::EmoteCmd::Subs));
           self.ui_state_fetch();

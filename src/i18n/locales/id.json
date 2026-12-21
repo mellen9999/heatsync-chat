@@ -2113,5 +2113,18 @@
  "chat1.inbox.plus_ending": "plus kamu berakhir pada {date}. perpanjang agar tetap aktif",
  "chat1.inbox.plus_ended": "plus kamu berakhir pada {date}. perpanjang untuk mendapatkannya kembali",
  "settings.paint_builder.label": "pembuat cat dan scene",
- "settings.paint_builder.tip": "buat cat nama atau scene sendiri di heatsync.org, fitur plus. enter membuka halamannya"
+ "settings.paint_builder.tip": "buat cat nama atau scene sendiri di heatsync.org, fitur plus. enter membuka halamannya",
+ "app.ownname.unread": "{n} baru: seseorang menyebut namamu · pengaturan › namamu",
+ "settings.lists.hint.named": "baris yang menyebut namamu saat kamu pergi",
+ "settings.lists.keys.named": "j k pindah · enter membuka baris di situs · esc menutup",
+ "settings.lists.named.empty": "tidak ada yang menyebut namamu dalam sehari terakhir",
+ "settings.lists.named.login": "masuk untuk melihat siapa yang menyebut namamu",
+ "settings.lists.named.no_name": "tautkan dulu nama twitch, kick, atau youtube ke akunmu",
+ "settings.lists.named.off": "mati · nyalakan «simpan baris yang menyebut namaku» di layar akun",
+ "settings.lists.named.pending": "memeriksa sehari terakhir…",
+ "settings.lists.named.timeout": "tidak bisa memeriksa sehari terakhir. baris baru tetap muncul di sini",
+ "settings.lists.named.wait": "belum bisa dibaca · coba lagi sebentar lagi",
+ "settings.lists.title.named": "namamu",
+ "settings.said_name.label": "namamu",
+ "settings.said_name.tip": "baris yang menyebut namamu saat kamu pergi"
 }

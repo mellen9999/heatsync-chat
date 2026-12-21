@@ -852,6 +852,8 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
     "user:blocked" | "user:unblocked" => send(NetEvent::Refetch(Ask::Blocks)),
     // your mention rules were edited on another client; the server matched a line to one of them
     "mention-rules:changed" => send(NetEvent::Refetch(Ask::MentionRules)),
+    // lines that said your name arrived, or the list was looked at on another client
+    "own-name:changed" => send(NetEvent::Refetch(Ask::OwnName)),
     "mention:rule-match" => crate::model::mrules::hit(v).and_then(|h| send(NetEvent::RuleHit(h))),
     "notifications:read" => pushed::unread(v).and_then(|n| send(NetEvent::Unread(n))),
     "bookmarks:changed" => pushed::bookmark(v).and_then(|(id, on)| send(NetEvent::Bookmark(id, on))),

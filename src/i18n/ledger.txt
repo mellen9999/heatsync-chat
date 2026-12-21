@@ -291,6 +291,7 @@ app.notes.none_on	88179fdd	ec65272d
 app.notes.removed	14f98080	a03840c0
 app.notes.saved	ae99858b	23081399
 app.notes.too_many	af797eaa	ce66a256
+app.ownname.unread	92eade5a	640e1e43
 app.peek.failed	d42c873d	5559c5fc
 app.peek.no_answer	e7bb76c0	66e95c7b
 app.peek.slow	12738fa9	a1905fe3
@@ -1803,6 +1804,7 @@ settings.lists.hint.buttons	c88371e6	d47edeaa
 settings.lists.hint.commands	d6913662	3e04957c
 settings.lists.hint.emotes	c87ff58a	d821fcea
 settings.lists.hint.follows	b588be53	2f99e68d
+settings.lists.hint.named	e3a1f1cc	bced8bed
 settings.lists.hint.people	df32a368	006365dd
 settings.lists.hint.reasons	b119eb78	4a66f6fe
 settings.lists.hint.rules	37a4f59a	ed422afa
@@ -1813,6 +1815,7 @@ settings.lists.keys.buttons	82bbd886	15d1744e
 settings.lists.keys.edit	e33214f2	1260e7c0
 settings.lists.keys.emotes	eec86e28	b007143a
 settings.lists.keys.follows	c9c118f5	16c01597
+settings.lists.keys.named	1aabcbe8	869356a4
 settings.lists.keys.people	346b9dda	6267b460
 settings.lists.keys.rules	e2aa94cc	9dfeec26
 settings.lists.keys.search	7fcb4809	0a8a3f98
@@ -1820,6 +1823,13 @@ settings.lists.left	7f78cec6	1dab97eb
 settings.lists.more.alerts	c3cbb8a2	6ea24580
 settings.lists.more.rules	93b4e6ae	1677c62d
 settings.lists.muted	7e68976a	3fd7b0ca
+settings.lists.named.empty	590b3feb	8b09de7b
+settings.lists.named.login	bd274891	a7dba22f
+settings.lists.named.no_name	f810a845	43dd209b
+settings.lists.named.off	dc9e0991	0fa69e28
+settings.lists.named.pending	8006e15c	ed57a14d
+settings.lists.named.timeout	45fcd29f	5f54ee32
+settings.lists.named.wait	12421eca	9de75560
 settings.lists.no_pings	6f65f06f	52dbe403
 settings.lists.none.emotes	bb9df2c3	267a80e8
 settings.lists.none.misc	739865dc	b13a0b0b
@@ -1832,6 +1842,7 @@ settings.lists.title.buttons	494769c1	470d1cca
 settings.lists.title.commands	12c17834	2c83eaac
 settings.lists.title.emotes	5f393a4c	7e16f557
 settings.lists.title.follows	d9e0c3bb	29909971
+settings.lists.title.named	79c12d9d	48298877
 settings.lists.title.people	11feda95	10a055c5
 settings.lists.title.reasons	5b112c8f	0a5694e7
 settings.lists.title.rules	a56f7d90	235e1ec1
@@ -1888,6 +1899,8 @@ settings.render_inventory.label	cf4166d2	9fc36600
 settings.render_inventory.tip	347b2f8b	3c7160f9
 settings.right_click.label	815331f3	9fe08892
 settings.right_click.tip	a0384644	149c8ce5
+settings.said_name.label	79c12d9d	48298877
+settings.said_name.tip	e3a1f1cc	bced8bed
 settings.screen.backup_head	32afa6df	2adf0472
 settings.screen.custom_only	d80d9cda	bda0881e
 settings.screen.enter_asks	23280837	03ddce7c

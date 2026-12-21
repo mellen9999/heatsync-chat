@@ -2124,5 +2124,18 @@
  "chat1.inbox.plus_ending": "din plus slutar {date}. förnya för att behålla den",
  "chat1.inbox.plus_ended": "din plus tog slut {date}. förnya för att få tillbaka den",
  "settings.paint_builder.label": "byggare för färger och scener",
- "settings.paint_builder.tip": "bygg din egen namnfärg eller scen på heatsync.org, en plus-funktion. enter öppnar sidan"
+ "settings.paint_builder.tip": "bygg din egen namnfärg eller scen på heatsync.org, en plus-funktion. enter öppnar sidan",
+ "app.ownname.unread": "{n} nya: någon sa ditt namn · inställningar › ditt namn",
+ "settings.lists.hint.named": "raderna som sa ditt namn medan du var borta",
+ "settings.lists.keys.named": "j k flytta · enter öppnar raden på sidan · esc stänger",
+ "settings.lists.named.empty": "ingen nämnde ditt namn senaste dygnet",
+ "settings.lists.named.login": "logga in för att se vem som sa ditt namn",
+ "settings.lists.named.no_name": "koppla först ett twitch-, kick- eller youtube-namn till ditt konto",
+ "settings.lists.named.off": "av · slå på «spara rader med mitt namn» i kontovyn",
+ "settings.lists.named.pending": "kollar senaste dygnet…",
+ "settings.lists.named.timeout": "kunde inte kolla senaste dygnet. nya rader dyker ändå upp här",
+ "settings.lists.named.wait": "kunde inte läsas än · försök igen om en stund",
+ "settings.lists.title.named": "ditt namn",
+ "settings.said_name.label": "ditt namn",
+ "settings.said_name.tip": "raderna som sa ditt namn medan du var borta"
 }

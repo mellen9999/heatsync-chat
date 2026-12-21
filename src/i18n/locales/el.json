@@ -2124,5 +2124,18 @@
  "chat1.inbox.plus_ending": "το plus σου λήγει στις {date}. ανανέωσε για να το κρατήσεις",
  "chat1.inbox.plus_ended": "το plus σου έληξε στις {date}. ανανέωσε για να το πάρεις πίσω",
  "settings.paint_builder.label": "δημιουργός χρωμάτων και σκηνών",
- "settings.paint_builder.tip": "φτιάξε δικό σου χρώμα ή σκηνή ονόματος στο heatsync.org, λειτουργία plus. το enter ανοίγει τη σελίδα"
+ "settings.paint_builder.tip": "φτιάξε δικό σου χρώμα ή σκηνή ονόματος στο heatsync.org, λειτουργία plus. το enter ανοίγει τη σελίδα",
+ "app.ownname.unread": "{n} νέες: κάποιος είπε το όνομά σου · ρυθμίσεις › το όνομά σου",
+ "settings.lists.hint.named": "οι γραμμές που ανέφεραν το όνομά σου όσο έλειπες",
+ "settings.lists.keys.named": "j k κίνηση · enter ανοίγει τη γραμμή στον ιστότοπο · esc κλείνει",
+ "settings.lists.named.empty": "κανείς δεν είπε το όνομά σου την τελευταία μέρα",
+ "settings.lists.named.login": "συνδέσου για να δεις ποιος είπε το όνομά σου",
+ "settings.lists.named.no_name": "σύνδεσε πρώτα ένα όνομα twitch, kick ή youtube με τον λογαριασμό σου",
+ "settings.lists.named.off": "ανενεργό · ενεργοποίησε το «κράτα γραμμές με το όνομά μου» στην οθόνη λογαριασμού",
+ "settings.lists.named.pending": "έλεγχος της τελευταίας μέρας…",
+ "settings.lists.named.timeout": "δεν έγινε έλεγχος της τελευταίας μέρας. οι νέες γραμμές θα εμφανίζονται πάντως εδώ",
+ "settings.lists.named.wait": "δεν διαβάστηκε ακόμη · δοκίμασε ξανά σε λίγο",
+ "settings.lists.title.named": "το όνομά σου",
+ "settings.said_name.label": "το όνομά σου",
+ "settings.said_name.tip": "οι γραμμές που ανέφεραν το όνομά σου όσο έλειπες"
 }

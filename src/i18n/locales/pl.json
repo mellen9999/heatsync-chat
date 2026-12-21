@@ -2135,5 +2135,18 @@
  "chat1.inbox.plus_ending": "twój plus kończy się {date}. odnów go, aby go zachować",
  "chat1.inbox.plus_ended": "twój plus skończył się {date}. odnów go, aby go odzyskać",
  "settings.paint_builder.label": "kreator farb i scen",
- "settings.paint_builder.tip": "stwórz własny kolor nicku lub scenę na heatsync.org, funkcja plus. enter otwiera stronę"
+ "settings.paint_builder.tip": "stwórz własny kolor nicku lub scenę na heatsync.org, funkcja plus. enter otwiera stronę",
+ "app.ownname.unread": "{n} nowe: ktoś powiedział twoje imię · ustawienia › twoje imię",
+ "settings.lists.hint.named": "wiersze, które wypowiedziały twoje imię, gdy cię nie było",
+ "settings.lists.keys.named": "j k ruch · enter otwiera wiersz na stronie · esc zamyka",
+ "settings.lists.named.empty": "nikt nie napisał twojego nicka w ostatniej dobie",
+ "settings.lists.named.login": "zaloguj się, by zobaczyć, kto powiedział twoje imię",
+ "settings.lists.named.no_name": "najpierw połącz z kontem nazwę z twitcha, kicka lub youtube",
+ "settings.lists.named.off": "wyłączone · włącz «zachowuj wiersze z moim imieniem» na ekranie konta",
+ "settings.lists.named.pending": "sprawdzam ostatnią dobę…",
+ "settings.lists.named.timeout": "nie udało się sprawdzić ostatniej doby. nowe linijki i tak pojawią się tutaj",
+ "settings.lists.named.wait": "jeszcze nie udało się wczytać · spróbuj za chwilę",
+ "settings.lists.title.named": "twój nick",
+ "settings.said_name.label": "twój nick",
+ "settings.said_name.tip": "wiersze, które wypowiedziały twoje imię, gdy cię nie było"
 }

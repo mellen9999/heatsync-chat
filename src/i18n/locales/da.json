@@ -2124,5 +2124,18 @@
  "chat1.inbox.plus_ending": "din plus slutter {date}. forny for at beholde den",
  "chat1.inbox.plus_ended": "din plus sluttede {date}. forny for at få den tilbage",
  "settings.paint_builder.label": "bygger til farver og scener",
- "settings.paint_builder.tip": "byg din egen navnefarve eller scene på heatsync.org, en plus-funktion. enter åbner siden"
+ "settings.paint_builder.tip": "byg din egen navnefarve eller scene på heatsync.org, en plus-funktion. enter åbner siden",
+ "app.ownname.unread": "{n} nye: nogen sagde dit navn · indstillinger › dit navn",
+ "settings.lists.hint.named": "linjerne, der nævnte dit navn, mens du var væk",
+ "settings.lists.keys.named": "j k flytter · enter åbner linjen på sitet · esc lukker",
+ "settings.lists.named.empty": "ingen nævnte dit navn det sidste døgn",
+ "settings.lists.named.login": "log ind for at se, hvem der sagde dit navn",
+ "settings.lists.named.no_name": "knyt først et twitch-, kick- eller youtube-navn til din konto",
+ "settings.lists.named.off": "slået fra · slå «gem linjer med mit navn» til på kontoskærmen",
+ "settings.lists.named.pending": "tjekker det sidste døgn…",
+ "settings.lists.named.timeout": "kunne ikke tjekke det sidste døgn. nye linjer dukker stadig op her",
+ "settings.lists.named.wait": "kunne ikke læses endnu · prøv igen om lidt",
+ "settings.lists.title.named": "dit navn",
+ "settings.said_name.label": "dit navn",
+ "settings.said_name.tip": "linjerne, der nævnte dit navn, mens du var væk"
 }

@@ -2124,5 +2124,18 @@
  "chat1.inbox.plus_ending": "je plus eindigt op {date}. verleng om het te houden",
  "chat1.inbox.plus_ended": "je plus is geëindigd op {date}. verleng om het terug te krijgen",
  "settings.paint_builder.label": "verf- en scènebouwer",
- "settings.paint_builder.tip": "bouw je eigen naamverf of scène op heatsync.org, een plus-functie. enter opent de pagina"
+ "settings.paint_builder.tip": "bouw je eigen naamverf of scène op heatsync.org, een plus-functie. enter opent de pagina",
+ "app.ownname.unread": "{n} nieuw: iemand zei je naam · instellingen › je naam",
+ "settings.lists.hint.named": "de regels die je naam zeiden terwijl je weg was",
+ "settings.lists.keys.named": "j k bewegen · enter opent de regel op de site · esc sluit",
+ "settings.lists.named.empty": "niemand zei je naam de afgelopen dag",
+ "settings.lists.named.login": "log in om te zien wie je naam zei",
+ "settings.lists.named.no_name": "koppel eerst een twitch-, kick- of youtube-naam aan je account",
+ "settings.lists.named.off": "uit · zet «regels met mijn naam bewaren» aan in het accountscherm",
+ "settings.lists.named.pending": "de afgelopen dag checken…",
+ "settings.lists.named.timeout": "kon de afgelopen dag niet checken. nieuwe regels verschijnen hier nog steeds",
+ "settings.lists.named.wait": "nog niet te lezen · probeer het zo opnieuw",
+ "settings.lists.title.named": "jouw naam",
+ "settings.said_name.label": "jouw naam",
+ "settings.said_name.tip": "de regels die je naam zeiden terwijl je weg was"
 }
