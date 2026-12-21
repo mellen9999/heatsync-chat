@@ -44,6 +44,7 @@ mod following;
 mod font;
 mod fontpick;
 mod gifs;
+mod heatclick;
 mod held;
 mod hints;
 mod hold;
@@ -164,6 +165,8 @@ mod tests_fuzz;
 mod tests_ghost;
 #[cfg(test)]
 mod tests_gif;
+#[cfg(test)]
+mod tests_heatclick;
 #[cfg(test)]
 mod tests_hints;
 #[cfg(test)]
@@ -505,6 +508,8 @@ pub struct App {
   import: import::Import,
   // the site's public lists screen (browse.rs)
   browse: browse::Browse,
+  // the posts whose thread was counted as a heat click, and when (heatclick.rs)
+  heat_sent: crate::model::heatclick::Sent,
   // the saved posts screen (saved.rs)
   saved: saved::Saved,
   // hint mode: the letters over what can be pressed
@@ -816,6 +821,7 @@ impl App {
       following: Default::default(),
       import: Default::default(),
       browse: Default::default(),
+      heat_sent: Default::default(),
       saved: Default::default(),
       hints: None,
       notes: crate::model::notes::Notes::load(),

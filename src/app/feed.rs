@@ -346,6 +346,7 @@ impl App {
       return;
     }
     let root = self.feed_root(id);
+    self.heat_click(&root);
     // one takeover at a time: a thread or the logs left on another tab go back first
     if self.takeover_tab().is_some_and(|i| i != self.active) {
       self.takeover_close();

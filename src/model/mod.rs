@@ -26,6 +26,7 @@ pub mod followevents;
 pub mod following;
 pub mod frecency;
 pub mod gifs;
+pub mod heatclick;
 pub mod held;
 pub mod hsorigin;
 pub mod ident;

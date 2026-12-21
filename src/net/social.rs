@@ -156,6 +156,10 @@ pub enum Cmd {
   ReadAll,
   // the account's followed feed tags: list, follow, unfollow
   Tags(super::tags::Op),
+  // a thread was opened: one heat click for its post (the id, base36)
+  HeatClick {
+    id: Box<str>,
+  },
   // a public list of the site for the browse screen (the ask's number comes back with the answer)
   Browse {
     id: u32,
@@ -276,6 +280,7 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
     Cmd::OwnName(op) => super::ownname::run(http, token, op, out).await,
     Cmd::ReadAll => super::readall::run(http, token, out).await,
     Cmd::Tags(op) => super::tags::run(http, token, op, out).await,
+    Cmd::HeatClick { id } => super::heatclick::run(http, token, id).await,
     Cmd::Browse { id, ask } => super::browse::run(http, id, ask, out).await,
     Cmd::DmTyping { thread } => {
       if let Some(t) = token {

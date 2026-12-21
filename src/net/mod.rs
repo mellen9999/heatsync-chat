@@ -21,6 +21,7 @@ pub mod following;
 mod font;
 mod global_emotes;
 pub mod grant;
+pub mod heatclick;
 pub mod held;
 pub mod hs_ws;
 pub mod http;
