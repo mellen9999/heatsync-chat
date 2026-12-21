@@ -2147,5 +2147,9 @@
  "app.browse.empty": "nothing here",
  "settings.screen.hint_browse": "j k move · enter opens · r asks again · esc closes",
  "keys.cmd.top": "the hottest live streams",
- "app.browse.title.top": "hottest live"
+ "app.browse.title.top": "hottest live",
+ "keys.cmd.cats": "live categories",
+ "app.browse.title.cats": "live categories",
+ "app.browse.title.cat": "live · {name}",
+ "app.browse.cat_row": "{viewers} watching · {streams} live"
 }

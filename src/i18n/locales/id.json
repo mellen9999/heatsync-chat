@@ -2136,5 +2136,9 @@
  "app.browse.empty": "tidak ada apa-apa",
  "settings.screen.hint_browse": "j k pindah · enter buka · r tanya lagi · esc tutup",
  "keys.cmd.top": "stream live terpanas",
- "app.browse.title.top": "terpanas live"
+ "app.browse.title.top": "terpanas live",
+ "keys.cmd.cats": "kategori live",
+ "app.browse.title.cats": "kategori live",
+ "app.browse.title.cat": "live · {name}",
+ "app.browse.cat_row": "{viewers} menonton · {streams} live"
 }

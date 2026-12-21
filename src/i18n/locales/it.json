@@ -2147,5 +2147,9 @@
  "app.browse.empty": "niente qui",
  "settings.screen.hint_browse": "j k muovi · enter apre · r richiede · esc chiude",
  "keys.cmd.top": "gli stream live più caldi",
- "app.browse.title.top": "più caldi live"
+ "app.browse.title.top": "più caldi live",
+ "keys.cmd.cats": "categorie live",
+ "app.browse.title.cats": "categorie live",
+ "app.browse.title.cat": "live · {name}",
+ "app.browse.cat_row": "{viewers} spettatori · {streams} live"
 }

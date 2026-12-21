@@ -2158,5 +2158,9 @@
  "app.browse.empty": "nic tu nie ma",
  "settings.screen.hint_browse": "j k ruch · enter otwiera · r pyta ponownie · esc zamyka",
  "keys.cmd.top": "najgorętsze streamy na żywo",
- "app.browse.title.top": "najgorętsze na żywo"
+ "app.browse.title.top": "najgorętsze na żywo",
+ "keys.cmd.cats": "kategorie na żywo",
+ "app.browse.title.cats": "kategorie na żywo",
+ "app.browse.title.cat": "na żywo · {name}",
+ "app.browse.cat_row": "{viewers} widzów · {streams} na żywo"
 }

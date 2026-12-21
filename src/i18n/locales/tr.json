@@ -2147,5 +2147,9 @@
  "app.browse.empty": "burada bir şey yok",
  "settings.screen.hint_browse": "j k git · enter açar · r yeniden sorar · esc kapatır",
  "keys.cmd.top": "şu an en sıcak canlı yayınlar",
- "app.browse.title.top": "en sıcak canlı"
+ "app.browse.title.top": "en sıcak canlı",
+ "keys.cmd.cats": "canlı kategoriler",
+ "app.browse.title.cats": "canlı kategoriler",
+ "app.browse.title.cat": "canlı · {name}",
+ "app.browse.cat_row": "{viewers} izliyor · {streams} canlı"
 }

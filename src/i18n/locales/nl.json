@@ -2147,5 +2147,9 @@
  "app.browse.empty": "niets hier",
  "settings.screen.hint_browse": "j k bewegen · enter opent · r vraagt opnieuw · esc sluit",
  "keys.cmd.top": "de heetste livestreams",
- "app.browse.title.top": "heetste live"
+ "app.browse.title.top": "heetste live",
+ "keys.cmd.cats": "live-categorieën",
+ "app.browse.title.cats": "live-categorieën",
+ "app.browse.title.cat": "live · {name}",
+ "app.browse.cat_row": "{viewers} kijkers · {streams} live"
 }

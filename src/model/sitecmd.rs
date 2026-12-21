@@ -9,6 +9,8 @@ pub enum Cmd {
   Trending,
   // /top: the hottest streams live now
   Top,
+  // /cats: what is live by category
+  Cats,
 }
 
 pub fn command(text: &str) -> Option<Cmd> {
@@ -19,6 +21,7 @@ pub fn command(text: &str) -> Option<Cmd> {
     "/readall" if rest.is_empty() => Some(Cmd::ReadAll),
     "/trending" if rest.is_empty() => Some(Cmd::Trending),
     "/top" if rest.is_empty() => Some(Cmd::Top),
+    "/cats" if rest.is_empty() => Some(Cmd::Cats),
     _ => None,
   }
 }
@@ -50,5 +53,13 @@ mod tests {
     assert_eq!(command("/TOP "), Some(Cmd::Top));
     assert_eq!(command("/top 5"), None);
     assert_eq!(command("/topic"), None);
+  }
+
+  #[test]
+  fn cats_takes_no_words() {
+    assert_eq!(command("/cats"), Some(Cmd::Cats));
+    assert_eq!(command("/CATS "), Some(Cmd::Cats));
+    assert_eq!(command("/cats irl"), None);
+    assert_eq!(command("/cat"), None);
   }
 }

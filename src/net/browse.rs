@@ -13,6 +13,10 @@ pub enum Ask {
   Trending,
   // the hottest streams live now
   Top,
+  // what is live by category
+  Cats,
+  // the hottest streams live in one category: its slug, and its name for the screen's title
+  Cat { slug: Box<str>, name: Box<str> },
 }
 
 // what an answer holds: the rows
@@ -26,6 +30,8 @@ pub fn route(ask: &Ask) -> String {
   match ask {
     Ask::Trending => "/api/profiles/trending".into(),
     Ask::Top => "/api/live/top?limit=50&sort=heat".into(),
+    Ask::Cats => "/api/live/categories?limit=50".into(),
+    Ask::Cat { slug, .. } => format!("/api/live/top?limit=50&sort=heat&category={}", crate::util::path_seg(slug)),
   }
 }
 
@@ -33,7 +39,8 @@ pub fn route(ask: &Ask) -> String {
 pub fn read(ask: &Ask, v: &Value) -> Option<Got> {
   match ask {
     Ask::Trending => browse::trending(v).map(|rows| Got { rows }),
-    Ask::Top => browse::top(v).map(|rows| Got { rows }),
+    Ask::Top | Ask::Cat { .. } => browse::top(v).map(|rows| Got { rows }),
+    Ask::Cats => browse::cats(v).map(|rows| Got { rows }),
   }
 }
 
@@ -58,6 +65,17 @@ mod tests {
     let got = read(&Ask::Trending, &json!({"profiles": [{"username": "amy"}]})).unwrap();
     assert_eq!(got.rows.len(), 1);
     assert!(read(&Ask::Trending, &json!({"error": "x"})).is_none());
+  }
+
+  #[test]
+  fn categories_and_one_category_are_asked_by_their_slug() {
+    assert_eq!(route(&Ask::Cats), "/api/live/categories?limit=50");
+    let cat = Ask::Cat { slug: "just-chatting".into(), name: "Just Chatting".into() };
+    assert_eq!(route(&cat), "/api/live/top?limit=50&sort=heat&category=just-chatting");
+    let got =
+      read(&cat, &json!({"streams": [{"platform": "kick", "username": "amy"}], "category": "Just Chatting"})).unwrap();
+    assert_eq!(got.rows.len(), 1);
+    assert!(read(&Ask::Cats, &json!({"streams": []})).is_none());
   }
 
   #[test]

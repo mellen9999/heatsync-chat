@@ -2147,5 +2147,9 @@
  "app.browse.empty": "nada por aqui",
  "settings.screen.hint_browse": "j k mover · enter abre · r pede de novo · esc fecha",
  "keys.cmd.top": "as emissões em direto mais quentes",
- "app.browse.title.top": "diretos mais quentes"
+ "app.browse.title.top": "diretos mais quentes",
+ "keys.cmd.cats": "categorias em direto",
+ "app.browse.title.cats": "categorias em direto",
+ "app.browse.title.cat": "em direto · {name}",
+ "app.browse.cat_row": "{viewers} a ver · {streams} em direto"
 }

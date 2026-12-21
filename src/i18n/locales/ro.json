@@ -2158,5 +2158,9 @@
  "app.browse.empty": "nimic aici",
  "settings.screen.hint_browse": "j k mută · enter deschide · r cere din nou · esc închide",
  "keys.cmd.top": "cele mai fierbinți stream-uri live",
- "app.browse.title.top": "cele mai fierbinți live"
+ "app.browse.title.top": "cele mai fierbinți live",
+ "keys.cmd.cats": "categorii live",
+ "app.browse.title.cats": "categorii live",
+ "app.browse.title.cat": "live · {name}",
+ "app.browse.cat_row": "{viewers} privesc · {streams} live"
 }

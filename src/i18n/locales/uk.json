@@ -2158,5 +2158,9 @@
  "app.browse.empty": "тут порожньо",
  "settings.screen.hint_browse": "j k вгору-вниз · enter відкрити · r спитати знову · esc закрити",
  "keys.cmd.top": "найгарячіші стріми в ефірі",
- "app.browse.title.top": "найгарячіше в ефірі"
+ "app.browse.title.top": "найгарячіше в ефірі",
+ "keys.cmd.cats": "категорії в ефірі",
+ "app.browse.title.cats": "категорії в ефірі",
+ "app.browse.title.cat": "в ефірі · {name}",
+ "app.browse.cat_row": "{viewers} дивляться · {streams} в ефірі"
 }

@@ -2147,5 +2147,9 @@
  "app.browse.empty": "inget här",
  "settings.screen.hint_browse": "j k flytta · enter öppnar · r frågar igen · esc stänger",
  "keys.cmd.top": "de hetaste livesändningarna",
- "app.browse.title.top": "hetast live"
+ "app.browse.title.top": "hetast live",
+ "keys.cmd.cats": "live-kategorier",
+ "app.browse.title.cats": "live-kategorier",
+ "app.browse.title.cat": "live · {name}",
+ "app.browse.cat_row": "{viewers} tittar · {streams} live"
 }

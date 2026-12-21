@@ -2147,5 +2147,9 @@
  "app.browse.empty": "ingenting her",
  "settings.screen.hint_browse": "j k flytt · enter åpner · r spør igjen · esc lukker",
  "keys.cmd.top": "de hotteste live-strømmene",
- "app.browse.title.top": "hotteste live"
+ "app.browse.title.top": "hotteste live",
+ "keys.cmd.cats": "live-kategorier",
+ "app.browse.title.cats": "live-kategorier",
+ "app.browse.title.cat": "live · {name}",
+ "app.browse.cat_row": "{viewers} ser på · {streams} live"
 }

@@ -2147,5 +2147,9 @@
  "app.browse.empty": "यहाँ कुछ नहीं",
  "settings.screen.hint_browse": "j k चलो · enter खोलता है · r फिर पूछो · esc बंद",
  "keys.cmd.top": "अभी के सबसे गर्म लाइव स्ट्रीम",
- "app.browse.title.top": "सबसे गर्म लाइव"
+ "app.browse.title.top": "सबसे गर्म लाइव",
+ "keys.cmd.cats": "लाइव श्रेणियाँ",
+ "app.browse.title.cats": "लाइव श्रेणियाँ",
+ "app.browse.title.cat": "लाइव · {name}",
+ "app.browse.cat_row": "{viewers} देख रहे · {streams} लाइव"
 }

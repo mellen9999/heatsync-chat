@@ -2136,5 +2136,9 @@
  "app.browse.empty": "không có gì ở đây",
  "settings.screen.hint_browse": "j k di chuyển · enter mở · r hỏi lại · esc đóng",
  "keys.cmd.top": "các stream trực tiếp nóng nhất",
- "app.browse.title.top": "nóng nhất trực tiếp"
+ "app.browse.title.top": "nóng nhất trực tiếp",
+ "keys.cmd.cats": "danh mục đang trực tiếp",
+ "app.browse.title.cats": "danh mục trực tiếp",
+ "app.browse.title.cat": "trực tiếp · {name}",
+ "app.browse.cat_row": "{viewers} đang xem · {streams} trực tiếp"
 }

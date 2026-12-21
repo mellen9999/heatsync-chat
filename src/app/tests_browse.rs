@@ -145,6 +145,30 @@ fn top_lists_the_hottest_live_and_enter_opens_the_stream_as_a_tab() {
 }
 
 #[test]
+fn categories_list_and_enter_on_one_lists_the_streams_in_it() {
+  let (mut app, mut asked) = boot();
+  run(&mut app, "/cats");
+  let sent = asks(&mut asked);
+  assert_eq!(sent[0].1, Ask::Cats);
+  let v =
+    json!({"categories": [{"name": "Just Chatting", "slug": "just-chatting", "viewers": 265555, "streams": 223}]});
+  app.on_net(NetEvent::Browse { id: sent[0].0, res: Ok(Got { rows: crate::model::browse::cats(&v).unwrap() }) });
+  assert_eq!(rows(&app), ["Just Chatting|265555 watching · 223 live"].map(String::from));
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  assert!(app.screen_is(Page::Browse), "the same screen, a new list");
+  let next = asks(&mut asked);
+  assert_eq!(next[0].1, Ask::Cat { slug: "just-chatting".into(), name: "Just Chatting".into() });
+  assert!(rows(&app)[0].contains("loading"));
+  let title = app.browse.title();
+  assert_eq!(title, "live · Just Chatting");
+  app.on_net(NetEvent::Browse { id: next[0].0, res: Ok(streams()) });
+  assert_eq!(app.browse.title(), "live · Just Chatting 3");
+  // the old categories answer, late, is nothing
+  app.on_net(NetEvent::Browse { id: sent[0].0, res: Ok(Got::default()) });
+  assert_eq!(rows(&app).len(), 3);
+}
+
+#[test]
 fn an_empty_list_says_so_and_esc_closes() {
   let (mut app, mut asked) = boot();
   run(&mut app, "/trending");

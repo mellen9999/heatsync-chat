@@ -2147,5 +2147,9 @@
  "app.browse.empty": "nada por aqui",
  "settings.screen.hint_browse": "j k mover · enter abre · r pede de novo · esc fecha",
  "keys.cmd.top": "as lives mais quentes",
- "app.browse.title.top": "lives mais quentes"
+ "app.browse.title.top": "lives mais quentes",
+ "keys.cmd.cats": "categorias ao vivo",
+ "app.browse.title.cats": "categorias ao vivo",
+ "app.browse.title.cat": "ao vivo · {name}",
+ "app.browse.cat_row": "{viewers} assistindo · {streams} ao vivo"
 }

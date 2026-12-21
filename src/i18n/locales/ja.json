@@ -2136,5 +2136,9 @@
  "app.browse.empty": "ここには何もありません",
  "settings.screen.hint_browse": "j k 移動 · enter 開く · r もう一度 · esc 閉じる",
  "keys.cmd.top": "今いちばん熱いライブ配信",
- "app.browse.title.top": "熱いライブ"
+ "app.browse.title.top": "熱いライブ",
+ "keys.cmd.cats": "ライブのカテゴリ",
+ "app.browse.title.cats": "ライブのカテゴリ",
+ "app.browse.title.cat": "ライブ · {name}",
+ "app.browse.cat_row": "{viewers} 人視聴 · {streams} 配信中"
 }

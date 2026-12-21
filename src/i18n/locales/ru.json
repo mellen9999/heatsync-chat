@@ -2158,5 +2158,9 @@
  "app.browse.empty": "здесь пусто",
  "settings.screen.hint_browse": "j k вверх-вниз · enter открыть · r спросить снова · esc закрыть",
  "keys.cmd.top": "самые горячие стримы в эфире",
- "app.browse.title.top": "самое горячее в эфире"
+ "app.browse.title.top": "самое горячее в эфире",
+ "keys.cmd.cats": "категории в эфире",
+ "app.browse.title.cats": "категории в эфире",
+ "app.browse.title.cat": "в эфире · {name}",
+ "app.browse.cat_row": "{viewers} смотрят · {streams} в эфире"
 }

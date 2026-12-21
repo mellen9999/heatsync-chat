@@ -2136,5 +2136,9 @@
  "app.browse.empty": "ไม่มีอะไรที่นี่",
  "settings.screen.hint_browse": "j k เลื่อน · enter เปิด · r ถามใหม่ · esc ปิด",
  "keys.cmd.top": "สตรีมสดที่ร้อนแรงที่สุด",
- "app.browse.title.top": "สดร้อนแรงสุด"
+ "app.browse.title.top": "สดร้อนแรงสุด",
+ "keys.cmd.cats": "หมวดหมู่ที่กำลังสด",
+ "app.browse.title.cats": "หมวดหมู่สด",
+ "app.browse.title.cat": "สด · {name}",
+ "app.browse.cat_row": "{viewers} กำลังดู · {streams} สด"
 }

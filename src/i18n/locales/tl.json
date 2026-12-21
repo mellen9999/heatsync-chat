@@ -2147,5 +2147,9 @@
  "app.browse.empty": "walang laman dito",
  "settings.screen.hint_browse": "j k galaw · enter buksan · r tanungin ulit · esc isara",
  "keys.cmd.top": "ang pinakamainit na live stream",
- "app.browse.title.top": "pinakamainit na live"
+ "app.browse.title.top": "pinakamainit na live",
+ "keys.cmd.cats": "mga live na kategorya",
+ "app.browse.title.cats": "mga live na kategorya",
+ "app.browse.title.cat": "live · {name}",
+ "app.browse.cat_row": "{viewers} nanonood · {streams} live"
 }

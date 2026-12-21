@@ -19,6 +19,8 @@ pub enum Act {
   Who(Platform, Box<str>, Box<str>),
   // a live channel, opened as a tab: where it is and its key (a twitch or kick name, a youtube channel id)
   Room(Platform, Box<str>),
+  // a category: its slug and its name (the streams live in it are asked for next)
+  Cat(Box<str>, Box<str>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -119,6 +121,35 @@ pub fn top(v: &Value) -> Option<Vec<Row>> {
   Some(rows)
 }
 
+// a category slug as the site keeps it: lowercase letters, digits and dashes
+fn slug(s: &str) -> Option<Box<str>> {
+  ((1..=64).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-'))
+    .then(|| s.into())
+}
+
+// `GET /api/live/categories`: what is live by category, the most watched first. None = no list in the answer. a
+// category with no usable slug is listed and opens nothing
+pub fn cats(v: &Value) -> Option<Vec<Row>> {
+  let list = v.get("categories")?.as_array()?;
+  let mut rows = Vec::new();
+  for c in list {
+    if rows.len() >= MAX_ROWS {
+      break;
+    }
+    let name = one_line(text(c, "name"), NAME);
+    if name.is_empty() {
+      continue;
+    }
+    let n = |k: &str| c.get(k).and_then(Value::as_u64).unwrap_or(0).to_string();
+    rows.push(Row {
+      b: crate::i18n::f("app.browse.cat_row", &[("viewers", &n("viewers")), ("streams", &n("streams"))]),
+      act: slug(text(c, "slug")).map_or(Act::None, |s| Act::Cat(s, name.as_str().into())),
+      a: name,
+    });
+  }
+  Some(rows)
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -177,6 +208,27 @@ mod tests {
     assert_eq!(r[0].act, Act::Room(Platform::Youtube, "UCstEtN0pgOmCf02EdXsGChw".into()));
     assert_eq!(r[1].act, Act::Room(Platform::Twitch, "stintik".into()));
     assert_eq!(r[2].act, Act::None, "a name with a slash opens nothing");
+  }
+
+  #[test]
+  fn categories_list_who_watches_and_open_into_their_streams() {
+    let v = json!({"categories": [
+      {"name": "Just Chatting", "slug": "just-chatting", "viewers": 265555, "streams": 223, "heat": 15837},
+      {"name": " Slots\n& Casino ", "slug": "slots-casino", "viewers": 9, "streams": 1},
+      {"name": "Bad", "slug": "../x", "viewers": 1, "streams": 1},
+      {"name": "", "slug": "none"},
+    ]});
+    let r = cats(&v).unwrap();
+    let lines: Vec<String> = r.iter().map(|r| format!("{}|{}", r.a, r.b)).collect();
+    assert_eq!(
+      lines,
+      ["Just Chatting|265555 watching · 223 live", "Slots & Casino|9 watching · 1 live", "Bad|1 watching · 1 live"]
+    );
+    assert_eq!(r[0].act, Act::Cat("just-chatting".into(), "Just Chatting".into()));
+    assert_eq!(r[2].act, Act::None, "a slug that is no slug opens nothing");
+    for bad in [json!(null), json!({"categories": "x"}), json!({"streams": []})] {
+      assert!(cats(&bad).is_none(), "{bad}");
+    }
   }
 
   #[test]

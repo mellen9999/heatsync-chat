@@ -2147,5 +2147,9 @@
  "app.browse.empty": "rien ici",
  "settings.screen.hint_browse": "j k bouger · enter ouvre · r redemande · esc ferme",
  "keys.cmd.top": "les streams en direct les plus chauds",
- "app.browse.title.top": "les plus chauds en direct"
+ "app.browse.title.top": "les plus chauds en direct",
+ "keys.cmd.cats": "catégories en direct",
+ "app.browse.title.cats": "catégories en direct",
+ "app.browse.title.cat": "en direct · {name}",
+ "app.browse.cat_row": "{viewers} spectateurs · {streams} en direct"
 }

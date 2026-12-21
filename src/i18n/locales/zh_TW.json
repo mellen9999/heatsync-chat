@@ -2136,5 +2136,9 @@
  "app.browse.empty": "這裡什麼都沒有",
  "settings.screen.hint_browse": "j k 移動 · enter 開啟 · r 重新請求 · esc 關閉",
  "keys.cmd.top": "最熱的直播",
- "app.browse.title.top": "最熱直播"
+ "app.browse.title.top": "最熱直播",
+ "keys.cmd.cats": "直播分類",
+ "app.browse.title.cats": "直播分類",
+ "app.browse.title.cat": "直播 · {name}",
+ "app.browse.cat_row": "{viewers} 人觀看 · {streams} 個直播"
 }

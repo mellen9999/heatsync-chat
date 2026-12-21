@@ -2147,5 +2147,9 @@
  "app.browse.empty": "itt nincs semmi",
  "settings.screen.hint_browse": "j k mozgás · enter megnyit · r újra kér · esc bezár",
  "keys.cmd.top": "a legmenőbb élő streamek",
- "app.browse.title.top": "legmenőbb élő"
+ "app.browse.title.top": "legmenőbb élő",
+ "keys.cmd.cats": "élő kategóriák",
+ "app.browse.title.cats": "élő kategóriák",
+ "app.browse.title.cat": "élő · {name}",
+ "app.browse.cat_row": "{viewers} néző · {streams} élő"
 }

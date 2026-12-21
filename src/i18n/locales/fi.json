@@ -2147,5 +2147,9 @@
  "app.browse.empty": "ei mitään täällä",
  "settings.screen.hint_browse": "j k liiku · enter avaa · r kysyy uudelleen · esc sulkee",
  "keys.cmd.top": "kuumimmat live-streamit",
- "app.browse.title.top": "kuumimmat livenä"
+ "app.browse.title.top": "kuumimmat livenä",
+ "keys.cmd.cats": "live-kategoriat",
+ "app.browse.title.cats": "live-kategoriat",
+ "app.browse.title.cat": "livenä · {name}",
+ "app.browse.cat_row": "{viewers} katsoo · {streams} livenä"
 }

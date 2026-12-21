@@ -2147,5 +2147,9 @@
  "app.browse.empty": "τίποτα εδώ",
  "settings.screen.hint_browse": "j k κίνηση · enter ανοίγει · r ξαναρωτά · esc κλείνει",
  "keys.cmd.top": "τα πιο καυτά ζωντανά stream",
- "app.browse.title.top": "πιο καυτά live"
+ "app.browse.title.top": "πιο καυτά live",
+ "keys.cmd.cats": "κατηγορίες που έχουν live",
+ "app.browse.title.cats": "κατηγορίες live",
+ "app.browse.title.cat": "live · {name}",
+ "app.browse.cat_row": "{viewers} βλέπουν · {streams} live"
 }

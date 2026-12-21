@@ -2147,5 +2147,9 @@
  "app.browse.empty": "тук няма нищо",
  "settings.screen.hint_browse": "j k движение · enter отваря · r пита пак · esc затваря",
  "keys.cmd.top": "най-горещите стриймове на живо",
- "app.browse.title.top": "най-горещо на живо"
+ "app.browse.title.top": "най-горещо на живо",
+ "keys.cmd.cats": "категориите на живо",
+ "app.browse.title.cats": "категории на живо",
+ "app.browse.title.cat": "на живо · {name}",
+ "app.browse.cat_row": "{viewers} гледат · {streams} на живо"
 }

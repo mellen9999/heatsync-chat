@@ -26,7 +26,10 @@ app.account.tip.login	e1f063d3	40bf031e
 app.account.tip.logout	11a9650d	d552d927
 app.account.tip.send_as	7719aa64	dbb60014
 app.account.tip.send_out	3d870493	7abb5fc0
+app.browse.cat_row	b5424005	1f378523
 app.browse.empty	9132d4f0	e131525d
+app.browse.title.cat	99ab0b6f	42d309cb
+app.browse.title.cats	a6c2bdc5	8d98693f
 app.browse.title.top	d9cb6452	e2491913
 app.browse.title.trending	e7307d98	d87550c9
 app.builtin.empty_feed	2d252613	30eb0e13
@@ -843,6 +846,7 @@ keys.cmd.block	0e914ddb	96b88e73
 keys.cmd.blocked	9b50a550	7785f656
 keys.cmd.blocks	56847979	29cada48
 keys.cmd.cancelprediction	5ae9a0bf	262b553a
+keys.cmd.cats	a6c2bdc5	75886d80
 keys.cmd.clearsent	729d5bcf	a3072eb3
 keys.cmd.color	2330239b	722855e0
 keys.cmd.delete	069ea39e	5707da1a

@@ -2136,5 +2136,9 @@
  "app.browse.empty": "tiada apa-apa di sini",
  "settings.screen.hint_browse": "j k alih · enter buka · r tanya semula · esc tutup",
  "keys.cmd.top": "strim langsung paling panas",
- "app.browse.title.top": "paling panas langsung"
+ "app.browse.title.top": "paling panas langsung",
+ "keys.cmd.cats": "kategori langsung",
+ "app.browse.title.cats": "kategori langsung",
+ "app.browse.title.cat": "langsung · {name}",
+ "app.browse.cat_row": "{viewers} menonton · {streams} langsung"
 }

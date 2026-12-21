@@ -6,7 +6,7 @@ use winit::keyboard::Key;
 use super::App;
 use super::pop::Subject;
 use super::screen::{Page, Target};
-use crate::i18n::t;
+use crate::i18n::{f, t};
 use crate::model::browse::{Act, Row};
 use crate::model::chan::Spec;
 use crate::model::message::Platform;
@@ -25,10 +25,12 @@ pub(super) struct Browse {
   err: Option<u16>,
 }
 
-fn title_of(ask: &Ask) -> &'static str {
+fn title_of(ask: &Ask) -> String {
   match ask {
-    Ask::Trending => t("app.browse.title.trending"),
-    Ask::Top => t("app.browse.title.top"),
+    Ask::Trending => t("app.browse.title.trending").into(),
+    Ask::Top => t("app.browse.title.top").into(),
+    Ask::Cats => t("app.browse.title.cats").into(),
+    Ask::Cat { name, .. } => f("app.browse.title.cat", &[("name", name)]),
   }
 }
 
@@ -53,8 +55,8 @@ impl Browse {
   }
 
   pub(super) fn title(&self) -> String {
-    let name = self.ask.as_ref().map_or("", title_of);
-    if self.rows.is_empty() { name.into() } else { format!("{name} {}", self.rows.len()) }
+    let name = self.ask.as_ref().map(title_of).unwrap_or_default();
+    if self.rows.is_empty() { name } else { format!("{name} {}", self.rows.len()) }
   }
 
   // the dim line under the list: why a load failed while rows are still shown
@@ -127,6 +129,7 @@ impl App {
     let Some(act) = self.browse.rows.get(i).map(|r| r.act.clone()) else { return };
     match act {
       Act::None => {}
+      Act::Cat(slug, name) => self.browse_open(Ask::Cat { slug, name }),
       Act::Room(platform, key) => {
         self.close_screen();
         let key = |p: Platform| if p == platform { &*key } else { "" };

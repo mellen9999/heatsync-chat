@@ -2158,5 +2158,9 @@
  "app.browse.empty": "nič tu nie je",
  "settings.screen.hint_browse": "j k pohyb · enter otvorí · r znova načíta · esc zavrie",
  "keys.cmd.top": "najžhavejšie streamy naživo",
- "app.browse.title.top": "najžhavejšie naživo"
+ "app.browse.title.top": "najžhavejšie naživo",
+ "keys.cmd.cats": "živé kategórie",
+ "app.browse.title.cats": "živé kategórie",
+ "app.browse.title.cat": "naživo · {name}",
+ "app.browse.cat_row": "{viewers} sleduje · {streams} naživo"
 }
