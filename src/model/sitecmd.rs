@@ -7,6 +7,8 @@ pub enum Cmd {
   ReadAll,
   // /trending: the people with the most heat
   Trending,
+  // /top: the hottest streams live now
+  Top,
 }
 
 pub fn command(text: &str) -> Option<Cmd> {
@@ -16,6 +18,7 @@ pub fn command(text: &str) -> Option<Cmd> {
   match word.to_ascii_lowercase().as_str() {
     "/readall" if rest.is_empty() => Some(Cmd::ReadAll),
     "/trending" if rest.is_empty() => Some(Cmd::Trending),
+    "/top" if rest.is_empty() => Some(Cmd::Top),
     _ => None,
   }
 }
@@ -39,5 +42,13 @@ mod tests {
     assert_eq!(command(" /Trending "), Some(Cmd::Trending));
     assert_eq!(command("/trending now"), None);
     assert_eq!(command("/trend"), None);
+  }
+
+  #[test]
+  fn top_takes_no_words() {
+    assert_eq!(command("/top"), Some(Cmd::Top));
+    assert_eq!(command("/TOP "), Some(Cmd::Top));
+    assert_eq!(command("/top 5"), None);
+    assert_eq!(command("/topic"), None);
   }
 }

@@ -2134,5 +2134,7 @@
  "keys.cmd.trending": "heat가 가장 많은 사람들",
  "app.browse.title.trending": "인기",
  "app.browse.empty": "여기엔 아무것도 없어요",
- "settings.screen.hint_browse": "j k 이동 · enter 열기 · r 다시 요청 · esc 닫기"
+ "settings.screen.hint_browse": "j k 이동 · enter 열기 · r 다시 요청 · esc 닫기",
+ "keys.cmd.top": "지금 가장 뜨거운 라이브 스트림",
+ "app.browse.title.top": "가장 뜨거운 라이브"
 }

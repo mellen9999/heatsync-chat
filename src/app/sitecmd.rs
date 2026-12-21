@@ -8,6 +8,7 @@ impl App {
     match cmd {
       Cmd::ReadAll => self.read_all(),
       Cmd::Trending => self.browse_open(Ask::Trending),
+      Cmd::Top => self.browse_open(Ask::Top),
     }
   }
 }

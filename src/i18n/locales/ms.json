@@ -2134,5 +2134,7 @@
  "keys.cmd.trending": "orang dengan heat paling banyak",
  "app.browse.title.trending": "sedang tular",
  "app.browse.empty": "tiada apa-apa di sini",
- "settings.screen.hint_browse": "j k alih · enter buka · r tanya semula · esc tutup"
+ "settings.screen.hint_browse": "j k alih · enter buka · r tanya semula · esc tutup",
+ "keys.cmd.top": "strim langsung paling panas",
+ "app.browse.title.top": "paling panas langsung"
 }

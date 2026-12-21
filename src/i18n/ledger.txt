@@ -27,6 +27,7 @@ app.account.tip.logout	11a9650d	d552d927
 app.account.tip.send_as	7719aa64	dbb60014
 app.account.tip.send_out	3d870493	7abb5fc0
 app.browse.empty	9132d4f0	e131525d
+app.browse.title.top	d9cb6452	e2491913
 app.browse.title.trending	e7307d98	d87550c9
 app.builtin.empty_feed	2d252613	30eb0e13
 app.builtin.empty_mentions	c6934898	e82281ff
@@ -907,6 +908,7 @@ keys.cmd.summary	da89c582	bc112f3b
 keys.cmd.tab	5a5cf07c	aff7e816
 keys.cmd.tableflip	812c8c32	9902b6cc
 keys.cmd.timeout	bf02de90	f722060a
+keys.cmd.top	34a51066	4d87d5b2
 keys.cmd.tour	9501a59b	c275938c
 keys.cmd.trending	c985de81	5d650b68
 keys.cmd.unban	e3918868	d25064ee

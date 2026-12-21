@@ -2134,5 +2134,7 @@
  "keys.cmd.trending": "orang dengan heat terbanyak",
  "app.browse.title.trending": "trending",
  "app.browse.empty": "tidak ada apa-apa",
- "settings.screen.hint_browse": "j k pindah · enter buka · r tanya lagi · esc tutup"
+ "settings.screen.hint_browse": "j k pindah · enter buka · r tanya lagi · esc tutup",
+ "keys.cmd.top": "stream live terpanas",
+ "app.browse.title.top": "terpanas live"
 }

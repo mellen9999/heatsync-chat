@@ -2145,5 +2145,7 @@
  "keys.cmd.trending": "le persone con più heat",
  "app.browse.title.trending": "in tendenza",
  "app.browse.empty": "niente qui",
- "settings.screen.hint_browse": "j k muovi · enter apre · r richiede · esc chiude"
+ "settings.screen.hint_browse": "j k muovi · enter apre · r richiede · esc chiude",
+ "keys.cmd.top": "gli stream live più caldi",
+ "app.browse.title.top": "più caldi live"
 }

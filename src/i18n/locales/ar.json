@@ -2189,5 +2189,7 @@
  "keys.cmd.trending": "الأشخاص الأعلى حرارة",
  "app.browse.title.trending": "الأكثر رواجًا",
  "app.browse.empty": "لا شيء هنا",
- "settings.screen.hint_browse": "j k تنقّل · enter يفتح · r يسأل من جديد · esc يغلق"
+ "settings.screen.hint_browse": "j k تنقّل · enter يفتح · r يسأل من جديد · esc يغلق",
+ "keys.cmd.top": "أسخن البثوث المباشرة الآن",
+ "app.browse.title.top": "الأسخن مباشرة"
 }

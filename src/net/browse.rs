@@ -11,6 +11,8 @@ use crate::model::browse::{self, Row};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Ask {
   Trending,
+  // the hottest streams live now
+  Top,
 }
 
 // what an answer holds: the rows
@@ -23,6 +25,7 @@ pub struct Got {
 pub fn route(ask: &Ask) -> String {
   match ask {
     Ask::Trending => "/api/profiles/trending".into(),
+    Ask::Top => "/api/live/top?limit=50&sort=heat".into(),
   }
 }
 
@@ -30,6 +33,7 @@ pub fn route(ask: &Ask) -> String {
 pub fn read(ask: &Ask, v: &Value) -> Option<Got> {
   match ask {
     Ask::Trending => browse::trending(v).map(|rows| Got { rows }),
+    Ask::Top => browse::top(v).map(|rows| Got { rows }),
   }
 }
 
@@ -54,5 +58,13 @@ mod tests {
     let got = read(&Ask::Trending, &json!({"profiles": [{"username": "amy"}]})).unwrap();
     assert_eq!(got.rows.len(), 1);
     assert!(read(&Ask::Trending, &json!({"error": "x"})).is_none());
+  }
+
+  #[test]
+  fn top_is_the_hottest_fifty_and_read_as_rooms() {
+    assert_eq!(route(&Ask::Top), "/api/live/top?limit=50&sort=heat");
+    let got = read(&Ask::Top, &json!({"streams": [{"platform": "kick", "username": "amy"}]})).unwrap();
+    assert_eq!(got.rows.len(), 1);
+    assert!(read(&Ask::Top, &json!({"profiles": []})).is_none(), "another list's answer is no list here");
   }
 }

@@ -2145,5 +2145,7 @@
  "keys.cmd.trending": "хората с най-много heat",
  "app.browse.title.trending": "в тренд",
  "app.browse.empty": "тук няма нищо",
- "settings.screen.hint_browse": "j k движение · enter отваря · r пита пак · esc затваря"
+ "settings.screen.hint_browse": "j k движение · enter отваря · r пита пак · esc затваря",
+ "keys.cmd.top": "най-горещите стриймове на живо",
+ "app.browse.title.top": "най-горещо на живо"
 }

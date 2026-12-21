@@ -2145,5 +2145,7 @@
  "keys.cmd.trending": "la gente con más heat",
  "app.browse.title.trending": "tendencia",
  "app.browse.empty": "nada por aquí",
- "settings.screen.hint_browse": "j k mover · enter abre · r vuelve a pedir · esc cierra"
+ "settings.screen.hint_browse": "j k mover · enter abre · r vuelve a pedir · esc cierra",
+ "keys.cmd.top": "los streams en vivo más calientes",
+ "app.browse.title.top": "lo más caliente en vivo"
 }

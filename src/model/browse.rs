@@ -3,6 +3,7 @@
 // server and every word of it is a stranger's, so a name or a line is cleaned and cut here and the count is capped
 use serde_json::Value;
 
+use super::ident;
 use super::message::Platform;
 
 // the most rows one list keeps
@@ -16,6 +17,8 @@ pub enum Act {
   None,
   // a person's card: where they were seen (platform, room: may be empty) and their login
   Who(Platform, Box<str>, Box<str>),
+  // a live channel, opened as a tab: where it is and its key (a twitch or kick name, a youtube channel id)
+  Room(Platform, Box<str>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -76,6 +79,46 @@ pub fn trending(v: &Value) -> Option<Vec<Row>> {
   Some(rows)
 }
 
+// `GET /api/live/top`: the hottest streams live now across twitch, kick and youtube, hottest first. None = no list
+// in the answer. a stream whose platform is none of ours is left out; one with no name to open is listed and opens nothing
+pub fn top(v: &Value) -> Option<Vec<Row>> {
+  let list = v.get("streams")?.as_array()?;
+  let mut rows = Vec::new();
+  for s in list {
+    if rows.len() >= MAX_ROWS {
+      break;
+    }
+    let platform = match text(s, "platform") {
+      "twitch" => Platform::Twitch,
+      "kick" => Platform::Kick,
+      "youtube" => Platform::Youtube,
+      _ => continue,
+    };
+    let name = ["displayName", "username"].into_iter().map(|k| one_line(text(s, k), NAME)).find(|n| !n.is_empty());
+    let Some(name) = name else { continue };
+    let key = match platform {
+      Platform::Youtube => Some(text(s, "channelId")).filter(|c| ident::yt_channel_id(c)).map(Box::<str>::from),
+      _ => login(text(s, "username")),
+    };
+    let viewers = s.get("viewerCount").and_then(Value::as_u64).unwrap_or(0);
+    let heat = s.get("heat").and_then(Value::as_u64).unwrap_or(0);
+    let mut about: Vec<String> =
+      [platform.name().to_owned(), one_line(text(s, "category"), NAME), one_line(text(s, "title"), 80)]
+        .into_iter()
+        .filter(|p| !p.is_empty())
+        .collect();
+    if heat >= 10 {
+      about.insert(0, format!("{heat}°"));
+    }
+    rows.push(Row {
+      a: format!("{viewers:>7} {name}"),
+      b: about.join(" · "),
+      act: key.map_or(Act::None, |k| Act::Room(platform, k)),
+    });
+  }
+  Some(rows)
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -112,6 +155,41 @@ mod tests {
     assert_eq!(r[1].act, Act::None, "a name with a slash is not a login");
     let many: Vec<Value> = (0..MAX_ROWS + 20).map(|i| json!({"username": format!("u{i}")})).collect();
     assert_eq!(trending(&json!({ "profiles": many })).unwrap().len(), MAX_ROWS);
+  }
+
+  #[test]
+  fn the_hottest_streams_list_who_watches_and_what_is_on_and_open_as_rooms() {
+    let v = json!({"streams": [
+      {"platform": "youtube", "username": "ucabc", "displayName": "Big Yt", "title": "a\u{1b}live  show", "category": "",
+       "viewerCount": 75730, "channelId": "UCstEtN0pgOmCf02EdXsGChw", "heat": 439},
+      {"platform": "twitch", "username": "Stintik", "displayName": "Stintik", "title": "hi", "category": "Just Chatting",
+       "viewerCount": 7780, "heat": 5},
+      {"platform": "kick", "username": "k/x", "displayName": "Kx", "viewerCount": 3},
+      {"platform": "myspace", "username": "x", "viewerCount": 9},
+      {"platform": "twitch", "viewerCount": 9},
+    ]});
+    let r = top(&v).unwrap();
+    let lines: Vec<String> = r.iter().map(|r| format!("{}|{}", r.a, r.b)).collect();
+    assert_eq!(
+      lines,
+      ["  75730 Big Yt|439° · youtube · a live show", "   7780 Stintik|twitch · Just Chatting · hi", "      3 Kx|kick"]
+    );
+    assert_eq!(r[0].act, Act::Room(Platform::Youtube, "UCstEtN0pgOmCf02EdXsGChw".into()));
+    assert_eq!(r[1].act, Act::Room(Platform::Twitch, "stintik".into()));
+    assert_eq!(r[2].act, Act::None, "a name with a slash opens nothing");
+  }
+
+  #[test]
+  fn a_hostile_stream_list_is_bounded_and_no_list_is_no_answer() {
+    let many: Vec<Value> =
+      (0..MAX_ROWS + 5).map(|i| json!({"platform": "twitch", "username": format!("u{i}")})).collect();
+    assert_eq!(top(&json!({ "streams": many })).unwrap().len(), MAX_ROWS);
+    for bad in [json!(null), json!({"streams": 3}), json!({"error": "x"})] {
+      assert!(top(&bad).is_none(), "{bad}");
+    }
+    let odd =
+      json!({"streams": [null, 3, "x", {"platform": 5}, {"platform": "twitch", "username": "a", "viewerCount": -1}]});
+    assert_eq!(top(&odd).unwrap().len(), 1);
   }
 
   #[test]

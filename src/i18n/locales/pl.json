@@ -2156,5 +2156,7 @@
  "keys.cmd.trending": "ludzie z największym heatem",
  "app.browse.title.trending": "na czasie",
  "app.browse.empty": "nic tu nie ma",
- "settings.screen.hint_browse": "j k ruch · enter otwiera · r pyta ponownie · esc zamyka"
+ "settings.screen.hint_browse": "j k ruch · enter otwiera · r pyta ponownie · esc zamyka",
+ "keys.cmd.top": "najgorętsze streamy na żywo",
+ "app.browse.title.top": "najgorętsze na żywo"
 }

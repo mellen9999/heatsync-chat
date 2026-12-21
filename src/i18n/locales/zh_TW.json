@@ -2134,5 +2134,7 @@
  "keys.cmd.trending": "heat 最高的人",
  "app.browse.title.trending": "熱門",
  "app.browse.empty": "這裡什麼都沒有",
- "settings.screen.hint_browse": "j k 移動 · enter 開啟 · r 重新請求 · esc 關閉"
+ "settings.screen.hint_browse": "j k 移動 · enter 開啟 · r 重新請求 · esc 關閉",
+ "keys.cmd.top": "最熱的直播",
+ "app.browse.title.top": "最熱直播"
 }

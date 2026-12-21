@@ -2145,5 +2145,7 @@
  "keys.cmd.trending": "οι άνθρωποι με το περισσότερο heat",
  "app.browse.title.trending": "τάσεις",
  "app.browse.empty": "τίποτα εδώ",
- "settings.screen.hint_browse": "j k κίνηση · enter ανοίγει · r ξαναρωτά · esc κλείνει"
+ "settings.screen.hint_browse": "j k κίνηση · enter ανοίγει · r ξαναρωτά · esc κλείνει",
+ "keys.cmd.top": "τα πιο καυτά ζωντανά stream",
+ "app.browse.title.top": "πιο καυτά live"
 }

@@ -2145,5 +2145,7 @@
  "keys.cmd.trending": "folkene med mest heat",
  "app.browse.title.trending": "trender",
  "app.browse.empty": "ingenting her",
- "settings.screen.hint_browse": "j k flytt · enter åpner · r spør igjen · esc lukker"
+ "settings.screen.hint_browse": "j k flytt · enter åpner · r spør igjen · esc lukker",
+ "keys.cmd.top": "de hotteste live-strømmene",
+ "app.browse.title.top": "hotteste live"
 }

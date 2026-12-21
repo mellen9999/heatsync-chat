@@ -2145,5 +2145,7 @@
  "keys.cmd.trending": "a legtöbb heattel rendelkező emberek",
  "app.browse.title.trending": "felkapott",
  "app.browse.empty": "itt nincs semmi",
- "settings.screen.hint_browse": "j k mozgás · enter megnyit · r újra kér · esc bezár"
+ "settings.screen.hint_browse": "j k mozgás · enter megnyit · r újra kér · esc bezár",
+ "keys.cmd.top": "a legmenőbb élő streamek",
+ "app.browse.title.top": "legmenőbb élő"
 }

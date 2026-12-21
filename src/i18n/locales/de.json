@@ -2145,5 +2145,7 @@
  "keys.cmd.trending": "die Leute mit der meisten Heat",
  "app.browse.title.trending": "im Trend",
  "app.browse.empty": "hier ist nichts",
- "settings.screen.hint_browse": "j k bewegen · enter öffnet · r fragt neu · esc schließt"
+ "settings.screen.hint_browse": "j k bewegen · enter öffnet · r fragt neu · esc schließt",
+ "keys.cmd.top": "die heißesten Streams live",
+ "app.browse.title.top": "heißeste live"
 }

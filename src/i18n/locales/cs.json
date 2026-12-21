@@ -2156,5 +2156,7 @@
  "keys.cmd.trending": "lidé s nejvíc heatu",
  "app.browse.title.trending": "populární",
  "app.browse.empty": "nic tu není",
- "settings.screen.hint_browse": "j k pohyb · enter otevře · r znovu načte · esc zavře"
+ "settings.screen.hint_browse": "j k pohyb · enter otevře · r znovu načte · esc zavře",
+ "keys.cmd.top": "nejžhavější streamy právě teď",
+ "app.browse.title.top": "nejžhavější živě"
 }

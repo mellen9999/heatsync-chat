@@ -2134,5 +2134,7 @@
  "keys.cmd.trending": "heat が一番多い人たち",
  "app.browse.title.trending": "トレンド",
  "app.browse.empty": "ここには何もありません",
- "settings.screen.hint_browse": "j k 移動 · enter 開く · r もう一度 · esc 閉じる"
+ "settings.screen.hint_browse": "j k 移動 · enter 開く · r もう一度 · esc 閉じる",
+ "keys.cmd.top": "今いちばん熱いライブ配信",
+ "app.browse.title.top": "熱いライブ"
 }

@@ -2156,5 +2156,7 @@
  "keys.cmd.trending": "ľudia s najväčším heatom",
  "app.browse.title.trending": "trendy",
  "app.browse.empty": "nič tu nie je",
- "settings.screen.hint_browse": "j k pohyb · enter otvorí · r znova načíta · esc zavrie"
+ "settings.screen.hint_browse": "j k pohyb · enter otvorí · r znova načíta · esc zavrie",
+ "keys.cmd.top": "najžhavejšie streamy naživo",
+ "app.browse.title.top": "najžhavejšie naživo"
 }

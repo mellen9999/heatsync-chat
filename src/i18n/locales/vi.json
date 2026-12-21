@@ -2134,5 +2134,7 @@
  "keys.cmd.trending": "những người có nhiều heat nhất",
  "app.browse.title.trending": "thịnh hành",
  "app.browse.empty": "không có gì ở đây",
- "settings.screen.hint_browse": "j k di chuyển · enter mở · r hỏi lại · esc đóng"
+ "settings.screen.hint_browse": "j k di chuyển · enter mở · r hỏi lại · esc đóng",
+ "keys.cmd.top": "các stream trực tiếp nóng nhất",
+ "app.browse.title.top": "nóng nhất trực tiếp"
 }

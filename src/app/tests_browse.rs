@@ -3,6 +3,7 @@
 use super::overlay::Overlay;
 use super::screen::Page;
 use super::*;
+use crate::model::message::Platform;
 use crate::net::browse::{Ask, Got};
 use crate::net::{Cmd, social};
 use crate::ui::sheet::L;
@@ -103,6 +104,44 @@ fn a_failure_says_why_r_asks_again_and_a_stale_answer_is_dropped() {
   let last = asks(&mut asked)[0].0;
   app.on_net(NetEvent::Browse { id: last, res: Err(1) });
   assert!(rows(&app)[0].contains("couldn't"), "{:?}", rows(&app));
+}
+
+fn streams() -> Got {
+  let v = json!({"streams": [
+    {"platform": "twitch", "username": "stintik", "displayName": "Stintik", "viewerCount": 7780, "heat": 537,
+     "category": "Just Chatting", "title": "hi"},
+    {"platform": "youtube", "username": "ucx", "displayName": "Yt", "viewerCount": 5, "channelId": "UCstEtN0pgOmCf02EdXsGChw"},
+    {"platform": "kick", "username": "a/b", "displayName": "Odd", "viewerCount": 1},
+  ]});
+  Got { rows: crate::model::browse::top(&v).unwrap() }
+}
+
+#[test]
+fn top_lists_the_hottest_live_and_enter_opens_the_stream_as_a_tab() {
+  let (mut app, mut asked) = boot();
+  run(&mut app, "/top");
+  assert!(app.screen_is(Page::Browse));
+  let sent = asks(&mut asked);
+  assert_eq!(sent[0].1, Ask::Top);
+  app.on_net(NetEvent::Browse { id: sent[0].0, res: Ok(streams()) });
+  assert_eq!(rows(&app)[0], "   7780 Stintik|537° · twitch · Just Chatting · hi");
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  assert!(app.screen.is_none(), "the screen closes");
+  let open = app.tabs[app.active].sources.clone();
+  assert_eq!(open, vec![(Platform::Twitch, "stintik".into())], "the stream is the tab you are on");
+  // a youtube stream opens by its channel; one with no name to open does nothing
+  run(&mut app, "/top");
+  let id = asks(&mut asked)[0].0;
+  app.on_net(NetEvent::Browse { id, res: Ok(streams()) });
+  app.on_key(Key::Character("j"), Some("j"));
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  assert_eq!(app.tabs[app.active].sources, vec![(Platform::Youtube, "UCstEtN0pgOmCf02EdXsGChw".into())]);
+  run(&mut app, "/top");
+  let id = asks(&mut asked)[0].0;
+  app.on_net(NetEvent::Browse { id, res: Ok(streams()) });
+  app.on_key(Key::Character("G"), Some("G"));
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  assert!(app.screen_is(Page::Browse), "no name to open: enter does nothing");
 }
 
 #[test]

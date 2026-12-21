@@ -2156,5 +2156,7 @@
  "keys.cmd.trending": "האנשים עם הכי הרבה heat",
  "app.browse.title.trending": "במגמה",
  "app.browse.empty": "אין כאן כלום",
- "settings.screen.hint_browse": "j k הזזה · enter פותח · r שואל שוב · esc סוגר"
+ "settings.screen.hint_browse": "j k הזזה · enter פותח · r שואל שוב · esc סוגר",
+ "keys.cmd.top": "הסטרימים החיים הכי חמים",
+ "app.browse.title.top": "הכי חם עכשיו"
 }

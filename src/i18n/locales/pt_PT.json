@@ -2145,5 +2145,7 @@
  "keys.cmd.trending": "as pessoas com mais heat",
  "app.browse.title.trending": "em alta",
  "app.browse.empty": "nada por aqui",
- "settings.screen.hint_browse": "j k mover · enter abre · r pede de novo · esc fecha"
+ "settings.screen.hint_browse": "j k mover · enter abre · r pede de novo · esc fecha",
+ "keys.cmd.top": "as emissões em direto mais quentes",
+ "app.browse.title.top": "diretos mais quentes"
 }

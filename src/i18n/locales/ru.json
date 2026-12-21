@@ -2156,5 +2156,7 @@
  "keys.cmd.trending": "люди с самым большим heat",
  "app.browse.title.trending": "в тренде",
  "app.browse.empty": "здесь пусто",
- "settings.screen.hint_browse": "j k вверх-вниз · enter открыть · r спросить снова · esc закрыть"
+ "settings.screen.hint_browse": "j k вверх-вниз · enter открыть · r спросить снова · esc закрыть",
+ "keys.cmd.top": "самые горячие стримы в эфире",
+ "app.browse.title.top": "самое горячее в эфире"
 }

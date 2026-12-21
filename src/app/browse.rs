@@ -8,6 +8,8 @@ use super::pop::Subject;
 use super::screen::{Page, Target};
 use crate::i18n::t;
 use crate::model::browse::{Act, Row};
+use crate::model::chan::Spec;
+use crate::model::message::Platform;
 use crate::net::browse::{Ask, Got};
 use crate::net::{Cmd, social};
 use crate::ui::sheet::L;
@@ -26,6 +28,7 @@ pub(super) struct Browse {
 fn title_of(ask: &Ask) -> &'static str {
   match ask {
     Ask::Trending => t("app.browse.title.trending"),
+    Ask::Top => t("app.browse.title.top"),
   }
 }
 
@@ -124,6 +127,15 @@ impl App {
     let Some(act) = self.browse.rows.get(i).map(|r| r.act.clone()) else { return };
     match act {
       Act::None => {}
+      Act::Room(platform, key) => {
+        self.close_screen();
+        let key = |p: Platform| if p == platform { &*key } else { "" };
+        let spec = Spec::parse(key(Platform::Twitch), key(Platform::Kick), key(Platform::Youtube));
+        match spec.and_then(|s| s.check(&self.other_specs(None)).map(|_| s)) {
+          Ok(s) => self.open_look(&s),
+          Err(e) => self.say(e.msg()),
+        }
+      }
       Act::Who(platform, chan, login) => {
         self.close_screen();
         let own = self.me.as_ref().is_some_and(|m| m.names.iter().any(|n| n.eq_ignore_ascii_case(&login)));

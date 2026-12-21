@@ -2145,5 +2145,7 @@
  "keys.cmd.trending": "ang mga taong may pinakamaraming heat",
  "app.browse.title.trending": "trending",
  "app.browse.empty": "walang laman dito",
- "settings.screen.hint_browse": "j k galaw · enter buksan · r tanungin ulit · esc isara"
+ "settings.screen.hint_browse": "j k galaw · enter buksan · r tanungin ulit · esc isara",
+ "keys.cmd.top": "ang pinakamainit na live stream",
+ "app.browse.title.top": "pinakamainit na live"
 }

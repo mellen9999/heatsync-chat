@@ -2145,5 +2145,7 @@
  "keys.cmd.trending": "ihmiset joilla on eniten heat",
  "app.browse.title.trending": "trendaavat",
  "app.browse.empty": "ei mitään täällä",
- "settings.screen.hint_browse": "j k liiku · enter avaa · r kysyy uudelleen · esc sulkee"
+ "settings.screen.hint_browse": "j k liiku · enter avaa · r kysyy uudelleen · esc sulkee",
+ "keys.cmd.top": "kuumimmat live-streamit",
+ "app.browse.title.top": "kuumimmat livenä"
 }

@@ -2145,5 +2145,7 @@
  "keys.cmd.trending": "सबसे ज़्यादा heat वाले लोग",
  "app.browse.title.trending": "ट्रेंडिंग",
  "app.browse.empty": "यहाँ कुछ नहीं",
- "settings.screen.hint_browse": "j k चलो · enter खोलता है · r फिर पूछो · esc बंद"
+ "settings.screen.hint_browse": "j k चलो · enter खोलता है · r फिर पूछो · esc बंद",
+ "keys.cmd.top": "अभी के सबसे गर्म लाइव स्ट्रीम",
+ "app.browse.title.top": "सबसे गर्म लाइव"
 }
