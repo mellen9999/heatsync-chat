@@ -40,7 +40,7 @@ impl Threads {
   }
 
   // the one-to-one thread with this person, seen from `me`
-  fn thread_with(&self, peer: &str, me: &str) -> Option<Box<str>> {
+  pub(super) fn thread_with(&self, peer: &str, me: &str) -> Option<Box<str>> {
     self.known.iter().find(|(_, p)| p.peer(me).is_some_and(|x| *x == *peer) && p.holds(peer)).map(|(t, _)| t.clone())
   }
 

@@ -298,9 +298,14 @@ impl App {
     true
   }
 
-  // a key went down: the open layer first (form, screen, picture, prompt, picker, menus, the chat logs),
-  // then the box's mode
+  // a key went down; a dm being written then tells its other side (typingout.rs)
   pub(super) fn on_key(&mut self, k: Key<&str>, t: Option<&str>) {
+    self.key_down(k, t);
+    self.dm_typing_out(std::time::Instant::now());
+  }
+
+  // the open layer first (form, screen, picture, prompt, picker, menus, the chat logs), then the box's mode
+  fn key_down(&mut self, k: Key<&str>, t: Option<&str>) {
     if bare_modifier(&k) {
       return;
     }

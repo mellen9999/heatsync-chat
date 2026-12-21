@@ -20,6 +20,17 @@ pub async fn mark_read(http: &reqwest::Client, token: &str, thread: &str) {
   }
 }
 
+// you are typing in this thread: its other members see "name …" for a few seconds. nothing comes back worth showing
+pub async fn typing(http: &reqwest::Client, token: &str, thread: &str) {
+  let req = http
+    .post(format!("{ORIGIN}/api/dm/threads/{}/typing", crate::util::path_seg(thread)))
+    .bearer_auth(token)
+    .header("content-type", "application/json")
+    .timeout(std::time::Duration::from_secs(10))
+    .body("{}");
+  call(req).await;
+}
+
 pub async fn run(http: reqwest::Client, token: Option<String>, out: Out) {
   let Some(token) = token else { return };
   let (status, v) = call(http.get(format!("{ORIGIN}/api/dm/threads")).bearer_auth(token)).await;

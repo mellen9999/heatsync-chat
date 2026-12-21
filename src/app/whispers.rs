@@ -35,6 +35,8 @@ pub(super) struct Whispers {
   pub(super) typing: Vec<super::dmtyping::Typing>,
   // which of your dm threads are one-to-one and which are groups, and the lines waiting to be told which
   pub(super) threads: super::dmthread::Threads,
+  // the thread last told you are typing, and when (typingout.rs)
+  pub(super) told: Option<(Box<str>, std::time::Instant)>,
   // the toasts still showing, for the per-sender count
   toasts: Vec<Toast>,
   toast_seq: u64,

@@ -261,6 +261,8 @@ mod tests_tour;
 #[cfg(test)]
 mod tests_typestart;
 #[cfg(test)]
+mod tests_typingout;
+#[cfg(test)]
 mod tests_ulog;
 #[cfg(test)]
 mod tests_unknown;
@@ -280,6 +282,7 @@ mod theme;
 mod tickets;
 mod tip;
 mod tour;
+mod typingout;
 mod unseen;
 mod update;
 mod upload;
