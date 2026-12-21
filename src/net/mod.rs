@@ -477,6 +477,8 @@ pub enum NetEvent {
   PostModerated(Box<str>, pushed::Mod),
   // a post bookmarked / un-bookmarked on another device
   Bookmark(Box<str>, bool),
+  // a channel tab was read at `at` (on another client, or the account's own record of it)
+  TabSeen(Box<str>, i64),
   // an admin restored a hidden post
   PostUnhidden(Box<str>),
   // an admin pinned (true) or unpinned a feed post: the pinned list is stale

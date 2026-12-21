@@ -16,6 +16,8 @@ const MAX_REASON: usize = 300;
 const MAX_COUNT: f64 = 1e9;
 // the biggest unread count shown: the server counts its 200 newest anyway
 const MAX_UNREAD: u32 = 1_000_000;
+// a time in ms since epoch: year 2286, far past any real one
+const MAX_MS: u64 = 10_000_000_000_000;
 
 #[derive(Debug, PartialEq)]
 pub struct ProfileColor {
@@ -140,6 +142,14 @@ pub fn bookmark(v: &Value) -> Option<(Box<str>, bool)> {
   Some((post_id(v.get("id"))?, v.get("on").and_then(Value::as_bool)?))
 }
 
+// a tab's read time as the account keeps it, `tabseen:update {tab, at}` or one entry of the seen-state `tabs` map: the
+// tab is an entry id (a channel name or `yt-<ms>`), the time ms since epoch. anything else is nothing
+pub fn tab_seen(tab: &str, at: &Value) -> Option<(Box<str>, i64)> {
+  let ok = (1..=64).contains(&tab.len()) && !tab.contains(char::is_control);
+  let at = at.as_u64().filter(|a| *a > 0)?.min(MAX_MS) as i64;
+  ok.then(|| (tab.into(), at))
+}
+
 // `message:unhidden {id}`: an admin restored a hidden post
 pub fn unhidden(v: &Value) -> Option<Box<str>> {
   post_id(body(v).get("id"))
@@ -240,6 +250,25 @@ pub fn note_changed(v: &Value) -> Option<Box<str>> {
 mod tests {
   use super::*;
   use serde_json::json;
+
+  #[test]
+  fn a_tabs_read_time_is_an_entry_id_and_a_real_time() {
+    assert_eq!(tab_seen("forsen", &json!(1_760_000_000_000u64)), Some(("forsen".into(), 1_760_000_000_000)));
+    assert_eq!(tab_seen("yt-1760", &json!(5)), Some(("yt-1760".into(), 5)));
+    assert_eq!(tab_seen("a", &json!(u64::MAX)).map(|t| t.1), Some(MAX_MS as i64));
+    for (tab, at) in [
+      ("", json!(5)),
+      ("x\ny", json!(5)),
+      (&"a".repeat(65), json!(5)),
+      ("forsen", json!(0)),
+      ("forsen", json!(-4)),
+      ("forsen", json!("5")),
+      ("forsen", json!(1.5)),
+      ("forsen", json!(null)),
+    ] {
+      assert_eq!(tab_seen(tab, &at), None, "{tab:?} {at}");
+    }
+  }
 
   #[test]
   fn a_restored_post_is_named_by_its_id() {

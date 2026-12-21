@@ -168,6 +168,17 @@ impl TabSync {
     self.list.iter().filter(|e| e.tab).map(|e| spec(&e.raw)).collect()
   }
 
+  // the account's id for a tab (the name its read time is kept under), when the list has an entry for it
+  pub fn id_of(&self, t: &Spec) -> Option<Box<str>> {
+    let e = self.list.iter().find(|e| e.tab && spec(&e.raw) == *t)?;
+    Some(text(&e.raw, "id")).filter(|i| !i.is_empty()).map(Into::into)
+  }
+
+  // the tab an id names, when the list has an entry for it that is a tab here
+  pub fn spec_of(&self, id: &str) -> Option<Spec> {
+    self.list.iter().find(|e| e.tab && text(&e.raw, "id") == id).map(|e| spec(&e.raw))
+  }
+
   // a frame from the account: Some(the tabs to show) when it changes them, None when it is stale or our own
   // echo. `user` is who the socket is signed in as
   pub fn inbound(&mut self, user: &str, f: Frame) -> Option<Vec<Spec>> {

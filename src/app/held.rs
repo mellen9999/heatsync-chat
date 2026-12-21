@@ -129,6 +129,7 @@ impl App {
       // something waits on you: the tab turns yellow like the channel's own news
       if i != self.active && !self.tabs[i].event {
         self.tabs[i].event = true;
+        self.tabs[i].unread_at = crate::util::time::now_ms();
         self.bar_dirty = true;
       }
     }

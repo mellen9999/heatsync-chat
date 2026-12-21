@@ -123,6 +123,7 @@ impl App {
       && !self.tabs[tab].event
     {
       self.tabs[tab].event = true;
+      self.tabs[tab].unread_at = now_ms();
       self.bar_dirty = true;
     }
   }

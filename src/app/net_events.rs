@@ -528,13 +528,7 @@ impl App {
       Chat::Sent => return self.lock_told(Platform::Twitch, ch, None),
       Chat::Unban(..) => return,
     }
-    if i == self.active {
-      self.wake();
-    } else if !self.tabs[i].unread {
-      self.tabs[i].unread = true;
-      self.bar_dirty = true;
-      self.wake();
-    }
+    self.touched(i);
   }
 
   // every net event lands here; the window handler and the headless live probe share it
@@ -653,6 +647,7 @@ impl App {
       | NetEvent::PostModerated(..)
       | NetEvent::Bookmark(..)
       | NetEvent::VoteMine(..)
+      | NetEvent::TabSeen(..)
       | NetEvent::PinMoved(..)
       | NetEvent::Unread(_)
       | NetEvent::PlusMoved

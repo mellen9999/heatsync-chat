@@ -113,6 +113,7 @@ mod stream;
 mod streamer;
 mod suggest;
 mod tabs;
+mod tabseen;
 mod tabsync;
 mod tagcard;
 mod temp;
@@ -245,6 +246,8 @@ mod tests_tabkeys;
 #[cfg(test)]
 mod tests_tabs;
 #[cfg(test)]
+mod tests_tabseen;
+#[cfg(test)]
 mod tests_theme;
 #[cfg(test)]
 mod tests_tour;
@@ -336,6 +339,8 @@ struct Tab {
   kind: Kind,
   view: ChatView,
   unread: bool,
+  // when the newest thing that lit the tab (a line, a stream event) came, ms: a read at or after it clears the dot
+  unread_at: i64,
   // a stream line (live, offline, game switch) landed while you were elsewhere: the tab reads yellow
   event: bool,
   // every feed merged into this tab: (platform, routing key)
@@ -524,6 +529,8 @@ pub struct App {
   ui_get_at: Option<Instant>,
   // your channel tabs as the account holds them (tabsync.rs)
   tabsync: crate::model::tabsync::TabSync,
+  // the channel tab last told to the account as read, and when (tabseen.rs)
+  tab_told: Option<(Box<str>, i64)>,
   // the guessed kick legs asked of heatsync this run (kickleg.rs)
   kick_asked: std::collections::HashSet<Box<str>>,
   // the follows kept on this device while signed out (follow.rs)
@@ -813,6 +820,7 @@ impl App {
       hs_authed: false,
       hs_uid: None,
       tabsync: Default::default(),
+      tab_told: None,
       kick_asked: Default::default(),
       sendas: sendas::SendAs::default(),
       local_follows: store::read(follow::LOCAL).map(|t| crate::model::localfollow::List::parse(&t)).unwrap_or_default(),
@@ -947,6 +955,8 @@ impl App {
         self.unseen_clear(s);
       }
       self.tabs[i].view.invalidate();
+      // the account hears the tab was read
+      self.tab_read(i);
       self.bar_dirty = true;
       self.input_dirty = true;
       self.entered();
@@ -1017,7 +1027,11 @@ impl App {
   fn touched(&mut self, i: usize) {
     if i == self.active {
       self.wake();
-    } else if !self.tabs[i].unread {
+      return;
+    }
+    // the time of the newest line: a read of the tab on another client clears the dot only from after it
+    self.tabs[i].unread_at = now_ms();
+    if !self.tabs[i].unread {
       self.tabs[i].unread = true;
       self.bar_dirty = true;
       self.wake();

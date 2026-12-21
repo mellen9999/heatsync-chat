@@ -27,6 +27,7 @@ impl App {
           self.feed.marks.pushed(&id, on);
         }
       }
+      NetEvent::TabSeen(id, at) => self.on_tab_seen(&id, at),
       NetEvent::PinMoved(id, on) => self.pin_moved(&id, on),
       NetEvent::VoteMine(id, on) => {
         // a press here that is still out settles itself; your own press's echo comes back as the same state

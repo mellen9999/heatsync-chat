@@ -858,6 +858,10 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
     "message-pinned" | "message-unpinned" => {
       pushed::pin_moved(v).and_then(|id| send(NetEvent::PinMoved(id, ty == "message-pinned")))
     }
+    "tabseen:update" => {
+      let (tab, at) = pushed::tab_seen(v.get("tab")?.as_str()?, v.get("at")?)?;
+      send(NetEvent::TabSeen(tab, at))
+    }
     "vote:mine" => pushed::vote_mine(v).and_then(|(id, on)| send(NetEvent::VoteMine(id, on))),
     // your account settings changed: plus, and the five flagged-content switches. the rest of the keys are the
     // site's own

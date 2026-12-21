@@ -83,6 +83,20 @@ fn push_frames_become_events_and_bad_ones_become_nothing() {
   ] {
     assert!(got(other).is_empty(), "any other site setting is not this app's");
   }
+  // a tab read on another client: its entry id and a real time, nothing else
+  assert!(matches!(
+    got(json!({"type": "tabseen:update", "tab": "x-q", "at": 1_760_000_000_000u64})).as_slice(),
+    [NetEvent::TabSeen(t, 1_760_000_000_000)] if &**t == "x-q"
+  ));
+  for bad in [
+    json!({"type": "tabseen:update"}),
+    json!({"type": "tabseen:update", "tab": "x-q"}),
+    json!({"type": "tabseen:update", "tab": "", "at": 5}),
+    json!({"type": "tabseen:update", "tab": "x-q", "at": "5"}),
+    json!({"type": "tabseen:update", "tab": "x-q", "at": -5}),
+  ] {
+    assert!(got(bad.clone()).is_empty(), "{bad}");
+  }
   // a rule match: checked, bounded, and nothing at all when it lacks what a row needs
   let hit = json!({"type": "mention:rule-match", "data": {"ruleId": 3, "pattern": "gg", "channel": "Forsen",
     "platform": "twitch", "username": "bob", "snippet": "gg wp"}});

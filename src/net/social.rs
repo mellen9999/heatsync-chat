@@ -172,6 +172,11 @@ pub enum Cmd {
     surface: Surface,
     at: i64,
   },
+  // you opened a channel tab just now (`at`, ms): the account keeps it, and your other clients clear its dot
+  TabSeen {
+    tab: Box<str>,
+    at: i64,
+  },
   // one page of a person's archived lines (the chat-log viewer)
   Logs(logs::Req),
   // the gifs tab's search (empty = the top list); `epoch` names the ask
@@ -242,6 +247,12 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
       if let Some(t) = token {
         let body = json!({ "surface": surface.key(), "at": at }).to_string();
         call(authed(&http, &t, "/api/user/seen-state", body)).await;
+      }
+    }
+    Cmd::TabSeen { tab, at } => {
+      if let Some(t) = token {
+        let body = json!({ "tab": &*tab, "at": at }).to_string();
+        call(authed(&http, &t, "/api/user/tab-seen", body)).await;
       }
     }
     Cmd::MentionRules(op) => super::mrules::run(http, token, op, out).await,
@@ -715,6 +726,14 @@ async fn seen_get(http: &reqwest::Client, token: &str, out: &Out) {
   for surface in unseen::ALL {
     if let Some(at) = unseen::at(v.get(surface.key())) {
       void(out.send(NetEvent::Seen { surface, at }));
+    }
+  }
+  // each channel tab's read time (at most the server's 500)
+  if let Some(tabs) = v.get("tabs").and_then(Value::as_object) {
+    for (tab, at) in tabs.iter().take(500) {
+      if let Some((tab, at)) = super::pushed::tab_seen(tab, at) {
+        void(out.send(NetEvent::TabSeen(tab, at)));
+      }
     }
   }
 }

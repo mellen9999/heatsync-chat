@@ -219,6 +219,7 @@ impl Tab {
       kind,
       view,
       unread: false,
+      unread_at: 0,
       event: false,
       sources,
       ids: Vec::new(),
@@ -309,6 +310,7 @@ impl App {
       t.event = false;
       t.view.invalidate();
     }
+    self.tab_read(i);
     self.warm_variants();
     self.bar_dirty = true;
     self.input_dirty = true;
