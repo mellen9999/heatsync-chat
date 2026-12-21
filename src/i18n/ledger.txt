@@ -1669,6 +1669,8 @@ settings.fe.search	7291d2f7	0716e9b0
 settings.fe.uncheck_all	4d7720cd	3b192022
 settings.feed_mop.label	9eb03e52	aff0e275
 settings.feed_mop.tip	271cc310	b7def320
+settings.feed_oldest.label	213de35a	4b09b158
+settings.feed_oldest.tip	5cb2b4ce	eb4fefe9
 settings.feed_op.label	4c2edfdc	a4bb0820
 settings.feed_op.tip	77e6cc3a	9f7d41f7
 settings.feed_re.label	fdcadebf	4a57d06c
@@ -1689,6 +1691,8 @@ settings.font_family.tip	22f425e6	eaea052c
 settings.font_family.usage	ba82ea1c	3e5e5d7d
 settings.heat_bars.label	7aa6464f	7954429c
 settings.heat_bars.tip	cef54925	8363370a
+settings.hide_anon.label	8e83854b	915bb8b0
+settings.hide_anon.tip	c478cad6	1605d673
 settings.hide_bots.label	8c7ee4dd	93c1eb78
 settings.hide_bots.tip	2dce2b78	88598ebc
 settings.hide_cmds.label	5f40ec70	982ce5f9

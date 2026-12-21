@@ -77,6 +77,8 @@ pub enum Fx {
   Theme,
   // holiday emotes first flipped on: the open room's season copies are asked for now
   Holiday,
+  // a feed switch flipped (order, anonymous posts): the list is drawn again
+  Feed,
   // the picker's here chip flipped (by the chip, alt+h or the account): the open picker follows
   Picker,
   // chat logs flipped: the writer starts or lets go
@@ -232,7 +234,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 99] = [
+pub static DEFS: [Def; 101] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -585,6 +587,18 @@ pub static DEFS: [Def; 99] = [
     fx: Fx::Look,
     // the ext has the two-step messageDensity: its compact is our 20, its cozy is 22 or 26
     wire: Wire::Alias("messageDensity", &[("20", "compact"), ("22", "cozy"), ("26", "cozy")]),
+  },
+  Def {
+    id: "feed_oldest",
+    cmd: Some("/feedoldest"),
+    cat: Cat::Display,
+    section: "layout",
+    label: "feed order: oldest first",
+    tip: "posts feed only — channel chat is always newest at the bottom. newest first = latest at top. oldest first = latest at bottom",
+    alias: "feedOrder newest oldest order",
+    ctl: pill!(feed_oldest),
+    fx: Fx::Feed,
+    wire: Wire::None,
   },
   Def {
     id: "tab_side",
@@ -1257,6 +1271,18 @@ pub static DEFS: [Def; 99] = [
     ctl: pill!(hide_bots),
     fx: Fx::Filters,
     wire: Wire::Bool("hideBots"),
+  },
+  Def {
+    id: "hide_anon",
+    cmd: Some("/hideanon"),
+    cat: Cat::Filters,
+    section: "messages",
+    label: "hide anonymous posts",
+    tip: "hide posts and messages signed anonymous",
+    alias: "hideAnonymousPosts anonymous anon posts",
+    ctl: pill!(hide_anon),
+    fx: Fx::Feed,
+    wire: Wire::None,
   },
   Def {
     id: "hide_cmds",

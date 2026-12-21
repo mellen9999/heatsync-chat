@@ -83,13 +83,31 @@ impl App {
       || (self.logs.is_none() && self.chain.is_none() && self.tabs.get(self.active).is_some_and(|t| t.under.is_some()))
   }
 
+  // a feed switch flipped (the order, anonymous posts): the list is drawn again from the newest post
+  pub(super) fn feed_order_follow(&mut self) {
+    self.feed_show();
+    let Some(i) = self.feed_tab() else { return };
+    let res = &mut self.res;
+    let v = self.tabs[i].chat();
+    v.deselect();
+    if v.top {
+      v.scroll_to_top(res);
+    } else {
+      v.scroll_to_bottom();
+    }
+    self.wake();
+  }
+
   // redraw the list and the open thread from the state, keeping scroll and selection
   pub(super) fn feed_show(&mut self) {
     let me = self.my_name();
     let signed_in = self.me.is_some();
+    self.feed.oldest = self.set.feed_oldest;
+    self.feed.hide_anon = self.set.hide_anon;
     if let Some(i) = self.feed_tab() {
       let rows = self.feed.rows(me.as_deref(), signed_in);
       let v = self.tabs[i].chat();
+      v.top = !self.set.feed_oldest;
       v.set_empty(self.feed.empty_text());
       if rows.is_empty() {
         v.clear();

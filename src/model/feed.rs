@@ -68,6 +68,10 @@ pub struct Thread {
 pub struct Feed {
   // which list this is (a load answers for one view only)
   pub view: View,
+  // the reader's two list switches (set from the settings before each draw): latest at the bottom, and no
+  // anonymous posts
+  pub oldest: bool,
+  pub hide_anon: bool,
   pub posts: Vec<Post>,
   pub page: u32,
   pub more: bool,
@@ -189,6 +193,8 @@ impl Feed {
   pub fn set_view(&mut self, view: View) {
     *self = Feed {
       view,
+      oldest: self.oldest,
+      hide_anon: self.hide_anon,
       marks: std::mem::take(&mut self.marks),
       voting: std::mem::take(&mut self.voting),
       reacting: std::mem::take(&mut self.reacting),
@@ -202,7 +208,9 @@ impl Feed {
 
   // a post pushed by the server (or your own just posted). true = the visible rows changed
   pub fn live(&mut self, p: Post) -> bool {
-    if p.anon || self.find(&p.id).is_some() {
+    // the new view takes every post, anonymous ones too (the hide switch is the reader's); the others
+    // list the people you follow
+    if (p.anon && self.view != View::New) || self.find(&p.id).is_some() {
       return false;
     }
     if let Some(parent) = p.reply_to.clone() {
@@ -549,12 +557,20 @@ impl Feed {
         (true, false) => t("chat1.feed.hot_month"),
       }));
     }
-    out.extend(self.posts.iter().map(msg));
-    if self.more {
+    let shown = self.posts.iter().filter(|p| !(self.hide_anon && p.anon)).map(msg);
+    let more = self.more.then(|| {
       let mut m = line(t("chat1.feed.more"));
       m.id = MORE_ID.into();
       m.flags |= flag::ACTION;
-      out.push(m);
+      m
+    });
+    if self.oldest {
+      // latest at the bottom: the older pages are asked for from the top
+      out.extend(more);
+      out.extend(shown.collect::<Vec<_>>().into_iter().rev());
+    } else {
+      out.extend(shown);
+      out.extend(more);
     }
     out
   }

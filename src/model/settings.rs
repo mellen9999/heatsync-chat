@@ -348,6 +348,9 @@ pub struct Settings {
   pub chat_logs: bool,
   // chat filters (ext hideBots, hideCommands, hideDuplicates): all off by default
   pub hide_bots: bool,
+  // the posts feed: no anonymous posts, and latest at the bottom (both stay on this computer)
+  pub hide_anon: bool,
+  pub feed_oldest: bool,
   pub hide_cmds: bool,
   pub hide_dupes: bool,
   // ask before a ban goes out (the ext's modConfirmBan, off by default like the ext)
@@ -447,6 +450,8 @@ impl Default for Settings {
       updates: true,
       chat_logs: false,
       hide_bots: false,
+      hide_anon: false,
+      feed_oldest: false,
       hide_cmds: false,
       hide_dupes: false,
       confirm_ban: false,
@@ -983,6 +988,8 @@ mod tests {
         updates: true,
         chat_logs: false,
         hide_bots: false,
+        hide_anon: false,
+        feed_oldest: false,
         hide_cmds: false,
         hide_dupes: false,
         confirm_ban: false,

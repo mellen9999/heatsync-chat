@@ -419,6 +419,7 @@ impl App {
       Fx::FeedRoom => self.feed_room_sync(),
       Fx::Holiday => self.warm_variants(),
       Fx::Picker => self.picker_here_follow(),
+      Fx::Feed => self.feed_order_follow(),
       Fx::ChatLogs => {
         self.chatlog.set(self.set.chat_logs);
         // where they go is said once, as it starts, and never while streamer mode is up

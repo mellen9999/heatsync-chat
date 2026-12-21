@@ -137,6 +137,8 @@ mod tests_emote_up;
 #[cfg(test)]
 mod tests_favorites;
 #[cfg(test)]
+mod tests_feedorder;
+#[cfg(test)]
 mod tests_feedviews;
 #[cfg(test)]
 mod tests_findbar;
