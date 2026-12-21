@@ -2155,5 +2155,15 @@
  "keys.cmd.search": "hanapin sa archive ng chat",
  "keys.cmd.searchposts": "hanapin sa mga post ng feed",
  "app.browse.title.search": "archive · {q}",
- "app.browse.title.posts": "mga post · {q}"
+ "app.browse.title.posts": "mga post · {q}",
+ "keys.cmd.tag": "sundan ang tag ng feed",
+ "keys.cmd.untag": "itigil ang pagsunod sa tag ng feed",
+ "keys.cmd.tags": "ilista ang mga tag na sinusundan mo",
+ "app.tags.followed": "sinusundan mo na ang #{tag}",
+ "app.tags.unfollowed": "hindi mo na sinusundan ang #{tag}",
+ "app.tags.list": "mga tag na sinusundan mo: {list}",
+ "app.tags.none": "wala kang sinusundang tag",
+ "app.tags.bad": "ang tag ay 2 hanggang 30 titik, numero o _, nagsisimula sa titik",
+ "app.tags.missing": "walang tag na #{tag}",
+ "app.tags.failed": "hindi maabot ang mga tag mo · subukan ulit mamaya"
 }

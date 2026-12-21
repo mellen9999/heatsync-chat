@@ -2155,5 +2155,15 @@
  "keys.cmd.search": "търси в архива на чата",
  "keys.cmd.searchposts": "търси в публикациите на feed-а",
  "app.browse.title.search": "архив · {q}",
- "app.browse.title.posts": "публикации · {q}"
+ "app.browse.title.posts": "публикации · {q}",
+ "keys.cmd.tag": "следвай таг във feed-а",
+ "keys.cmd.untag": "спри да следваш таг във feed-а",
+ "keys.cmd.tags": "покажи таговете, които следваш",
+ "app.tags.followed": "следваш #{tag}",
+ "app.tags.unfollowed": "спря да следваш #{tag}",
+ "app.tags.list": "тагове, които следваш: {list}",
+ "app.tags.none": "не следваш никакви тагове",
+ "app.tags.bad": "tag е от 2 до 30 букви, цифри или _ и започва с буква",
+ "app.tags.missing": "няма таг #{tag}",
+ "app.tags.failed": "не успях да стигна до таговете ти · опитай след малко"
 }

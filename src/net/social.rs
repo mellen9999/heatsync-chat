@@ -154,6 +154,8 @@ pub enum Cmd {
   OwnName(super::ownname::Op),
   // every dm and every whisper read
   ReadAll,
+  // the account's followed feed tags: list, follow, unfollow
+  Tags(super::tags::Op),
   // a public list of the site for the browse screen (the ask's number comes back with the answer)
   Browse {
     id: u32,
@@ -273,6 +275,7 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
     Cmd::Privacy(op) => super::privacy::run(http, token, op, out).await,
     Cmd::OwnName(op) => super::ownname::run(http, token, op, out).await,
     Cmd::ReadAll => super::readall::run(http, token, out).await,
+    Cmd::Tags(op) => super::tags::run(http, token, op, out).await,
     Cmd::Browse { id, ask } => super::browse::run(http, id, ask, out).await,
     Cmd::DmTyping { thread } => {
       if let Some(t) = token {

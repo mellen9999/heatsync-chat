@@ -2166,5 +2166,15 @@
  "keys.cmd.search": "hľadať v archíve chatu",
  "keys.cmd.searchposts": "hľadať v príspevkoch feedu",
  "app.browse.title.search": "archív · {q}",
- "app.browse.title.posts": "príspevky · {q}"
+ "app.browse.title.posts": "príspevky · {q}",
+ "keys.cmd.tag": "sledovať tag vo feede",
+ "keys.cmd.untag": "prestať sledovať tag vo feede",
+ "keys.cmd.tags": "zobraziť tagy, ktoré sleduješ",
+ "app.tags.followed": "sleduješ #{tag}",
+ "app.tags.unfollowed": "už nesleduješ #{tag}",
+ "app.tags.list": "tagy, ktoré sleduješ: {list}",
+ "app.tags.none": "nesleduješ žiadne tagy",
+ "app.tags.bad": "tag má 2 až 30 písmen, číslic alebo _ a začína písmenom",
+ "app.tags.missing": "tag #{tag} neexistuje",
+ "app.tags.failed": "tagy sa nepodarilo načítať · skús o chvíľu"
 }

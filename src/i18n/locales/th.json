@@ -2144,5 +2144,15 @@
  "keys.cmd.search": "ค้นหาในคลังแชต",
  "keys.cmd.searchposts": "ค้นหาโพสต์ในฟีด",
  "app.browse.title.search": "คลัง · {q}",
- "app.browse.title.posts": "โพสต์ · {q}"
+ "app.browse.title.posts": "โพสต์ · {q}",
+ "keys.cmd.tag": "ติดตามแท็กในฟีด",
+ "keys.cmd.untag": "เลิกติดตามแท็กในฟีด",
+ "keys.cmd.tags": "แสดงแท็กที่ติดตาม",
+ "app.tags.followed": "ติดตาม #{tag} แล้ว",
+ "app.tags.unfollowed": "เลิกติดตาม #{tag} แล้ว",
+ "app.tags.list": "แท็กที่ติดตาม: {list}",
+ "app.tags.none": "ยังไม่ได้ติดตามแท็กใดเลย",
+ "app.tags.bad": "แท็กยาว 2 ถึง 30 ตัว เป็นตัวอักษร ตัวเลข หรือ _ และขึ้นต้นด้วยตัวอักษร",
+ "app.tags.missing": "ไม่มีแท็ก #{tag}",
+ "app.tags.failed": "เข้าถึงแท็กของคุณไม่ได้ · ลองใหม่อีกครู่"
 }

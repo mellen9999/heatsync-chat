@@ -2155,5 +2155,15 @@
  "keys.cmd.search": "sök i chattarkivet",
  "keys.cmd.searchposts": "sök i feedens inlägg",
  "app.browse.title.search": "arkiv · {q}",
- "app.browse.title.posts": "inlägg · {q}"
+ "app.browse.title.posts": "inlägg · {q}",
+ "keys.cmd.tag": "följ en tagg i feeden",
+ "keys.cmd.untag": "sluta följa en tagg i feeden",
+ "keys.cmd.tags": "visa taggar du följer",
+ "app.tags.followed": "du följer #{tag}",
+ "app.tags.unfollowed": "du följer inte #{tag} längre",
+ "app.tags.list": "taggar du följer: {list}",
+ "app.tags.none": "du följer inga taggar",
+ "app.tags.bad": "en tagg är 2 till 30 bokstäver, siffror eller _ och börjar med en bokstav",
+ "app.tags.missing": "ingen tagg #{tag}",
+ "app.tags.failed": "kunde inte nå dina taggar · försök igen om en stund"
 }

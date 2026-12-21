@@ -2155,5 +2155,15 @@
  "keys.cmd.search": "sohbet arşivinde ara",
  "keys.cmd.searchposts": "akışın gönderilerinde ara",
  "app.browse.title.search": "arşiv · {q}",
- "app.browse.title.posts": "gönderiler · {q}"
+ "app.browse.title.posts": "gönderiler · {q}",
+ "keys.cmd.tag": "akış etiketini takip et",
+ "keys.cmd.untag": "akış etiketini takipten çık",
+ "keys.cmd.tags": "takip ettiğin etiketleri listele",
+ "app.tags.followed": "#{tag} takip ediliyor",
+ "app.tags.unfollowed": "#{tag} takipten çıkarıldı",
+ "app.tags.list": "takip ettiğin etiketler: {list}",
+ "app.tags.none": "hiçbir etiketi takip etmiyorsun",
+ "app.tags.bad": "etiket 2 ile 30 harf, rakam veya _ olur ve harfle başlar",
+ "app.tags.missing": "#{tag} diye bir etiket yok",
+ "app.tags.failed": "etiketlerine ulaşılamadı · biraz sonra tekrar dene"
 }

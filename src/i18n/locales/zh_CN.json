@@ -2144,5 +2144,15 @@
  "keys.cmd.search": "搜索聊天存档",
  "keys.cmd.searchposts": "搜索动态帖子",
  "app.browse.title.search": "存档 · {q}",
- "app.browse.title.posts": "帖子 · {q}"
+ "app.browse.title.posts": "帖子 · {q}",
+ "keys.cmd.tag": "关注动态标签",
+ "keys.cmd.untag": "取消关注动态标签",
+ "keys.cmd.tags": "列出你关注的标签",
+ "app.tags.followed": "已关注 #{tag}",
+ "app.tags.unfollowed": "已取消关注 #{tag}",
+ "app.tags.list": "你关注的标签：{list}",
+ "app.tags.none": "你没有关注任何标签",
+ "app.tags.bad": "标签是 2 到 30 个字母、数字或 _，以字母开头",
+ "app.tags.missing": "没有 #{tag} 这个标签",
+ "app.tags.failed": "连不上你的标签 · 稍后再试"
 }

@@ -2155,5 +2155,15 @@
  "keys.cmd.search": "keresés a chat archívumában",
  "keys.cmd.searchposts": "keresés a feed posztjaiban",
  "app.browse.title.search": "archívum · {q}",
- "app.browse.title.posts": "posztok · {q}"
+ "app.browse.title.posts": "posztok · {q}",
+ "keys.cmd.tag": "feed-címke követése",
+ "keys.cmd.untag": "feed-címke követésének leállítása",
+ "keys.cmd.tags": "követett címkék listája",
+ "app.tags.followed": "követed: #{tag}",
+ "app.tags.unfollowed": "már nem követed: #{tag}",
+ "app.tags.list": "követett címkék: {list}",
+ "app.tags.none": "nem követsz címkét",
+ "app.tags.bad": "a címke 2–30 betű, számjegy vagy _, és betűvel kezdődik",
+ "app.tags.missing": "nincs #{tag} nevű címke",
+ "app.tags.failed": "a címkéid nem érhetők el · próbáld újra egy perc múlva"
 }

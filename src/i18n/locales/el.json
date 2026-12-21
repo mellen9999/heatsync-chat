@@ -2155,5 +2155,15 @@
  "keys.cmd.search": "αναζήτηση στο αρχείο του chat",
  "keys.cmd.searchposts": "αναζήτηση στις αναρτήσεις του feed",
  "app.browse.title.search": "αρχείο · {q}",
- "app.browse.title.posts": "αναρτήσεις · {q}"
+ "app.browse.title.posts": "αναρτήσεις · {q}",
+ "keys.cmd.tag": "ακολούθησε ένα tag του feed",
+ "keys.cmd.untag": "διέκοψε την ακολούθηση tag του feed",
+ "keys.cmd.tags": "δείξε τα tags που ακολουθείς",
+ "app.tags.followed": "ακολουθείς το #{tag}",
+ "app.tags.unfollowed": "δεν ακολουθείς πια το #{tag}",
+ "app.tags.list": "tags που ακολουθείς: {list}",
+ "app.tags.none": "δεν ακολουθείς κανένα tag",
+ "app.tags.bad": "ένα tag έχει 2 έως 30 γράμματα, ψηφία ή _ και αρχίζει με γράμμα",
+ "app.tags.missing": "δεν υπάρχει tag #{tag}",
+ "app.tags.failed": "δεν έφτασα τα tags σου · δοκίμασε σε λίγο"
 }

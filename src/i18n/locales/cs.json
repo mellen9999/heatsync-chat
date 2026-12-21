@@ -2166,5 +2166,15 @@
  "keys.cmd.search": "hledat v archivu chatu",
  "keys.cmd.searchposts": "hledat v příspěvcích feedu",
  "app.browse.title.search": "archiv · {q}",
- "app.browse.title.posts": "příspěvky · {q}"
+ "app.browse.title.posts": "příspěvky · {q}",
+ "keys.cmd.tag": "sledovat tag ve feedu",
+ "keys.cmd.untag": "přestat sledovat tag ve feedu",
+ "keys.cmd.tags": "ukázat tagy, které sleduješ",
+ "app.tags.followed": "sleduješ #{tag}",
+ "app.tags.unfollowed": "přestal jsi sledovat #{tag}",
+ "app.tags.list": "tagy, které sleduješ: {list}",
+ "app.tags.none": "nesleduješ žádné tagy",
+ "app.tags.bad": "tag má 2 až 30 písmen, číslic nebo _ a začíná písmenem",
+ "app.tags.missing": "tag #{tag} neexistuje",
+ "app.tags.failed": "tagy se nepodařilo načíst · zkus to za chvíli"
 }

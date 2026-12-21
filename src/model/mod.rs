@@ -112,6 +112,7 @@ pub mod tab_legs;
 pub mod tabs;
 pub mod tabsync;
 pub mod tagcard;
+pub mod tagfollow;
 pub mod textsel;
 pub mod tour;
 pub mod unseen;

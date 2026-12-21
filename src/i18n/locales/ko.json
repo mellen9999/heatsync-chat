@@ -2144,5 +2144,15 @@
  "keys.cmd.search": "채팅 아카이브 검색",
  "keys.cmd.searchposts": "피드 게시물 검색",
  "app.browse.title.search": "아카이브 · {q}",
- "app.browse.title.posts": "게시물 · {q}"
+ "app.browse.title.posts": "게시물 · {q}",
+ "keys.cmd.tag": "피드 태그 팔로우",
+ "keys.cmd.untag": "피드 태그 팔로우 해제",
+ "keys.cmd.tags": "팔로우 중인 태그 보기",
+ "app.tags.followed": "#{tag} 팔로우 중",
+ "app.tags.unfollowed": "#{tag} 팔로우 해제함",
+ "app.tags.list": "팔로우 중인 태그: {list}",
+ "app.tags.none": "팔로우 중인 태그 없음",
+ "app.tags.bad": "태그는 영문자로 시작하는 2~30자의 영문, 숫자, _ 입니다",
+ "app.tags.missing": "#{tag} 태그가 없음",
+ "app.tags.failed": "태그에 닿지 못함 · 잠시 후 다시 시도"
 }

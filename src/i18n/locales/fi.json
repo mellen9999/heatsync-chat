@@ -2155,5 +2155,15 @@
  "keys.cmd.search": "hae chatin arkistosta",
  "keys.cmd.searchposts": "hae feedin viesteistä",
  "app.browse.title.search": "arkisto · {q}",
- "app.browse.title.posts": "viestit · {q}"
+ "app.browse.title.posts": "viestit · {q}",
+ "keys.cmd.tag": "seuraa feedin tagia",
+ "keys.cmd.untag": "lopeta feedin tagin seuraaminen",
+ "keys.cmd.tags": "näytä seuraamasi tagit",
+ "app.tags.followed": "seuraat tagia #{tag}",
+ "app.tags.unfollowed": "et seuraa enää tagia #{tag}",
+ "app.tags.list": "seuraamasi tagit: {list}",
+ "app.tags.none": "et seuraa yhtään tagia",
+ "app.tags.bad": "tagissa on 2–30 kirjainta, numeroa tai _ ja se alkaa kirjaimella",
+ "app.tags.missing": "tagia #{tag} ei ole",
+ "app.tags.failed": "tageihin ei saatu yhteyttä · yritä hetken päästä uudelleen"
 }

@@ -2155,5 +2155,15 @@
  "keys.cmd.search": "zoeken in het chatarchief",
  "keys.cmd.searchposts": "zoeken in de posts van de feed",
  "app.browse.title.search": "archief · {q}",
- "app.browse.title.posts": "posts · {q}"
+ "app.browse.title.posts": "posts · {q}",
+ "keys.cmd.tag": "een feed-tag volgen",
+ "keys.cmd.untag": "een feed-tag ontvolgen",
+ "keys.cmd.tags": "toon de feed-tags die je volgt",
+ "app.tags.followed": "je volgt #{tag}",
+ "app.tags.unfollowed": "je volgt #{tag} niet meer",
+ "app.tags.list": "tags die je volgt: {list}",
+ "app.tags.none": "je volgt geen tags",
+ "app.tags.bad": "een tag is 2 tot 30 letters, cijfers of _ en begint met een letter",
+ "app.tags.missing": "geen tag #{tag}",
+ "app.tags.failed": "je tags zijn niet bereikbaar · probeer zo opnieuw"
 }

@@ -2144,5 +2144,15 @@
  "keys.cmd.search": "チャットのアーカイブを検索",
  "keys.cmd.searchposts": "フィードの投稿を検索",
  "app.browse.title.search": "アーカイブ · {q}",
- "app.browse.title.posts": "投稿 · {q}"
+ "app.browse.title.posts": "投稿 · {q}",
+ "keys.cmd.tag": "フィードのタグをフォロー",
+ "keys.cmd.untag": "フィードのタグのフォローを外す",
+ "keys.cmd.tags": "フォロー中のタグを表示",
+ "app.tags.followed": "#{tag} をフォロー中",
+ "app.tags.unfollowed": "#{tag} のフォローを外した",
+ "app.tags.list": "フォロー中のタグ: {list}",
+ "app.tags.none": "フォロー中のタグはありません",
+ "app.tags.bad": "タグは英字で始まる2〜30字の英数字か _ です",
+ "app.tags.missing": "#{tag} というタグはありません",
+ "app.tags.failed": "タグに届きませんでした · 少し待ってもう一度"
 }

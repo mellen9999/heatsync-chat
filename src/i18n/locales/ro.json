@@ -2166,5 +2166,15 @@
  "keys.cmd.search": "caută în arhiva chatului",
  "keys.cmd.searchposts": "caută în postările feed-ului",
  "app.browse.title.search": "arhivă · {q}",
- "app.browse.title.posts": "postări · {q}"
+ "app.browse.title.posts": "postări · {q}",
+ "keys.cmd.tag": "urmărește un tag din feed",
+ "keys.cmd.untag": "nu mai urmări un tag din feed",
+ "keys.cmd.tags": "arată tagurile pe care le urmărești",
+ "app.tags.followed": "urmărești #{tag}",
+ "app.tags.unfollowed": "nu mai urmărești #{tag}",
+ "app.tags.list": "taguri urmărite: {list}",
+ "app.tags.none": "nu urmărești niciun tag",
+ "app.tags.bad": "un tag are 2 până la 30 de litere, cifre sau _ și începe cu o literă",
+ "app.tags.missing": "nu există tagul #{tag}",
+ "app.tags.failed": "nu am ajuns la tagurile tale · încearcă din nou în scurt timp"
 }

@@ -517,6 +517,13 @@ app.tabs.summary	10a44713	edbcf31c
 app.tabs.unmute_pings	95c1be92	25529c07
 app.tabs.watch	5fb7b228	78a763be
 app.tabs.watch_on	fbcf78e9	9b7d5928
+app.tags.bad	4b0c9a82	fbe78385
+app.tags.failed	1b060a5a	a811c7f4
+app.tags.followed	4eccb0b9	63af34be
+app.tags.list	3fc8fd06	12ea6868
+app.tags.missing	c77b6de4	eeed32cc
+app.tags.none	33ac7de1	8b115de3
+app.tags.unfollowed	e9d9faee	ed4b6711
 app.temp.kept	a439f1da	b2823d7e
 app.temp.no_tab	7d8150db	d96b0367
 app.temp.note	db378c98	40dee195
@@ -915,6 +922,8 @@ keys.cmd.subscribers	60d817ad	8afa80ee
 keys.cmd.summary	da89c582	bc112f3b
 keys.cmd.tab	5a5cf07c	aff7e816
 keys.cmd.tableflip	812c8c32	9902b6cc
+keys.cmd.tag	44055829	95a9af81
+keys.cmd.tags	3d587001	fe4b4e0f
 keys.cmd.timeout	bf02de90	f722060a
 keys.cmd.top	34a51066	4d87d5b2
 keys.cmd.tour	9501a59b	c275938c
@@ -929,6 +938,7 @@ keys.cmd.unhide	8ad6fa82	efd4c7bf
 keys.cmd.unique	656a1a3e	584bebf0
 keys.cmd.unmod	9344bd56	5d7ccace
 keys.cmd.unmute	35abdaaa	7f419080
+keys.cmd.untag	d415ac10	78d8e817
 keys.cmd.unvip	d421c9b2	167eba7c
 keys.cmd.user	967eff5f	8e2d0015
 keys.cmd.vip	f9c381a8	72ce329a

@@ -2199,5 +2199,15 @@
  "keys.cmd.search": "ابحث في أرشيف الدردشة",
  "keys.cmd.searchposts": "ابحث في منشورات الخلاصة",
  "app.browse.title.search": "الأرشيف · {q}",
- "app.browse.title.posts": "المنشورات · {q}"
+ "app.browse.title.posts": "المنشورات · {q}",
+ "keys.cmd.tag": "تابع وسمًا في الخلاصة",
+ "keys.cmd.untag": "إلغاء متابعة وسم في الخلاصة",
+ "keys.cmd.tags": "اعرض الوسوم التي تتابعها",
+ "app.tags.followed": "تتابع الآن #{tag}",
+ "app.tags.unfollowed": "توقفت عن متابعة #{tag}",
+ "app.tags.list": "وسوم تتابعها: {list}",
+ "app.tags.none": "لا تتابع أي وسم",
+ "app.tags.bad": "الوسم من 2 إلى 30 حرفًا أو رقمًا أو _ ويبدأ بحرف",
+ "app.tags.missing": "لا يوجد وسم باسم #{tag}",
+ "app.tags.failed": "تعذّر الوصول إلى وسومك · حاول بعد قليل"
 }

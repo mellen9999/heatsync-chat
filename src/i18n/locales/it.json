@@ -2155,5 +2155,15 @@
  "keys.cmd.search": "cerca nell'archivio della chat",
  "keys.cmd.searchposts": "cerca nei post del feed",
  "app.browse.title.search": "archivio · {q}",
- "app.browse.title.posts": "post · {q}"
+ "app.browse.title.posts": "post · {q}",
+ "keys.cmd.tag": "segui un tag del feed",
+ "keys.cmd.untag": "smetti di seguire un tag del feed",
+ "keys.cmd.tags": "elenca i tag che segui",
+ "app.tags.followed": "segui #{tag}",
+ "app.tags.unfollowed": "non segui più #{tag}",
+ "app.tags.list": "tag che segui: {list}",
+ "app.tags.none": "non segui nessun tag",
+ "app.tags.bad": "un tag ha da 2 a 30 lettere, cifre o _ e inizia con una lettera",
+ "app.tags.missing": "nessun tag #{tag}",
+ "app.tags.failed": "impossibile raggiungere i tuoi tag · riprova tra poco"
 }

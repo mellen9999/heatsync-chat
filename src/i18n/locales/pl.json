@@ -2166,5 +2166,15 @@
  "keys.cmd.search": "szukaj w archiwum czatu",
  "keys.cmd.searchposts": "szukaj w postach feedu",
  "app.browse.title.search": "archiwum · {q}",
- "app.browse.title.posts": "posty · {q}"
+ "app.browse.title.posts": "posty · {q}",
+ "keys.cmd.tag": "obserwuj tag feedu",
+ "keys.cmd.untag": "przestań obserwować tag feedu",
+ "keys.cmd.tags": "pokaż obserwowane tagi",
+ "app.tags.followed": "obserwujesz #{tag}",
+ "app.tags.unfollowed": "nie obserwujesz już #{tag}",
+ "app.tags.list": "obserwowane tagi: {list}",
+ "app.tags.none": "nie obserwujesz żadnych tagów",
+ "app.tags.bad": "tag ma od 2 do 30 liter, cyfr lub _ i zaczyna się literą",
+ "app.tags.missing": "nie ma tagu #{tag}",
+ "app.tags.failed": "nie udało się dotrzeć do tagów · spróbuj za chwilę"
 }

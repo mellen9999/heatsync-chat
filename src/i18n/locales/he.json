@@ -2166,5 +2166,15 @@
  "keys.cmd.search": "חיפוש בארכיון הצ'אט",
  "keys.cmd.searchposts": "חיפוש בפוסטים של הפיד",
  "app.browse.title.search": "ארכיון · {q}",
- "app.browse.title.posts": "פוסטים · {q}"
+ "app.browse.title.posts": "פוסטים · {q}",
+ "keys.cmd.tag": "עקוב אחרי תגית בפיד",
+ "keys.cmd.untag": "הפסק לעקוב אחרי תגית בפיד",
+ "keys.cmd.tags": "הצג תגיות שאתה עוקב אחריהן",
+ "app.tags.followed": "אתה עוקב אחרי #{tag}",
+ "app.tags.unfollowed": "הפסקת לעקוב אחרי #{tag}",
+ "app.tags.list": "תגיות שאתה עוקב אחריהן: {list}",
+ "app.tags.none": "אינך עוקב אחרי תגיות",
+ "app.tags.bad": "תגית היא 2 עד 30 אותיות, ספרות או _ ומתחילה באות",
+ "app.tags.missing": "אין תגית בשם #{tag}",
+ "app.tags.failed": "לא ניתן להגיע לתגיות שלך · נסה שוב עוד רגע"
 }

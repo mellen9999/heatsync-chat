@@ -2155,5 +2155,15 @@
  "keys.cmd.search": "चैट आर्काइव में खोजो",
  "keys.cmd.searchposts": "फ़ीड की पोस्ट में खोजो",
  "app.browse.title.search": "आर्काइव · {q}",
- "app.browse.title.posts": "पोस्ट · {q}"
+ "app.browse.title.posts": "पोस्ट · {q}",
+ "keys.cmd.tag": "फ़ीड का टैग फ़ॉलो करो",
+ "keys.cmd.untag": "फ़ीड का टैग अनफ़ॉलो करो",
+ "keys.cmd.tags": "जिन टैग को फ़ॉलो करते हो उन्हें दिखाओ",
+ "app.tags.followed": "तुम #{tag} को फ़ॉलो करते हो",
+ "app.tags.unfollowed": "तुमने #{tag} को अनफ़ॉलो किया",
+ "app.tags.list": "जिन टैग को फ़ॉलो करते हो: {list}",
+ "app.tags.none": "तुम कोई टैग फ़ॉलो नहीं करते",
+ "app.tags.bad": "टैग 2 से 30 अक्षर, अंक या _ का होता है और अक्षर से शुरू होता है",
+ "app.tags.missing": "#{tag} नाम का कोई टैग नहीं",
+ "app.tags.failed": "तुम्हारे टैग तक नहीं पहुँचा · थोड़ी देर में फिर कोशिश करो"
 }

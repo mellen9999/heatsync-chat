@@ -2144,5 +2144,15 @@
  "keys.cmd.search": "搜尋聊天存檔",
  "keys.cmd.searchposts": "搜尋動態貼文",
  "app.browse.title.search": "存檔 · {q}",
- "app.browse.title.posts": "貼文 · {q}"
+ "app.browse.title.posts": "貼文 · {q}",
+ "keys.cmd.tag": "追蹤動態標籤",
+ "keys.cmd.untag": "取消追蹤動態標籤",
+ "keys.cmd.tags": "列出你追蹤的標籤",
+ "app.tags.followed": "已追蹤 #{tag}",
+ "app.tags.unfollowed": "已取消追蹤 #{tag}",
+ "app.tags.list": "你追蹤的標籤：{list}",
+ "app.tags.none": "你沒有追蹤任何標籤",
+ "app.tags.bad": "標籤是 2 到 30 個字母、數字或 _，以字母開頭",
+ "app.tags.missing": "沒有 #{tag} 這個標籤",
+ "app.tags.failed": "連不上你的標籤 · 稍後再試"
 }

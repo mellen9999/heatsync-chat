@@ -2155,5 +2155,15 @@
  "keys.cmd.search": "søg i chatarkivet",
  "keys.cmd.searchposts": "søg i feedets opslag",
  "app.browse.title.search": "arkiv · {q}",
- "app.browse.title.posts": "opslag · {q}"
+ "app.browse.title.posts": "opslag · {q}",
+ "keys.cmd.tag": "følg et tag i feedet",
+ "keys.cmd.untag": "stop med at følge et tag i feedet",
+ "keys.cmd.tags": "vis de tags du følger",
+ "app.tags.followed": "du følger #{tag}",
+ "app.tags.unfollowed": "du følger ikke længere #{tag}",
+ "app.tags.list": "tags du følger: {list}",
+ "app.tags.none": "du følger ingen tags",
+ "app.tags.bad": "et tag er 2 til 30 bogstaver, cifre eller _ og starter med et bogstav",
+ "app.tags.missing": "der er ingen tag #{tag}",
+ "app.tags.failed": "kunne ikke nå dine tags · prøv igen om lidt"
 }

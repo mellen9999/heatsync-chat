@@ -66,6 +66,7 @@ mod session;
 pub mod seventv;
 pub mod social;
 pub mod standing;
+pub mod tags;
 pub mod ticketmint;
 pub mod tickets;
 pub mod twclip;
@@ -649,6 +650,11 @@ pub enum NetEvent {
   OwnName(Result<crate::model::ownname::View, ownname::Fail>),
   // /readall: every dm and whisper marked read on the account
   ReadAll(Result<(), readall::Fail>),
+  // /tag, /untag, /tags: the account's followed feed tags, the ask and its answer (the list, empty for a write)
+  Tags {
+    op: tags::Op,
+    res: Result<Vec<String>, tags::Fail>,
+  },
   // a list of the site read for the browse screen: the ask's number, then its rows or the status that said why not
   Browse {
     id: u32,

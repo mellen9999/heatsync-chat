@@ -120,6 +120,7 @@ mod tabs;
 mod tabseen;
 mod tabsync;
 mod tagcard;
+mod tags;
 mod temp;
 #[cfg(test)]
 mod tests_backup;
@@ -257,6 +258,8 @@ mod tests_tabkeys;
 mod tests_tabs;
 #[cfg(test)]
 mod tests_tabseen;
+#[cfg(test)]
+mod tests_tags;
 #[cfg(test)]
 mod tests_theme;
 #[cfg(test)]

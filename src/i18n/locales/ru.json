@@ -2166,5 +2166,15 @@
  "keys.cmd.search": "искать в архиве чата",
  "keys.cmd.searchposts": "искать в постах ленты",
  "app.browse.title.search": "архив · {q}",
- "app.browse.title.posts": "посты · {q}"
+ "app.browse.title.posts": "посты · {q}",
+ "keys.cmd.tag": "следить за тегом ленты",
+ "keys.cmd.untag": "перестать следить за тегом ленты",
+ "keys.cmd.tags": "показать теги, за которыми следишь",
+ "app.tags.followed": "ты следишь за #{tag}",
+ "app.tags.unfollowed": "ты больше не следишь за #{tag}",
+ "app.tags.list": "теги, за которыми ты следишь: {list}",
+ "app.tags.none": "ты не следишь ни за одним тегом",
+ "app.tags.bad": "тег: от 2 до 30 букв, цифр или _, начинается с буквы",
+ "app.tags.missing": "нет тега #{tag}",
+ "app.tags.failed": "не достучался до твоих тегов · попробуй ещё раз через минуту"
 }

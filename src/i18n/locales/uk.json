@@ -2166,5 +2166,15 @@
  "keys.cmd.search": "шукати в архіві чату",
  "keys.cmd.searchposts": "шукати в дописах стрічки",
  "app.browse.title.search": "архів · {q}",
- "app.browse.title.posts": "дописи · {q}"
+ "app.browse.title.posts": "дописи · {q}",
+ "keys.cmd.tag": "стежити за тегом стрічки",
+ "keys.cmd.untag": "не стежити за тегом стрічки",
+ "keys.cmd.tags": "показати теги, за якими стежиш",
+ "app.tags.followed": "ти стежиш за #{tag}",
+ "app.tags.unfollowed": "ти більше не стежиш за #{tag}",
+ "app.tags.list": "теги, за якими ти стежиш: {list}",
+ "app.tags.none": "ти не стежиш за жодним тегом",
+ "app.tags.bad": "тег: від 2 до 30 літер, цифр або _, починається з літери",
+ "app.tags.missing": "немає тега #{tag}",
+ "app.tags.failed": "не вдалося дістатися до твоїх тегів · спробуй ще раз за хвилину"
 }

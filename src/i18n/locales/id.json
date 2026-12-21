@@ -2144,5 +2144,15 @@
  "keys.cmd.search": "cari di arsip chat",
  "keys.cmd.searchposts": "cari di post feed",
  "app.browse.title.search": "arsip · {q}",
- "app.browse.title.posts": "post · {q}"
+ "app.browse.title.posts": "post · {q}",
+ "keys.cmd.tag": "ikuti tag feed",
+ "keys.cmd.untag": "berhenti ikuti tag feed",
+ "keys.cmd.tags": "daftar tag yang kamu ikuti",
+ "app.tags.followed": "mengikuti #{tag}",
+ "app.tags.unfollowed": "berhenti mengikuti #{tag}",
+ "app.tags.list": "tag yang kamu ikuti: {list}",
+ "app.tags.none": "kamu tidak mengikuti tag",
+ "app.tags.bad": "tag terdiri dari 2 sampai 30 huruf, angka atau _ dan diawali huruf",
+ "app.tags.missing": "tidak ada tag #{tag}",
+ "app.tags.failed": "tidak bisa menjangkau tag-mu · coba lagi sebentar lagi"
 }

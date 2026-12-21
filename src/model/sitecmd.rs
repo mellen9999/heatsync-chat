@@ -15,6 +15,11 @@ pub enum Cmd {
   Search(String),
   // /searchposts <words>: feed posts; empty words = how it is used
   Posts(String),
+  // /tag <name> and /untag <name>: follow or stop following a feed tag (the word as typed; empty = how it is used)
+  Tag(String),
+  Untag(String),
+  // /tags: the tags you follow
+  Tags,
 }
 
 pub fn command(text: &str) -> Option<Cmd> {
@@ -27,6 +32,9 @@ pub fn command(text: &str) -> Option<Cmd> {
     "/top" if rest.is_empty() => Some(Cmd::Top),
     "/cats" if rest.is_empty() => Some(Cmd::Cats),
     "/search" => Some(Cmd::Search(super::browse::query(rest).unwrap_or_default())),
+    "/tag" => Some(Cmd::Tag(rest.to_owned())),
+    "/untag" => Some(Cmd::Untag(rest.to_owned())),
+    "/tags" if rest.is_empty() => Some(Cmd::Tags),
     "/searchposts" => Some(Cmd::Posts(super::browse::query(rest).unwrap_or_default())),
     _ => None,
   }
@@ -75,5 +83,15 @@ mod tests {
     assert_eq!(command("/searchposts the app"), Some(Cmd::Posts("the app".into())));
     assert_eq!(command("/search"), Some(Cmd::Search(String::new())));
     assert_eq!(command("/searches"), None);
+  }
+
+  #[test]
+  fn tag_takes_its_word_as_typed() {
+    assert_eq!(command("/tag  #Gaming "), Some(Cmd::Tag("#Gaming".into())));
+    assert_eq!(command("/untag irl"), Some(Cmd::Untag("irl".into())));
+    assert_eq!(command("/tag"), Some(Cmd::Tag(String::new())));
+    assert_eq!(command("/tags"), Some(Cmd::Tags));
+    assert_eq!(command("/tags irl"), None);
+    assert_eq!(command("/tagx"), None);
   }
 }

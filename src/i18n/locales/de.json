@@ -2155,5 +2155,15 @@
  "keys.cmd.search": "im Chat-Archiv suchen",
  "keys.cmd.searchposts": "Feed-Beiträge durchsuchen",
  "app.browse.title.search": "Archiv · {q}",
- "app.browse.title.posts": "Beiträge · {q}"
+ "app.browse.title.posts": "Beiträge · {q}",
+ "keys.cmd.tag": "einem Feed-Tag folgen",
+ "keys.cmd.untag": "einem Feed-Tag entfolgen",
+ "keys.cmd.tags": "die Feed-Tags zeigen, denen du folgst",
+ "app.tags.followed": "du folgst #{tag}",
+ "app.tags.unfollowed": "du folgst #{tag} nicht mehr",
+ "app.tags.list": "Tags, denen du folgst: {list}",
+ "app.tags.none": "du folgst keinen Tags",
+ "app.tags.bad": "ein Tag hat 2 bis 30 Buchstaben, Ziffern oder _ und beginnt mit einem Buchstaben",
+ "app.tags.missing": "es gibt kein Tag #{tag}",
+ "app.tags.failed": "deine Tags waren nicht erreichbar · versuch es gleich nochmal"
 }

@@ -2144,5 +2144,15 @@
  "keys.cmd.search": "cari dalam arkib sembang",
  "keys.cmd.searchposts": "cari dalam siaran suapan",
  "app.browse.title.search": "arkib · {q}",
- "app.browse.title.posts": "siaran · {q}"
+ "app.browse.title.posts": "siaran · {q}",
+ "keys.cmd.tag": "ikut tag suapan",
+ "keys.cmd.untag": "nyahikut tag suapan",
+ "keys.cmd.tags": "senarai tag yang diikuti",
+ "app.tags.followed": "mengikuti #{tag}",
+ "app.tags.unfollowed": "berhenti mengikuti #{tag}",
+ "app.tags.list": "tag yang diikuti: {list}",
+ "app.tags.none": "tiada tag diikuti",
+ "app.tags.bad": "tag ialah 2 hingga 30 huruf, digit atau _, bermula dengan huruf",
+ "app.tags.missing": "tiada tag #{tag}",
+ "app.tags.failed": "tidak dapat capai tag anda · cuba lagi sebentar"
 }

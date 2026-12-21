@@ -2144,5 +2144,15 @@
  "keys.cmd.search": "tìm trong kho lưu chat",
  "keys.cmd.searchposts": "tìm trong bài đăng của feed",
  "app.browse.title.search": "kho lưu · {q}",
- "app.browse.title.posts": "bài đăng · {q}"
+ "app.browse.title.posts": "bài đăng · {q}",
+ "keys.cmd.tag": "theo dõi một tag của feed",
+ "keys.cmd.untag": "bỏ theo dõi một tag của feed",
+ "keys.cmd.tags": "liệt kê các tag bạn theo dõi",
+ "app.tags.followed": "đang theo dõi #{tag}",
+ "app.tags.unfollowed": "đã bỏ theo dõi #{tag}",
+ "app.tags.list": "tag bạn theo dõi: {list}",
+ "app.tags.none": "bạn chưa theo dõi tag nào",
+ "app.tags.bad": "tag gồm 2 đến 30 chữ, số hoặc _ và bắt đầu bằng chữ cái",
+ "app.tags.missing": "không có tag #{tag}",
+ "app.tags.failed": "không tới được tag của bạn · thử lại sau chút"
 }
