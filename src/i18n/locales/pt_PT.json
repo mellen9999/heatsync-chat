@@ -2151,5 +2151,9 @@
  "keys.cmd.cats": "categorias em direto",
  "app.browse.title.cats": "categorias em direto",
  "app.browse.title.cat": "em direto · {name}",
- "app.browse.cat_row": "{viewers} a ver · {streams} em direto"
+ "app.browse.cat_row": "{viewers} a ver · {streams} em direto",
+ "keys.cmd.search": "procurar no arquivo do chat",
+ "keys.cmd.searchposts": "procurar nos posts do feed",
+ "app.browse.title.search": "arquivo · {q}",
+ "app.browse.title.posts": "posts · {q}"
 }

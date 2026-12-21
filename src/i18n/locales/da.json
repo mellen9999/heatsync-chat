@@ -2151,5 +2151,9 @@
  "keys.cmd.cats": "live-kategorier",
  "app.browse.title.cats": "live-kategorier",
  "app.browse.title.cat": "live · {name}",
- "app.browse.cat_row": "{viewers} ser med · {streams} live"
+ "app.browse.cat_row": "{viewers} ser med · {streams} live",
+ "keys.cmd.search": "søg i chatarkivet",
+ "keys.cmd.searchposts": "søg i feedets opslag",
+ "app.browse.title.search": "arkiv · {q}",
+ "app.browse.title.posts": "opslag · {q}"
 }

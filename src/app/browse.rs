@@ -31,6 +31,8 @@ fn title_of(ask: &Ask) -> String {
     Ask::Top => t("app.browse.title.top").into(),
     Ask::Cats => t("app.browse.title.cats").into(),
     Ask::Cat { name, .. } => f("app.browse.title.cat", &[("name", name)]),
+    Ask::Search(q) => f("app.browse.title.search", &[("q", q)]),
+    Ask::Posts(q) => f("app.browse.title.posts", &[("q", q)]),
   }
 }
 
@@ -130,6 +132,9 @@ impl App {
     match act {
       Act::None => {}
       Act::Cat(slug, name) => self.browse_open(Ask::Cat { slug, name }),
+      Act::Post(id) => {
+        self.saved_open(&id);
+      }
       Act::Room(platform, key) => {
         self.close_screen();
         let key = |p: Platform| if p == platform { &*key } else { "" };

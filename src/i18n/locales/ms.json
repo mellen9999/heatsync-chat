@@ -2140,5 +2140,9 @@
  "keys.cmd.cats": "kategori langsung",
  "app.browse.title.cats": "kategori langsung",
  "app.browse.title.cat": "langsung · {name}",
- "app.browse.cat_row": "{viewers} menonton · {streams} langsung"
+ "app.browse.cat_row": "{viewers} menonton · {streams} langsung",
+ "keys.cmd.search": "cari dalam arkib sembang",
+ "keys.cmd.searchposts": "cari dalam siaran suapan",
+ "app.browse.title.search": "arkib · {q}",
+ "app.browse.title.posts": "siaran · {q}"
 }

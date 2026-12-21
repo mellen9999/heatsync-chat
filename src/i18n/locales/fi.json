@@ -2151,5 +2151,9 @@
  "keys.cmd.cats": "live-kategoriat",
  "app.browse.title.cats": "live-kategoriat",
  "app.browse.title.cat": "livenä · {name}",
- "app.browse.cat_row": "{viewers} katsoo · {streams} livenä"
+ "app.browse.cat_row": "{viewers} katsoo · {streams} livenä",
+ "keys.cmd.search": "hae chatin arkistosta",
+ "keys.cmd.searchposts": "hae feedin viesteistä",
+ "app.browse.title.search": "arkisto · {q}",
+ "app.browse.title.posts": "viestit · {q}"
 }

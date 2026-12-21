@@ -5,6 +5,8 @@ use serde_json::Value;
 
 use super::ident;
 use super::message::Platform;
+use super::saved;
+use crate::util::time::parse_iso;
 
 // the most rows one list keeps
 pub const MAX_ROWS: usize = 100;
@@ -21,6 +23,8 @@ pub enum Act {
   Room(Platform, Box<str>),
   // a category: its slug and its name (the streams live in it are asked for next)
   Cat(Box<str>, Box<str>),
+  // a feed post: its id (its thread opens)
+  Post(Box<str>),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -117,6 +121,60 @@ pub fn top(v: &Value) -> Option<Vec<Row>> {
       b: about.join(" · "),
       act: key.map_or(Act::None, |k| Act::Room(platform, k)),
     });
+  }
+  Some(rows)
+}
+
+// what a person typed to search for: one line, at most 200 characters; None when there is nothing in it
+pub fn query(words: &str) -> Option<String> {
+  Some(one_line(words, 200)).filter(|q| !q.is_empty())
+}
+
+// `GET /api/archive/search`: chat lines from every room the site archives, newest first. None = no list in the
+// answer. a line with no words, or from a platform that is none of ours, is left out
+pub fn archive(v: &Value, now: i64) -> Option<Vec<Row>> {
+  let list = v.get("results")?.as_array()?;
+  let mut rows = Vec::new();
+  for r in list {
+    if rows.len() >= MAX_ROWS {
+      break;
+    }
+    let platform = match text(r, "platform") {
+      "twitch" => Platform::Twitch,
+      "kick" => Platform::Kick,
+      "youtube" => Platform::Youtube,
+      _ => continue,
+    };
+    let words = one_line(text(r, "message"), 140);
+    let name = ["display_name", "username"].into_iter().map(|k| one_line(text(r, k), NAME)).find(|n| !n.is_empty());
+    let (Some(name), false) = (name, words.is_empty()) else { continue };
+    let channel = one_line(text(r, "channel"), NAME);
+    let when = saved::age(parse_iso(text(r, "timestamp")).unwrap_or(0), now);
+    rows.push(Row {
+      a: format!("{when:>3} {channel} {name}"),
+      b: words,
+      act: login(text(r, "username")).map_or(Act::None, |l| Act::Who(platform, login(&channel).unwrap_or_default(), l)),
+    });
+  }
+  Some(rows)
+}
+
+// `GET /api/search`: feed posts that say the words, best first. None = no list in the answer. a post with no good id
+// or no words is left out
+pub fn posts(v: &Value, now: i64) -> Option<Vec<Row>> {
+  let list = v.get("results")?.as_array()?;
+  let mut rows = Vec::new();
+  for p in list {
+    if rows.len() >= MAX_ROWS {
+      break;
+    }
+    let id = text(p, "base36_id");
+    let words = one_line(text(p, "content"), 140);
+    let name = ["display_name", "username"].into_iter().map(|k| one_line(text(p, k), NAME)).find(|n| !n.is_empty());
+    let id_ok = (1..=32).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric());
+    let (Some(name), true, false) = (name, id_ok, words.is_empty()) else { continue };
+    let when = saved::age(parse_iso(text(p, "created_at")).unwrap_or(0), now);
+    rows.push(Row { a: format!("{when:>3} {name}"), b: words, act: Act::Post(id.into()) });
   }
   Some(rows)
 }
@@ -229,6 +287,50 @@ mod tests {
     for bad in [json!(null), json!({"categories": "x"}), json!({"streams": []})] {
       assert!(cats(&bad).is_none(), "{bad}");
     }
+  }
+
+  const NOW: i64 = 1_800_000_000_000;
+
+  #[test]
+  fn the_archive_lists_each_line_with_how_long_ago_and_where_and_opens_the_speaker() {
+    let at = |ago: i64| crate::util::time::utc_iso(NOW - ago);
+    let v = json!({"results": [
+      {"platform": "twitch", "channel": "syncro", "username": "xxipwnage", "display_name": "xXiPwnage",
+       "message": "HELLO  FROM\u{1b} THE OTHER SIDE", "timestamp": at(3 * 3_600_000)},
+      {"platform": "kick", "channel": "a", "username": "b/c", "display_name": "Odd", "message": "hi", "timestamp": at(30_000)},
+      {"platform": "twitch", "channel": "x", "username": "u", "display_name": "U", "message": "  ", "timestamp": at(0)},
+      {"platform": "myspace", "channel": "x", "username": "u", "message": "hi"},
+    ]});
+    let r = archive(&v, NOW).unwrap();
+    let lines: Vec<String> = r.iter().map(|r| format!("{}|{}", r.a, r.b)).collect();
+    assert_eq!(lines, [" 3h syncro xXiPwnage|HELLO FROM THE OTHER SIDE", "    a Odd|hi"]);
+    assert_eq!(r[0].act, Act::Who(Platform::Twitch, "syncro".into(), "xxipwnage".into()));
+    assert_eq!(r[1].act, Act::None);
+    for bad in [json!(null), json!({"results": 1}), json!({"error": "x"})] {
+      assert!(archive(&bad, NOW).is_none() && posts(&bad, NOW).is_none(), "{bad}");
+    }
+  }
+
+  #[test]
+  fn posts_list_who_said_what_and_open_their_thread() {
+    let v = json!({"results": [
+      {"base36_id": "00007c", "display_name": "wollip", "username": "wollip", "content": "posting\nfrom the app.",
+       "created_at": crate::util::time::utc_iso(NOW - 2 * 86_400_000)},
+      {"base36_id": "../x", "display_name": "bad", "content": "no"},
+      {"base36_id": "00007d", "display_name": "", "username": "", "content": "no name"},
+      {"base36_id": "00007e", "display_name": "Anonymous", "content": ""},
+    ]});
+    let r = posts(&v, NOW).unwrap();
+    assert_eq!(r.len(), 1);
+    assert_eq!((r[0].a.as_str(), r[0].b.as_str()), (" 2d wollip", "posting from the app."));
+    assert_eq!(r[0].act, Act::Post("00007c".into()));
+  }
+
+  #[test]
+  fn a_search_is_one_line_of_at_most_two_hundred_characters() {
+    assert_eq!(query("  two\n words \u{1b}"), Some("two words".into()));
+    assert_eq!(query(" \n "), None);
+    assert_eq!(query(&"x".repeat(500)).unwrap().chars().count(), 200);
   }
 
   #[test]

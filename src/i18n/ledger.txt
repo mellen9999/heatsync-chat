@@ -30,6 +30,8 @@ app.browse.cat_row	b5424005	1f378523
 app.browse.empty	9132d4f0	e131525d
 app.browse.title.cat	99ab0b6f	42d309cb
 app.browse.title.cats	a6c2bdc5	8d98693f
+app.browse.title.posts	78072e2c	d5821b91
+app.browse.title.search	4ae822c7	4cf942f8
 app.browse.title.top	d9cb6452	e2491913
 app.browse.title.trending	e7307d98	d87550c9
 app.builtin.empty_feed	2d252613	30eb0e13
@@ -897,6 +899,8 @@ keys.cmd.reset	abea8e80	9cc11bd5
 keys.cmd.resolveprediction	7840cbac	5b6f47a3
 keys.cmd.rule	17f967eb	df4748ae
 keys.cmd.saved	e2339f44	76e202d7
+keys.cmd.search	a2847942	8b7bc65b
+keys.cmd.searchposts	8071f95f	e06b0246
 keys.cmd.set	c1970f10	934f73e9
 keys.cmd.settings	d8166736	2b29e1a7
 keys.cmd.sharelayout	dadbb7f3	8b3ccb54

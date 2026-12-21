@@ -2151,5 +2151,9 @@
  "keys.cmd.cats": "κατηγορίες που έχουν live",
  "app.browse.title.cats": "κατηγορίες live",
  "app.browse.title.cat": "live · {name}",
- "app.browse.cat_row": "{viewers} βλέπουν · {streams} live"
+ "app.browse.cat_row": "{viewers} βλέπουν · {streams} live",
+ "keys.cmd.search": "αναζήτηση στο αρχείο του chat",
+ "keys.cmd.searchposts": "αναζήτηση στις αναρτήσεις του feed",
+ "app.browse.title.search": "αρχείο · {q}",
+ "app.browse.title.posts": "αναρτήσεις · {q}"
 }

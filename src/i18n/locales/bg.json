@@ -2151,5 +2151,9 @@
  "keys.cmd.cats": "категориите на живо",
  "app.browse.title.cats": "категории на живо",
  "app.browse.title.cat": "на живо · {name}",
- "app.browse.cat_row": "{viewers} гледат · {streams} на живо"
+ "app.browse.cat_row": "{viewers} гледат · {streams} на живо",
+ "keys.cmd.search": "търси в архива на чата",
+ "keys.cmd.searchposts": "търси в публикациите на feed-а",
+ "app.browse.title.search": "архив · {q}",
+ "app.browse.title.posts": "публикации · {q}"
 }

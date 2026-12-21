@@ -2162,5 +2162,9 @@
  "keys.cmd.cats": "categorii live",
  "app.browse.title.cats": "categorii live",
  "app.browse.title.cat": "live · {name}",
- "app.browse.cat_row": "{viewers} privesc · {streams} live"
+ "app.browse.cat_row": "{viewers} privesc · {streams} live",
+ "keys.cmd.search": "caută în arhiva chatului",
+ "keys.cmd.searchposts": "caută în postările feed-ului",
+ "app.browse.title.search": "arhivă · {q}",
+ "app.browse.title.posts": "postări · {q}"
 }

@@ -2140,5 +2140,9 @@
  "keys.cmd.cats": "kategori live",
  "app.browse.title.cats": "kategori live",
  "app.browse.title.cat": "live · {name}",
- "app.browse.cat_row": "{viewers} menonton · {streams} live"
+ "app.browse.cat_row": "{viewers} menonton · {streams} live",
+ "keys.cmd.search": "cari di arsip chat",
+ "keys.cmd.searchposts": "cari di post feed",
+ "app.browse.title.search": "arsip · {q}",
+ "app.browse.title.posts": "post · {q}"
 }

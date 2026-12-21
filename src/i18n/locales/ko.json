@@ -2140,5 +2140,9 @@
  "keys.cmd.cats": "라이브 카테고리",
  "app.browse.title.cats": "라이브 카테고리",
  "app.browse.title.cat": "라이브 · {name}",
- "app.browse.cat_row": "{viewers}명 시청 · {streams} 라이브"
+ "app.browse.cat_row": "{viewers}명 시청 · {streams} 라이브",
+ "keys.cmd.search": "채팅 아카이브 검색",
+ "keys.cmd.searchposts": "피드 게시물 검색",
+ "app.browse.title.search": "아카이브 · {q}",
+ "app.browse.title.posts": "게시물 · {q}"
 }

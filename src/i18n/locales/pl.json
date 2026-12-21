@@ -2162,5 +2162,9 @@
  "keys.cmd.cats": "kategorie na żywo",
  "app.browse.title.cats": "kategorie na żywo",
  "app.browse.title.cat": "na żywo · {name}",
- "app.browse.cat_row": "{viewers} widzów · {streams} na żywo"
+ "app.browse.cat_row": "{viewers} widzów · {streams} na żywo",
+ "keys.cmd.search": "szukaj w archiwum czatu",
+ "keys.cmd.searchposts": "szukaj w postach feedu",
+ "app.browse.title.search": "archiwum · {q}",
+ "app.browse.title.posts": "posty · {q}"
 }

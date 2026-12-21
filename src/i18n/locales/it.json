@@ -2151,5 +2151,9 @@
  "keys.cmd.cats": "categorie live",
  "app.browse.title.cats": "categorie live",
  "app.browse.title.cat": "live · {name}",
- "app.browse.cat_row": "{viewers} spettatori · {streams} live"
+ "app.browse.cat_row": "{viewers} spettatori · {streams} live",
+ "keys.cmd.search": "cerca nell'archivio della chat",
+ "keys.cmd.searchposts": "cerca nei post del feed",
+ "app.browse.title.search": "archivio · {q}",
+ "app.browse.title.posts": "post · {q}"
 }

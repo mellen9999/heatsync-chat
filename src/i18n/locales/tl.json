@@ -2151,5 +2151,9 @@
  "keys.cmd.cats": "mga live na kategorya",
  "app.browse.title.cats": "mga live na kategorya",
  "app.browse.title.cat": "live · {name}",
- "app.browse.cat_row": "{viewers} nanonood · {streams} live"
+ "app.browse.cat_row": "{viewers} nanonood · {streams} live",
+ "keys.cmd.search": "hanapin sa archive ng chat",
+ "keys.cmd.searchposts": "hanapin sa mga post ng feed",
+ "app.browse.title.search": "archive · {q}",
+ "app.browse.title.posts": "mga post · {q}"
 }

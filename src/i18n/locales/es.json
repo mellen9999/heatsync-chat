@@ -2151,5 +2151,9 @@
  "keys.cmd.cats": "categorías en vivo",
  "app.browse.title.cats": "categorías en vivo",
  "app.browse.title.cat": "en vivo · {name}",
- "app.browse.cat_row": "{viewers} viendo · {streams} en vivo"
+ "app.browse.cat_row": "{viewers} viendo · {streams} en vivo",
+ "keys.cmd.search": "buscar en el archivo del chat",
+ "keys.cmd.searchposts": "buscar en las publicaciones del feed",
+ "app.browse.title.search": "archivo · {q}",
+ "app.browse.title.posts": "publicaciones · {q}"
 }

@@ -2162,5 +2162,9 @@
  "keys.cmd.cats": "živé kategorie",
  "app.browse.title.cats": "živé kategorie",
  "app.browse.title.cat": "živě · {name}",
- "app.browse.cat_row": "{viewers} sleduje · {streams} živě"
+ "app.browse.cat_row": "{viewers} sleduje · {streams} živě",
+ "keys.cmd.search": "hledat v archivu chatu",
+ "keys.cmd.searchposts": "hledat v příspěvcích feedu",
+ "app.browse.title.search": "archiv · {q}",
+ "app.browse.title.posts": "příspěvky · {q}"
 }

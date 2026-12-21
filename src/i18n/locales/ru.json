@@ -2162,5 +2162,9 @@
  "keys.cmd.cats": "категории в эфире",
  "app.browse.title.cats": "категории в эфире",
  "app.browse.title.cat": "в эфире · {name}",
- "app.browse.cat_row": "{viewers} смотрят · {streams} в эфире"
+ "app.browse.cat_row": "{viewers} смотрят · {streams} в эфире",
+ "keys.cmd.search": "искать в архиве чата",
+ "keys.cmd.searchposts": "искать в постах ленты",
+ "app.browse.title.search": "архив · {q}",
+ "app.browse.title.posts": "посты · {q}"
 }

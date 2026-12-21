@@ -2140,5 +2140,9 @@
  "keys.cmd.cats": "danh mục đang trực tiếp",
  "app.browse.title.cats": "danh mục trực tiếp",
  "app.browse.title.cat": "trực tiếp · {name}",
- "app.browse.cat_row": "{viewers} đang xem · {streams} trực tiếp"
+ "app.browse.cat_row": "{viewers} đang xem · {streams} trực tiếp",
+ "keys.cmd.search": "tìm trong kho lưu chat",
+ "keys.cmd.searchposts": "tìm trong bài đăng của feed",
+ "app.browse.title.search": "kho lưu · {q}",
+ "app.browse.title.posts": "bài đăng · {q}"
 }

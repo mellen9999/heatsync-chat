@@ -11,6 +11,10 @@ pub enum Cmd {
   Top,
   // /cats: what is live by category
   Cats,
+  // /search <words>: chat lines of the archive; empty words = how it is used
+  Search(String),
+  // /searchposts <words>: feed posts; empty words = how it is used
+  Posts(String),
 }
 
 pub fn command(text: &str) -> Option<Cmd> {
@@ -22,6 +26,8 @@ pub fn command(text: &str) -> Option<Cmd> {
     "/trending" if rest.is_empty() => Some(Cmd::Trending),
     "/top" if rest.is_empty() => Some(Cmd::Top),
     "/cats" if rest.is_empty() => Some(Cmd::Cats),
+    "/search" => Some(Cmd::Search(super::browse::query(rest).unwrap_or_default())),
+    "/searchposts" => Some(Cmd::Posts(super::browse::query(rest).unwrap_or_default())),
     _ => None,
   }
 }
@@ -61,5 +67,13 @@ mod tests {
     assert_eq!(command("/CATS "), Some(Cmd::Cats));
     assert_eq!(command("/cats irl"), None);
     assert_eq!(command("/cat"), None);
+  }
+
+  #[test]
+  fn search_takes_its_words_as_one_line() {
+    assert_eq!(command("/search  hello \t world "), Some(Cmd::Search("hello world".into())));
+    assert_eq!(command("/searchposts the app"), Some(Cmd::Posts("the app".into())));
+    assert_eq!(command("/search"), Some(Cmd::Search(String::new())));
+    assert_eq!(command("/searches"), None);
   }
 }

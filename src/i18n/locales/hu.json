@@ -2151,5 +2151,9 @@
  "keys.cmd.cats": "élő kategóriák",
  "app.browse.title.cats": "élő kategóriák",
  "app.browse.title.cat": "élő · {name}",
- "app.browse.cat_row": "{viewers} néző · {streams} élő"
+ "app.browse.cat_row": "{viewers} néző · {streams} élő",
+ "keys.cmd.search": "keresés a chat archívumában",
+ "keys.cmd.searchposts": "keresés a feed posztjaiban",
+ "app.browse.title.search": "archívum · {q}",
+ "app.browse.title.posts": "posztok · {q}"
 }

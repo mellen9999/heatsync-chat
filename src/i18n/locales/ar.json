@@ -2195,5 +2195,9 @@
  "keys.cmd.cats": "الفئات المباشرة الآن",
  "app.browse.title.cats": "الفئات المباشرة",
  "app.browse.title.cat": "مباشر · {name}",
- "app.browse.cat_row": "{viewers} يشاهدون · {streams} مباشر"
+ "app.browse.cat_row": "{viewers} يشاهدون · {streams} مباشر",
+ "keys.cmd.search": "ابحث في أرشيف الدردشة",
+ "keys.cmd.searchposts": "ابحث في منشورات الخلاصة",
+ "app.browse.title.search": "الأرشيف · {q}",
+ "app.browse.title.posts": "المنشورات · {q}"
 }

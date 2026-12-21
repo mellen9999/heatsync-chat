@@ -2151,5 +2151,9 @@
  "keys.cmd.cats": "लाइव श्रेणियाँ",
  "app.browse.title.cats": "लाइव श्रेणियाँ",
  "app.browse.title.cat": "लाइव · {name}",
- "app.browse.cat_row": "{viewers} देख रहे · {streams} लाइव"
+ "app.browse.cat_row": "{viewers} देख रहे · {streams} लाइव",
+ "keys.cmd.search": "चैट आर्काइव में खोजो",
+ "keys.cmd.searchposts": "फ़ीड की पोस्ट में खोजो",
+ "app.browse.title.search": "आर्काइव · {q}",
+ "app.browse.title.posts": "पोस्ट · {q}"
 }

@@ -2151,5 +2151,9 @@
  "keys.cmd.cats": "live-categorieën",
  "app.browse.title.cats": "live-categorieën",
  "app.browse.title.cat": "live · {name}",
- "app.browse.cat_row": "{viewers} kijkers · {streams} live"
+ "app.browse.cat_row": "{viewers} kijkers · {streams} live",
+ "keys.cmd.search": "zoeken in het chatarchief",
+ "keys.cmd.searchposts": "zoeken in de posts van de feed",
+ "app.browse.title.search": "archief · {q}",
+ "app.browse.title.posts": "posts · {q}"
 }

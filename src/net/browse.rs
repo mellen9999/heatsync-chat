@@ -17,6 +17,10 @@ pub enum Ask {
   Cats,
   // the hottest streams live in one category: its slug, and its name for the screen's title
   Cat { slug: Box<str>, name: Box<str> },
+  // chat lines of the site's archive that say the words
+  Search(String),
+  // feed posts that say the words
+  Posts(String),
 }
 
 // what an answer holds: the rows
@@ -31,6 +35,8 @@ pub fn route(ask: &Ask) -> String {
     Ask::Trending => "/api/profiles/trending".into(),
     Ask::Top => "/api/live/top?limit=50&sort=heat".into(),
     Ask::Cats => "/api/live/categories?limit=50".into(),
+    Ask::Search(q) => format!("/api/archive/search?limit=50&q={}", crate::util::path_seg(q)),
+    Ask::Posts(q) => format!("/api/search?limit=50&q={}", crate::util::path_seg(q)),
     Ask::Cat { slug, .. } => format!("/api/live/top?limit=50&sort=heat&category={}", crate::util::path_seg(slug)),
   }
 }
@@ -41,6 +47,8 @@ pub fn read(ask: &Ask, v: &Value) -> Option<Got> {
     Ask::Trending => browse::trending(v).map(|rows| Got { rows }),
     Ask::Top | Ask::Cat { .. } => browse::top(v).map(|rows| Got { rows }),
     Ask::Cats => browse::cats(v).map(|rows| Got { rows }),
+    Ask::Search(_) => browse::archive(v, crate::util::time::now_ms()).map(|rows| Got { rows }),
+    Ask::Posts(_) => browse::posts(v, crate::util::time::now_ms()).map(|rows| Got { rows }),
   }
 }
 
@@ -65,6 +73,15 @@ mod tests {
     let got = read(&Ask::Trending, &json!({"profiles": [{"username": "amy"}]})).unwrap();
     assert_eq!(got.rows.len(), 1);
     assert!(read(&Ask::Trending, &json!({"error": "x"})).is_none());
+  }
+
+  #[test]
+  fn a_search_is_asked_with_its_words_as_one_encoded_piece() {
+    assert_eq!(route(&Ask::Search("a&b c#d".into())), "/api/archive/search?limit=50&q=a%26b%20c%23d");
+    assert_eq!(route(&Ask::Posts("x=1&limit=9".into())), "/api/search?limit=50&q=x%3D1%26limit%3D9");
+    let got = read(&Ask::Search("hi".into()), &json!({"results": [], "next_cursor": null})).unwrap();
+    assert!(got.rows.is_empty(), "no match is an empty list, not a failure");
+    assert!(read(&Ask::Posts("hi".into()), &json!({"error": "x"})).is_none());
   }
 
   #[test]

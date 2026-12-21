@@ -207,7 +207,7 @@ impl App {
   }
 
   // the post's thread in the feed tab, else its public page in the browser (the feed tab is off)
-  fn saved_open(&mut self, id: &str) {
+  pub(super) fn saved_open(&mut self, id: &str) {
     self.close_screen();
     match self.tab_of(Kind::Feed).filter(|&i| self.visible(i)) {
       Some(i) => {

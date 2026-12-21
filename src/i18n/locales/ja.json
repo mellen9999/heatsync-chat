@@ -2140,5 +2140,9 @@
  "keys.cmd.cats": "ライブのカテゴリ",
  "app.browse.title.cats": "ライブのカテゴリ",
  "app.browse.title.cat": "ライブ · {name}",
- "app.browse.cat_row": "{viewers} 人視聴 · {streams} 配信中"
+ "app.browse.cat_row": "{viewers} 人視聴 · {streams} 配信中",
+ "keys.cmd.search": "チャットのアーカイブを検索",
+ "keys.cmd.searchposts": "フィードの投稿を検索",
+ "app.browse.title.search": "アーカイブ · {q}",
+ "app.browse.title.posts": "投稿 · {q}"
 }

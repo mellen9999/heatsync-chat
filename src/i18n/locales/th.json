@@ -2140,5 +2140,9 @@
  "keys.cmd.cats": "หมวดหมู่ที่กำลังสด",
  "app.browse.title.cats": "หมวดหมู่สด",
  "app.browse.title.cat": "สด · {name}",
- "app.browse.cat_row": "{viewers} กำลังดู · {streams} สด"
+ "app.browse.cat_row": "{viewers} กำลังดู · {streams} สด",
+ "keys.cmd.search": "ค้นหาในคลังแชต",
+ "keys.cmd.searchposts": "ค้นหาโพสต์ในฟีด",
+ "app.browse.title.search": "คลัง · {q}",
+ "app.browse.title.posts": "โพสต์ · {q}"
 }

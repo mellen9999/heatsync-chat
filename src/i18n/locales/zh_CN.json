@@ -2140,5 +2140,9 @@
  "keys.cmd.cats": "直播分类",
  "app.browse.title.cats": "直播分类",
  "app.browse.title.cat": "直播 · {name}",
- "app.browse.cat_row": "{viewers} 人观看 · {streams} 个直播"
+ "app.browse.cat_row": "{viewers} 人观看 · {streams} 个直播",
+ "keys.cmd.search": "搜索聊天存档",
+ "keys.cmd.searchposts": "搜索动态帖子",
+ "app.browse.title.search": "存档 · {q}",
+ "app.browse.title.posts": "帖子 · {q}"
 }

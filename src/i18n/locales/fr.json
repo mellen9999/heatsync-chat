@@ -2151,5 +2151,9 @@
  "keys.cmd.cats": "catégories en direct",
  "app.browse.title.cats": "catégories en direct",
  "app.browse.title.cat": "en direct · {name}",
- "app.browse.cat_row": "{viewers} spectateurs · {streams} en direct"
+ "app.browse.cat_row": "{viewers} spectateurs · {streams} en direct",
+ "keys.cmd.search": "chercher dans l'archive du chat",
+ "keys.cmd.searchposts": "chercher dans les posts du feed",
+ "app.browse.title.search": "archive · {q}",
+ "app.browse.title.posts": "posts · {q}"
 }

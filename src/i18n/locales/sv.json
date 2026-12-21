@@ -2151,5 +2151,9 @@
  "keys.cmd.cats": "live-kategorier",
  "app.browse.title.cats": "live-kategorier",
  "app.browse.title.cat": "live · {name}",
- "app.browse.cat_row": "{viewers} tittar · {streams} live"
+ "app.browse.cat_row": "{viewers} tittar · {streams} live",
+ "keys.cmd.search": "sök i chattarkivet",
+ "keys.cmd.searchposts": "sök i feedens inlägg",
+ "app.browse.title.search": "arkiv · {q}",
+ "app.browse.title.posts": "inlägg · {q}"
 }

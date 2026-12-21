@@ -10,6 +10,10 @@ impl App {
       Cmd::Trending => self.browse_open(Ask::Trending),
       Cmd::Top => self.browse_open(Ask::Top),
       Cmd::Cats => self.browse_open(Ask::Cats),
+      Cmd::Search(q) if q.is_empty() => self.usage_of("/search"),
+      Cmd::Search(q) => self.browse_open(Ask::Search(q)),
+      Cmd::Posts(q) if q.is_empty() => self.usage_of("/searchposts"),
+      Cmd::Posts(q) => self.browse_open(Ask::Posts(q)),
     }
   }
 }

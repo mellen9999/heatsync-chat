@@ -7,6 +7,7 @@ use crate::model::message::Platform;
 use crate::net::browse::{Ask, Got};
 use crate::net::{Cmd, social};
 use crate::ui::sheet::L;
+use crate::util::time::now_ms;
 use serde_json::json;
 use winit::keyboard::{Key, NamedKey};
 
@@ -166,6 +167,53 @@ fn categories_list_and_enter_on_one_lists_the_streams_in_it() {
   // the old categories answer, late, is nothing
   app.on_net(NetEvent::Browse { id: sent[0].0, res: Ok(Got::default()) });
   assert_eq!(rows(&app).len(), 3);
+}
+
+#[test]
+fn search_asks_the_archive_with_the_words_and_enter_opens_the_speaker() {
+  let (mut app, mut asked) = boot();
+  run(&mut app, "/search  hello   world ");
+  let sent = asks(&mut asked);
+  assert_eq!(sent[0].1, Ask::Search("hello world".into()));
+  assert_eq!(app.browse.title(), "archive · hello world");
+  let v = json!({"results": [{"platform": "twitch", "channel": "syncro", "username": "xxipwnage", "display_name": "xXiPwnage",
+    "message": "hello there", "timestamp": crate::util::time::utc_iso(now_ms() - 3_600_000)}]});
+  let got = Got { rows: crate::model::browse::archive(&v, now_ms()).unwrap() };
+  app.on_net(NetEvent::Browse { id: sent[0].0, res: Ok(got) });
+  assert_eq!(rows(&app), [" 1h syncro xXiPwnage|hello there"].map(String::from));
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  assert!(matches!(&app.overlay, Some(Overlay::Card(c)) if &*c.who.login == "xxipwnage" && &*c.who.chan == "syncro"));
+}
+
+#[test]
+fn search_posts_lists_posts_and_enter_opens_the_thread() {
+  let (mut app, mut asked) = boot();
+  run(&mut app, "/searchposts the app");
+  let sent = asks(&mut asked);
+  assert_eq!(sent[0].1, Ask::Posts("the app".into()));
+  let v = json!({"results": [{"base36_id": "00007c", "display_name": "wollip", "content": "posting from the app.",
+    "created_at": crate::util::time::utc_iso(now_ms() - 86_400_000)}]});
+  app.on_net(NetEvent::Browse {
+    id: sent[0].0,
+    res: Ok(Got { rows: crate::model::browse::posts(&v, now_ms()).unwrap() }),
+  });
+  assert_eq!(rows(&app), [" 1d wollip|posting from the app."].map(String::from));
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  assert!(app.screen.is_none());
+  let opened = std::iter::from_fn(|| asked.try_recv().ok())
+    .any(|c| matches!(c, Cmd::Social(social::Cmd::Thread { id }) if &*id == "00007c"));
+  assert!(opened, "its thread was asked for");
+}
+
+#[test]
+fn a_search_with_no_words_says_how_it_is_used_and_opens_nothing() {
+  let (mut app, mut asked) = boot();
+  for line in ["/search", "/search   ", "/searchposts"] {
+    run(&mut app, line);
+    assert!(app.screen.is_none() && asks(&mut asked).is_empty(), "{line:?}");
+  }
+  let said: Vec<String> = app.tabs[app.active].view.msgs().map(|m| m.body.to_string()).collect();
+  assert!(said.iter().any(|s| s.contains("/searchposts")) && said.iter().any(|s| s.contains("/search ")), "{said:?}");
 }
 
 #[test]
