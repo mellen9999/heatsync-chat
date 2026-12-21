@@ -18,12 +18,15 @@ pub mod personal;
 pub mod providers;
 pub mod resolve;
 pub mod say;
+pub mod source;
 #[cfg(test)]
 mod tests_cw;
 #[cfg(test)]
 mod tests_fold;
 #[cfg(test)]
 mod tests_hidden;
+#[cfg(test)]
+mod tests_source;
 
 use std::cell::RefCell;
 use std::collections::HashMap;

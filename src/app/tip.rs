@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use super::App;
 use crate::emotes::block::Scope;
 use crate::emotes::mods::Fx;
+use crate::emotes::source::Hint;
 use crate::model::picker::{Sec, Tab};
 use crate::ui::canvas::Rect;
 use crate::ui::chat_view::Layer;
@@ -14,10 +15,10 @@ use crate::ui::tip::Tip;
 // repaint ceiling for an animated emote, same as chat
 const ANIM_MIN_MS: u32 = 33;
 
-// an emote under the pointer: name, url, in your own set, from a heatsync inventory, and the
-// zero-width overlays stacked on it,
+// an emote under the pointer: name, url, in your own set, where it was found (the source chip reads the pools
+// from it), and the zero-width overlays stacked on it,
 // and the modifier words on it, with what they do to each layer
-type Cand = (Box<str>, Box<str>, bool, bool, Vec<Layer>, Vec<Box<str>>, Vec<(u8, Fx)>, Option<&'static str>);
+type Cand = (Box<str>, Box<str>, bool, Hint, Vec<Layer>, Vec<Box<str>>, Vec<(u8, Fx)>, Option<&'static str>);
 
 impl App {
   pub(super) fn tip_free(&self) -> bool {
@@ -34,12 +35,19 @@ impl App {
       let p = self.picker.as_ref().filter(|p| p.tab == Tab::Emotes)?;
       let it =
         g.grid.contains(x, y).then(|| p.cell_at(x - g.grid.x, y - g.grid.y, g.m)).flatten().and_then(|i| p.item(i))?;
+      let hint = match it.sec {
+        Sec::Mine => Hint::Found(Scope::Hs),
+        Sec::Channel => Hint::Found(Scope::Channel),
+        Sec::Global => Hint::Found(Scope::Global),
+        Sec::Emoji => Hint::Emoji,
+        _ => Hint::Unsaid,
+      };
       let mine = it.sec == Sec::Mine;
-      return Some((it.name.clone(), it.url.clone(), mine, mine, Vec::new(), Vec::new(), Vec::new(), None));
+      return Some((it.name.clone(), it.url.clone(), mine, hint, Vec::new(), Vec::new(), Vec::new(), None));
     }
     let hit = self.emote_under_pointer()?;
     let owned = self.owned(&hit);
-    Some((hit.name, hit.url, owned, hit.scope == Scope::Hs, hit.over, hit.mods, hit.fx, hit.hidden))
+    Some((hit.name, hit.url, owned, Hint::Found(hit.scope), hit.over, hit.mods, hit.fx, hit.hidden))
   }
 
   // the pointer moved: open, keep or close the popup
@@ -58,10 +66,13 @@ impl App {
         self.tip = Some(Tip::hidden(&n, word, self.pointer));
         self.tip_repaint();
       }
-      (Some((n, u, owned, hs, over, mods, fx, None)), _) => {
+      (Some((n, u, owned, hint, over, mods, fx, None)), _) => {
         self.hide_tip();
         let blocked = self.res.blocked.contains(&n, &u);
-        self.tip = Some(Tip::new(&n, &u, owned, hs, blocked, self.pointer, &over).with_mods(mods).with_fx(fx));
+        // the pools say where it sits; read once per popup, never per pointer move
+        let room = self.tabs.get(self.active).map_or("", |t| &t.view.channel);
+        let src = self.res.emotes.source(room, &u, hint);
+        self.tip = Some(Tip::new(&n, &u, owned, src, blocked, self.pointer, &over).with_mods(mods).with_fx(fx));
         self.tip_repaint();
       }
     }

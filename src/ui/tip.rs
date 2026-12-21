@@ -2,8 +2,9 @@
 // pixel art stays crisp), its name, and a source chip. a stacked emote shows the whole stack, base
 // with its zero-width overlays on top (the chat's own centering), and its name line lists every
 // piece in the ext's order: "base + overlay + overlay", each in its provider's color. square,
-// black, 1px white border. the big rung comes through the image cache and is released when the
-// popup closes
+// black, 1px white border. the source chip is a solid plate in the provider's colour with black text
+// (the site's and the ext's `src-*` plates). the big rung comes through the image cache and is released
+// when the popup closes
 use super::canvas::{Canvas, Rect};
 use super::chat_view::{Layer, blit_fx_at, blit_layer};
 use super::res::{EMOTE_PX, Res};
@@ -11,6 +12,7 @@ use super::text::{Ink, Span, TextLayout};
 use super::theme;
 use crate::emotes::block::Scope;
 use crate::emotes::mods::Fx;
+use crate::emotes::source::{Label, Pool, Prov, of_url};
 use crate::i18n::{f, t};
 use crate::images::{ImgId, url};
 
@@ -24,11 +26,12 @@ const NAME_MAX: f32 = 480.0;
 // pieces named in the line before "+N more" (ext MAX); the picture always shows them all
 const NAMED_MAX: usize = 8;
 
-// how the source chip is drawn: a filled white chip, or colored text in a 1px colored border
+// how the source chip is drawn: a solid plate (a provider; black text on it), or colored text in a 1px
+// colored border (a state: blocked, a hidden category). both fill the same box, so nothing reflows
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Chip {
-  Plain,
-  Border(u32),
+  Fill(u32),
+  Outline(u32),
 }
 
 // one piece of the stack: the base first, then its overlays
@@ -37,7 +40,7 @@ struct Piece {
   url: Box<str>,
   // the bigger rung the provider offers, if any
   big: Option<Box<str>>,
-  hs: bool,
+  prov: Option<Prov>,
 }
 
 // a piece's pictures: the big rung, the url as chat has it (for a rung the provider lacks), and
@@ -51,7 +54,7 @@ struct Pic {
 pub struct Tip {
   pub name: Box<str>,
   pub url: Box<str>,
-  pub label: &'static str,
+  pub label: Box<str>,
   pub chip: Chip,
   // a blocked emote's picture never paints, here or anywhere
   pub blocked: bool,
@@ -71,31 +74,39 @@ pub struct Tip {
   cl: Option<TextLayout>,
 }
 
-// the source chip for an emote: `owned` = in your own heatsync set, `hs` = a heatsync inventory
-pub fn source(url: &str, owned: bool, hs: bool, blocked: bool) -> (&'static str, Chip) {
+// a provider's plate colour: the palette's own slots and the two brand marks, never new literals. youtube is
+// plain white (its red is its trade dress, and red is bttv's) and emoji yellow, so the eight stay distinct
+pub fn plate(p: Prov) -> u32 {
+  match p {
+    Prov::Heatsync => theme::HEATSYNC,
+    Prov::Twitch => theme::TWITCH,
+    Prov::SevenTv => theme::cyan(),
+    Prov::Bttv => theme::red(),
+    Prov::Ffz => theme::blue(),
+    Prov::Kick => theme::green(),
+    Prov::Youtube => theme::fg(),
+    Prov::Emoji => theme::yellow(),
+  }
+}
+
+// the words and look of the source chip: provider + scope in lowercase ("twitch global", "7tv channel"), the
+// provider alone when no pool says the scope. yours (`owned`) and blocked are states and keep their own words
+pub fn source((prov, pool): Label, owned: bool, blocked: bool) -> (Box<str>, Chip) {
   if blocked {
-    return (t("ui.tip.blocked"), Chip::Border(theme::red()));
+    return (t("ui.tip.blocked").into(), Chip::Outline(theme::red()));
   }
   if owned {
-    return (t("ui.tip.inventory"), Chip::Plain);
+    return (t("ui.tip.inventory").into(), Chip::Fill(theme::fg()));
   }
-  let host = url::host(url).unwrap_or("").to_ascii_lowercase();
-  let by = |d: &str| host == d || host.ends_with(&format!(".{d}"));
-  if hs || by("heatsync.org") {
-    ("heatsync", Chip::Border(theme::fg()))
-  } else if by("7tv.app") {
-    ("7tv", Chip::Border(theme::cyan()))
-  } else if by("betterttv.net") {
-    ("bttv", Chip::Border(theme::red()))
-  } else if by("frankerfacez.com") {
-    ("ffz", Chip::Plain)
-  } else if by("jtvnw.net") {
-    ("twitch", Chip::Border(theme::TWITCH))
-  } else if by("kick.com") {
-    ("kick", Chip::Border(theme::green()))
-  } else {
-    (t("ui.tip.unknown"), Chip::Plain)
-  }
+  let Some(p) = prov else { return (t("ui.tip.unknown").into(), Chip::Fill(theme::fg())) };
+  let word = p.word();
+  let said = match pool {
+    Some(Pool::Global) => f("ui.tip.src_global", &[("p", word)]),
+    Some(Pool::Channel) => f("ui.tip.src_channel", &[("p", word)]),
+    Some(Pool::Sub) => f("ui.tip.src_sub", &[("p", word)]),
+    None => word.to_owned(),
+  };
+  (said.into(), Chip::Fill(plate(p)))
 }
 
 // top-left of a w×h popup for a pointer at `at`: above-right of it, below when there is no room
@@ -111,28 +122,42 @@ pub fn place(at: (i32, i32), w: i32, h: i32, bounds: Rect) -> (i32, i32) {
 
 // a piece's name color in the composition line: the ext's provider colors; heatsync and anything
 // unknown stay white
-fn piece_ink(url: &str, hs: bool) -> u32 {
-  match source(url, false, hs, false).0 {
-    "7tv" => theme::cyan(),
-    "bttv" => theme::red(),
-    "twitch" => theme::TWITCH,
-    "kick" => theme::green(),
+fn piece_ink(prov: Option<Prov>) -> u32 {
+  match prov {
+    Some(Prov::SevenTv) => theme::cyan(),
+    Some(Prov::Bttv) => theme::red(),
+    Some(Prov::Twitch) => theme::TWITCH,
+    Some(Prov::Kick) => theme::green(),
     _ => theme::fg(),
   }
 }
 
+// the provider of a piece stacked on the base: its address's, and heatsync's when it is from an inventory
+// that no other provider owns
+fn prov_of(url: &str, hs: bool) -> Option<Prov> {
+  of_url(url).or(hs.then_some(Prov::Heatsync))
+}
+
 impl Tip {
   // `over` = the zero-width overlays stacked on the emote, bottom to top
-  pub fn new(name: &str, url: &str, owned: bool, hs: bool, blocked: bool, anchor: (i32, i32), over: &[Layer]) -> Self {
-    let (label, chip) = source(url, owned, hs, blocked);
-    let piece = |name: &str, url: &str, hs: bool| Piece {
+  pub fn new(
+    name: &str,
+    url: &str,
+    owned: bool,
+    src: Label,
+    blocked: bool,
+    anchor: (i32, i32),
+    over: &[Layer],
+  ) -> Self {
+    let (label, chip) = source(src, owned, blocked);
+    let piece = |name: &str, url: &str, prov: Option<Prov>| Piece {
       name: name.into(),
       url: url.into(),
       big: url::hires(url).map(Into::into),
-      hs,
+      prov,
     };
-    let pieces = std::iter::once(piece(name, url, hs))
-      .chain(over.iter().map(|l| piece(&l.name, &l.url, l.scope == Scope::Hs)))
+    let pieces = std::iter::once(piece(name, url, src.0))
+      .chain(over.iter().map(|l| piece(&l.name, &l.url, prov_of(&l.url, l.scope == Scope::Hs))))
       .collect();
     Tip {
       name: name.into(),
@@ -154,8 +179,8 @@ impl Tip {
 
   // an emote the viewer's switches hide: its name and its category, never its picture (nothing is fetched)
   pub fn hidden(name: &str, word: &'static str, anchor: (i32, i32)) -> Self {
-    let mut t = Self::new(name, "", false, false, true, anchor, &[]);
-    (t.label, t.chip) = (word, Chip::Border(theme::stub_ink(word)));
+    let mut t = Self::new(name, "", false, (None, None), true, anchor, &[]);
+    (t.label, t.chip) = (word.into(), Chip::Outline(theme::stub_ink(word)));
     t
   }
 
@@ -215,7 +240,7 @@ impl Tip {
       if i > 0 {
         push(text, " + ", theme::fg(), false);
       }
-      push(text, &p.name, piece_ink(&p.url, p.hs), i == 0);
+      push(text, &p.name, piece_ink(p.prov), i == 0);
     }
     if self.pieces.len() > NAMED_MAX {
       push(text, &f("ui.tip.more", &[("n", &(self.pieces.len() - NAMED_MAX).to_string())]), theme::fg(), false);
@@ -304,10 +329,10 @@ impl Tip {
     let (_, nl) = self.nl.as_ref()?;
     let (nw, nh) = (nl.full_width().ceil() as i32, nl.height().ceil() as i32);
     let chip_ink = match self.chip {
-      Chip::Plain => theme::bg(),
-      Chip::Border(col) => col,
+      Chip::Fill(_) => theme::bg(),
+      Chip::Outline(col) => col,
     };
-    let label = self.label;
+    let label = &*self.label;
     let cl = self.cl.get_or_insert_with(|| {
       text.layout(label, &[Span { range: 0..label.len(), ink: Ink(chip_ink), bold: false }], &[], 1e5)
     });
@@ -349,8 +374,8 @@ impl Tip {
     text.draw(nl, c, (x + 1 + (w - 2 - nw) / 2) as f32, ty as f32, inner, |_, _| {});
     let chip = Rect::new(x + 1, y + h - 1 - line, w - 2, line);
     match self.chip {
-      Chip::Plain => c.fill(chip, theme::fg()),
-      Chip::Border(col) => {
+      Chip::Fill(col) => c.fill(chip, col),
+      Chip::Outline(col) => {
         c.fill(chip, col);
         c.fill(Rect::new(chip.x + 1, chip.y + 1, chip.w - 2, chip.h - 2), theme::bg());
       }
@@ -365,19 +390,85 @@ impl Tip {
 mod tests {
   use super::*;
 
+  const ALL: [Prov; 8] =
+    [Prov::Heatsync, Prov::Twitch, Prov::SevenTv, Prov::Bttv, Prov::Ffz, Prov::Kick, Prov::Youtube, Prov::Emoji];
+
+  fn said(prov: Prov, pool: Option<Pool>) -> (Box<str>, Chip) {
+    source((Some(prov), pool), false, false)
+  }
+
   #[test]
-  fn sources_read_off_the_host() {
-    let s = |u, o, h, b| source(u, o, h, b);
-    assert_eq!(s("https://cdn.7tv.app/emote/x/1x.webp", false, false, false), ("7tv", Chip::Border(theme::cyan())));
-    assert_eq!(s("https://cdn.betterttv.net/emote/x/1x.webp", false, false, false).0, "bttv");
-    assert_eq!(s("https://cdn.frankerfacez.com/emote/9/1", false, false, false), ("ffz", Chip::Plain));
-    assert_eq!(s("https://static-cdn.jtvnw.net/emoticons/v2/1/default/dark/1.0", false, false, false).0, "twitch");
-    assert_eq!(s("https://cdn.7tv.app/emote/x/1x.webp", false, true, false), ("heatsync", Chip::Border(theme::fg())));
-    assert_eq!(s("https://cdn.heatsync.org/e.png", false, false, false).0, "heatsync");
-    assert_eq!(s("https://cdn.7tv.app.evil.example/x", false, false, false).0, "unknown");
-    // yours, and blocked, outrank the host
-    assert_eq!(s("https://cdn.7tv.app/emote/x/1x.webp", true, false, false).0, "inventory");
-    assert_eq!(s("https://cdn.7tv.app/emote/x/1x.webp", true, false, true).0, "blocked (click to unblock)");
+  fn the_chip_says_provider_and_scope_in_lowercase() {
+    let s = |p, q| said(p, q).0;
+    assert_eq!(&*s(Prov::Twitch, Some(Pool::Global)), "twitch global");
+    assert_eq!(&*s(Prov::Twitch, Some(Pool::Sub)), "twitch sub");
+    assert_eq!(&*s(Prov::Twitch, Some(Pool::Channel)), "twitch channel");
+    assert_eq!(&*s(Prov::SevenTv, Some(Pool::Channel)), "7tv channel");
+    assert_eq!(&*s(Prov::SevenTv, Some(Pool::Global)), "7tv global");
+    assert_eq!(&*s(Prov::Bttv, Some(Pool::Global)), "bttv global");
+    assert_eq!(&*s(Prov::Ffz, Some(Pool::Channel)), "ffz channel");
+    assert_eq!(&*s(Prov::Kick, Some(Pool::Channel)), "kick channel");
+    // a scope no pool says: the provider alone
+    assert_eq!(&*s(Prov::SevenTv, None), "7tv");
+    assert_eq!(&*s(Prov::Youtube, None), "youtube");
+    assert_eq!(&*s(Prov::Emoji, None), "emoji");
+    assert_eq!(&*s(Prov::Heatsync, None), "heatsync");
+  }
+
+  #[test]
+  fn a_saved_7tv_copy_is_a_7tv_chip_and_a_heatsync_upload_is_heatsyncs() {
+    // the address of a saved copy says 7tv: never the heatsync plate
+    let saved = crate::emotes::source::label(&crate::emotes::source::Input {
+      provider: "inventory",
+      url: "https://cdn.7tv.app/emote/x/1x.webp",
+      ..Default::default()
+    });
+    let (word, chip) = source(saved, false, false);
+    assert_eq!((&*word, chip), ("7tv", Chip::Fill(theme::cyan())));
+    let upload = crate::emotes::source::label(&crate::emotes::source::Input {
+      provider: "inventory",
+      url: "https://cdn.heatsync.org/e.png",
+      ..Default::default()
+    });
+    let (word, chip) = source(upload, false, false);
+    assert_eq!((&*word, chip), ("heatsync", Chip::Fill(theme::HEATSYNC)));
+  }
+
+  #[test]
+  fn a_state_keeps_its_word_and_blocked_stays_an_outline() {
+    let seven = (Some(Prov::SevenTv), Some(Pool::Global));
+    assert_eq!(source(seven, true, false), ("inventory".into(), Chip::Fill(theme::fg())));
+    let (word, chip) = source(seven, true, true);
+    assert_eq!((&*word, chip), ("blocked (click to unblock)", Chip::Outline(theme::red())));
+    assert_eq!(source((None, None), false, false).0.as_ref(), "unknown");
+  }
+
+  #[test]
+  fn every_provider_plate_is_a_solid_fill_of_its_colour_and_reads_at_4_5() {
+    let want = [
+      (Prov::Heatsync, 0xff8700),
+      (Prov::Twitch, 0xc8a8ff),
+      (Prov::SevenTv, 0x00ffff),
+      (Prov::Bttv, 0xff0000),
+      (Prov::Ffz, 0x8888ff),
+      (Prov::Kick, 0x00ff00),
+      (Prov::Youtube, 0xffffff),
+      (Prov::Emoji, 0xffff00),
+    ];
+    for (p, col) in want {
+      assert_eq!(plate(p), col, "{p:?}");
+    }
+    for p in ALL {
+      for pool in [None, Some(Pool::Global), Some(Pool::Channel)] {
+        let Chip::Fill(col) = said(p, pool).1 else { panic!("{p:?} is not a fill") };
+        let ratio = crate::ui::theme_engine::contrast(col, theme::bg());
+        assert!(ratio >= 4.5, "{p:?} {col:06x}: {ratio:.2}");
+      }
+    }
+    let mut seen: Vec<u32> = ALL.iter().map(|p| plate(*p)).collect();
+    seen.sort_unstable();
+    seen.dedup();
+    assert_eq!(seen.len(), ALL.len(), "eight providers, eight colours");
   }
 
   #[test]
@@ -399,7 +490,7 @@ mod tests {
   #[test]
   fn a_blocked_emote_shows_text_only() {
     let (mut c, mut res) = (Canvas::new(600, 440), Res::new(1.0));
-    let mut t = Tip::new("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", false, false, true, (100, 200), &[]);
+    let mut t = Tip::new("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", false, (None, None), true, (100, 200), &[]);
     let (r, ms) = t.draw(&mut c, &mut res, bounds()).unwrap();
     assert!(ms.is_none() && bounds().intersect(r) == r);
     assert!(res.images.take_wanted().is_empty(), "a blocked emote's picture is never fetched");
@@ -413,7 +504,7 @@ mod tests {
   #[test]
   fn waits_for_the_big_rung_then_draws_it_and_frees_it() {
     let (mut c, mut res) = (Canvas::new(600, 440), Res::new(1.0));
-    let mut t = Tip::new("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", false, false, false, (300, 300), &[]);
+    let mut t = Tip::new("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", false, (None, None), false, (300, 300), &[]);
     assert!(t.draw(&mut c, &mut res, bounds()).is_none(), "nothing paints until the picture is here");
     let wanted = res.images.take_wanted();
     assert_eq!(wanted.len(), 2, "the big rung, and chat's own copy to size it by");
@@ -449,7 +540,15 @@ mod tests {
       layer("frozen0", "https://cdn.betterttv.net/emote/a/1x.webp"),
       layer("wide", "https://cdn.frankerfacez.com/emote/9/1"),
     ];
-    let t = Tip::new("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", false, false, false, (0, 0), &over);
+    let t = Tip::new(
+      "Kappa",
+      "https://cdn.7tv.app/emote/x/1x.webp",
+      false,
+      (Some(Prov::SevenTv), None),
+      false,
+      (0, 0),
+      &over,
+    );
     let (text, spans) = t.compose();
     assert_eq!(text, "Kappa + frozen0 + wide");
     let ink = |i: usize| (&text[spans[i].range.clone()], spans[i].ink.0, spans[i].bold);
@@ -458,11 +557,11 @@ mod tests {
     assert_eq!(ink(2), ("frozen0", theme::red(), false));
     assert_eq!(ink(4), ("wide", theme::fg(), false));
     // a lone emote is just its name
-    let one = Tip::new("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", false, false, false, (0, 0), &[]);
+    let one = Tip::new("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", false, (None, None), false, (0, 0), &[]);
     assert_eq!(one.compose().0, "Kappa");
     // long stacks name the first eight and count the rest
     let many: Vec<Layer> = (0..9).map(|i| layer(&format!("o{i}"), "https://cdn.7tv.app/emote/o/1x.webp")).collect();
-    let big = Tip::new("B", "https://cdn.7tv.app/emote/x/1x.webp", false, false, false, (0, 0), &many);
+    let big = Tip::new("B", "https://cdn.7tv.app/emote/x/1x.webp", false, (None, None), false, (0, 0), &many);
     assert!(big.compose().0.ends_with("o6 +2 more"));
     // the popup stays put only for the same stack
     assert!(t.is("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", &over, &[]));
@@ -473,7 +572,7 @@ mod tests {
   fn the_name_line_names_the_modifiers_as_typed() {
     let url = "https://cdn.7tv.app/emote/x/1x.webp";
     let mods: Vec<Box<str>> = vec!["w!".into(), "ffzX".into()];
-    let t = Tip::new("BirdgeWave", url, false, false, false, (0, 0), &[]).with_mods(mods.clone());
+    let t = Tip::new("BirdgeWave", url, false, (None, None), false, (0, 0), &[]).with_mods(mods.clone());
     let (text, spans) = t.compose();
     assert_eq!(text, "BirdgeWave  ·  w! ffzX");
     let ink = |i: usize| (&text[spans[i].range.clone()], spans[i].ink.0);
@@ -482,7 +581,7 @@ mod tests {
     assert_eq!(ink(4), ("ffzX", theme::fg()));
     // a stack keeps its pieces and then names the modifiers
     let over = [layer("frozen0", "https://cdn.betterttv.net/emote/a/1x.webp")];
-    let s = Tip::new("Kappa", url, false, false, false, (0, 0), &over).with_mods(vec!["h!".into()]);
+    let s = Tip::new("Kappa", url, false, (None, None), false, (0, 0), &over).with_mods(vec!["h!".into()]);
     assert_eq!(s.compose().0, "Kappa + frozen0  ·  h!");
     // the popup stays put only for the same modifiers
     assert!(t.is("BirdgeWave", url, &[], &mods));
@@ -494,7 +593,7 @@ mod tests {
   fn a_stack_draws_the_overlay_on_the_base_and_frees_both() {
     let (mut c, mut res) = (Canvas::new(600, 440), Res::new(1.0));
     let over = [layer("frozen0", "https://cdn.7tv.app/emote/o/1x.webp")];
-    let mut t = Tip::new("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", false, false, false, (300, 300), &over);
+    let mut t = Tip::new("Kappa", "https://cdn.7tv.app/emote/x/1x.webp", false, (None, None), false, (300, 300), &over);
     assert!(t.draw(&mut c, &mut res, bounds()).is_none());
     let wanted = res.images.take_wanted();
     assert_eq!(wanted.len(), 4, "both pieces, each with its big rung and chat's copy");

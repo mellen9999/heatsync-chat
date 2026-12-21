@@ -297,7 +297,7 @@ fn popup(res: &mut Res, body: &str) -> (Canvas, crate::ui::tip::Tip) {
   let area = Rect::new(0, 0, 400, 140);
   let hit = (0..400).step_by(2).find_map(|x| (0..140).find_map(|y| v.emote_at(area, x, y, res))).unwrap();
   let (bounds, mut c) = (Rect::new(0, 0, 600, 440), Canvas::new(600, 440));
-  let mut t = crate::ui::tip::Tip::new(&hit.name, &hit.url, false, false, false, (300, 300), &hit.over)
+  let mut t = crate::ui::tip::Tip::new(&hit.name, &hit.url, false, (None, None), false, (300, 300), &hit.over)
     .with_mods(hit.mods)
     .with_fx(hit.fx);
   // opens on chat's own copy blown up, then the big rung sharpens it

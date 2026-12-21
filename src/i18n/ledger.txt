@@ -2179,4 +2179,7 @@ ui.sheet.on	9dbad6ea	354cec11
 ui.tip.blocked	baa85d89	79e73ef3
 ui.tip.inventory	fcfdc43f	761d1f26
 ui.tip.more	eead2ed5	74236fea
+ui.tip.src_channel	4513f4f2	607cf61f
+ui.tip.src_global	d0b78460	a283b81f
+ui.tip.src_sub	1cf91cef	15abd136
 ui.tip.unknown	9b759fb9	54164f4e
