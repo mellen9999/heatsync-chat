@@ -109,7 +109,7 @@ icu_segmenter 2.4.0 — Unicode-3.0 — https://github.com/unicode-org/icu4x
 icu_segmenter_data 2.4.0 — Unicode-3.0 — https://github.com/unicode-org/icu4x
 idna 1.1.0 — MIT OR Apache-2.0 — https://github.com/servo/rust-url/
 idna_adapter 1.2.2 — Apache-2.0 OR MIT — https://github.com/hsivonen/idna_adapter
-image-webp 0.2.4 — MIT OR Apache-2.0 — https://github.com/image-rs/image-webp
+image-webp 0.2.5 — MIT OR Apache-2.0 — https://github.com/image-rs/image-webp
 indexmap 2.14.2 — Apache-2.0 OR MIT — https://github.com/indexmap-rs/indexmap
 ipnet 2.12.2 — MIT OR Apache-2.0 — https://github.com/krisprice/ipnet
 itoa 1.0.18 — MIT OR Apache-2.0 — https://github.com/dtolnay/itoa
@@ -1369,7 +1369,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------
-used by: ab_glyph 0.2.33, ab_glyph_rasterizer 0.1.10, android-activity 0.6.1, fdeflate 0.3.7, image-webp 0.2.4, linebender_resource_handle 0.1.1, miniz_oxide 0.8.9, owned_ttf_parser 0.25.3, pin-project 1.1.13, pin-project-internal 1.1.13, pin-project-lite 0.2.19, raw-window-handle 0.6.2, simdutf8 0.1.5, sync_wrapper 1.0.2, tiny-xlib 0.2.5
+used by: ab_glyph 0.2.33, ab_glyph_rasterizer 0.1.10, android-activity 0.6.1, fdeflate 0.3.7, image-webp 0.2.5, linebender_resource_handle 0.1.1, miniz_oxide 0.8.9, owned_ttf_parser 0.25.3, pin-project 1.1.13, pin-project-internal 1.1.13, pin-project-lite 0.2.19, raw-window-handle 0.6.2, simdutf8 0.1.5, sync_wrapper 1.0.2, tiny-xlib 0.2.5
 (c) You must retain, in the Source form of any Derivative Works
 
                                  Apache License
@@ -3967,7 +3967,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ----------------------------------------
-used by: fdeflate 0.3.7, image-webp 0.2.4
+used by: fdeflate 0.3.7, image-webp 0.2.5
 
 MIT License
 
