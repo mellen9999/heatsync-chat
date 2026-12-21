@@ -2,6 +2,15 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.78 · 2026-12-21
+
+- feat(feed): posts from people you follow, and your own, show as [OP] / [RE] rows in every chat tab, with three new switches (feed_op, feed_mop, feed_re) that sync with your account. a reply on one of those rows starts /re on that post's thread
+- feat(feed): /feedoldest puts the latest post at the bottom of the list, and /hideanon takes anonymous posts off it. both stay on this computer
+- feat(settings): animate paints is its own switch again, /animatepaints, always or never. never holds every name paint on its first frame
+- feat(tabs): a channel tab's read time follows your account — open a tab on one app and its dot clears on your other apps
+- feat(inbox): a your name list, in settings under your name — the lines heatsync read in chat that said your name while you were away (twitch, kick, youtube). enter opens a line on the site, and looking at it resets the count on every app. a login that finds lines waiting says how many, once
+- fix(deps): image-webp 0.2.5 — an animated emote could draw wrong frames
+
 ## 0.4.77 · 2026-12-20
 
 - feat(events): a twitch room's hype train is a line when it starts and one when it ends, in its own tab, on by default, with a plain hype trains switch beside the other stream event switches
