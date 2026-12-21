@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "hide या highlight लिखो, फिर शब्द: hide spoilers · ? और",
  "settings.lists.keys.add": "enter से जोड़ो · esc से रुको",
  "settings.lists.keys.addable": "j k हिलाओ · a जोड़ो · x हटाओ · esc बंद",
- "settings.lists.keys.alerts": "j k हिलाओ · a जोड़ो · enter चालू या बंद · x हटाओ · ? और · esc बंद",
+ "settings.lists.keys.alerts": "j k हिलाओ · a जोड़ो · enter चालू या बंद · t आज़माओ · x हटाओ · ? और · esc बंद",
  "settings.lists.keys.buttons": "j k हिलाओ · enter चालू या बंद · esc बंद",
  "settings.lists.keys.edit": "enter से सहेजो · esc जैसा था वैसा छोड़ता है",
  "settings.lists.keys.people": "j k हिलाओ · enter उनका कार्ड खोलता है · x उन्हें वापस आने देता है · esc बंद",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "तुम्हारे टैग तक नहीं पहुँचा · थोड़ी देर में फिर कोशिश करो",
  "settings.inventory.starred": "\"{name}\" पर तारा लगा",
  "settings.inventory.unstarred": "\"{name}\" से तारा हटा",
- "net2.inv.star_unknown": "सर्वर ने नहीं बताया कि तारा है या नहीं · R फिर पढ़ता है"
+ "net2.inv.star_unknown": "सर्वर ने नहीं बताया कि तारा है या नहीं · R फिर पढ़ता है",
+ "settings.lists.adding.try": "आज़माने के लिए एक पंक्ति",
+ "settings.lists.keys.try": "पंक्ति लिखो · enter आज़माता है · esc बंद",
+ "settings.lists.try.alert_yes": "यह पंक्ति तुम्हें अलर्ट करती",
+ "settings.lists.try.alert_no": "यह पंक्ति तुम्हें अलर्ट नहीं करती"
 }

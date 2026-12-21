@@ -1777,7 +1777,7 @@
  "settings.lists.hint.rules": "הקלד hide או highlight, ואז מילה: hide spoilers · ? עוד",
  "settings.lists.keys.add": "enter מוסיף · esc עוצר",
  "settings.lists.keys.addable": "j k הזזה · a הוספה · x מחיקה · esc סוגר",
- "settings.lists.keys.alerts": "j k הזזה · a הוספה · enter פעיל או כבוי · x מחיקה · ? עוד · esc סוגר",
+ "settings.lists.keys.alerts": "j k הזזה · a הוספה · enter פעיל או כבוי · t נסה · x מחיקה · ? עוד · esc סוגר",
  "settings.lists.keys.buttons": "j k הזזה · enter פעיל או כבוי · esc סוגר",
  "settings.lists.keys.edit": "enter שומר · esc משאיר כפי שהיה",
  "settings.lists.keys.people": "j k הזזה · enter פותח את הכרטיס · x מחזיר אותם · esc סוגר",
@@ -2179,5 +2179,9 @@
  "app.tags.failed": "לא ניתן להגיע לתגיות שלך · נסה שוב עוד רגע",
  "settings.inventory.starred": "\"{name}\" סומן בכוכב",
  "settings.inventory.unstarred": "הכוכב של \"{name}\" הוסר",
- "net2.inv.star_unknown": "השרת לא אמר אם יש כוכב · R קורא שוב"
+ "net2.inv.star_unknown": "השרת לא אמר אם יש כוכב · R קורא שוב",
+ "settings.lists.adding.try": "שורה לניסיון",
+ "settings.lists.keys.try": "הקלד שורה · enter מנסה · esc סוגר",
+ "settings.lists.try.alert_yes": "השורה הזאת הייתה מתריעה לך",
+ "settings.lists.try.alert_no": "השורה הזאת לא הייתה מתריעה לך"
 }

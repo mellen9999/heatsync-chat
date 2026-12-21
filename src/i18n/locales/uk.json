@@ -1777,7 +1777,7 @@
  "settings.lists.hint.rules": "пиши hide або highlight, потім слово: hide spoilers · ? більше",
  "settings.lists.keys.add": "enter додає · esc зупиняє",
  "settings.lists.keys.addable": "j k рух · a додати · x видалити · esc закриває",
- "settings.lists.keys.alerts": "j k рух · a додати · enter увімк/вимк · x видалити · ? більше · esc закриває",
+ "settings.lists.keys.alerts": "j k рух · a додати · enter увімк/вимк · t спроба · x видалити · ? більше · esc закриває",
  "settings.lists.keys.buttons": "j k рух · enter увімк/вимк · esc закриває",
  "settings.lists.keys.edit": "enter зберігає · esc лишає як було",
  "settings.lists.keys.people": "j k рух · enter відкриває картку · x повертає людину · esc закриває",
@@ -2179,5 +2179,9 @@
  "app.tags.failed": "не вдалося дістатися до твоїх тегів · спробуй ще раз за хвилину",
  "settings.inventory.starred": "\"{name}\" зі зіркою",
  "settings.inventory.unstarred": "\"{name}\" більше без зірки",
- "net2.inv.star_unknown": "сервер не сказав, чи є зірка · R читає знову"
+ "net2.inv.star_unknown": "сервер не сказав, чи є зірка · R читає знову",
+ "settings.lists.adding.try": "рядок для перевірки",
+ "settings.lists.keys.try": "введи рядок · enter перевірить · esc закриває",
+ "settings.lists.try.alert_yes": "цей рядок би тебе сповістив",
+ "settings.lists.try.alert_no": "цей рядок би тебе не сповістив"
 }

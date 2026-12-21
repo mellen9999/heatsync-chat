@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "type hide or highlight, then a word: hide spoilers · ? more",
  "settings.lists.keys.add": "enter adds · esc stops",
  "settings.lists.keys.addable": "j k move · a add · x delete · esc closes",
- "settings.lists.keys.alerts": "j k move · a add · enter on or off · x delete · ? more · esc closes",
+ "settings.lists.keys.alerts": "j k move · a add · enter on or off · t try · x delete · ? more · esc closes",
  "settings.lists.keys.buttons": "j k move · enter on or off · esc closes",
  "settings.lists.keys.edit": "enter saves · esc leaves it as it was",
  "settings.lists.keys.people": "j k move · enter opens their card · x lets them back · esc closes",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "couldn't reach your tags · try again in a moment",
  "settings.inventory.starred": "starred \"{name}\"",
  "settings.inventory.unstarred": "unstarred \"{name}\"",
- "net2.inv.star_unknown": "heatsync didn't say if it is starred · R reads again"
+ "net2.inv.star_unknown": "heatsync didn't say if it is starred · R reads again",
+ "settings.lists.adding.try": "a line to try it on",
+ "settings.lists.keys.try": "type a line · enter tries it · esc closes",
+ "settings.lists.try.alert_yes": "that line would alert you",
+ "settings.lists.try.alert_no": "that line would not alert you"
 }

@@ -1777,7 +1777,7 @@
  "settings.lists.hint.rules": "введите hide или highlight, затем слово: hide spoilers · ? ещё",
  "settings.lists.keys.add": "enter добавляет · esc прекращает",
  "settings.lists.keys.addable": "j k ход · a добавить · x удалить · esc закрыть",
- "settings.lists.keys.alerts": "j k ход · a добавить · enter вкл или выкл · x удалить · ? ещё · esc закрыть",
+ "settings.lists.keys.alerts": "j k ход · a добавить · enter вкл или выкл · t проба · x удалить · ? ещё · esc закрыть",
  "settings.lists.keys.buttons": "j k ход · enter вкл или выкл · esc закрыть",
  "settings.lists.keys.edit": "enter сохраняет · esc оставляет как было",
  "settings.lists.keys.people": "j k ход · enter карточка · x вернуть · esc закрыть",
@@ -2179,5 +2179,9 @@
  "app.tags.failed": "не достучался до твоих тегов · попробуй ещё раз через минуту",
  "settings.inventory.starred": "\"{name}\" со звездой",
  "settings.inventory.unstarred": "у \"{name}\" больше нет звезды",
- "net2.inv.star_unknown": "сервер не сказал, есть ли звезда · R читает заново"
+ "net2.inv.star_unknown": "сервер не сказал, есть ли звезда · R читает заново",
+ "settings.lists.adding.try": "строка для проверки",
+ "settings.lists.keys.try": "введи строку · enter проверит · esc закроет",
+ "settings.lists.try.alert_yes": "эта строка тебя оповестила бы",
+ "settings.lists.try.alert_no": "эта строка тебя не оповестила бы"
 }

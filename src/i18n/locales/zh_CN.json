@@ -1755,7 +1755,7 @@
  "settings.lists.hint.rules": "输入 hide 或 highlight，然后是词：hide spoilers · ? 更多",
  "settings.lists.keys.add": "enter 添加 · esc 停止",
  "settings.lists.keys.addable": "j k 移动 · a 添加 · x 删除 · esc 关闭",
- "settings.lists.keys.alerts": "j k 移动 · a 添加 · enter 开关 · x 删除 · ? 更多 · esc 关闭",
+ "settings.lists.keys.alerts": "j k 移动 · a 添加 · enter 开关 · t 试 · x 删除 · ? 更多 · esc 关闭",
  "settings.lists.keys.buttons": "j k 移动 · enter 开关 · esc 关闭",
  "settings.lists.keys.edit": "enter 保存 · esc 保持原样",
  "settings.lists.keys.people": "j k 移动 · enter 打开其卡片 · x 放回 · esc 关闭",
@@ -2157,5 +2157,9 @@
  "app.tags.failed": "连不上你的标签 · 稍后再试",
  "settings.inventory.starred": "已为“{name}”加星标",
  "settings.inventory.unstarred": "已取消“{name}”的星标",
- "net2.inv.star_unknown": "服务器没说是否已加星标 · 按 R 重新读取"
+ "net2.inv.star_unknown": "服务器没说是否已加星标 · 按 R 重新读取",
+ "settings.lists.adding.try": "一行用来试试",
+ "settings.lists.keys.try": "输入一行 · enter 试试 · esc 关闭",
+ "settings.lists.try.alert_yes": "这行会提醒你",
+ "settings.lists.try.alert_no": "这行不会提醒你"
 }

@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "digite hide ou highlight, depois uma palavra: hide spoilers · ? mais",
  "settings.lists.keys.add": "enter adiciona · esc para",
  "settings.lists.keys.addable": "j k mover · a adicionar · x apagar · esc fecha",
- "settings.lists.keys.alerts": "j k mover · a adicionar · enter liga ou desliga · x apagar · ? mais · esc fecha",
+ "settings.lists.keys.alerts": "j k mover · a adicionar · enter liga ou desliga · t testar · x apagar · ? mais · esc fecha",
  "settings.lists.keys.buttons": "j k mover · enter liga ou desliga · esc fecha",
  "settings.lists.keys.edit": "enter salva · esc deixa como estava",
  "settings.lists.keys.people": "j k mover · enter abre o cartão · x deixa voltar · esc fecha",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "não deu para alcançar suas tags · tente de novo daqui a pouco",
  "settings.inventory.starred": "\"{name}\" ganhou estrela",
  "settings.inventory.unstarred": "\"{name}\" perdeu a estrela",
- "net2.inv.star_unknown": "o servidor não disse se tem estrela · R lê de novo"
+ "net2.inv.star_unknown": "o servidor não disse se tem estrela · R lê de novo",
+ "settings.lists.adding.try": "uma linha para testar",
+ "settings.lists.keys.try": "digite uma linha · enter testa · esc fecha",
+ "settings.lists.try.alert_yes": "essa linha te alertaria",
+ "settings.lists.try.alert_no": "essa linha não te alertaria"
 }

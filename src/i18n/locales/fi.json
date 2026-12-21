@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "kirjoita hide tai highlight, sitten sana: hide spoilers · ? lisää",
  "settings.lists.keys.add": "enter lisää · esc lopettaa",
  "settings.lists.keys.addable": "j k siirry · a lisää · x poista · esc sulkee",
- "settings.lists.keys.alerts": "j k siirry · a lisää · enter päälle tai pois · x poista · ? lisää · esc sulkee",
+ "settings.lists.keys.alerts": "j k siirry · a lisää · enter päälle tai pois · t kokeile · x poista · ? lisää · esc sulkee",
  "settings.lists.keys.buttons": "j k siirry · enter päälle tai pois · esc sulkee",
  "settings.lists.keys.edit": "enter tallentaa · esc jättää ennalleen",
  "settings.lists.keys.people": "j k siirry · enter avaa heidän korttinsa · x päästää takaisin · esc sulkee",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "tageihin ei saatu yhteyttä · yritä hetken päästä uudelleen",
  "settings.inventory.starred": "\"{name}\" tähdellä",
  "settings.inventory.unstarred": "\"{name}\" ei ole enää tähdellä",
- "net2.inv.star_unknown": "palvelin ei kertonut onko tähti · R lukee uudelleen"
+ "net2.inv.star_unknown": "palvelin ei kertonut onko tähti · R lukee uudelleen",
+ "settings.lists.adding.try": "rivi kokeiltavaksi",
+ "settings.lists.keys.try": "kirjoita rivi · enter kokeilee · esc sulkee",
+ "settings.lists.try.alert_yes": "tuo rivi hälyttäisi sinulle",
+ "settings.lists.try.alert_no": "tuo rivi ei hälyttäisi sinulle"
 }

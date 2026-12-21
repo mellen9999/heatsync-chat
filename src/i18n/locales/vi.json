@@ -1755,7 +1755,7 @@
  "settings.lists.hint.rules": "gõ hide hoặc highlight, rồi một từ: hide spoilers · ? thêm",
  "settings.lists.keys.add": "enter thêm · esc dừng",
  "settings.lists.keys.addable": "j k di chuyển · a thêm · x xóa · esc đóng",
- "settings.lists.keys.alerts": "j k di chuyển · a thêm · enter bật hoặc tắt · x xóa · ? thêm · esc đóng",
+ "settings.lists.keys.alerts": "j k di chuyển · a thêm · enter bật hoặc tắt · t thử · x xóa · ? thêm · esc đóng",
  "settings.lists.keys.buttons": "j k di chuyển · enter bật hoặc tắt · esc đóng",
  "settings.lists.keys.edit": "enter lưu · esc để nguyên như cũ",
  "settings.lists.keys.people": "j k di chuyển · enter mở thẻ của họ · x cho họ trở lại · esc đóng",
@@ -2157,5 +2157,9 @@
  "app.tags.failed": "không tới được tag của bạn · thử lại sau chút",
  "settings.inventory.starred": "đã gắn sao \"{name}\"",
  "settings.inventory.unstarred": "đã bỏ sao \"{name}\"",
- "net2.inv.star_unknown": "máy chủ không nói có sao hay không · R đọc lại"
+ "net2.inv.star_unknown": "máy chủ không nói có sao hay không · R đọc lại",
+ "settings.lists.adding.try": "một dòng để thử",
+ "settings.lists.keys.try": "gõ một dòng · enter thử · esc đóng",
+ "settings.lists.try.alert_yes": "dòng đó sẽ báo cho bạn",
+ "settings.lists.try.alert_no": "dòng đó sẽ không báo cho bạn"
 }

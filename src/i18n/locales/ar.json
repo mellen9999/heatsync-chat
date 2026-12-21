@@ -1810,7 +1810,7 @@
  "settings.lists.hint.rules": "اكتب hide أو highlight ثم كلمة: hide spoilers · ? المزيد",
  "settings.lists.keys.add": "enter يضيف · esc يوقف",
  "settings.lists.keys.addable": "j k تنقل · a إضافة · x حذف · esc إغلاق",
- "settings.lists.keys.alerts": "j k تنقل · a إضافة · enter تشغيل أو إيقاف · x حذف · ? المزيد · esc إغلاق",
+ "settings.lists.keys.alerts": "j k تنقل · a إضافة · enter تشغيل أو إيقاف · t جرّب · x حذف · ? المزيد · esc إغلاق",
  "settings.lists.keys.buttons": "j k تنقل · enter تشغيل أو إيقاف · esc إغلاق",
  "settings.lists.keys.edit": "enter يحفظ · esc يتركه كما كان",
  "settings.lists.keys.people": "j k تنقل · enter يفتح بطاقتهم · x يعيدهم · esc إغلاق",
@@ -2212,5 +2212,9 @@
  "app.tags.failed": "تعذّر الوصول إلى وسومك · حاول بعد قليل",
  "settings.inventory.starred": "وُضعت نجمة على \"{name}\"",
  "settings.inventory.unstarred": "أُزيلت النجمة عن \"{name}\"",
- "net2.inv.star_unknown": "لم يقل الخادم إن كانت المجموعة بنجمة · اضغط R للقراءة من جديد"
+ "net2.inv.star_unknown": "لم يقل الخادم إن كانت المجموعة بنجمة · اضغط R للقراءة من جديد",
+ "settings.lists.adding.try": "سطر لتجربته",
+ "settings.lists.keys.try": "اكتب سطرًا · enter يجرّب · esc يغلق",
+ "settings.lists.try.alert_yes": "هذا السطر سينبّهك",
+ "settings.lists.try.alert_no": "هذا السطر لن ينبّهك"
 }

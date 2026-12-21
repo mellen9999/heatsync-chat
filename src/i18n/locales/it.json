@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "scrivi hide o highlight, poi una parola: hide spoilers · ? altro",
  "settings.lists.keys.add": "enter aggiunge · esc ferma",
  "settings.lists.keys.addable": "j k muovi · a aggiungi · x elimina · esc chiude",
- "settings.lists.keys.alerts": "j k muovi · a aggiungi · enter on o off · x elimina · ? altro · esc chiude",
+ "settings.lists.keys.alerts": "j k muovi · a aggiungi · enter on o off · t prova · x elimina · ? altro · esc chiude",
  "settings.lists.keys.buttons": "j k muovi · enter on o off · esc chiude",
  "settings.lists.keys.edit": "enter salva · esc lo lascia com'era",
  "settings.lists.keys.people": "j k muovi · enter apre la loro scheda · x li fa rientrare · esc chiude",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "impossibile raggiungere i tuoi tag · riprova tra poco",
  "settings.inventory.starred": "\"{name}\" ha la stella",
  "settings.inventory.unstarred": "\"{name}\" non ha più la stella",
- "net2.inv.star_unknown": "il server non ha detto se ha la stella · R rilegge"
+ "net2.inv.star_unknown": "il server non ha detto se ha la stella · R rilegge",
+ "settings.lists.adding.try": "una riga da provare",
+ "settings.lists.keys.try": "scrivi una riga · enter prova · esc chiude",
+ "settings.lists.try.alert_yes": "quella riga ti avviserebbe",
+ "settings.lists.try.alert_no": "quella riga non ti avviserebbe"
 }

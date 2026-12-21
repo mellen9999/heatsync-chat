@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "tape hide ou highlight, puis un mot : hide spoilers · ? plus",
  "settings.lists.keys.add": "entrée ajoute · esc arrête",
  "settings.lists.keys.addable": "j k déplacer · a ajouter · x supprimer · esc ferme",
- "settings.lists.keys.alerts": "j k déplacer · a ajouter · entrée on ou off · x supprimer · ? plus · esc ferme",
+ "settings.lists.keys.alerts": "j k déplacer · a ajouter · entrée on ou off · t tester · x supprimer · ? plus · esc ferme",
  "settings.lists.keys.buttons": "j k déplacer · entrée on ou off · esc ferme",
  "settings.lists.keys.edit": "entrée enregistre · esc laisse tel quel",
  "settings.lists.keys.people": "j k déplacer · entrée ouvre leur carte · x les laisse revenir · esc ferme",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "tes tags sont injoignables · réessaie dans un instant",
  "settings.inventory.starred": "\"{name}\" a une étoile",
  "settings.inventory.unstarred": "\"{name}\" n'a plus d'étoile",
- "net2.inv.star_unknown": "le serveur n'a pas dit s'il a une étoile · R relit"
+ "net2.inv.star_unknown": "le serveur n'a pas dit s'il a une étoile · R relit",
+ "settings.lists.adding.try": "une ligne pour tester",
+ "settings.lists.keys.try": "tape une ligne · entrée teste · esc ferme",
+ "settings.lists.try.alert_yes": "cette ligne t'alerterait",
+ "settings.lists.try.alert_no": "cette ligne ne t'alerterait pas"
 }

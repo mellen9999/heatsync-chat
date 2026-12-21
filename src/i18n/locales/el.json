@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "γράψε hide ή highlight και μετά λέξη: hide spoilers · ? περισσότερα",
  "settings.lists.keys.add": "enter προσθέτει · esc σταματά",
  "settings.lists.keys.addable": "j k κίνηση · a προσθήκη · x διαγραφή · esc κλείνει",
- "settings.lists.keys.alerts": "j k κίνηση · a προσθήκη · enter on ή off · x διαγραφή · ? περισσότερα · esc κλείνει",
+ "settings.lists.keys.alerts": "j k κίνηση · a προσθήκη · enter on ή off · t δοκιμή · x διαγραφή · ? περισσότερα · esc κλείνει",
  "settings.lists.keys.buttons": "j k κίνηση · enter on ή off · esc κλείνει",
  "settings.lists.keys.edit": "enter αποθηκεύει · esc το αφήνει όπως ήταν",
  "settings.lists.keys.people": "j k κίνηση · enter ανοίγει την κάρτα τους · x τους αφήνει να επιστρέψουν · esc κλείνει",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "δεν έφτασα τα tags σου · δοκίμασε σε λίγο",
  "settings.inventory.starred": "το \"{name}\" πήρε αστέρι",
  "settings.inventory.unstarred": "το \"{name}\" έχασε το αστέρι",
- "net2.inv.star_unknown": "ο server δεν είπε αν έχει αστέρι · R διαβάζει ξανά"
+ "net2.inv.star_unknown": "ο server δεν είπε αν έχει αστέρι · R διαβάζει ξανά",
+ "settings.lists.adding.try": "μια γραμμή για δοκιμή",
+ "settings.lists.keys.try": "γράψε γραμμή · enter δοκιμάζει · esc κλείνει",
+ "settings.lists.try.alert_yes": "αυτή η γραμμή θα σε ειδοποιούσε",
+ "settings.lists.try.alert_no": "αυτή η γραμμή δεν θα σε ειδοποιούσε"
 }

@@ -60,7 +60,7 @@ impl App {
   pub(super) fn peek_sync(&mut self) {
     let (me, gap) = (self.me.is_some(), self.peek_at);
     let Some(l) = self.ls().filter(|l| l.kind == Kind::Alerts) else { return };
-    let typed = if l.adding { l.add.text.trim().to_owned() } else { String::new() };
+    let typed = if l.adding && l.trying.is_none() { l.add.text.trim().to_owned() } else { String::new() };
     if typed == l.peek.typed {
       return;
     }

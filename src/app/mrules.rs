@@ -99,7 +99,7 @@ impl App {
     self.wake();
   }
 
-  fn mrules_send(&self, op: Op) {
+  pub(super) fn mrules_send(&self, op: Op) {
     self.net.send(Cmd::Social(social::Cmd::MentionRules(op)));
   }
 
@@ -146,6 +146,8 @@ impl App {
       Ok(Got::Changed) => self.mrules_look(),
       // a rule being typed, tried on the last day: its own answer, whatever it is (alert_peek.rs)
       Ok(Got::Peek { body, res }) => self.on_peek(body, res),
+      // a line tried on a rule: yes, no, or why not (alert_try.rs)
+      Ok(Got::Tried(res)) => self.on_tried(res),
       Err(f) => {
         self.list_note(words(&f));
         // a switch or removal shown before the server agreed is put right by what it holds

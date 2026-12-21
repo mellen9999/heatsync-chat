@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "напиши hide или highlight, после дума: hide spoilers · ? още",
  "settings.lists.keys.add": "enter добавя · esc спира",
  "settings.lists.keys.addable": "j k движи · a добавя · x трие · esc затваря",
- "settings.lists.keys.alerts": "j k движи · a добавя · enter вкл. или изкл. · x трие · ? още · esc затваря",
+ "settings.lists.keys.alerts": "j k движи · a добавя · enter вкл. или изкл. · t тест · x трие · ? още · esc затваря",
  "settings.lists.keys.buttons": "j k движи · enter вкл. или изкл. · esc затваря",
  "settings.lists.keys.edit": "enter запазва · esc го оставя както беше",
  "settings.lists.keys.people": "j k движи · enter отваря картата им · x ги връща · esc затваря",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "не успях да стигна до таговете ти · опитай след малко",
  "settings.inventory.starred": "\"{name}\" е със звезда",
  "settings.inventory.unstarred": "\"{name}\" вече е без звезда",
- "net2.inv.star_unknown": "сървърът не каза дали е със звезда · R чете отново"
+ "net2.inv.star_unknown": "сървърът не каза дали е със звезда · R чете отново",
+ "settings.lists.adding.try": "ред за проба",
+ "settings.lists.keys.try": "напиши ред · enter пробва · esc затваря",
+ "settings.lists.try.alert_yes": "цял ред би те известил",
+ "settings.lists.try.alert_no": "този ред не би те известил"
 }

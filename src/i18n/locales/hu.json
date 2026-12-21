@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "írd: hide vagy highlight, aztán egy szó: hide spoilers · ? több",
  "settings.lists.keys.add": "enter hozzáad · esc leáll",
  "settings.lists.keys.addable": "j k mozgat · a hozzáad · x töröl · esc bezár",
- "settings.lists.keys.alerts": "j k mozgat · a hozzáad · enter be vagy ki · x töröl · ? több · esc bezár",
+ "settings.lists.keys.alerts": "j k mozgat · a hozzáad · enter be vagy ki · t próba · x töröl · ? több · esc bezár",
  "settings.lists.keys.buttons": "j k mozgat · enter be vagy ki · esc bezár",
  "settings.lists.keys.edit": "enter ment · esc meghagyja, ahogy volt",
  "settings.lists.keys.people": "j k mozgat · enter megnyitja a kártyájukat · x visszaengedi őket · esc bezár",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "a címkéid nem érhetők el · próbáld újra egy perc múlva",
  "settings.inventory.starred": "\"{name}\" csillagot kapott",
  "settings.inventory.unstarred": "\"{name}\" csillaga levéve",
- "net2.inv.star_unknown": "a szerver nem mondta meg, van-e csillag · R újraolvas"
+ "net2.inv.star_unknown": "a szerver nem mondta meg, van-e csillag · R újraolvas",
+ "settings.lists.adding.try": "egy sor a kipróbáláshoz",
+ "settings.lists.keys.try": "írj egy sort · enter kipróbál · esc bezár",
+ "settings.lists.try.alert_yes": "ez a sor riasztana",
+ "settings.lists.try.alert_no": "ez a sor nem riasztana"
 }

@@ -1755,7 +1755,7 @@
  "settings.lists.hint.rules": "hide 또는 highlight 입력 후 단어: hide spoilers · ? 더 보기",
  "settings.lists.keys.add": "enter 추가 · esc 중지",
  "settings.lists.keys.addable": "j k 이동 · a 추가 · x 삭제 · esc 닫기",
- "settings.lists.keys.alerts": "j k 이동 · a 추가 · enter 켜기/끄기 · x 삭제 · ? 더 보기 · esc 닫기",
+ "settings.lists.keys.alerts": "j k 이동 · a 추가 · enter 켜기/끄기 · t 시험 · x 삭제 · ? 더 보기 · esc 닫기",
  "settings.lists.keys.buttons": "j k 이동 · enter 켜기/끄기 · esc 닫기",
  "settings.lists.keys.edit": "enter 저장 · esc로 원래대로",
  "settings.lists.keys.people": "j k 이동 · enter 카드 열기 · x 다시 허용 · esc 닫기",
@@ -2157,5 +2157,9 @@
  "app.tags.failed": "태그에 닿지 못함 · 잠시 후 다시 시도",
  "settings.inventory.starred": "\"{name}\" 별표함",
  "settings.inventory.unstarred": "\"{name}\" 별표 해제함",
- "net2.inv.star_unknown": "별표 여부를 알려주지 않음 · R로 다시 읽기"
+ "net2.inv.star_unknown": "별표 여부를 알려주지 않음 · R로 다시 읽기",
+ "settings.lists.adding.try": "시험할 한 줄",
+ "settings.lists.keys.try": "한 줄 입력 · enter 시험 · esc 닫기",
+ "settings.lists.try.alert_yes": "그 줄은 알림이 옴",
+ "settings.lists.try.alert_no": "그 줄은 알림이 오지 않음"
 }

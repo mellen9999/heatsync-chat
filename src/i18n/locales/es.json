@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "escribe hide o highlight, luego una palabra: hide spoilers · ? más",
  "settings.lists.keys.add": "enter añade · esc detiene",
  "settings.lists.keys.addable": "j k mover · a añadir · x borrar · esc cierra",
- "settings.lists.keys.alerts": "j k mover · a añadir · enter sí o no · x borrar · ? más · esc cierra",
+ "settings.lists.keys.alerts": "j k mover · a añadir · enter sí o no · t probar · x borrar · ? más · esc cierra",
  "settings.lists.keys.buttons": "j k mover · enter sí o no · esc cierra",
  "settings.lists.keys.edit": "enter guarda · esc lo deja como estaba",
  "settings.lists.keys.people": "j k mover · enter abre su tarjeta · x los deja volver · esc cierra",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "no se pudo llegar a tus etiquetas · prueba en un momento",
  "settings.inventory.starred": "\"{name}\" tiene estrella",
  "settings.inventory.unstarred": "\"{name}\" ya no tiene estrella",
- "net2.inv.star_unknown": "el servidor no dijo si tiene estrella · R vuelve a leer"
+ "net2.inv.star_unknown": "el servidor no dijo si tiene estrella · R vuelve a leer",
+ "settings.lists.adding.try": "una línea para probar",
+ "settings.lists.keys.try": "escribe una línea · enter prueba · esc cierra",
+ "settings.lists.try.alert_yes": "esa línea te avisaría",
+ "settings.lists.try.alert_no": "esa línea no te avisaría"
 }

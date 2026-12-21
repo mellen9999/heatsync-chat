@@ -13,6 +13,7 @@ use winit::window::{Window, WindowId};
 mod account;
 mod acct;
 mod alert_peek;
+mod alert_try;
 mod backup;
 mod blocked;
 mod browse;

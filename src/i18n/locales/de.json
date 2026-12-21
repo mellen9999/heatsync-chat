@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "tippe hide oder highlight, dann ein Wort: hide spoilers · ? mehr",
  "settings.lists.keys.add": "enter fügt hinzu · esc stoppt",
  "settings.lists.keys.addable": "j k bewegen · a hinzufügen · x löschen · esc schließt",
- "settings.lists.keys.alerts": "j k bewegen · a hinzufügen · enter an oder aus · x löschen · ? mehr · esc schließt",
+ "settings.lists.keys.alerts": "j k bewegen · a hinzufügen · enter an oder aus · t testen · x löschen · ? mehr · esc schließt",
  "settings.lists.keys.buttons": "j k bewegen · enter an oder aus · esc schließt",
  "settings.lists.keys.edit": "enter speichert · esc lässt es, wie es war",
  "settings.lists.keys.people": "j k bewegen · enter öffnet ihre Karte · x lässt sie zurück · esc schließt",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "deine Tags waren nicht erreichbar · versuch es gleich nochmal",
  "settings.inventory.starred": "\"{name}\" hat einen Stern",
  "settings.inventory.unstarred": "\"{name}\" hat keinen Stern mehr",
- "net2.inv.star_unknown": "der Server sagte nicht, ob er einen Stern hat · R liest neu"
+ "net2.inv.star_unknown": "der Server sagte nicht, ob er einen Stern hat · R liest neu",
+ "settings.lists.adding.try": "eine Zeile zum Testen",
+ "settings.lists.keys.try": "Zeile tippen · enter testet · esc schließt",
+ "settings.lists.try.alert_yes": "diese Zeile würde dich benachrichtigen",
+ "settings.lists.try.alert_no": "diese Zeile würde dich nicht benachrichtigen"
 }

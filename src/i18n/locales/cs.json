@@ -1777,7 +1777,7 @@
  "settings.lists.hint.rules": "napiš hide nebo highlight, pak slovo: hide spoilers · ? více",
  "settings.lists.keys.add": "enter přidá · esc zastaví",
  "settings.lists.keys.addable": "j k pohyb · a přidat · x smazat · esc zavře",
- "settings.lists.keys.alerts": "j k pohyb · a přidat · enter zap. nebo vyp. · x smazat · ? více · esc zavře",
+ "settings.lists.keys.alerts": "j k pohyb · a přidat · enter zap. nebo vyp. · t zkusit · x smazat · ? více · esc zavře",
  "settings.lists.keys.buttons": "j k pohyb · enter zap. nebo vyp. · esc zavře",
  "settings.lists.keys.edit": "enter uloží · esc ponechá, jak bylo",
  "settings.lists.keys.people": "j k pohyb · enter otevře jejich kartu · x je pustí zpět · esc zavře",
@@ -2179,5 +2179,9 @@
  "app.tags.failed": "tagy se nepodařilo načíst · zkus to za chvíli",
  "settings.inventory.starred": "\"{name}\" má hvězdu",
  "settings.inventory.unstarred": "\"{name}\" už nemá hvězdu",
- "net2.inv.star_unknown": "server neřekl, jestli má hvězdu · R načte znovu"
+ "net2.inv.star_unknown": "server neřekl, jestli má hvězdu · R načte znovu",
+ "settings.lists.adding.try": "řádek k vyzkoušení",
+ "settings.lists.keys.try": "napiš řádek · enter zkusí · esc zavře",
+ "settings.lists.try.alert_yes": "tenhle řádek by tě upozornil",
+ "settings.lists.try.alert_no": "tenhle řádek by tě neupozornil"
 }

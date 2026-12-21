@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "typ hide of highlight, dan een woord: hide spoilers · ? meer",
  "settings.lists.keys.add": "enter voegt toe · esc stopt",
  "settings.lists.keys.addable": "j k bewegen · a toevoegen · x wissen · esc sluit",
- "settings.lists.keys.alerts": "j k bewegen · a toevoegen · enter aan of uit · x wissen · ? meer · esc sluit",
+ "settings.lists.keys.alerts": "j k bewegen · a toevoegen · enter aan of uit · t proef · x wissen · ? meer · esc sluit",
  "settings.lists.keys.buttons": "j k bewegen · enter aan of uit · esc sluit",
  "settings.lists.keys.edit": "enter slaat op · esc laat het zoals het was",
  "settings.lists.keys.people": "j k bewegen · enter opent hun kaart · x laat ze terug · esc sluit",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "je tags zijn niet bereikbaar · probeer zo opnieuw",
  "settings.inventory.starred": "\"{name}\" heeft een ster",
  "settings.inventory.unstarred": "\"{name}\" heeft geen ster meer",
- "net2.inv.star_unknown": "de server zei niet of er een ster op staat · R leest opnieuw"
+ "net2.inv.star_unknown": "de server zei niet of er een ster op staat · R leest opnieuw",
+ "settings.lists.adding.try": "een regel om te proberen",
+ "settings.lists.keys.try": "typ een regel · enter probeert · esc sluit",
+ "settings.lists.try.alert_yes": "die regel zou je waarschuwen",
+ "settings.lists.try.alert_no": "die regel zou je niet waarschuwen"
 }

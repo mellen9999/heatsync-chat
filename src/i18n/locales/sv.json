@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "skriv hide eller highlight, sen ett ord: hide spoilers · ? mer",
  "settings.lists.keys.add": "enter lägger till · esc stoppar",
  "settings.lists.keys.addable": "j k flytta · a lägg till · x ta bort · esc stänger",
- "settings.lists.keys.alerts": "j k flytta · a lägg till · enter på eller av · x ta bort · ? mer · esc stänger",
+ "settings.lists.keys.alerts": "j k flytta · a lägg till · enter på eller av · t prova · x ta bort · ? mer · esc stänger",
  "settings.lists.keys.buttons": "j k flytta · enter på eller av · esc stänger",
  "settings.lists.keys.edit": "enter sparar · esc lämnar den som den var",
  "settings.lists.keys.people": "j k flytta · enter öppnar deras kort · x släpper in dem igen · esc stänger",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "kunde inte nå dina taggar · försök igen om en stund",
  "settings.inventory.starred": "\"{name}\" har fått en stjärna",
  "settings.inventory.unstarred": "\"{name}\" har ingen stjärna längre",
- "net2.inv.star_unknown": "servern sa inte om den har stjärna · R läser om"
+ "net2.inv.star_unknown": "servern sa inte om den har stjärna · R läser om",
+ "settings.lists.adding.try": "en rad att prova på",
+ "settings.lists.keys.try": "skriv en rad · enter provar · esc stänger",
+ "settings.lists.try.alert_yes": "den raden skulle larma dig",
+ "settings.lists.try.alert_no": "den raden skulle inte larma dig"
 }

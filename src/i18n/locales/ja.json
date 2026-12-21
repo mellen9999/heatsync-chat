@@ -1755,7 +1755,7 @@
  "settings.lists.hint.rules": "hide か highlight、続けて単語を入力: hide spoilers · ? で詳細",
  "settings.lists.keys.add": "enter で追加 · esc で中止",
  "settings.lists.keys.addable": "j k 移動 · a 追加 · x 削除 · esc 閉じる",
- "settings.lists.keys.alerts": "j k 移動 · a 追加 · enter オンオフ · x 削除 · ? 詳細 · esc 閉じる",
+ "settings.lists.keys.alerts": "j k 移動 · a 追加 · enter オンオフ · t 試す · x 削除 · ? 詳細 · esc 閉じる",
  "settings.lists.keys.buttons": "j k 移動 · enter オンオフ · esc 閉じる",
  "settings.lists.keys.edit": "enter で保存 · esc で元のまま",
  "settings.lists.keys.people": "j k 移動 · enter でカードを開く · x で戻す · esc 閉じる",
@@ -2157,5 +2157,9 @@
  "app.tags.failed": "タグに届きませんでした · 少し待ってもう一度",
  "settings.inventory.starred": "「{name}」にスターを付けた",
  "settings.inventory.unstarred": "「{name}」のスターを外した",
- "net2.inv.star_unknown": "スターの有無が返りませんでした · R で読み直す"
+ "net2.inv.star_unknown": "スターの有無が返りませんでした · R で読み直す",
+ "settings.lists.adding.try": "試す一行",
+ "settings.lists.keys.try": "一行を入力 · enter で試す · esc 閉じる",
+ "settings.lists.try.alert_yes": "その行は通知されます",
+ "settings.lists.try.alert_no": "その行は通知されません"
 }

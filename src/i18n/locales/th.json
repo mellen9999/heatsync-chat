@@ -1755,7 +1755,7 @@
  "settings.lists.hint.rules": "พิมพ์ hide หรือ highlight แล้วตามด้วยคำ: hide spoilers · ? เพิ่มเติม",
  "settings.lists.keys.add": "enter เพิ่ม · esc หยุด",
  "settings.lists.keys.addable": "j k เลื่อน · a เพิ่ม · x ลบ · esc ปิด",
- "settings.lists.keys.alerts": "j k เลื่อน · a เพิ่ม · enter เปิดหรือปิด · x ลบ · ? เพิ่มเติม · esc ปิด",
+ "settings.lists.keys.alerts": "j k เลื่อน · a เพิ่ม · enter เปิดหรือปิด · t ลอง · x ลบ · ? เพิ่มเติม · esc ปิด",
  "settings.lists.keys.buttons": "j k เลื่อน · enter เปิดหรือปิด · esc ปิด",
  "settings.lists.keys.edit": "enter บันทึก · esc ปล่อยตามเดิม",
  "settings.lists.keys.people": "j k เลื่อน · enter เปิดการ์ดของเขา · x ให้กลับมา · esc ปิด",
@@ -2157,5 +2157,9 @@
  "app.tags.failed": "เข้าถึงแท็กของคุณไม่ได้ · ลองใหม่อีกครู่",
  "settings.inventory.starred": "ติดดาว \"{name}\" แล้ว",
  "settings.inventory.unstarred": "เอาดาวออกจาก \"{name}\" แล้ว",
- "net2.inv.star_unknown": "เซิร์ฟเวอร์ไม่บอกว่ามีดาวหรือไม่ · กด R อ่านใหม่"
+ "net2.inv.star_unknown": "เซิร์ฟเวอร์ไม่บอกว่ามีดาวหรือไม่ · กด R อ่านใหม่",
+ "settings.lists.adding.try": "บรรทัดที่จะลอง",
+ "settings.lists.keys.try": "พิมพ์หนึ่งบรรทัด · enter ลอง · esc ปิด",
+ "settings.lists.try.alert_yes": "บรรทัดนั้นจะแจ้งเตือนคุณ",
+ "settings.lists.try.alert_no": "บรรทัดนั้นจะไม่แจ้งเตือนคุณ"
 }

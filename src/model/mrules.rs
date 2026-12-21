@@ -283,7 +283,17 @@ impl Body {
   }
 }
 
+// the longest line the server tries a rule on
+const MAX_TRY: usize = 1000;
+
 impl Body {
+  // POST /api/mention-rules/test: one line tried on the rule. the site's body, with no case switch set (this app
+  // makes none)
+  pub fn test_json(&self, line: &str) -> Value {
+    let message: String = line.chars().take(MAX_TRY).collect();
+    json!({ "message": message, "rule_type": self.ty.name(), "pattern": self.pattern, "case_sensitive": false })
+  }
+
   // POST /api/mention-rules/preview. the server's schema is strict: a type, a pattern, and channels only when
   // there are some (the site leaves the key out); delivery is for a saved rule, not a try
   pub fn peek_json(&self) -> Value {
@@ -601,6 +611,14 @@ mod tests {
 
   #[test]
   fn the_preview_body_is_the_sites_bare_rule() {
+    // a line tried on a rule: the rule's type and pattern, the line cut at the server's bound
+    let long = "x".repeat(1200);
+    let v = parse_add("regex ^hi #xqc").unwrap().test_json(&long);
+    assert_eq!(v["rule_type"], "regex");
+    assert_eq!(v["pattern"], "^hi");
+    assert_eq!(v["case_sensitive"], false);
+    assert_eq!(v["message"].as_str().map(str::len), Some(1000));
+    assert!(v.get("channels").is_none(), "a try has no channels");
     // the server's schema is strict: a type, a pattern, channels. no delivery list (that is for a saved rule)
     let b = parse_add("regex ^hi #xqc #Forsen").unwrap();
     assert_eq!(b.peek_json(), json!({"rule_type": "regex", "pattern": "^hi", "channels": ["xqc", "forsen"]}));

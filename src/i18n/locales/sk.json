@@ -1777,7 +1777,7 @@
  "settings.lists.hint.rules": "napíš hide alebo highlight, potom slovo: hide spoilers · ? viac",
  "settings.lists.keys.add": "enter pridá · esc zastaví",
  "settings.lists.keys.addable": "j k pohyb · a pridať · x zmazať · esc zavrie",
- "settings.lists.keys.alerts": "j k pohyb · a pridať · enter zap alebo vyp · x zmazať · ? viac · esc zavrie",
+ "settings.lists.keys.alerts": "j k pohyb · a pridať · enter zap alebo vyp · t skúsiť · x zmazať · ? viac · esc zavrie",
  "settings.lists.keys.buttons": "j k pohyb · enter zap alebo vyp · esc zavrie",
  "settings.lists.keys.edit": "enter uloží · esc nechá, ako bolo",
  "settings.lists.keys.people": "j k pohyb · enter otvorí ich kartu · x ich pustí späť · esc zavrie",
@@ -2179,5 +2179,9 @@
  "app.tags.failed": "tagy sa nepodarilo načítať · skús o chvíľu",
  "settings.inventory.starred": "\"{name}\" má hviezdu",
  "settings.inventory.unstarred": "\"{name}\" už nemá hviezdu",
- "net2.inv.star_unknown": "server nepovedal, či má hviezdu · R načíta znova"
+ "net2.inv.star_unknown": "server nepovedal, či má hviezdu · R načíta znova",
+ "settings.lists.adding.try": "riadok na vyskúšanie",
+ "settings.lists.keys.try": "napíš riadok · enter skúsi · esc zavrie",
+ "settings.lists.try.alert_yes": "ten riadok by ťa upozornil",
+ "settings.lists.try.alert_no": "ten riadok by ťa neupozornil"
 }

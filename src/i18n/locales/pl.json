@@ -1777,7 +1777,7 @@
  "settings.lists.hint.rules": "wpisz hide lub highlight, potem słowo: hide spoilery · ? więcej",
  "settings.lists.keys.add": "enter dodaje · esc przerywa",
  "settings.lists.keys.addable": "j k ruch · a dodaj · x usuń · esc zamyka",
- "settings.lists.keys.alerts": "j k ruch · a dodaj · enter wł. lub wył. · x usuń · ? więcej · esc zamyka",
+ "settings.lists.keys.alerts": "j k ruch · a dodaj · enter wł. lub wył. · t próbuj · x usuń · ? więcej · esc zamyka",
  "settings.lists.keys.buttons": "j k ruch · enter wł. lub wył. · esc zamyka",
  "settings.lists.keys.edit": "enter zapisuje · esc zostawia jak było",
  "settings.lists.keys.people": "j k ruch · enter otwiera ich kartę · x wpuszcza ich z powrotem · esc zamyka",
@@ -2179,5 +2179,9 @@
  "app.tags.failed": "nie udało się dotrzeć do tagów · spróbuj za chwilę",
  "settings.inventory.starred": "\"{name}\" ma gwiazdkę",
  "settings.inventory.unstarred": "\"{name}\" nie ma już gwiazdki",
- "net2.inv.star_unknown": "serwer nie powiedział, czy jest gwiazdka · R czyta ponownie"
+ "net2.inv.star_unknown": "serwer nie powiedział, czy jest gwiazdka · R czyta ponownie",
+ "settings.lists.adding.try": "linia do wypróbowania",
+ "settings.lists.keys.try": "wpisz linię · enter próbuje · esc zamyka",
+ "settings.lists.try.alert_yes": "ta linia by cię powiadomiła",
+ "settings.lists.try.alert_no": "ta linia by cię nie powiadomiła"
 }

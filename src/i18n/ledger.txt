@@ -1818,6 +1818,7 @@ settings.lists.adding.commands	fe865a02	334ffcf6
 settings.lists.adding.misc	46e95896	3b72d994
 settings.lists.adding.reasons	0eb86c78	818f8cef
 settings.lists.adding.rules	873064a8	9b94f508
+settings.lists.adding.try	fb8527b0	8fc6b695
 settings.lists.adding_now	ab966df0	59660aa1
 settings.lists.blocked	5a5d6eb3	201071fa
 settings.lists.btn.ban	5ab75106	60cbe48c
@@ -1840,7 +1841,7 @@ settings.lists.hint.reasons	b119eb78	4a66f6fe
 settings.lists.hint.rules	37a4f59a	ed422afa
 settings.lists.keys.add	0849c3a2	dc252cfd
 settings.lists.keys.addable	55eaa2bd	bc82d8a7
-settings.lists.keys.alerts	3923cd58	41ab757b
+settings.lists.keys.alerts	4b8809ba	024954f5
 settings.lists.keys.buttons	82bbd886	15d1744e
 settings.lists.keys.edit	e33214f2	1260e7c0
 settings.lists.keys.emotes	eec86e28	b007143a
@@ -1849,6 +1850,7 @@ settings.lists.keys.named	1aabcbe8	869356a4
 settings.lists.keys.people	346b9dda	6267b460
 settings.lists.keys.rules	e2aa94cc	9dfeec26
 settings.lists.keys.search	7fcb4809	0a8a3f98
+settings.lists.keys.try	bc6c0436	0b213475
 settings.lists.left	7f78cec6	1dab97eb
 settings.lists.more.alerts	c3cbb8a2	6ea24580
 settings.lists.more.rules	93b4e6ae	1677c62d
@@ -1877,6 +1879,8 @@ settings.lists.title.people	11feda95	10a055c5
 settings.lists.title.reasons	5b112c8f	0a5694e7
 settings.lists.title.rules	a56f7d90	235e1ec1
 settings.lists.title_n	58fa2842	1a46ef37
+settings.lists.try.alert_no	983ad3d7	cddcd23d
+settings.lists.try.alert_yes	2b47e29a	43e18024
 settings.lists.try.no_lines	53a2cb63	6e3a6410
 settings.lists.try.none	caf8db5e	219aeb0c
 settings.lists.try.not_rule	04f72ef2	4729053a

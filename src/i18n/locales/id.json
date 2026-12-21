@@ -1755,7 +1755,7 @@
  "settings.lists.hint.rules": "ketik hide atau highlight, lalu kata: hide spoilers · ? lainnya",
  "settings.lists.keys.add": "enter menambah · esc berhenti",
  "settings.lists.keys.addable": "j k pindah · a tambah · x hapus · esc tutup",
- "settings.lists.keys.alerts": "j k pindah · a tambah · enter aktif atau mati · x hapus · ? lainnya · esc tutup",
+ "settings.lists.keys.alerts": "j k pindah · a tambah · enter aktif atau mati · t coba · x hapus · ? lainnya · esc tutup",
  "settings.lists.keys.buttons": "j k pindah · enter aktif atau mati · esc tutup",
  "settings.lists.keys.edit": "enter menyimpan · esc membiarkan seperti semula",
  "settings.lists.keys.people": "j k pindah · enter membuka kartu · x mengizinkan kembali · esc tutup",
@@ -2157,5 +2157,9 @@
  "app.tags.failed": "tidak bisa menjangkau tag-mu · coba lagi sebentar lagi",
  "settings.inventory.starred": "\"{name}\" diberi bintang",
  "settings.inventory.unstarred": "bintang \"{name}\" dilepas",
- "net2.inv.star_unknown": "server tidak bilang apakah berbintang · R baca lagi"
+ "net2.inv.star_unknown": "server tidak bilang apakah berbintang · R baca lagi",
+ "settings.lists.adding.try": "satu baris untuk dicoba",
+ "settings.lists.keys.try": "ketik satu baris · enter mencoba · esc tutup",
+ "settings.lists.try.alert_yes": "baris itu akan memberi tahu kamu",
+ "settings.lists.try.alert_no": "baris itu tidak akan memberi tahu kamu"
 }

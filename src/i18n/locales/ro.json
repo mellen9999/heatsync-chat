@@ -1777,7 +1777,7 @@
  "settings.lists.hint.rules": "scrie hide sau highlight, apoi un cuvânt: hide spoilers · ? mai mult",
  "settings.lists.keys.add": "enter adaugă · esc oprește",
  "settings.lists.keys.addable": "j k mută · a adaugă · x șterge · esc închide",
- "settings.lists.keys.alerts": "j k mută · a adaugă · enter pornit sau oprit · x șterge · ? mai mult · esc închide",
+ "settings.lists.keys.alerts": "j k mută · a adaugă · enter pornit sau oprit · t încearcă · x șterge · ? mai mult · esc închide",
  "settings.lists.keys.buttons": "j k mută · enter pornit sau oprit · esc închide",
  "settings.lists.keys.edit": "enter salvează · esc lasă cum era",
  "settings.lists.keys.people": "j k mută · enter deschide cardul · x îi lasă înapoi · esc închide",
@@ -2179,5 +2179,9 @@
  "app.tags.failed": "nu am ajuns la tagurile tale · încearcă din nou în scurt timp",
  "settings.inventory.starred": "\"{name}\" are stea",
  "settings.inventory.unstarred": "\"{name}\" nu mai are stea",
- "net2.inv.star_unknown": "serverul n-a spus dacă are stea · R citește din nou"
+ "net2.inv.star_unknown": "serverul n-a spus dacă are stea · R citește din nou",
+ "settings.lists.adding.try": "o linie de încercat",
+ "settings.lists.keys.try": "scrie o linie · enter încearcă · esc închide",
+ "settings.lists.try.alert_yes": "linia aceea te-ar alerta",
+ "settings.lists.try.alert_no": "linia aceea nu te-ar alerta"
 }

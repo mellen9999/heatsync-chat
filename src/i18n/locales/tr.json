@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "hide veya highlight yaz, sonra bir kelime: hide spoilers · ? daha fazla",
  "settings.lists.keys.add": "enter ekler · esc durdurur",
  "settings.lists.keys.addable": "j k gez · a ekle · x sil · esc kapatır",
- "settings.lists.keys.alerts": "j k gez · a ekle · enter aç veya kapat · x sil · ? daha fazla · esc kapatır",
+ "settings.lists.keys.alerts": "j k gez · a ekle · enter aç veya kapat · t dene · x sil · ? daha fazla · esc kapatır",
  "settings.lists.keys.buttons": "j k gez · enter aç veya kapat · esc kapatır",
  "settings.lists.keys.edit": "enter kaydeder · esc olduğu gibi bırakır",
  "settings.lists.keys.people": "j k gez · enter kartlarını açar · x geri alır · esc kapatır",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "etiketlerine ulaşılamadı · biraz sonra tekrar dene",
  "settings.inventory.starred": "\"{name}\" yıldızlandı",
  "settings.inventory.unstarred": "\"{name}\" yıldızı kaldırıldı",
- "net2.inv.star_unknown": "sunucu yıldız durumunu söylemedi · R yeniden okur"
+ "net2.inv.star_unknown": "sunucu yıldız durumunu söylemedi · R yeniden okur",
+ "settings.lists.adding.try": "denemek için bir satır",
+ "settings.lists.keys.try": "bir satır yaz · enter dener · esc kapatır",
+ "settings.lists.try.alert_yes": "bu satır seni uyarırdı",
+ "settings.lists.try.alert_no": "bu satır seni uyarmazdı"
 }

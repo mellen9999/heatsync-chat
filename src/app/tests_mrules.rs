@@ -527,3 +527,49 @@ fn a_word_committed_by_an_input_method_starts_the_rest_too() {
   app.peek_tick();
   assert!(matches!(peeks(&mut asked).as_slice(), [b] if b.pattern == "ポグ"));
 }
+
+#[test]
+fn t_on_an_alert_tries_a_typed_line_on_it_and_says_what_the_server_said() {
+  let (mut app, mut asked) = boot();
+  login(&mut app);
+  app.on_net(NetEvent::MentionRules(Ok(Got::List(vec![rule(1, "gg"), rule(2, "hype")]))));
+  via_settings(&mut app);
+  ops(&mut asked);
+  press(&mut app, "t");
+  type_in(&mut app, "gg wp");
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  let got = ops(&mut asked);
+  assert!(
+    matches!(got.as_slice(), [Op::Try { rule, line }] if rule.ty == Ty::Word && rule.pattern == "gg" && line == "gg wp"),
+    "{}",
+    got.len()
+  );
+  app.on_net(NetEvent::MentionRules(Ok(Got::Tried(Ok(true)))));
+  assert_eq!(tip(&app), "that line would alert you");
+  app.on_net(NetEvent::MentionRules(Ok(Got::Tried(Ok(false)))));
+  assert_eq!(tip(&app), "that line would not alert you");
+  app.on_net(NetEvent::MentionRules(Ok(Got::Tried(Err(Fail::Said("that regex is too long".into()))))));
+  assert_eq!(tip(&app), "that regex is too long");
+  assert!(ops(&mut asked).is_empty(), "a refusal of a try changes nothing and reads nothing");
+  // esc clears the line, esc again leaves; the next add is an add, not a try
+  app.on_key(Key::Named(NamedKey::Escape), None);
+  app.on_key(Key::Named(NamedKey::Escape), None);
+  press(&mut app, "a");
+  type_in(&mut app, "hello");
+  app.on_key(Key::Named(NamedKey::Enter), None);
+  assert!(matches!(ops(&mut asked).as_slice(), [Op::Add(_)]));
+}
+
+#[test]
+fn a_line_being_tried_is_never_taken_for_a_rule_to_preview() {
+  let (mut app, mut asked) = boot();
+  login(&mut app);
+  app.on_net(NetEvent::MentionRules(Ok(Got::List(vec![rule(1, "gg")]))));
+  via_settings(&mut app);
+  ops(&mut asked);
+  press(&mut app, "t");
+  type_in(&mut app, "some long line of chat");
+  assert!(app.peek_due().is_none(), "no rest runs for a preview");
+  app.peek_tick();
+  assert!(peeks(&mut asked).is_empty(), "the line is not a rule to preview");
+}

@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "skriv hide eller highlight, så et ord: hide spoilers · ? mere",
  "settings.lists.keys.add": "enter tilføjer · esc stopper",
  "settings.lists.keys.addable": "j k flyt · a tilføj · x slet · esc lukker",
- "settings.lists.keys.alerts": "j k flyt · a tilføj · enter til eller fra · x slet · ? mere · esc lukker",
+ "settings.lists.keys.alerts": "j k flyt · a tilføj · enter til eller fra · t prøv · x slet · ? mere · esc lukker",
  "settings.lists.keys.buttons": "j k flyt · enter til eller fra · esc lukker",
  "settings.lists.keys.edit": "enter gemmer · esc lader den være som den var",
  "settings.lists.keys.people": "j k flyt · enter åbner deres kort · x lukker dem ind igen · esc lukker",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "kunne ikke nå dine tags · prøv igen om lidt",
  "settings.inventory.starred": "\"{name}\" har fået en stjerne",
  "settings.inventory.unstarred": "\"{name}\" har ikke længere en stjerne",
- "net2.inv.star_unknown": "serveren sagde ikke om den har stjerne · R læser igen"
+ "net2.inv.star_unknown": "serveren sagde ikke om den har stjerne · R læser igen",
+ "settings.lists.adding.try": "en linje at prøve på",
+ "settings.lists.keys.try": "skriv en linje · enter prøver · esc lukker",
+ "settings.lists.try.alert_yes": "den linje ville advare dig",
+ "settings.lists.try.alert_no": "den linje ville ikke advare dig"
 }

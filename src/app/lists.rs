@@ -132,6 +132,8 @@ pub(super) struct Ls {
   pub add: Line,
   // the rule being rewritten in the add box (its number), else None: enter saves it where it stands
   pub editing: Option<usize>,
+  // the alert being tried on a line typed in the add box (its id), else None: enter asks the server, not adds
+  pub trying: Option<u64>,
   // what the last change said, under the list
   pub msg: String,
   // the mention rules as the app holds them, and what an empty list says (signed out, still reading, none)
@@ -284,6 +286,7 @@ impl Ls {
       };
     }
     match (self.adding, self.kind.addable()) {
+      (true, _) if self.trying.is_some() => t("settings.lists.keys.try"),
       (true, _) if self.editing.is_some() => t("settings.lists.keys.edit"),
       (true, _) => t("settings.lists.keys.add"),
       (_, true) if self.kind == Kind::Alerts => t("settings.lists.keys.alerts"),
@@ -303,7 +306,8 @@ impl Ls {
         &[("what", t(if self.fe.search { "settings.fe.search" } else { "settings.fe.game_ph" }))],
       );
     }
-    f("settings.lists.prompt", &[("what", self.kind.adding())])
+    let what = if self.trying.is_some() { t("settings.lists.adding.try") } else { self.kind.adding() };
+    f("settings.lists.prompt", &[("what", what)])
   }
 }
 
@@ -323,6 +327,7 @@ impl App {
         adding: false,
         add: Line::default(),
         editing: None,
+        trying: None,
         msg: String::new(),
         mr,
         mr_note,
@@ -433,6 +438,9 @@ impl App {
     }
     if typed.is_empty() {
       return;
+    }
+    if self.ls().is_some_and(|l| l.trying.is_some()) {
+      return self.alert_try_send(&typed);
     }
     if kind == Kind::Alerts {
       // kept in the box when refused, so it can be fixed
@@ -622,6 +630,7 @@ impl App {
     let (ctrl, alt) = (self.mods.control_key(), self.mods.alt_key());
     let accepts = self.ime.accepts_key_text();
     let Some(s) = self.screen.as_mut() else { return false };
+    let at = s.target();
     let Some(l) = s.ls.as_deref_mut() else { return false };
     if l.adding {
       match key {
@@ -635,7 +644,7 @@ impl App {
           l.add.set_text(String::new());
           l.add.home();
         }
-        Key::Named(NamedKey::Escape) => (l.adding, s.typing) = (false, false),
+        Key::Named(NamedKey::Escape) => (l.adding, s.typing, l.trying) = (false, false, None),
         Key::Named(NamedKey::Enter) => self.list_add(),
         _ if super::tabs::edit_line(&mut l.add, key, ctrl) => {}
         Key::Character(_) | Key::Named(NamedKey::Space) if !ctrl && !alt => {
@@ -668,6 +677,13 @@ impl App {
       Key::Character("x") | Key::Named(NamedKey::Delete) if !ctrl => {
         if let Some(Target::Item(i)) = s.target() {
           self.list_delete(i);
+        }
+      }
+      Key::Character("t") if !ctrl && !alt && l.kind == Kind::Alerts => {
+        if let Some(Target::Item(i)) = at
+          && let Some(Del::Alert(id)) = l.items().into_iter().nth(i).map(|x| x.del)
+        {
+          self.alert_try_start(id);
         }
       }
       Key::Character("a") if !ctrl => self.list_start_add(),

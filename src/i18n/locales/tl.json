@@ -1766,7 +1766,7 @@
  "settings.lists.hint.rules": "i-type ang hide o highlight, tapos salita: hide spoilers · ? higit pa",
  "settings.lists.keys.add": "enter para idagdag · esc para tumigil",
  "settings.lists.keys.addable": "j k lumipat · a idagdag · x burahin · esc isara",
- "settings.lists.keys.alerts": "j k lumipat · a idagdag · enter on o off · x burahin · ? higit pa · esc isara",
+ "settings.lists.keys.alerts": "j k lumipat · a idagdag · enter on o off · t subukan · x burahin · ? higit pa · esc isara",
  "settings.lists.keys.buttons": "j k lumipat · enter on o off · esc isara",
  "settings.lists.keys.edit": "enter para i-save · esc para iwanang gaya ng dati",
  "settings.lists.keys.people": "j k lumipat · enter buksan ang card nila · x ibalik sila · esc isara",
@@ -2168,5 +2168,9 @@
  "app.tags.failed": "hindi maabot ang mga tag mo · subukan ulit mamaya",
  "settings.inventory.starred": "may star na ang \"{name}\"",
  "settings.inventory.unstarred": "wala nang star ang \"{name}\"",
- "net2.inv.star_unknown": "hindi sinabi ng server kung may star · R basahin ulit"
+ "net2.inv.star_unknown": "hindi sinabi ng server kung may star · R basahin ulit",
+ "settings.lists.adding.try": "isang linya na susubukan",
+ "settings.lists.keys.try": "mag-type ng linya · enter subukan · esc isara",
+ "settings.lists.try.alert_yes": "aalertuhan ka ng linyang iyon",
+ "settings.lists.try.alert_no": "hindi ka aalertuhan ng linyang iyon"
 }
