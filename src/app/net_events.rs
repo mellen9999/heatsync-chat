@@ -709,6 +709,8 @@ impl App {
         }
       }
       NetEvent::Voted { id, res } => self.on_voted(id, res),
+      NetEvent::AgeKnown => self.on_age_known(),
+      NetEvent::AgeVerified(res) => self.on_age_verified(res),
       NetEvent::Reacted { id, emote, on, res } => self.on_reacted(id, emote, on, res),
       NetEvent::Reaction(f) => self.on_react_frame(f),
       NetEvent::PostHeat { id, heat } => self.on_post_heat(id, heat),

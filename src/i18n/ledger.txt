@@ -26,6 +26,10 @@ app.account.tip.login	e1f063d3	40bf031e
 app.account.tip.logout	11a9650d	d552d927
 app.account.tip.send_as	7719aa64	dbb60014
 app.account.tip.send_out	3d870493	7abb5fc0
+app.adult.ask	e205968f	20d6c8fc
+app.adult.no	f8b04e1d	6e25b56a
+app.adult.save_failed	834fa32f	ecaad5e4
+app.adult.yes	9a0d9bca	d9c6d480
 app.browse.cat_row	b5424005	1f378523
 app.browse.empty	9132d4f0	e131525d
 app.browse.title.cat	99ab0b6f	42d309cb

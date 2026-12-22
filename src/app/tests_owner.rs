@@ -392,6 +392,7 @@ fn a_set_that_changes_under_a_word_in_the_box_redraws_the_box() {
 fn heatsyncs_flags_hide_a_rooms_bttv_emote_until_the_switch_is_on() {
   let (net, _rx) = Net::tap();
   let mut app = App::new(net, vec!["forsen".into()], false);
+  crate::model::adult::confirm().unwrap();
   app.set.show_nsfw = false;
   app.applied(crate::model::schema::Fx::Content);
   let dog = Emote { url: "https://cdn.betterttv.net/emote/B1/1x.webp".into(), ..set(&[("x", "x")])["x"].clone() };

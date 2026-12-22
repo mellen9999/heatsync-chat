@@ -317,6 +317,8 @@ fn a_block_lifted_elsewhere_leaves_but_your_own_stay() {
 #[test]
 fn the_sites_content_switches_apply_here_and_nothing_else_does() {
   let (mut app, _asked, _) = boot();
+  // the account holds the 18+ yes (the site never turns these on without it): this device keeps it
+  app.on_net(NetEvent::AgeKnown);
   assert!(!app.set.show_nsfw && !app.set.show_violence && !app.set.show_hate);
   frame(
     &mut app,

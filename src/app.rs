@@ -12,6 +12,7 @@ use winit::window::{Window, WindowId};
 
 mod account;
 mod acct;
+mod adult;
 mod alert_peek;
 mod alert_try;
 mod backup;
@@ -125,6 +126,8 @@ mod tabsync;
 mod tagcard;
 mod tags;
 mod temp;
+#[cfg(test)]
+mod tests_adult;
 #[cfg(test)]
 mod tests_backup;
 #[cfg(test)]
@@ -554,6 +557,8 @@ pub struct App {
   // our heatsync user id, as the socket signed in (our own reaction frames are told apart by it)
   hs_uid: Option<Box<str>>,
   ui_get_at: Option<Instant>,
+  // the adult switch waiting on the account's answer to "are you 18 or older?" (adult.rs)
+  age_wait: Option<&'static crate::model::schema::Def>,
   // your channel tabs as the account holds them (tabsync.rs)
   tabsync: crate::model::tabsync::TabSync,
   // the channel tab last told to the account as read, and when (tabseen.rs)
@@ -714,11 +719,13 @@ impl App {
     }
     // no channel to open (a first run, or nothing saved): the add-channel form greets the window
     let welcome = tabs.is_empty();
-    let set = Settings::load();
+    let mut set = Settings::load();
+    // an adult switch the file holds without this device's yes is put off (model::adult)
+    crate::model::adult::hold(&mut set);
     crate::i18n::apply(set.language as usize);
     crate::ui::theme::set(&set.theme());
     let acct = crate::model::sync::Acct::new(&set);
-    crate::heatsync::content::set_shown(set.content());
+    crate::heatsync::content::set_shown(crate::model::adult::content(&set));
     crate::model::filter::edit(|f| {
       *f = crate::model::filter::Filters::load();
       (f.bots, f.cmds, f.dupes) = (set.hide_bots, set.hide_cmds, set.hide_dupes);
@@ -857,6 +864,7 @@ impl App {
       local_follows: store::read(follow::LOCAL).map(|t| crate::model::localfollow::List::parse(&t)).unwrap_or_default(),
       local_saved: localsaved::load(),
       ui_get_at: None,
+      age_wait: None,
       ime: Ime::default(),
       ime_win: Default::default(),
       overlay: None,

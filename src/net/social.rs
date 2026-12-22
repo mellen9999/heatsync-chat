@@ -194,6 +194,8 @@ pub enum Cmd {
   UiStateGet,
   // the site's flagged-content switches as the account holds them
   ContentGet,
+  // "are you 18 or older?" answered yes: the account records it (the site's age-verify route)
+  AgeVerify,
   // you looked at one just now (`at`); the server tells your other clients
   SeenBump {
     surface: Surface,
@@ -256,6 +258,7 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
         content_get(&http, &t, &out).await;
       }
     }
+    Cmd::AgeVerify => super::age::verify(&http, token.as_deref(), &out).await,
     Cmd::NotifsRead => {
       if let Some(t) = token {
         let body = json!({ "type": "all" }).to_string();
@@ -755,6 +758,10 @@ async fn ui_state_get(http: &reqwest::Client, token: &str, out: &Out) {
 
 async fn content_get(http: &reqwest::Client, token: &str, out: &Out) {
   let (status, v) = call(get(http, token, "/api/user/settings")).await;
+  // the account already holds the 18+ yes: told first, so the switches below land with it
+  if status == 200 && v.get("age_verified").and_then(Value::as_bool) == Some(true) {
+    void(out.send(NetEvent::AgeKnown));
+  }
   let prefs = crate::net::pushed::content_prefs(&v);
   if status == 200 && !prefs.is_empty() {
     void(out.send(NetEvent::ContentPrefs(prefs)));

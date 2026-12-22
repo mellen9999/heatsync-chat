@@ -100,6 +100,8 @@ impl App {
     }
     let prefs = self.acct.halves.hear(said);
     let moved = prefs.iter().fold(false, |m, (c, on)| self.set.set_content(*c, *on) | m);
+    // an account that says on without the 18+ yes (the site never lets it) is not taken over this device's no
+    let moved = crate::model::adult::hold(&mut self.set) | moved;
     if moved {
       self.applied(crate::model::schema::Fx::Content);
       self.set.save();

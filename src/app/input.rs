@@ -177,7 +177,10 @@ impl App {
       Local::Switch(id, on) => {
         if let Some(d) = crate::model::schema::def(id) {
           self.set_switch(d, on);
-          self.say(f(if on { "app.quick.is_on" } else { "app.quick.is_off" }, &[("label", d.label_t())]));
+          // an adult switch that is waiting on its question is not on yet: the question says so
+          if d.on(&self.set) == Some(on) {
+            self.say(f(if on { "app.quick.is_on" } else { "app.quick.is_off" }, &[("label", d.label_t())]));
+          }
         }
       }
       Local::Help(of) => self.help_of(&of),

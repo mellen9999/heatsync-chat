@@ -1,3 +1,4 @@
+pub mod adult;
 pub mod automod;
 pub mod blocked;
 pub mod browse;

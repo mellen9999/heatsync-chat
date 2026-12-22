@@ -1,5 +1,6 @@
 // all network io lives on one background thread running a current-thread tokio runtime.
 // the ui talks to it through `Net` and hears back through winit user events
+mod age;
 pub mod auth;
 mod avatars;
 pub mod blocked;
@@ -515,6 +516,10 @@ pub enum NetEvent {
   Unread(u32),
   // your plus moved: ask again how you look
   PlusMoved,
+  // the account holds the 18+ yes (the settings read at login)
+  AgeKnown,
+  // the account's answer to a 18+ yes: taken, or why not
+  AgeVerified(Result<(), Box<str>>),
   // the account's flagged-content switches, each half as said (ws `user_settings:update`, or the read at login), checked
   ContentPrefs(Vec<(crate::heatsync::content::Cat, crate::heatsync::content::Half, bool)>),
   // the follows / blocked emotes / blocks changed on another device: read them again

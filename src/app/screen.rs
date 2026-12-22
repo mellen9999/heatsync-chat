@@ -66,6 +66,8 @@ pub struct Screen {
   pub(super) of_tab: u64,
   // the settings screen is asking "reset everything to defaults?": y does it, any other key keeps
   pub(super) ask_reset: bool,
+  // the same for "are you 18 or older?" before an adult switch goes on (adult.rs): the switch it is for
+  pub(super) ask_age: Option<&'static Def>,
   // the same for taking the settings backup in
   pub(super) ask_import: Option<Pending>,
   pub(super) title: String,
@@ -165,6 +167,7 @@ impl Screen {
       of: "".into(),
       of_tab: 0,
       ask_reset: false,
+      ask_age: None,
       ask_import: None,
       title: String::new(),
       shown: Vec::new(),
@@ -440,7 +443,7 @@ impl App {
         self.refilter_all();
       }
       Fx::Content => {
-        crate::heatsync::content::set_shown(self.set.content());
+        crate::heatsync::content::set_shown(crate::model::adult::content(&self.set));
         // the case setting's indexes hold only what was shown: built again for the switches as they are now. a
         // sender's set cut for other switches is asked for again as its lines are drawn (`Senders::lookup`)
         self.res.emotes.drop_fold();
@@ -470,6 +473,10 @@ impl App {
   // flip a switch and save: the change shows for itself
   pub(super) fn flip(&mut self, d: &'static Def) {
     let Some(on) = d.on(&self.set).map(|v| !v) else { return };
+    // an adult switch goes on only after a yes to "are you 18 or older?" on this device (adult.rs)
+    if on && d.fx == Fx::Content && !crate::model::adult::confirmed() {
+      return self.ask_age(d);
+    }
     d.put(&mut self.set, on);
     self.applied(d.fx);
     self.set.save();
@@ -566,6 +573,8 @@ impl App {
   pub(super) fn adopt(&mut self, new: Settings) {
     let old = self.set;
     self.set = new;
+    // an adult switch the new settings turn on with no yes on this device stays off, and it is said
+    let held = crate::model::adult::hold(&mut self.set);
     let mut fx = Vec::new();
     for d in DEFS.iter() {
       let moved =
@@ -583,6 +592,9 @@ impl App {
       self.applied(f);
     }
     self.set.save();
+    if held {
+      self.say(t("app.adult.no"));
+    }
   }
 
   // /reset and the settings row: open the settings and ask first
@@ -632,7 +644,7 @@ impl App {
     }
   }
 
-  fn screen_changed(&mut self) {
+  pub(super) fn screen_changed(&mut self) {
     self.bar_dirty = true;
     self.input_dirty = true;
     self.wake();
@@ -643,6 +655,12 @@ impl App {
   pub(super) fn screen_key(&mut self, key: Key<&str>, text: Option<&str>) {
     if let Some(s) = self.screen.as_mut() {
       s.st.reveal();
+    }
+    // the age question takes the next key: y is a yes, anything else is a no
+    if let Some(d) = self.screen.as_mut().and_then(|s| s.ask_age.take()) {
+      let plain = !self.mods.control_key() && !self.mods.alt_key();
+      self.answer_age(d, plain && matches!(key, Key::Character("y")));
+      return self.screen_changed();
     }
     // the reset question takes the next key: y does it, anything else keeps
     if let Some(s) = self.screen.as_mut().filter(|s| s.ask_reset) {
@@ -882,6 +900,7 @@ impl App {
     let (lines, targets) = s.lines(&self.set);
     s.st.settle(&lines);
     let tip = match targets.get(s.st.at) {
+      _ if s.ask_age.is_some() => t("app.adult.ask"),
       _ if s.ask_reset => t(RESET_ASK),
       _ if s.ask_import.is_some() => s.ask_import.as_ref().map_or("", |p| p.ask.as_str()),
       Some(Target::Export) => t("settings.screen.export_tip"),
