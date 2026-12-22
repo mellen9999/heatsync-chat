@@ -1,7 +1,7 @@
 // the feed post actions (ext feed-engage.js + input.js row menu): upvote, bookmark, edit and delete
 // your own, `op to feed` from a chat line, and `/op` `/re`. they all act on the line picked, wherever a
-// post shows (the feed tab, an open thread, an inline line in a chat tab). logged out none of the rows
-// show. every change shows at once and a refusal puts it back with a plain line saying so
+// post shows (the feed tab, an open thread, an inline line in a chat tab). logged out only report shows (it
+// works with no account, queue only). every change shows at once and a refusal puts it back with a plain line saying so
 use super::App;
 use super::feed::{login_first, try_again};
 use super::overlay::Overlay;
@@ -24,8 +24,10 @@ pub struct Edit {
   draft: String,
 }
 
-// what the post rows of the line menu depend on (None when logged out: no rows)
+// what the post rows of the line menu depend on
 pub struct PostCtx {
+  // logged out: the one row is report (the site's no-account door), nothing else acts without a login
+  pub out: bool,
   pub own: bool,
   pub voted: bool,
   pub marked: bool,
@@ -35,6 +37,9 @@ pub struct PostCtx {
 
 // after the note row: upvote (never your own post), bookmark, and report (never your own), worded as the site words them
 pub fn engage_rows(c: &PostCtx) -> Vec<(Act, String)> {
+  if c.out {
+    return vec![(Act::Report, t("app.engage.report").into())];
+  }
   let mut rows = Vec::new();
   if !c.own {
     rows.push((Act::Upvote, if c.voted { t("app.engage.remove_upvote") } else { t("app.engage.upvote") }.into()));
@@ -82,10 +87,13 @@ impl App {
     self.my_name().is_some_and(|n| n.eq_ignore_ascii_case(&p.user))
   }
 
-  // None logged out
+  // logged out it carries only the report row (see PostCtx.out)
   pub(super) fn post_ctx(&self, p: &Post) -> Option<PostCtx> {
-    self.me.as_ref()?;
+    if self.me.is_none() {
+      return Some(PostCtx { out: true, own: false, voted: false, marked: false, left: None });
+    }
     Some(PostCtx {
+      out: false,
       own: self.is_mine(p),
       voted: p.voted,
       marked: self.feed.marks.get(&p.id),

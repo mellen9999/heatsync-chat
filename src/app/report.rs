@@ -1,5 +1,6 @@
 // report a feed post (the site's report menu): the line menu's report row opens the reasons, a reason sends
-// the report, and the answer is one plain line. only someone else's post offers it (engage_rows)
+// the report, and the answer is one plain line. it works logged out too (the site's no-account door: every
+// reason, queue only) (engage_rows)
 use super::App;
 use super::feed::login_first;
 use super::overlay::Overlay;
@@ -13,9 +14,6 @@ impl App {
   // the reasons, asked about the picked post. its id is kept now so the answer can't land on another post
   pub(super) fn report_ask(&mut self) {
     let Some(id) = self.selected_row_post_id() else { return };
-    if self.me.is_none() {
-      return self.say(login_first());
-    }
     self.pending_report = Some(id);
     let chat = self.chat_area();
     let rows = report::ALL.iter().map(|r| (Act::ReportWhy(*r), r.label().to_owned())).collect();

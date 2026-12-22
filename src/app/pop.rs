@@ -901,7 +901,7 @@ mod tests {
   }
 
   fn post(own: bool, voted: bool, marked: bool, left: Option<i64>) -> Option<PostCtx> {
-    Some(PostCtx { own, voted, marked, left })
+    Some(PostCtx { out: false, own, voted, marked, left })
   }
 
   #[test]

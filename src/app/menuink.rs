@@ -202,7 +202,7 @@ mod tests {
   // every act the line menu can show, the person and moderator rows included
   fn line_acts() -> Vec<Act> {
     let who = |own| Who { platform: Platform::Twitch, own, chan: true, nick: "bob".into(), noted: false };
-    let post = |own| PostCtx { own, voted: false, marked: false, left: Some(60_000) };
+    let post = |own| PostCtx { out: false, own, voted: false, marked: false, left: Some(60_000) };
     let mut acts = Vec::new();
     for own in [false, true] {
       for pin in [Some(false), Some(true)] {

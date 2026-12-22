@@ -79,9 +79,41 @@ fn the_report_row_is_on_someone_elses_post_and_not_on_yours() {
   assert!(theirs.contains(&"report".to_owned()), "{theirs:?}");
   let mine = rows(&mut app, "00004b");
   assert!(!mine.contains(&"report".to_owned()), "{mine:?}");
-  // logged out there are no post rows at all
+  // logged out the report row is the only post row: nothing else acts without a login
   let (mut out, _asked) = boot(false);
-  assert!(!rows(&mut out, "00004a").contains(&"report".to_owned()));
+  let r = rows(&mut out, "00004a");
+  assert!(r.contains(&"report".to_owned()), "{r:?}");
+  for gone in ["upvote", "bookmark", "edit", "delete"] {
+    assert!(!r.iter().any(|x| x.starts_with(gone)), "{gone} shows logged out: {r:?}");
+  }
+}
+
+#[test]
+fn logged_out_every_reason_picks_and_sends_with_no_login_line() {
+  for (i, reason) in report::ALL.iter().enumerate() {
+    let (mut app, mut asked) = boot(false);
+    pick(&mut app, "00004a");
+    app.act(Act::Report, None, None);
+    assert!(app.pop().is_some(), "the reasons open logged out");
+    for _ in 0..i {
+      app.pop_key(Key::Character("j"));
+    }
+    app.pop_key(Key::Named(NamedKey::Enter));
+    let got = sent(&mut asked);
+    assert!(
+      matches!(&got[..], [Cmd::Social(social::Cmd::Report { id, reason: r })] if &**id == "00004a" && r == reason),
+      "{} sent for {}",
+      got.len(),
+      reason.word()
+    );
+    assert!(said(&app) != "log in at heatsync.org first");
+  }
+  // the answer is the same one line, and a refusal is never "reported"
+  let (mut app, _asked) = boot(false);
+  app.on_net(NetEvent::Reported { res: Ok(()) });
+  assert_eq!(said(&app), "reported");
+  app.on_net(NetEvent::Reported { res: Err(429) });
+  assert_eq!(said(&app), "report failed \u{2014} try again");
 }
 
 #[test]

@@ -9,7 +9,7 @@ use crate::model::feed::View;
 use crate::model::logs;
 use crate::model::message::Platform;
 use crate::model::post::{self, Post};
-use crate::model::report::{self, Reason};
+use crate::model::report::Reason;
 use crate::model::unseen::{self, Surface};
 use crate::model::whisper::{self, Fail, Via, Whisper, Who};
 use crate::ui::theme;
@@ -843,10 +843,10 @@ async fn delete(http: &reqwest::Client, token: Option<&str>, id: Box<str>, out: 
 }
 
 // POST /api/report: 2xx = taken (an already-reported post answers 2xx too). only the status goes back, never the
-// server's words
+// server's words. the request itself is net/social/reportreq.rs
+mod reportreq;
 async fn report(http: &reqwest::Client, token: Option<&str>, id: &str, reason: Reason, out: &Out) {
-  let Some(t) = token else { return void(out.send(NetEvent::Reported { res: Err(401) })) };
-  let (status, _) = call(authed(http, t, "/api/report", report::body(id, reason).to_string())).await;
+  let (status, _) = call(reportreq::build(http, token, id, reason)).await;
   void(out.send(NetEvent::Reported { res: if (200..300).contains(&status) { Ok(()) } else { Err(status) } }))
 }
 
