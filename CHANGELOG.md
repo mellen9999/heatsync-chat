@@ -2,6 +2,26 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.79 · 2026-12-22
+
+- feat(feed): a post made signed out can be edited and deleted from the device that made it. its key is kept in a file on this machine, and a wrong key says so in plain words
+- feat(stream): a hype train's level and percent re-word its one line in place, and a twitch shoutout is an olive line. a hype train switch and a raids switch turn them off
+- feat(adult): the adult switch asks are you 18 or older first. a yes is kept on the device (signed in, the account records it too), a no keeps it off, and nothing adult shows before a yes
+- feat(mod): mod tools work with only the device twitch or kick login. the first mod action asks for the mod permission once, then bans, timeouts, unbans, deletes and /nuke go straight to the platform
+- feat(import): a twitch sign-in made only to send can import its follows. it asks only when you press it, for one extra permission, and nothing is kept on heatsync
+- feat(whispers): a whisper or dm that comes in is a real chat row in the chat on screen, never a popup. reply in private and copy are in the row menu, and the whisper toast is gone
+- feat(saved): saved posts work signed out, kept on the device and moved to the account at login
+- feat(report): report a feed post signed out too, every reason, queue only
+- feat(browse): /top, /cats, /trending, /search and /searchposts list the hottest streams, what is live by category, the people with the most heat, and the chat archive and feed posts, no login for the lists
+- feat(tags): /tag, /untag and /tags follow, unfollow and list feed tags on your account
+- feat(dms): the other side sees you typing a dm, and /readall marks every dm and whisper read
+- feat(kick): a kick unban, a room mode change and a raid in are drawn as lines
+- feat(alerts): t on an alert tries a typed line on it and says whether it would alert
+- feat(tip): an emote's source chip says where the emote really comes from (twitch global, 7tv channel), heatsync only for real uploads
+- feat(inventory): s on a saved set stars it or takes the star off
+- feat(feedback): /feedback opens the site's feedback board in the browser
+- feat(feed): opening a post's thread counts one heat click for it, signed in only and never your own post
+
 ## 0.4.78 · 2026-12-21
 
 - feat(feed): posts from people you follow, and your own, show as [OP] / [RE] rows in every chat tab, with three new switches (feed_op, feed_mop, feed_re) that sync with your account. a reply on one of those rows starts /re on that post's thread
