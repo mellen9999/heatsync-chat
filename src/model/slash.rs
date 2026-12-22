@@ -96,7 +96,7 @@ const FIXED: [Slash; 106] = [
   s("/following", "", "keys.cmd.following"),
   s("/live", "", "keys.cmd.live"),
   s("/import", "", "keys.cmd.import"),
-  s("/emotes", "", "keys.cmd.emotes"),
+  s("/emotes", "[code | load | name | bring]", "keys.cmd.emotes"),
   s("/settings", "", "keys.cmd.settings"),
   s("/keys", "", "keys.cmd.keys"),
   s("/help", "[command]", "keys.cmd.help"),

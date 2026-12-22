@@ -289,6 +289,8 @@ mod tests_visual;
 #[cfg(test)]
 mod tests_whisper_lines;
 #[cfg(test)]
+mod tests_yours;
+#[cfg(test)]
 mod tests_ytgone;
 #[cfg(test)]
 mod tests_ytmod;
@@ -311,6 +313,7 @@ mod whispers;
 #[cfg_attr(unix, path = "app/winsys_unix.rs")]
 #[cfg_attr(windows, path = "app/winsys_windows.rs")]
 mod winsys;
+mod yours;
 mod zoom;
 
 use crate::cosmetics::id::PaintId;

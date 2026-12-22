@@ -449,6 +449,8 @@ impl App {
     } else {
       Box::default()
     };
+    // a word of yours goes as its picture's own name: the refs above are filed under it
+    let text = if who.via == Via::Heatsync { self.ship_text(text, &picks).0 } else { text };
     let w = self.whisper.timeline.push_out(who, &text, refs).clone();
     if !picks.is_empty() {
       if self.whisper.saves.len() >= 64 {

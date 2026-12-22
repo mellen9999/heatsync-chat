@@ -89,13 +89,9 @@ impl Say {
     }
   }
 
-  // the line. an add the server filed without telling which slot says it plainly, never a made-up number
-  pub fn line(self, name: &str, slot: Option<u64>) -> String {
-    match (self, slot) {
-      (Say::AddOk, None) => f("app.emote_up.added", &[("name", name)]),
-      (Say::AddOk, Some(slot)) => f(self.key(), &[("name", name), ("slot", &slot.to_string())]),
-      _ => f(self.key(), &[("name", name)]),
-    }
+  // the line. a list has no numbers: the slot an answer carries (the server still files one) is never said
+  pub fn line(self, name: &str, _slot: Option<u64>) -> String {
+    f(self.key(), &[("name", name)])
   }
 
   pub fn is_ok(self) -> bool {
@@ -273,9 +269,9 @@ mod tests {
   }
 
   #[test]
-  fn an_add_without_a_slot_says_added_and_no_number() {
-    assert_eq!(Say::AddOk.line("MeN", None), "added MeN");
-    assert_eq!(Say::AddOk.line("MeN", Some(7)), "added MeN to slot 7");
+  fn an_add_says_saved_and_never_a_number() {
+    assert_eq!(Say::AddOk.line("MeN", None), "saved MeN");
+    assert_eq!(Say::AddOk.line("MeN", Some(7)), "saved MeN");
   }
 
   // a translation keeps the holes its contract line has: the name where there is one, the slot only in an add

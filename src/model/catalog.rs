@@ -396,6 +396,11 @@ impl Registry {
     self.map.is_empty()
   }
 
+  // every pick, by name
+  pub fn iter(&self) -> impl Iterator<Item = (&str, &Rec)> {
+    self.map.iter().map(|(n, r)| (&**n, r))
+  }
+
   // `name` means this picture now (None: it is a hand-typed word again). what it meant before comes back,
   // so a tab step that was only passed can leave the name as it found it
   pub fn put(&mut self, name: &str, rec: Option<Rec>) -> Option<Rec> {

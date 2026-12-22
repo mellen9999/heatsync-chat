@@ -76,6 +76,7 @@ pub enum Cmd {
   Unauthorized,
   Emote(EmoteCmd),
   Inventory(super::inventory::Op),
+  Bring(Vec<crate::emotes::list::Entry>),
   Upload(std::path::PathBuf),
   Picture(Vec<u8>),
   Pick,
@@ -314,6 +315,9 @@ pub async fn run(
         },
         Some(Cmd::Inventory(op)) => {
           tokio::spawn(super::inventory::run(st.http.clone(), st.token.clone(), op, st.out.clone()));
+        }
+        Some(Cmd::Bring(list)) => {
+          tokio::spawn(super::bring::run(st.http.clone(), st.token.clone(), list, st.out.clone()));
         }
         Some(Cmd::Recheck) => {
           st.recheck = true;

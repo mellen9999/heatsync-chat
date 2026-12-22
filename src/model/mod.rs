@@ -18,6 +18,7 @@ pub mod delivered;
 pub mod dmplace;
 pub mod emoji;
 pub mod emote_up;
+pub mod emotescmd;
 pub mod engage;
 pub mod feed;
 pub mod filter;

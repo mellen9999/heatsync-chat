@@ -44,11 +44,11 @@ fn offered(c: &law::Candidate<Pic>, mark: Option<char>) -> Pick {
     Src::Owner => t("app.complete.channel_hs"),
     Src::Channel(p) => what(true, p),
     Src::Global(p) => what(false, p),
-    Src::Inventory => t("app.complete.your_inventory"),
+    Src::Inventory | Src::Device => t("app.complete.your_inventory"),
     Src::Personal => t("app.complete.your_set"),
     Src::Sub => t("app.complete.your_sub"),
     Src::Follower => t("app.complete.your_follower"),
-    Src::Favorite => t("app.complete.favorite"),
+    Src::Favorite | Src::Pick => t("app.complete.favorite"),
     Src::Season => t("app.complete.holiday"),
   };
   let pic = Rec { url: e.url.into(), zero_width: e.zw, provider: e.p };
@@ -383,10 +383,15 @@ impl App {
   // from the vouch while it lands, and a swap that fails leaves your old emote in place. never what you
   // block, and never over a name twitch marks itself on twitch (twitch draws its own whatever we say)
   pub(super) fn ship_picks(&mut self, text: &str, picks: &Registry) -> Vec<Vouch> {
-    if self.me.is_none() || picks.is_empty() {
+    if picks.is_empty() {
       return Vec::new();
     }
     let told = self.told_picks(text, picks);
+    if self.me.is_none() {
+      // no account: the pick is kept on this device, and a ticket carries it (mint_ticket)
+      self.save_sent(told);
+      return Vec::new();
+    }
     let vouches = told
       .iter()
       .map(|(name, rec)| Vouch { name: name.clone(), url: rec.url.clone(), provider: rec.provider })

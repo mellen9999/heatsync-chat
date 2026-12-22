@@ -83,7 +83,14 @@ impl App {
   // ticket the line carries, so other heatsync apps draw them and the name wears the [H] mark. asked before the
   // legs go; the net waits a moment for the answer and sends the line plain without it. setting `share_emotes`
   // off files nothing: no picks, no hello, and a line with no ticket asked for leaves at once, exactly as typed
-  pub(super) fn mint_ticket(&self, open: &[(Platform, Box<str>)], text: &str, picked: &Registry, send: &str) {
+  pub(super) fn mint_ticket(
+    &self,
+    open: &[(Platform, Box<str>)],
+    text: &str,
+    picked: &Registry,
+    yours: &[(Box<str>, Box<str>, bool)],
+    send: &str,
+  ) {
     if self.me.is_some() || !self.set.share_emotes {
       return;
     }
@@ -92,10 +99,14 @@ impl App {
     if who.is_empty() {
       return;
     }
+    // the picks of the line, and the pictures it carries from this device's list (a word of yours goes as the picture's
+    // own name, filed under that name)
     let picks = self
       .told_picks(text, picked)
       .into_iter()
-      .filter_map(|(name, rec)| ref_of(&rec.url).map(|(provider, id)| Pick { name, provider, id }))
+      .map(|(name, rec)| (name, rec.url))
+      .chain(yours.iter().map(|(name, url, _)| (name.clone(), url.clone())))
+      .filter_map(|(name, url)| ref_of(&url).map(|(provider, id)| Pick { name, provider, id }))
       .collect();
     self.net.send(Cmd::Mint(Ask { send: send.into(), picks, who }));
   }
@@ -147,10 +158,10 @@ mod tests {
     let mut app = App::new(net, vec!["forsen".into()], false);
     let to = [(Platform::Twitch, Box::<str>::from("forsen")), (Platform::Kick, "xqc".into())];
     let picks = picked("zzcatLol", "60ae958e229664e8667aea38");
-    app.mint_ticket(&to, "zzcatLol hi", &picks, "hsc-1");
+    app.mint_ticket(&to, "zzcatLol hi", &picks, &[], "hsc-1");
     assert!(asked(&mut rx).is_empty(), "no sign-in at all: nothing to say as");
     app.on_grant(Platform::Twitch, Some("mellen".into()));
-    app.mint_ticket(&to, "zzcatLol hi", &picks, "hsc-1");
+    app.mint_ticket(&to, "zzcatLol hi", &picks, &[], "hsc-1");
     let got = asked(&mut rx);
     assert_eq!(got.len(), 1);
     assert_eq!((&*got[0].send, got[0].who.iter().map(|w| &**w).collect::<Vec<_>>()), ("hsc-1", vec!["twitch:mellen"]));
@@ -159,7 +170,7 @@ mod tests {
       [Pick { name: "zzcatLol".into(), provider: "7tv", id: "60ae958e229664e8667aea38".into() }]
     );
     // no pick in the line: still asked, with none (the net says hello once a day, or files nothing)
-    app.mint_ticket(&to, "hi", &picks, "hsc-2");
+    app.mint_ticket(&to, "hi", &picks, &[], "hsc-2");
     assert!(asked(&mut rx).iter().all(|a| a.picks.is_empty()));
     // a heatsync login stamps lines itself
     app.me = Some(crate::net::auth::Me {
@@ -172,7 +183,7 @@ mod tests {
       youtube: None,
       packs: vec![],
     });
-    app.mint_ticket(&to, "zzcatLol hi", &picks, "hsc-3");
+    app.mint_ticket(&to, "zzcatLol hi", &picks, &[], "hsc-3");
     assert!(asked(&mut rx).is_empty());
   }
 
@@ -189,11 +200,11 @@ mod tests {
     assert_eq!(d.on(&app.set), Some(true), "on by default, like every other app");
     assert_eq!(crate::model::schema::by_cmd("/shareemotes").map(|d| d.id), Some("share_emotes"));
     app.flip(d);
-    app.mint_ticket(&to, "zzcatLol hi", &picks, "hsc-1");
-    app.mint_ticket(&to, "hi", &picks, "hsc-2");
+    app.mint_ticket(&to, "zzcatLol hi", &picks, &[], "hsc-1");
+    app.mint_ticket(&to, "hi", &picks, &[], "hsc-2");
     assert!(asked(&mut rx).is_empty(), "no picks filed, and no hello");
     app.flip(d);
-    app.mint_ticket(&to, "zzcatLol hi", &picks, "hsc-3");
+    app.mint_ticket(&to, "zzcatLol hi", &picks, &[], "hsc-3");
     assert_eq!(asked(&mut rx).len(), 1);
   }
 

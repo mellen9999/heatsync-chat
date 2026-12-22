@@ -737,6 +737,8 @@ pub enum Local {
   Import,
   // /emotes: your heatsync emotes, managed
   Emotes,
+  // /emotes code | load | name | bring: your list kept on this device (model/emotescmd.rs)
+  EmotesDo(super::emotescmd::Sub),
   // /blocked: the twitch room's blocked terms
   Blocked,
   // /summary: the tab's stream stats
@@ -844,6 +846,7 @@ pub fn local_cmd(text: &str) -> Option<Local> {
       let name = format!("/{}", tail.trim_start_matches('/').to_ascii_lowercase());
       return super::slash::all().iter().any(|c| c.name == name).then_some(Local::Help(name));
     }
+    "/emotes" if !tail.is_empty() => return super::emotescmd::parse(tail).map(Local::EmotesDo),
     "/set" => {
       let (k, v) = tail.split_once(char::is_whitespace).unwrap_or((tail, ""));
       return Some(Local::Set(k.to_owned(), v.trim().to_owned()));

@@ -23,6 +23,8 @@ pub enum Act {
   Unblock,
   Add,
   Remove,
+  // a saved picture's word of your own: `/emotes name <word> ` in the box, to finish
+  Rename,
   // your favorites: the account's list, leading the picker and tab
   Pin,
   Unpin,
@@ -47,6 +49,7 @@ fn label(a: Act) -> &'static str {
     Act::Unblock => t("app.emote.unblock"),
     Act::Add => t("app.emote.add"),
     Act::Remove => t("app.emote.remove"),
+    Act::Rename => t("app.emote.rename"),
     Act::Pin => t("app.emote.pin"),
     Act::Unpin => t("app.emote.unpin"),
     Act::Copy => t("app.emote.copy"),
@@ -74,15 +77,19 @@ fn primary(owned: bool, blocked: bool) -> Act {
 }
 
 // the menu rows for an emote, given what it is to you: what a right-click would do leads. `pinned` None =
-// no favorites row for a blocked emote (it is not offered anywhere); signed out a pin is kept on this machine
-fn rows(owned: bool, blocked: bool, logged_in: bool, pinned: Option<bool>, url: &str) -> Vec<(Act, &'static str)> {
+// no favorites row for a blocked emote (it is not offered anywhere); signed out a pin is kept on this machine, and so
+// is a save. `kept` = this picture is on this device's list, which can give it a word of your own
+fn rows(owned: bool, blocked: bool, kept: bool, pinned: Option<bool>, url: &str) -> Vec<(Act, &'static str)> {
   let lead = primary(owned, blocked);
   let mut v = vec![(lead, label(lead))];
   let rest = [if blocked { Act::Unblock } else { Act::Block }, if owned { Act::Remove } else { Act::Add }];
   for a in rest {
-    if a != lead && (logged_in || matches!(a, Act::Block | Act::Unblock)) {
+    if a != lead {
       v.push((a, label(a)));
     }
+  }
+  if kept {
+    v.push((Act::Rename, label(Act::Rename)));
   }
   if let Some(p) = pinned {
     let a = if p { Act::Unpin } else { Act::Pin };
@@ -111,9 +118,19 @@ impl App {
   }
 
   // is this exact emote (same name, same image) in your own heatsync inventory?
-  pub(super) fn owned(&mut self, hit: &EmoteHit) -> bool {
+  fn account_owns(&mut self, hit: &EmoteHit) -> bool {
     let Some(id) = self.me.as_ref().and_then(|m| m.twitch_id) else { return false };
     self.res.senders.lookup(id, &hit.name, now_ms()).is_some_and(|x| x.url == hit.url)
+  }
+
+  // is this picture on this device's list, under whatever word of yours
+  pub(super) fn kept(&self, hit: &EmoteHit) -> bool {
+    self.res.yours.at_url(&hit.url).is_some()
+  }
+
+  // yours: in your heatsync inventory, or kept on this device
+  pub(super) fn owned(&mut self, hit: &EmoteHit) -> bool {
+    self.account_owns(hit) || self.kept(hit)
   }
 
   // the emote menu for the picker's selected tile (alt-m, a right-click on a tile): the rows an emote in a line
@@ -129,7 +146,8 @@ impl App {
       EmoteHit { name, url, zero_width, scope, over: Vec::new(), mods: Vec::new(), fx: Vec::new(), hidden: None };
     let (blocked, owned) = (self.res.blocked.contains(&hit.name, &hit.url), self.owned(&hit));
     let pinned = self.res.favorites.has(&hit.name, &hit.url);
-    let mut rows = rows(owned, blocked, self.me.is_some(), (pinned || !blocked).then_some(pinned), &hit.url);
+    let kept = self.kept(&hit);
+    let mut rows = rows(owned, blocked, kept, (pinned || !blocked).then_some(pinned), &hit.url);
     if let Some(i) = rows.iter().position(|r| matches!(r.0, Act::Pin | Act::Unpin)) {
       let pin = rows.remove(i);
       rows.insert(0, pin);
@@ -177,7 +195,7 @@ impl App {
       }
       if self.mods.shift_key() || mode == RightClick::Menu {
         let pinned = self.res.favorites.has(&hit.name, &hit.url);
-        let rows = rows(owned, blocked, self.me.is_some(), (pinned || !blocked).then_some(pinned), &hit.url);
+        let rows = rows(owned, blocked, self.kept(&hit), (pinned || !blocked).then_some(pinned), &hit.url);
         self.overlay = Some(Overlay::Emote(Open { menu: Menu::new(rows, self.pointer), hit, owned }));
       } else {
         self.run_act(primary(owned, blocked), &hit, owned);
@@ -238,7 +256,14 @@ impl App {
         }
         self.relayout_where(None);
       }
-      Act::Add | Act::Remove if self.me.is_none() => self.say(t("app.login_first_ctrl_l")),
+      // no account: your list is this device's
+      Act::Add if self.me.is_none() => self.yours_save(name, &hit.url, hit.zero_width),
+      Act::Remove if self.me.is_none() || (self.kept(hit) && !self.account_owns(hit)) => self.yours_remove(&hit.url),
+      Act::Rename => {
+        let word =
+          self.res.yours.at_url(&hit.url).map(|(_, e)| e.word().to_owned()).unwrap_or_else(|| name.to_string());
+        self.type_into_line(&format!("/emotes name {word} "));
+      }
       Act::Add => {
         self.say(f("app.emote.adding", &[("name", name)]));
         self.net.send(Cmd::Emote(EmoteCmd::Add {
@@ -417,28 +442,35 @@ mod tests {
   #[test]
   fn menu_rows_lead_with_what_a_right_click_does() {
     let copy = (Act::Copy, "copy name");
-    assert_eq!(rows(false, false, false, None, ""), vec![(Act::Block, "block"), copy]);
-    assert_eq!(
-      rows(false, true, true, None, ""),
-      vec![(Act::Unblock, "unblock"), (Act::Add, "add to my emotes"), copy]
-    );
-    assert_eq!(
-      rows(true, false, true, None, ""),
-      vec![(Act::Remove, "remove from my emotes"), (Act::Block, "block"), copy]
-    );
-    assert_eq!(rows(true, true, true, None, "")[0], (Act::Unblock, "unblock"));
+    assert_eq!(rows(false, false, false, None, ""), vec![(Act::Block, "block"), (Act::Add, "save"), copy]);
+    // a picture on this device's list can be given a word of your own
+    assert!(rows(true, false, true, None, "").contains(&(Act::Rename, "rename")));
+    assert_eq!(rows(false, true, false, None, ""), vec![(Act::Unblock, "unblock"), (Act::Add, "save"), copy]);
+    assert_eq!(rows(true, false, false, None, ""), vec![(Act::Remove, "remove"), (Act::Block, "block"), copy]);
+    assert_eq!(rows(true, true, false, None, "")[0], (Act::Unblock, "unblock"));
     // the explicit add stays on a platform's picture too: a deliberate act, not the send's automatic save
     let twitch = "https://static-cdn.jtvnw.net/emoticons/v2/555/default/dark/1.0";
-    assert!(rows(false, false, true, None, twitch).iter().any(|r| r.0 == Act::Add));
+    assert!(rows(false, false, false, None, twitch).iter().any(|r| r.0 == Act::Add));
     // favorites: one row, above copy, saying what it would do
     let pin = (Act::Pin, "add to favorites");
-    assert_eq!(
-      rows(false, false, true, Some(false), ""),
-      vec![(Act::Block, "block"), (Act::Add, "add to my emotes"), pin, copy]
-    );
-    assert_eq!(rows(false, false, true, Some(true), "")[2], (Act::Unpin, "remove from favorites"));
+    assert_eq!(rows(false, false, false, Some(false), ""), vec![(Act::Block, "block"), (Act::Add, "save"), pin, copy]);
+    assert_eq!(rows(false, false, false, Some(true), "")[2], (Act::Unpin, "remove from favorites"));
     // signed out a pin is kept on this machine, so the row is there
-    assert_eq!(rows(false, false, false, Some(false), ""), vec![(Act::Block, "block"), pin, copy]);
+    assert_eq!(rows(false, false, false, Some(false), ""), vec![(Act::Block, "block"), (Act::Add, "save"), pin, copy]);
+  }
+
+  // no account: the menu's save and remove are this device's list, and what is saved there is yours
+  #[test]
+  fn the_menu_saves_and_removes_on_this_device_signed_out() {
+    let (net, _rx) = crate::net::Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut h = hit("https://cdn.7tv.app/emote/60ae958e229664e8667aea38/1x.webp");
+    h.name = "zzcatLol".into();
+    assert!(!app.owned(&h));
+    app.run_act(Act::Add, &h, false);
+    assert!(app.owned(&h) && app.kept(&h));
+    app.run_act(Act::Remove, &h, true);
+    assert!(app.res.yours.is_empty());
   }
 
   fn hit(url: &str) -> EmoteHit {
@@ -508,7 +540,7 @@ mod tests {
     (app, rx)
   }
 
-  // the menu's "add to my emotes" on a twitch picture is a deliberate act and saves it. after it the emote is yours
+  // the menu's "save" on a twitch picture is a deliberate act and saves it. after it the emote is yours
   // like any heatsync emote: sending it (typed or clicked) goes out as the word, nothing vouched, added or swapped
   // again, and the box keeps drawing your copy. the automatic save at send time never does this for a picture you
   // do not own (tests_sendto)
@@ -619,14 +651,14 @@ mod tests {
   #[test]
   fn a_provider_picture_adds_its_page_the_biggest_file_and_its_address() {
     let tv = "https://cdn.7tv.app/emote/01F6MQ33FG000FFJ97ZB8MWDBY/1x.webp";
-    let r = rows(false, false, true, None, tv);
+    let r = rows(false, false, false, None, tv);
     let acts: Vec<Act> = r.iter().map(|x| x.0).collect();
     assert_eq!(&acts[acts.len() - 3..], [Act::OpenOn(Site::SevenTv), Act::ViewImage, Act::CopyUrl]);
     assert_eq!(r[r.len() - 3].1, "open on 7tv");
     // a heatsync picture has no provider page; one off the allowlist has no address rows at all
-    let hs = rows(false, false, true, None, "https://cdn.heatsync.org/e/abc.webp");
+    let hs = rows(false, false, false, None, "https://cdn.heatsync.org/e/abc.webp");
     assert!(!hs.iter().any(|x| matches!(x.0, Act::OpenOn(_))) && hs.iter().any(|x| x.0 == Act::ViewImage));
-    assert!(!rows(false, false, true, None, "https://evil.example/x.png").iter().any(|x| x.0 == Act::ViewImage));
+    assert!(!rows(false, false, false, None, "https://evil.example/x.png").iter().any(|x| x.0 == Act::ViewImage));
   }
 
   // the site's emote menu has an "emote page" row (who uses it), led right after copy: one for a picture whose
@@ -635,17 +667,17 @@ mod tests {
   fn the_menu_offers_the_emote_page_for_a_picture_heatsync_holds() {
     let page = (Act::EmotePage, "emote page");
     let tv = "https://cdn.7tv.app/emote/01ABC/1x.webp";
-    let r = rows(false, false, true, None, tv);
+    let r = rows(false, false, false, None, tv);
     let at = r.iter().position(|x| *x == page).expect("an emote page row");
     assert_eq!(r[at - 1].0, Act::Copy, "right after copy name");
     assert_eq!(r[at + 1].0, Act::OpenOn(Site::SevenTv), "ahead of the provider's own page");
     // signed out it is just as much there: reading a page needs no account
     assert!(rows(false, false, false, None, tv).contains(&page));
     // a blocked one too: its page says who uses it
-    assert!(rows(false, true, true, None, tv).contains(&page));
+    assert!(rows(false, true, false, None, tv).contains(&page));
     let twitch = "https://static-cdn.jtvnw.net/emoticons/v2/555/default/dark/1.0";
-    assert!(!rows(false, false, true, None, twitch).contains(&page));
-    assert!(!rows(false, false, true, None, "https://evil.example/x.png").contains(&page));
-    assert!(!rows(false, false, true, None, "").contains(&page));
+    assert!(!rows(false, false, false, None, twitch).contains(&page));
+    assert!(!rows(false, false, false, None, "https://evil.example/x.png").contains(&page));
+    assert!(!rows(false, false, false, None, "").contains(&page));
   }
 }

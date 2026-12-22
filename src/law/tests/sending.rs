@@ -10,7 +10,9 @@ use super::drawing::{SENDER, TS, alias, emote, provider, sets_of, stage_owner, s
 use super::*;
 use crate::emotes::block::Blocked;
 use crate::emotes::draft::Draft;
+use crate::emotes::list::{Entry, Prov};
 use crate::emotes::personal::{Ev, Personal};
+use crate::emotes::yours::Yours;
 use crate::emotes::{Emotes, Set};
 use crate::heatsync::senders::{Senders, parse_set};
 use crate::model::catalog::{Rec, Registry};
@@ -29,15 +31,17 @@ enum Cannot {
   KickOwn,
   // a line too long for kick in kick's format goes out as words: the box still shows the chips
   KickOverflow,
-  // a device entry's private alias ships as the picture's own name (law v9): the app keeps no device list yet,
-  // so no word of its box is an alias and the sent text is always the typed one
-  Device,
+  // a word the law refuses to rewrite (its real name is taken by another picture of the line) is plain text with no
+  // chip; the box chips a word by what it means alone, before the line is read whole
+  Refused,
 }
 
 type Chips = Vec<(String, String)>;
 
 // picks the real send let out, over every step: a check that never saw one proves nothing
 static TOLD: AtomicUsize = AtomicUsize::new(0);
+// steps whose shipped text and used names were compared
+static SHIPPED: AtomicUsize = AtomicUsize::new(0);
 // steps with no room whose refs were compared
 static ROOMLESS: AtomicUsize = AtomicUsize::new(0);
 
@@ -56,9 +60,6 @@ fn step(
   }
   if expect.contains_key("wireIsText") {
     return Ok(Err(Cannot::KickOverflow));
-  }
-  if expect.contains_key("sent") {
-    return Ok(Err(Cannot::Device));
   }
   let globals = rng.shuffled(&strs(Some(&raw["globals"])));
   let want: Chips = expect["chips"]
@@ -130,12 +131,34 @@ fn step(
       (Some(feed), ch)
     }
   };
-  // you: your heatsync emotes and your 7tv personal set, the winners of each name
-  let inv = law::build_index(&w.list(&mut rng, me.get("inventory"))?, None);
-  let pers = law::build_index(&w.list(&mut rng, me.get("personal"))?, None);
+  // you: your heatsync emotes and your 7tv personal set, the winners of each name. in the device world your emotes are
+  // the ones kept on this device (a name of your own, the picture's own name behind it), at the addresses the
+  // vectors give them; an entry that is another alias of a picture the list holds shows the same picture
   let named = |e: &Em| w.alias(Some(e)).as_str().map(String::from).ok_or("alias");
+  let device = str_of(c, "world") == Some("device");
+  let mut kept = Vec::new();
+  let inv = law::build_index(&w.list(&mut rng, me.get("inventory"))?, None);
+  if device {
+    for e in inv.values() {
+      let own = match e.pic.as_ref().and_then(|k| w.alias_of.get(k).cloned()) {
+        Some(a) => a,
+        None => named(e)?,
+      };
+      let real = e.real.clone().unwrap_or_else(|| e.name.clone());
+      let entry = Entry {
+        p: Prov::parse(&e.p).ok_or("device provider")?,
+        id: e.id.clone(),
+        a: (real != e.name).then(|| e.name.clone()),
+        n: real,
+        z: e.zw,
+      };
+      kept.push((entry, url(&own)));
+    }
+  }
+  let yours = Yours::staged(kept);
+  let pers = law::build_index(&w.list(&mut rng, me.get("personal"))?, None);
   let mut rows = Vec::new();
-  for e in inv.values() {
+  for e in inv.values().filter(|_| !device) {
     rows.push(json!({"custom_name": e.name, "url": url(&named(e)?), "width": 32, "height": 32,
       "zero_width": e.zw, "added_at": "2026-10-30T22:26:51.099Z"}));
   }
@@ -168,6 +191,7 @@ fn step(
     emotes: &emotes,
     senders: &senders,
     personal: &personal,
+    yours: &yours,
     me: Some(SENDER),
     inventory: true,
     leg,
@@ -209,6 +233,23 @@ fn step(
     .split(law::is_space)
     .filter_map(|word| d.word(Some(&picks), word).map(|(f, _)| (word.to_owned(), alias(&f.0))))
     .collect();
+  // what the line ships: the law's own text and the names it used
+  if let Some(sent) = expect.get("sent").and_then(Value::as_str) {
+    let shipped = d.ship(&Blocked::default(), &text, &picks);
+    if shipped.text != sent {
+      return Err(format!("the line ships {:?}, the law says {sent:?}", shipped.text));
+    }
+    let used: Vec<String> = strs(expect.get("used"));
+    if shipped.used != used {
+      return Err(format!("the line used {:?}, the law says {used:?}", shipped.used));
+    }
+    SHIPPED.fetch_add(1, Ordering::Relaxed);
+    // the law's own text agrees: a chip the box draws that the law refuses (a real name another picture took) is the
+    // one thing left to differ
+    if got != want {
+      return Ok(Err(Cannot::Refused));
+    }
+  }
   Ok(Ok((got, want)))
 }
 
@@ -250,8 +291,9 @@ fn the_box_agrees_with_the_law_on_every_send_step_it_can_say() {
   // steps into `said`
   let n = |k| cannot.get(&k).copied().unwrap_or(0);
   let split =
-    (said, n(Cannot::Edit), n(Cannot::HsGlobal), n(Cannot::KickOwn), n(Cannot::KickOverflow), n(Cannot::Device));
-  assert_eq!(split, (30, 9, 0, 1, 1, 18), "the sending split moved");
+    (said, n(Cannot::Edit), n(Cannot::HsGlobal), n(Cannot::KickOwn), n(Cannot::KickOverflow), n(Cannot::Refused));
+  assert_eq!(split, (43, 9, 0, 1, 1, 5), "the sending split moved");
+  assert!(SHIPPED.load(Ordering::Relaxed) > 0, "no step compared a shipped text: the rewrite check saw nothing");
   assert!(ROOMLESS.load(Ordering::Relaxed) > 0, "no roomless step reached: the refs check saw nothing");
   assert!(TOLD.load(Ordering::Relaxed) > 0, "no step let a pick ship: the send check saw nothing");
 }

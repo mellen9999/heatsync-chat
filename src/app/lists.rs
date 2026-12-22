@@ -38,6 +38,8 @@ pub(super) enum Kind {
   Emotes,
   // the lines that said your name while you were away (app/ownname.rs)
   Named,
+  // the pictures saved on this device, each with the word you type for it (app/yours.rs)
+  Yours,
 }
 
 impl Kind {
@@ -53,6 +55,7 @@ impl Kind {
       Kind::Follows => "follows",
       Kind::Emotes => "emotes",
       Kind::Named => "named",
+      Kind::Yours => "yours",
     }
   }
 
@@ -61,7 +64,7 @@ impl Kind {
   }
 
   fn addable(self) -> bool {
-    !matches!(self, Kind::People | Kind::Buttons | Kind::Follows | Kind::Emotes | Kind::Named)
+    !matches!(self, Kind::People | Kind::Buttons | Kind::Follows | Kind::Emotes | Kind::Named | Kind::Yours)
   }
 
   fn hint(self) -> &'static str {
@@ -83,6 +86,7 @@ impl Kind {
       Kind::Reasons => t("settings.lists.adding.reasons"),
       Kind::Alerts => t("settings.lists.adding.alerts"),
       Kind::Commands => t("settings.lists.adding.commands"),
+      Kind::Yours => t("settings.lists.adding.yours"),
       _ => t("settings.lists.adding.misc"),
     }
   }
@@ -91,6 +95,7 @@ impl Kind {
     match self {
       Kind::People => t("settings.lists.none.people"),
       Kind::Emotes => t("settings.lists.none.emotes"),
+      Kind::Yours => t("settings.lists.none.yours"),
       _ => t("settings.lists.none.misc"),
     }
   }
@@ -116,6 +121,8 @@ enum Del {
   Said(Option<Box<str>>),
   // a blocked emote, by its entry in the block list
   Emote(Entry),
+  // a saved picture, by its key (`provider:id`)
+  Yours(String),
 }
 
 struct Item {
@@ -149,6 +156,8 @@ pub(super) struct Ls {
   pub(super) fe: super::followevents::View,
   // the blocked emotes as the app holds them (app/lists_emotes.rs)
   pub(super) emotes: Vec<(Entry, Option<Box<str>>)>,
+  // the pictures saved on this device, as the list holds them (app/yours.rs keeps it current)
+  pub(super) yours: Vec<crate::emotes::list::Entry>,
   // the lines that said your name, and what an empty list says (app/ownname.rs)
   said: Vec<Hit>,
   said_note: &'static str,
@@ -221,6 +230,14 @@ impl Ls {
           })
           .collect()
       }
+      Kind::Yours => self
+        .yours
+        .iter()
+        .map(|e| {
+          let from = if e.a.is_some() { format!("{} · {}", e.n, e.p.name()) } else { e.p.name().to_owned() };
+          item(e.word(), &from, Del::Yours(e.key()))
+        })
+        .collect(),
       Kind::Emotes => super::lists_emotes::rows(&self.emotes)
         .into_iter()
         .map(|(text, detail, e)| item(&text, &detail, Del::Emote(e)))
@@ -295,6 +312,7 @@ impl Ls {
       _ if self.kind == Kind::Buttons => t("settings.lists.keys.buttons"),
       _ if self.kind == Kind::Emotes => t("settings.lists.keys.emotes"),
       _ if self.kind == Kind::Named => t("settings.lists.keys.named"),
+      _ if self.kind == Kind::Yours => t("settings.lists.keys.yours"),
       _ => t("settings.lists.keys.people"),
     }
   }
@@ -317,6 +335,7 @@ impl App {
     let (mr, mr_note) = (self.mrules.clone(), self.mrules_note());
     let (said, said_note) = (self.ownname_hits(), self.ownname_note());
     let emotes = if kind == Kind::Emotes { self.res.blocked.entries() } else { Vec::new() };
+    let yours = if kind == Kind::Yours { self.res.yours.entries().to_vec() } else { Vec::new() };
     self.open_screen(Page::List);
     if let Some(s) = &mut self.screen {
       let cmds = self.ucmds.iter().map(|(n, e)| (n.to_owned(), e.to_owned())).collect();
@@ -336,6 +355,7 @@ impl App {
         peek: Default::default(),
         fe: Default::default(),
         emotes,
+        yours,
         said,
         said_note,
       }));
@@ -421,6 +441,15 @@ impl App {
       Del::Alert(id) => self.mrules_remove(id),
       Del::Button(_) | Del::Said(_) => {}
       Del::Emote(e) => self.blocked_emote_free(&e, &item.text),
+      Del::Yours(key) => {
+        let url =
+          self.res.yours.entries().iter().position(|e| e.key() == key).map(|i| self.res.yours.url(i).to_owned());
+        if let Some(url) = url {
+          self.yours_remove(&url);
+          let said = self.said();
+          self.list_note(said);
+        }
+      }
       Del::Command(n) => {
         let said = self.ucmd_remove(&n);
         self.list_cmds_sync();
@@ -438,6 +467,9 @@ impl App {
     }
     if typed.is_empty() {
       return;
+    }
+    if kind == Kind::Yours {
+      return self.list_rename(editing, &typed);
     }
     if self.ls().is_some_and(|l| l.trying.is_some()) {
       return self.alert_try_send(&typed);
@@ -477,7 +509,14 @@ impl App {
         Some(c) => c,
         None => return,
       },
-      Kind::People | Kind::Alerts | Kind::Commands | Kind::Buttons | Kind::Follows | Kind::Emotes | Kind::Named => {
+      Kind::People
+      | Kind::Alerts
+      | Kind::Commands
+      | Kind::Buttons
+      | Kind::Follows
+      | Kind::Emotes
+      | Kind::Named
+      | Kind::Yours => {
         return;
       }
     };
@@ -501,8 +540,41 @@ impl App {
     }
   }
 
-  // e on a rule: its words come into the add box, enter saves them back into the same rule
+  // enter on a saved picture: the word you type for it, typed over, enter saves; naming it what it is called clears it
+  fn list_rename(&mut self, editing: Option<usize>, typed: &str) {
+    let Some(at) = editing.and_then(|n| n.checked_sub(1)) else { return };
+    let Some(old) = self.res.yours.entries().get(at).map(|e| e.word().to_owned()) else { return };
+    self.yours_rename(&old, typed);
+    let said = self.said();
+    let done = self.res.yours.entries().get(at).is_some_and(|e| e.word() == typed || e.n == typed);
+    if let Some(l) = self.ls() {
+      l.msg = said;
+      if done {
+        (l.adding, l.editing) = (false, None);
+        l.add.set_text(String::new());
+        l.add.home();
+      }
+    }
+    if done && let Some(s) = self.screen.as_mut() {
+      s.typing = false;
+    }
+  }
+
+  // e on a rule or a saved picture: its words come into the add box, enter saves them back into the same row
   fn list_edit(&mut self, i: usize) {
+    if self.ls().is_some_and(|l| l.kind == Kind::Yours) {
+      let Some(l) = self.ls() else { return };
+      let Some(word) = l.yours.get(i).map(|e| e.word().to_owned()) else { return };
+      l.editing = Some(i + 1);
+      l.add.set_text(word);
+      l.add.end();
+      l.msg.clear();
+      l.adding = true;
+      if let Some(s) = self.screen.as_mut() {
+        s.typing = true;
+      }
+      return;
+    }
     let Some(l) = self.ls().filter(|l| l.kind == Kind::Rules) else { return };
     let Some(v) = filter::with(|f| f.rules().view(i)) else { return };
     l.editing = Some(i + 1);
@@ -591,6 +663,9 @@ impl App {
     match t {
       Target::AddItem => self.list_start_add(),
       Target::Item(i) => {
+        if self.ls().is_some_and(|l| l.kind == Kind::Yours) {
+          return self.list_edit(i);
+        }
         if let Some(Del::Alert(id)) =
           self.ls().filter(|l| l.kind == Kind::Alerts).and_then(|l| l.items().into_iter().nth(i)).map(|x| x.del)
         {
@@ -674,6 +749,13 @@ impl App {
           }
         }
       }
+      Key::Character("r" | "e") if !ctrl && !alt && l.kind == Kind::Yours => {
+        if let Some(Target::Item(i)) = s.target() {
+          self.list_edit(i);
+        }
+      }
+      Key::Character("c") if !ctrl && !alt && l.kind == Kind::Yours => self.yours_code(),
+      Key::Character("v") if !ctrl && !alt && l.kind == Kind::Yours => self.yours_load(),
       Key::Character("x") | Key::Named(NamedKey::Delete) if !ctrl => {
         if let Some(Target::Item(i)) = s.target() {
           self.list_delete(i);

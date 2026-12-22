@@ -56,6 +56,7 @@ impl App {
       emotes: &self.res.emotes,
       senders: &self.res.senders,
       personal: &self.res.personal,
+      yours: &self.res.yours,
       me: self.own_id(),
       inventory: self.res.look.inventory_emotes,
       leg,
@@ -178,7 +179,6 @@ impl App {
   // an emote went into the box: the picker's recents (the picture) and tab's ranking (the name) learn it
   pub(super) fn used_emote(&mut self, name: &str, url: &str) {
     self.recents.record(name, url);
-    self.frecency.record(name, now_ms());
   }
 
   // the picture an emote name shows in the box

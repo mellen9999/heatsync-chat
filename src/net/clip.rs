@@ -26,6 +26,18 @@ pub fn paste(to_picker: bool, out: Out) {
   });
 }
 
+// the clipboard as text, for `/emotes load`: a picture or nothing on it says so
+pub fn paste_code(out: Out) {
+  tokio::task::spawn_blocking(move || {
+    let got = match clip::paste() {
+      Ok(clip::Paste::Text(t)) => Ok(t),
+      Ok(_) => Err(crate::i18n::t("app.clip.nothing_to_paste").to_owned()),
+      Err(e) => Err(e.said(Act::Paste)),
+    };
+    out.send(NetEvent::PastedCode(got));
+  });
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;

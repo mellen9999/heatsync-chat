@@ -43,6 +43,9 @@ pub enum Act {
   UnpinYes,
   // "yes" to /nuke's "nuke n messages…?"
   NukeYes,
+  // the sign-in question about this device's saved emotes: bring them to the account, or keep them here
+  YoursBring,
+  YoursKeep,
   // allow (true) / deny the selected automod hold
   Held(bool),
   // the room's twitch blocked terms (mods)
@@ -385,6 +388,8 @@ impl App {
         }
       }
       (Act::Logout, ..) => self.net.send(Cmd::Logout),
+      (Act::YoursBring, ..) => self.yours_bring(),
+      (Act::YoursKeep, ..) => self.yours_keep(),
       (Act::Device(provider), ..) => self.net.send(Cmd::DeviceLogin(provider, false)),
       (Act::DeviceOut(p), ..) => self.net.send(Cmd::DeviceLogout(p)),
       (Act::Pin, ..) => self.pin_selected(true),

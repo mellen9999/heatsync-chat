@@ -56,6 +56,7 @@ fn typed(e: &Emotes, fold: bool, word: &str) -> Option<String> {
     emotes: e,
     senders: &senders,
     personal: &personal,
+    yours: &crate::emotes::yours::Yours::default(),
     me: None,
     inventory: true,
     leg: Some(Platform::Twitch),

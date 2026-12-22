@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 use super::block::{Blocked, picture_of};
 use super::favorites::Fav;
 use super::personal::Personal;
+use super::yours::Yours;
 use super::{Emote, Emotes, Provider};
 use crate::heatsync::senders::Senders;
 use crate::law;
@@ -35,6 +36,8 @@ pub struct Draft<'a> {
   pub emotes: &'a Emotes,
   pub senders: &'a Senders,
   pub personal: &'a Personal,
+  // the emotes you kept on this device: yours after the account's own, with no sign-in needed
+  pub yours: &'a Yours,
   // our twitch id: whose heatsync and 7tv personal emotes "yours" are
   pub me: Option<u64>,
   // the heatsync emotes switch (`renderInventoryEmotes`): off, yours never answer
@@ -90,15 +93,18 @@ impl<'a> Draft<'a> {
 
   // what a line with no room (a dm, a post) carries as its emote refs, by the law's send order: every word of it the
   // law answers with a picture, once, under the name that gave it (`name0` ships as `name`). typed and never picked,
-  // a room's own emote is text there; a platform's emote you cannot use is no pick. a picture you block is not sent
+  // a room's own emote is text there; a platform's emote you cannot use is no pick. a picture you block is not sent.
+  // a word of yours is filed under the picture's own name, the one its line ships
   pub fn refs(&self, blocked: &Blocked, text: &str, picks: &Registry) -> Vec<HsEmote> {
     let mut out: Vec<HsEmote> = Vec::new();
     for word in text.split(law::is_space).filter(|w| !w.is_empty()) {
       let Some((name, ((url, _, zw), _))) = self.named(Some(picks), word).map(|(n, f, from)| (n, (f, from))) else {
         continue;
       };
-      if !url.is_empty() && !blocked.contains(name, &url) && !out.iter().any(|(n, _, _)| **n == *name) {
-        out.push((name.into(), url, zw));
+      // a word of yours goes as the picture's own name
+      let shown = self.yours.real_of(&url, name).unwrap_or(name);
+      if !url.is_empty() && !blocked.contains(name, &url) && !out.iter().any(|(n, _, _)| **n == *shown) {
+        out.push((shown.into(), url, zw));
       }
     }
     out
@@ -154,7 +160,53 @@ impl<'a> Draft<'a> {
     if let Some(x) = self.me.filter(|_| self.inventory).and_then(|id| self.senders.peek_as(id, word, self.now, fold)) {
       return Some(((x.url.clone(), (x.w, x.h), x.zero_width), From::Own));
     }
+    // then what you kept on this device, signed in or not: the account's word always stays
+    if self.inventory
+      && let Some((i, e)) = self.yours.word(word, fold)
+    {
+      return Some(((self.yours.url(i).into(), (0, 0), e.z), From::Own));
+    }
     (if fold { em.global_fold(word) } else { em.global(word) }).and_then(|x| e(x, From::Global))
+  }
+
+  // what a line ships, by the law's own send (docs/emote-law.md): the typed text with every name of your own put
+  // back to the name its picture really has, the names it used, and the pictures it carries that only you
+  // kept on this device. only that one answer goes out: the account's inventory, the room and the globals are
+  // read as ever, and a line with nothing of yours in it ships as typed
+  pub fn ship(&self, blocked: &Blocked, text: &str, picks: &Registry) -> Sent {
+    let w = self.world(blocked, &[]);
+    let pics: Vec<Pic> = picks
+      .iter()
+      .map(|(n, r)| {
+        let mut p = Pic::new(n, &r.url, host(&r.url), r.zero_width, Src::Pick);
+        p.real = self.yours.real_of(&r.url, n);
+        p
+      })
+      .collect();
+    let picked = law::build_index(&pics, None);
+    let legs: Vec<&law::Room<Pic>> = w.legs.iter().collect();
+    let ctx = law::SendCtx {
+      room: w.room.as_ref(),
+      legs: &legs,
+      own: &w.own,
+      globals: &w.globals,
+      picks: Some(&picked),
+      fold: w.fold,
+      season: None,
+    };
+    let s = law::send_line(text, &ctx);
+    let mut yours: Carried = s
+      .refs
+      .iter()
+      .filter_map(|(name, r)| match r {
+        law::Ref::Pic(e) if e.src == Src::Device && !blocked.contains(name, e.url) => {
+          Some((name.as_str().into(), e.url.into(), e.zw))
+        }
+        _ => None,
+      })
+      .collect();
+    yours.sort();
+    Sent { text: s.sent, used: s.used, yours }
   }
 
   // the same stores as the law's own types, for `law::offer`: built when tab is pressed, never per frame
@@ -203,8 +255,26 @@ impl<'a> Draft<'a> {
     // your own copy of a picture the room or the globals hold is that same picture: its provider is its
     // address's, so it is offered once
     let mine = self.me.filter(|_| self.inventory).map_or_else(Vec::new, |id| self.senders.entries(id, self.now));
-    let inventory: Vec<Pic> =
+    let mut inventory: Vec<Pic> =
       mine.into_iter().map(|(n, x)| pic(n, &x.url, x.zero_width, host(&x.url), Src::Inventory)).collect();
+    // what you kept on this device, a word the account holds left to the account. an entry with a name of your own
+    // carries the picture's own name: that is the word a line ships (law v9)
+    if self.inventory {
+      let held: HashSet<&str> = inventory.iter().map(|p| p.name).collect();
+      let kept: Vec<Pic> = self
+        .yours
+        .entries()
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| !held.contains(e.word()))
+        .map(|(i, e)| {
+          let mut p = pic(e.word(), self.yours.url(i), e.z, host(self.yours.url(i)), Src::Device);
+          p.real = e.a.as_ref().map(|_| e.n.as_str());
+          p
+        })
+        .collect();
+      inventory.extend(kept);
+    }
     let own = law::build_own(&inventory, &personal, &[(law::Platform::Twitch, twitch)]);
     let globals = law::build_globals(&globals);
     let native = room.as_ref().and_then(|r| own.native.get(&r.platform));
@@ -232,6 +302,20 @@ impl<'a> Draft<'a> {
   }
 }
 
+// the pictures a line carries that are only on this device: (word, address, overlay)
+pub type Carried = Vec<(Box<str>, Box<str>, bool)>;
+
+// what a line ships (`Draft::ship`)
+pub struct Sent {
+  // the text that goes out: every name of your own is the picture's own name
+  pub text: String,
+  // the distinct names you typed, of the emotes the line shipped as a picture
+  pub used: Vec<String>,
+  // the pictures the line carries that are only on this device: (word, address, overlay). a person with no account
+  // files these for a ticket, so everyone else draws them
+  pub yours: Carried,
+}
+
 // one emote as the law sees it: an offer is a name on a picture, so one picture under two names is two
 #[derive(Clone, Debug)]
 pub struct Pic<'a> {
@@ -249,11 +333,24 @@ pub struct Pic<'a> {
   pub hash: Option<&'a str>,
   // a 7tv tag's season (`Emote::season`)
   pub season: Option<law::Season>,
+  // a device entry with a name of your own: the picture's own name, the word its line ships
+  pub real: Option<&'a str>,
 }
 
 impl<'a> Pic<'a> {
   fn new(name: &'a str, url: &'a str, p: &'static str, zw: bool, src: Src) -> Self {
-    Pic { name, url, p, zw, src, key: format!("{name}\n{url}").into(), pic: OnceCell::new(), hash: None, season: None }
+    Pic {
+      name,
+      url,
+      p,
+      zw,
+      src,
+      key: format!("{name}\n{url}").into(),
+      pic: OnceCell::new(),
+      hash: None,
+      season: None,
+      real: None,
+    }
   }
 }
 
@@ -285,6 +382,10 @@ pub enum Src {
   Favorite,
   // the season's own picture of a name, fetched (holiday emotes first)
   Season,
+  // one you kept on this device
+  Device,
+  // one picked in the draft being sent
+  Pick,
 }
 
 impl law::Pic for Pic<'_> {
@@ -310,6 +411,9 @@ impl law::Pic for Pic<'_> {
   }
   fn season(&self) -> Option<law::Season> {
     self.season
+  }
+  fn real(&self) -> Option<&str> {
+    self.real
   }
 }
 

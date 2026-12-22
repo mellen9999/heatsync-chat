@@ -317,6 +317,7 @@ pub static KEYS: [Group; 19] = [
       k("x delete", "keys.lists.03"),
       k("a", "keys.lists.04"),
       k("e  n  s  +  -  =", "keys.lists.05"),
+      k("r  c  v", "keys.lists.08"),
       k("?", "keys.lists.06"),
       k("esc q", "keys.lists.07"),
     ],

@@ -4,6 +4,7 @@ mod age;
 pub mod auth;
 mod avatars;
 pub mod blocked;
+pub mod bring;
 pub mod browse;
 mod catalog;
 mod chan_emotes;
@@ -280,6 +281,10 @@ pub enum NetEvent {
   Inventory {
     removed: Option<Box<str>>,
   },
+  // the emotes kept on this device were brought into the account: what is left here, and what to say
+  Brought(bring::Brought),
+  // the clipboard's text for `/emotes load`, or why it could not say
+  PastedCode(Result<String, String>),
   // the inventory screen's ask answered, or why not
   Inv {
     op: inventory::Op,
@@ -853,6 +858,8 @@ pub enum Cmd {
   Crowd(crate::model::message::Platform, Box<str>, u32),
   // the inventory screen: list, rename, move, remove, undo, restore, sets, share, import
   Inventory(inventory::Op),
+  // bring the emotes kept on this device into the account (after the person said yes)
+  Bring(Vec<crate::emotes::list::Entry>),
   // search the 7tv / ffz / bttv catalogs for tab-complete: the word, the ask's number, which page, from whom
   Catalog { q: Box<str>, epoch: u32, page: u32, stv: bool, ffz: bool, bttv: bool },
   // the picker's: the same catalogs plus heatsync's directory ([7tv, bttv, ffz, hs] = which to ask)
@@ -868,6 +875,8 @@ pub enum Cmd {
   // the same text on the primary selection (a mouse selection), with no status line
   Primary(String),
   Paste { to_picker: bool },
+  // read the clipboard as an emote list code (`/emotes load`)
+  PasteCode,
   // which installed font a family name means (fc-match, off the ui thread)
   Font(Box<str>),
   Pick,
@@ -1295,6 +1304,9 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       Cmd::Inventory(op) => {
         let _ = sess_tx.send(session::Cmd::Inventory(op));
       }
+      Cmd::Bring(list) => {
+        let _ = sess_tx.send(session::Cmd::Bring(list));
+      }
       Cmd::Emote(c) => {
         let _ = sess_tx.send(session::Cmd::Emote(c));
       }
@@ -1324,6 +1336,7 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       Cmd::Copy { text, done } => clip::copy(text, done, out.clone()),
       Cmd::Primary(text) => clip::primary(text),
       Cmd::Paste { to_picker } => clip::paste(to_picker, out.clone()),
+      Cmd::PasteCode => clip::paste_code(out.clone()),
       Cmd::Font(name) => font::find(name, out.clone()),
       Cmd::Pick => {
         let _ = sess_tx.send(session::Cmd::Pick);

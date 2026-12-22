@@ -106,7 +106,7 @@ app.dmdel.refuse_twitch	5b74a158	55067555
 app.dmdel.refused	6b312d88	bf920a4b
 app.dmdel.title	641cdb3a	44571135
 app.dmdel.yes	98227dbf	00cc18f9
-app.emote.add	090f9ada	8b454080
+app.emote.add	ccff7e48	15924fe1
 app.emote.adding	5fcd4cb7	6c406cc6
 app.emote.block	eb0cbd62	1a3f03e5
 app.emote.blocked	cc238ed8	58990cce
@@ -122,8 +122,9 @@ app.emote.page	c293317a	4fc2648b
 app.emote.pin	98ecac74	8cbd6c42
 app.emote.pin_full	b65f1121	dee1d0d1
 app.emote.pinned	a68b0d7a	ac7ebfb0
-app.emote.remove	1060b0f0	1fe7d56c
+app.emote.remove	db9215fd	95b7649d
 app.emote.removing	87e8cfd1	6d1d94a9
+app.emote.rename	81f2b7d3	bbe25360
 app.emote.unblock	67d3a1bf	77f31bbf
 app.emote.unblocked	5da1953f	d459f931
 app.emote.unpin	ea412ee6	2c05f401
@@ -579,6 +580,20 @@ app.whispers.type_whisper	00be2ec5	d0bc28bf
 app.whispers.unknown	d9c745ba	dddefd58
 app.whispers.usage	2800a062	954038fd
 app.whispers.whisper_failed	4fe98c50	177521b5
+app.yours.bring_body	877c62aa	6e408f00
+app.yours.bring_failed	25bce3f3	abff4142
+app.yours.bring_no	310dc49f	293fe17a
+app.yours.bring_title	ed64e849	3289fca8
+app.yours.bring_yes	2fbb0095	1737318e
+app.yours.brought	45f57fc0	bbe57cc4
+app.yours.copied	3d8c625b	7ba38d24
+app.yours.left	dd3862a3	9d93d07e
+app.yours.missing	49770e17	d47a1991
+app.yours.name_bad	e20e838b	92055780
+app.yours.names	6dd8ab05	54b64a08
+app.yours.platform	4dfcbb65	26dc4fc0
+app.yours.renamed	973eed33	616fb0e3
+app.yours.took	75f8e224	4f2c6862
 chat1.ago.d	b5ff4493	a71bd2ba
 chat1.ago.h	9e268141	458d7fbe
 chat1.ago.mo	c587b4f9	be0ef5b4
@@ -735,7 +750,7 @@ chat2.picker.sec_emoji	4a90ef3d	3db17712
 chat2.picker.sec_favorite	ffc79a1a	8e4a42f5
 chat2.picker.sec_gifs	87732036	38b19363
 chat2.picker.sec_global	1dff06ae	b21bbec8
-chat2.picker.sec_mine	231a43ac	c0e856ad
+chat2.picker.sec_mine	543b679b	4b29a780
 chat2.picker.sec_recent	0ad50ede	08a3d6ad
 chat2.picker.tab_emoji	4a90ef3d	3db17712
 chat2.picker.tab_emotes	a59d2910	3bd59122
@@ -810,6 +825,10 @@ chat2.whisper.relink_enter	d2c121ed	cb0c8f0f
 chat2.whisper.retry	22b27858	6c788d50
 chat2.whisper.server	7fab5249	e605a46c
 chat2.whisper.you	50b8d09c	2cec5063
+emotes.yours.code_big	f5012ad6	8c575ade
+emotes.yours.code_cut	b8c3f2f6	f0177675
+emotes.yours.code_newer	20364a8a	4534f41e
+emotes.yours.code_not	a5d0a990	8458f19e
 keys.anywhere.01	e4d7b7fd	8629555a
 keys.anywhere.02	f3d5a201	2ed8d1bd
 keys.anywhere.03	42540c1d	438ca729
@@ -877,7 +896,7 @@ keys.cmd.delete	069ea39e	5707da1a
 keys.cmd.delnote	737d6068	6f20b88a
 keys.cmd.dm	616f3590	9a8f148d
 keys.cmd.emoteonly	b5b6a52a	f5566061
-keys.cmd.emotes	1dc24337	5b02c1fd
+keys.cmd.emotes	8b792b2f	9182e340
 keys.cmd.endpoll	75ee6864	5705c1b0
 keys.cmd.escape	4b74bac5	27797b92
 keys.cmd.exportsettings	3716d7c8	378096ae
@@ -1008,6 +1027,7 @@ keys.lists.04	594c6e8a	952ec78e
 keys.lists.05	9addd49e	d7a808a4
 keys.lists.06	f0e9ed9a	2526af64
 keys.lists.07	27cb3b23	fb7d8116
+keys.lists.08	a60b9aa9	96950dc5
 keys.lists.name	4aa72aba	0ccc9b80
 keys.marks.01	1efb91ec	161c4e55
 keys.marks.02	2c688f99	b86fe6aa
@@ -1552,14 +1572,14 @@ net1.yt.upstream	610739ee	566cc93c
 net2.emote.add_busy	47ca25f7	9208f662
 net2.emote.add_dupe	66961b5c	33871bb4
 net2.emote.add_failed	de913035	505212ea
-net2.emote.add_full	4b7b38bf	9ff0022b
+net2.emote.add_full	341508a1	d139478e
 net2.emote.add_login	dc0d79eb	25b17deb
-net2.emote.added	21df9213	736443c4
+net2.emote.added	61e7b6b1	d30bd3cc
 net2.emote.bad_name	908c091e	4b5c9c21
 net2.emote.block_failed	d6e184a8	2defe8fe
 net2.emote.fav_sync	e965abd0	b233fb84
 net2.emote.kept_upload	7ac28067	824803fe
-net2.emote.manage_login	e23cb550	cef02cca
+net2.emote.manage_login	7f5855e5	bd501da4
 net2.emote.name_taken	3e3cdbad	888d9dfd
 net2.emote.remove_failed	196ce36d	607f5446
 net2.emote.removed	42cb9350	fabfde13
@@ -1837,6 +1857,7 @@ settings.lists.adding.misc	46e95896	3b72d994
 settings.lists.adding.reasons	0eb86c78	818f8cef
 settings.lists.adding.rules	873064a8	9b94f508
 settings.lists.adding.try	fb8527b0	8fc6b695
+settings.lists.adding.yours	610cde71	4addd303
 settings.lists.adding_now	ab966df0	59660aa1
 settings.lists.blocked	5a5d6eb3	201071fa
 settings.lists.btn.ban	5ab75106	60cbe48c
@@ -1857,6 +1878,7 @@ settings.lists.hint.named	e3a1f1cc	bced8bed
 settings.lists.hint.people	df32a368	006365dd
 settings.lists.hint.reasons	b119eb78	4a66f6fe
 settings.lists.hint.rules	37a4f59a	ed422afa
+settings.lists.hint.yours	58f1c39b	22b06c76
 settings.lists.keys.add	0849c3a2	dc252cfd
 settings.lists.keys.addable	55eaa2bd	bc82d8a7
 settings.lists.keys.alerts	4b8809ba	024954f5
@@ -1869,6 +1891,7 @@ settings.lists.keys.people	346b9dda	6267b460
 settings.lists.keys.rules	e2aa94cc	9dfeec26
 settings.lists.keys.search	7fcb4809	0a8a3f98
 settings.lists.keys.try	bc6c0436	0b213475
+settings.lists.keys.yours	98c958ba	94f0b534
 settings.lists.left	7f78cec6	1dab97eb
 settings.lists.more.alerts	c3cbb8a2	6ea24580
 settings.lists.more.rules	93b4e6ae	1677c62d
@@ -1884,6 +1907,7 @@ settings.lists.no_pings	6f65f06f	52dbe403
 settings.lists.none.emotes	bb9df2c3	267a80e8
 settings.lists.none.misc	739865dc	b13a0b0b
 settings.lists.none.people	e5b1c038	c0ee210c
+settings.lists.none.yours	47846698	885fc588
 settings.lists.off	ab3a8a0a	8d72a724
 settings.lists.on	61342fd0	2bcaa3d9
 settings.lists.prompt	bd167b12	bff0a4c7
@@ -1896,6 +1920,7 @@ settings.lists.title.named	79c12d9d	48298877
 settings.lists.title.people	11feda95	10a055c5
 settings.lists.title.reasons	5b112c8f	0a5694e7
 settings.lists.title.rules	a56f7d90	235e1ec1
+settings.lists.title.yours	2853b535	3c41355d
 settings.lists.title_n	58fa2842	1a46ef37
 settings.lists.try.alert_no	983ad3d7	cddcd23d
 settings.lists.try.alert_yes	2b47e29a	43e18024

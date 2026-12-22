@@ -833,7 +833,7 @@ fn a_signed_out_send_files_no_ticket_pick_for_a_platform_emote() {
   let mut picks = crate::model::catalog::Registry::default();
   picks
     .put("KappaRare", Some(app.pick_of("KappaRare", "https://static-cdn.jtvnw.net/emoticons/v2/555/default/dark/1.0")));
-  app.mint_ticket(&to, "KappaRare", &picks, "hsc-1");
+  app.mint_ticket(&to, "KappaRare", &picks, &[], "hsc-1");
   let asked: Vec<usize> = std::iter::from_fn(|| rx.try_recv().ok())
     .filter_map(|c| if let Cmd::Mint(a) = c { Some(a.picks.len()) } else { None })
     .collect();

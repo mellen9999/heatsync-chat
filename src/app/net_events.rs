@@ -944,6 +944,10 @@ impl App {
         self.held_sweep();
         self.modwatch_sweep();
         if self.me.is_some() {
+          if switched {
+            // a list saved on this device: one question, once per account (nothing is sent before "yes")
+            self.yours_offer();
+          }
           self.following_arm();
           self.net.send(Cmd::Social(crate::net::social::Cmd::FollowedUsers));
           self.mrules_ask();
@@ -1151,6 +1155,8 @@ impl App {
         }
       }
       NetEvent::Inventory { removed } => self.inventory_stale(removed.as_deref()),
+      NetEvent::Brought(done) => self.on_brought(done),
+      NetEvent::PastedCode(got) => self.on_code_pasted(got),
       NetEvent::Relay { platform, key, msgs, history } => self.on_relay(platform, &key, msgs, history),
       NetEvent::CatchUp { platform, key, msgs } => self.on_catch_up(platform, &key, msgs),
       NetEvent::Replay { key, msgs } => self.on_replay(&key, msgs),

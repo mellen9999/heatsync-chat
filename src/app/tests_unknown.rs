@@ -276,7 +276,7 @@ fn a_command_that_takes_no_word_answers_its_usage_line() {
   let (mut app, mut rx) = boot();
   refused_with(&mut app, &mut rx, "/live x", "usage: /live");
   app.line.take();
-  refused_with(&mut app, &mut rx, "/emotes refresh", "usage: /emotes");
+  refused_with(&mut app, &mut rx, "/emotes refresh", "usage: /emotes [code | load | name | bring]");
   app.line.take();
   refused_with(&mut app, &mut rx, "/keep now", "usage: /keep");
 }

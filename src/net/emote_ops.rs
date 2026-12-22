@@ -350,12 +350,12 @@ mod tests {
     Err(Fail { status, why: "the server's own words".into() })
   }
 
-  // an add says the slot the server filed it in; a refusal says why in the contract's words
+  // an add says it saved, never a slot number; a refusal says why in the contract's words
   #[test]
-  fn an_add_says_its_slot_and_a_refusal_says_why() {
-    assert_eq!(told(Op::Add, "MeN", &Ok(json!({"slot": 12}))).1, "added MeN to slot 12");
+  fn an_add_says_saved_and_a_refusal_says_why() {
+    assert_eq!(told(Op::Add, "MeN", &Ok(json!({"slot": 12}))).1, "saved MeN");
     assert_eq!(told(Op::Add, "MeN", &refused(401)).1, "log in to add emotes");
-    assert_eq!(told(Op::Add, "MeN", &refused(403)).1, "emote slots full — remove some first");
+    assert_eq!(told(Op::Add, "MeN", &refused(403)).1, "your list is full. remove some first");
     assert_eq!(told(Op::Add, "MeN", &refused(409)).1, "already have an emote named MeN");
     assert_eq!(told(Op::Add, "MeN", &refused(503)).1, "moderation busy, try again");
     assert_eq!(told(Op::Add, "MeN", &refused(500)).1, "couldn't add MeN");
@@ -364,11 +364,11 @@ mod tests {
     assert!(!told(Op::Add, "MeN", &refused(409)).0.is_ok());
   }
 
-  // the slot is the server's word, bounded: missing, absurd or the wrong kind says "added" and no number
+  // the slot is the server's word, bounded: missing, absurd or the wrong kind says "saved" and no number
   #[test]
   fn a_slot_off_the_wire_is_never_trusted_into_the_line() {
     for v in [json!({}), json!({"slot": "12"}), json!({"slot": 999_999_999}), json!({"slot": -1}), json!(null)] {
-      assert_eq!(told(Op::Add, "MeN", &Ok(v)).1, "added MeN");
+      assert_eq!(told(Op::Add, "MeN", &Ok(v)).1, "saved MeN");
     }
   }
 
@@ -380,7 +380,7 @@ mod tests {
     assert_eq!(told(Op::Swap, "IDK", &refused(500)).1, "couldn't swap IDK — kept yours");
     assert_eq!(told(Op::Remove, "IDK", &Ok(Value::Null)).1, "removed IDK");
     assert_eq!(told(Op::Remove, "IDK", &refused(404)).1, "removed IDK", "already gone is a remove that worked");
-    assert_eq!(told(Op::Remove, "IDK", &refused(401)).1, "log in to manage inventory");
+    assert_eq!(told(Op::Remove, "IDK", &refused(401)).1, "sign in to keep your emotes everywhere");
     assert_eq!(told(Op::Remove, "IDK", &refused(500)).1, "remove failed: IDK");
     assert_eq!(told(Op::Block, "IDK", &ok()).1, "blocked IDK");
     assert_eq!(told(Op::Block, "IDK", &refused(500)).1, "couldn't block IDK — try again");

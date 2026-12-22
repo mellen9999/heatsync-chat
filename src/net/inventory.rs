@@ -200,10 +200,10 @@ mod tests {
     let (rename, remove) = (Op::Rename(3, "old".into(), "PogU".into()), Op::Remove(3, "KEKW".into()));
     let say = |op: &Op, status| failed(op, status, "server words".into());
     assert_eq!(say(&rename, 409), "already have an emote named PogU");
-    assert_eq!(say(&rename, 401), "log in to manage inventory");
+    assert_eq!(say(&rename, 401), "sign in to keep your emotes everywhere");
     assert_eq!(say(&rename, 500), "rename failed — try again");
     assert_eq!(say(&rename, 0), "rename failed — try again");
-    assert_eq!(say(&remove, 401), "log in to manage inventory");
+    assert_eq!(say(&remove, 401), "sign in to keep your emotes everywhere");
     assert_eq!(say(&remove, 500), "remove failed: KEKW");
     assert_eq!(say(&remove, 0), "remove failed: KEKW");
     // the other ops keep what the server said

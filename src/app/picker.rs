@@ -29,6 +29,12 @@ impl App {
       }
       None => Vec::new(),
     };
+    // what you saved on this device, under the word you type for it (the account's own words lead)
+    let kept: Vec<Item> = (self.res.yours.entries().iter().enumerate())
+      .filter(|(_, e)| !mine.iter().any(|m| m.name.to_lowercase() == e.word().to_lowercase()))
+      .map(|(i, e)| item(Sec::Mine, e.word(), self.res.yours.url(i), 0, 0))
+      .collect();
+    mine.extend(kept);
     // your 7tv personal set, if 7tv says you own one
     let personal = self.me.as_ref().and_then(|m| m.twitch_id).map_or_else(Vec::new, |id| self.res.personal.entries(id));
     let personal = personal.into_iter().filter(|(n, _)| !mine.iter().any(|m| &*m.name == *n));

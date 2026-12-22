@@ -169,7 +169,8 @@ impl App {
       Local::Account => self.account_open(),
       Local::Following => self.toggle_following(),
       Local::Import => self.toggle_import(),
-      Local::Emotes => self.inv_open(),
+      Local::Emotes => self.emotes_open(),
+      Local::EmotesDo(sub) => self.emotes_do(sub),
       Local::Blocked => self.blocked_here(),
       Local::Summary => self.summary_here(),
       Local::Status(None) => self.status_here(),
@@ -379,6 +380,8 @@ impl App {
         }
         (_, r) => (text, r),
       };
+      // a word of yours goes as its picture's own name; the line's other pictures ride its ticket
+      let (text, yours) = self.ship_text(text, &picked);
       let picks = self.ship_picks(&text, &picked);
       // one id for the line's every leg and its origin tag
       let send = format!("hsc-{}", super::now_ms());
@@ -391,7 +394,7 @@ impl App {
       };
       // the tag first: heatsync tells your other devices the line is yours, and registers it for its own witness,
       // before either platform's echo can come back
-      self.mint_ticket(&open, &text, &picked, &send);
+      self.mint_ticket(&open, &text, &picked, &yours, &send);
       self.tell_origin(&open, &text, &send, &picks);
       // the room is told the picks before either leg goes, and the echo of this line wears them: your own row
       // draws what you picked from the send itself, not from a round trip through the room
