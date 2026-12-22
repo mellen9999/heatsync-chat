@@ -79,11 +79,12 @@ fn the_report_row_is_on_someone_elses_post_and_not_on_yours() {
   assert!(theirs.contains(&"report".to_owned()), "{theirs:?}");
   let mine = rows(&mut app, "00004b");
   assert!(!mine.contains(&"report".to_owned()), "{mine:?}");
-  // logged out the report row is the only post row: nothing else acts without a login
+  // logged out the post rows are report and bookmark (kept on this device): nothing else acts without a login
   let (mut out, _asked) = boot(false);
   let r = rows(&mut out, "00004a");
   assert!(r.contains(&"report".to_owned()), "{r:?}");
-  for gone in ["upvote", "bookmark", "edit", "delete"] {
+  assert!(r.contains(&"bookmark".to_owned()), "{r:?}");
+  for gone in ["upvote", "edit", "delete"] {
     assert!(!r.iter().any(|x| x.starts_with(gone)), "{gone} shows logged out: {r:?}");
   }
 }
