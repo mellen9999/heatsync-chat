@@ -1,7 +1,7 @@
 // the feed post actions (ext feed-engage.js + input.js row menu): upvote, bookmark, edit and delete
 // your own, `op to feed` from a chat line, and `/op` `/re`. they all act on the line picked, wherever a
-// post shows (the feed tab, an open thread, an inline line in a chat tab). logged out only report shows (it
-// works with no account, queue only). every change shows at once and a refusal puts it back with a plain line saying so
+// post shows (the feed tab, an open thread, an inline line in a chat tab). logged out only bookmark and report show (no account
+// needed), plus edit and delete on a post this device holds the key to. every change shows at once and a refusal puts it back with a plain line saying so
 use super::App;
 use super::feed::{login_first, try_again};
 use super::overlay::Overlay;
@@ -15,6 +15,7 @@ use crate::model::postcmd::{self, Cmd as Slash};
 use crate::model::tabs::Kind;
 use crate::net::Cmd;
 use crate::net::social;
+use crate::store;
 use crate::util::time::now_ms;
 
 // a post being edited: its words are in the box, and the draft that was there waits to come back
@@ -82,10 +83,16 @@ impl App {
   }
 
   fn is_mine(&self, p: &Post) -> bool {
-    self.my_name().is_some_and(|n| n.eq_ignore_ascii_case(&p.user))
+    self.keyed(&p.id) || self.my_name().is_some_and(|n| n.eq_ignore_ascii_case(&p.user))
   }
 
-  // logged out it carries only the bookmark and report rows (see PostCtx.out)
+  // this device holds the key to the post (made here, signed out)
+  fn keyed(&self, id: &str) -> bool {
+    self.post_keys.get(id).is_some()
+  }
+
+  // logged out it carries only the bookmark and report rows (see PostCtx.out), and your own post's edit and delete
+  // when this device holds its key: the bookmark stays (it needs no account) and report goes (never your own)
   pub(super) fn post_ctx(&self, p: &Post) -> Option<PostCtx> {
     Some(PostCtx {
       out: self.me.is_none(),
@@ -188,7 +195,8 @@ impl App {
     if let Some(e) = &mut self.edit {
       e.busy = true;
     }
-    self.net.send(Cmd::Social(social::Cmd::Edit { id, text }));
+    let key = self.post_keys.get(&id).map(Into::into);
+    self.net.send(Cmd::Social(social::Cmd::Edit { id, text, key }));
   }
 
   pub(super) fn on_edited(&mut self, id: Box<str>, res: Result<Box<str>, u16>) {
@@ -211,9 +219,15 @@ impl App {
         if status == 401 {
           self.lapsed();
         }
+        let keyed = self.keyed(&id);
+        if keyed && matches!(status, 404 | 410) {
+          self.forget_key(&id);
+        }
         self.say(match status {
           401 => login_first(),
           400 => t("app.engage.edit_refused"),
+          // inside the ten minutes a refusal is the key the site does not take: it is what only this device has
+          403 if keyed && self.edit_window_open(&id) => t("app.engage.device_key"),
           403 => t("app.engage.edit_late"),
           404 | 410 => t("app.engage.edit_gone"),
           429 => t("app.engage.edit_slow"),
@@ -239,13 +253,15 @@ impl App {
 
   pub(super) fn delete_go(&mut self) {
     if let Some(id) = self.pending_delete.take() {
-      self.net.send(Cmd::Social(social::Cmd::Delete { id }));
+      let key = self.post_keys.get(&id).map(Into::into);
+      self.net.send(Cmd::Social(social::Cmd::Delete { id, key }));
     }
   }
 
   pub(super) fn on_deleted(&mut self, id: Box<str>, res: Result<(), u16>) {
     match res {
       Ok(()) => {
+        self.forget_key(&id);
         // an inline line in a chat tab reads "message deleted"
         self.post_gone(&id, true);
         self.say(t("app.engage.deleted"));
@@ -254,9 +270,31 @@ impl App {
         self.lapsed();
         self.say(login_first())
       }
+      Err(403) if self.keyed(&id) => self.say(t("app.engage.device_key")),
       Err(403) => self.say(t("app.engage.not_yours")),
       Err(_) => self.say(t("app.engage.delete_failed")),
     }
+  }
+
+  // the post is gone: its key is no use
+  pub(super) fn forget_key(&mut self, id: &str) {
+    if self.post_keys.forget(id) {
+      self.save_post_keys();
+    }
+  }
+
+  pub(super) fn save_post_keys(&self) {
+    let name = crate::model::postkeys::FILE;
+    if self.post_keys.is_empty() {
+      store::remove(name);
+    } else {
+      let _ = store::write(name, &self.post_keys.text());
+    }
+  }
+
+  // the ten minutes are still open for this post (as far as this device's clock says)
+  fn edit_window_open(&self, id: &str) -> bool {
+    self.feed.find(id).is_some_and(|p| engage::edit_left(p.ts, now_ms()).is_some())
   }
 
   // op to feed on a chat line: `/op @name: words` in the box, to read and send

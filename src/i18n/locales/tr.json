@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "gönderi silinsin mi?",
  "app.engage.delete_failed": "silinemedi — tekrar dene",
  "app.engage.deleted": "gönderi silindi",
+ "app.engage.device_key": "o gönderiyi yalnızca bu cihazdan düzenleyebilir veya silebilirsin. yeni bir cihaz yapamaz",
  "app.engage.edit_expired": "düzenle (süresi doldu)",
  "app.engage.edit_gone": "o gönderi yok",
  "app.engage.edit_late": "düzenlenemez — 10 dakika dolmuş olabilir",

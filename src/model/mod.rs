@@ -81,6 +81,7 @@ pub mod pings;
 pub mod platfilter;
 pub mod post;
 pub mod postcmd;
+pub mod postkeys;
 pub mod pred;
 pub mod preview;
 pub mod privacy;

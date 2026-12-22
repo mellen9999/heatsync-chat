@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "smazat příspěvek?",
  "app.engage.delete_failed": "nepodařilo se smazat — zkus to znovu",
  "app.engage.deleted": "příspěvek smazán",
+ "app.engage.device_key": "tento příspěvek můžeš upravit nebo smazat jen z tohoto zařízení. nové zařízení to nedokáže",
  "app.engage.edit_expired": "úprava (vypršela)",
  "app.engage.edit_gone": "ten příspěvek je pryč",
  "app.engage.edit_late": "nelze upravit — 10 minut možná vypršelo",

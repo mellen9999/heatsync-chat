@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "xóa bài đăng?",
  "app.engage.delete_failed": "không xóa được — thử lại",
  "app.engage.deleted": "đã xóa bài đăng",
+ "app.engage.device_key": "bạn chỉ sửa hoặc xóa bài đó được từ thiết bị này. thiết bị mới thì không được",
  "app.engage.edit_expired": "sửa (hết hạn)",
  "app.engage.edit_gone": "bài đăng đó không còn nữa",
  "app.engage.edit_late": "không sửa được — có thể đã quá 10 phút",

@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "Beitrag löschen?",
  "app.engage.delete_failed": "löschen fehlgeschlagen — nochmal versuchen",
  "app.engage.deleted": "Beitrag gelöscht",
+ "app.engage.device_key": "du kannst den post nur von diesem gerät aus bearbeiten oder löschen. ein neues gerät kann das nicht",
  "app.engage.edit_expired": "bearbeiten (abgelaufen)",
  "app.engage.edit_gone": "dieser Beitrag ist weg",
  "app.engage.edit_late": "nicht bearbeitbar — die 10 Minuten sind evtl. um",

@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "poistetaanko postaus?",
  "app.engage.delete_failed": "poisto epäonnistui — yritä uudelleen",
  "app.engage.deleted": "postaus poistettu",
+ "app.engage.device_key": "voit muokata tai poistaa julkaisun vain tältä laitteelta. uusi laite ei voi",
  "app.engage.edit_expired": "muokkaa (vanhentunut)",
  "app.engage.edit_gone": "postaus on poistunut",
  "app.engage.edit_late": "ei voi muokata — 10 minuuttia on ehkä kulunut",

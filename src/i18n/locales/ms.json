@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "padam siaran?",
  "app.engage.delete_failed": "tak dapat padam — cuba lagi",
  "app.engage.deleted": "siaran dipadam",
+ "app.engage.device_key": "kamu hanya boleh edit atau padam siaran itu dari peranti ini. peranti baharu tidak boleh",
  "app.engage.edit_expired": "edit (tamat)",
  "app.engage.edit_gone": "siaran itu sudah tiada",
  "app.engage.edit_late": "tak boleh edit — 10 minit mungkin sudah tamat",

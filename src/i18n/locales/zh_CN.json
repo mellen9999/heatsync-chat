@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "删除帖子？",
  "app.engage.delete_failed": "无法删除 — 请重试",
  "app.engage.deleted": "帖子已删除",
+ "app.engage.device_key": "只有这台设备能编辑或删除那条帖子。换新设备就不行了",
  "app.engage.edit_expired": "编辑（已过期）",
  "app.engage.edit_gone": "该帖子已不存在",
  "app.engage.edit_late": "无法编辑 — 10 分钟可能已过",

@@ -225,6 +225,8 @@ mod tests_pings;
 #[cfg(test)]
 mod tests_platfilter;
 #[cfg(test)]
+mod tests_postkeys;
+#[cfg(test)]
 mod tests_privacy;
 #[cfg(test)]
 mod tests_pushed;
@@ -570,6 +572,8 @@ pub struct App {
   // the follows kept on this device while signed out (follow.rs)
   local_follows: crate::model::localfollow::List,
   local_saved: crate::model::localsaved::List,
+  // the keys to the feed posts made on this device while signed out: whoever holds one can edit or delete that post
+  post_keys: crate::model::postkeys::Keys,
   // who you send as where you signed in only to send (no account): see sendas.rs
   sendas: sendas::SendAs,
   // input-method composition, and the window's side of it
@@ -866,6 +870,9 @@ impl App {
       sendas: sendas::SendAs::default(),
       local_follows: store::read(follow::LOCAL).map(|t| crate::model::localfollow::List::parse(&t)).unwrap_or_default(),
       local_saved: localsaved::load(),
+      post_keys: store::read_capped(crate::model::postkeys::FILE, crate::model::postkeys::FILE_MAX)
+        .map(|t| crate::model::postkeys::Keys::parse(&t))
+        .unwrap_or_default(),
       ui_get_at: None,
       age_wait: None,
       ime: Ime::default(),

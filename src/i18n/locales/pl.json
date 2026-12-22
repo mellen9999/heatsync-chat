@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "usunąć post?",
  "app.engage.delete_failed": "nie udało się usunąć — spróbuj ponownie",
  "app.engage.deleted": "post usunięty",
+ "app.engage.device_key": "ten wpis możesz edytować lub usunąć tylko z tego urządzenia. nowe urządzenie nie może",
  "app.engage.edit_expired": "edytuj (wygasło)",
  "app.engage.edit_gone": "tego posta już nie ma",
  "app.engage.edit_late": "nie można edytować — mogło minąć 10 minut",

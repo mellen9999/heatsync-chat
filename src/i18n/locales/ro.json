@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "ștergi postarea?",
  "app.engage.delete_failed": "nu s-a putut șterge — încearcă din nou",
  "app.engage.deleted": "postare ștearsă",
+ "app.engage.device_key": "poți edita sau șterge postarea doar de pe acest dispozitiv. un dispozitiv nou nu poate",
  "app.engage.edit_expired": "editează (expirat)",
  "app.engage.edit_gone": "postarea aceea a dispărut",
  "app.engage.edit_late": "nu se poate edita — cele 10 minute pot fi trecute",

@@ -715,7 +715,7 @@ impl App {
       NetEvent::Reaction(f) => self.on_react_frame(f),
       NetEvent::PostHeat { id, heat } => self.on_post_heat(id, heat),
       NetEvent::HsUser(id) => self.hs_uid = Some(id),
-      NetEvent::Posted { res } => self.on_posted(res),
+      NetEvent::Posted { res, key } => self.on_posted(res, key),
       NetEvent::Bookmarked { id, on, res } => self.on_bookmarked(id, on, res),
       NetEvent::Marks { ids, res } => self.on_marks(ids, res),
       NetEvent::Edited { id, res } => self.on_edited(id, res),

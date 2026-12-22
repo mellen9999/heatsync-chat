@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "¿borrar post?",
  "app.engage.delete_failed": "no se pudo borrar — inténtalo otra vez",
  "app.engage.deleted": "post borrado",
+ "app.engage.device_key": "solo puedes editar o borrar ese post desde este dispositivo. un dispositivo nuevo no puede",
  "app.engage.edit_expired": "editar (expirado)",
  "app.engage.edit_gone": "ese post ya no existe",
  "app.engage.edit_late": "no se puede editar — puede que ya pasaran los 10 minutos",

@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "видалити пост?",
  "app.engage.delete_failed": "не вдалося видалити — спробуй ще",
  "app.engage.deleted": "пост видалено",
+ "app.engage.device_key": "змінити або видалити цей пост можна лише з цього пристрою. новий пристрій не зможе",
  "app.engage.edit_expired": "змінити (час вийшов)",
  "app.engage.edit_gone": "цього посту вже немає",
  "app.engage.edit_late": "не можна редагувати — можливо, 10 хвилин минуло",

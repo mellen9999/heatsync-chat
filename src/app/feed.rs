@@ -296,7 +296,7 @@ impl App {
     self.feed_show();
   }
 
-  pub(super) fn on_posted(&mut self, res: Result<Post, u16>) {
+  pub(super) fn on_posted(&mut self, res: Result<Post, u16>, key: Option<Box<str>>) {
     // the words go back only to the tab they left from: a refusal that lands after you moved on says so, and
     // leaves your box alone
     let (from, text) = self.pending_post.take().unzip();
@@ -304,7 +304,15 @@ impl App {
     let here = self.tabs.get(self.active).is_some_and(|t| Some(&t.name) == from.as_ref());
     match res {
       Ok(p) => {
-        self.say(t("app.feed.posted"));
+        // signed out the site hands back the key to the post: kept on this device, it is how the post is edited or
+        // deleted, and only this device has it
+        match key.filter(|k| self.me.is_none() && self.post_keys.keep(&p.id, k)) {
+          Some(_) => {
+            self.save_post_keys();
+            self.say(t("app.engage.device_key"));
+          }
+          None => self.say(t("app.feed.posted")),
+        }
         self.feed_inline(&p);
         self.feed.live(p);
         self.feed_show();

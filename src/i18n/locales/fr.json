@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "supprimer le post ?",
  "app.engage.delete_failed": "suppression impossible — réessaie",
  "app.engage.deleted": "post supprimé",
+ "app.engage.device_key": "tu ne peux modifier ou supprimer ce post que depuis cet appareil. un nouvel appareil ne peut pas",
  "app.engage.edit_expired": "modifier (expiré)",
  "app.engage.edit_gone": "ce post n'existe plus",
  "app.engage.edit_late": "modification impossible — les 10 minutes sont peut-être écoulées",

@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "apagar post?",
  "app.engage.delete_failed": "não deu pra apagar — tente de novo",
  "app.engage.deleted": "post apagado",
+ "app.engage.device_key": "você só pode editar ou apagar esse post deste aparelho. um aparelho novo não pode",
  "app.engage.edit_expired": "editar (expirou)",
  "app.engage.edit_gone": "esse post sumiu",
  "app.engage.edit_late": "não dá pra editar — os 10 minutos podem ter acabado",

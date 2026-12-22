@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "hapus post?",
  "app.engage.delete_failed": "gagal menghapus — coba lagi",
  "app.engage.deleted": "post dihapus",
+ "app.engage.device_key": "kamu hanya bisa mengedit atau menghapus kiriman itu dari perangkat ini. perangkat baru tidak bisa",
  "app.engage.edit_expired": "ubah (kedaluwarsa)",
  "app.engage.edit_gone": "post itu sudah hilang",
  "app.engage.edit_late": "tidak bisa diubah — 10 menit mungkin sudah habis",

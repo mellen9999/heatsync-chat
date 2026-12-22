@@ -79,12 +79,16 @@ pub enum Cmd {
     ids: Vec<Box<str>>,
   },
   // your own post, new words (the server keeps the ten minute window)
+  // `key` = the post was made signed out and this device holds its key: the call goes to the key's own route
+  // with no login (model::postkeys)
   Edit {
     id: Box<str>,
     text: String,
+    key: Option<Box<str>>,
   },
   Delete {
     id: Box<str>,
+    key: Option<Box<str>>,
   },
   // someone else's post, reported for a reason
   Report {
@@ -234,8 +238,8 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
     Cmd::React { id, emote, on } => react(&http, token.as_deref(), (id, emote), on, &out).await,
     Cmd::Bookmark { id, on } => bookmark(&http, token.as_deref(), id, on, &out).await,
     Cmd::BookmarkCheck { ids } => bookmark_check(&http, token.as_deref(), ids, &out).await,
-    Cmd::Edit { id, text } => edit(&http, token.as_deref(), id, text, &out).await,
-    Cmd::Delete { id } => delete(&http, token.as_deref(), id, &out).await,
+    Cmd::Edit { id, text, key } => edit(&http, token.as_deref(), id, text, key, &out).await,
+    Cmd::Delete { id, key } => delete(&http, token.as_deref(), id, key, &out).await,
     Cmd::Report { id, reason } => report(&http, token.as_deref(), &id, reason, &out).await,
     Cmd::Post { text, reply_to } => publish(&http, token.as_deref(), text, reply_to, &out).await,
     Cmd::WhisperHistory { me, epoch } => {
@@ -841,12 +845,39 @@ async fn bookmark_check(http: &reqwest::Client, token: Option<&str>, ids: Vec<Bo
   void(out.send(NetEvent::Marks { ids, res }))
 }
 
+// your own post's route: with the device's key (a post made signed out) it is /api/anon-posts/:id and no login, else
+// /api/messages/:id with it. None = neither (signed out and no key)
+fn own_post(
+  http: &reqwest::Client,
+  method: reqwest::Method,
+  token: Option<&str>,
+  id: &str,
+  key: Option<&str>,
+) -> Option<reqwest::RequestBuilder> {
+  let id = crate::util::path_seg(id);
+  match (key, token) {
+    (Some(k), _) => {
+      Some(http.request(method, format!("{ORIGIN}/api/anon-posts/{id}")).header(crate::model::postkeys::HEADER, k))
+    }
+    (None, Some(t)) => Some(http.request(method, format!("{ORIGIN}/api/messages/{id}")).bearer_auth(t)),
+    (None, None) => None,
+  }
+}
+
 // PATCH /api/messages/:id { content }: the saved words come back
-async fn edit(http: &reqwest::Client, token: Option<&str>, id: Box<str>, text: String, out: &Out) {
-  let Some(t) = token else { return void(out.send(NetEvent::Edited { id, res: Err(401) })) };
-  let url = format!("{ORIGIN}/api/messages/{}", crate::util::path_seg(&id));
-  let req = http.patch(url).bearer_auth(t).header("content-type", "application/json");
-  let (status, v) = call(req.body(json!({ "content": text }).to_string())).await;
+async fn edit(
+  http: &reqwest::Client,
+  token: Option<&str>,
+  id: Box<str>,
+  text: String,
+  key: Option<Box<str>>,
+  out: &Out,
+) {
+  let Some(req) = own_post(http, reqwest::Method::PATCH, token, &id, key.as_deref()) else {
+    return void(out.send(NetEvent::Edited { id, res: Err(401) }));
+  };
+  let (status, v) =
+    call(req.header("content-type", "application/json").body(json!({ "content": text }).to_string())).await;
   let res = match engage::parse_edit(&v) {
     Some(saved) if (200..300).contains(&status) => Ok(saved),
     _ => Err(if (200..300).contains(&status) { 500 } else { status }),
@@ -855,10 +886,11 @@ async fn edit(http: &reqwest::Client, token: Option<&str>, id: Box<str>, text: S
 }
 
 // DELETE /api/messages/:id: a soft delete. already gone (410) is as good as done
-async fn delete(http: &reqwest::Client, token: Option<&str>, id: Box<str>, out: &Out) {
-  let Some(t) = token else { return void(out.send(NetEvent::Deleted { id, res: Err(401) })) };
-  let (status, _) =
-    call(http.delete(format!("{ORIGIN}/api/messages/{}", crate::util::path_seg(&id))).bearer_auth(t)).await;
+async fn delete(http: &reqwest::Client, token: Option<&str>, id: Box<str>, key: Option<Box<str>>, out: &Out) {
+  let Some(req) = own_post(http, reqwest::Method::DELETE, token, &id, key.as_deref()) else {
+    return void(out.send(NetEvent::Deleted { id, res: Err(401) }));
+  };
+  let (status, _) = call(req).await;
   let res = if (200..300).contains(&status) || status == 410 { Ok(()) } else { Err(status) };
   void(out.send(NetEvent::Deleted { id, res }))
 }
@@ -887,7 +919,9 @@ async fn publish(http: &reqwest::Client, token: Option<&str>, text: String, repl
     Some(p) if (200..300).contains(&status) => Ok(p),
     _ => Err(if (200..300).contains(&status) { 500 } else { status }),
   };
-  void(out.send(NetEvent::Posted { res }))
+  // signed out the site hands back the key to the post: kept on this device, it is how the post is edited or deleted
+  let key = crate::model::postkeys::from_answer(&v).map(|(_, k)| k);
+  void(out.send(NetEvent::Posted { res, key }))
 }
 
 async fn history(http: &reqwest::Client, token: &str, me: Option<u64>, epoch: u32, out: &Out) {

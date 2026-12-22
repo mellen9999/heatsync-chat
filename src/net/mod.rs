@@ -446,8 +446,10 @@ pub enum NetEvent {
   HsAuth(bool),
   // the account's tab list (ws `multichat:config`), checked; the app applies the rev gate
   TabSync(crate::model::tabsync::Frame),
+  // `key` = the key to the post, handed back for a post made signed out (model::postkeys)
   Posted {
     res: Result<crate::model::post::Post, u16>,
+    key: Option<Box<str>>,
   },
   // a page of the chat-log viewer, or the http status that said why not (0 = no answer); `epoch` names the ask
   Logs {

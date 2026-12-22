@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "포스트를 삭제할까요?",
  "app.engage.delete_failed": "삭제하지 못함 — 다시 시도",
  "app.engage.deleted": "포스트 삭제됨",
+ "app.engage.device_key": "그 글은 이 기기에서만 수정하거나 삭제할 수 있어. 새 기기에서는 못 해",
  "app.engage.edit_expired": "수정 (만료됨)",
  "app.engage.edit_gone": "그 포스트는 삭제됨",
  "app.engage.edit_late": "수정할 수 없음 — 10분이 지났을 수 있음",

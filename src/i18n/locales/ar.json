@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "حذف المنشور؟",
  "app.engage.delete_failed": "تعذّر الحذف — حاول مجددًا",
  "app.engage.deleted": "حُذف المنشور",
+ "app.engage.device_key": "يمكنك تعديل هذا المنشور أو حذفه من هذا الجهاز فقط. جهاز جديد لا يستطيع",
  "app.engage.edit_expired": "تعديل (انتهت المهلة)",
  "app.engage.edit_gone": "المنشور لم يعد موجودًا",
  "app.engage.edit_late": "لا يمكن تعديله — ربما انتهت الدقائق العشر",

@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "poszt törlése?",
  "app.engage.delete_failed": "a törlés nem sikerült — próbáld újra",
  "app.engage.deleted": "poszt törölve",
+ "app.engage.device_key": "ezt a bejegyzést csak erről az eszközről szerkesztheted vagy törölheted. egy új eszköz nem tudja",
  "app.engage.edit_expired": "szerkesztés (lejárt)",
  "app.engage.edit_gone": "ez a poszt már nincs meg",
  "app.engage.edit_late": "nem szerkeszthető — lehet, hogy lejárt a 10 perc",

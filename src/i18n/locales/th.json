@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "ลบโพสต์?",
  "app.engage.delete_failed": "ลบไม่สำเร็จ — ลองใหม่",
  "app.engage.deleted": "ลบโพสต์แล้ว",
+ "app.engage.device_key": "แก้ไขหรือลบโพสต์นั้นได้จากอุปกรณ์เครื่องนี้เท่านั้น อุปกรณ์ใหม่ทำไม่ได้",
  "app.engage.edit_expired": "แก้ไข (หมดเวลา)",
  "app.engage.edit_gone": "โพสต์นั้นหายไปแล้ว",
  "app.engage.edit_late": "แก้ไขไม่ได้ — อาจเกิน 10 นาทีแล้ว",

@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "ta bort inlägget?",
  "app.engage.delete_failed": "kunde inte ta bort — försök igen",
  "app.engage.deleted": "inlägget borttaget",
+ "app.engage.device_key": "du kan bara redigera eller radera det inlägget från den här enheten. en ny enhet kan inte",
  "app.engage.edit_expired": "ändra (utgången)",
  "app.engage.edit_gone": "det inlägget är borta",
  "app.engage.edit_late": "kan inte ändra — de 10 minuterna kan vara slut",

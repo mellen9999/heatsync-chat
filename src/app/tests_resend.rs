@@ -197,11 +197,11 @@ fn a_failed_post_comes_back_only_to_the_tab_it_left_from() {
   type_and_send(&mut app, "/op the old words");
   assert_eq!(app.line.text, "");
   app.select(b);
-  app.on_net(NetEvent::Posted { res: Err(429) });
+  app.on_net(NetEvent::Posted { res: Err(429), key: None });
   assert_eq!(app.line.text, "", "another tab's box never gets a post's words");
   // the same refusal while still on its tab: the words are back
   app.select(a);
   type_and_send(&mut app, "/op the old words");
-  app.on_net(NetEvent::Posted { res: Err(429) });
+  app.on_net(NetEvent::Posted { res: Err(429), key: None });
   assert_eq!(app.line.text, "/op the old words");
 }

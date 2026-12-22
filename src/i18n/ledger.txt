@@ -141,6 +141,7 @@ app.engage.delete	67c2444a	6d6f8c19
 app.engage.delete_ask	292f637d	d1f228b7
 app.engage.delete_failed	5ed55bdd	31acaa4a
 app.engage.deleted	c1841c4a	a69f2ce3
+app.engage.device_key	995dd711	6abe3e01
 app.engage.edit_expired	aef28545	64ce6f35
 app.engage.edit_gone	14f3ff85	036be06b
 app.engage.edit_late	e2753a85	d7d54759

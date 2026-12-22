@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "למחוק פוסט?",
  "app.engage.delete_failed": "המחיקה נכשלה — נסה שוב",
  "app.engage.deleted": "הפוסט נמחק",
+ "app.engage.device_key": "אפשר לערוך או למחוק את הפוסט הזה רק מהמכשיר הזה. מכשיר חדש לא יכול",
  "app.engage.edit_expired": "ערוך (פג תוקף)",
  "app.engage.edit_gone": "הפוסט הזה נעלם",
  "app.engage.edit_late": "אי אפשר לערוך — ייתכן שחלפו 10 הדקות",

@@ -769,7 +769,7 @@ fn headless_feed_engage() {
   app.send();
   let sent = cmds(&mut asked);
   assert!(sent.iter().any(
-    |c| matches!(c, Cmd::Social(social::Cmd::Edit { id, text }) if &**id == "00004b" && text == "hello feed fixed")
+    |c| matches!(c, Cmd::Social(social::Cmd::Edit { id, text, .. }) if &**id == "00004b" && text == "hello feed fixed")
   ));
   app.on_net(NetEvent::Edited { id: "00004b".into(), res: Err(403) });
   assert!(app.edit.is_some() && app.line.text == "hello feed fixed", "a refused edit keeps the words");
@@ -797,7 +797,9 @@ fn headless_feed_engage() {
   assert!(cmds(&mut asked).is_empty() && app.feed.find("00004b").is_some(), "cancel keeps it");
   app.act(Act::Delete, None, None);
   app.pop_key(Key::Named(NamedKey::Enter));
-  assert!(cmds(&mut asked).iter().any(|c| matches!(c, Cmd::Social(social::Cmd::Delete { id }) if &**id == "00004b")));
+  assert!(
+    cmds(&mut asked).iter().any(|c| matches!(c, Cmd::Social(social::Cmd::Delete { id, .. }) if &**id == "00004b"))
+  );
   app.on_net(NetEvent::Deleted { id: "00004b".into(), res: Err(500) });
   assert!(app.feed.find("00004b").is_some(), "a refused delete keeps it");
   app.on_net(NetEvent::Deleted { id: "00004b".into(), res: Ok(()) });
@@ -824,7 +826,7 @@ fn headless_feed_engage() {
     |c| matches!(c, Cmd::Social(social::Cmd::Post { text, reply_to: Some(r) }) if text == "yes" && &**r == "00004d")
   ));
   // a failed /op comes back into the box with its command
-  app.on_net(NetEvent::Posted { res: Err(500) });
+  app.on_net(NetEvent::Posted { res: Err(500), key: None });
   assert_eq!(app.line.text, "/re yes");
   // op to feed on a chat line: the box gets /op @name: words
   let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();

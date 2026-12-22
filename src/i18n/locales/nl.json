@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "post verwijderen?",
  "app.engage.delete_failed": "verwijderen mislukt — probeer opnieuw",
  "app.engage.deleted": "post verwijderd",
+ "app.engage.device_key": "je kunt die post alleen vanaf dit apparaat bewerken of verwijderen. een nieuw apparaat kan dat niet",
  "app.engage.edit_expired": "bewerken (verlopen)",
  "app.engage.edit_gone": "die post is weg",
  "app.engage.edit_late": "bewerken kan niet — de 10 minuten zijn mogelijk voorbij",

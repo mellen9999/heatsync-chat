@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "slet opslag?",
  "app.engage.delete_failed": "kunne ikke slette — prøv igen",
  "app.engage.deleted": "opslag slettet",
+ "app.engage.device_key": "du kan kun redigere eller slette det opslag fra denne enhed. en ny enhed kan ikke",
  "app.engage.edit_expired": "redigér (udløbet)",
  "app.engage.edit_gone": "det opslag er væk",
  "app.engage.edit_late": "kan ikke redigere — de 10 minutter er måske gået",

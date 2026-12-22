@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "पोस्ट हटाएँ?",
  "app.engage.delete_failed": "हटा नहीं पाए — फिर कोशिश करो",
  "app.engage.deleted": "पोस्ट हट गई",
+ "app.engage.device_key": "तुम उस पोस्ट को सिर्फ़ इसी डिवाइस से बदल या मिटा सकते हो। नया डिवाइस नहीं कर सकता",
  "app.engage.edit_expired": "बदलो (समय खत्म)",
  "app.engage.edit_gone": "वो पोस्ट अब नहीं है",
  "app.engage.edit_late": "बदल नहीं सकते — 10 मिनट शायद खत्म हो गए",

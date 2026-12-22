@@ -142,6 +142,7 @@
  "app.engage.delete_ask": "刪除貼文？",
  "app.engage.delete_failed": "無法刪除 — 請重試",
  "app.engage.deleted": "貼文已刪除",
+ "app.engage.device_key": "只有這台裝置能編輯或刪除那則貼文。換新裝置就不行了",
  "app.engage.edit_expired": "編輯（已過期）",
  "app.engage.edit_gone": "該貼文已不存在",
  "app.engage.edit_late": "無法編輯 — 可能已超過 10 分鐘",
