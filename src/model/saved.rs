@@ -70,6 +70,22 @@ pub fn parse(v: &Value) -> Option<Page> {
   Some(Page { rows, next })
 }
 
+// one post read back by id from the public message route (a signed-out reader's saved list keeps ids only), shaped
+// as the list's row. `at` is when it was saved on this device. None = not the post asked for
+pub fn parse_message(v: &Value, id: &str, at: i64) -> Option<Row> {
+  if v.get("base36_id").and_then(Value::as_str) != Some(id) || !id_ok(id) {
+    return None;
+  }
+  let text = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("");
+  let author = [text("username"), text("display_name")].into_iter().find(|a| !a.is_empty()).unwrap_or("");
+  Some(Row {
+    id: id.into(),
+    author: one_line(author, MAX_NAME).into(),
+    text: one_line(text("content"), SNIP).into(),
+    at,
+  })
+}
+
 // "5m", "3h", "2d": how long since it was saved; nothing under a minute or without a date
 pub fn age(at: i64, now: i64) -> String {
   let m = (now - at) / 60_000;
@@ -101,6 +117,15 @@ mod tests {
     assert_eq!((&*p.rows[0].text, &*p.rows[0].author, p.rows[0].at > 0), ("hello there", "ann", true));
     assert_eq!((&*p.rows[1].author, p.rows[1].at), ("bob", 0));
     assert_eq!(p.next.as_deref(), Some("eyJ0cyI6"));
+  }
+
+  #[test]
+  fn a_public_read_is_a_row_only_for_the_post_asked_for() {
+    let v = json!({"base36_id": "k3f9a2", "content": "hi\n there", "username": "ann", "display_name": "Ann"});
+    let r = parse_message(&v, "k3f9a2", 7).unwrap();
+    assert_eq!((&*r.author, &*r.text, r.at), ("ann", "hi there", 7));
+    assert!(parse_message(&v, "other", 7).is_none());
+    assert!(parse_message(&json!({"error": "x"}), "k3f9a2", 7).is_none());
   }
 
   #[test]

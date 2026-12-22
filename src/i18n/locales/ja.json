@@ -2165,5 +2165,6 @@
  "settings.lists.keys.try": "一行を入力 · enter で試す · esc 閉じる",
  "settings.lists.try.alert_yes": "その行は通知されます",
  "settings.lists.try.alert_no": "その行は通知されません",
- "keys.cmd.feedback": "フィードバックボードをブラウザで開く"
+ "keys.cmd.feedback": "フィードバックボードをブラウザで開く",
+ "app.saved.local_full": "この端末の保存リストがいっぱいです (200): まず1件外してください"
 }

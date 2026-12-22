@@ -2176,5 +2176,6 @@
  "settings.lists.keys.try": "escribe una línea · enter prueba · esc cierra",
  "settings.lists.try.alert_yes": "esa línea te avisaría",
  "settings.lists.try.alert_no": "esa línea no te avisaría",
- "keys.cmd.feedback": "abrir el tablón de comentarios en el navegador"
+ "keys.cmd.feedback": "abrir el tablón de comentarios en el navegador",
+ "app.saved.local_full": "la lista de guardados de este dispositivo está llena (200): quita uno primero"
 }

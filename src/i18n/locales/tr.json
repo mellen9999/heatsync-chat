@@ -2176,5 +2176,6 @@
  "settings.lists.keys.try": "bir satır yaz · enter dener · esc kapatır",
  "settings.lists.try.alert_yes": "bu satır seni uyarırdı",
  "settings.lists.try.alert_no": "bu satır seni uyarmazdı",
- "keys.cmd.feedback": "geri bildirim panosunu tarayıcıda aç"
+ "keys.cmd.feedback": "geri bildirim panosunu tarayıcıda aç",
+ "app.saved.local_full": "bu cihazın kaydedilenler listesi dolu (200): önce birini kaldır"
 }

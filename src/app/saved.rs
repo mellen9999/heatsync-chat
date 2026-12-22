@@ -10,7 +10,7 @@ use super::screen::{Page, Target};
 use crate::i18n::t;
 use crate::model::saved::{self, Row};
 use crate::model::tabs::Kind;
-use crate::net::{Cmd, social};
+use crate::net::{Cmd, savedlocal, social};
 use crate::ui::sheet::L;
 use crate::util::time::now_ms;
 
@@ -35,6 +35,11 @@ pub(super) struct Saved {
   removed: HashSet<Box<str>>,
   // struck rows, the last one first to come back
   trail: Vec<Box<str>>,
+  // signed out: the device's saved ids (newest first) as they were when the list opened, and how many are read
+  held: Option<Vec<crate::model::localsaved::Entry>>,
+  read: usize,
+  // how many of those the ask out now is for (a failed ask takes them back, so r reads the same page)
+  asked: usize,
 }
 
 impl Saved {
@@ -43,9 +48,8 @@ impl Saved {
   }
 
   // why there are no rows, or what went wrong with the last ask
-  fn note(&self, me: bool) -> &'static str {
+  fn note(&self) -> &'static str {
     match self.err {
-      _ if !me => t("app.feed.login_first"),
       Some(401) => t("app.feed.login_first"),
       Some(429) => t("app.saved.err_busy"),
       Some(0) => t("app.saved.err_offline"),
@@ -56,9 +60,9 @@ impl Saved {
     }
   }
 
-  pub(super) fn lines(&self, me: bool, now: i64) -> (Vec<L>, Vec<Target>) {
+  pub(super) fn lines(&self, now: i64) -> (Vec<L>, Vec<Target>) {
     if self.items.is_empty() {
-      return (vec![L::Row { a: self.note(me).into(), b: String::new(), pill: None }], vec![Target::None]);
+      return (vec![L::Row { a: self.note().into(), b: String::new(), pill: None }], vec![Target::None]);
     }
     let lines = self
       .items
@@ -85,8 +89,8 @@ impl Saved {
   }
 
   // the dim line under the list: why a load failed while rows are still shown
-  pub(super) fn tip(&self, me: bool) -> &'static str {
-    if self.items.is_empty() { "" } else { self.note(me) }
+  pub(super) fn tip(&self) -> &'static str {
+    if self.items.is_empty() { "" } else { self.note() }
   }
 }
 
@@ -108,12 +112,17 @@ impl App {
     if s.busy || (s.loaded && s.next.is_none() && s.err.is_none()) {
       return;
     }
-    if self.me.is_none() {
-      s.err = Some(401);
-      return;
-    }
     s.busy = true;
     s.err = None;
+    if self.me.is_none() {
+      // signed out the list is this device's: a page of its ids, each read back from the public route
+      let held = s.held.get_or_insert_with(|| self.local_saved.newest());
+      let ids: Vec<_> = held.iter().skip(s.read).take(savedlocal::PAGE).map(|e| (e.id.clone(), e.at)).collect();
+      s.asked = ids.len();
+      s.read += s.asked;
+      let later = s.read > ids.len();
+      return self.net.send(Cmd::Social(social::Cmd::SavedLocal { ids, later }));
+    }
     let cursor = s.next.clone();
     self.net.send(Cmd::Social(social::Cmd::Saved { cursor }));
   }
@@ -135,6 +144,10 @@ impl App {
           .map(|row| Item { row, gone: false, failed: false })
           .collect();
         s.items.extend(fresh);
+        // signed out there is no cursor: the list goes on while the device holds more ids
+        if self.me.is_none() {
+          s.next = s.held.as_ref().is_some_and(|h| s.read < h.len()).then(|| "".into());
+        }
         // the cap holds the list: no more asks
         if s.items.len() >= saved::MAX_ROWS {
           s.next = None;
@@ -142,10 +155,15 @@ impl App {
       }
       Err(status) => {
         s.err = Some(status);
+        s.read = s.read.saturating_sub(std::mem::take(&mut s.asked));
         if status == 401 {
           self.lapsed();
         }
       }
+    }
+    // a page of posts that are all gone shows nothing: the next one is asked for at once
+    if self.me.is_none() && self.saved.items.is_empty() && self.saved.next.is_some() && self.saved.err.is_none() {
+      self.saved_more();
     }
     self.saved_refresh();
     self.wake();
@@ -156,7 +174,7 @@ impl App {
     if !self.screen_is(Page::Saved) {
       return;
     }
-    let (lines, marks) = self.saved.lines(self.me.is_some(), now_ms());
+    let (lines, marks) = self.saved.lines(now_ms());
     if let Some(s) = &mut self.screen {
       (s.shown, s.marks) = (lines, marks);
       let (l, _) = s.lines(&self.set);
@@ -231,7 +249,7 @@ impl App {
     it.failed = false;
     self.saved.removed.insert(id.clone());
     self.saved.trail.push(id.clone());
-    self.net.send(Cmd::Social(social::Cmd::Bookmark { id, on: false }));
+    self.bookmark_send(id, false);
   }
 
   fn saved_undo(&mut self, at: Option<usize>) {
@@ -240,7 +258,7 @@ impl App {
     if self.feed.marks.begin(&id).is_none() {
       return;
     }
-    self.net.send(Cmd::Social(social::Cmd::Bookmark { id, on: true }));
+    self.bookmark_send(id, true);
   }
 
   // a bookmark press settled (the feed's own answer path calls this too)
@@ -345,12 +363,166 @@ mod tests {
     assert_eq!(shown(&app), [format!("{} | ", t("app.saved.err_offline"))]);
     app.on_saved(false, Err(429));
     assert!(shown(&app)[0].starts_with(t("app.saved.err_busy")));
-    // signed out: no ask goes out at all
-    let (mut app, mut rx) = boot();
-    app.me = None;
-    app.toggle_saved();
-    assert!(sent(&mut rx).is_empty());
+    // a login that lapsed under it says so
+    app.on_saved(false, Err(401));
     assert!(shown(&app)[0].starts_with(t("app.feed.login_first")));
+  }
+
+  fn out() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
+    let (mut app, rx) = boot();
+    app.me = None;
+    (app, rx)
+  }
+
+  // a press on a post, signed out: it begins like the real one does
+  fn tap(app: &mut App, id: &str) {
+    let on = app.feed.marks.begin(id).unwrap();
+    app.bookmark_send(id.into(), on);
+  }
+
+  fn ids(app: &App) -> Vec<String> {
+    app.local_saved.newest().iter().map(|e| e.id.to_string()).collect()
+  }
+
+  // the ask the signed-out list makes: the ids it holds, newest first
+  fn local_ask(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<(String, bool)> {
+    match sent(rx).as_slice() {
+      [Cmd::Social(social::Cmd::SavedLocal { ids, later })] => {
+        ids.iter().map(|(i, _)| (i.to_string(), *later)).collect()
+      }
+      other => panic!("one local ask expected, got {}", other.len()),
+    }
+  }
+
+  #[test]
+  fn signed_out_a_save_is_kept_on_the_device_and_survives_a_restart() {
+    let (mut app, mut rx) = out();
+    tap(&mut app, "a1");
+    tap(&mut app, "b2");
+    assert!(sent(&mut rx).is_empty(), "nothing goes to the server signed out");
+    assert!(app.feed.marks.get("a1") && app.feed.marks.get("b2"));
+    // restart: a new app on the same config folder
+    let (net, _rx) = crate::net::Net::tap();
+    let again = App::new(net, vec!["forsen".into()], false);
+    assert_eq!(ids(&again), ["b2", "a1"], "newest first, as the ext keeps them");
+    // the list screen reads them back by id
+    let (mut app, mut rx) = out();
+    app.local_saved = crate::app::localsaved::load();
+    app.toggle_saved();
+    assert_eq!(local_ask(&mut rx), [("b2".to_string(), false), ("a1".to_string(), false)]);
+    let at = now_ms() - 5 * 60_000;
+    let row = |id: &str, who: &str| Row { id: id.into(), author: who.into(), text: "hi".into(), at };
+    app.on_saved(false, Ok(Got { rows: vec![row("b2", "bob"), row("a1", "ann")], next: None }));
+    assert_eq!(shown(&app), [" 5m bob | hi", " 5m ann | hi"]);
+    // an empty device says "nothing saved yet", not "log in"
+    let (mut none, mut rx) = out();
+    none.local_saved = Default::default();
+    none.toggle_saved();
+    local_ask(&mut rx);
+    none.on_saved(false, Ok(Got::default()));
+    assert_eq!(shown(&none), [format!("{} | ", t("app.saved.empty"))]);
+  }
+
+  #[test]
+  fn signed_out_x_unsaves_on_the_device_u_puts_it_back_and_a_gone_post_leaves_the_list() {
+    let (mut app, mut rx) = out();
+    tap(&mut app, "a1");
+    tap(&mut app, "b2");
+    app.toggle_saved();
+    local_ask(&mut rx);
+    let row = |id: &str| Row { id: id.into(), author: "x".into(), text: id.into(), at: 1 };
+    app.on_saved(false, Ok(Got { rows: vec![row("b2"), row("a1")], next: None }));
+    press(&mut app, "x");
+    assert!(sent(&mut rx).is_empty());
+    assert_eq!(ids(&app), ["a1"]);
+    assert_eq!(shown(&app)[0], format!("x | {}", t("app.saved.removed")));
+    press(&mut app, "u");
+    assert_eq!(ids(&app), ["b2", "a1"]);
+    assert!(shown(&app)[0].ends_with("| b2"));
+    // a post the public read says is gone leaves the device's list
+    app.on_saved_gone(&["a1".into()]);
+    assert_eq!(ids(&app), ["b2"]);
+    let (net, _rx) = crate::net::Net::tap();
+    assert_eq!(ids(&App::new(net, vec!["forsen".into()], false)), ["b2"], "and the file");
+  }
+
+  #[test]
+  fn signed_out_the_list_pages_twenty_at_a_time_and_a_failed_page_is_read_again() {
+    let (mut app, mut rx) = out();
+    for i in 0..45 {
+      tap(&mut app, &format!("p{i}"));
+    }
+    app.toggle_saved();
+    let first = local_ask(&mut rx);
+    assert_eq!((first.len(), first[0].0.as_str(), first[0].1), (20, "p44", false));
+    app.on_saved(false, Err(0));
+    assert!(shown(&app)[0].starts_with(t("app.saved.err_offline")));
+    press(&mut app, "r");
+    assert_eq!(local_ask(&mut rx), first, "r reads the same page");
+    let rows = (25..45).rev().map(|i| row(&format!("p{i}"), "x", "y")).collect();
+    app.on_saved(false, Ok(Got { rows, next: None }));
+    assert!(app.saved.title().ends_with("20+"), "{}", app.saved.title());
+    // the cursor on the last row asks for the next twenty
+    for _ in 0..20 {
+      press(&mut app, "j");
+    }
+    let next = local_ask(&mut rx);
+    assert_eq!((next.len(), next[0].0.as_str(), next[0].1), (20, "p24", true));
+  }
+
+  #[test]
+  fn signed_out_a_page_of_gone_posts_asks_for_the_next_one_at_once() {
+    let (mut app, mut rx) = out();
+    for i in 0..25 {
+      tap(&mut app, &format!("p{i}"));
+    }
+    app.toggle_saved();
+    local_ask(&mut rx);
+    app.on_saved(false, Ok(Got::default()));
+    assert_eq!(local_ask(&mut rx).len(), 5, "the five that were left");
+  }
+
+  #[test]
+  fn a_full_device_says_so_and_keeps_what_it_has() {
+    let (mut app, _rx) = out();
+    for i in 0..crate::model::localsaved::CAP {
+      tap(&mut app, &format!("p{i}"));
+    }
+    tap(&mut app, "extra");
+    assert_eq!(app.local_saved.newest().len(), crate::model::localsaved::CAP);
+    assert!(!app.local_saved.has("extra") && !app.feed.marks.get("extra"));
+    let said = app.tabs[app.active].view.last_msg().map(|m| m.body.to_string()).unwrap_or_default();
+    assert_eq!(said, t("app.saved.local_full"));
+  }
+
+  #[test]
+  fn a_login_moves_the_device_list_oldest_first_and_only_what_the_account_took_leaves() {
+    let (mut app, mut rx) = out();
+    tap(&mut app, "a1");
+    tap(&mut app, "b2");
+    tap(&mut app, "c3");
+    let mine = boot().0.me;
+    app.me = mine;
+    app.merge_local_saved();
+    assert!(
+      matches!(sent(&mut rx).as_slice(), [Cmd::Social(social::Cmd::MergeSaved(v))] if v.iter().map(|i| &**i).eq(["a1", "b2", "c3"]))
+    );
+    // the run stopped after two (a rate limit): the third waits for the next login
+    app.on_saved_merged(&["a1".into(), "b2".into()]);
+    assert_eq!(ids(&app), ["c3"]);
+    let (net, _rx) = crate::net::Net::tap();
+    assert_eq!(ids(&App::new(net, vec!["forsen".into()], false)), ["c3"]);
+    // signed in, a press goes to the account again
+    tap(&mut app, "d4");
+    assert!(matches!(sent(&mut rx).as_slice(), [Cmd::Social(social::Cmd::Bookmark { id, on: true })] if &**id == "d4"));
+  }
+
+  #[test]
+  fn signed_out_the_menu_offers_bookmark_and_report_and_nothing_that_needs_an_account() {
+    let c = crate::app::engage::PostCtx { out: true, own: false, voted: false, marked: false, left: None };
+    let rows = crate::app::engage::engage_rows(&c);
+    let acts: Vec<_> = rows.iter().map(|r| r.0).collect();
+    assert_eq!(acts, [crate::app::pop::Act::Bookmark, crate::app::pop::Act::Report]);
   }
 
   #[test]

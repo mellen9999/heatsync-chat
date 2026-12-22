@@ -63,6 +63,7 @@ mod lists;
 mod lists_emotes;
 mod live_dots;
 mod livepicks;
+mod localsaved;
 mod lock;
 mod logs;
 mod media_peek;
@@ -561,6 +562,7 @@ pub struct App {
   kick_asked: std::collections::HashSet<Box<str>>,
   // the follows kept on this device while signed out (follow.rs)
   local_follows: crate::model::localfollow::List,
+  local_saved: crate::model::localsaved::List,
   // who you send as where you signed in only to send (no account): see sendas.rs
   sendas: sendas::SendAs,
   // input-method composition, and the window's side of it
@@ -853,6 +855,7 @@ impl App {
       kick_asked: Default::default(),
       sendas: sendas::SendAs::default(),
       local_follows: store::read(follow::LOCAL).map(|t| crate::model::localfollow::List::parse(&t)).unwrap_or_default(),
+      local_saved: localsaved::load(),
       ui_get_at: None,
       ime: Ime::default(),
       ime_win: Default::default(),

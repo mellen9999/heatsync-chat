@@ -2165,5 +2165,6 @@
  "settings.lists.keys.try": "gõ một dòng · enter thử · esc đóng",
  "settings.lists.try.alert_yes": "dòng đó sẽ báo cho bạn",
  "settings.lists.try.alert_no": "dòng đó sẽ không báo cho bạn",
- "keys.cmd.feedback": "mở bảng phản hồi trong trình duyệt"
+ "keys.cmd.feedback": "mở bảng phản hồi trong trình duyệt",
+ "app.saved.local_full": "danh sách đã lưu trên thiết bị này đã đầy (200): hãy bỏ một mục trước"
 }

@@ -2176,5 +2176,6 @@
  "settings.lists.keys.try": "scrivi una riga · enter prova · esc chiude",
  "settings.lists.try.alert_yes": "quella riga ti avviserebbe",
  "settings.lists.try.alert_no": "quella riga non ti avviserebbe",
- "keys.cmd.feedback": "apri la bacheca dei feedback nel browser"
+ "keys.cmd.feedback": "apri la bacheca dei feedback nel browser",
+ "app.saved.local_full": "l'elenco dei salvati di questo dispositivo è pieno (200): toglierne uno prima"
 }

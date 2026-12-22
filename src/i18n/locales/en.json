@@ -2176,5 +2176,6 @@
  "settings.lists.keys.try": "type a line · enter tries it · esc closes",
  "settings.lists.try.alert_yes": "that line would alert you",
  "settings.lists.try.alert_no": "that line would not alert you",
- "keys.cmd.feedback": "open the feedback board in your browser"
+ "keys.cmd.feedback": "open the feedback board in your browser",
+ "app.saved.local_full": "this device's saved list is full (200): unsave one first"
 }

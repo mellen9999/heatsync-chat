@@ -2176,5 +2176,6 @@
  "settings.lists.keys.try": "kirjoita rivi · enter kokeilee · esc sulkee",
  "settings.lists.try.alert_yes": "tuo rivi hälyttäisi sinulle",
  "settings.lists.try.alert_no": "tuo rivi ei hälyttäisi sinulle",
- "keys.cmd.feedback": "avaa palautetaulu selaimessa"
+ "keys.cmd.feedback": "avaa palautetaulu selaimessa",
+ "app.saved.local_full": "tämän laitteen tallennettujen lista on täynnä (200): poista ensin yksi"
 }

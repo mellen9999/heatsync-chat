@@ -990,7 +990,7 @@ impl App {
       _ if s.page == Page::Keys => keys_tip(self.set.vi),
       _ if s.page == Page::Inventory => s.inv.as_deref().map_or("", |v| v.tip()),
       _ if s.page == Page::Import => self.import.msg.as_str(),
-      _ if s.page == Page::Saved => self.saved.tip(self.me.is_some()),
+      _ if s.page == Page::Saved => self.saved.tip(),
       _ if s.page == Page::Browse => self.browse.tip(),
       _ if s.page == Page::List => s.ls.as_deref().map_or("", |l| l.tip()),
       _ => tip,

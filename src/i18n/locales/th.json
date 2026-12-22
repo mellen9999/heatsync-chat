@@ -2165,5 +2165,6 @@
  "settings.lists.keys.try": "พิมพ์หนึ่งบรรทัด · enter ลอง · esc ปิด",
  "settings.lists.try.alert_yes": "บรรทัดนั้นจะแจ้งเตือนคุณ",
  "settings.lists.try.alert_no": "บรรทัดนั้นจะไม่แจ้งเตือนคุณ",
- "keys.cmd.feedback": "เปิดบอร์ดฟีดแบ็กในเบราว์เซอร์"
+ "keys.cmd.feedback": "เปิดบอร์ดฟีดแบ็กในเบราว์เซอร์",
+ "app.saved.local_full": "รายการที่บันทึกไว้ในอุปกรณ์นี้เต็มแล้ว (200): เอาออกหนึ่งรายการก่อน"
 }

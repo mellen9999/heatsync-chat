@@ -2187,5 +2187,6 @@
  "settings.lists.keys.try": "napíš riadok · enter skúsi · esc zavrie",
  "settings.lists.try.alert_yes": "ten riadok by ťa upozornil",
  "settings.lists.try.alert_no": "ten riadok by ťa neupozornil",
- "keys.cmd.feedback": "otvoriť nástenku spätnej väzby v prehliadači"
+ "keys.cmd.feedback": "otvoriť nástenku spätnej väzby v prehliadači",
+ "app.saved.local_full": "zoznam uložených na tomto zariadení je plný (200): najprv jeden odstráň"
 }

@@ -2187,5 +2187,6 @@
  "settings.lists.keys.try": "введи строку · enter проверит · esc закроет",
  "settings.lists.try.alert_yes": "эта строка тебя оповестила бы",
  "settings.lists.try.alert_no": "эта строка тебя не оповестила бы",
- "keys.cmd.feedback": "открыть доску отзывов в браузере"
+ "keys.cmd.feedback": "открыть доску отзывов в браузере",
+ "app.saved.local_full": "список сохранённого на этом устройстве заполнен (200): сначала убери один"
 }

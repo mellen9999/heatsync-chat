@@ -2187,5 +2187,6 @@
  "settings.lists.keys.try": "napiš řádek · enter zkusí · esc zavře",
  "settings.lists.try.alert_yes": "tenhle řádek by tě upozornil",
  "settings.lists.try.alert_no": "tenhle řádek by tě neupozornil",
- "keys.cmd.feedback": "otevřít v prohlížeči nástěnku zpětné vazby"
+ "keys.cmd.feedback": "otevřít v prohlížeči nástěnku zpětné vazby",
+ "app.saved.local_full": "seznam uložených na tomto zařízení je plný (200): nejdřív jeden odeber"
 }

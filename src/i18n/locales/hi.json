@@ -2176,5 +2176,6 @@
  "settings.lists.keys.try": "पंक्ति लिखो · enter आज़माता है · esc बंद",
  "settings.lists.try.alert_yes": "यह पंक्ति तुम्हें अलर्ट करती",
  "settings.lists.try.alert_no": "यह पंक्ति तुम्हें अलर्ट नहीं करती",
- "keys.cmd.feedback": "फ़ीडबैक बोर्ड ब्राउज़र में खोलो"
+ "keys.cmd.feedback": "फ़ीडबैक बोर्ड ब्राउज़र में खोलो",
+ "app.saved.local_full": "इस डिवाइस की सेव की सूची भरी है (200): पहले एक हटाओ"
 }

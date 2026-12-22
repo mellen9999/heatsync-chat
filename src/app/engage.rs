@@ -26,7 +26,8 @@ pub struct Edit {
 
 // what the post rows of the line menu depend on
 pub struct PostCtx {
-  // logged out: the one row is report (the site's no-account door), nothing else acts without a login
+  // logged out: the bookmark row (kept on this device) and the report row (the site's no-account door); nothing
+  // else acts without a login
   pub out: bool,
   pub own: bool,
   pub voted: bool,
@@ -37,11 +38,8 @@ pub struct PostCtx {
 
 // after the note row: upvote (never your own post), bookmark, and report (never your own), worded as the site words them
 pub fn engage_rows(c: &PostCtx) -> Vec<(Act, String)> {
-  if c.out {
-    return vec![(Act::Report, t("app.engage.report").into())];
-  }
   let mut rows = Vec::new();
-  if !c.own {
+  if !c.own && !c.out {
     rows.push((Act::Upvote, if c.voted { t("app.engage.remove_upvote") } else { t("app.engage.upvote") }.into()));
   }
   rows.push((Act::Bookmark, if c.marked { t("app.engage.remove_bookmark") } else { t("app.engage.bookmark") }.into()));
@@ -87,13 +85,10 @@ impl App {
     self.my_name().is_some_and(|n| n.eq_ignore_ascii_case(&p.user))
   }
 
-  // logged out it carries only the report row (see PostCtx.out)
+  // logged out it carries only the bookmark and report rows (see PostCtx.out)
   pub(super) fn post_ctx(&self, p: &Post) -> Option<PostCtx> {
-    if self.me.is_none() {
-      return Some(PostCtx { out: true, own: false, voted: false, marked: false, left: None });
-    }
     Some(PostCtx {
-      out: false,
+      out: self.me.is_none(),
       own: self.is_mine(p),
       voted: p.voted,
       marked: self.feed.marks.get(&p.id),
@@ -114,7 +109,7 @@ impl App {
   // ask the server which of the posts on screen you bookmarked (once each, at most 100 a trip)
   pub(super) fn marks_load(&mut self) {
     if self.me.is_none() {
-      return;
+      return self.marks_local();
     }
     let ids = self.feed.marks_wanted();
     for c in ids.chunks(CHECK_CHUNK) {
@@ -128,11 +123,8 @@ impl App {
 
   pub(super) fn feed_bookmark(&mut self) {
     let Some(id) = self.selected_row_post_id() else { return };
-    if self.me.is_none() {
-      return self.say(login_first());
-    }
     if let Some(on) = self.feed.marks.begin(&id) {
-      self.net.send(Cmd::Social(social::Cmd::Bookmark { id, on }));
+      self.bookmark_send(id, on);
     }
   }
 

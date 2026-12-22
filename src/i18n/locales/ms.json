@@ -2165,5 +2165,6 @@
  "settings.lists.keys.try": "taip satu baris · enter cuba · esc tutup",
  "settings.lists.try.alert_yes": "baris itu akan memberi amaran",
  "settings.lists.try.alert_no": "baris itu tidak akan memberi amaran",
- "keys.cmd.feedback": "buka papan maklum balas dalam pelayar"
+ "keys.cmd.feedback": "buka papan maklum balas dalam pelayar",
+ "app.saved.local_full": "senarai simpanan peranti ini penuh (200): buang satu dahulu"
 }

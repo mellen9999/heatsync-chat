@@ -2176,5 +2176,6 @@
  "settings.lists.keys.try": "typ een regel · enter probeert · esc sluit",
  "settings.lists.try.alert_yes": "die regel zou je waarschuwen",
  "settings.lists.try.alert_no": "die regel zou je niet waarschuwen",
- "keys.cmd.feedback": "het feedbackbord in de browser openen"
+ "keys.cmd.feedback": "het feedbackbord in de browser openen",
+ "app.saved.local_full": "de opgeslagen-lijst van dit apparaat is vol (200): haal er eerst een weg"
 }

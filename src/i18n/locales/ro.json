@@ -2187,5 +2187,6 @@
  "settings.lists.keys.try": "scrie o linie · enter încearcă · esc închide",
  "settings.lists.try.alert_yes": "linia aceea te-ar alerta",
  "settings.lists.try.alert_no": "linia aceea nu te-ar alerta",
- "keys.cmd.feedback": "deschide panoul de feedback în browser"
+ "keys.cmd.feedback": "deschide panoul de feedback în browser",
+ "app.saved.local_full": "lista de salvate a acestui dispozitiv e plină (200): scoate întâi unul"
 }

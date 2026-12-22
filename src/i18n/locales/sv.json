@@ -2176,5 +2176,6 @@
  "settings.lists.keys.try": "skriv en rad · enter provar · esc stänger",
  "settings.lists.try.alert_yes": "den raden skulle larma dig",
  "settings.lists.try.alert_no": "den raden skulle inte larma dig",
- "keys.cmd.feedback": "öppna feedbacktavlan i webbläsaren"
+ "keys.cmd.feedback": "öppna feedbacktavlan i webbläsaren",
+ "app.saved.local_full": "den här enhetens lista över sparade är full (200): ta bort en först"
 }

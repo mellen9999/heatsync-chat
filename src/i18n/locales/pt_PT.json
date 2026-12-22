@@ -2176,5 +2176,6 @@
  "settings.lists.keys.try": "escreve uma linha · enter testa · esc fecha",
  "settings.lists.try.alert_yes": "essa linha alertar-te-ia",
  "settings.lists.try.alert_no": "essa linha não te alertaria",
- "keys.cmd.feedback": "abrir o quadro de feedback no navegador"
+ "keys.cmd.feedback": "abrir o quadro de feedback no navegador",
+ "app.saved.local_full": "a lista de guardados deste dispositivo está cheia (200): remove um primeiro"
 }

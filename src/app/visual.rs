@@ -6,7 +6,6 @@ use super::App;
 use crate::i18n::{f, t};
 use crate::model::filter;
 use crate::model::message::Platform;
-use crate::net::{Cmd, social};
 use crate::util::time::now_ms;
 use winit::keyboard::{Key, NamedKey};
 
@@ -133,13 +132,10 @@ impl App {
     if ids.is_empty() {
       return self.visual_done(t("app.visual.nothing").into());
     }
-    if self.me.is_none() {
-      return self.visual_done(super::feed::login_first().into());
-    }
     let mut sent = 0;
     for id in ids {
       if let Some(on) = self.feed.marks.begin(&id) {
-        self.net.send(Cmd::Social(social::Cmd::Bookmark { id, on }));
+        self.bookmark_send(id, on);
         sent += 1;
       }
     }

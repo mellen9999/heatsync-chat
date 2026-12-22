@@ -2165,5 +2165,6 @@
  "settings.lists.keys.try": "輸入一行 · enter 試試 · esc 關閉",
  "settings.lists.try.alert_yes": "這行會提醒你",
  "settings.lists.try.alert_no": "這行不會提醒你",
- "keys.cmd.feedback": "在瀏覽器中開啟回饋板"
+ "keys.cmd.feedback": "在瀏覽器中開啟回饋板",
+ "app.saved.local_full": "本裝置的收藏清單已滿 (200)：請先取消一個"
 }

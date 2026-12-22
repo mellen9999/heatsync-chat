@@ -689,14 +689,15 @@ fn headless_feed_engage() {
     app.line_menu_key();
     app.pop().map(|p| p.menu.items.iter().map(|r| r.1.clone()).collect::<Vec<_>>()).unwrap_or_default()
   };
-  // logged out: the menu opens (copies) but has no post rows, and nothing is asked about bookmarks
+  // logged out: the menu opens (copies) with the bookmark row (kept on this device) and report, and nothing is asked of the server
   load(&mut app);
   assert!(
     !cmds(&mut asked).iter().any(|c| matches!(c, Cmd::Social(social::Cmd::BookmarkCheck { .. }))),
     "no check logged out"
   );
   let r = rows(&mut app, "00004a");
-  assert!(r.contains(&"copy message".to_owned()) && !r.iter().any(|l| l.contains("upvote") || l.contains("bookmark")));
+  assert!(r.contains(&"copy message".to_owned()) && r.iter().any(|l| l == "bookmark"));
+  assert!(r.iter().any(|l| l == "report") && !r.iter().any(|l| l.contains("upvote")), "{r:?}");
   app.close_pop();
   // log in
   app.me = Some(crate::net::auth::Me {

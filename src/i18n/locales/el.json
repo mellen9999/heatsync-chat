@@ -2176,5 +2176,6 @@
  "settings.lists.keys.try": "γράψε γραμμή · enter δοκιμάζει · esc κλείνει",
  "settings.lists.try.alert_yes": "αυτή η γραμμή θα σε ειδοποιούσε",
  "settings.lists.try.alert_no": "αυτή η γραμμή δεν θα σε ειδοποιούσε",
- "keys.cmd.feedback": "άνοιξε τον πίνακα σχολίων στον browser"
+ "keys.cmd.feedback": "άνοιξε τον πίνακα σχολίων στον browser",
+ "app.saved.local_full": "η λίστα αποθηκευμένων αυτής της συσκευής είναι γεμάτη (200): αφαίρεσε πρώτα ένα"
 }

@@ -681,6 +681,8 @@ impl App {
       NetEvent::FeedFailed { status, view } => self.on_feed_failed(status, view),
       NetEvent::Pinned(res) => self.on_pinned(res),
       NetEvent::Saved(later, res) => self.on_saved(later, res),
+      NetEvent::SavedGone(ids) => self.on_saved_gone(&ids),
+      NetEvent::SavedMerged(done) => self.on_saved_merged(&done),
       NetEvent::Thread { id, res } => self.on_thread(id, res),
       NetEvent::Update(r) => self.on_update(r),
       NetEvent::Updated(res) => self.on_updated(res),
@@ -891,6 +893,7 @@ impl App {
           self.say(f("app.logged_in_as", &[("name", &m.username)]));
           // what was followed on this device while signed out goes to the account
           self.merge_local_follows();
+          self.merge_local_saved();
           self.fe_merge_device();
         }
         // logged out, or another account over this one: their mentions are not the next one's

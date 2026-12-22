@@ -61,6 +61,7 @@ mod recent;
 pub mod relay;
 mod retry;
 mod roomname;
+pub mod savedlocal;
 mod senders;
 mod sendline;
 mod session;
@@ -371,6 +372,10 @@ pub enum NetEvent {
   Pinned(Result<Vec<crate::model::post::Post>, u16>),
   // your saved posts: was it a later page (a cursor was handed back), and the page or the http status
   Saved(bool, Result<crate::model::saved::Page, u16>),
+  // signed out: saved posts the public read says are gone (their ids leave the device's list)
+  SavedGone(Vec<Box<str>>),
+  // the saved posts kept on this device that a login moved to the account (their ids leave the list)
+  SavedMerged(Vec<Box<str>>),
   Thread {
     id: Box<str>,
     res: Result<(crate::model::post::Post, Vec<crate::model::post::Post>), u16>,

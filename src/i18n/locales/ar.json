@@ -2220,5 +2220,6 @@
  "settings.lists.keys.try": "اكتب سطرًا · enter يجرّب · esc يغلق",
  "settings.lists.try.alert_yes": "هذا السطر سينبّهك",
  "settings.lists.try.alert_no": "هذا السطر لن ينبّهك",
- "keys.cmd.feedback": "افتح لوحة الملاحظات في المتصفح"
+ "keys.cmd.feedback": "افتح لوحة الملاحظات في المتصفح",
+ "app.saved.local_full": "قائمة المحفوظات على هذا الجهاز ممتلئة (200): أزل حفظ منشور أولاً"
 }

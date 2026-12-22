@@ -2176,5 +2176,6 @@
  "settings.lists.keys.try": "напиши ред · enter пробва · esc затваря",
  "settings.lists.try.alert_yes": "цял ред би те известил",
  "settings.lists.try.alert_no": "този ред не би те известил",
- "keys.cmd.feedback": "отвори таблото за обратна връзка в браузъра"
+ "keys.cmd.feedback": "отвори таблото за обратна връзка в браузъра",
+ "app.saved.local_full": "списъкът със запазени на това устройство е пълен (200): махни едно първо"
 }

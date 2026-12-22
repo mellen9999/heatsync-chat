@@ -2176,5 +2176,6 @@
  "settings.lists.keys.try": "skriv en linje · enter prøver · esc lukker",
  "settings.lists.try.alert_yes": "den linje ville advare dig",
  "settings.lists.try.alert_no": "den linje ville ikke advare dig",
- "keys.cmd.feedback": "åbn feedback-tavlen i browseren"
+ "keys.cmd.feedback": "åbn feedback-tavlen i browseren",
+ "app.saved.local_full": "denne enheds liste over gemte er fuld (200): fjern en først"
 }

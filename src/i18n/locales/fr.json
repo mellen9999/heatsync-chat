@@ -2176,5 +2176,6 @@
  "settings.lists.keys.try": "tape une ligne · entrée teste · esc ferme",
  "settings.lists.try.alert_yes": "cette ligne t'alerterait",
  "settings.lists.try.alert_no": "cette ligne ne t'alerterait pas",
- "keys.cmd.feedback": "ouvrir le tableau des retours dans le navigateur"
+ "keys.cmd.feedback": "ouvrir le tableau des retours dans le navigateur",
+ "app.saved.local_full": "la liste des enregistrés de cet appareil est pleine (200) : retires-en un d'abord"
 }

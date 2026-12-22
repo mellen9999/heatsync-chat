@@ -48,6 +48,14 @@ pub enum Cmd {
   Saved {
     cursor: Option<Box<str>>,
   },
+  // signed out: one page of the posts saved on this device, read back by id (id, when saved), newest first;
+  // `later` = it is not the first page
+  SavedLocal {
+    ids: Vec<(Box<str>, i64)>,
+    later: bool,
+  },
+  // the posts saved on this device (oldest first) go to the account, one at a time; answers which are done
+  MergeSaved(Vec<Box<str>>),
   // a held post's withheld files (the viewer pressed show)
   Media {
     id: Box<str>,
@@ -212,6 +220,12 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
     Cmd::Feed { page, authors, view } => feed(&http, token.as_deref(), (page, view), &authors, &out).await,
     Cmd::Pinned => pinned(&http, &out).await,
     Cmd::Saved { cursor } => saved(&http, token.as_deref(), cursor, &out).await,
+    Cmd::SavedLocal { ids, later } => super::savedlocal::read(http, ids, later, out).await,
+    Cmd::MergeSaved(ids) => {
+      if let Some(t) = token {
+        super::savedlocal::merge(http, t, ids, out).await;
+      }
+    }
     Cmd::Thread { id } => thread(&http, token.as_deref(), id, &out).await,
     Cmd::Media { id } => media(&http, token.as_deref(), id, &out).await,
     Cmd::Vote { id } => vote(&http, token.as_deref(), id, &out).await,

@@ -2165,5 +2165,6 @@
  "settings.lists.keys.try": "ketik satu baris · enter mencoba · esc tutup",
  "settings.lists.try.alert_yes": "baris itu akan memberi tahu kamu",
  "settings.lists.try.alert_no": "baris itu tidak akan memberi tahu kamu",
- "keys.cmd.feedback": "buka papan masukan di browser"
+ "keys.cmd.feedback": "buka papan masukan di browser",
+ "app.saved.local_full": "daftar tersimpan di perangkat ini penuh (200): hapus satu dulu"
 }

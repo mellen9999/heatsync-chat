@@ -2187,5 +2187,6 @@
  "settings.lists.keys.try": "הקלד שורה · enter מנסה · esc סוגר",
  "settings.lists.try.alert_yes": "השורה הזאת הייתה מתריעה לך",
  "settings.lists.try.alert_no": "השורה הזאת לא הייתה מתריעה לך",
- "keys.cmd.feedback": "פתח את לוח המשוב בדפדפן"
+ "keys.cmd.feedback": "פתח את לוח המשוב בדפדפן",
+ "app.saved.local_full": "רשימת הפוסטים השמורים במכשיר הזה מלאה (200): הסר אחד קודם"
 }
