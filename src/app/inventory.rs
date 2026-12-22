@@ -1,8 +1,8 @@
 // your heatsync emote inventory, managed (the ext's picker "mine" menu, its removed and sets tabs, undo/redo):
-// a list screen over the chat from ctrl-p or /emotes. three tabs ([ ] switch): mine (your slots), removed
-// (what you took out, restorable), sets (saved sets). on mine: n renames, m moves to a slot, J K carry a
-// slot down / up, x removes (y yes, n no), u undoes, ctrl-r redoes, s shares the set, S stops sharing, i
-// imports a channel's emotes, / filters. every change goes to heatsync first and shows when it says yes; your
+// a plain list over the chat from ctrl-p or /emotes, like the one for this device (no slot numbers: the server keeps
+// slots, the app never shows them). three tabs ([ ] switch): mine, removed (what you took out, restorable), sets
+// (saved sets). on mine: r renames, x removes (y yes, n no), u undoes, ctrl-r redoes, s shares the set, S stops
+// sharing, i imports a channel's emotes, / filters. every change goes to heatsync first and shows when it says yes; your
 // own chat lines then read the new set through the usual sender refetch (net::inventory sends it)
 use winit::keyboard::{Key, NamedKey};
 
@@ -50,11 +50,10 @@ enum Load {
   Failed(String),
 }
 
-// a typed answer being asked for: the slot's new name, the slot to go to, the channel to import
+// a typed answer being asked for: the emote's new name, the channel to import
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Ask {
   Rename(u32),
-  Move(u32),
   Import,
 }
 
@@ -62,7 +61,6 @@ impl Ask {
   pub(super) fn mark(self) -> &'static str {
     match self {
       Ask::Rename(_) => t("settings.inventory.ask.rename"),
-      Ask::Move(_) => t("settings.inventory.ask.move"),
       Ask::Import => t("settings.inventory.ask.import"),
     }
   }
@@ -96,7 +94,7 @@ fn row(a: impl Into<String>, b: impl Into<String>) -> L {
 }
 
 fn detail(s: &Slot) -> String {
-  let mut p = vec![format!("#{}", s.slot)];
+  let mut p = Vec::new();
   if !s.source.is_empty() {
     p.push(s.source.to_string());
   }
@@ -181,9 +179,7 @@ impl Inv {
             _ => row(&*s.name, detail(s)),
           }
         }
-        Tab::Removed => {
-          row(&*self.gone[i].name, f("settings.inventory.was", &[("slot", &self.gone[i].slot.to_string())]))
-        }
+        Tab::Removed => row(&*self.gone[i].name, ""),
         Tab::Sets => {
           let s = &self.sets[i];
           match self.sure {
@@ -216,10 +212,9 @@ impl Inv {
     }
     match (self.ask, self.sure, self.tab) {
       (Some(Ask::Rename(_)), ..) => t("settings.inventory.tip.rename"),
-      (Some(Ask::Move(_)), ..) => t("settings.inventory.tip.move"),
       (Some(Ask::Import), ..) => t("settings.inventory.tip.import"),
       (_, Some(Sure::Unshare), _) => t("settings.inventory.tip.unshare"),
-      (.., Tab::Mine) => t("settings.inventory.tip.mine"),
+      (.., Tab::Mine) => "",
       (.., Tab::Removed) => t("settings.inventory.tip.removed"),
       (.., Tab::Sets) => t("settings.inventory.tip.sets"),
     }
@@ -340,11 +335,6 @@ impl App {
           Err(e) => return iv.msg = e.into(),
         }
       }
-      Ask::Move(from) => match inv::slot_number(&typed) {
-        Ok(to) if to == from => return self.inv_end_ask(),
-        Ok(to) => Op::Move(from, to),
-        Err(e) => return iv.msg = e.into(),
-      },
       Ask::Import => match inv::channel(&typed) {
         Ok(c) => Op::Import(c),
         Err(e) => return iv.msg = e.into(),
@@ -403,7 +393,6 @@ impl App {
     let accepts = self.ime.accepts_key_text();
     let Some(s) = self.screen.as_mut() else { return false };
     let at = s.target();
-    let filtering = !s.q.text.trim().is_empty();
     let Some(iv) = s.inv.as_deref_mut() else { return false };
     // a typed answer has the keys
     if iv.ask.is_some() {
@@ -466,22 +455,10 @@ impl App {
         iv.msg.clear();
       }
       Key::Character("i") => self.inv_start_ask(Ask::Import, ""),
-      Key::Character(k @ ("J" | "K")) => {
-        let Some(i) = row else { return true };
-        if filtering {
-          iv.msg = t("settings.inventory.clear_filter").into();
-          return true;
-        }
-        if let Some(to) = inv::neighbour(&iv.slots, i, *k == "J") {
-          let from = iv.slots[i].slot;
-          self.inv_act(Op::Move(from, to));
-        }
-      }
-      Key::Character("n" | "m" | "x") if row.is_some() => {
+      Key::Character("r" | "x") if row.is_some() => {
         let Some(slot) = row.and_then(|i| iv.slots.get(i)).map(|s| (s.slot, s.name.clone())) else { return true };
         match key {
-          Key::Character("n") => self.inv_start_ask(Ask::Rename(slot.0), &slot.1),
-          Key::Character("m") => self.inv_start_ask(Ask::Move(slot.0), ""),
+          Key::Character("r") => self.inv_start_ask(Ask::Rename(slot.0), &slot.1),
           _ => {
             iv.sure = Some(Sure::Remove(slot.0));
             iv.msg.clear();
@@ -513,8 +490,8 @@ impl App {
         Some(t) => iv.load[t.at()] = Load::Failed(e),
         None => {
           iv.msg = e;
-          // a remove or move that missed: the list is out of date
-          if matches!(op, Op::Remove(..) | Op::Move(..)) {
+          // a remove that missed: the list is out of date
+          if matches!(op, Op::Remove(..)) {
             iv.load[Tab::Mine.at()] = Load::Not;
             reload = Some(Tab::Mine).filter(|t| *t == iv.tab);
           }
@@ -526,14 +503,6 @@ impl App {
       Ok(Got::Renamed(slot, name)) => {
         inv::renamed(&mut iv.slots, slot, &name);
         iv.msg = f("settings.inventory.renamed", &[("name", &name)]);
-      }
-      Ok(Got::Moved(from, to)) => {
-        inv::moved(&mut iv.slots, from, to);
-        iv.msg = f("settings.inventory.moved", &[("to", &to.to_string())]);
-        // the pick follows the emote it carried
-        if let Some(p) = iv.shown(&s.q.text).into_iter().position(|i| iv.slots[i].slot == to) {
-          s.st.at = p;
-        }
       }
       Ok(Got::Dropped(slot, name)) => {
         inv::dropped(&mut iv.slots, slot);
@@ -617,6 +586,12 @@ mod tests {
     lines.into_iter().filter_map(|l| if let L::Row { a, .. } = l { Some(a) } else { None }).collect()
   }
 
+  fn details(app: &App) -> Vec<String> {
+    let s = app.screen.as_ref().unwrap();
+    let (lines, _) = s.inv.as_ref().unwrap().lines(&s.q.text);
+    lines.into_iter().filter_map(|l| if let L::Row { b, .. } = l { Some(b) } else { None }).collect()
+  }
+
   fn press(app: &mut App, keys: &[&'static str]) {
     for k in keys {
       app.on_key(Key::Character(k), Some(k));
@@ -644,13 +619,13 @@ mod tests {
   }
 
   #[test]
-  fn open_rename_carry_remove_and_undo_from_the_keyboard() {
+  fn open_rename_remove_and_undo_from_the_keyboard() {
     let (mut app, mut rx) = app();
     open(&mut app, &mut rx);
     assert_eq!(rows(&app), ["Kappa", "pog", "cat"]);
     app.redraw();
-    // j n: rename the second row. a name with a space is refused and nothing is sent
-    press(&mut app, &["j", "n"]);
+    // j r: rename the second row. a name with a space is refused and nothing is sent
+    press(&mut app, &["j", "r"]);
     assert!(app.screen.as_ref().unwrap().typing());
     app.on_key(Key::Named(NamedKey::Backspace), None);
     app.on_key(Key::Named(NamedKey::Backspace), None);
@@ -678,64 +653,53 @@ mod tests {
     answer(&mut app, rename, Ok(Got::Renamed(2, "PogU".into())));
     assert_eq!(rows(&app), ["Kappa", "PogU", "cat"]);
     assert!(!app.screen.as_ref().unwrap().typing());
-    // K carries it up: a swap with the neighbour's slot, and the pick follows the emote
-    press(&mut app, &["K"]);
-    assert_eq!(asked(&mut rx), [Op::Move(2, 1)]);
-    answer(&mut app, Op::Move(2, 1), Ok(Got::Moved(2, 1)));
-    assert_eq!(rows(&app), ["PogU", "Kappa", "cat"]);
-    assert_eq!(app.screen.as_ref().unwrap().st.at, 0);
-    // K at the top asks nothing
-    press(&mut app, &["K"]);
-    assert!(asked(&mut rx).is_empty());
+    // the pick stays on the renamed row
+    assert_eq!(app.screen.as_ref().unwrap().st.at, 1);
     // x asks first; n keeps it, x y removes
-    press(&mut app, &["j", "x"]);
-    assert_eq!(rows(&app)[1], "remove \"Kappa\"?  y yes · n no");
+    press(&mut app, &["x"]);
+    assert_eq!(rows(&app)[1], "remove \"PogU\"?  y yes · n no");
     press(&mut app, &["n"]);
-    assert_eq!(rows(&app)[1], "Kappa");
+    assert_eq!(rows(&app)[1], "PogU");
     press(&mut app, &["x", "y"]);
-    let rm = Op::Remove(2, "Kappa".into());
+    let rm = Op::Remove(2, "PogU".into());
     assert_eq!(asked(&mut rx), vec![rm.clone()]);
-    answer(&mut app, rm, Ok(Got::Dropped(2, "Kappa".into())));
-    assert_eq!(rows(&app), ["PogU", "cat"]);
+    answer(&mut app, rm, Ok(Got::Dropped(2, "PogU".into())));
+    assert_eq!(rows(&app), ["Kappa", "cat"]);
     // u undoes: the list is read again
     press(&mut app, &["u"]);
     assert_eq!(asked(&mut rx), [Op::Undo]);
     answer(&mut app, Op::Undo, Ok(Got::Changed("undone".into())));
     assert_eq!(asked(&mut rx), [Op::List]);
     assert_eq!(rows(&app), ["loading…"]);
-    answer(&mut app, Op::List, Ok(Got::List(vec![slot(1, "PogU"), slot(2, "Kappa"), slot(9, "cat")])));
-    assert_eq!(rows(&app), ["PogU", "Kappa", "cat"]);
+    answer(&mut app, Op::List, Ok(Got::List(vec![slot(1, "Kappa"), slot(2, "PogU"), slot(9, "cat")])));
+    assert_eq!(rows(&app), ["Kappa", "PogU", "cat"]);
     app.redraw();
     app.on_key(Key::Named(NamedKey::Escape), None);
     assert!(app.screen.is_none(), "esc closes");
   }
 
   #[test]
-  fn a_move_to_a_typed_slot_is_checked_then_sent_and_one_change_goes_at_a_time() {
+  fn the_list_is_plain_no_slot_number_no_move_no_carry() {
     let (mut app, mut rx) = app();
     open(&mut app, &mut rx);
-    press(&mut app, &["m", "5", "0", "0", "0"]);
-    app.on_key(Key::Named(NamedKey::Enter), None);
-    assert!(asked(&mut rx).is_empty(), "past the cap");
-    for _ in 0..4 {
-      app.on_key(Key::Named(NamedKey::Backspace), None);
+    assert_eq!(details(&app), ["7tv", "7tv", "7tv"]);
+    // m J K are nothing here: nothing is asked, nothing is typed
+    press(&mut app, &["j", "m", "J", "K"]);
+    assert!(asked(&mut rx).is_empty() && !app.screen.as_ref().unwrap().typing());
+    let iv = app.screen.as_ref().unwrap().inv.as_ref().unwrap();
+    assert!(iv.ask.is_none() && iv.msg.is_empty());
+    for line in [iv.keys(false), iv.tip()] {
+      assert!(!line.contains("slot") && !line.contains("carry"), "{line}");
     }
-    press(&mut app, &["4", "0"]);
-    app.on_key(Key::Named(NamedKey::Enter), None);
-    assert_eq!(asked(&mut rx), [Op::Move(1, 40)]);
-    // a second change before the first answers waits
-    press(&mut app, &["u"]);
-    assert!(asked(&mut rx).is_empty());
+    assert!(iv.keys(false).contains("r name"));
+    // one change goes at a time: a second before the first answers waits
+    press(&mut app, &["x", "y", "u"]);
+    assert_eq!(asked(&mut rx), [Op::Remove(2, "pog".into())]);
     assert_eq!(app.screen.as_ref().unwrap().inv.as_ref().unwrap().msg, "one moment…");
-    answer(&mut app, Op::Move(1, 40), Ok(Got::Moved(1, 40)));
-    assert_eq!(rows(&app), ["pog", "cat", "Kappa"]);
-    // a failed move says why and reads the list again
-    press(&mut app, &["m", "3"]);
-    app.on_key(Key::Named(NamedKey::Enter), None);
-    assert_eq!(asked(&mut rx), [Op::Move(40, 3)]);
-    answer(&mut app, Op::Move(40, 3), Err("No emote in source slot".into()));
+    // a remove that missed says why and reads the list again
+    answer(&mut app, Op::Remove(2, "pog".into()), Err("No emote in slot".into()));
     assert_eq!(asked(&mut rx), [Op::List]);
-    assert_eq!(app.screen.as_ref().unwrap().inv.as_ref().unwrap().msg, "No emote in source slot");
+    assert_eq!(app.screen.as_ref().unwrap().inv.as_ref().unwrap().msg, "No emote in slot");
   }
 
   #[test]
@@ -744,8 +708,9 @@ mod tests {
     open(&mut app, &mut rx);
     press(&mut app, &["]"]);
     assert_eq!(asked(&mut rx), [Op::Removed]);
-    answer(&mut app, Op::Removed, Ok(Got::Removed(vec![Gone { id: 77, name: "old".into(), slot: 4 }])));
+    answer(&mut app, Op::Removed, Ok(Got::Removed(vec![Gone { id: 77, name: "old".into() }])));
     assert_eq!(rows(&app), ["old"]);
+    assert_eq!(details(&app), [""], "a removed row says no slot");
     app.on_key(Key::Named(NamedKey::Enter), None);
     assert_eq!(asked(&mut rx), [Op::Restore(77)]);
     answer(&mut app, Op::Restore(77), Ok(Got::Changed("restored".into())));
@@ -823,10 +788,6 @@ mod tests {
     answer(&mut app, Op::List, Ok(Got::List(vec![slot(1, "Kappa"), slot(2, "pog")])));
     press(&mut app, &["/", "p", "o"]);
     assert_eq!(rows(&app), ["pog"]);
-    // carrying a slot through a filter would swap with something unseen
-    app.on_key(Key::Named(NamedKey::Enter), None);
-    press(&mut app, &["K"]);
-    assert!(asked(&mut rx).is_empty());
   }
 
   #[test]

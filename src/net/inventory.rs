@@ -1,5 +1,5 @@
 // your heatsync inventory, managed (the ext's picker "mine" tab menu, its removed and sets tabs, undo/redo):
-// list, rename, move, remove, undo, redo, restore, apply a saved set, share, import a channel. each op is
+// list, rename, remove, undo, redo, restore, apply a saved set, share, import a channel. each op is
 // one request; the answer is checked and handed to the screen. a change that lands also tells the sender
 // path (`NetEvent::Inventory`), so your own lines draw the new set through the same refetch as ever
 use crate::emotes::say::{Op as Asked, Say, says};
@@ -21,7 +21,6 @@ pub enum Op {
   Sets,
   // (slot, its name now, the new name)
   Rename(u32, Box<str>, Box<str>),
-  Move(u32, u32),
   // (slot, its name)
   Remove(u32, Box<str>),
   Undo,
@@ -41,7 +40,6 @@ pub enum Got {
   Removed(Vec<Gone>),
   Sets(Vec<Saved>),
   Renamed(u32, Box<str>),
-  Moved(u32, u32),
   Dropped(u32, Box<str>),
   // undo, redo, restore, apply, import: the inventory changed in ways only a fresh read shows. the line
   // says what happened
@@ -71,7 +69,6 @@ pub fn request(op: &Op) -> Req {
     Op::Rename(slot, _, name) => {
       req(Method::PUT, format!("/api/user/emotes/{slot}/rename"), Some(json!({ "newName": name })))
     }
-    Op::Move(from, to) => req(Method::PUT, format!("/api/user/emotes/{from}/move"), Some(json!({ "toSlot": to }))),
     Op::Remove(slot, _) => req(Method::DELETE, format!("/api/user/emotes/{slot}"), None),
     Op::Undo => req(Method::POST, "/api/user/emotes/undo", None),
     Op::Redo => req(Method::POST, "/api/user/emotes/redo", None),
@@ -115,7 +112,6 @@ fn answer(op: Op, v: &Value) -> Result<Got, String> {
     Op::Removed => Got::Removed(inventory::gone(v)),
     Op::Sets => Got::Sets(inventory::saved(v)),
     Op::Rename(slot, _, name) => Got::Renamed(slot, v.get("name").and_then(Value::as_str).map_or(name, Into::into)),
-    Op::Move(from, to) => Got::Moved(from, to),
     Op::Remove(slot, name) => Got::Dropped(slot, name),
     Op::Star(id) => Got::Starred(id, v.get("starred").and_then(Value::as_bool).ok_or(t("net2.inv.star_unknown"))?),
     Op::Share => Got::Shared(link(v).ok_or(t("net2.inv.no_link"))?),
@@ -207,10 +203,10 @@ mod tests {
     assert_eq!(say(&remove, 500), "remove failed: KEKW");
     assert_eq!(say(&remove, 0), "remove failed: KEKW");
     // the other ops keep what the server said
-    assert_eq!(say(&Op::Move(1, 2), 500), "server words");
+    assert_eq!(say(&Op::Undo, 500), "server words");
     // a slot that is already empty is a remove that worked, and only a remove
     assert!(taken(&remove, 404) && taken(&remove, 200));
-    assert!(!taken(&remove, 500) && !taken(&rename, 404) && !taken(&Op::Move(1, 2), 404));
+    assert!(!taken(&remove, 500) && !taken(&rename, 404) && !taken(&Op::Undo, 404));
   }
 
   #[test]
@@ -219,11 +215,6 @@ mod tests {
     assert_eq!(
       (r.method, r.path.as_str(), r.body),
       (Method::PUT, "/api/user/emotes/12/rename", Some(json!({"newName": "PogU"})))
-    );
-    let r = request(&Op::Move(3, 40));
-    assert_eq!(
-      (r.method, r.path.as_str(), r.body),
-      (Method::PUT, "/api/user/emotes/3/move", Some(json!({"toSlot": 40})))
     );
     let r = request(&Op::Remove(7, "x".into()));
     assert_eq!((r.method, r.path.as_str(), r.body), (Method::DELETE, "/api/user/emotes/7", None));
@@ -271,7 +262,7 @@ mod tests {
     for op in [Op::List, Op::Removed, Op::Sets, Op::Share, Op::Unshare] {
       assert!(!writes(&op), "{op:?}");
     }
-    for op in [Op::Undo, Op::Redo, Op::Move(1, 2), Op::Restore(1), Op::Apply(1), Op::Import("a".into())] {
+    for op in [Op::Undo, Op::Redo, Op::Restore(1), Op::Apply(1), Op::Import("a".into())] {
       assert!(writes(&op) && gone_name(&op).is_none(), "{op:?}");
     }
     assert_eq!(gone_name(&Op::Rename(1, "old".into(), "new".into())).as_deref(), Some("old"));

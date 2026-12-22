@@ -32,7 +32,6 @@ pub struct Slot {
 pub struct Gone {
   pub id: u64,
   pub name: Box<str>,
-  pub slot: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -90,7 +89,6 @@ pub fn gone(v: &Value) -> Vec<Gone> {
       Some(Gone {
         id: r.get("id")?.as_u64().filter(|&i| i > 0)?,
         name: clean(text(r, "custom_name").or_else(|| text(r, "name"))?)?,
-        slot: r.get("slot_number").and_then(Value::as_u64).filter(|&s| s <= MAX_READ_SLOT).unwrap_or(0) as u32,
       })
     })
     .collect()
@@ -132,39 +130,10 @@ pub fn rename_ok(list: &[Slot], slot: u32, typed: &str) -> Result<Box<str>, &'st
   Ok(name.into())
 }
 
-// a slot number as typed: 0 up to the cap
-pub fn slot_number(typed: &str) -> Result<u32, &'static str> {
-  match typed.trim().parse::<u32>() {
-    Ok(n) if n < MAX_SLOTS => Ok(n),
-    _ => Err(t("chat1.inventory.err.slot")),
-  }
-}
-
 // a channel for the import: the server's rule, 1-50 of a-z A-Z 0-9 _ -
 pub fn channel(typed: &str) -> Result<Box<str>, &'static str> {
   let c = typed.trim().trim_start_matches('#');
   if ident::slug(c, MAX_CHANNEL) { Ok(c.to_ascii_lowercase().into()) } else { Err(t("chat1.inventory.err.channel")) }
-}
-
-// the slot that swapping row `at` with the one below (down) or above it means: the neighbour's slot
-pub fn neighbour(list: &[Slot], at: usize, down: bool) -> Option<u32> {
-  let other = if down { at.checked_add(1)? } else { at.checked_sub(1)? };
-  list.get(other).map(|s| s.slot)
-}
-
-// what a move did to the list: onto a free slot it goes there, onto a taken one the two trade places
-pub fn moved(list: &mut [Slot], from: u32, to: u32) {
-  if from == to || !list.iter().any(|s| s.slot == from) {
-    return;
-  }
-  for s in list.iter_mut() {
-    if s.slot == from {
-      s.slot = to;
-    } else if s.slot == to {
-      s.slot = from;
-    }
-  }
-  list.sort_by_key(|s| s.slot);
 }
 
 pub fn renamed(list: &mut [Slot], slot: u32, name: &str) {
@@ -215,7 +184,7 @@ mod tests {
     let g = gone(&json!({"emotes": [
       {"id": 7, "custom_name": "pog", "slot_number": 3}, {"id": 0, "custom_name": "x"}, {"custom_name": "y"}
     ]}));
-    assert_eq!(g, [Gone { id: 7, name: "pog".into(), slot: 3 }]);
+    assert_eq!(g, [Gone { id: 7, name: "pog".into() }]);
     let many = json!({"emotes": (1..300).map(|i| json!({"id": i, "custom_name": "e"})).collect::<Vec<_>>()});
     assert_eq!(gone(&many).len(), MAX_GONE);
     let sv = saved(&json!({"sets": [
@@ -242,36 +211,20 @@ mod tests {
   }
 
   #[test]
-  fn slot_numbers_and_channels_are_checked_like_the_server() {
-    assert_eq!(slot_number(" 0 "), Ok(0));
-    assert_eq!(slot_number("4999"), Ok(4999));
-    for bad in ["5000", "-1", "x", "", "1.5", "99999999999"] {
-      assert!(slot_number(bad).is_err(), "{bad}");
-    }
+  fn channels_are_checked_like_the_server() {
     assert_eq!(channel("#Forsen").as_deref(), Ok("forsen"));
     assert!(channel("a/b").is_err() && channel("").is_err() && channel(&"x".repeat(51)).is_err());
     assert!(channel(&"x".repeat(50)).is_ok());
   }
 
   #[test]
-  fn a_swap_trades_slots_and_a_free_slot_is_taken() {
-    let mut l = vec![s(1, "a"), s(2, "b"), s(7, "c")];
-    assert_eq!(neighbour(&l, 0, true), Some(2));
-    assert_eq!(neighbour(&l, 0, false), None);
-    assert_eq!(neighbour(&l, 2, true), None);
-    assert_eq!(neighbour(&l, 2, false), Some(2));
-    moved(&mut l, 1, 2);
-    assert_eq!(l.iter().map(|s| (s.slot, &*s.name)).collect::<Vec<_>>(), [(1, "b"), (2, "a"), (7, "c")]);
-    moved(&mut l, 2, 40);
-    assert_eq!(l.iter().map(|s| (s.slot, &*s.name)).collect::<Vec<_>>(), [(1, "b"), (7, "c"), (40, "a")]);
-    // an empty source or the same slot changes nothing
-    let before = l.clone();
-    moved(&mut l, 3, 4);
-    moved(&mut l, 7, 7);
-    assert_eq!(l, before);
+  fn a_rename_and_a_drop_change_the_row_they_name() {
+    let mut l = vec![s(1, "a"), s(7, "c")];
     renamed(&mut l, 7, "cc");
     assert_eq!(&*l[1].name, "cc");
+    renamed(&mut l, 3, "nope");
+    assert_eq!(l.iter().map(|s| &*s.name).collect::<Vec<_>>(), ["a", "cc"]);
     assert_eq!(dropped(&mut l, 7).map(|s| s.name), Some("cc".into()));
-    assert!(dropped(&mut l, 7).is_none() && l.len() == 2);
+    assert!(dropped(&mut l, 7).is_none() && l.len() == 1);
   }
 }
