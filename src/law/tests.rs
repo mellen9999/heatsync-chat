@@ -55,6 +55,7 @@ struct Em {
   pic: Option<String>,
   hash: Option<String>,
   season: Option<law::Season>,
+  real: Option<String>,
 }
 impl Pic for Em {
   fn provider(&self) -> &str {
@@ -80,6 +81,9 @@ impl Pic for Em {
   }
   fn season(&self) -> Option<law::Season> {
     self.season
+  }
+  fn real(&self) -> Option<&str> {
+    self.real.as_deref()
   }
 }
 
@@ -147,7 +151,7 @@ fn build_world(file: &Map<String, Value>, raw: &Map<String, Value>, rng: &mut Rn
   let mut alias_of: HashMap<String, String> = HashMap::new();
   for (alias, r) in obj(&file["emotes"], "emotes")? {
     let r = obj(r, alias)?;
-    known(r, &["p", "id", "name", "zw", "pop", "pic", "hash", "season"], alias)?;
+    known(r, &["p", "id", "name", "zw", "pop", "pic", "hash", "season", "real"], alias)?;
     let e = Em {
       p: r["p"].as_str().ok_or("emote without p")?.to_string(),
       id: r["id"].as_str().ok_or("emote without id")?.to_string(),
@@ -156,6 +160,7 @@ fn build_world(file: &Map<String, Value>, raw: &Map<String, Value>, rng: &mut Rn
       pop: r.get("pop").and_then(Value::as_u64).unwrap_or(0),
       pic: r.get("pic").and_then(Value::as_str).map(String::from),
       hash: r.get("hash").and_then(Value::as_str).map(String::from),
+      real: r.get("real").and_then(Value::as_str).map(String::from),
       season: match r.get("season").and_then(Value::as_str) {
         None => None,
         Some(x) => Some(law::Season::parse(x).ok_or_else(|| format!("{alias}: unknown season {x}"))?),
@@ -434,7 +439,8 @@ const KNOWN_KIND: [(&str, &[&str]); 5] = [
   ),
 ];
 const STEP: [&str; 8] = ["room", "legs", "picks", "stored", "fold", "text", "textRepeat", "expect"];
-const STEP_EXPECT: [&str; 7] = ["from", "refs", "tokens", "wire", "legWire", "wireIsText", "chips"];
+const STEP_EXPECT: [&str; 10] =
+  ["from", "refs", "tokens", "wire", "legWire", "wireIsText", "chips", "chipCp", "sent", "used"];
 
 fn str_of<'a>(c: &'a Map<String, Value>, k: &str) -> Option<&'a str> {
   c.get(k).and_then(Value::as_str)
@@ -546,6 +552,16 @@ fn run(file: &Map<String, Value>, c: &Value, seed: u32) -> Res<Value> {
           got.insert("wireIsText".into(), json!(hit));
         }
         got.insert("chips".into(), chips_out(&w, &shipped.chips, false));
+        // where each chip stands in the TYPED text: the box keeps what was typed, whatever ships
+        if expect.contains_key("chipCp") {
+          got.insert("chipCp".into(), Value::Array(shipped.chips.iter().map(|d| json!([d.start, d.end])).collect()));
+        }
+        if expect.contains_key("sent") {
+          got.insert("sent".into(), json!(shipped.sent));
+        }
+        if expect.contains_key("used") {
+          got.insert("used".into(), json!(shipped.used));
+        }
         out.push(Value::Object(got));
       }
       Ok(Value::Array(out))

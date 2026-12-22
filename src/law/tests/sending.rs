@@ -29,6 +29,9 @@ enum Cannot {
   KickOwn,
   // a line too long for kick in kick's format goes out as words: the box still shows the chips
   KickOverflow,
+  // a device entry's private alias ships as the picture's own name (law v9): the app keeps no device list yet,
+  // so no word of its box is an alias and the sent text is always the typed one
+  Device,
 }
 
 type Chips = Vec<(String, String)>;
@@ -53,6 +56,9 @@ fn step(
   }
   if expect.contains_key("wireIsText") {
     return Ok(Err(Cannot::KickOverflow));
+  }
+  if expect.contains_key("sent") {
+    return Ok(Err(Cannot::Device));
   }
   let globals = rng.shuffled(&strs(Some(&raw["globals"])));
   let want: Chips = expect["chips"]
@@ -243,8 +249,9 @@ fn the_box_agrees_with_the_law_on_every_send_step_it_can_say() {
   // exact, so a quietly shrinking set fails. each reason is a gap with a name: closing one moves its
   // steps into `said`
   let n = |k| cannot.get(&k).copied().unwrap_or(0);
-  let split = (said, n(Cannot::Edit), n(Cannot::HsGlobal), n(Cannot::KickOwn), n(Cannot::KickOverflow));
-  assert_eq!(split, (30, 7, 0, 1, 1), "the sending split moved");
+  let split =
+    (said, n(Cannot::Edit), n(Cannot::HsGlobal), n(Cannot::KickOwn), n(Cannot::KickOverflow), n(Cannot::Device));
+  assert_eq!(split, (30, 9, 0, 1, 1, 18), "the sending split moved");
   assert!(ROOMLESS.load(Ordering::Relaxed) > 0, "no roomless step reached: the refs check saw nothing");
   assert!(TOLD.load(Ordering::Relaxed) > 0, "no step let a pick ship: the send check saw nothing");
 }
