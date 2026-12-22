@@ -33,6 +33,8 @@ pub(super) enum Step {
   Live,
   SignIn,
   Relink,
+  // a sign-in made only to send is asked once more, this time to read follows (twitch's own screen names it)
+  DeviceAsk,
   Retry,
 }
 
@@ -79,16 +81,18 @@ impl Import {
   }
 
   // the screen's rows: why there are none, or the two buttons and a row per follow the filter keeps
-  // `send_only`: signed in to send on twitch with no account: that sign-in can't read follows, and the words say so
-  fn lines(&self, me: bool, send_only: bool, q: &str) -> (Vec<L>, Vec<Target>) {
+  // `device`: signed in to send on twitch with no account: that sign-in reads the follows at twitch itself once the
+  // person has said yes to twitch's one more permission (the first sign-in never asked it)
+  fn lines(&self, me: bool, device: bool, q: &str) -> (Vec<L>, Vec<Target>) {
     let imp = |s| Target::Imp(s);
-    let (l, tg): (Vec<L>, Vec<Target>) = match (me, self.phase) {
+    let (l, tg): (Vec<L>, Vec<Target>) = match (me || device, self.phase) {
       (false, _) | (_, Phase::Failed(Fail::Login)) => (
-        vec![
-          say(t(if send_only && !me { "settings.import.send_only" } else { "settings.import.login" })),
-          say(t("settings.import.login_btn")),
-        ],
+        vec![say(t("settings.import.login")), say(t("settings.import.login_btn"))],
         vec![Target::None, imp(Step::SignIn)],
+      ),
+      (_, Phase::Failed(Fail::Scope)) if !me => (
+        vec![say(t("settings.import.device_ask")), say(t("settings.import.device_go"))],
+        vec![Target::None, imp(Step::DeviceAsk)],
       ),
       (_, Phase::Reading) => (vec![say(t("settings.import.reading"))], vec![Target::None]),
       (_, Phase::Failed(Fail::Expired)) => (
@@ -160,7 +164,7 @@ impl App {
 
   // ask for the follows (not while one ask is out)
   fn import_ask(&mut self) {
-    if self.me.is_none() {
+    if self.me.is_none() && self.sendas.on(Platform::Twitch).is_none() {
       self.import.phase = Phase::Failed(Fail::Login);
       return;
     }
@@ -205,7 +209,8 @@ impl App {
   // the screen's rows, read fresh
   pub(super) fn import_refresh(&mut self) {
     let Some(s) = self.screen.as_ref().filter(|s| s.page() == Page::Import) else { return };
-    let (lines, marks) = self.import.lines(self.me.is_some(), self.sendas.on(Platform::Twitch).is_some(), &s.q.text);
+    let (lines, marks) =
+      self.import.lines(self.me.is_some(), self.me.is_none() && self.sendas.on(Platform::Twitch).is_some(), &s.q.text);
     if let Some(s) = &mut self.screen {
       (s.shown, s.marks) = (lines, marks);
       let (l, _) = s.lines(&self.set);
@@ -260,6 +265,14 @@ impl App {
       Step::Relink => {
         self.import.msg = t("settings.import.relinking").into();
         self.net.send(Cmd::Relink("base"));
+      }
+      // the browser opens on the sign-in made once more with the follows read; when it lands the list is read by itself.
+      // a "no" there (or a closed window) brings the screen back to this question with the old sign-in as it was
+      Step::DeviceAsk => {
+        self.import.phase = Phase::Reading;
+        self.import.asked = Some(Instant::now());
+        self.net.send(Cmd::DeviceLogin(Provider::Twitch, true));
+        self.import_refresh();
       }
       Step::Retry => self.import_reload(),
     }
@@ -540,25 +553,43 @@ mod tests {
     assert!(app.canvas.inked(theme::green()) > 20, "live rows read green");
   }
 
-  // signed in on twitch only to send: the import says that sign-in can't read follows (not just "log in")
+  // signed in on twitch only to send (no heatsync login): the import asks, in plain words, for twitch's one more
+  // permission before anything leaves; a "no" brings the question back; a yes reads the list at twitch
   #[test]
-  fn a_send_only_sign_in_is_told_it_cannot_import_and_the_way_in_stays() {
+  fn a_send_only_sign_in_asks_in_plain_words_then_reads_follows_when_twitch_says_yes() {
     let (mut app, mut asked) = app();
     app.me = None;
     app.toggle_import();
     sent(&mut asked);
     assert_eq!(texts(&app)[0], "log in with twitch to import your follows, sorted by who's live | ");
+    app.toggle_import();
     app.on_grant(Platform::Twitch, Some("mellen".into()));
-    assert_eq!(
-      texts(&app),
-      [
-        "your sign-in is only for sending and can't read your follows: log in with twitch to import them | ",
-        "log in | "
-      ]
-    );
-    // a kick sign-in says nothing of the sort
+    app.toggle_import();
+    // the sign-in is not a heatsync login, and the ask still goes out: the net side reads at twitch with it
+    assert_eq!(asks(&mut asked), 1);
+    assert_eq!(texts(&app), ["reading your twitch follows… | "]);
+    // the first sign-in never asked for follows: twitch's answer is that this one cannot read them yet
+    app.on_net(NetEvent::Import(Err(Fail::Scope)));
+    assert_eq!(texts(&app), ["twitch will ask to let heatsync read who you follow | ", "continue to twitch | "]);
+    assert!(sent(&mut asked).is_empty(), "nothing leaves until the person presses it");
+    // pressing it asks for the one scope more, once, and waits for the browser
+    app.import_pick(Step::DeviceAsk);
+    let cmds = sent(&mut asked);
+    assert_eq!(cmds.iter().filter(|c| matches!(c, Cmd::DeviceLogin(Provider::Twitch, true))).count(), 1);
+    assert_eq!(cmds.len(), 1, "no heatsync call of any kind");
+    assert_eq!(texts(&app), ["reading your twitch follows… | "]);
+    // a "no" at twitch (or a closed window): the question is back, the sign-in as it was
+    app.on_net(NetEvent::Import(Err(Fail::Scope)));
+    assert_eq!(texts(&app)[1], "continue to twitch | ");
+    // a yes: the same list an account's import shows, picked the same way
+    app.import_pick(Step::DeviceAsk);
+    app.on_net(NetEvent::Import(Ok(got())));
+    assert_eq!(texts(&app)[0], "add selected | 2 picked");
+    // a kick sign-in has no follows read: it is told to log in, as before
     app.on_grant(Platform::Twitch, None);
     app.on_grant(Platform::Kick, Some("mellen".into()));
+    app.import_reset();
+    app.import_ask();
     assert_eq!(texts(&app)[0], "log in with twitch to import your follows, sorted by who's live | ");
   }
 }

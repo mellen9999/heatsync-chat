@@ -66,6 +66,51 @@ pub fn live_in(v: &Value) -> Vec<Box<str>> {
     .collect()
 }
 
+// one page of helix Get Followed Channels, for a sign-in that reads follows at twitch itself: the rows (checked,
+// lowercase, in twitch's order) and the cursor of the next page. None = no list in the body (no answer)
+pub fn parse_helix_page(v: &Value) -> Option<(Vec<Follow>, Option<String>)> {
+  let list = v.get("data")?.as_array()?;
+  let mut rows = Vec::new();
+  for c in list {
+    let Some(login) = c.get("broadcaster_login").and_then(Value::as_str).map(str::to_ascii_lowercase) else { continue };
+    if !ident::twitch_login(&login) {
+      continue;
+    }
+    let nm = name(c.get("broadcaster_name").and_then(Value::as_str).unwrap_or(""), &login);
+    rows.push(Follow { login: login.into(), name: nm, live: false });
+  }
+  Some((rows, cursor(v)))
+}
+
+// the logins one page of helix Get Followed Streams says are live now (checked, lowercase), and the next cursor
+pub fn live_helix(v: &Value) -> (Vec<Box<str>>, Option<String>) {
+  let live = v
+    .get("data")
+    .and_then(Value::as_array)
+    .map(|a| {
+      a.iter()
+        .filter_map(|s| s.get("user_login").and_then(Value::as_str))
+        .map(str::to_ascii_lowercase)
+        .filter(|l| ident::twitch_login(l))
+        .map(Into::into)
+        .collect()
+    })
+    .unwrap_or_default();
+  (live, cursor(v))
+}
+
+fn cursor(v: &Value) -> Option<String> {
+  let c = v.get("pagination")?.get("cursor")?.as_str()?;
+  // a cursor goes back into a url: only what twitch's own look like (base64url-ish), never anything else
+  (!c.is_empty() && c.len() <= 512 && c.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_=.".contains(&b)))
+    .then(|| c.to_owned())
+}
+
+// whether twitch's validate scopes include the follows read
+pub fn may_read_follows(scopes: &[String]) -> bool {
+  scopes.iter().any(|s| s == "user:read:follows")
+}
+
 // live ones first, then a to z
 pub fn sort(rows: &mut [Follow]) {
   rows.sort_by(|a, b| b.live.cmp(&a.live).then_with(|| a.login.cmp(&b.login)));
@@ -75,6 +120,36 @@ pub fn sort(rows: &mut [Follow]) {
 mod tests {
   use super::*;
   use serde_json::json;
+
+  #[test]
+  fn helix_pages_are_checked_and_the_cursor_is_only_twitchs_own_shape() {
+    let page = json!({
+      "data": [
+        {"broadcaster_login": "Alpha", "broadcaster_name": "Alpha"},
+        {"broadcaster_login": "beta", "broadcaster_name": "Beta Prime"},
+        {"broadcaster_login": "not a login"},
+        {"nothing": 1}
+      ],
+      "pagination": {"cursor": "eyJiIjpudWxsfQ"}
+    });
+    let (rows, next) = parse_helix_page(&page).unwrap();
+    assert_eq!(rows.iter().map(|r| &*r.login).collect::<Vec<_>>(), ["alpha", "beta"]);
+    assert_eq!(&*rows[1].name, "Beta Prime");
+    assert_eq!(next.as_deref(), Some("eyJiIjpudWxsfQ"));
+    assert_eq!(parse_helix_page(&json!({"data": "x"})), None);
+    assert_eq!(
+      parse_helix_page(&json!({"data": [], "pagination": {}})).unwrap().1,
+      None,
+      "the last page has no cursor"
+    );
+    for bad in ["a&user_id=1", "a b", "../x"] {
+      assert_eq!(parse_helix_page(&json!({"data": [], "pagination": {"cursor": bad}})).unwrap().1, None, "{bad}");
+    }
+    let (live, _) = live_helix(&json!({"data": [{"user_login": "Beta"}, {"user_login": "no no"}]}));
+    assert_eq!(live.iter().map(|l| &**l).collect::<Vec<_>>(), ["beta"]);
+    assert!(may_read_follows(&["chat:read".into(), "user:read:follows".into()]));
+    assert!(!may_read_follows(&["chat:read".into(), "user:read:emotes".into()]));
+  }
 
   #[test]
   fn rows_are_checked_deduped_and_named_only_when_the_name_says_more() {

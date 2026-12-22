@@ -611,7 +611,7 @@ impl App {
       NetEvent::FollowCount(_) | NetEvent::FollowSnapshot(_) | NetEvent::FollowChange(_) if self.me.is_none() => {}
       NetEvent::FollowCount(n) => self.following.count = n,
       NetEvent::Following(res) => self.on_following(res),
-      NetEvent::Import(_) if self.me.is_none() => {}
+      NetEvent::Import(_) if self.me.is_none() && self.sendas.on(Platform::Twitch).is_none() => {}
       NetEvent::Import(res) => self.on_import(res),
       NetEvent::LiveDots { twitch, kick } => {
         self.on_live_dots([(Platform::Twitch, twitch.0, twitch.1), (Platform::Kick, kick.0, kick.1)])

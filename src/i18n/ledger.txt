@@ -1748,6 +1748,8 @@ settings.import.add_selected	d44639d5	5efec492
 settings.import.added.one	8710da4a	9db680d5
 settings.import.added.other	d88787bb	36d41bca
 settings.import.all_here	f4aa0b03	b3cda653
+settings.import.device_ask	1ad0fc86	79ba143e
+settings.import.device_go	901a34a4	23dda1b7
 settings.import.down	26ab5738	8eebe01d
 settings.import.expired	9a0362ae	e0ba17ec
 settings.import.live	07f017af	7e1ebfc3
@@ -1764,7 +1766,6 @@ settings.import.relinking	5ddc6512	857629c2
 settings.import.retry	5569785a	78a132b1
 settings.import.scope	610af5db	a00d8bee
 settings.import.select_live	39fe2a7d	1c11383e
-settings.import.send_only	f49befe5	19e610bc
 settings.import.title	2ab194de	1c472f21
 settings.import.title_cut	eb79174b	20bf3761
 settings.import.title_ready	f02d54b0	bf9f3e07

@@ -60,7 +60,7 @@ pub enum Cmd {
   // give up a sign-in that's waiting on the browser
   CancelLogin,
   // sign in with a platform only to send there: no heatsync account (see device.rs)
-  DeviceLogin(Provider),
+  DeviceLogin(Provider, bool),
   // end that sign-in
   DeviceLogout(Platform),
   // twitch irc turned this chat token down: get a fresh one
@@ -157,6 +157,8 @@ struct State {
 // a send-only sign-in waiting on the browser
 struct DevWaiting {
   provider: Provider,
+  // the person pressed "import my follows": the import runs the moment the login lands
+  follows: bool,
   task: tokio::task::JoinHandle<Result<grant::Grant, String>>,
 }
 
@@ -280,7 +282,7 @@ pub async fn run(
           Some(cur) => st.start_login(provider, pack, Some(cur)),
         },
         Some(Cmd::CancelLogin) => st.cancel_login(t("net1.session.login_cancelled")),
-        Some(Cmd::DeviceLogin(provider)) => st.start_device(provider),
+        Some(Cmd::DeviceLogin(provider, follows)) => st.start_device(provider, follows),
         Some(Cmd::DeviceLogout(p)) => st.device_out(p),
         Some(Cmd::ChatRefused(bad)) if st.grant_refused_by_twitch(&bad) => {}
         Some(Cmd::ChatRefused(bad)) => {
@@ -360,7 +362,7 @@ pub async fn run(
           tokio::spawn(super::following::run(st.http.clone(), st.token.clone(), authors, st.out.clone()));
         }
         Some(Cmd::Import) => {
-          tokio::spawn(super::import::run(st.http.clone(), st.token.clone(), st.out.clone()));
+          tokio::spawn(super::import::run(st.http.clone(), st.token.clone(), st.twitch_g.clone(), st.out.clone()));
         }
         Some(Cmd::Blocked(room, op)) => {
           tokio::spawn(super::blocked::run(st.http.clone(), st.token.clone(), room, op, st.out.clone()));
@@ -549,6 +551,9 @@ impl State {
       return;
     }
     self.out.send(NetEvent::LoginWait(false));
+    if dev.as_ref().is_some_and(|d| d.follows) {
+      self.out.send(NetEvent::Import(Err(super::import::Fail::Scope)));
+    }
     if !say.is_empty() {
       self.out.status(say);
     }

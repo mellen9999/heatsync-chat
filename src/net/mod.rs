@@ -792,7 +792,7 @@ pub enum Cmd {
   Login(auth::Provider),
   Link(auth::Provider),
   // sign in with a platform only to send chat there: no heatsync account, the token stays on this machine
-  DeviceLogin(auth::Provider),
+  DeviceLogin(auth::Provider, bool),
   // end that sign-in for a platform (twitch's token is revoked there too)
   DeviceLogout(Platform),
   // give up the sign-in that's waiting on the browser
@@ -1185,8 +1185,8 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       Cmd::Link(p) => {
         let _ = sess_tx.send(session::Cmd::Link(p, "base"));
       }
-      Cmd::DeviceLogin(p) => {
-        let _ = sess_tx.send(session::Cmd::DeviceLogin(p));
+      Cmd::DeviceLogin(p, follows) => {
+        let _ = sess_tx.send(session::Cmd::DeviceLogin(p, follows));
       }
       Cmd::DeviceLogout(p) => {
         let _ = sess_tx.send(session::Cmd::DeviceLogout(p));

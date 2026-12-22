@@ -385,7 +385,7 @@ impl App {
         }
       }
       (Act::Logout, ..) => self.net.send(Cmd::Logout),
-      (Act::Device(provider), ..) => self.net.send(Cmd::DeviceLogin(provider)),
+      (Act::Device(provider), ..) => self.net.send(Cmd::DeviceLogin(provider, false)),
       (Act::DeviceOut(p), ..) => self.net.send(Cmd::DeviceLogout(p)),
       (Act::Pin, ..) => self.pin_selected(true),
       (Act::Unpin, ..) => self.pin_selected(false),

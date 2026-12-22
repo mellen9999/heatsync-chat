@@ -11,6 +11,7 @@ use crate::net::NetEvent;
 use crate::net::auth::{self, Provider};
 use crate::net::device::{self, Fresh, Keep};
 use crate::net::grant::{self, Valid};
+use crate::net::import;
 use crate::net::irc::{self, Creds};
 use crate::net::standing::Sendable;
 
@@ -24,7 +25,9 @@ impl State {
   }
 
   // a sign-in only to send: the browser step, off to the side like the heatsync one. youtube has none
-  pub(super) fn start_device(&mut self, provider: Provider) {
+  // `follows`: the person pressed "import my follows", so twitch is asked for that one scope more and the import
+  // runs by itself when the login lands (device_done)
+  pub(super) fn start_device(&mut self, provider: Provider, follows: bool) {
     if provider.platform().is_none() {
       return self.out.status(device::youtube_words());
     }
@@ -32,8 +35,8 @@ impl State {
     self.out.status(f("net1.grant.finish", &[("platform", provider.name())]));
     eprintln!("sign-in: opening the browser");
     let http = self.sealed.clone();
-    let task = tokio::spawn(async move { auth::device_login(&http, provider).await });
-    self.dev = Some(DevWaiting { provider, task });
+    let task = tokio::spawn(async move { auth::device_login(&http, provider, follows).await });
+    self.dev = Some(DevWaiting { provider, follows, task });
     self.out.send(NetEvent::LoginWait(true));
   }
 
@@ -45,6 +48,10 @@ impl State {
       if let Err(e) = res {
         eprintln!("sign-in failed: {e}");
         self.out.status(f("net1.session.login_failed", &[("why", &e)]));
+      }
+      // a "no", a timeout or a closed window: the import screen goes back to its question, the old sign-in untouched
+      if w.follows {
+        self.out.send(NetEvent::Import(Err(import::Fail::Scope)));
       }
       return;
     };
@@ -58,6 +65,10 @@ impl State {
       self.grant_refused = None;
       self.grant_refused_at = None;
       self.grant_next = Some(Instant::now());
+    }
+    // "import my follows": the login that can read them is in; read them with it (the app has nothing to press again)
+    if w.follows {
+      tokio::spawn(import::run(self.http.clone(), None, keep, self.out.clone()));
     }
   }
 
@@ -340,11 +351,11 @@ mod tests {
   #[tokio::test]
   async fn a_failed_send_only_sign_in_says_why_and_youtube_says_it_needs_a_heatsync_login() {
     let (mut st, out, _irc) = rig();
-    st.dev = Some(DevWaiting { provider: Provider::Kick, task: tokio::spawn(std::future::pending()) });
+    st.dev = Some(DevWaiting { provider: Provider::Kick, follows: false, task: tokio::spawn(std::future::pending()) });
     st.device_done(Err("login timed out".into())).await;
     assert_eq!(said(&out), ["couldn't log in: login timed out"]);
     assert!(st.dev.is_none() && !st.kick_g.has());
-    st.start_device(Provider::Youtube);
+    st.start_device(Provider::Youtube, false);
     assert_eq!(said(&out), [t("net1.grant.youtube")]);
     assert!(st.dev.is_none());
   }
@@ -352,13 +363,14 @@ mod tests {
   #[tokio::test]
   async fn a_finished_send_only_sign_in_is_kept_announced_and_twitch_is_checked_at_once() {
     let (mut st, out, _irc) = rig();
-    st.dev = Some(DevWaiting { provider: Provider::Twitch, task: tokio::spawn(std::future::pending()) });
+    st.dev =
+      Some(DevWaiting { provider: Provider::Twitch, follows: false, task: tokio::spawn(std::future::pending()) });
     st.device_done(Ok(tok("access-token-1"))).await;
     assert!(st.twitch_g.has() && st.grant_next.is_some());
     assert!(said(&out).contains(&"sending as mellen on twitch, no account".to_string()));
     assert_eq!(grant::load(Platform::Twitch).map(|g| g.login), Some("mellen".into()));
     // a sign-in waiting on the browser is cancelled like the heatsync one
-    st.dev = Some(DevWaiting { provider: Provider::Kick, task: tokio::spawn(std::future::pending()) });
+    st.dev = Some(DevWaiting { provider: Provider::Kick, follows: false, task: tokio::spawn(std::future::pending()) });
     st.cancel_login("");
     assert!(st.dev.is_none());
   }

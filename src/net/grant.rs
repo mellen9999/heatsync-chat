@@ -199,6 +199,36 @@ pub async fn validate_twitch(client: &reqwest::Client, token: &str) -> Valid {
   }
 }
 
+// what twitch says a token is: the app it was made for and what it may do (the follows import reads both). Err = twitch
+// turned the token down (No) or did not answer (Unknown)
+pub struct Known {
+  pub app: String,
+  pub scopes: Vec<String>,
+}
+
+pub async fn twitch_known(client: &reqwest::Client, token: &str) -> Result<Known, Valid> {
+  let r = client
+    .get(format!("{TWITCH_ID}/validate"))
+    .header("authorization", format!("OAuth {token}"))
+    .timeout(Duration::from_secs(10))
+    .send()
+    .await
+    .map_err(|_| Valid::Unknown)?;
+  match r.status().as_u16() {
+    200 => {}
+    401 => return Err(Valid::No),
+    _ => return Err(Valid::Unknown),
+  }
+  let v = http::read_json(r, MAX_REPLY).await.map_err(|_| Valid::Unknown)?;
+  let app = v.get("client_id").and_then(|i| i.as_str()).filter(|i| app_id_ok(i)).ok_or(Valid::Unknown)?;
+  let scopes = v
+    .get("scopes")
+    .and_then(|s| s.as_array())
+    .map(|a| a.iter().filter_map(|s| s.as_str()).filter(|s| s.len() <= 64).map(str::to_owned).collect())
+    .unwrap_or_default();
+  Ok(Known { app: app.to_owned(), scopes })
+}
+
 // twitch's app id, from twitch itself: the validate answer names the app the token was made for. what revoke
 // asks for, so a change of the app's id (or a rotated one) needs no release. none = not answered (an expired token
 // is turned away there)
