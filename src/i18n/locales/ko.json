@@ -1411,6 +1411,7 @@
  "net1.decoder_gone": "사진 로딩이 멈춤: heatsync-chat 재시작",
  "net1.grant.dropped": "{platform}이(가) 로그인을 거부했어요: 다시 로그인하세요 (ctrl-l)",
  "net1.grant.finish": "브라우저에서 {platform} 로그인을 마무리하세요 (esc로 취소)",
+ "net1.grant.finish_mod": "브라우저에서 {platform} 로그인을 마치세요: 모더레이터인 곳에서 차단, 타임아웃, 삭제도 허용되고 그 밖에는 없어요 (esc로 취소)",
  "net1.grant.out_here_only": "여기서만 로그아웃했어요. {platform}이(가) 로그인을 끝내지 않았어요: {platform} 설정에서 끝내세요",
  "net1.grant.signed_in": "{platform}에서 {name}(으)로 전송 중, 계정 없음",
  "net1.grant.signed_out": "더 이상 {platform}에서 전송하지 않아요",

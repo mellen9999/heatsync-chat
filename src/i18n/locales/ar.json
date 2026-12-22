@@ -1461,6 +1461,7 @@
  "net1.decoder_gone": "توقف تحميل الصور: أعد تشغيل heatsync-chat",
  "net1.grant.dropped": "رفض {platform} تسجيل دخولك: سجّل الدخول مجددًا للإرسال (ctrl-l)",
  "net1.grant.finish": "أكمل تسجيل الدخول عبر {platform} في متصفحك (esc للإلغاء)",
+ "net1.grant.finish_mod": "أكمل تسجيل الدخول إلى {platform} في المتصفح: يسمح أيضًا بالحظر والكتم المؤقت والحذف حيث أنت مشرف، لا شيء غير ذلك (esc للإلغاء)",
  "net1.grant.out_here_only": "تم تسجيل الخروج هنا فقط، ولم ينهِ {platform} تسجيل الدخول: أنهِه من إعدادات {platform}",
  "net1.grant.signed_in": "الإرسال باسم {name} على {platform}، بدون حساب",
  "net1.grant.signed_out": "لم يعد الإرسال على {platform} متاحًا",

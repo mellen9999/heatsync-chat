@@ -1411,6 +1411,7 @@
  "net1.decoder_gone": "图片已停止加载：请重启 heatsync-chat",
  "net1.grant.dropped": "{platform} 拒绝了你的登录：请重新登录后再发送 (ctrl-l)",
  "net1.grant.finish": "请在浏览器中完成 {platform} 登录（esc 取消）",
+ "net1.grant.finish_mod": "在浏览器中完成 {platform} 登录：它还允许在你是管理员的地方封禁、禁言和删除，仅此而已 (esc 取消)",
  "net1.grant.out_here_only": "仅在此处退出，{platform} 没有结束这次登录：请在 {platform} 设置中结束",
  "net1.grant.signed_in": "正以 {name} 的身份在 {platform} 发送，无需账号",
  "net1.grant.signed_out": "已不再在 {platform} 发送",

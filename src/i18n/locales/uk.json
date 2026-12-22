@@ -1431,6 +1431,7 @@
  "net1.decoder_gone": "картинки перестали завантажуватись: перезапусти heatsync-chat",
  "net1.grant.dropped": "{platform} відхилив вхід: увійдіть знову, щоб надсилати (ctrl-l)",
  "net1.grant.finish": "завершіть вхід через {platform} у браузері (esc скасовує)",
+ "net1.grant.finish_mod": "заверши вхід через {platform} у браузері: він також дозволяє бан, таймаут і видалення там, де ти модератор, більше нічого (esc скасовує)",
  "net1.grant.out_here_only": "ви вийшли лише тут, {platform} не завершив вхід: завершіть його в налаштуваннях {platform}",
  "net1.grant.signed_in": "надсилання від імені {name} у {platform}, без акаунта",
  "net1.grant.signed_out": "надсилання в {platform} вимкнено",

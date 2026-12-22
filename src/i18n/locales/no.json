@@ -1421,6 +1421,7 @@
  "net1.decoder_gone": "bilder sluttet å laste: start heatsync-chat på nytt",
  "net1.grant.dropped": "{platform} avviste innloggingen din: logg inn på nytt for å sende (ctrl-l)",
  "net1.grant.finish": "fullfør innloggingen med {platform} i nettleseren (esc avbryter)",
+ "net1.grant.finish_mod": "fullfør innloggingen med {platform} i nettleseren: den tillater også utestenging, timeout og sletting der du er mod, ikke noe mer (esc avbryter)",
  "net1.grant.out_here_only": "bare logget ut her, {platform} avsluttet ikke innloggingen: avslutt den i {platform}-innstillingene dine",
  "net1.grant.signed_in": "sender som {name} på {platform}, uten konto",
  "net1.grant.signed_out": "sender ikke lenger på {platform}",

@@ -16,6 +16,10 @@ use crate::net::irc::{self, Creds};
 use crate::net::standing::Sendable;
 
 impl State {
+  pub(super) fn keep_of(&self, p: Platform) -> Option<&Keep> {
+    self.keep(p)
+  }
+
   pub(super) fn keep(&self, p: Platform) -> Option<&Keep> {
     match p {
       Platform::Twitch => Some(&self.twitch_g),
@@ -26,16 +30,19 @@ impl State {
 
   // a sign-in only to send: the browser step, off to the side like the heatsync one. youtube has none
   // `follows`: the person pressed "import my follows", so twitch is asked for that one scope more and the import
-  // runs by itself when the login lands (device_done)
-  pub(super) fn start_device(&mut self, provider: Provider, follows: bool) {
+  // runs by itself when the login lands (device_done). `mod_too`: the sign-in also allows ban, timeout and delete
+  // (a first sign-in never does)
+  pub(super) fn start_device(&mut self, provider: Provider, follows: bool, mod_too: bool) {
     if provider.platform().is_none() {
       return self.out.status(device::youtube_words());
     }
     self.cancel_login("");
-    self.out.status(f("net1.grant.finish", &[("platform", provider.name())]));
+    // the mod ask says plainly what it adds: the one place the person is told before the platform's own screen
+    let key = if mod_too { "net1.grant.finish_mod" } else { "net1.grant.finish" };
+    self.out.status(f(key, &[("platform", provider.name())]));
     eprintln!("sign-in: opening the browser");
     let http = self.sealed.clone();
-    let task = tokio::spawn(async move { auth::device_login(&http, provider, follows).await });
+    let task = tokio::spawn(async move { auth::device_login(&http, provider, follows, mod_too).await });
     self.dev = Some(DevWaiting { provider, follows, task });
     self.out.send(NetEvent::LoginWait(true));
   }
@@ -355,7 +362,7 @@ mod tests {
     st.device_done(Err("login timed out".into())).await;
     assert_eq!(said(&out), ["couldn't log in: login timed out"]);
     assert!(st.dev.is_none() && !st.kick_g.has());
-    st.start_device(Provider::Youtube, false);
+    st.start_device(Provider::Youtube, false, false);
     assert_eq!(said(&out), [t("net1.grant.youtube")]);
     assert!(st.dev.is_none());
   }

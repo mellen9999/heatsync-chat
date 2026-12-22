@@ -1421,6 +1421,7 @@
  "net1.decoder_gone": "bilder slutade laddas: starta om heatsync-chat",
  "net1.grant.dropped": "{platform} avvisade din inloggning: logga in igen för att skicka (ctrl-l)",
  "net1.grant.finish": "slutför inloggningen med {platform} i webbläsaren (esc avbryter)",
+ "net1.grant.finish_mod": "slutför inloggningen med {platform} i webbläsaren: den tillåter också bannlysning, timeout och radering där du är mod, inget annat (esc avbryter)",
  "net1.grant.out_here_only": "utloggad bara här, {platform} avslutade inte inloggningen: avsluta den i dina {platform}-inställningar",
  "net1.grant.signed_in": "skickar som {name} på {platform}, utan konto",
  "net1.grant.signed_out": "skickar inte längre på {platform}",

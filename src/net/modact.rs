@@ -61,6 +61,8 @@ pub enum Fail {
   Relink,
   // youtube moderation needs the opt-in youtube permission (the one chat sending uses)
   YtPermission,
+  // a platform sign-in made only to chat (no heatsync login) has no mod permission yet: allow it once (devmod.rs)
+  DeviceMod(Platform),
   Other(String),
 }
 
@@ -132,8 +134,36 @@ const PACE: Duration = Duration::from_millis(1050);
 const RETRIES: usize = 3;
 const BUDGET: Duration = Duration::from_secs(150);
 
+pub type Step<'a> = std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), Fail>> + Send + 'a>>;
+
+// how one delete of a /nuke is made: a heatsync login here, a platform sign-in in devmod.rs
+pub trait Doer: Send + Sync {
+  fn go<'a>(&'a self, r: &'a Req) -> Step<'a>;
+}
+
+struct Heat {
+  http: reqwest::Client,
+  token: Option<String>,
+}
+
+impl Doer for Heat {
+  fn go<'a>(&'a self, r: &'a Req) -> Step<'a> {
+    Box::pin(async move {
+      match &self.token {
+        None => Err(Fail::Auth),
+        Some(t) => act(&self.http, t, r).await,
+      }
+    })
+  }
+}
+
 // /nuke's deletes, one after another. a login that is out (Auth, Relink) ends it: the rest would only fail alike
 pub async fn nuke(http: reqwest::Client, token: Option<String>, reqs: Vec<Req>, term: String, out: Out) {
+  nuke_with(reqs, term, out, &Heat { http, token }).await;
+}
+
+// the same run with the way one delete is made left to the caller
+pub async fn nuke_with(reqs: Vec<Req>, term: String, out: Out, doer: &impl Doer) {
   let total = reqs.len();
   let (mut ok, mut fail) = (Vec::new(), None);
   let end = Instant::now() + BUDGET;
@@ -143,10 +173,7 @@ pub async fn nuke(http: reqwest::Client, token: Option<String>, reqs: Vec<Req>, 
     }
     let mut tries = 0;
     let res = loop {
-      let res = match &token {
-        None => Err(Fail::Auth),
-        Some(t) => act(&http, t, &r).await,
-      };
+      let res = doer.go(&r).await;
       match res {
         Err(Fail::Other(e)) if e == t(SLOW) && tries < RETRIES && Instant::now() < end => {
           tries += 1;
@@ -157,7 +184,7 @@ pub async fn nuke(http: reqwest::Client, token: Option<String>, reqs: Vec<Req>, 
     };
     match res {
       Ok(()) => ok.push((r.platform, r.chan, r.msg_id.unwrap_or_default())),
-      Err(f @ (Fail::Auth | Fail::Relink)) => {
+      Err(f @ (Fail::Auth | Fail::Relink | Fail::DeviceMod(_))) => {
         fail = Some(f);
         break 'all;
       }

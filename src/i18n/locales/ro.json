@@ -1431,6 +1431,7 @@
  "net1.decoder_gone": "pozele nu se mai încarcă: repornește heatsync-chat",
  "net1.grant.dropped": "{platform} a refuzat autentificarea: autentifică-te din nou pentru a trimite (ctrl-l)",
  "net1.grant.finish": "termină autentificarea cu {platform} în browser (esc anulează)",
+ "net1.grant.finish_mod": "termină autentificarea cu {platform} în browser: permite și ban, timeout și ștergere unde ești mod, nimic altceva (esc anulează)",
  "net1.grant.out_here_only": "deconectat doar aici, {platform} nu a încheiat autentificarea: încheie-o în setările {platform}",
  "net1.grant.signed_in": "trimiți ca {name} pe {platform}, fără cont",
  "net1.grant.signed_out": "nu mai trimiți pe {platform}",

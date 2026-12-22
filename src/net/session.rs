@@ -61,6 +61,7 @@ pub enum Cmd {
   CancelLogin,
   // sign in with a platform only to send there: no heatsync account (see device.rs)
   DeviceLogin(Provider, bool),
+  DeviceMod(Provider),
   // end that sign-in
   DeviceLogout(Platform),
   // twitch irc turned this chat token down: get a fresh one
@@ -282,7 +283,8 @@ pub async fn run(
           Some(cur) => st.start_login(provider, pack, Some(cur)),
         },
         Some(Cmd::CancelLogin) => st.cancel_login(t("net1.session.login_cancelled")),
-        Some(Cmd::DeviceLogin(provider, follows)) => st.start_device(provider, follows),
+        Some(Cmd::DeviceLogin(provider, follows)) => st.start_device(provider, follows, false),
+        Some(Cmd::DeviceMod(provider)) => st.start_device(provider, false, true),
         Some(Cmd::DeviceLogout(p)) => st.device_out(p),
         Some(Cmd::ChatRefused(bad)) if st.grant_refused_by_twitch(&bad) => {}
         Some(Cmd::ChatRefused(bad)) => {
@@ -340,11 +342,20 @@ pub async fn run(
             tokio::spawn(super::mutes::load(st.http.clone(), t, st.out.clone()));
           }
         }
+        // no heatsync login: a platform sign-in made to send does it, straight to the platform (devmod.rs)
+        Some(Cmd::Mod(r)) if st.token.is_none() && st.keep_of(r.platform).is_some_and(|k| k.has()) => {
+          let (tw, kk) = (st.twitch_g.clone(), st.kick_g.clone());
+          tokio::spawn(super::devmod::run(st.sealed.clone(), tw, kk, r, st.out.clone()));
+        }
         Some(Cmd::Mod(r)) => {
           tokio::spawn(super::modact::run(st.http.clone(), st.token.clone(), r, st.out.clone()));
         }
         Some(Cmd::Clip(login, chan)) => {
           tokio::spawn(super::twclip::run(st.http.clone(), st.token.clone(), login, chan, st.out.clone()));
+        }
+        Some(Cmd::Nuke(reqs, term)) if st.token.is_none() && (st.twitch_g.has() || st.kick_g.has()) => {
+          let (tw, kk) = (st.twitch_g.clone(), st.kick_g.clone());
+          tokio::spawn(super::devmod::nuke(st.sealed.clone(), tw, kk, reqs, term, st.out.clone()));
         }
         Some(Cmd::Nuke(reqs, term)) => {
           tokio::spawn(super::modact::nuke(st.http.clone(), st.token.clone(), reqs, term, st.out.clone()));

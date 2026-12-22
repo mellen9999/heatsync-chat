@@ -1421,6 +1421,7 @@
  "net1.decoder_gone": "afbeeldingen laden niet meer: herstart heatsync-chat",
  "net1.grant.dropped": "{platform} wees je login af: log opnieuw in om te sturen (ctrl-l)",
  "net1.grant.finish": "rond het inloggen met {platform} af in je browser (esc annuleert)",
+ "net1.grant.finish_mod": "rond het inloggen met {platform} af in de browser: het staat ook bannen, timeouts en verwijderen toe waar je mod bent, verder niets (esc breekt af)",
  "net1.grant.out_here_only": "alleen hier uitgelogd, {platform} heeft de login niet beëindigd: beëindig hem in je {platform}-instellingen",
  "net1.grant.signed_in": "je stuurt als {name} op {platform}, zonder account",
  "net1.grant.signed_out": "je stuurt niet meer op {platform}",

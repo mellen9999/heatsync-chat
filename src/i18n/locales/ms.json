@@ -1411,6 +1411,7 @@
  "net1.decoder_gone": "gambar berhenti dimuat: mulakan semula heatsync-chat",
  "net1.grant.dropped": "{platform} menolak log masuk anda: log masuk semula untuk menghantar (ctrl-l)",
  "net1.grant.finish": "selesaikan log masuk dengan {platform} dalam pelayar (esc batal)",
+ "net1.grant.finish_mod": "selesaikan log masuk {platform} dalam pelayar: ia turut membenarkan larangan, timeout dan padam di tempat anda mod, tiada yang lain (esc membatalkan)",
  "net1.grant.out_here_only": "log keluar di sini sahaja, {platform} tidak menamatkan log masuk: tamatkan di tetapan {platform} anda",
  "net1.grant.signed_in": "menghantar sebagai {name} di {platform}, tanpa akaun",
  "net1.grant.signed_out": "tidak lagi menghantar di {platform}",

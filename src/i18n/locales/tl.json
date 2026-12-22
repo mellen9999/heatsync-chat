@@ -1421,6 +1421,7 @@
  "net1.decoder_gone": "huminto ang pag-load ng mga larawan: i-restart ang heatsync-chat",
  "net1.grant.dropped": "tinanggihan ng {platform} ang sign-in mo: mag-sign in ulit para magpadala (ctrl-l)",
  "net1.grant.finish": "tapusin ang pag-sign in gamit ang {platform} sa browser (esc para kanselahin)",
+ "net1.grant.finish_mod": "tapusin ang pag-sign in sa {platform} sa browser: pinapayagan din nito ang ban, timeout at pagbura kung saan ikaw ay mod, wala nang iba (esc para kanselahin)",
  "net1.grant.out_here_only": "naka-sign out dito lang, hindi tinapos ng {platform} ang sign-in: tapusin ito sa settings ng {platform} mo",
  "net1.grant.signed_in": "nagpapadala bilang {name} sa {platform}, walang account",
  "net1.grant.signed_out": "hindi na nagpapadala sa {platform}",

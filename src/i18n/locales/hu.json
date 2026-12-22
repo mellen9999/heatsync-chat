@@ -1421,6 +1421,7 @@
  "net1.decoder_gone": "a képek már nem töltődnek: indítsd újra a heatsync-chatet",
  "net1.grant.dropped": "a(z) {platform} elutasította a bejelentkezésed: jelentkezz be újra (ctrl-l)",
  "net1.grant.finish": "fejezd be a {platform}-bejelentkezést a böngészőben (esc megszakítja)",
+ "net1.grant.finish_mod": "fejezd be a {platform}-belépést a böngészőben: engedi a kitiltást, némítást és törlést is, ahol moderátor vagy, mást nem (esc megszakítja)",
  "net1.grant.out_here_only": "csak itt jelentkeztél ki, a(z) {platform} nem szüntette meg a bejelentkezést: szüntesd meg a(z) {platform} beállításaiban",
  "net1.grant.signed_in": "{name} néven küldesz a(z) {platform} oldalon, fiók nélkül",
  "net1.grant.signed_out": "már nem küldesz a(z) {platform} oldalon",

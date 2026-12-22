@@ -210,6 +210,8 @@ impl App {
         self.say(super::feed::needs_twitch("chat modes"));
         self.net.send(Cmd::Relink("mod"));
       }
+      // chat modes run on a heatsync login only
+      Err(Fail::DeviceMod(_)) => self.say(t("app.login_first_ctrl_l")),
       Err(Fail::Other(e)) => self.say(f("app.status.failed", &[("mode", set.mode.label()), ("why", &e.to_string())])),
     }
     self.wake();

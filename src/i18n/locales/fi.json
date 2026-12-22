@@ -1421,6 +1421,7 @@
  "net1.decoder_gone": "kuvien lataus pysähtyi: käynnistä heatsync-chat uudelleen",
  "net1.grant.dropped": "{platform} hylkäsi kirjautumisesi: kirjaudu uudelleen (ctrl-l)",
  "net1.grant.finish": "viimeistele {platform}-kirjautuminen selaimessa (esc peruu)",
+ "net1.grant.finish_mod": "viimeistele kirjautuminen {platform}iin selaimessa: se sallii myös porttikiellon, aikalisän ja poiston, missä olet moderaattori, ei muuta (esc peruu)",
  "net1.grant.out_here_only": "kirjauduttu ulos vain täällä, {platform} ei päättänyt kirjautumista: päätä se {platform}-asetuksissasi",
  "net1.grant.signed_in": "lähetät nimellä {name} palvelussa {platform}, ilman tiliä",
  "net1.grant.signed_out": "et enää lähetä palvelussa {platform}",

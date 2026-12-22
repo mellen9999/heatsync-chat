@@ -1421,6 +1421,7 @@
  "net1.decoder_gone": "as imagens pararam de carregar: reinicia o heatsync-chat",
  "net1.grant.dropped": "o {platform} recusou o teu início de sessão: entra de novo para enviar (ctrl-l)",
  "net1.grant.finish": "termina o início de sessão com {platform} no navegador (esc cancela)",
+ "net1.grant.finish_mod": "conclui o início de sessão com {platform} no navegador: também permite banir, dar timeout e apagar onde és mod, nada mais (esc cancela)",
  "net1.grant.out_here_only": "terminaste sessão só aqui, o {platform} não terminou o início de sessão: termina nas definições do {platform}",
  "net1.grant.signed_in": "a enviar como {name} no {platform}, sem conta",
  "net1.grant.signed_out": "já não estás a enviar no {platform}",

@@ -1421,6 +1421,7 @@
  "net1.decoder_gone": "le immagini hanno smesso di caricarsi: riavvia heatsync-chat",
  "net1.grant.dropped": "{platform} ha rifiutato il tuo accesso: accedi di nuovo per inviare (ctrl-l)",
  "net1.grant.finish": "completa l'accesso con {platform} nel browser (esc annulla)",
+ "net1.grant.finish_mod": "completa l'accesso a {platform} nel browser: consente anche ban, timeout ed eliminazione dove sei mod, nient'altro (esc annulla)",
  "net1.grant.out_here_only": "disconnesso solo qui, {platform} non ha chiuso l'accesso: chiudilo nelle impostazioni di {platform}",
  "net1.grant.signed_in": "invii come {name} su {platform}, senza account",
  "net1.grant.signed_out": "non invii più su {platform}",

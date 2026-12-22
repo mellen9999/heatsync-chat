@@ -1411,6 +1411,7 @@
  "net1.decoder_gone": "画像の読み込みが停止: heatsync-chat を再起動",
  "net1.grant.dropped": "{platform} がサインインを拒否しました: 送信するには再度サインイン (ctrl-l)",
  "net1.grant.finish": "ブラウザで {platform} のサインインを完了 (esc でキャンセル)",
+ "net1.grant.finish_mod": "ブラウザで {platform} のサインインを完了: モデレーターのチャンネルでのBAN、タイムアウト、削除も許可されます。それ以外はありません (esc でキャンセル)",
  "net1.grant.out_here_only": "ここでのみサインアウトしました。{platform} はサインインを終了しませんでした: {platform} の設定で終了してください",
  "net1.grant.signed_in": "{platform} で {name} として送信中 (アカウントなし)",
  "net1.grant.signed_out": "{platform} への送信を終了しました",

@@ -51,7 +51,16 @@ impl App {
   // do we moderate this room? twitch: our badges say so. kick: our own lines there wear a moderator
   // or broadcaster badge, or it is our own channel. youtube: the same, by our own line's badge in that room
   pub(super) fn can_mod(&self, p: Platform, chan: &str) -> bool {
-    let Some(me) = &self.me else { return false };
+    // no heatsync login: a sign-in made to send, if there is one, with the room's own badges to say who moderates
+    let Some(me) = &self.me else {
+      return match p {
+        Platform::Twitch => self.sendas.on(p).is_some() && self.mod_in.contains(chan),
+        Platform::Kick => {
+          self.kick_mod.contains(chan) || self.sendas.on(p).is_some_and(|k| crate::model::modrole::kick_slug(k) == chan)
+        }
+        Platform::Youtube => false,
+      };
+    };
     match p {
       Platform::Twitch => self.mod_in.contains(chan),
       Platform::Kick => {
@@ -91,7 +100,7 @@ impl App {
   // a live kick line of ours tells whether we moderate that room; a line without the badge takes it
   // back (we were unmodded), like twitch's USERSTATE does
   pub(super) fn kick_role_seen(&mut self, slug: &str, msgs: &[Message]) {
-    let mine = self.me.as_ref().and_then(|m| m.kick.as_deref());
+    let mine = self.me.as_ref().and_then(|m| m.kick.as_deref()).or_else(|| self.sendas.on(Platform::Kick));
     let Some(own) = msgs.iter().rev().find(|m| m.kind.said() && crate::model::modrole::kick_is_me(&m.login, mine))
     else {
       return;
@@ -315,11 +324,16 @@ impl App {
       self.say(f("mod.needs_tab", &[("cmd", what)]));
       return None;
     };
-    if self.me.is_none() {
+    // no heatsync login: the sign-ins made to send do it, twitch and kick only (youtube moderation is heatsync's)
+    let device = self.me.is_none();
+    if device && self.sendas.on(Platform::Twitch).is_none() && self.sendas.on(Platform::Kick).is_none() {
       self.say(t("mod.common.login_first"));
       return None;
     }
     let ready = |s: &(Platform, Box<str>)| {
+      if device && self.sendas.on(s.0).is_none() {
+        return false;
+      }
       s.0 != Platform::Youtube || (yt && self.live.has(s.0, &s.1) && self.can_mod(s.0, &s.1))
     };
     // a platform the tab reads several channels of is acted on where a send would go (its first channel when none
@@ -491,6 +505,7 @@ impl App {
         self.say(super::feed::needs_twitch(t("mod.noun")));
         self.net.send(Cmd::Relink("mod"));
       }
+      Some(Fail::DeviceMod(p)) => self.ask_device_mod(p),
       _ => {
         let n = ok.len();
         self.say(f("mod.nuke.done", &[("n", &n.to_string()), ("total", &total.to_string()), ("term", &term)]));
@@ -503,6 +518,16 @@ impl App {
     }
     self.bar_dirty = true;
     self.wake();
+  }
+
+  // a sign-in made to send has no mod permission yet: the first mod action asks for it, once, in the browser (the
+  // net says in plain words what is added)
+  fn ask_device_mod(&mut self, p: Platform) {
+    let provider = match p {
+      Platform::Kick => crate::net::auth::Provider::Kick,
+      _ => crate::net::auth::Provider::Twitch,
+    };
+    self.net.send(Cmd::DeviceMod(provider));
   }
 
   pub(super) fn on_mod_done(&mut self, d: Done) {
@@ -554,6 +579,7 @@ impl App {
       Err(Fail::YtPermission) => {
         self.say(super::feed::youtube_menu());
       }
+      Err(Fail::DeviceMod(p)) => self.ask_device_mod(p),
       Err(Fail::Other(e)) => self.say(f("mod.failed", &[("verb", verb.word()), ("err", &e)])),
     }
     self.bar_dirty = true;
@@ -600,6 +626,53 @@ mod tests {
   fn typed(app: &mut App, s: &str) {
     app.line.set_text(s.into());
     app.send();
+  }
+
+  // no heatsync login, only a sign-in made to send: the room's own badge says we moderate it, and the action goes out
+  // as an ordinary mod request (the net sends it to the platform with that sign-in)
+  fn device_room(signed_in: bool) -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
+    let (net, rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    app.select(tab);
+    assert!(app.me.is_none());
+    if signed_in {
+      app.on_grant(Platform::Twitch, Some("mellen".into()));
+    }
+    app.on_chat("forsen", Chat::Mod(true));
+    (app, rx)
+  }
+
+  #[test]
+  fn a_send_only_sign_in_moderates_where_the_room_says_we_do_and_a_bare_app_does_not() {
+    let (mut app, mut rx) = device_room(true);
+    assert!(app.can_mod(Platform::Twitch, "forsen"));
+    assert!(!app.can_mod(Platform::Youtube, "@abc"), "youtube moderation is heatsync's");
+    typed(&mut app, "/ban bob");
+    assert_eq!(bans(&mut rx), [("bob".to_owned(), None)]);
+    // nothing signed in at all: the same words as ever, and nothing goes
+    let (mut app, mut rx) = device_room(false);
+    assert!(!app.can_mod(Platform::Twitch, "forsen"));
+    typed(&mut app, "/ban bob");
+    assert!(bans(&mut rx).is_empty());
+    let said = app.tabs[app.active].view.msgs().next_back().map(|m| m.body.to_string()).unwrap_or_default();
+    assert_eq!(said, t("mod.common.login_first"));
+  }
+
+  #[test]
+  fn the_first_mod_action_on_a_chat_only_sign_in_asks_for_the_mod_permission_once_per_try() {
+    let (mut app, mut rx) = device_room(true);
+    while rx.try_recv().is_ok() {}
+    app.on_mod_done(Done {
+      platform: Platform::Twitch,
+      chan: "forsen".into(),
+      verb: Verb::Ban,
+      login: "bob".into(),
+      msg_id: None,
+      res: Err(Fail::DeviceMod(Platform::Twitch)),
+    });
+    let sent: Vec<Cmd> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+    assert!(matches!(sent.as_slice(), [Cmd::DeviceMod(crate::net::auth::Provider::Twitch)]), "{}", sent.len());
   }
 
   #[test]

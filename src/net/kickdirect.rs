@@ -198,7 +198,7 @@ async fn resolve(client: &reqwest::Client, api: &str, token: &str, slug: &str) -
 }
 
 // `{ data: [{ broadcaster_user_id }] }` (or the one object)
-fn broadcaster(v: &Value) -> Option<u64> {
+pub(super) fn broadcaster(v: &Value) -> Option<u64> {
   let d = v.get("data")?;
   let one = if d.is_array() { d.get(0)? } else { d };
   one.get("broadcaster_user_id").and_then(Value::as_u64)
