@@ -8,6 +8,7 @@ pub mod draft;
 pub mod entitle;
 pub mod favorites;
 pub mod fold;
+pub mod list;
 pub mod live;
 pub mod mods;
 pub mod motion;
@@ -26,7 +27,10 @@ mod tests_fold;
 #[cfg(test)]
 mod tests_hidden;
 #[cfg(test)]
+mod tests_list;
+#[cfg(test)]
 mod tests_source;
+pub mod yours;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
