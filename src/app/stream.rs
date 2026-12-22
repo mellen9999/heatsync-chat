@@ -12,7 +12,7 @@ use crate::model::ident;
 use crate::model::message::{Extra, Kind as MsgKind, Message, Notice, Platform, Seg, flag};
 use crate::model::pings::Bell;
 use crate::model::status::Info;
-use crate::model::stream_events::{Line, Tone};
+use crate::model::stream_events::{Line, Tone, Train};
 use crate::net::Cmd;
 use crate::ui::theme;
 use crate::util::notify::{self, Click};
@@ -24,7 +24,9 @@ const SIMULCAST_MS: i64 = 30 * 60_000;
 // the label's colour on the row's fill (tokens `labels`): every stream line wears olive's yellow
 fn color(t: Tone) -> u32 {
   match t {
-    Tone::Online | Tone::Switch | Tone::Offline | Tone::Moment | Tone::Pred | Tone::Hype => theme::label_olive(),
+    Tone::Online | Tone::Switch | Tone::Offline | Tone::Moment | Tone::Pred | Tone::Hype | Tone::Shout => {
+      theme::label_olive()
+    }
     Tone::Raid => theme::label_purple(),
     Tone::Gift => theme::label_navy(),
     Tone::Redeem => theme::label_teal(),
@@ -238,7 +240,7 @@ impl App {
       Tone::Offline => self.set.ev_offline,
       Tone::Switch => self.set.ev_game,
       Tone::Moment => self.set.moments,
-      Tone::Raid => self.set.ev_raid,
+      Tone::Raid | Tone::Shout => self.set.ev_raid,
       Tone::Gift => self.set.ev_sub,
       Tone::Redeem => self.set.ev_redeem,
       Tone::Pred => self.set.ev_pred,
@@ -257,7 +259,41 @@ impl App {
     // in every chat tab (ext: wherever you are reading), followed channels too; only the channel's own
     // tab turns yellow
     let own = self.tabs_with(l.platform, &l.channel);
-    let m = self.stream_row(&l);
+    let mut m = self.stream_row(&l);
+    // a hype train is ONE line: its start, re-worded in place by every standing frame after it (a room with no such
+    // line left on screen gets a new one, which the next frame rewrites). its end is a line of its own
+    if let Some(train) = l.train {
+      let key = (l.platform, l.channel.clone());
+      if train == Train::Ended {
+        self.train_rows.remove(&key);
+      } else {
+        if self.train_rows.len() >= 500 {
+          self.train_rows.clear();
+        }
+        match self.train_rows.get(&key).cloned().filter(|_| train == Train::Standing) {
+          Some(id) => {
+            m.id = id.clone();
+            let mut redone = false;
+            for &i in &own {
+              for v in self.tabs[i].views() {
+                redone |= v.replace(&id, m.clone());
+              }
+            }
+            if redone {
+              self.wake();
+              return;
+            }
+          }
+          None => {
+            // a counter, not the clock: two trains in one millisecond must not share a line
+            static TRAIN_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+            let n = TRAIN_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            m.id = format!("train:{}:{}:{n}", l.platform.name(), l.channel).into();
+            self.train_rows.insert(key, m.id.clone());
+          }
+        }
+      }
+    }
     // a room's other news stays in its own tab (ext: the live channel's buffer)
     let everywhere = matches!(l.tone, Tone::Online | Tone::Offline | Tone::Switch);
     for i in 0..self.tabs.len() {
@@ -372,6 +408,7 @@ mod tests {
       user_id: None,
       verb: "".into(),
       game: game.into(),
+      train: None,
     }
   }
 
@@ -400,7 +437,7 @@ mod tests {
     assert_eq!(app.stream_alert(&live), Some(("xqc went live".into(), "just chatting".into())));
     assert_eq!(app.stream_alert(&line(Tone::Online, "")), Some(("xqc went live".into(), "".into())));
     assert_eq!(app.stream_alert(&line(Tone::Switch, "chess")), Some(("xqc switched game".into(), "chess".into())));
-    for t in [Tone::Offline, Tone::Moment, Tone::Raid, Tone::Gift, Tone::Redeem, Tone::Hype] {
+    for t in [Tone::Offline, Tone::Moment, Tone::Raid, Tone::Gift, Tone::Redeem, Tone::Hype, Tone::Shout] {
       assert_eq!(app.stream_alert(&line(t, "x")), None);
     }
   }

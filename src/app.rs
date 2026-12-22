@@ -438,6 +438,8 @@ pub struct App {
   live_asked: std::collections::HashSet<Box<str>>,
   // channels whose went-live line has shown and when, until they sign off (the socket and the poll both say it)
   told: std::collections::HashMap<(crate::model::message::Platform, Box<str>), i64>,
+  // the id of each room's running hype train line, so its progress re-words that one line (app/stream.rs)
+  train_rows: std::collections::HashMap<(crate::model::message::Platform, Box<str>), Box<str>>,
   // which open channels are live (the tab's red dot), and when to ask again
   live: crate::model::live_dots::Live,
   live_due: Option<Instant>,
@@ -787,6 +789,7 @@ impl App {
       modes: Default::default(),
       live_asked: Default::default(),
       told: Default::default(),
+      train_rows: Default::default(),
       live: Default::default(),
       live_due: Some(Instant::now() + std::time::Duration::from_secs(2)),
       crowd: crowd::State::default(),

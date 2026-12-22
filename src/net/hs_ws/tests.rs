@@ -1028,6 +1028,56 @@ fn a_twitch_poll_and_prediction_are_lines_in_their_own_room_only() {
   assert!(st.unknown.is_empty(), "both are read now");
 }
 
+// a connected streamer's hype train standing and a shoutout, in the room's own tab: the standing is the train's open line
+// (a frame with no percent says nothing), the shoutout names the other channel, cleaned, by direction
+#[test]
+fn a_hype_standing_and_a_shoutout_are_lines_in_their_own_room_only() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  st.rooms.insert(("twitch", "alpha".into()));
+  let prog = |ch: &str, level: Value, percent: Value| json!({"type": "stream:hype-progress", "platform": "twitch", "channel": ch, "level": level, "percent": percent});
+  dispatch(&prog("Alpha", json!(3), json!(62)), &mut st, &out);
+  dispatch(&json!({"type": "stream:hype-start", "platform": "twitch", "channel": "alpha", "level": 1}), &mut st, &out);
+  dispatch(&json!({"type": "stream:hype-end", "platform": "twitch", "channel": "alpha", "level": 3}), &mut st, &out);
+  let got: Vec<_> = rx.try_iter().collect();
+  assert!(
+    matches!(got.as_slice(), [NetEvent::Stream(p), NetEvent::Stream(s), NetEvent::Stream(e)]
+      if &*p.text == "[alpha] ◆ hype train — level 3 · 62%" && p.train == Some(stream_events::Train::Standing)
+        && s.train == Some(stream_events::Train::Running) && e.train == Some(stream_events::Train::Ended)),
+    "a standing, a start and an end each say where the train is"
+  );
+  for bad in [
+    prog("forsen", json!(3), json!(62)),
+    prog("alpha", json!(3), json!(101)),
+    prog("alpha", json!(3), Value::Null),
+    prog("alpha", json!(3), json!("9")),
+  ] {
+    dispatch(&bad, &mut st, &out);
+  }
+  assert!(rx.try_iter().next().is_none(), "not our room, no percent, a percent past 100 and a word are nothing");
+  let so = |ch: &str, dir: Value, user: Value| json!({"type": "stream:shoutout", "platform": "twitch", "channel": ch, "dir": dir, "user": user, "viewers": 12});
+  dispatch(&so("Alpha", json!("out"), json!("Be\nta")), &mut st, &out);
+  dispatch(&so("alpha", json!("in"), json!("Gamma")), &mut st, &out);
+  let got: Vec<_> = rx.try_iter().collect();
+  assert!(
+    matches!(got.as_slice(), [NetEvent::Stream(a), NetEvent::Stream(b)]
+      if a.tone == stream_events::Tone::Shout && b.tone == stream_events::Tone::Shout
+        && &*a.text == "[alpha] ◆ shoutout to Be ta" && &*b.text == "[alpha] ◆ Gamma shouted us out"),
+    "a shoutout out and one in are two olive lines"
+  );
+  for bad in [
+    so("forsen", json!("out"), json!("x")),
+    so("alpha", json!("sideways"), json!("x")),
+    so("alpha", json!("out"), json!("")),
+    so("alpha", Value::Null, json!("x")),
+  ] {
+    dispatch(&bad, &mut st, &out);
+  }
+  assert!(rx.try_iter().next().is_none(), "not our room, a direction that is neither and no name are nothing");
+  assert!(st.unknown.is_empty(), "both are read now");
+}
+
 // a channel emote broadcast asks for the sender's set again: only for a real login, a real name and an image
 // host we allow
 #[test]

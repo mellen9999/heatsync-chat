@@ -773,11 +773,14 @@ chat2.seventv.renamed_by	bc8b4dfd	66f49496
 chat2.stream.exploding	501080b7	0d0b60b1
 chat2.stream.gifted	8bf99f66	bb0cd098
 chat2.stream.hype_end	42986713	c6e3fe5b
+chat2.stream.hype_standing	cc9e74ee	46cb4f0d
 chat2.stream.hype_start	302b50b7	f9ef771c
 chat2.stream.raided	964fc465	3b5dbbba
 chat2.stream.raided_in	bebe75db	0a962f1f
 chat2.stream.redeemed	e62afe50	2e7d8cb4
 chat2.stream.redeemed_cost	8311c81e	ef35d19a
+chat2.stream.shout_in	9921d2b7	5dbadf74
+chat2.stream.shout_out	d822e851	cecaceaa
 chat2.stream.subbed	65eaf06b	c41f59b6
 chat2.stream.switched_to	c1fb8505	309be5e1
 chat2.stream.went_live	7559e1eb	1e697906

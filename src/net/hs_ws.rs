@@ -795,9 +795,34 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       if !ident::relay_key(&channel) || !st.rooms.contains(&(plat(platform), channel.clone())) {
         return None;
       }
-      let what = stream_events::hype_text(v, ty == "stream:hype-end");
+      let ending = ty == "stream:hype-end";
+      let what = stream_events::hype_text(v, ending);
+      let mut l = st.gate.news(crate::util::time::now_ms(), platform, channel, stream_events::Tone::Hype, &what)?;
+      l.train = Some(if ending { stream_events::Train::Ended } else { stream_events::Train::Running });
+      send(NetEvent::Stream(l))
+    }
+    // where that train stands (level and percent): it re-words the train's one line, same hype switch
+    "stream:hype-progress" => {
+      let platform = room_platform(v.get("platform").and_then(Value::as_str)?)?;
+      let channel: Box<str> = v.get("channel").and_then(Value::as_str)?.to_ascii_lowercase().into();
+      if !ident::relay_key(&channel) || !st.rooms.contains(&(plat(platform), channel.clone())) {
+        return None;
+      }
+      let what = stream_events::hype_standing_text(v)?;
+      let mut l = st.gate.news(crate::util::time::now_ms(), platform, channel, stream_events::Tone::Hype, &what)?;
+      l.train = Some(stream_events::Train::Standing);
+      send(NetEvent::Stream(l))
+    }
+    // a twitch shoutout the room gave or got, in the room's own tab: an olive row, under the raids switch
+    "stream:shoutout" => {
+      let platform = room_platform(v.get("platform").and_then(Value::as_str)?)?;
+      let channel: Box<str> = v.get("channel").and_then(Value::as_str)?.to_ascii_lowercase().into();
+      if !ident::relay_key(&channel) || !st.rooms.contains(&(plat(platform), channel.clone())) {
+        return None;
+      }
+      let what = stream_events::shout_text(v)?;
       st.gate
-        .news(crate::util::time::now_ms(), platform, channel, stream_events::Tone::Hype, &what)
+        .news(crate::util::time::now_ms(), platform, channel, stream_events::Tone::Shout, &what)
         .and_then(|l| send(NetEvent::Stream(l)))
     }
     "stream:redeem" => {

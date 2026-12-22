@@ -54,6 +54,7 @@ fn live(ch: &str) -> Line {
     user_id: None,
     verb: "◆ went live".into(),
     game: "".into(),
+    train: None,
   }
 }
 

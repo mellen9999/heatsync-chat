@@ -30,8 +30,19 @@ pub enum Tone {
   Redeem,
   // a new twitch prediction opened (ext event-pred)
   Pred,
-  // a twitch room's hype train started or ended (ext hermesEvents hype)
+  // a twitch room's hype train started, moved on or ended (ext hermesEvents hype)
   Hype,
+  // a twitch shoutout the room gave or got (`stream:shoutout`): olive, under the raids switch
+  Shout,
+}
+
+// where a hype train line stands: the start, a standing frame (level + percent, which re-words the train's one
+// line), or the end. only the first two keep the line open to a rewrite
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Train {
+  Running,
+  Standing,
+  Ended,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,6 +83,8 @@ pub struct Line {
   pub user_id: Option<Box<str>>,
   pub verb: Box<str>,
   pub game: Box<str>,
+  // a hype train line (None for every other line)
+  pub train: Option<Train>,
 }
 
 impl Line {
@@ -98,6 +111,7 @@ impl Line {
       user_id: None,
       verb: format!("◆ {verb}").into(),
       game: game.into(),
+      train: None,
     }
   }
 
@@ -399,6 +413,29 @@ pub fn hype_text(v: &serde_json::Value, ending: bool) -> String {
   f(if ending { "chat2.stream.hype_end" } else { "chat2.stream.hype_start" }, &[("level", &level.to_string())])
 }
 
+// `stream:hype-progress {level, percent}`: where the train stands. level at least 1 and bounded, percent held to 0-100;
+// a frame with no percent says nothing (the start line already said the level)
+pub fn hype_standing_text(v: &serde_json::Value) -> Option<String> {
+  let level = v.get("level").and_then(serde_json::Value::as_u64).unwrap_or(1).clamp(1, 1000);
+  let percent = v.get("percent").and_then(serde_json::Value::as_u64).filter(|p| *p <= 100)?;
+  Some(f("chat2.stream.hype_standing", &[("level", &level.to_string()), ("percent", &percent.to_string())]))
+}
+
+// `stream:shoutout {dir, user}`: `out` = the room sent its audience to `user`, `in` = `user` sent theirs here.
+// hostile: the name is cleaned and bounded, any other direction says nothing
+pub fn shout_text(v: &serde_json::Value) -> Option<String> {
+  let who = clean(v.get("user").and_then(serde_json::Value::as_str).unwrap_or(""));
+  if who.is_empty() {
+    return None;
+  }
+  let key = match v.get("dir").and_then(serde_json::Value::as_str)? {
+    "out" => "chat2.stream.shout_out",
+    "in" => "chat2.stream.shout_in",
+    _ => return None,
+  };
+  Some(f(key, &[("who", &who)]))
+}
+
 // `stream:sub {user}`: someone subscribed to the channel (the gifted ones come as `stream:sub-gift`)
 pub fn sub_text(v: &serde_json::Value) -> Option<String> {
   let who = clean(v.get("user").and_then(serde_json::Value::as_str).unwrap_or(""));
@@ -436,6 +473,41 @@ impl Moments {
 
 #[cfg(test)]
 mod tests {
+  use serde_json::json;
+
+  #[test]
+  fn a_hype_standing_says_level_and_percent_and_a_shoutout_names_who() {
+    assert_eq!(hype_standing_text(&json!({"level": 3, "percent": 62})).unwrap(), "hype train — level 3 · 62%");
+    assert_eq!(
+      hype_standing_text(&json!({"percent": 0})).unwrap(),
+      "hype train — level 1 · 0%",
+      "no level is the first"
+    );
+    assert_eq!(
+      hype_standing_text(&json!({"level": u64::MAX, "percent": 100})).unwrap(),
+      "hype train — level 1000 · 100%"
+    );
+    for bad in [
+      json!({"level": 2}),
+      json!({"level": 2, "percent": 101}),
+      json!({"level": 2, "percent": "5"}),
+      json!({"level": 2, "percent": -1}),
+    ] {
+      assert!(hype_standing_text(&bad).is_none(), "{bad}");
+    }
+    assert_eq!(shout_text(&json!({"dir": "out", "user": "Beta"})).unwrap(), "shoutout to Beta");
+    assert_eq!(shout_text(&json!({"dir": "in", "user": "Gamma"})).unwrap(), "Gamma shouted us out");
+    assert_eq!(shout_text(&json!({"dir": "out", "user": "a\nb"})).unwrap(), "shoutout to a b");
+    for bad in [
+      json!({"dir": "out"}),
+      json!({"dir": "out", "user": " "}),
+      json!({"dir": "up", "user": "x"}),
+      json!({"user": "x"}),
+    ] {
+      assert!(shout_text(&bad).is_none(), "{bad}");
+    }
+  }
+
   #[test]
   fn a_hype_train_says_its_level_clamped() {
     use super::*;

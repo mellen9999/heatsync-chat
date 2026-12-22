@@ -297,6 +297,58 @@ mod tests {
     assert_eq!(app.tabs[fi].view.len(), n, "off: not shown");
   }
 
+  // a hype train is one line: its standing frames re-word it in place, its end is a line of its own, and the next train
+  // starts a fresh one. a shoutout is its own olive line, under the raids switch
+  #[test]
+  fn a_hype_trains_progress_re_words_its_one_line_and_a_shoutout_is_its_own() {
+    use crate::model::message::Platform;
+    use crate::model::stream_events::{Gate, Tone, Train, hype_standing_text, hype_text, shout_text};
+    use crate::net::Net;
+    let (net, _rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+    let pos = |app: &App, n: &str| app.tabs.iter().position(|t| &*t.name == n).unwrap();
+    let (fi, xi) = (pos(&app, "forsen"), pos(&app, "xqc"));
+    let said = |app: &App, i: usize| -> String {
+      let m = app.tabs[i].view.last_msg().unwrap();
+      m.x.as_ref().map(|x| x.tail.iter().map(|s| s.text.to_string()).collect::<Vec<_>>().join("|")).unwrap_or_default()
+    };
+    let mut gate = Gate::default();
+    let mut train = |app: &mut App, at: i64, tr: Train, what: &str| {
+      let mut l = gate.news(at, Platform::Twitch, "forsen".into(), Tone::Hype, what).unwrap();
+      l.train = Some(tr);
+      app.on_stream(l);
+    };
+    let level = |n: u64, p: u64| hype_standing_text(&serde_json::json!({"level": n, "percent": p})).unwrap();
+    let base = app.tabs[fi].view.len();
+    train(&mut app, 0, Train::Running, &hype_text(&serde_json::json!({"level": 1}), false));
+    assert_eq!(app.tabs[fi].view.len(), base + 1);
+    for (n, p) in [(1, 20), (2, 5), (2, 40)] {
+      train(&mut app, 1, Train::Standing, &level(n, p));
+    }
+    assert_eq!(app.tabs[fi].view.len(), base + 1, "its standing re-words the one line, it adds none");
+    assert!(said(&app, fi).contains("level 2 \u{b7} 40%"), "{}", said(&app, fi));
+    train(&mut app, 2, Train::Ended, &hype_text(&serde_json::json!({"level": 2}), true));
+    assert_eq!(app.tabs[fi].view.len(), base + 2, "the end is a line of its own");
+    train(&mut app, 3, Train::Standing, &level(1, 10));
+    assert_eq!(app.tabs[fi].view.len(), base + 3, "a standing after the end is a new train's line");
+    train(&mut app, 4, Train::Standing, &level(1, 30));
+    assert_eq!(app.tabs[fi].view.len(), base + 3);
+    assert!(said(&app, fi).contains("level 1 \u{b7} 30%"), "{}", said(&app, fi));
+    assert_eq!(app.tabs[xi].view.len(), 0, "not in other rooms");
+    app.set.ev_hype = false;
+    train(&mut app, 5, Train::Standing, &level(1, 50));
+    assert!(said(&app, fi).contains("30%"), "the hype switch hides the standing too");
+    app.set.ev_hype = true;
+    let n = app.tabs[fi].view.len();
+    let shout = |dir: &str| shout_text(&serde_json::json!({"dir": dir, "user": "Beta"})).unwrap();
+    app.on_stream(Gate::default().news(0, Platform::Twitch, "forsen".into(), Tone::Shout, &shout("out")).unwrap());
+    assert_eq!(app.tabs[fi].view.len(), n + 1);
+    assert!(said(&app, fi).contains("shoutout to Beta"));
+    app.set.ev_raid = false;
+    app.on_stream(Gate::default().news(0, Platform::Twitch, "forsen".into(), Tone::Shout, &shout("in")).unwrap());
+    assert_eq!(app.tabs[fi].view.len(), n + 1, "the raids switch hides a shoutout");
+  }
+
   // the room shows what a mod did in the ext's words and colors, and the line taken stays, dimmed
   #[test]
   fn a_deleted_line_is_dimmed_and_told() {

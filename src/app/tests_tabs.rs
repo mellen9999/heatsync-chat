@@ -28,6 +28,7 @@ fn headless_stream_everywhere() {
     user_id: None,
     verb: "◆ went live".into(),
     game: "".into(),
+    train: None,
   };
   let n = |app: &App, i: usize| app.tabs[i].view.len();
   let before = (n(&app, forsen), n(&app, xqc));
@@ -318,6 +319,7 @@ fn headless_stream_line_is_not_a_chat_line() {
     user_id: None,
     verb: "◆ went live — ".into(),
     game: "Chess".into(),
+    train: None,
   });
   say(&mut app, "a2");
   app.redraw();
@@ -901,6 +903,7 @@ fn headless_live_tab_has_a_red_dot() {
     user_id: None,
     verb: "◆ went live".into(),
     game: "".into(),
+    train: None,
   };
   app.on_stream(line(Tone::Online));
   assert!(red(&mut app, forsen) > 4);
