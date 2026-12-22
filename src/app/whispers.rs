@@ -7,7 +7,7 @@ use super::App;
 use super::card::Load;
 use crate::i18n::{f, t};
 use crate::model::ident;
-use crate::model::message::{Message, Platform};
+use crate::model::message::{Extra, Kind as MsgKind, Message, Platform, Seg};
 use crate::model::tabs::Kind;
 use crate::model::whisper::{self, Cmd as Slash, Status, Timeline, Via, Whisper, Who};
 use crate::net::{Cmd, social};
@@ -37,60 +37,67 @@ pub(super) struct Whispers {
   pub(super) threads: super::dmthread::Threads,
   // the thread last told you are typing, and when (typingout.rs)
   pub(super) told: Option<(Box<str>, std::time::Instant)>,
-  // the toasts still showing, for the per-sender count
-  toasts: Vec<Toast>,
-  toast_seq: u64,
-  // every toast line still in some tab's scrollback, so streamer mode can redo it in all of them
-  lines: Vec<ToastLine>,
+  // a counter for the id of each line
+  line_seq: u64,
+  // every whisper line still in some tab's scrollback, so streamer mode can redo it in all of them
+  lines: Vec<Line>,
 }
 
-// what a toast line says, kept apart from the line so a flip of streamer mode can rewrite it anywhere
-struct ToastLine {
+// what a whisper or dm line says, kept apart from the line so a flip of streamer mode can rewrite it anywhere:
+// a real chat row in the chat you are looking at, no popup: `whisper from <name>: words` / `whisper to <name>: words`
+// (`dm` for a heatsync one), the label and the words cyan, the name as its person wears it (colour, paint), a link
+// white and underlined. its row menu replies in private (`/w name ` or `/dm name `)
+struct Line {
   id: Box<str>,
   ts: i64,
   name: Box<str>,
-  snippet: Box<str>,
-  n: u32,
-  // your own send, told back in the tab you sent it from: `→ name: text`
+  // who it is with: their login, their twitch id (the paint rides on it) and their name's colour
+  login: Box<str>,
+  uid: Box<str>,
+  color: u32,
+  text: Box<str>,
+  via: Via,
+  // your own send, told back in the tab you sent it from
   out: bool,
 }
 
-impl ToastLine {
+impl Line {
   fn message(&self, hide: bool) -> Message {
-    let more = if self.n > 1 { format!(" ×{}", self.n) } else { String::new() };
-    // streamer mode: who, never what
-    let line = if self.out {
-      let a = theme::WHISPER_ARROW;
-      if hide { format!("{a} {}", self.name) } else { format!("{a} {}: {}", self.name, self.snippet) }
-    } else if hide {
-      f("app.whispers.toast_from", &[("name", &self.name), ("more", &more)])
-    } else {
-      f("app.whispers.toast", &[("name", &self.name), ("text", &self.snippet), ("more", &more)])
+    // the words around the name come from the held template (`whisper from {name}`), so one string says it in every
+    // language: what is before the name is the head, what is after it the tail
+    let key = match (self.via, self.out) {
+      (Via::Twitch, false) => "app.whispers.row_whisper_in_held",
+      (Via::Twitch, true) => "app.whispers.row_whisper_out_held",
+      (Via::Heatsync, false) => "app.whispers.row_dm_in_held",
+      (Via::Heatsync, true) => "app.whispers.row_dm_out_held",
     };
-    let mut m = Message::system(self.ts, Platform::Twitch, line);
-    m.color = theme::cyan();
+    let (before, after) = t(key).split_once("{name}").unwrap_or((t(key), ""));
+    let seg = |text: &str| Seg { text: text.into(), ink: theme::cyan(), bold: true };
+    let mut m = Message::system(self.ts, Platform::Twitch, "");
+    m.kind = MsgKind::Chat;
     m.id = self.id.clone();
+    m.flags = 0;
+    m.login = self.login.clone();
+    if !self.out {
+      m.user_id = self.uid.clone();
+    }
+    m.nick = self.name.clone();
+    m.color = self.color;
+    // streamer mode: who, never what
+    m.body = if hide { crate::model::streamer::hidden().into() } else { self.text.clone() };
+    m.x = Some(Box::new(Extra {
+      head: if before.is_empty() { Box::default() } else { Box::new([seg(before)]) },
+      tail: if after.is_empty() { Box::default() } else { Box::new([seg(after)]) },
+      words: theme::cyan(),
+      branded: true,
+      ..Extra::default()
+    }));
     m
   }
 }
 
-// a toast line is never remembered past this many
+// a whisper line is never remembered past this many
 const LINES_MAX: usize = 64;
-
-// one sender's toast: how many whispers it stands for, when the last landed, and the row that says it
-struct Toast {
-  via: Via,
-  login: Box<str>,
-  n: u32,
-  at: i64,
-  id: Box<str>,
-}
-
-// a sender's whispers inside this long fold into one toast (the ext's toast lives 6s)
-const TOAST_MS: i64 = 6000;
-// how much of the whisper the toast shows
-const TOAST_CHARS: usize = 80;
-const TOASTS_MAX: usize = 32;
 
 fn need_login() -> &'static str {
   t("app.whispers.need_login")
@@ -232,7 +239,7 @@ impl App {
 
   // your own send, said on the site or another device: drawn once where that person's conversation is already
   // shown (the frame names them by id alone, and a made-up name is worse than none: a stranger is left to the
-  // history read). no toast and no badge: you said it
+  // history read). no line and no badge: you said it
   pub(super) fn on_echo(&mut self, mut w: Whisper) {
     if self.me.is_none() {
       return;
@@ -242,69 +249,36 @@ impl App {
     self.on_whispers(vec![w], false);
   }
 
-  // the toast for a whisper or dm that landed off the whispers tab. a blocked person, or one on no pings, gets none
+  // a whisper or dm that landed off the whispers tab is a line in the chat you are looking at. a blocked person, or
+  // one on no pings, gets none
   fn whisper_heard(&mut self, w: &Whisper) {
     if !crate::model::filter::with(|f| f.may_ping(crate::model::message::Platform::Twitch, &w.who.login)) {
       return;
     }
-    if self.set.whisper_toast {
-      self.whisper_toast(w);
-    }
+    self.whisper_line(w, false);
   }
 
-  // `{name} whispered: {first 80 chars}`, with ` ×N` for a burst from one sender. the line has no click
-  // (a status line here is a plain line in the chat): the whispers tab is a click away on the tab bar
-  fn whisper_toast(&mut self, w: &Whisper) {
-    let now = now_ms();
-    let hot = self.streamer_hot();
-    let ws = &mut self.whisper;
-    ws.toasts.retain(|t| now - t.at < TOAST_MS);
-    ws.toast_seq += 1;
-    let fresh: Box<str> = format!("whisper-toast-{}", ws.toast_seq).into();
-    let login = w.who.login.to_lowercase();
-    let at = match ws.toasts.iter().position(|t| t.via == w.who.via && *t.login == *login) {
-      Some(i) => i,
-      None => {
-        if ws.toasts.len() >= TOASTS_MAX {
-          ws.toasts.remove(0);
-        }
-        ws.toasts.push(Toast { via: w.who.via, login: login.into(), n: 0, at: now, id: fresh.clone() });
-        ws.toasts.len() - 1
-      }
-    };
-    let t = &mut ws.toasts[at];
-    (t.n, t.at) = (t.n + 1, now);
-    let n = t.n;
-    let old = t.id.clone();
-    let Some(tab) = self.tabs.get_mut(self.active) else { return };
-    let v = tab.chat();
-    let snippet: Box<str> = w.text.chars().take(TOAST_CHARS).collect::<String>().into();
-    let mut line = ToastLine { id: fresh.clone(), ts: now, name: w.who.name.clone(), snippet, n, out: false };
-    // the toast still last in the chat counts up in place; one with lines after it starts a new line
-    if *old != *fresh && v.msgs().next_back().is_some_and(|l| *l.id == *old) {
-      line.id = old.clone();
-      v.replace(&old, line.message(hot));
-      if let Some(l) = ws.lines.iter_mut().find(|l| *l.id == *old) {
-        *l = line;
-      }
-    } else {
-      t.id = fresh;
-      v.push(line.message(hot));
-      if ws.lines.len() >= LINES_MAX {
-        ws.lines.remove(0);
-      }
-      ws.lines.push(line);
-    }
-  }
-
-  // your own whisper, in cyan where you sent it from, the way a received one toasts: `→ name: text`
-  // (the ext's outgoing inline row). the whispers tab shows the real row, so it gets no echo
+  // your own whisper or dm, told back in the tab you sent it from, the way a received one lands: `whisper to name: text`.
+  // the whispers tab shows the real row, so it gets no echo
   fn whisper_echo(&mut self, w: &Whisper) {
+    self.whisper_line(w, true);
+  }
+
+  fn whisper_line(&mut self, w: &Whisper, out: bool) {
     let hide = self.streamer_hot();
-    self.whisper.toast_seq += 1;
-    let id: Box<str> = format!("whisper-sent-{}", self.whisper.toast_seq).into();
-    let line =
-      ToastLine { id, ts: now_ms(), name: w.who.name.clone(), snippet: w.text.as_ref().into(), n: 1, out: true };
+    self.whisper.line_seq += 1;
+    let id: Box<str> = format!("whisper-line-{}", self.whisper.line_seq).into();
+    let line = Line {
+      id,
+      ts: now_ms(),
+      name: w.who.name.clone(),
+      login: w.who.login.clone(),
+      uid: w.who.id.clone(),
+      color: w.who.color,
+      text: w.text.as_ref().into(),
+      via: w.who.via,
+      out,
+    };
     let Some(tab) = self.tabs.get_mut(self.active) else { return };
     tab.chat().push(line.message(hide));
     let ws = &mut self.whisper;
@@ -315,8 +289,27 @@ impl App {
     self.wake();
   }
 
-  // streamer mode flipped: every toast line in every tab says (or stops hiding) its words
-  pub(super) fn toasts_rebuild(&mut self) {
+  // the person a whisper line is with (the row's id is the line's), None for any other row
+  pub(super) fn whisper_line_of(&self, id: &str) -> Option<(Via, Box<str>)> {
+    self.whisper.lines.iter().find(|l| &*l.id == id).map(|l| (l.via, l.login.clone()))
+  }
+
+  // reply on a whisper or dm line (the picked one, or the line `seq`): the box opens on `/w name ` or `/dm name `
+  pub(super) fn whisper_line_reply(&mut self, seq: Option<i64>) -> bool {
+    let Some(t) = self.tabs.get(self.active) else { return false };
+    let Some(m) = (match seq {
+      Some(s) => t.view.message(s),
+      None => t.view.selected(),
+    }) else {
+      return false;
+    };
+    let Some((via, login)) = self.whisper_line_of(&m.id) else { return false };
+    self.type_into_line(&format!("{} {login} ", if via == Via::Heatsync { "/dm" } else { "/w" }));
+    true
+  }
+
+  // streamer mode flipped: every whisper line in every tab says (or stops hiding) its words
+  pub(super) fn lines_rebuild(&mut self) {
     let hide = self.streamer_hot();
     let lines = std::mem::take(&mut self.whisper.lines);
     for tab in &mut self.tabs {
@@ -709,11 +702,11 @@ mod tests {
 
   fn last_line(app: &App) -> (String, u32) {
     let m = app.tabs[app.active].view.last_msg().expect("a line");
-    (m.body.to_string(), m.color)
+    (m.line_text(), m.x.as_deref().map_or(0, |x| x.words))
   }
 
-  // a whisper sent from a chat tab is told back there as a cyan row (`→ name: text`), the way a received one
-  // toasts: not just "sent to name". the whispers tab shows its own row, so it gets no echo
+  // a whisper sent from a chat tab is told back there as a cyan row (`whisper to name: text`), the way a received one
+  // lands: not just "sent to name". the whispers tab shows its own row, so it gets no echo
   #[test]
   fn a_whisper_sent_from_another_tab_comes_back_as_a_cyan_row_with_its_words() {
     use crate::net::NetEvent;
@@ -733,20 +726,21 @@ mod tests {
     let wollip =
       Who { via: Via::Twitch, id: "9".into(), login: "wollip".into(), name: "Wollip".into(), color: 0xffffff };
     app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip.clone()) });
-    assert_eq!(last_line(&app), ("→ Wollip: hey there".into(), theme::cyan()));
+    assert_eq!(last_line(&app), ("whisper to Wollip: hey there".into(), theme::cyan()));
     assert_eq!(app.tabs[chat].view.len(), before + 1, "the bare notice is gone: one row");
     // /r goes the same way
     typed(&mut app, "/r and again");
     let key = app.whisper.timeline.iter().last().unwrap().key;
     app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip.clone()) });
-    assert_eq!(last_line(&app), ("→ Wollip: and again".into(), theme::cyan()));
+    assert_eq!(last_line(&app), ("whisper to Wollip: and again".into(), theme::cyan()));
     // streamer mode: who, never what, and the line is redone when it flips
     app.streamer.on = true;
-    app.toasts_rebuild();
-    assert_eq!(last_line(&app).0, "→ Wollip");
+    app.lines_rebuild();
+    assert!(last_line(&app).0.starts_with("whisper to Wollip: "), "{}", last_line(&app).0);
+    assert!(!last_line(&app).0.contains("and again"));
     app.streamer.on = false;
-    app.toasts_rebuild();
-    assert_eq!(last_line(&app).0, "→ Wollip: and again");
+    app.lines_rebuild();
+    assert_eq!(last_line(&app).0, "whisper to Wollip: and again");
     // the whispers tab has the real row: no echo there
     app.select(tab);
     typed(&mut app, "/r from the tab");

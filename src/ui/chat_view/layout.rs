@@ -243,10 +243,6 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       let a = s.len();
       s.push_str(&m.body);
       spans.push(Span { range: a..s.len(), ink: Ink(m.color), bold: false });
-      // your own whisper told back (`→ name: text`): its arrow drawn big, like the whisper row's
-      if m.body.starts_with(theme::WHISPER_ARROW) {
-        spans.push(Span { range: a..a + theme::WHISPER_ARROW.len(), ink: Ink(m.color | Ink::BIG), bold: true });
-      }
     }
   } else {
     for g in x.map_or(&[][..], |x| &x.head) {
@@ -314,6 +310,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     // a muted sender's words and pictures are stripped; the name and time stay
     let (pic, fold, preview) = if muted { (None, None, None) } else { picture(res, m, width, &mut plays) };
     let b0 = s.len();
+    let words_idx = spans.len();
     if !muted {
       let giant = x.is_some_and(|x| x.giant);
       // only a plain chat row (a line somebody said, on no fill) may draw its pictures big
@@ -340,13 +337,14 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       });
       // a link's words are drawn in link blue
       // (white and underlined on a fill, where blue would sink)
+      let plain_link = fill.is_some() || x.is_some_and(|x| x.words != 0);
       for (r, _) in &link_runs {
         spans.push(Span {
           range: r.clone(),
-          ink: Ink(if fill.is_some() { theme::fg() } else { theme::blue() }),
+          ink: Ink(if plain_link { theme::fg() } else { theme::blue() }),
           bold: false,
         });
-        if fill.is_some() {
+        if plain_link {
           unders.push(r.clone());
         }
       }
@@ -363,6 +361,9 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     };
     if let Some(c) = ink {
       spans.push(Span { range: b0..s.len(), ink: Ink(c), bold: false });
+    } else if let Some(c) = x.map(|x| x.words).filter(|&w| w != 0) {
+      // a whisper or dm row: its words in the one ink it carries, under the link, mention and tag runs (a later span wins)
+      spans.insert(words_idx.min(spans.len()), Span { range: b0..s.len(), ink: Ink(c), bold: false });
     }
     words_at = b0..s.len();
     refs = post_refs(&s, b0);

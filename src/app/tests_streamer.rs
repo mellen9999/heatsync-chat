@@ -30,7 +30,7 @@ fn set(a: &mut App, m: Mode) {
 }
 
 fn bodies(a: &App) -> Vec<String> {
-  a.tabs[a.active].view.msgs().map(|m| m.body.to_string()).collect()
+  a.tabs[a.active].view.msgs().map(|m| m.line_text()).collect()
 }
 
 fn whisper_rows(a: &App) -> Vec<String> {
@@ -118,17 +118,18 @@ fn a_failed_send_keeps_its_retry_hint_while_hidden() {
 }
 
 #[test]
-fn the_toast_names_the_sender_and_never_the_words() {
+fn the_line_names_the_sender_and_never_the_words() {
   let mut a = app();
   set(&mut a, Mode::On);
   let before = bodies(&a).len();
   a.on_whispers(vec![dm(1, "Bob", "my address is")], true);
   a.on_whispers(vec![dm(2, "Bob", "something else")], true);
   let got = bodies(&a);
-  assert_eq!(got.len(), before + 1);
-  assert_eq!(got.last().unwrap(), "whisper from Bob ×2");
+  assert_eq!(got.len(), before + 2);
+  let last = got.last().unwrap();
+  assert!(last.starts_with("dm from Bob: ") && !last.contains("my address"), "{last}");
   let m = a.tabs[a.active].view.msgs().next_back().unwrap();
-  assert_eq!((m.kind, m.color), (MsgKind::System, theme::cyan()));
+  assert_eq!((m.kind, m.x.as_deref().map(|x| x.words)), (MsgKind::Chat, Some(theme::cyan())));
 }
 
 #[test]

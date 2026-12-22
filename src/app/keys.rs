@@ -511,6 +511,10 @@ impl App {
   // reply to the line `seq` (None: the picked one) on its own platform: the line menu's reply, and the
   // hover button's
   pub(super) fn reply_to(&mut self, seq: Option<i64>) {
+    // a whisper or dm line answers in private
+    if self.whisper_line_reply(seq) {
+      return;
+    }
     let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat) else { return };
     let Some(m) = (match seq {
       Some(s) => t.view.message(s),

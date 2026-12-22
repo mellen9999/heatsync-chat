@@ -578,6 +578,22 @@ impl App {
     }
     let Some(m) = t.view.selected().filter(|m| m.kind.said()) else { return };
     let (chat_tab, head) = (t.kind == Kind::Chat, m.nick.to_string());
+    // a whisper or dm line: the person's card, a private reply, the copies. no room action can reach it
+    if self.whisper_line_of(&m.id).is_some() {
+      let who = self.subject_of(m);
+      let words = |k: &str| crate::i18n::t(k).to_owned();
+      let mut rows = Vec::new();
+      if who.is_some() {
+        rows.push((Act::Card, words("app.pop.user_card")));
+      }
+      rows.push((Act::Reply, words("app.pop.reply")));
+      rows.push((Act::CopyName, words("app.pop.copy_name")));
+      rows.push((Act::CopyMessage, words("app.pop.copy_message")));
+      let menu = Menu::new(rows, at).inked(super::menuink::ink).naming(head.clone()).titled(head);
+      self.overlay = Some(Overlay::Pop(Pop { menu, subject: who, todo: None }));
+      self.pop_changed();
+      return;
+    }
     // a feed post: its rows, and (in the feed, a thread) the reply that answers the thread. in a chat
     // tab its id is no platform message id, so there is no reply to send
     let post = self.row_post(m);

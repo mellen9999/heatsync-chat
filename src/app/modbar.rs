@@ -62,6 +62,10 @@ impl App {
     if self.set.mod_buttons == 0 || self.me.is_none() || m.login.is_empty() || m.has(flag::OWN) {
       return 0;
     }
+    // a whisper or dm line is no room's: nothing to moderate
+    if self.whisper_line_of(&m.id).is_some() {
+      return 0;
+    }
     let Some(chan) = self.room_of(m) else { return 0 };
     if !self.can_mod(m.platform, &chan)
       || self.me.as_ref().is_some_and(|me| me.names.iter().any(|n| n.eq_ignore_ascii_case(&m.login)))

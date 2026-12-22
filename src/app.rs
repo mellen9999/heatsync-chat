@@ -282,7 +282,7 @@ mod tests_usercmd;
 #[cfg(test)]
 mod tests_visual;
 #[cfg(test)]
-mod tests_whisper_toast;
+mod tests_whisper_lines;
 #[cfg(test)]
 mod tests_ytgone;
 #[cfg(test)]

@@ -150,6 +150,8 @@ pub struct Extra {
   // both legs, so its words read in the twitch room, the one whose badges and colour it already borrows. set on
   // the view's own row, never on the message another view holds (ext lendBadges, the emote law's header)
   pub twitch_leg: bool,
+  // the ink the whole body is drawn in (a whisper or dm row: cyan words, a link white and underlined); 0 = the row's own
+  pub words: u32,
   // the head already wears the row's one mark (a whisper's [T]/[H], a notification's [H]): no platform tag over it
   pub branded: bool,
   // whose heatsync emotes the row's words may read as, when the row carries no twitch id of its own (your own
@@ -237,6 +239,14 @@ pub struct Message {
 }
 
 impl Message {
+  // a chat row as one string: what is before the name, the name, what is after it, then the words (tests)
+  #[cfg(test)]
+  pub fn line_text(&self) -> String {
+    let segs = |g: Option<&[Seg]>| g.unwrap_or(&[]).iter().map(|s| s.text.to_string()).collect::<String>();
+    let x = self.x.as_deref();
+    format!("{}{}{}: {}", segs(x.map(|x| &*x.head)), self.nick, segs(x.map(|x| &*x.tail)), self.body)
+  }
+
   // a went-live / game / offline line: its channel's event lines can be turned off from its menu
   pub fn hideable(&self) -> bool {
     self.x.as_ref().is_some_and(|x| x.hideable)

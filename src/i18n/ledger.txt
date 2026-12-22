@@ -561,8 +561,14 @@ app.whispers.label_whisper	77ebec52	c4cc16a1
 app.whispers.need_login	3c37a096	f2c6d2bb
 app.whispers.need_twitch	4696be73	8a5253e9
 app.whispers.relink	2dd8db00	4dbf0f47
-app.whispers.toast	883bc877	82d4c9e7
-app.whispers.toast_from	260d01ab	9aedd990
+app.whispers.row_dm_in	61ab8d20	a3d76b36
+app.whispers.row_dm_in_held	f8dcd4d3	7eb82ce3
+app.whispers.row_dm_out	dcf939f3	1c8eda65
+app.whispers.row_dm_out_held	a5c33138	f0b968da
+app.whispers.row_whisper_in	35d50c1b	0a2c42d0
+app.whispers.row_whisper_in_held	d630ac00	49476f0d
+app.whispers.row_whisper_out	e0ab2e68	6b8191d1
+app.whispers.row_whisper_out_held	abb99a5b	e633b818
 app.whispers.type_dm	e78ec202	30b1bdfa
 app.whispers.type_whisper	00be2ec5	d0bc28bf
 app.whispers.unknown	d9c745ba	dddefd58
