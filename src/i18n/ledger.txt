@@ -87,7 +87,7 @@ app.complete.no_match	c9fe75a4	ef41921a
 app.complete.wont_show	f83212f9	084a6008
 app.complete.your_command	c2c1970f	f6c1993e
 app.complete.your_follower	31cf9a82	945c29a2
-app.complete.your_inventory	4b43e6cc	281bdca8
+app.complete.your_inventory	0a5074f3	d692df00
 app.complete.your_set	c6bd2e5e	1f848099
 app.complete.your_sub	4e4074e3	9923e876
 app.dm.no_twitch	f33afbae	445adeda
@@ -2211,7 +2211,7 @@ ui.pred.label	85d6044c	69874679
 ui.sheet.off	2cf4177e	2e966d00
 ui.sheet.on	9dbad6ea	354cec11
 ui.tip.blocked	baa85d89	79e73ef3
-ui.tip.inventory	fcfdc43f	761d1f26
+ui.tip.inventory	543b679b	0a2d141a
 ui.tip.more	eead2ed5	74236fea
 ui.tip.src_channel	4513f4f2	607cf61f
 ui.tip.src_global	d0b78460	a283b81f

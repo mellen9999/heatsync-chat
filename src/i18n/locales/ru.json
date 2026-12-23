@@ -89,7 +89,7 @@
  "app.complete.no_match": "нет совпадений для {word}",
  "app.complete.wont_show": "здесь не отобразится",
  "app.complete.your_command": "ваша команда",
- "app.complete.your_inventory": "ваш инвентарь · только heatsync",
+ "app.complete.your_inventory": "ваши · только heatsync",
  "app.complete.your_set": "ваш личный набор · пользователи 7tv",
  "app.complete.your_sub": "ваш саб-эмоут · все twitch",
  "app.complete.your_follower": "ваш эмоут фолловера · только эта комната",

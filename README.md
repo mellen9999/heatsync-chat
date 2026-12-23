@@ -3,12 +3,12 @@
 twitch, kick and youtube chat in one native window, with [heatsync](https://heatsync.org/?ref=gh) emotes, paints and badges — the heatsync extension's multichat as its own app, no browser. linux (wayland or x11) and windows 10 or newer.
 
 - several channels in one tab, merged or one at a time; feed, whispers and mentions tabs
-- your emotes everywhere: heatsync, 7tv, bttv and ffz, animated, with the same emote rules as the site and the extension
+- your emotes everywhere: heatsync, 7tv, bttv and ffz, animated, with the same emote rules as the site and the extension. save your own on this computer and type them in any channel, no account needed; copy a code to move them, sign in to keep them everywhere
 - paints, badges, name colors and themes, the same as on the site
 - replies and threads, pins, predictions, subs, raids, cheers, mod actions on twitch and kick
 - every language the extension speaks: english until you pick one (`/language`)
 - vim keys if you want them (`/vi`), a mouse if you don't
-- send with just a twitch or kick login: no heatsync account, the login stays on this computer and your lines go straight to the platform. a heatsync account still adds youtube sending, whispers and dms, your own emote inventory, mention rules and settings that follow you
+- send with just a twitch or kick login: no heatsync account, the login stays on this computer and your lines go straight to the platform. a heatsync account still adds youtube sending, whispers and dms, emote uploads, your saved emotes on every device, mention rules and settings that follow you
 
 ## install
 

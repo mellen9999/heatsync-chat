@@ -89,7 +89,7 @@
  "app.complete.no_match": "brak wyników dla {word}",
  "app.complete.wont_show": "nie pokaże się tutaj",
  "app.complete.your_command": "twoja komenda",
- "app.complete.your_inventory": "twój inwentarz · tylko heatsync",
+ "app.complete.your_inventory": "twoje · tylko heatsync",
  "app.complete.your_set": "twój zestaw · użytkownicy 7tv",
  "app.complete.your_sub": "twoja emotka suba · cały twitch",
  "app.complete.your_follower": "twoja emotka obserwującego · tylko ten pokój",

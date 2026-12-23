@@ -89,7 +89,7 @@
  "app.complete.no_match": "κανένα αποτέλεσμα για {word}",
  "app.complete.wont_show": "δεν θα εμφανιστεί εδώ",
  "app.complete.your_command": "η εντολή σου",
- "app.complete.your_inventory": "το inventory σου · μόνο heatsync",
+ "app.complete.your_inventory": "δικά σου · μόνο heatsync",
  "app.complete.your_set": "το προσωπικό σου σετ · χρήστες 7tv",
  "app.complete.your_sub": "το sub emote σου · όλο το twitch",
  "app.complete.your_follower": "το emote ακολούθου σου · μόνο αυτό το δωμάτιο",

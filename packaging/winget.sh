@@ -90,7 +90,7 @@ License: MIT
 LicenseUrl: https://github.com/$repo/blob/HEAD/LICENSE
 ShortDescription: Twitch, Kick and YouTube chat in one native window, with heatsync emotes.
 Description: |-
-  The heatsync browser extension's multichat as its own app: Twitch, Kick and YouTube chat in tabs, one at a time or merged, with 7TV, BetterTTV, FrankerFaceZ and heatsync emotes, paints and badges. Sign in with Twitch or Kick alone to send, no heatsync account needed (a heatsync account adds YouTube sending, whispers and your emote inventory); a merged tab sends one line to every feed in it.
+  The heatsync browser extension's multichat as its own app: Twitch, Kick and YouTube chat in tabs, one at a time or merged, with 7TV, BetterTTV, FrankerFaceZ and heatsync emotes, paints and badges. Sign in with Twitch or Kick alone to send, no heatsync account needed (a heatsync account adds YouTube sending, whispers, uploads and your saved emotes on every device); save your own emotes on this computer with no account; a merged tab sends one line to every feed in it.
   Pure Rust, no browser, near-zero CPU when chat is quiet.
 Moniker: heatsync-chat
 Tags:

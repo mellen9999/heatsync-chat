@@ -89,7 +89,7 @@
  "app.complete.no_match": "{word} için eşleşme yok",
  "app.complete.wont_show": "burada görünmez",
  "app.complete.your_command": "senin komutun",
- "app.complete.your_inventory": "envanterin · yalnızca heatsync",
+ "app.complete.your_inventory": "seninkiler · yalnızca heatsync",
  "app.complete.your_set": "kişisel setin · 7tv kullanıcıları",
  "app.complete.your_sub": "sub emote'un · tüm twitch",
  "app.complete.your_follower": "takipçi emote'un · yalnızca bu oda",

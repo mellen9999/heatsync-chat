@@ -89,7 +89,7 @@
  "app.complete.no_match": "ingen träff för {word}",
  "app.complete.wont_show": "visas inte här",
  "app.complete.your_command": "ditt kommando",
- "app.complete.your_inventory": "ditt inventarie · bara heatsync",
+ "app.complete.your_inventory": "dina · bara heatsync",
  "app.complete.your_set": "ditt personliga set · 7tv-användare",
  "app.complete.your_sub": "din sub-emote · hela twitch",
  "app.complete.your_follower": "din följar-emote · bara det här rummet",

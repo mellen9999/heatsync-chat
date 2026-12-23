@@ -89,7 +89,7 @@
  "app.complete.no_match": "{word} に一致なし",
  "app.complete.wont_show": "ここでは表示されません",
  "app.complete.your_command": "あなたのコマンド",
- "app.complete.your_inventory": "あなたのインベントリ · heatsync のみ",
+ "app.complete.your_inventory": "あなたのもの · heatsync のみ",
  "app.complete.your_set": "あなたの個人セット · 7tv ユーザー",
  "app.complete.your_sub": "あなたのサブ emote · twitch 全員",
  "app.complete.your_follower": "あなたのフォロワー emote · この部屋だけ",

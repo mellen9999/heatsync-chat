@@ -437,7 +437,7 @@ mod tests {
   #[test]
   fn a_state_keeps_its_word_and_blocked_stays_an_outline() {
     let seven = (Some(Prov::SevenTv), Some(Pool::Global));
-    assert_eq!(source(seven, true, false), ("inventory".into(), Chip::Fill(theme::fg())));
+    assert_eq!(source(seven, true, false), ("yours".into(), Chip::Fill(theme::fg())));
     let (word, chip) = source(seven, true, true);
     assert_eq!((&*word, chip), ("blocked (click to unblock)", Chip::Outline(theme::red())));
     assert_eq!(source((None, None), false, false).0.as_ref(), "unknown");

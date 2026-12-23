@@ -89,7 +89,7 @@
  "app.complete.no_match": "{word} 일치 없음",
  "app.complete.wont_show": "여기서는 보이지 않음",
  "app.complete.your_command": "내 명령어",
- "app.complete.your_inventory": "내 인벤토리 · heatsync 전용",
+ "app.complete.your_inventory": "내 것 · heatsync 전용",
  "app.complete.your_set": "내 개인 세트 · 7tv 사용자",
  "app.complete.your_sub": "내 구독 이모트 · 모든 twitch",
  "app.complete.your_follower": "내 팔로워 이모트 · 이 방에서만",

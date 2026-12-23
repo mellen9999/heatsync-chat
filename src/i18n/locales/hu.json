@@ -89,7 +89,7 @@
  "app.complete.no_match": "nincs találat: {word}",
  "app.complete.wont_show": "itt nem jelenik meg",
  "app.complete.your_command": "a te parancsod",
- "app.complete.your_inventory": "a te leltárad · csak heatsync",
+ "app.complete.your_inventory": "a tieid · csak heatsync",
  "app.complete.your_set": "a te szettjed · 7tv felhasználók",
  "app.complete.your_sub": "a te sub emote-od · minden twitch",
  "app.complete.your_follower": "a te követő emote-od · csak ez a szoba",

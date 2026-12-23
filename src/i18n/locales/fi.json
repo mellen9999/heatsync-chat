@@ -89,7 +89,7 @@
  "app.complete.no_match": "ei osumia: {word}",
  "app.complete.wont_show": "ei näy täällä",
  "app.complete.your_command": "oma komentosi",
- "app.complete.your_inventory": "varastosi · vain heatsync",
+ "app.complete.your_inventory": "omasi · vain heatsync",
  "app.complete.your_set": "oma setti · 7tv-käyttäjät",
  "app.complete.your_sub": "sub-emotesi · koko twitch",
  "app.complete.your_follower": "seuraaja-emotesi · vain tämä huone",

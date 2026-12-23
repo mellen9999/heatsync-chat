@@ -89,7 +89,7 @@
  "app.complete.no_match": "sin coincidencias para {word}",
  "app.complete.wont_show": "no se verá aquí",
  "app.complete.your_command": "tu comando",
- "app.complete.your_inventory": "tu inventario · solo heatsync",
+ "app.complete.your_inventory": "tuyos · solo heatsync",
  "app.complete.your_set": "tu set personal · usuarios de 7tv",
  "app.complete.your_sub": "tu emote de sub · todo twitch",
  "app.complete.your_follower": "tu emote de seguidor · solo esta sala",
