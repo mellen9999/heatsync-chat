@@ -80,6 +80,7 @@ mod mrules;
 mod net_events;
 mod nopings;
 mod notes;
+mod omni;
 mod overlay;
 mod own_wait;
 mod ownname;
@@ -200,6 +201,8 @@ mod tests_mrules;
 mod tests_nopings;
 #[cfg(test)]
 mod tests_nuke;
+#[cfg(test)]
+mod tests_omni;
 #[cfg(test)]
 mod tests_onelook;
 #[cfg(test)]
@@ -520,6 +523,8 @@ pub struct App {
   import: import::Import,
   // the site's public lists screen (browse.rs)
   browse: browse::Browse,
+  // ctrl-k: the site's search box (omni.rs)
+  omni: omni::Omni,
   // the posts whose thread was counted as a heat click, and when (heatclick.rs)
   heat_sent: crate::model::heatclick::Sent,
   // the saved posts screen (saved.rs)
@@ -841,6 +846,7 @@ impl App {
       following: Default::default(),
       import: Default::default(),
       browse: Default::default(),
+      omni: Default::default(),
       heat_sent: Default::default(),
       saved: Default::default(),
       hints: None,
@@ -1311,6 +1317,7 @@ impl ApplicationHandler<NetEvent> for App {
     if self.gifs.due().is_some_and(|t| t <= now) {
       self.gifs_tick(now);
     }
+    self.omni_tick(now);
     if self.pick_due.is_some_and(|t| t <= now) {
       self.picker_search_tick();
     }

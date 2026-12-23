@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k चलो · r नाम बदलो · x हटाओ · c कोड कॉपी · v कोड लोड · esc बंद",
  "settings.lists.none.yours": "अभी कुछ सेव नहीं। इमोट पर राइट-क्लिक करो और सेव चुनो",
  "settings.lists.adding.yours": "उसका नया शब्द",
- "keys.lists.08": "सेव किए इमोट: एक का नाम बदलो, पूरी सूची का कोड कॉपी करो, कोड लोड करो"
+ "keys.lists.08": "सेव किए इमोट: एक का नाम बदलो, पूरी सूची का कोड कॉपी करो, कोड लोड करो",
+ "app.omni.title": "heatsync खोज",
+ "app.omni.g_channels": "चैनल",
+ "app.omni.g_profiles": "लोग",
+ "app.omni.g_posts": "पोस्ट",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "चैट logs",
+ "app.omni.searching": "खोज रहे हैं...",
+ "app.omni.failed": "खोज फ़ेल",
+ "app.omni.none": "कोई परिणाम नहीं",
+ "app.omni.group_failed": "लोड नहीं हुआ — दोबारा कोशिश करो",
+ "app.omni.degraded": "धीमा",
+ "app.omni.live": "लाइव",
+ "app.omni.watching": "{n} देख रहे",
+ "app.omni.active": "{n} सक्रिय",
+ "app.omni.archived": "आर्काइव",
+ "app.omni.uses": "{n} उपयोग",
+ "app.omni.hint": "↑↓ हिलाएँ · enter खोलें · esc बंद करें"
 }

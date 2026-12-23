@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k déplacer · r renommer · x retirer · c copier le code · v charger un code · esc ferme",
  "settings.lists.none.yours": "rien d'enregistré. clic droit sur un emote puis enregistrer",
  "settings.lists.adding.yours": "son nouveau mot",
- "keys.lists.08": "emotes enregistrés : renommer un emote, copier le code de toute la liste, charger un code"
+ "keys.lists.08": "emotes enregistrés : renommer un emote, copier le code de toute la liste, charger un code",
+ "app.omni.title": "chercher sur heatsync",
+ "app.omni.g_channels": "chaînes",
+ "app.omni.g_profiles": "personnes",
+ "app.omni.g_posts": "posts",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "logs du chat",
+ "app.omni.searching": "recherche...",
+ "app.omni.failed": "échec de la recherche",
+ "app.omni.none": "aucun résultat",
+ "app.omni.group_failed": "chargement impossible — réessaie",
+ "app.omni.degraded": "dégradé",
+ "app.omni.live": "live",
+ "app.omni.watching": "{n} spectateurs",
+ "app.omni.active": "actif {n}",
+ "app.omni.archived": "archivée",
+ "app.omni.uses": "{n} utilisations",
+ "app.omni.hint": "↑↓ déplacer · enter ouvrir · esc fermer"
 }

@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k mover · r renomear · x remover · c copiar código · v carregar código · esc fecha",
  "settings.lists.none.yours": "nada salvo ainda. clique com o botão direito num emote e escolha salvar",
  "settings.lists.adding.yours": "a nova palavra dele",
- "keys.lists.08": "emotes salvos: renomear um, copiar o código da lista toda, carregar um código"
+ "keys.lists.08": "emotes salvos: renomear um, copiar o código da lista toda, carregar um código",
+ "app.omni.title": "buscar no heatsync",
+ "app.omni.g_channels": "canais",
+ "app.omni.g_profiles": "pessoas",
+ "app.omni.g_posts": "posts",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "logs do chat",
+ "app.omni.searching": "buscando...",
+ "app.omni.failed": "falha na busca",
+ "app.omni.none": "sem resultados",
+ "app.omni.group_failed": "não foi possível carregar — tente de novo",
+ "app.omni.degraded": "degradado",
+ "app.omni.live": "ao vivo",
+ "app.omni.watching": "{n} assistindo",
+ "app.omni.active": "ativo {n}",
+ "app.omni.archived": "arquivado",
+ "app.omni.uses": "{n} usos",
+ "app.omni.hint": "↑↓ mover · enter abrir · esc fechar"
 }

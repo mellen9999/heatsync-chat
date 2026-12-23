@@ -2192,5 +2192,22 @@
  "settings.lists.keys.yours": "j k 移動 · r 名前変更 · x 削除 · c コードをコピー · v コードを読み込み · esc 閉じる",
  "settings.lists.none.yours": "まだ何も保存していません。エモートを右クリックして保存を選んでください",
  "settings.lists.adding.yours": "新しい言葉",
- "keys.lists.08": "保存したエモート: ひとつの名前変更、リスト全体のコードをコピー、コードを読み込み"
+ "keys.lists.08": "保存したエモート: ひとつの名前変更、リスト全体のコードをコピー、コードを読み込み",
+ "app.omni.title": "heatsyncを検索",
+ "app.omni.g_channels": "チャンネル",
+ "app.omni.g_profiles": "ユーザー",
+ "app.omni.g_posts": "投稿",
+ "app.omni.g_emotes": "エモート",
+ "app.omni.g_logs": "チャットログ",
+ "app.omni.searching": "検索中...",
+ "app.omni.failed": "検索に失敗",
+ "app.omni.none": "結果なし",
+ "app.omni.group_failed": "読み込めなかった — もう一度",
+ "app.omni.degraded": "低下中",
+ "app.omni.live": "ライブ",
+ "app.omni.watching": "{n}人視聴中",
+ "app.omni.active": "{n}にアクティブ",
+ "app.omni.archived": "アーカイブ",
+ "app.omni.uses": "{n}回使用",
+ "app.omni.hint": "↑↓ 移動 · enter 開く · esc 閉じる"
 }

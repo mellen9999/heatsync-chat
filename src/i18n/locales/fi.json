@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k siirry · r nimeä · x poista · c kopioi koodi · v lataa koodi · esc sulkee",
  "settings.lists.none.yours": "ei vielä tallennettua. napsauta emotea hiiren oikealla ja valitse tallenna",
  "settings.lists.adding.yours": "sen uusi sana",
- "keys.lists.08": "tallennetut emotet: nimeä yksi uudelleen, kopioi koko listan koodi, lataa koodi"
+ "keys.lists.08": "tallennetut emotet: nimeä yksi uudelleen, kopioi koko listan koodi, lataa koodi",
+ "app.omni.title": "hae heatsyncistä",
+ "app.omni.g_channels": "kanavat",
+ "app.omni.g_profiles": "ihmiset",
+ "app.omni.g_posts": "postaukset",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "chat-logit",
+ "app.omni.searching": "haetaan...",
+ "app.omni.failed": "haku epäonnistui",
+ "app.omni.none": "ei tuloksia",
+ "app.omni.group_failed": "lataus ei onnistunut — yritä uudelleen",
+ "app.omni.degraded": "heikentynyt",
+ "app.omni.live": "live",
+ "app.omni.watching": "{n} katsoo",
+ "app.omni.active": "aktiivinen {n}",
+ "app.omni.archived": "arkistoitu",
+ "app.omni.uses": "{n} käyttöä",
+ "app.omni.hint": "↑↓ liiku · enter avaa · esc sulje"
 }

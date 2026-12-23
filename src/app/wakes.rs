@@ -26,6 +26,7 @@ impl App {
         ("peek", self.peek_due),
         ("tag", self.tag_due()),
         ("gifs", self.gifs.due()),
+        ("search box", self.omni.due()),
         ("picker search", self.pick_due),
         ("list top-up", self.top_up_due()),
         ("alert peek", self.peek_due()),

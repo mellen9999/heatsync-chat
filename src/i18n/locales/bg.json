@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k движение · r преименуване · x махане · c копиране на код · v зареждане на код · esc затваря",
  "settings.lists.none.yours": "още нищо не е запазено. десен клик на емоут и избери запази",
  "settings.lists.adding.yours": "новата му дума",
- "keys.lists.08": "запазени емоута: преименуване на един, копиране на кода на целия списък, зареждане на код"
+ "keys.lists.08": "запазени емоута: преименуване на един, копиране на кода на целия списък, зареждане на код",
+ "app.omni.title": "търси в heatsync",
+ "app.omni.g_channels": "канали",
+ "app.omni.g_profiles": "хора",
+ "app.omni.g_posts": "публикации",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "логове на чата",
+ "app.omni.searching": "търся...",
+ "app.omni.failed": "търсенето не успя",
+ "app.omni.none": "няма резултати",
+ "app.omni.group_failed": "не се зареди — опитай пак",
+ "app.omni.degraded": "влошено",
+ "app.omni.live": "на живо",
+ "app.omni.watching": "{n} гледат",
+ "app.omni.active": "активен {n}",
+ "app.omni.archived": "архивиран",
+ "app.omni.uses": "{n} употреби",
+ "app.omni.hint": "↑↓ движение · enter отвори · esc затвори"
 }

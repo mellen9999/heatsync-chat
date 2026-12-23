@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k flytta · r byt namn · x ta bort · c kopiera kod · v ladda kod · esc stänger",
  "settings.lists.none.yours": "inget sparat än. högerklicka på en emote och välj spara",
  "settings.lists.adding.yours": "dess nya ord",
- "keys.lists.08": "sparade emotes: byt namn på en, kopiera hela listans kod, ladda en kod"
+ "keys.lists.08": "sparade emotes: byt namn på en, kopiera hela listans kod, ladda en kod",
+ "app.omni.title": "sök på heatsync",
+ "app.omni.g_channels": "kanaler",
+ "app.omni.g_profiles": "personer",
+ "app.omni.g_posts": "inlägg",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "chatt-logs",
+ "app.omni.searching": "söker...",
+ "app.omni.failed": "sökning misslyckades",
+ "app.omni.none": "inga resultat",
+ "app.omni.group_failed": "kunde inte ladda — försök igen",
+ "app.omni.degraded": "nedsatt",
+ "app.omni.live": "live",
+ "app.omni.watching": "{n} tittar",
+ "app.omni.active": "aktiv {n}",
+ "app.omni.archived": "arkiverad",
+ "app.omni.uses": "{n} användningar",
+ "app.omni.hint": "↑↓ flytta · enter öppna · esc stäng"
 }

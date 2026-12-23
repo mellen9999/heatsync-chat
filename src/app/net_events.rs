@@ -640,6 +640,7 @@ impl App {
       NetEvent::ReadAll(res) => self.on_read_all(res),
       NetEvent::Tags { op, res } => self.on_tags(op, res),
       NetEvent::Browse { id, res } => self.on_browse(id, res),
+      NetEvent::Omni { id, res } => self.on_omni(id, res),
       NetEvent::RuleHit(h) => self.on_rule_hit(h),
       NetEvent::MuteSync(s) => self.on_mute_sync(s),
       NetEvent::ProfileColor(_)

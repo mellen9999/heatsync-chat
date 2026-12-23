@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k bewegen · r hernoemen · x verwijderen · c code kopiëren · v code laden · esc sluit",
  "settings.lists.none.yours": "nog niets opgeslagen. klik rechts op een emote en kies opslaan",
  "settings.lists.adding.yours": "zijn nieuwe woord",
- "keys.lists.08": "opgeslagen emotes: een hernoemen, de code van de hele lijst kopiëren, een code laden"
+ "keys.lists.08": "opgeslagen emotes: een hernoemen, de code van de hele lijst kopiëren, een code laden",
+ "app.omni.title": "zoek in heatsync",
+ "app.omni.g_channels": "kanalen",
+ "app.omni.g_profiles": "mensen",
+ "app.omni.g_posts": "posts",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "chatlogs",
+ "app.omni.searching": "zoeken...",
+ "app.omni.failed": "zoeken mislukt",
+ "app.omni.none": "geen resultaten",
+ "app.omni.group_failed": "laden mislukt — probeer opnieuw",
+ "app.omni.degraded": "verminderd",
+ "app.omni.live": "live",
+ "app.omni.watching": "{n} kijken",
+ "app.omni.active": "actief {n}",
+ "app.omni.archived": "gearchiveerd",
+ "app.omni.uses": "{n} keer gebruikt",
+ "app.omni.hint": "↑↓ bewegen · enter openen · esc sluiten"
 }

@@ -2192,5 +2192,22 @@
  "settings.lists.keys.yours": "j k เลื่อน · r เปลี่ยนชื่อ · x ลบ · c คัดลอกโค้ด · v โหลดโค้ด · esc ปิด",
  "settings.lists.none.yours": "ยังไม่มีอะไรบันทึก คลิกขวาที่อีโมตแล้วเลือกบันทึก",
  "settings.lists.adding.yours": "คำใหม่ของมัน",
- "keys.lists.08": "อีโมตที่บันทึกไว้: เปลี่ยนชื่ออันหนึ่ง คัดลอกโค้ดของทั้งรายการ โหลดโค้ด"
+ "keys.lists.08": "อีโมตที่บันทึกไว้: เปลี่ยนชื่ออันหนึ่ง คัดลอกโค้ดของทั้งรายการ โหลดโค้ด",
+ "app.omni.title": "ค้นหา heatsync",
+ "app.omni.g_channels": "ช่อง",
+ "app.omni.g_profiles": "ผู้คน",
+ "app.omni.g_posts": "โพสต์",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "ล็อกแชท",
+ "app.omni.searching": "กำลังค้นหา...",
+ "app.omni.failed": "ค้นหาไม่สำเร็จ",
+ "app.omni.none": "ไม่มีผลลัพธ์",
+ "app.omni.group_failed": "โหลดไม่ได้ — ลองอีกครั้ง",
+ "app.omni.degraded": "ช้าลง",
+ "app.omni.live": "ไลฟ์",
+ "app.omni.watching": "{n} กำลังดู",
+ "app.omni.active": "ใช้งาน {n}",
+ "app.omni.archived": "เก็บถาวร",
+ "app.omni.uses": "ใช้ {n} ครั้ง",
+ "app.omni.hint": "↑↓ เลื่อน · enter เปิด · esc ปิด"
 }

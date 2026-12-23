@@ -2214,5 +2214,22 @@
  "settings.lists.keys.yours": "j k mută · r redenumește · x scoate · c copiază codul · v încarcă codul · esc închide",
  "settings.lists.none.yours": "nimic salvat încă. click dreapta pe un emote și alege salvează",
  "settings.lists.adding.yours": "cuvântul lui nou",
- "keys.lists.08": "emote-uri salvate: redenumește unul, copiază codul întregii liste, încarcă un cod"
+ "keys.lists.08": "emote-uri salvate: redenumește unul, copiază codul întregii liste, încarcă un cod",
+ "app.omni.title": "caută în heatsync",
+ "app.omni.g_channels": "canale",
+ "app.omni.g_profiles": "oameni",
+ "app.omni.g_posts": "postări",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "loguri de chat",
+ "app.omni.searching": "se caută...",
+ "app.omni.failed": "căutare eșuată",
+ "app.omni.none": "fără rezultate",
+ "app.omni.group_failed": "nu s-a încărcat — încearcă din nou",
+ "app.omni.degraded": "degradat",
+ "app.omni.live": "live",
+ "app.omni.watching": "{n} se uită",
+ "app.omni.active": "activ {n}",
+ "app.omni.archived": "arhivat",
+ "app.omni.uses": "{n} folosiri",
+ "app.omni.hint": "↑↓ mută · enter deschide · esc închide"
 }

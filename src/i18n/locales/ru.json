@@ -2214,5 +2214,22 @@
  "settings.lists.keys.yours": "j k двигаться · r переименовать · x убрать · c копировать код · v загрузить код · esc закрывает",
  "settings.lists.none.yours": "пока ничего не сохранено. правый клик по эмоуту и выбери сохранить",
  "settings.lists.adding.yours": "его новое слово",
- "keys.lists.08": "сохранённые эмоуты: переименовать один, скопировать код всего списка, загрузить код"
+ "keys.lists.08": "сохранённые эмоуты: переименовать один, скопировать код всего списка, загрузить код",
+ "app.omni.title": "поиск по heatsync",
+ "app.omni.g_channels": "каналы",
+ "app.omni.g_profiles": "люди",
+ "app.omni.g_posts": "посты",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "логи чата",
+ "app.omni.searching": "поиск...",
+ "app.omni.failed": "поиск не удался",
+ "app.omni.none": "ничего не найдено",
+ "app.omni.group_failed": "не удалось загрузить — попробуй снова",
+ "app.omni.degraded": "сбой",
+ "app.omni.live": "эфир",
+ "app.omni.watching": "смотрят: {n}",
+ "app.omni.active": "активен {n}",
+ "app.omni.archived": "в архиве",
+ "app.omni.uses": "использований: {n}",
+ "app.omni.hint": "↑↓ движение · enter открыть · esc закрыть"
 }

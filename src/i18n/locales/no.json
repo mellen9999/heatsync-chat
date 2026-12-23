@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k flytt · r nytt navn · x fjern · c kopier kode · v last kode · esc lukker",
  "settings.lists.none.yours": "ingenting lagret ennå. høyreklikk en emote og velg lagre",
  "settings.lists.adding.yours": "dens nye ord",
- "keys.lists.08": "lagrede emotes: gi en nytt navn, kopier koden for hele listen, last en kode"
+ "keys.lists.08": "lagrede emotes: gi en nytt navn, kopier koden for hele listen, last en kode",
+ "app.omni.title": "søk i heatsync",
+ "app.omni.g_channels": "kanaler",
+ "app.omni.g_profiles": "folk",
+ "app.omni.g_posts": "innlegg",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "chat-logs",
+ "app.omni.searching": "søker...",
+ "app.omni.failed": "søk feilet",
+ "app.omni.none": "ingen resultater",
+ "app.omni.group_failed": "kunne ikke laste — prøv igjen",
+ "app.omni.degraded": "degradert",
+ "app.omni.live": "live",
+ "app.omni.watching": "{n} ser på",
+ "app.omni.active": "aktiv {n}",
+ "app.omni.archived": "arkivert",
+ "app.omni.uses": "{n} bruk",
+ "app.omni.hint": "↑↓ flytt · enter åpne · esc lukk"
 }

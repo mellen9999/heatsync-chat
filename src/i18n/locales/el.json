@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k κίνηση · r μετονομασία · x αφαίρεση · c αντιγραφή κωδικού · v φόρτωση κωδικού · esc κλείνει",
  "settings.lists.none.yours": "δεν έχει αποθηκευτεί τίποτα ακόμα. δεξί κλικ σε ένα emote και επίλεξε αποθήκευση",
  "settings.lists.adding.yours": "η νέα του λέξη",
- "keys.lists.08": "αποθηκευμένα emotes: μετονομασία ενός, αντιγραφή κωδικού όλης της λίστας, φόρτωση κωδικού"
+ "keys.lists.08": "αποθηκευμένα emotes: μετονομασία ενός, αντιγραφή κωδικού όλης της λίστας, φόρτωση κωδικού",
+ "app.omni.title": "αναζήτηση heatsync",
+ "app.omni.g_channels": "κανάλια",
+ "app.omni.g_profiles": "άνθρωποι",
+ "app.omni.g_posts": "αναρτήσεις",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "logs chat",
+ "app.omni.searching": "αναζήτηση...",
+ "app.omni.failed": "η αναζήτηση απέτυχε",
+ "app.omni.none": "χωρίς αποτελέσματα",
+ "app.omni.group_failed": "δεν φόρτωσε — δοκίμασε ξανά",
+ "app.omni.degraded": "υποβαθμισμένο",
+ "app.omni.live": "ζωντανά",
+ "app.omni.watching": "{n} παρακολουθούν",
+ "app.omni.active": "ενεργό {n}",
+ "app.omni.archived": "αρχειοθετημένο",
+ "app.omni.uses": "{n} χρήσεις",
+ "app.omni.hint": "↑↓ κίνηση · enter άνοιγμα · esc κλείσιμο"
 }

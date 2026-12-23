@@ -2247,5 +2247,22 @@
  "settings.lists.keys.yours": "j k تحريك · r إعادة تسمية · x إزالة · c نسخ الرمز · v تحميل رمز · esc إغلاق",
  "settings.lists.none.yours": "لم يُحفظ شيء بعد. انقر بزر الفأرة الأيمن على إيموت واختر حفظ",
  "settings.lists.adding.yours": "كلمته الجديدة",
- "keys.lists.08": "الإيموتات المحفوظة: إعادة تسمية واحد، نسخ رمز القائمة كاملة، تحميل رمز"
+ "keys.lists.08": "الإيموتات المحفوظة: إعادة تسمية واحد، نسخ رمز القائمة كاملة، تحميل رمز",
+ "app.omni.title": "ابحث في heatsync",
+ "app.omni.g_channels": "القنوات",
+ "app.omni.g_profiles": "أشخاص",
+ "app.omni.g_posts": "منشورات",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "سجلات الدردشة",
+ "app.omni.searching": "جارٍ البحث...",
+ "app.omni.failed": "فشل البحث",
+ "app.omni.none": "لا نتائج",
+ "app.omni.group_failed": "تعذّر التحميل — حاول مجددًا",
+ "app.omni.degraded": "متدهور",
+ "app.omni.live": "مباشر",
+ "app.omni.watching": "{n} يشاهدون",
+ "app.omni.active": "نشط {n}",
+ "app.omni.archived": "مؤرشف",
+ "app.omni.uses": "{n} استخدام",
+ "app.omni.hint": "↑↓ تنقل · enter فتح · esc إغلاق"
 }

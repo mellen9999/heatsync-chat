@@ -177,6 +177,11 @@ pub enum Cmd {
     id: u32,
     ask: super::browse::Ask,
   },
+  // ctrl+k search: the words to ask the site (the ask's number comes back with the answer)
+  Omni {
+    id: u32,
+    q: String,
+  },
   // you are typing in this dm thread (its id, digits)
   DmTyping {
     thread: Box<str>,
@@ -303,6 +308,7 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
     Cmd::Tags(op) => super::tags::run(http, token, op, out).await,
     Cmd::HeatClick { id } => super::heatclick::run(http, token, id).await,
     Cmd::Browse { id, ask } => super::browse::run(http, id, ask, out).await,
+    Cmd::Omni { id, q } => super::omni::run(http, id, q, out).await,
     Cmd::DmTyping { thread } => {
       if let Some(t) = token {
         super::dmthreads::typing(&http, &t, &thread).await;

@@ -2192,5 +2192,22 @@
  "settings.lists.keys.yours": "j k 이동 · r 이름 바꾸기 · x 제거 · c 코드 복사 · v 코드 불러오기 · esc 닫기",
  "settings.lists.none.yours": "아직 저장한 게 없어요. 이모트를 오른쪽 클릭해 저장을 고르세요",
  "settings.lists.adding.yours": "새 단어",
- "keys.lists.08": "저장한 이모트: 하나 이름 바꾸기, 전체 목록 코드 복사, 코드 불러오기"
+ "keys.lists.08": "저장한 이모트: 하나 이름 바꾸기, 전체 목록 코드 복사, 코드 불러오기",
+ "app.omni.title": "heatsync 검색",
+ "app.omni.g_channels": "채널",
+ "app.omni.g_profiles": "사람",
+ "app.omni.g_posts": "게시글",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "채팅 로그",
+ "app.omni.searching": "검색 중...",
+ "app.omni.failed": "검색 실패",
+ "app.omni.none": "결과 없음",
+ "app.omni.group_failed": "불러오지 못했어 — 다시 시도해",
+ "app.omni.degraded": "일부 저하",
+ "app.omni.live": "라이브",
+ "app.omni.watching": "{n} 시청 중",
+ "app.omni.active": "{n} 활동",
+ "app.omni.archived": "보관됨",
+ "app.omni.uses": "{n}회 사용",
+ "app.omni.hint": "↑↓ 이동 · enter 열기 · esc 닫기"
 }

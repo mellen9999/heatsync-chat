@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k flyt · r omdøb · x fjern · c kopier kode · v indlæs kode · esc lukker",
  "settings.lists.none.yours": "intet gemt endnu. højreklik på en emote og vælg gem",
  "settings.lists.adding.yours": "dens nye ord",
- "keys.lists.08": "gemte emotes: omdøb en, kopier koden for hele listen, indlæs en kode"
+ "keys.lists.08": "gemte emotes: omdøb en, kopier koden for hele listen, indlæs en kode",
+ "app.omni.title": "søg på heatsync",
+ "app.omni.g_channels": "kanaler",
+ "app.omni.g_profiles": "personer",
+ "app.omni.g_posts": "opslag",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "chatlogs",
+ "app.omni.searching": "søger...",
+ "app.omni.failed": "søgning mislykkedes",
+ "app.omni.none": "ingen resultater",
+ "app.omni.group_failed": "kunne ikke indlæse — prøv igen",
+ "app.omni.degraded": "forringet",
+ "app.omni.live": "live",
+ "app.omni.watching": "{n} ser med",
+ "app.omni.active": "aktiv {n}",
+ "app.omni.archived": "arkiveret",
+ "app.omni.uses": "{n} brug",
+ "app.omni.hint": "↑↓ flyt · enter åbn · esc luk"
 }

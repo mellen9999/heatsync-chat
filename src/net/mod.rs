@@ -49,6 +49,7 @@ pub mod modsuite;
 pub mod modtools;
 pub mod mrules;
 pub mod mutes;
+pub mod omni;
 mod origin;
 mod origins;
 mod owner;
@@ -681,6 +682,11 @@ pub enum NetEvent {
   Browse {
     id: u32,
     res: Result<browse::Got, u16>,
+  },
+  // ctrl+k search read from the site: the ask's number, then its groups or the status that said why not
+  Omni {
+    id: u32,
+    res: Result<Vec<crate::model::omni::Group>, u16>,
   },
   // heatsync stored a dm of ours: the row `key` is that dm (digits), so it can be taken back
   DmStored {

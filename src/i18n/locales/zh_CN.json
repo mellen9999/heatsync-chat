@@ -2192,5 +2192,22 @@
  "settings.lists.keys.yours": "j k 移动 · r 改名 · x 移除 · c 复制代码 · v 载入代码 · esc 关闭",
  "settings.lists.none.yours": "还没有保存任何表情。右键点一个表情，选择保存",
  "settings.lists.adding.yours": "它的新词",
- "keys.lists.08": "已保存的表情：给一个改名、复制整个列表的代码、载入代码"
+ "keys.lists.08": "已保存的表情：给一个改名、复制整个列表的代码、载入代码",
+ "app.omni.title": "搜索 heatsync",
+ "app.omni.g_channels": "频道",
+ "app.omni.g_profiles": "用户",
+ "app.omni.g_posts": "帖子",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "聊天记录",
+ "app.omni.searching": "搜索中...",
+ "app.omni.failed": "搜索失败",
+ "app.omni.none": "无结果",
+ "app.omni.group_failed": "无法加载 — 请重试",
+ "app.omni.degraded": "降级",
+ "app.omni.live": "直播",
+ "app.omni.watching": "{n} 人观看",
+ "app.omni.active": "活跃于 {n}",
+ "app.omni.archived": "已归档",
+ "app.omni.uses": "{n} 次使用",
+ "app.omni.hint": "↑↓ 移动 · enter 打开 · esc 关闭"
 }

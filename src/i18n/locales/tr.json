@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k git · r adlandır · x kaldır · c kodu kopyala · v kodu yükle · esc kapatır",
  "settings.lists.none.yours": "henüz kayıtlı bir şey yok. bir emote'a sağ tıkla ve kaydet de",
  "settings.lists.adding.yours": "yeni kelimesi",
- "keys.lists.08": "kayıtlı emote'lar: birini yeniden adlandır, tüm listenin kodunu kopyala, kod yükle"
+ "keys.lists.08": "kayıtlı emote'lar: birini yeniden adlandır, tüm listenin kodunu kopyala, kod yükle",
+ "app.omni.title": "heatsync'te ara",
+ "app.omni.g_channels": "kanallar",
+ "app.omni.g_profiles": "kişiler",
+ "app.omni.g_posts": "gönderi",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "sohbet kayıtları",
+ "app.omni.searching": "aranıyor...",
+ "app.omni.failed": "arama başarısız",
+ "app.omni.none": "sonuç yok",
+ "app.omni.group_failed": "yüklenemedi — tekrar dene",
+ "app.omni.degraded": "yavaşladı",
+ "app.omni.live": "canlı",
+ "app.omni.watching": "{n} izliyor",
+ "app.omni.active": "{n} aktif",
+ "app.omni.archived": "arşivlendi",
+ "app.omni.uses": "{n} kullanım",
+ "app.omni.hint": "↑↓ git · enter aç · esc kapat"
 }

@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k mozgat · r átnevez · x töröl · c kód másolása · v kód betöltése · esc bezár",
  "settings.lists.none.yours": "még nincs semmi mentve. jobb klikk egy emote-on, majd mentés",
  "settings.lists.adding.yours": "az új szava",
- "keys.lists.08": "mentett emote-ok: egy átnevezése, az egész lista kódjának másolása, kód betöltése"
+ "keys.lists.08": "mentett emote-ok: egy átnevezése, az egész lista kódjának másolása, kód betöltése",
+ "app.omni.title": "heatsync keresés",
+ "app.omni.g_channels": "csatornák",
+ "app.omni.g_profiles": "emberek",
+ "app.omni.g_posts": "posztok",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "chat logok",
+ "app.omni.searching": "keresés...",
+ "app.omni.failed": "a keresés nem sikerült",
+ "app.omni.none": "nincs eredmény",
+ "app.omni.group_failed": "nem töltődött be — próbáld újra",
+ "app.omni.degraded": "lassú",
+ "app.omni.live": "élő",
+ "app.omni.watching": "{n} néz",
+ "app.omni.active": "aktív {n}",
+ "app.omni.archived": "archivált",
+ "app.omni.uses": "{n} használat",
+ "app.omni.hint": "↑↓ mozgás · enter megnyit · esc bezár"
 }

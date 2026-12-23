@@ -39,6 +39,8 @@ pub enum Page {
   Saved,
   // the site's public lists: trending people… (app::browse)
   Browse,
+  // ctrl-k: the site's search box (app::omni)
+  Omni,
   // your heatsync emotes: slots, removed, saved sets (app::inventory)
   Inventory,
   // a list you keep: muted & blocked people, highlight words, filter rules… (app::lists)
@@ -118,6 +120,8 @@ pub(super) enum Target {
   Saved(usize),
   // the site's lists: a row
   Browse(usize),
+  // the search box's results: a row (its place among the rows)
+  Omni(usize),
   // your emotes: a row of the current tab (its place in that tab's full list)
   Inv(usize),
   // the fonts screen: a family (its place in the full list), the system monospace
@@ -204,7 +208,7 @@ impl Screen {
       Page::Status => (self.shown.clone(), self.marks.clone()),
       Page::Pred => (self.shown.clone(), vec![Target::None; self.shown.len()]),
       Page::ModTools => self.mt.as_ref().map_or_else(|| (Vec::new(), Vec::new()), |m| m.lines(&self.q.text)),
-      Page::Account | Page::Following | Page::Import | Page::Saved | Page::Browse => {
+      Page::Account | Page::Following | Page::Import | Page::Saved | Page::Browse | Page::Omni => {
         (self.shown.clone(), self.marks.clone())
       }
       Page::Inventory => self.inv.as_ref().map_or_else(|| (Vec::new(), Vec::new()), |v| v.lines(&self.q.text)),
@@ -685,6 +689,7 @@ impl App {
       Some(Page::Import) => self.import_key(&key),
       Some(Page::Saved) => self.saved_key(&key),
       Some(Page::Browse) => self.browse_key(&key),
+      Some(Page::Omni) => self.omni_key(&key, text),
       Some(Page::Inventory) => self.inv_key(&key, text),
       Some(Page::List) => self.list_key(&key, text),
       _ => false,
@@ -843,6 +848,7 @@ impl App {
       (Some(Target::Imp(step)), None) => self.import_pick(step),
       (Some(Target::Saved(i)), None) => self.saved_pick(i),
       (Some(Target::Browse(i)), None) => self.browse_pick(i),
+      (Some(Target::Omni(i)), None) => self.omni_pick(i),
       (Some(t @ (Target::Allow | Target::Retry | Target::Shield | Target::Level(_) | Target::Unban(_))), _)
         if s.page == Page::ModTools =>
       {
@@ -987,6 +993,9 @@ impl App {
       ),
       (Page::Saved, _) => (sv_title.as_str(), None, t("settings.screen.hint_saved")),
       (Page::Browse, _) => (br_title.as_str(), None, t("settings.screen.hint_browse")),
+      (Page::Omni, _) => {
+        (self.omni.title(), Some((s.q.text.as_str(), s.typing, t("app.omni.title"), "/ ")), t("app.omni.hint"))
+      }
       (Page::Summary, _) => (s.title.as_str(), None, t("settings.screen.hint_summary")),
       (Page::ModTools, _) => (
         mt_title.as_str(),

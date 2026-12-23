@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k bewegen · r umbenennen · x entfernen · c Code kopieren · v Code laden · esc schließt",
  "settings.lists.none.yours": "noch nichts gespeichert. Rechtsklick auf ein Emote und speichern wählen",
  "settings.lists.adding.yours": "sein neues Wort",
- "keys.lists.08": "gespeicherte Emotes: eines umbenennen, den Code der ganzen Liste kopieren, einen Code laden"
+ "keys.lists.08": "gespeicherte Emotes: eines umbenennen, den Code der ganzen Liste kopieren, einen Code laden",
+ "app.omni.title": "heatsync durchsuchen",
+ "app.omni.g_channels": "Kanäle",
+ "app.omni.g_profiles": "Leute",
+ "app.omni.g_posts": "Posts",
+ "app.omni.g_emotes": "Emotes",
+ "app.omni.g_logs": "Chat-Logs",
+ "app.omni.searching": "suche...",
+ "app.omni.failed": "Suche fehlgeschlagen",
+ "app.omni.none": "keine Ergebnisse",
+ "app.omni.group_failed": "konnte nicht laden — versuch's nochmal",
+ "app.omni.degraded": "eingeschränkt",
+ "app.omni.live": "live",
+ "app.omni.watching": "{n} schauen zu",
+ "app.omni.active": "aktiv {n}",
+ "app.omni.archived": "archiviert",
+ "app.omni.uses": "{n} Nutzungen",
+ "app.omni.hint": "↑↓ bewegen · enter öffnen · esc schließen"
 }

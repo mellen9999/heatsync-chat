@@ -2214,5 +2214,22 @@
  "settings.lists.keys.yours": "j k pohyb · r premenovať · x odstrániť · c kopírovať kód · v načítať kód · esc zavrie",
  "settings.lists.none.yours": "zatiaľ nič uložené. klikni pravým na emote a vyber uložiť",
  "settings.lists.adding.yours": "jeho nové slovo",
- "keys.lists.08": "uložené emotes: premenovať jeden, skopírovať kód celého zoznamu, načítať kód"
+ "keys.lists.08": "uložené emotes: premenovať jeden, skopírovať kód celého zoznamu, načítať kód",
+ "app.omni.title": "hľadať na heatsync",
+ "app.omni.g_channels": "kanály",
+ "app.omni.g_profiles": "ľudia",
+ "app.omni.g_posts": "príspevky",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "logy chatu",
+ "app.omni.searching": "hľadá sa...",
+ "app.omni.failed": "hľadanie zlyhalo",
+ "app.omni.none": "žiadne výsledky",
+ "app.omni.group_failed": "nepodarilo sa načítať — skús znova",
+ "app.omni.degraded": "zhoršené",
+ "app.omni.live": "naživo",
+ "app.omni.watching": "sleduje {n}",
+ "app.omni.active": "aktívny {n}",
+ "app.omni.archived": "archivovaný",
+ "app.omni.uses": "{n} použití",
+ "app.omni.hint": "↑↓ pohyb · enter otvoriť · esc zavrieť"
 }

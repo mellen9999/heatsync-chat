@@ -2214,5 +2214,22 @@
  "settings.lists.keys.yours": "j k הזזה · r שינוי שם · x הסרה · c העתקת קוד · v טעינת קוד · esc סוגר",
  "settings.lists.none.yours": "עדיין לא נשמר כלום. לחץ קליק ימני על אימוט ובחר שמור",
  "settings.lists.adding.yours": "המילה החדשה שלו",
- "keys.lists.08": "אימוטים שמורים: שינוי שם של אחד, העתקת הקוד של כל הרשימה, טעינת קוד"
+ "keys.lists.08": "אימוטים שמורים: שינוי שם של אחד, העתקת הקוד של כל הרשימה, טעינת קוד",
+ "app.omni.title": "חפש ב-heatsync",
+ "app.omni.g_channels": "ערוצים",
+ "app.omni.g_profiles": "אנשים",
+ "app.omni.g_posts": "פוסטים",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "לוגי צ'אט",
+ "app.omni.searching": "מחפש...",
+ "app.omni.failed": "החיפוש נכשל",
+ "app.omni.none": "אין תוצאות",
+ "app.omni.group_failed": "הטעינה נכשלה — נסה שוב",
+ "app.omni.degraded": "פגום",
+ "app.omni.live": "שידור",
+ "app.omni.watching": "{n} צופים",
+ "app.omni.active": "פעיל {n}",
+ "app.omni.archived": "בארכיון",
+ "app.omni.uses": "{n} שימושים",
+ "app.omni.hint": "↑↓ הזזה · enter פתיחה · esc סגירה"
 }

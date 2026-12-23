@@ -70,6 +70,7 @@ pub mod mrules;
 pub mod nopings;
 pub mod notes;
 pub mod notice;
+pub mod omni;
 pub mod origin;
 pub mod own_look;
 pub mod ownname;

@@ -2192,5 +2192,22 @@
  "settings.lists.keys.yours": "j k gerak · r namakan semula · x buang · c salin kod · v muat kod · esc tutup",
  "settings.lists.none.yours": "belum ada yang disimpan. klik kanan emote dan pilih simpan",
  "settings.lists.adding.yours": "perkataan barunya",
- "keys.lists.08": "emote tersimpan: namakan semula satu, salin kod seluruh senarai, muat kod"
+ "keys.lists.08": "emote tersimpan: namakan semula satu, salin kod seluruh senarai, muat kod",
+ "app.omni.title": "cari heatsync",
+ "app.omni.g_channels": "saluran",
+ "app.omni.g_profiles": "orang",
+ "app.omni.g_posts": "pos",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "log sembang",
+ "app.omni.searching": "mencari...",
+ "app.omni.failed": "carian gagal",
+ "app.omni.none": "tiada hasil",
+ "app.omni.group_failed": "tidak dapat dimuatkan — cuba lagi",
+ "app.omni.degraded": "merosot",
+ "app.omni.live": "live",
+ "app.omni.watching": "{n} menonton",
+ "app.omni.active": "aktif {n}",
+ "app.omni.archived": "diarkibkan",
+ "app.omni.uses": "{n} penggunaan",
+ "app.omni.hint": "↑↓ gerak · enter buka · esc tutup"
 }

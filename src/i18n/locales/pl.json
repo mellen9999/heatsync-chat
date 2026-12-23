@@ -2214,5 +2214,22 @@
  "settings.lists.keys.yours": "j k ruch · r nazwa · x usuń · c kopiuj kod · v wczytaj kod · esc zamyka",
  "settings.lists.none.yours": "nic jeszcze nie zapisano. kliknij emotkę prawym i wybierz zapisz",
  "settings.lists.adding.yours": "jego nowe słowo",
- "keys.lists.08": "zapisane emotki: zmień nazwę jednej, skopiuj kod całej listy, wczytaj kod"
+ "keys.lists.08": "zapisane emotki: zmień nazwę jednej, skopiuj kod całej listy, wczytaj kod",
+ "app.omni.title": "szukaj w heatsync",
+ "app.omni.g_channels": "kanały",
+ "app.omni.g_profiles": "ludzie",
+ "app.omni.g_posts": "posty",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "logi czatu",
+ "app.omni.searching": "szukam...",
+ "app.omni.failed": "wyszukiwanie nie wyszło",
+ "app.omni.none": "brak wyników",
+ "app.omni.group_failed": "nie udało się wczytać — spróbuj ponownie",
+ "app.omni.degraded": "ograniczone",
+ "app.omni.live": "na żywo",
+ "app.omni.watching": "ogląda: {n}",
+ "app.omni.active": "aktywny {n}",
+ "app.omni.archived": "archiwum",
+ "app.omni.uses": "użyć: {n}",
+ "app.omni.hint": "↑↓ ruch · enter otwórz · esc zamknij"
 }

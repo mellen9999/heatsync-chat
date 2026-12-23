@@ -2192,5 +2192,22 @@
  "settings.lists.keys.yours": "j k di chuyển · r đổi tên · x xóa · c sao chép mã · v tải mã · esc đóng",
  "settings.lists.none.yours": "chưa lưu gì. nhấp chuột phải vào emote rồi chọn lưu",
  "settings.lists.adding.yours": "từ mới của nó",
- "keys.lists.08": "emote đã lưu: đổi tên một cái, sao chép mã của cả danh sách, tải mã"
+ "keys.lists.08": "emote đã lưu: đổi tên một cái, sao chép mã của cả danh sách, tải mã",
+ "app.omni.title": "tìm trên heatsync",
+ "app.omni.g_channels": "kênh",
+ "app.omni.g_profiles": "người",
+ "app.omni.g_posts": "bài đăng",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "logs chat",
+ "app.omni.searching": "đang tìm...",
+ "app.omni.failed": "tìm thất bại",
+ "app.omni.none": "không có kết quả",
+ "app.omni.group_failed": "không tải được — thử lại",
+ "app.omni.degraded": "suy giảm",
+ "app.omni.live": "trực tiếp",
+ "app.omni.watching": "{n} đang xem",
+ "app.omni.active": "hoạt động {n}",
+ "app.omni.archived": "đã lưu trữ",
+ "app.omni.uses": "{n} lượt dùng",
+ "app.omni.hint": "↑↓ di chuyển · enter mở · esc đóng"
 }

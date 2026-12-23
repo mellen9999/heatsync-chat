@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k galaw · r palitan ng pangalan · x alisin · c kopyahin ang code · v i-load ang code · esc isara",
  "settings.lists.none.yours": "wala pang naka-save. i-right-click ang emote at piliin ang save",
  "settings.lists.adding.yours": "ang bagong salita nito",
- "keys.lists.08": "mga naka-save na emote: palitan ng pangalan ang isa, kopyahin ang code ng buong listahan, mag-load ng code"
+ "keys.lists.08": "mga naka-save na emote: palitan ng pangalan ang isa, kopyahin ang code ng buong listahan, mag-load ng code",
+ "app.omni.title": "maghanap sa heatsync",
+ "app.omni.g_channels": "channels",
+ "app.omni.g_profiles": "mga tao",
+ "app.omni.g_posts": "posts",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "chat logs",
+ "app.omni.searching": "naghahanap...",
+ "app.omni.failed": "pumalya ang paghahanap",
+ "app.omni.none": "walang resulta",
+ "app.omni.group_failed": "hindi makuha — subukan ulit",
+ "app.omni.degraded": "may sira",
+ "app.omni.live": "live",
+ "app.omni.watching": "{n} ang nanonood",
+ "app.omni.active": "aktibo {n}",
+ "app.omni.archived": "naka-archive",
+ "app.omni.uses": "{n} gamit",
+ "app.omni.hint": "↑↓ galaw · enter buksan · esc isara"
 }

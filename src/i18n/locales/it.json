@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k muovi · r rinomina · x rimuovi · c copia codice · v carica codice · esc chiude",
  "settings.lists.none.yours": "niente di salvato. clic destro su un'emote e scegli salva",
  "settings.lists.adding.yours": "la sua nuova parola",
- "keys.lists.08": "emote salvate: rinomina una, copia il codice dell'intera lista, carica un codice"
+ "keys.lists.08": "emote salvate: rinomina una, copia il codice dell'intera lista, carica un codice",
+ "app.omni.title": "cerca su heatsync",
+ "app.omni.g_channels": "canali",
+ "app.omni.g_profiles": "persone",
+ "app.omni.g_posts": "post",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "log della chat",
+ "app.omni.searching": "ricerca...",
+ "app.omni.failed": "ricerca fallita",
+ "app.omni.none": "nessun risultato",
+ "app.omni.group_failed": "impossibile caricare — riprova",
+ "app.omni.degraded": "degradato",
+ "app.omni.live": "live",
+ "app.omni.watching": "{n} spettatori",
+ "app.omni.active": "attivo {n}",
+ "app.omni.archived": "archiviato",
+ "app.omni.uses": "{n} usi",
+ "app.omni.hint": "↑↓ muovi · enter apri · esc chiudi"
 }

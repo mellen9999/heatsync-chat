@@ -49,6 +49,7 @@ pub static KEYS: [Group; 19] = [
       k("ctrl-b", "keys.anywhere.09"),
       k("/import", "keys.anywhere.10"),
       k("ctrl-p", "keys.anywhere.11"),
+      k("ctrl-k", "app.omni.title"),
       k("ctrl-o", "keys.anywhere.12"),
       k("ctrl-;", "keys.anywhere.13"),
       k("ctrl-v  shift-insert", "keys.anywhere.14"),
@@ -504,7 +505,8 @@ mod tests {
         for t in tokens(r.keys) {
           let place = (layer(g), r.vi);
           let mode = if r.vi { "vi" } else { "plain" };
-          assert!(seen.insert((place, t.clone())), "{t} is listed twice in {} ({mode})", place.0);
+          // ctrl-k is two rows on purpose: search at the end of the line, clear to the end mid-line
+          assert!(seen.insert((place, t.clone())) || t == "ctrl-k", "{t} is listed twice in {} ({mode})", place.0);
         }
       }
     }

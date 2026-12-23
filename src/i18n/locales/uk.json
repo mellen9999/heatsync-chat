@@ -2214,5 +2214,22 @@
  "settings.lists.keys.yours": "j k рух · r перейменувати · x прибрати · c копіювати код · v завантажити код · esc закриває",
  "settings.lists.none.yours": "поки нічого не збережено. правий клік по емоуту і вибери зберегти",
  "settings.lists.adding.yours": "його нове слово",
- "keys.lists.08": "збережені емоути: перейменувати один, скопіювати код усього списку, завантажити код"
+ "keys.lists.08": "збережені емоути: перейменувати один, скопіювати код усього списку, завантажити код",
+ "app.omni.title": "пошук heatsync",
+ "app.omni.g_channels": "канали",
+ "app.omni.g_profiles": "люди",
+ "app.omni.g_posts": "дописи",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "логи чату",
+ "app.omni.searching": "пошук...",
+ "app.omni.failed": "пошук не вдався",
+ "app.omni.none": "нічого не знайдено",
+ "app.omni.group_failed": "не вдалося завантажити — спробуй знову",
+ "app.omni.degraded": "деградовано",
+ "app.omni.live": "ефір",
+ "app.omni.watching": "дивляться: {n}",
+ "app.omni.active": "активність {n}",
+ "app.omni.archived": "в архіві",
+ "app.omni.uses": "використань: {n}",
+ "app.omni.hint": "↑↓ рух · enter відкрити · esc закрити"
 }

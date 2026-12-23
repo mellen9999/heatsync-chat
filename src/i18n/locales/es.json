@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k mover · r renombrar · x quitar · c copiar código · v cargar código · esc cierra",
  "settings.lists.none.yours": "nada guardado aún. clic derecho en un emote y elige guardar",
  "settings.lists.adding.yours": "su nueva palabra",
- "keys.lists.08": "emotes guardados: renombrar uno, copiar el código de toda la lista, cargar un código"
+ "keys.lists.08": "emotes guardados: renombrar uno, copiar el código de toda la lista, cargar un código",
+ "app.omni.title": "buscar en heatsync",
+ "app.omni.g_channels": "canales",
+ "app.omni.g_profiles": "personas",
+ "app.omni.g_posts": "posts",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "logs del chat",
+ "app.omni.searching": "buscando...",
+ "app.omni.failed": "falló la búsqueda",
+ "app.omni.none": "sin resultados",
+ "app.omni.group_failed": "no se pudo cargar — intenta de nuevo",
+ "app.omni.degraded": "degradado",
+ "app.omni.live": "en vivo",
+ "app.omni.watching": "{n} viendo",
+ "app.omni.active": "activo {n}",
+ "app.omni.archived": "archivado",
+ "app.omni.uses": "{n} usos",
+ "app.omni.hint": "↑↓ mover · enter abrir · esc cerrar"
 }

@@ -2192,5 +2192,22 @@
  "settings.lists.keys.yours": "j k 移動 · r 改名 · x 移除 · c 複製代碼 · v 載入代碼 · esc 關閉",
  "settings.lists.none.yours": "還沒有儲存任何表情。右鍵點一個表情，選擇儲存",
  "settings.lists.adding.yours": "它的新詞",
- "keys.lists.08": "已儲存的表情：替一個改名、複製整個清單的代碼、載入代碼"
+ "keys.lists.08": "已儲存的表情：替一個改名、複製整個清單的代碼、載入代碼",
+ "app.omni.title": "搜尋 heatsync",
+ "app.omni.g_channels": "頻道",
+ "app.omni.g_profiles": "使用者",
+ "app.omni.g_posts": "貼文",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "聊天紀錄",
+ "app.omni.searching": "搜尋中...",
+ "app.omni.failed": "搜尋失敗",
+ "app.omni.none": "無結果",
+ "app.omni.group_failed": "無法載入 — 請再試一次",
+ "app.omni.degraded": "降級",
+ "app.omni.live": "直播",
+ "app.omni.watching": "{n} 人觀看",
+ "app.omni.active": "活躍 {n}",
+ "app.omni.archived": "已封存",
+ "app.omni.uses": "使用 {n} 次",
+ "app.omni.hint": "↑↓ 移動 · enter 開啟 · esc 關閉"
 }

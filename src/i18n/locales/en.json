@@ -2203,5 +2203,22 @@
  "settings.lists.keys.yours": "j k move · r rename · x remove · c copy code · v load code · esc closes",
  "settings.lists.none.yours": "nothing saved yet. right-click an emote and choose save",
  "settings.lists.adding.yours": "its new word",
- "keys.lists.08": "saved emotes: rename one, copy the code of the whole list, load a code"
+ "keys.lists.08": "saved emotes: rename one, copy the code of the whole list, load a code",
+ "app.omni.title": "search heatsync",
+ "app.omni.g_channels": "channels",
+ "app.omni.g_profiles": "people",
+ "app.omni.g_posts": "posts",
+ "app.omni.g_emotes": "emotes",
+ "app.omni.g_logs": "chat logs",
+ "app.omni.searching": "searching...",
+ "app.omni.failed": "search failed",
+ "app.omni.none": "no results",
+ "app.omni.group_failed": "couldn't load — try again",
+ "app.omni.degraded": "degraded",
+ "app.omni.live": "live",
+ "app.omni.watching": "{n} watching",
+ "app.omni.active": "active {n}",
+ "app.omni.archived": "archived",
+ "app.omni.uses": "{n} uses",
+ "app.omni.hint": "↑↓ move · enter open · esc close"
 }
