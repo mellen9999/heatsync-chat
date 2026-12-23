@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "heatsync læser den chat, den allerede følger, efter dit navn på twitch, kick og youtube og beholder de linjer til dig, op til 500 og 30 dage, så du kan se dem, når du kommer tilbage. slår du det fra, stopper det, og det gemte slettes",
  "app.privacy.out": "privatlivsindstillinger kræver en heatsync-konto · log først ind",
  "app.privacy.unread": "dine privatlivsindstillinger kunne ikke læses · enter prøver igen",
+ "app.adult.account": "filtre for voksenindhold åbnes i det år, du fylder 18. slå et til dengang og bekræft 18+.",
  "app.adult.ask": "er du 18 eller derover? y = ja, en anden tast = nej",
  "app.adult.no": "voksen-emotes forbliver slået fra: de kræver et ja til «er du 18 eller derover?»",
  "app.adult.save_failed": "dit svar kunne ikke gemmes ({why}): voksen-emotes forbliver slået fra",

@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "heatsync čte chat, který už sleduje, kvůli tvému jménu na twitch, kick a youtube a ty řádky ti uchová, až 500 a 30 dní, aby ti je ukázal, až se vrátíš. vypnutím to přestane a smaže se, co bylo uloženo",
  "app.privacy.out": "přepínače soukromí potřebují účet heatsync · nejdřív se přihlas",
  "app.privacy.unread": "nastavení soukromí se nepodařilo načíst · enter zkusí znovu",
+ "app.adult.account": "filtry pro dospělé se odemknou v roce, kdy ti bude 18. tehdy jeden zapni a potvrď 18+.",
  "app.adult.ask": "je ti 18 nebo víc? y = ano, jiná klávesa = ne",
  "app.adult.no": "emotes pro dospělé zůstávají vypnuté: chtějí ano na „je ti 18 nebo víc?“",
  "app.adult.save_failed": "odpověď se nepodařilo uložit ({why}): emotes pro dospělé zůstávají vypnuté",

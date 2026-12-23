@@ -523,8 +523,9 @@ pub enum NetEvent {
   Unread(u32),
   // your plus moved: ask again how you look
   PlusMoved,
-  // the account holds the 18+ yes (the settings read at login)
+  // the account's word on age (the settings read at login): holds the 18+ yes / is under 18 or unverifiable (true)
   AgeKnown,
+  AgeBlocked(bool),
   // the account's answer to a 18+ yes: taken, or why not
   AgeVerified(Result<(), Box<str>>),
   // the account's flagged-content switches, each half as said (ws `user_settings:update`, or the read at login), checked

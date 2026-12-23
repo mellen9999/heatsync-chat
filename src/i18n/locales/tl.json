@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "binabasa ng heatsync ang chat na binabantayan na nito para hanapin ang pangalan mo sa twitch, kick at youtube, at itinatago ang mga linyang iyon para sa iyo, hanggang 500 at 30 araw, para ipakita pagbalik mo. kapag pinatay, titigil ito at buburahin ang naitago",
  "app.privacy.out": "kailangan ng heatsync account ang mga switch ng privacy · mag-log in muna",
  "app.privacy.unread": "hindi mabasa ang mga setting mo sa privacy · enter para subukan ulit",
+ "app.adult.account": "nabubuksan ang mga filter para sa matatanda sa taon na mag-18 ka. buksan ang isa noon at kumpirmahin ang 18+.",
  "app.adult.ask": "18 anyos ka na ba o higit pa? y = oo, ibang key = hindi",
  "app.adult.no": "mananatiling patay ang mga emote pang-adulto: kailangan ng oo sa «18 anyos ka na ba o higit pa?»",
  "app.adult.save_failed": "hindi nai-save ang sagot mo ({why}): mananatiling patay ang mga emote pang-adulto",

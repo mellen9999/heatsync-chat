@@ -199,3 +199,102 @@ fn the_account_saying_on_cannot_turn_one_on_here_with_no_yes() {
   ]));
   assert!(!a.set.show_nsfw && !shown(Cat::Sexual));
 }
+
+// the account wins over this device: a signed-in account the site calls under 18 (or one that cannot be verified,
+// the site's `age_blocked`) keeps every adult switch off whatever the device's `18+` file says; signing out goes back
+// to the device's own answer, and the file is never touched
+
+#[test]
+fn a_signed_in_minor_stays_restricted_though_the_device_says_18_plus() {
+  let (mut a, mut asked) = app();
+  adult::confirm().unwrap();
+  sign_in(&mut a);
+  a.on_net(NetEvent::AgeBlocked(true));
+  assert!(!adult::confirmed(), "the account wins");
+  press_pill(&mut a, "show_nsfw");
+  assert!(!a.set.show_nsfw && !shown(Cat::Sexual), "it stays off");
+  assert!(!asking(&a), "no question: a yes would change nothing");
+  assert!(sent(&mut asked).iter().all(|c| !matches!(c, Cmd::Social(social::Cmd::AgeVerify))));
+  assert_eq!(said(&a), t("app.adult.account"));
+  assert_eq!(t("app.adult.account"), "mature filters unlock the year you turn 18. turn one on then and confirm 18+.");
+  assert_eq!(store::read("age").as_deref(), Some("18+\n"), "the device file is left as it was");
+}
+
+#[test]
+fn a_switch_already_on_goes_off_when_the_account_says_minor() {
+  let (mut a, _) = app();
+  adult::confirm().unwrap();
+  press_pill(&mut a, "show_violence");
+  assert!(a.set.show_violence && shown(Cat::Violence));
+  sign_in(&mut a);
+  a.on_net(NetEvent::AgeBlocked(true));
+  assert!(!a.set.show_violence && !shown(Cat::Violence));
+  assert!(!Settings::load().show_violence, "saved off");
+  assert_eq!(said(&a), t("app.adult.account"));
+  assert_eq!(store::read("age").as_deref(), Some("18+\n"));
+}
+
+#[test]
+fn a_signed_in_adult_is_allowed() {
+  let (mut a, _) = app();
+  adult::confirm().unwrap();
+  sign_in(&mut a);
+  a.on_net(NetEvent::AgeBlocked(false));
+  assert!(adult::confirmed());
+  press_pill(&mut a, "show_nsfw");
+  assert!(a.set.show_nsfw && shown(Cat::Sexual) && !asking(&a));
+}
+
+#[test]
+fn signed_out_the_device_answer_is_back_and_the_file_was_never_touched() {
+  let (mut a, _) = app();
+  adult::confirm().unwrap();
+  sign_in(&mut a);
+  a.on_net(NetEvent::AgeBlocked(true));
+  assert!(!adult::confirmed());
+  a.me = None;
+  a.on_net(NetEvent::Me(None));
+  assert!(adult::confirmed(), "signed out: the device's own 18+");
+  assert_eq!(store::read("age").as_deref(), Some("18+\n"));
+  press_pill(&mut a, "show_nsfw");
+  assert!(a.set.show_nsfw && shown(Cat::Sexual));
+  // a late word from the account after signing out changes nothing
+  a.on_net(NetEvent::AgeBlocked(true));
+  assert!(adult::confirmed());
+}
+
+#[test]
+fn a_signed_in_minor_with_no_device_file_is_not_given_a_yes_either() {
+  let (mut a, _) = app();
+  sign_in(&mut a);
+  a.on_net(NetEvent::AgeBlocked(true));
+  press_pill(&mut a, "show_nsfw");
+  assert!(!a.set.show_nsfw && !asking(&a) && store::read("age").is_none());
+  assert_eq!(said(&a), t("app.adult.account"));
+  // the account's own yes cannot reach a blocked one either
+  a.on_net(NetEvent::AgeKnown);
+  assert!(!adult::confirmed());
+}
+
+#[test]
+fn a_backup_cannot_turn_one_on_for_a_minor_and_says_why() {
+  let (mut a, _) = app();
+  adult::confirm().unwrap();
+  sign_in(&mut a);
+  a.on_net(NetEvent::AgeBlocked(true));
+  a.adopt(Settings { show_nsfw: true, zoom: 150, ..Settings::default() });
+  assert!(!a.set.show_nsfw && !shown(Cat::Sexual));
+  assert_eq!(a.set.zoom, 150);
+  assert_eq!(said(&a), t("app.adult.account"));
+}
+
+#[test]
+fn the_account_growing_up_lets_the_next_flip_through() {
+  let (mut a, _) = app();
+  adult::confirm().unwrap();
+  sign_in(&mut a);
+  a.on_net(NetEvent::AgeBlocked(true));
+  a.on_net(NetEvent::AgeBlocked(false));
+  press_pill(&mut a, "show_nsfw");
+  assert!(a.set.show_nsfw);
+}

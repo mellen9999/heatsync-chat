@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "heatsync leest de chat die het al volgt op zoek naar je naam op twitch, kick en youtube en bewaart die regels voor je, tot 500 en 30 dagen, om te tonen als je terugkomt. uit zetten stopt het en wist wat bewaard was",
  "app.privacy.out": "privacyschakelaars hebben een heatsync-account nodig · log eerst in",
  "app.privacy.unread": "je privacy-instellingen konden niet worden gelezen · enter probeert opnieuw",
+ "app.adult.account": "filters voor volwassen inhoud gaan open in het jaar dat je 18 wordt. zet er dan een aan en bevestig 18+.",
  "app.adult.ask": "ben je 18 of ouder? y = ja, elke andere toets = nee",
  "app.adult.no": "volwassen-emotes blijven uit: ze hebben een ja nodig op «ben je 18 of ouder?»",
  "app.adult.save_failed": "je antwoord kon niet worden bewaard ({why}): volwassen-emotes blijven uit",

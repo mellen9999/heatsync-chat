@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "o heatsync lê o chat que já vigia à procura do teu nome no twitch, kick e youtube e guarda essas linhas para ti, até 500 e 30 dias, para as mostrar quando voltares. desligar pára tudo e apaga o que foi guardado",
  "app.privacy.out": "as definições de privacidade precisam de uma conta heatsync · inicia sessão primeiro",
  "app.privacy.unread": "não foi possível ler as tuas definições de privacidade · enter tenta de novo",
+ "app.adult.account": "os filtros para adultos são desbloqueados no ano em que fazes 18. ativa um nessa altura e confirma 18+.",
  "app.adult.ask": "tens 18 anos ou mais? y = sim, qualquer outra tecla = não",
  "app.adult.no": "os emotes para adultos continuam desligados: precisam de um sim a «tens 18 anos ou mais?»",
  "app.adult.save_failed": "não foi possível guardar a tua resposta ({why}): os emotes para adultos continuam desligados",

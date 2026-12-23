@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "heatsync baca sembang yang memang sudah dipantau untuk cari nama kamu di twitch, kick dan youtube, dan simpan baris itu untuk kamu, sehingga 500 dan 30 hari, untuk ditunjukkan bila kamu kembali. matikan untuk hentikannya dan padam apa yang disimpan",
  "app.privacy.out": "suis privasi memerlukan akaun heatsync · log masuk dahulu",
  "app.privacy.unread": "tetapan privasi anda tidak dapat dibaca · enter cuba lagi",
+ "app.adult.account": "penapis dewasa dibuka pada tahun anda berumur 18. hidupkan satu pada masa itu dan sahkan 18+.",
  "app.adult.ask": "adakah anda berumur 18 tahun atau lebih? y = ya, kekunci lain = tidak",
  "app.adult.no": "emote dewasa kekal dimatikan: ia perlukan jawapan ya kepada «adakah anda berumur 18 tahun atau lebih?»",
  "app.adult.save_failed": "jawapan anda tidak dapat disimpan ({why}): emote dewasa kekal dimatikan",

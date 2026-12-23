@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "heatsync etsii nimeäsi chatista, jota se jo seuraa (twitch, kick ja youtube), ja säilyttää ne rivit sinulle, enintään 500 ja 30 päivää, näytettäväksi kun palaat. pois päältä pysäyttää sen ja poistaa säilytetyn",
  "app.privacy.out": "yksityisyysasetukset vaativat heatsync-tilin · kirjaudu ensin",
  "app.privacy.unread": "yksityisyysasetuksiasi ei voitu lukea · enter yrittää uudelleen",
+ "app.adult.account": "aikuisten sisältösuodattimet avautuvat sinä vuonna, kun täytät 18. laita yksi päälle silloin ja vahvista 18+.",
  "app.adult.ask": "oletko 18 vai vanhempi? y = kyllä, muu näppäin = ei",
  "app.adult.no": "aikuisten emotet pysyvät pois päältä: ne vaativat kyllä-vastauksen kysymykseen ”oletko 18 vai vanhempi?”",
  "app.adult.save_failed": "vastausta ei voitu tallentaa ({why}): aikuisten emotet pysyvät pois päältä",

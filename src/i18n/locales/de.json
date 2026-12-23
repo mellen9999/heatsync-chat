@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "heatsync liest den Chat, den es ohnehin beobachtet, nach deinem Namen auf twitch, kick und youtube und behält diese Zeilen für dich, bis zu 500 und 30 Tage, um sie zu zeigen, wenn du zurückkommst. aus stoppt das und löscht das Gespeicherte",
  "app.privacy.out": "Datenschutz-Schalter brauchen ein heatsync-Konto · zuerst anmelden",
  "app.privacy.unread": "deine Datenschutz-Einstellungen konnten nicht gelesen werden · enter versucht es erneut",
+ "app.adult.account": "filter für erwachsene inhalte werden in dem jahr freigeschaltet, in dem du 18 wirst. schalte dann einen ein und bestätige 18+.",
  "app.adult.ask": "bist du 18 oder älter? y = ja, jede andere taste = nein",
  "app.adult.no": "erwachsenen-emotes bleiben aus: sie brauchen ein ja auf „bist du 18 oder älter?“",
  "app.adult.save_failed": "deine antwort konnte nicht gespeichert werden ({why}): erwachsenen-emotes bleiben aus",

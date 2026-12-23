@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "heatsync zaten izlediği sohbette twitch, kick ve youtube için adını arar ve o satırları senin için saklar, en fazla 500 ve 30 gün, döndüğünde göstermek için. kapatırsan durur ve saklananı siler",
  "app.privacy.out": "gizlilik anahtarları için heatsync hesabı gerekir · önce giriş yap",
  "app.privacy.unread": "gizlilik ayarların okunamadı · enter yeniden dener",
+ "app.adult.account": "yetişkin filtreleri 18 yaşına girdiğin yıl açılır. o zaman birini aç ve 18+ onayla.",
  "app.adult.ask": "18 yaşında veya daha büyük müsün? y = evet, başka tuş = hayır",
  "app.adult.no": "yetişkin emote'lar kapalı kalır: «18 yaşında veya daha büyük müsün?» sorusuna evet gerekir",
  "app.adult.save_failed": "yanıtın kaydedilemedi ({why}): yetişkin emote'lar kapalı kalır",

@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "heatsync 会在它本来就在看的聊天里，按你的名字在 twitch、kick 和 youtube 上查找，并替你保留这些行，最多 500 条、30 天，等你回来时显示。关闭后会停止并删除已保留的内容",
  "app.privacy.out": "隐私开关需要 heatsync 账号 · 请先登录",
  "app.privacy.unread": "无法读取你的隐私设置 · 按 enter 重试",
+ "app.adult.account": "成人过滤器在你满18岁的那一年解锁。到时打开一个并确认18+。",
  "app.adult.ask": "你年满 18 岁了吗？y = 是，其他键 = 否",
  "app.adult.no": "成人表情保持关闭：需要对“你年满 18 岁了吗？”回答是",
  "app.adult.save_failed": "无法保存你的回答 ({why})：成人表情保持关闭",

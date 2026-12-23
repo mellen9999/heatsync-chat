@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "heatsync czyta czat, który i tak obserwuje, szukając twojego nicku na twitch, kick i youtube, i zachowuje te linijki dla ciebie, do 500 i 30 dni, żeby pokazać je po powrocie. wyłączenie to zatrzymuje i kasuje zachowane",
  "app.privacy.out": "przełączniki prywatności wymagają konta heatsync · zaloguj się najpierw",
  "app.privacy.unread": "nie udało się odczytać twoich ustawień prywatności · enter ponawia",
+ "app.adult.account": "filtry treści dla dorosłych odblokowują się w roku, w którym kończysz 18 lat. włącz wtedy jeden i potwierdź 18+.",
  "app.adult.ask": "masz 18 lat lub więcej? y = tak, inny klawisz = nie",
  "app.adult.no": "emotki dla dorosłych zostają wyłączone: wymagają odpowiedzi tak na „masz 18 lat lub więcej?”",
  "app.adult.save_failed": "nie udało się zapisać odpowiedzi ({why}): emotki dla dorosłych zostają wyłączone",

@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "heatsync membaca chat yang memang sudah dipantau untuk mencari namamu di twitch, kick, dan youtube, lalu menyimpan baris itu untukmu, hingga 500 dan 30 hari, untuk ditampilkan saat kamu kembali. kalau dimatikan, berhenti dan yang tersimpan dihapus",
  "app.privacy.out": "sakelar privasi butuh akun heatsync · masuk dulu",
  "app.privacy.unread": "pengaturan privasimu tidak bisa dibaca · enter mencoba lagi",
+ "app.adult.account": "filter konten dewasa terbuka di tahun kamu berusia 18. nyalakan satu saat itu dan konfirmasi 18+.",
  "app.adult.ask": "apakah kamu berusia 18 tahun atau lebih? y = ya, tombol lain = tidak",
  "app.adult.no": "emote dewasa tetap mati: butuh jawaban ya untuk «apakah kamu berusia 18 tahun atau lebih?»",
  "app.adult.save_failed": "jawabanmu tidak bisa disimpan ({why}): emote dewasa tetap mati",

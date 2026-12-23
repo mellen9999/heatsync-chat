@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "heatsync legge la chat che già guarda per cercare il tuo nome su twitch, kick e youtube e tiene quelle righe per te, fino a 500 e 30 giorni, per mostrartele quando torni. se lo spegni si ferma e cancella quello che aveva tenuto",
  "app.privacy.out": "gli interruttori della privacy richiedono un account heatsync · accedi prima",
  "app.privacy.unread": "impossibile leggere le tue impostazioni sulla privacy · enter riprova",
+ "app.adult.account": "i filtri per adulti si sbloccano nell'anno in cui compi 18 anni. attivane uno allora e conferma 18+.",
  "app.adult.ask": "hai 18 anni o più? y = sì, qualsiasi altro tasto = no",
  "app.adult.no": "le emote per adulti restano spente: serve un sì a «hai 18 anni o più?»",
  "app.adult.save_failed": "non è stato possibile salvare la risposta ({why}): le emote per adulti restano spente",

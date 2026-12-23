@@ -7,6 +7,23 @@ use serde_json::Value;
 // the server's words are shown whole up to this many characters
 const MAX_WHY: usize = 200;
 
+// the account cannot be verified, as the site reads its settings (`age_blocked && !age_verified`: under 18 or no usable
+// birth year, and not already verified). None = the server said nothing usable: the device answers
+pub fn blocked(v: &Value) -> Option<bool> {
+  let blocked = v.get("age_blocked").and_then(Value::as_bool)?;
+  Some(blocked && v.get("age_verified").and_then(Value::as_bool) != Some(true))
+}
+
+// what the settings read says about age: a blocked account first (it wins over this device's yes), then a verified one
+pub fn told(v: &Value, out: &Out) {
+  if let Some(b) = blocked(v) {
+    out.send(NetEvent::AgeBlocked(b));
+  }
+  if v.get("age_verified").and_then(Value::as_bool) == Some(true) {
+    out.send(NetEvent::AgeKnown);
+  }
+}
+
 pub async fn verify(http: &reqwest::Client, token: Option<&str>, out: &Out) {
   let Some(t) = token else {
     out.send(NetEvent::AgeVerified(Err(crate::i18n::t("app.feed.login_first").into())));
@@ -29,4 +46,23 @@ pub async fn verify(http: &reqwest::Client, token: Option<&str>, out: &Out) {
     })
   };
   out.send(NetEvent::AgeVerified(res));
+}
+
+#[cfg(test)]
+mod tests {
+  use super::blocked;
+  use serde_json::json;
+
+  // the site's own rule (settings safety: `age_blocked && !age_verified`): under 18 or no usable birth year, and not
+  // already verified; a word the server did not say is no word
+  #[test]
+  fn the_account_is_blocked_as_the_site_reads_it() {
+    assert_eq!(blocked(&json!({"age_blocked": true, "age_verified": false})), Some(true));
+    assert_eq!(blocked(&json!({"age_blocked": true})), Some(true));
+    assert_eq!(blocked(&json!({"age_blocked": true, "age_verified": true})), Some(false));
+    assert_eq!(blocked(&json!({"age_blocked": false, "age_verified": false})), Some(false));
+    assert_eq!(blocked(&json!({"age_verified": false})), None, "an older server says nothing: the device answers");
+    assert_eq!(blocked(&json!({"age_blocked": "yes"})), None);
+    assert_eq!(blocked(&json!(null)), None);
+  }
 }

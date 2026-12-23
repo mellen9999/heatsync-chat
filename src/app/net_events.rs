@@ -710,6 +710,7 @@ impl App {
       }
       NetEvent::Voted { id, res } => self.on_voted(id, res),
       NetEvent::AgeKnown => self.on_age_known(),
+      NetEvent::AgeBlocked(b) => self.on_age_blocked(b),
       NetEvent::AgeVerified(res) => self.on_age_verified(res),
       NetEvent::Reacted { id, emote, on, res } => self.on_reacted(id, emote, on, res),
       NetEvent::Reaction(f) => self.on_react_frame(f),
@@ -875,6 +876,10 @@ impl App {
         }
       }
       NetEvent::Me(me) => {
+        // signed out: the device's own 18+ answer again
+        if me.is_none() {
+          self.on_age_signed_out();
+        }
         // our own inventory feeds tab-complete: fetch it now, not on first sight of our own line
         self.net.send(Cmd::SevenTvMe(seventv_id(me.as_ref().and_then(|m| m.twitch_id), self.set.paints)));
         self.res.senders.set_me(me.as_ref().and_then(|m| m.twitch_id));

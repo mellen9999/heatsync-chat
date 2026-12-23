@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "heatsync reads the chat it already watches for your name on twitch, kick and youtube and keeps those lines for you, up to 500 and 30 days, to show when you come back. off stops it and deletes what was kept",
  "app.privacy.out": "privacy switches need a heatsync account · log in first",
  "app.privacy.unread": "could not read your privacy settings · enter tries again",
+ "app.adult.account": "mature filters unlock the year you turn 18. turn one on then and confirm 18+.",
  "app.adult.ask": "are you 18 or older? y = yes, any other key = no",
  "app.adult.no": "adult emotes stay off: they need a yes to \"are you 18 or older?\"",
  "app.adult.save_failed": "could not remember your answer ({why}): adult emotes stay off",

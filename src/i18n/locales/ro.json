@@ -33,6 +33,7 @@
  "app.privacy.own_name_alerts.tip": "heatsync citește chatul pe care îl urmărește deja în căutarea numelui tău pe twitch, kick și youtube și păstrează acele rânduri pentru tine, până la 500 și 30 de zile, ca să ți le arate când revii. dacă îl oprești, se oprește și șterge ce a păstrat",
  "app.privacy.out": "comutatoarele de confidențialitate cer un cont heatsync · conectează-te mai întâi",
  "app.privacy.unread": "setările tale de confidențialitate nu s-au putut citi · enter încearcă din nou",
+ "app.adult.account": "filtrele pentru adulți se deblochează în anul în care împlinești 18 ani. activează unul atunci și confirmă 18+.",
  "app.adult.ask": "ai 18 ani sau mai mult? y = da, orice altă tastă = nu",
  "app.adult.no": "emote-urile pentru adulți rămân oprite: au nevoie de un da la «ai 18 ani sau mai mult?»",
  "app.adult.save_failed": "răspunsul nu a putut fi salvat ({why}): emote-urile pentru adulți rămân oprite",
