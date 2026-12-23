@@ -37,6 +37,7 @@
  "app.adult.ask": "tens 18 anos ou mais? y = sim, qualquer outra tecla = não",
  "app.adult.no": "os emotes para adultos continuam desligados: precisam de um sim a «tens 18 anos ou mais?»",
  "app.adult.save_failed": "não foi possível guardar a tua resposta ({why}): os emotes para adultos continuam desligados",
+ "app.adult.unchecked": "não foi possível verificar a definição de idade da tua conta — tenta de novo mais tarde",
  "app.adult.yes": "feito, guardado neste dispositivo: {what} está ligado",
  "app.builtin.empty_feed": "a carregar...",
  "app.builtin.empty_mentions": "ainda sem menções. as linhas que te @mencionam ou respondem, em qualquer canal, e as tuas notificações do heatsync aparecem aqui",

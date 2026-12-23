@@ -698,8 +698,8 @@ impl State {
   // Err = what went wrong in plain words; the caller retries
   async fn check(&mut self) -> Result<(), String> {
     let Some(t) = self.token.clone() else { return Ok(()) };
-    let me = match auth::check(&self.http, &t).await {
-      Ok(Check::Ok(me, renewed, can_post)) => {
+    let (me, who) = match auth::check(&self.http, &t).await {
+      Ok(Check::Ok(me, renewed, can_post, id)) => {
         if std::mem::take(&mut self.post_asked) {
           self.out.status(posting_said(can_post));
         }
@@ -709,7 +709,7 @@ impl State {
         self.checked = Instant::now();
         // a renewal is a clean slate for twitch's refusals too
         self.refusals = 0;
-        me
+        (me, id)
       }
       Ok(Check::Expired) => {
         self.post_asked = false;
@@ -721,6 +721,10 @@ impl State {
     if self.hs_as != self.token {
       self.hs_as = self.token.clone();
       let _ = self.hs.send(hs_ws::Cmd::Auth(self.token.clone()));
+    }
+    // the account id first: what this device keeps per account (the age word) is keyed by it
+    if let Some(id) = who {
+      self.out.send(NetEvent::HsUser(id));
     }
     self.out.send(NetEvent::Me(Some(me)));
     if let Some(t) = &self.token {

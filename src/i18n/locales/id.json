@@ -37,6 +37,7 @@
  "app.adult.ask": "apakah kamu berusia 18 tahun atau lebih? y = ya, tombol lain = tidak",
  "app.adult.no": "emote dewasa tetap mati: butuh jawaban ya untuk «apakah kamu berusia 18 tahun atau lebih?»",
  "app.adult.save_failed": "jawabanmu tidak bisa disimpan ({why}): emote dewasa tetap mati",
+ "app.adult.unchecked": "tidak bisa memeriksa pengaturan usia akunmu — coba lagi nanti",
  "app.adult.yes": "oke, diingat di perangkat ini: {what} aktif",
  "app.builtin.empty_feed": "memuat...",
  "app.builtin.empty_mentions": "belum ada mention. baris yang me-@ kamu atau membalasmu, di channel mana pun, dan notifikasi heatsync-mu muncul di sini",

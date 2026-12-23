@@ -37,6 +37,7 @@
  "app.adult.ask": "er du 18 eller eldre? y = ja, en annen tast = nei",
  "app.adult.no": "voksen-emotes forblir av: de trenger et ja til «er du 18 eller eldre?»",
  "app.adult.save_failed": "svaret ditt kunne ikke lagres ({why}): voksen-emotes forblir av",
+ "app.adult.unchecked": "kunne ikke sjekke kontoens aldersinnstilling — prøv igjen senere",
  "app.adult.yes": "greit, husket på denne enheten: {what} er på",
  "app.builtin.empty_feed": "laster...",
  "app.builtin.empty_mentions": "ingen omtaler ennå. linjer som @-er deg eller svarer deg, i alle kanaler du er med i, og heatsync-varslene dine havner her",

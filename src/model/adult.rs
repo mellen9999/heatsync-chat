@@ -11,30 +11,58 @@ use crate::store;
 const FILE: &str = "age";
 const YES: &str = "18+";
 
-// the signed-in account is under 18, or cannot be verified (the site's `age_blocked`): the account wins over the
-// device's file, the safer mistake. never written to disk, so signing out is the device's own answer again
+// the signed-in account's word on age: CLEAR (nothing against it, or signed out), BLOCKED (under 18 or unverifiable:
+// the site's `age_blocked`) or UNKNOWN (the read failed and this device has no last word for it). the account wins
+// over the device's file, the safer mistake. never written to disk, so signing out is the device's own answer again
+const CLEAR: u8 = 0;
+const BLOCKED: u8 = 1;
+const UNKNOWN: u8 = 2;
+
 #[cfg(not(test))]
-static BLOCKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static ACCOUNT: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(CLEAR);
 // each test runs on its own thread: its own account, so parallel tests never see each other's
 #[cfg(test)]
-thread_local!(static BLOCKED: std::sync::atomic::AtomicBool = const { std::sync::atomic::AtomicBool::new(false) });
+thread_local!(static ACCOUNT: std::sync::atomic::AtomicU8 = const { std::sync::atomic::AtomicU8::new(CLEAR) });
+
+fn put_state(s: u8) {
+  use std::sync::atomic::Ordering::Relaxed;
+  #[cfg(not(test))]
+  ACCOUNT.store(s, Relaxed);
+  #[cfg(test)]
+  ACCOUNT.with(|a| a.store(s, Relaxed));
+}
+
+fn state() -> u8 {
+  use std::sync::atomic::Ordering::Relaxed;
+  #[cfg(not(test))]
+  return ACCOUNT.load(Relaxed);
+  #[cfg(test)]
+  ACCOUNT.with(|a| a.load(Relaxed))
+}
 
 // the account's word: true = under 18 or unverifiable, false = nothing against it (or signed out)
 pub fn account_blocks(on: bool) {
-  use std::sync::atomic::Ordering::Relaxed;
-  #[cfg(not(test))]
-  BLOCKED.store(on, Relaxed);
-  #[cfg(test)]
-  BLOCKED.with(|b| b.store(on, Relaxed));
+  put_state(if on { BLOCKED } else { CLEAR });
 }
 
-// the signed-in account says no, whatever this device was told
+// the account's word could not be read and none is kept: off for this session
+pub fn account_unknown() {
+  put_state(UNKNOWN);
+}
+
+// the signed-in account does not clear adult content (it says no, or its word is unknown), whatever this device holds
 pub fn blocked() -> bool {
-  use std::sync::atomic::Ordering::Relaxed;
-  #[cfg(not(test))]
-  return BLOCKED.load(Relaxed);
-  #[cfg(test)]
-  BLOCKED.with(|b| b.load(Relaxed))
+  state() != CLEAR
+}
+
+// the account's word is unknown (not a no)
+pub fn unknown() -> bool {
+  state() == UNKNOWN
+}
+
+// the plain words for why adult is off under the account's word
+pub fn why() -> &'static str {
+  if unknown() { "app.adult.unchecked" } else { "app.adult.account" }
 }
 
 // this device's own file says 18+ (the account's word is not asked)
@@ -62,7 +90,8 @@ pub fn content(set: &Settings) -> [(Cat, bool); 5] {
 // no yes on this device: every adult switch the settings hold is put off, so a switch never reads on while
 // nothing shows. true = something was on
 pub fn hold(set: &mut Settings) -> bool {
-  if confirmed() {
+  // an unknown account word is off for the session only: the switches themselves are left as they are
+  if confirmed() || (device() && unknown()) {
     return false;
   }
   set.content().into_iter().filter(|x| x.1).fold(false, |m, (c, _)| set.set_content(c, false) | m)

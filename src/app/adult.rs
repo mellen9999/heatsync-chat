@@ -4,7 +4,8 @@
 // POST /api/user/age-verify) and counts only when the account takes it; an account the site already knows as 18+
 // is a yes on this device without asking. signed out, the yes lives on this device alone. an account the site calls
 // under 18 (or cannot verify) wins over the device's yes: every adult switch stays off and the site's words say why.
-// turning one off never asks
+// turning one off never asks. when the account's word cannot be read, its last kept word (model::agecheck) stands,
+// and with none the adult switches stay off for the session (the switches themselves untouched) and it is said
 use super::App;
 use super::screen::Page;
 use crate::i18n::{f, t};
@@ -14,9 +15,9 @@ use crate::model::schema::{Def, Fx};
 impl App {
   // an adult switch pressed on with no yes: the settings open on its row with the question up
   pub(super) fn ask_age(&mut self, d: &'static Def) {
-    // an account the site calls under 18 is not asked: a yes here would change nothing
+    // an account the site calls under 18 (or one it cannot be asked about) is not asked: a yes here changes nothing
     if adult::blocked() {
-      return self.say(t("app.adult.account"));
+      return self.say(t(adult::why()));
     }
     if !self.screen_is(Page::Settings) {
       self.open_screen(Page::Settings);
@@ -74,11 +75,39 @@ impl App {
     }
   }
 
-  // the signed-in account's own word on age (the settings read at login). under 18 or unverifiable: the account wins
-  // over this device's file, every adult switch goes off and the site's own words say why. the device's file is
-  // never touched, so signing out is the device's answer again
+  // the signed-in account's own word on age (the settings read at login), kept for the next time a read fails. under
+  // 18 or unverifiable: the account wins over this device's file, every adult switch goes off and the site's own
+  // words say why. the device's file is never touched, so signing out is the device's answer again
   pub(super) fn on_age_blocked(&mut self, blocked: bool) {
-    if self.me.is_none() || adult::blocked() == blocked {
+    if self.me.is_none() {
+      return;
+    }
+    if let Some(id) = self.hs_uid.as_deref() {
+      crate::model::agecheck::put(id, blocked, crate::util::time::now_ms() / 1000);
+    }
+    self.age_word(blocked);
+  }
+
+  // the read of that word failed or left it out: this account's last word, else off for the session (the switches
+  // themselves are left as they are, on disk too)
+  pub(super) fn on_age_unknown(&mut self) {
+    if self.me.is_none() {
+      return;
+    }
+    match self.hs_uid.as_deref().and_then(crate::model::agecheck::get) {
+      Some(blocked) => self.age_word(blocked),
+      None if adult::unknown() => {}
+      None => {
+        adult::account_unknown();
+        self.applied(Fx::Content);
+        self.say(t(adult::why()));
+      }
+    }
+  }
+
+  // the account's word, heard or remembered
+  fn age_word(&mut self, blocked: bool) {
+    if adult::blocked() == blocked && !adult::unknown() {
       return;
     }
     adult::account_blocks(blocked);
@@ -86,7 +115,7 @@ impl App {
     self.applied(Fx::Content);
     if held {
       self.set.save();
-      self.say(t("app.adult.account"));
+      self.say(t(adult::why()));
     }
   }
 

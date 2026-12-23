@@ -37,6 +37,7 @@
  "app.adult.ask": "betöltötted a 18-at? y = igen, bármely más gomb = nem",
  "app.adult.no": "a felnőtt emote-ok kikapcsolva maradnak: igen kell a „betöltötted a 18-at?” kérdésre",
  "app.adult.save_failed": "a válaszod nem menthető ({why}): a felnőtt emote-ok kikapcsolva maradnak",
+ "app.adult.unchecked": "nem sikerült ellenőrizni a fiókod korhatár-beállítását — próbáld újra később",
  "app.adult.yes": "rendben, megjegyezve ezen az eszközön: {what} be van kapcsolva",
  "app.builtin.empty_feed": "betöltés...",
  "app.builtin.empty_mentions": "még nincs említés. ide kerülnek a téged @-oló vagy neked válaszoló sorok minden csatlakozott csatornából, és a heatsync értesítéseid",

@@ -37,6 +37,7 @@
  "app.adult.ask": "18세 이상인가요? y = 예, 다른 키 = 아니요",
  "app.adult.no": "성인용 이모트는 꺼진 채로 유지됩니다: «18세 이상인가요?»에 예가 필요합니다",
  "app.adult.save_failed": "답을 저장하지 못했습니다 ({why}): 성인용 이모트는 꺼진 채로 유지됩니다",
+ "app.adult.unchecked": "계정의 연령 설정을 확인하지 못했습니다 — 나중에 다시 시도하세요",
  "app.adult.yes": "확인, 이 기기에 기억했습니다: {what} 켜짐",
  "app.builtin.empty_feed": "로딩 중...",
  "app.builtin.empty_mentions": "아직 멘션 없음. 참여 중인 채널에서 나를 @ 하거나 답글 단 줄과 heatsync 알림이 여기에 쌓여요",

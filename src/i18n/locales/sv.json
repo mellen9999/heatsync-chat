@@ -37,6 +37,7 @@
  "app.adult.ask": "är du 18 eller äldre? y = ja, annan tangent = nej",
  "app.adult.no": "vuxen-emotes förblir av: de kräver ett ja på «är du 18 eller äldre?»",
  "app.adult.save_failed": "ditt svar kunde inte sparas ({why}): vuxen-emotes förblir av",
+ "app.adult.unchecked": "kunde inte kontrollera ditt kontos åldersinställning — försök igen senare",
  "app.adult.yes": "ok, kom ihåg på den här enheten: {what} är på",
  "app.builtin.empty_feed": "läser in...",
  "app.builtin.empty_mentions": "inga omnämnanden än. rader som @ dig eller svarar dig, i alla anslutna kanaler, och dina heatsync-notiser hamnar här",

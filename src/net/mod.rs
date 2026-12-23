@@ -526,6 +526,8 @@ pub enum NetEvent {
   // the account's word on age (the settings read at login): holds the 18+ yes / is under 18 or unverifiable (true)
   AgeKnown,
   AgeBlocked(bool),
+  // the read of that word failed or left it out: the last word kept for the account, else off for the session
+  AgeUnknown,
   // the account's answer to a 18+ yes: taken, or why not
   AgeVerified(Result<(), Box<str>>),
   // the account's flagged-content switches, each half as said (ws `user_settings:update`, or the read at login), checked

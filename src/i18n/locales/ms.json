@@ -37,6 +37,7 @@
  "app.adult.ask": "adakah anda berumur 18 tahun atau lebih? y = ya, kekunci lain = tidak",
  "app.adult.no": "emote dewasa kekal dimatikan: ia perlukan jawapan ya kepada «adakah anda berumur 18 tahun atau lebih?»",
  "app.adult.save_failed": "jawapan anda tidak dapat disimpan ({why}): emote dewasa kekal dimatikan",
+ "app.adult.unchecked": "tidak dapat menyemak tetapan umur akaun anda — cuba lagi nanti",
  "app.adult.yes": "baik, diingat pada peranti ini: {what} dihidupkan",
  "app.builtin.empty_feed": "memuat...",
  "app.builtin.empty_mentions": "belum ada sebutan. baris yang @ anda atau membalas anda, di mana-mana saluran yang disertai, dan notifikasi heatsync anda akan muncul di sini",

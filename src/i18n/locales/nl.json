@@ -37,6 +37,7 @@
  "app.adult.ask": "ben je 18 of ouder? y = ja, elke andere toets = nee",
  "app.adult.no": "volwassen-emotes blijven uit: ze hebben een ja nodig op «ben je 18 of ouder?»",
  "app.adult.save_failed": "je antwoord kon niet worden bewaard ({why}): volwassen-emotes blijven uit",
+ "app.adult.unchecked": "kon de leeftijdsinstelling van je account niet controleren — probeer het later opnieuw",
  "app.adult.yes": "genoteerd op dit apparaat: {what} staat aan",
  "app.builtin.empty_feed": "laden...",
  "app.builtin.empty_mentions": "nog geen vermeldingen. regels die jou @-taggen of op jou reageren, in elk kanaal waar je in zit, en je heatsync-meldingen komen hier terecht",

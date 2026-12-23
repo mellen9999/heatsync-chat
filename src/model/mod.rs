@@ -1,4 +1,5 @@
 pub mod adult;
+pub mod agecheck;
 pub mod automod;
 pub mod blocked;
 pub mod browse;

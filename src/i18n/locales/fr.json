@@ -37,6 +37,7 @@
  "app.adult.ask": "as-tu 18 ans ou plus ? y = oui, toute autre touche = non",
  "app.adult.no": "les emotes pour adultes restent désactivés : il faut un oui à « as-tu 18 ans ou plus ? »",
  "app.adult.save_failed": "ta réponse n'a pas pu être enregistrée ({why}) : les emotes pour adultes restent désactivés",
+ "app.adult.unchecked": "impossible de vérifier le réglage d'âge de ton compte — réessaie plus tard",
  "app.adult.yes": "c'est noté sur cet appareil : {what} est activé",
  "app.builtin.empty_feed": "chargement...",
  "app.builtin.empty_mentions": "aucune mention pour l'instant. les lignes qui te @ ou te répondent, dans toute chaîne rejointe, et tes notifications heatsync arrivent ici",

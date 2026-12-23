@@ -298,3 +298,134 @@ fn the_account_growing_up_lets_the_next_flip_through() {
   press_pill(&mut a, "show_nsfw");
   assert!(a.set.show_nsfw);
 }
+
+// the account's word cannot be read (the settings read failed, or the server left `age_blocked` out): the last word
+// this device heard from that account decides, and with none the adult switches stay off for the session. only the
+// account id, a yes/no and a time are kept; the switches on disk are not touched
+
+use crate::model::agecheck;
+
+fn signed_in_as(a: &mut App, id: &str) {
+  sign_in(a);
+  a.hs_uid = Some(id.into());
+}
+
+#[test]
+fn a_failed_read_with_a_saved_blocked_word_keeps_it_off() {
+  let (mut a, _) = app();
+  adult::confirm().unwrap();
+  signed_in_as(&mut a, "77");
+  agecheck::put("77", true, 1);
+  a.on_net(NetEvent::AgeUnknown);
+  assert!(!adult::confirmed() && adult::blocked());
+  press_pill(&mut a, "show_nsfw");
+  assert!(!a.set.show_nsfw && !shown(Cat::Sexual) && !asking(&a));
+  assert_eq!(said(&a), t("app.adult.account"));
+  assert_eq!(store::read("age").as_deref(), Some("18+\n"));
+}
+
+#[test]
+fn a_failed_read_with_a_saved_adult_word_is_the_device_answer() {
+  let (mut a, _) = app();
+  adult::confirm().unwrap();
+  signed_in_as(&mut a, "77");
+  agecheck::put("77", false, 1);
+  a.on_net(NetEvent::AgeUnknown);
+  assert!(adult::confirmed() && !adult::blocked());
+  press_pill(&mut a, "show_nsfw");
+  assert!(a.set.show_nsfw && shown(Cat::Sexual));
+}
+
+#[test]
+fn a_saved_word_is_that_accounts_own() {
+  let (mut a, _) = app();
+  adult::confirm().unwrap();
+  agecheck::put("5", true, 1);
+  signed_in_as(&mut a, "77");
+  a.on_net(NetEvent::AgeUnknown);
+  assert!(!adult::confirmed(), "another account's word is no word: unknown, off");
+  assert!(adult::unknown());
+}
+
+#[test]
+fn a_failed_read_with_no_saved_word_keeps_it_off_says_why_and_leaves_the_switches_on_disk() {
+  let (mut a, _) = app();
+  adult::confirm().unwrap();
+  press_pill(&mut a, "show_violence");
+  assert!(Settings::load().show_violence);
+  signed_in_as(&mut a, "77");
+  a.on_net(NetEvent::AgeUnknown);
+  assert!(!adult::confirmed() && adult::unknown());
+  assert_eq!(said(&a), t("app.adult.unchecked"));
+  assert_eq!(t("app.adult.unchecked"), "couldn't check your account's age setting — try again later");
+  assert!(!shown(Cat::Violence), "nothing adult shows");
+  assert!(a.set.show_violence && Settings::load().show_violence, "the switch itself is unchanged, here and on disk");
+  press_pill(&mut a, "show_nsfw");
+  assert!(!a.set.show_nsfw && !asking(&a));
+  assert_eq!(said(&a), t("app.adult.unchecked"));
+  assert_eq!(store::read("age").as_deref(), Some("18+\n"));
+}
+
+#[test]
+fn a_failed_read_with_no_account_id_yet_is_unknown_too() {
+  let (mut a, _) = app();
+  adult::confirm().unwrap();
+  sign_in(&mut a);
+  a.hs_uid = None;
+  a.on_net(NetEvent::AgeUnknown);
+  assert!(!adult::confirmed() && adult::unknown());
+  a.on_net(NetEvent::AgeBlocked(false));
+  assert!(adult::confirmed(), "a good read clears it");
+  assert!(store::read("agecheck").is_none(), "with no id there is nothing to key a word by");
+}
+
+#[test]
+fn a_good_read_clears_unknown_and_signing_out_is_the_device_answer() {
+  let (mut a, _) = app();
+  adult::confirm().unwrap();
+  signed_in_as(&mut a, "77");
+  a.on_net(NetEvent::AgeUnknown);
+  assert!(!adult::confirmed());
+  a.on_net(NetEvent::AgeBlocked(false));
+  assert!(adult::confirmed() && !adult::unknown());
+  a.on_net(NetEvent::AgeUnknown);
+  assert!(agecheck::get("77") == Some(false), "the good word was kept: adult");
+  assert!(adult::confirmed(), "so the next failed read is the device answer");
+  agecheck::put("77", true, 2);
+  a.on_net(NetEvent::AgeUnknown);
+  assert!(!adult::confirmed());
+  a.me = None;
+  a.on_net(NetEvent::Me(None));
+  assert!(adult::confirmed() && !adult::unknown() && !adult::blocked());
+  assert_eq!(store::read("age").as_deref(), Some("18+\n"));
+  a.on_net(NetEvent::AgeUnknown);
+  assert!(adult::confirmed(), "a late word after signing out changes nothing");
+}
+
+#[test]
+fn every_good_read_overwrites_the_saved_word_and_the_file_holds_nothing_else() {
+  let (mut a, _) = app();
+  signed_in_as(&mut a, "77");
+  a.on_net(NetEvent::AgeBlocked(true));
+  assert_eq!(agecheck::get("77"), Some(true));
+  a.on_net(NetEvent::AgeBlocked(false));
+  assert_eq!(agecheck::get("77"), Some(false), "an account that grew up is saved as adult");
+  a.on_net(NetEvent::AgeBlocked(true));
+  assert_eq!(agecheck::get("77"), Some(true));
+  let raw = store::read("agecheck").unwrap();
+  let cols: Vec<&str> = raw.trim().split('\t').collect();
+  assert_eq!(cols.len(), 3, "{raw:?}: id, yes/no, time");
+  assert_eq!((cols[0], cols[1]), ("77", "1"));
+  assert!(cols[2].bytes().all(|b| b.is_ascii_digit()));
+}
+
+#[test]
+fn a_switch_on_goes_off_in_memory_only_when_the_saved_word_is_blocked() {
+  let (mut a, _) = app();
+  adult::confirm().unwrap();
+  press_pill(&mut a, "show_hate");
+  signed_in_as(&mut a, "77");
+  agecheck::put("77", true, 1);
+  a.on_net(NetEvent::AgeUnknown);
+  assert!(!a.set.show_hate && !Settings::load().show_hate, "a known minor's switches go off, as with a read");
+}

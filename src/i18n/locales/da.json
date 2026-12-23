@@ -37,6 +37,7 @@
  "app.adult.ask": "er du 18 eller derover? y = ja, en anden tast = nej",
  "app.adult.no": "voksen-emotes forbliver slået fra: de kræver et ja til «er du 18 eller derover?»",
  "app.adult.save_failed": "dit svar kunne ikke gemmes ({why}): voksen-emotes forbliver slået fra",
+ "app.adult.unchecked": "kunne ikke tjekke din kontos aldersindstilling — prøv igen senere",
  "app.adult.yes": "så er det husket på denne enhed: {what} er slået til",
  "app.builtin.empty_feed": "indlæser...",
  "app.builtin.empty_mentions": "ingen omtaler endnu. linjer der @'er dig eller svarer dig, i alle tilsluttede kanaler, og dine heatsync-notifikationer lander her",

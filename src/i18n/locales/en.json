@@ -37,6 +37,7 @@
  "app.adult.ask": "are you 18 or older? y = yes, any other key = no",
  "app.adult.no": "adult emotes stay off: they need a yes to \"are you 18 or older?\"",
  "app.adult.save_failed": "could not remember your answer ({why}): adult emotes stay off",
+ "app.adult.unchecked": "couldn't check your account's age setting — try again later",
  "app.adult.yes": "got it, remembered on this device: {what} is on",
  "app.builtin.empty_feed": "loading...",
  "app.builtin.empty_mentions": "no mentions yet. lines that @ you or reply to you, in any joined channel, and your heatsync notifications land here",

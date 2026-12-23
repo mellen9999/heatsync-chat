@@ -37,6 +37,7 @@
  "app.adult.ask": "bạn từ 18 tuổi trở lên chứ? y = có, phím khác = không",
  "app.adult.no": "emote người lớn vẫn tắt: cần trả lời có cho «bạn từ 18 tuổi trở lên chứ?»",
  "app.adult.save_failed": "không lưu được câu trả lời ({why}): emote người lớn vẫn tắt",
+ "app.adult.unchecked": "không kiểm tra được cài đặt độ tuổi của tài khoản — thử lại sau nhé",
  "app.adult.yes": "xong, đã nhớ trên thiết bị này: {what} đang bật",
  "app.builtin.empty_feed": "đang tải...",
  "app.builtin.empty_mentions": "chưa có nhắc tên. các dòng @ bạn hoặc trả lời bạn, ở mọi kênh đã tham gia, cùng thông báo heatsync của bạn sẽ hiện ở đây",

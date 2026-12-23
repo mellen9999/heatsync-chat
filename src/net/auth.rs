@@ -331,9 +331,9 @@ impl Me {
 }
 
 pub enum Check {
-  // who we are, the renewed token if the server slid the session, and whether a youtube posting grant is stored
-  // (None = the server did not say)
-  Ok(Me, Option<String>, Option<bool>),
+  // who we are, the renewed token if the server slid the session, whether a youtube posting grant is stored
+  // (None = the server did not say), and the account id (the key of what this device keeps per account)
+  Ok(Me, Option<String>, Option<bool>, Option<Box<str>>),
   // the server says this token is dead: drop it
   Expired,
 }
@@ -386,7 +386,14 @@ async fn check_at(http: &reqwest::Client, origin: &str, token: &str) -> Result<C
     packs,
   };
   let renewed = v.get("token").and_then(Value::as_str).filter(|t| valid_token(t)).map(Into::into);
-  Ok(Check::Ok(me, renewed, u.get("youtube_can_post").and_then(Value::as_bool)))
+  let id = match u.get("id") {
+    Some(Value::Number(n)) => Some(n.to_string()),
+    Some(Value::String(x)) => Some(x.clone()),
+    _ => None,
+  };
+  let id = id
+    .filter(|x| (1..=64).contains(&x.len()) && x.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_'));
+  Ok(Check::Ok(me, renewed, u.get("youtube_can_post").and_then(Value::as_bool), id.map(Into::into)))
 }
 
 // the user's twitch irc credential, brokered by heatsync (refreshed server-side)
@@ -544,7 +551,7 @@ mod tests {
       async move {
         let o = serve("200 OK", body).await;
         match check_at(&c, &o, "t").await {
-          Ok(Check::Ok(_, _, can)) => can,
+          Ok(Check::Ok(_, _, can, _)) => can,
           _ => panic!("not ok"),
         }
       }

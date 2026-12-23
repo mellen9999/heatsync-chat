@@ -37,6 +37,7 @@
  "app.adult.ask": "ai 18 ani sau mai mult? y = da, orice altă tastă = nu",
  "app.adult.no": "emote-urile pentru adulți rămân oprite: au nevoie de un da la «ai 18 ani sau mai mult?»",
  "app.adult.save_failed": "răspunsul nu a putut fi salvat ({why}): emote-urile pentru adulți rămân oprite",
+ "app.adult.unchecked": "nu am putut verifica setarea de vârstă a contului tău — încearcă din nou mai târziu",
  "app.adult.yes": "gata, reținut pe acest dispozitiv: {what} este pornit",
  "app.builtin.empty_feed": "se încarcă...",
  "app.builtin.empty_mentions": "încă fără mențiuni. aici ajung liniile cu @ către tine sau răspunsurile la tine, din orice canal, și notificările tale heatsync",

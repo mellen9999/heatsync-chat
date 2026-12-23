@@ -37,6 +37,7 @@
  "app.adult.ask": "bist du 18 oder älter? y = ja, jede andere taste = nein",
  "app.adult.no": "erwachsenen-emotes bleiben aus: sie brauchen ein ja auf „bist du 18 oder älter?“",
  "app.adult.save_failed": "deine antwort konnte nicht gespeichert werden ({why}): erwachsenen-emotes bleiben aus",
+ "app.adult.unchecked": "die Alterseinstellung deines Kontos konnte nicht geprüft werden — versuch es später noch mal",
  "app.adult.yes": "ok, auf diesem gerät gemerkt: {what} ist an",
  "app.builtin.empty_feed": "lädt...",
  "app.builtin.empty_mentions": "noch keine Erwähnungen. Zeilen mit @ auf dich oder Antworten an dich aus allen Kanälen sowie deine heatsync-Benachrichtigungen landen hier",

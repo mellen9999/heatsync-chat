@@ -711,6 +711,7 @@ impl App {
       NetEvent::Voted { id, res } => self.on_voted(id, res),
       NetEvent::AgeKnown => self.on_age_known(),
       NetEvent::AgeBlocked(b) => self.on_age_blocked(b),
+      NetEvent::AgeUnknown => self.on_age_unknown(),
       NetEvent::AgeVerified(res) => self.on_age_verified(res),
       NetEvent::Reacted { id, emote, on, res } => self.on_reacted(id, emote, on, res),
       NetEvent::Reaction(f) => self.on_react_frame(f),

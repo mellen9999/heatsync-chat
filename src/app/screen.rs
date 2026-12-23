@@ -593,7 +593,7 @@ impl App {
     }
     self.set.save();
     if held {
-      self.say(t(if crate::model::adult::blocked() { "app.adult.account" } else { "app.adult.no" }));
+      self.say(t(if crate::model::adult::blocked() { crate::model::adult::why() } else { "app.adult.no" }));
     }
   }
 
@@ -906,7 +906,7 @@ impl App {
       Some(Target::Export) => t("settings.screen.export_tip"),
       Some(Target::Import) => t("settings.screen.import_tip"),
       // an adult row under an account the site calls under 18 says why it is off, where the switch is
-      Some(Target::Def(d)) if d.fx == Fx::Content && crate::model::adult::blocked() => t("app.adult.account"),
+      Some(Target::Def(d)) if d.fx == Fx::Content && crate::model::adult::blocked() => t(crate::model::adult::why()),
       Some(Target::Def(d)) => d.tip_t(),
       Some(Target::Reset) => t(RESET_TIP),
       // a refused privacy flip says so where the switch is, instead of its tip

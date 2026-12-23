@@ -37,6 +37,7 @@
  "app.adult.ask": "máš 18 rokov alebo viac? y = áno, iný kláves = nie",
  "app.adult.no": "emotes pre dospelých zostávajú vypnuté: potrebujú áno na „máš 18 rokov alebo viac?“",
  "app.adult.save_failed": "odpoveď sa nepodarilo uložiť ({why}): emotes pre dospelých zostávajú vypnuté",
+ "app.adult.unchecked": "nepodarilo sa overiť nastavenie veku tvojho účtu — skús to neskôr",
  "app.adult.yes": "hotovo, zapamätané na tomto zariadení: {what} je zapnuté",
  "app.builtin.empty_feed": "načítavam...",
  "app.builtin.empty_mentions": "zatiaľ žiadne zmienky. sem pristanú riadky s @ na teba alebo odpovede tebe z ktoréhokoľvek kanála a tvoje heatsync notifikácie",

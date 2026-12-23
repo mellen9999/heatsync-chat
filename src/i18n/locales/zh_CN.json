@@ -37,6 +37,7 @@
  "app.adult.ask": "你年满 18 岁了吗？y = 是，其他键 = 否",
  "app.adult.no": "成人表情保持关闭：需要对“你年满 18 岁了吗？”回答是",
  "app.adult.save_failed": "无法保存你的回答 ({why})：成人表情保持关闭",
+ "app.adult.unchecked": "无法检查你账号的年龄设置 — 请稍后再试",
  "app.adult.yes": "好的，已记在这台设备上：{what} 已开启",
  "app.builtin.empty_feed": "加载中...",
  "app.builtin.empty_mentions": "暂无提及。任何已加入频道中 @你 或回复你的消息，以及你的 heatsync 通知，都会出现在这里",

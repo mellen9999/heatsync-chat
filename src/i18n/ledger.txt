@@ -30,6 +30,7 @@ app.adult.account	85ed847b	ec2148a6
 app.adult.ask	e205968f	20d6c8fc
 app.adult.no	f8b04e1d	6e25b56a
 app.adult.save_failed	834fa32f	ecaad5e4
+app.adult.unchecked	25d88f59	fe231f5a
 app.adult.yes	9a0d9bca	d9c6d480
 app.browse.cat_row	b5424005	1f378523
 app.browse.empty	9132d4f0	e131525d

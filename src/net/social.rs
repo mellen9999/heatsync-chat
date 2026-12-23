@@ -763,9 +763,7 @@ async fn ui_state_get(http: &reqwest::Client, token: &str, out: &Out) {
 async fn content_get(http: &reqwest::Client, token: &str, out: &Out) {
   let (status, v) = call(get(http, token, "/api/user/settings")).await;
   // the account's word on age, told first so the switches below land with it
-  if status == 200 {
-    super::age::told(&v, out);
-  }
+  super::age::told(status == 200, &v, out);
   let prefs = crate::net::pushed::content_prefs(&v);
   if status == 200 && !prefs.is_empty() {
     void(out.send(NetEvent::ContentPrefs(prefs)));

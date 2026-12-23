@@ -37,6 +37,7 @@
  "app.adult.ask": "18 anyos ka na ba o higit pa? y = oo, ibang key = hindi",
  "app.adult.no": "mananatiling patay ang mga emote pang-adulto: kailangan ng oo sa «18 anyos ka na ba o higit pa?»",
  "app.adult.save_failed": "hindi nai-save ang sagot mo ({why}): mananatiling patay ang mga emote pang-adulto",
+ "app.adult.unchecked": "hindi masuri ang age setting ng account mo — subukan ulit mamaya",
  "app.adult.yes": "sige, naalala sa device na ito: naka-on ang {what}",
  "app.builtin.empty_feed": "naglo-load...",
  "app.builtin.empty_mentions": "wala pang mention. dito mapupunta ang mga linyang nag-@ o sumagot sa iyo, sa anumang channel, at ang mga notification mo sa heatsync",
