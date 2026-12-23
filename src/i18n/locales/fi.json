@@ -2176,6 +2176,7 @@
  "app.tags.bad": "tagissa on 2–30 kirjainta, numeroa tai _ ja se alkaa kirjaimella",
  "app.tags.missing": "tagia #{tag} ei ole",
  "app.tags.failed": "tageihin ei saatu yhteyttä · yritä hetken päästä uudelleen",
+ "app.tags.local_full": "tämän laitteen seurattujen tagien lista on täynnä (200): lopeta ensin yhden seuraaminen",
  "settings.inventory.starred": "\"{name}\" tähdellä",
  "settings.inventory.unstarred": "\"{name}\" ei ole enää tähdellä",
  "net2.inv.star_unknown": "palvelin ei kertonut onko tähti · R lukee uudelleen",

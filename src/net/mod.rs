@@ -681,6 +681,8 @@ pub enum NetEvent {
   OwnName(Result<crate::model::ownname::View, ownname::Fail>),
   // /readall: every dm and whisper marked read on the account
   ReadAll(Result<(), readall::Fail>),
+  // the tags followed on this device that a login moved to the account (they leave the device list)
+  TagsMerged(Vec<Box<str>>),
   // /tag, /untag, /tags: the account's followed feed tags, the ask and its answer (the list, empty for a write)
   Tags {
     op: tags::Op,

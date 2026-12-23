@@ -2176,6 +2176,7 @@
  "app.tags.bad": "a címke 2–30 betű, számjegy vagy _, és betűvel kezdődik",
  "app.tags.missing": "nincs #{tag} nevű címke",
  "app.tags.failed": "a címkéid nem érhetők el · próbáld újra egy perc múlva",
+ "app.tags.local_full": "az eszköz követett címkéinek listája tele van (200): előbb szüntess meg egy követést",
  "settings.inventory.starred": "\"{name}\" csillagot kapott",
  "settings.inventory.unstarred": "\"{name}\" csillaga levéve",
  "net2.inv.star_unknown": "a szerver nem mondta meg, van-e csillag · R újraolvas",

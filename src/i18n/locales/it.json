@@ -2176,6 +2176,7 @@
  "app.tags.bad": "un tag ha da 2 a 30 lettere, cifre o _ e inizia con una lettera",
  "app.tags.missing": "nessun tag #{tag}",
  "app.tags.failed": "impossibile raggiungere i tuoi tag · riprova tra poco",
+ "app.tags.local_full": "l'elenco dei tag seguiti di questo dispositivo è pieno (200): smetti prima di seguirne uno",
  "settings.inventory.starred": "\"{name}\" ha la stella",
  "settings.inventory.unstarred": "\"{name}\" non ha più la stella",
  "net2.inv.star_unknown": "il server non ha detto se ha la stella · R rilegge",

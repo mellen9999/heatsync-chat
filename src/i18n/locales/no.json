@@ -2176,6 +2176,7 @@
  "app.tags.bad": "en tagg er 2 til 30 bokstaver, sifre eller _ og starter med en bokstav",
  "app.tags.missing": "ingen tagg #{tag}",
  "app.tags.failed": "kunne ikke nå taggene dine · prøv igjen om litt",
+ "app.tags.local_full": "denne enhetens liste over fulgte tagger er full (200): slutt å følge en først",
  "settings.inventory.starred": "\"{name}\" har fått stjerne",
  "settings.inventory.unstarred": "\"{name}\" har ikke stjerne lenger",
  "net2.inv.star_unknown": "serveren sa ikke om den har stjerne · R leser på nytt",

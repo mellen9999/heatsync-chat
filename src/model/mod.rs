@@ -50,6 +50,7 @@ pub mod live_dots;
 pub mod livegate;
 pub mod localfollow;
 pub mod localsaved;
+pub mod localtags;
 pub mod lock;
 pub mod logs;
 pub mod mark;

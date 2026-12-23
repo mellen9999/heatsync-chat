@@ -2176,6 +2176,7 @@
  "app.tags.bad": "etiket 2 ile 30 harf, rakam veya _ olur ve harfle başlar",
  "app.tags.missing": "#{tag} diye bir etiket yok",
  "app.tags.failed": "etiketlerine ulaşılamadı · biraz sonra tekrar dene",
+ "app.tags.local_full": "bu cihazın takip edilen etiketler listesi dolu (200): önce birini takipten çık",
  "settings.inventory.starred": "\"{name}\" yıldızlandı",
  "settings.inventory.unstarred": "\"{name}\" yıldızı kaldırıldı",
  "net2.inv.star_unknown": "sunucu yıldız durumunu söylemedi · R yeniden okur",

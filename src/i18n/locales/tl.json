@@ -2176,6 +2176,7 @@
  "app.tags.bad": "ang tag ay 2 hanggang 30 titik, numero o _, nagsisimula sa titik",
  "app.tags.missing": "walang tag na #{tag}",
  "app.tags.failed": "hindi maabot ang mga tag mo · subukan ulit mamaya",
+ "app.tags.local_full": "puno na ang listahan ng sinusundan na tag sa device na ito (200): mag-unfollow muna ng isa",
  "settings.inventory.starred": "may star na ang \"{name}\"",
  "settings.inventory.unstarred": "wala nang star ang \"{name}\"",
  "net2.inv.star_unknown": "hindi sinabi ng server kung may star · R basahin ulit",

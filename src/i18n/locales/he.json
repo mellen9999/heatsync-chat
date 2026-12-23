@@ -2187,6 +2187,7 @@
  "app.tags.bad": "תגית היא 2 עד 30 אותיות, ספרות או _ ומתחילה באות",
  "app.tags.missing": "אין תגית בשם #{tag}",
  "app.tags.failed": "לא ניתן להגיע לתגיות שלך · נסה שוב עוד רגע",
+ "app.tags.local_full": "רשימת התגיות במעקב במכשיר הזה מלאה (200): הפסק לעקוב אחרי אחת קודם",
  "settings.inventory.starred": "\"{name}\" סומן בכוכב",
  "settings.inventory.unstarred": "הכוכב של \"{name}\" הוסר",
  "net2.inv.star_unknown": "השרת לא אמר אם יש כוכב · R קורא שוב",

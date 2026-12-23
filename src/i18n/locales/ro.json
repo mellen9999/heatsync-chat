@@ -2187,6 +2187,7 @@
  "app.tags.bad": "un tag are 2 până la 30 de litere, cifre sau _ și începe cu o literă",
  "app.tags.missing": "nu există tagul #{tag}",
  "app.tags.failed": "nu am ajuns la tagurile tale · încearcă din nou în scurt timp",
+ "app.tags.local_full": "lista de taguri urmărite a acestui dispozitiv e plină (200): nu mai urmări unul întâi",
  "settings.inventory.starred": "\"{name}\" are stea",
  "settings.inventory.unstarred": "\"{name}\" nu mai are stea",
  "net2.inv.star_unknown": "serverul n-a spus dacă are stea · R citește din nou",

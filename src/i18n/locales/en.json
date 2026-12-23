@@ -2176,6 +2176,7 @@
  "app.tags.bad": "a tag is 2 to 30 letters, digits or _, starting with a letter",
  "app.tags.missing": "no tag called #{tag}",
  "app.tags.failed": "couldn't reach your tags · try again in a moment",
+ "app.tags.local_full": "this device's list of followed tags is full (200): unfollow one first",
  "settings.inventory.starred": "starred \"{name}\"",
  "settings.inventory.unstarred": "unstarred \"{name}\"",
  "net2.inv.star_unknown": "heatsync didn't say if it is starred · R reads again",

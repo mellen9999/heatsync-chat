@@ -2165,6 +2165,7 @@
  "app.tags.bad": "タグは英字で始まる2〜30字の英数字か _ です",
  "app.tags.missing": "#{tag} というタグはありません",
  "app.tags.failed": "タグに届きませんでした · 少し待ってもう一度",
+ "app.tags.local_full": "この端末のフォロー中タグのリストがいっぱいです (200): まず1件フォローを外してください",
  "settings.inventory.starred": "「{name}」にスターを付けた",
  "settings.inventory.unstarred": "「{name}」のスターを外した",
  "net2.inv.star_unknown": "スターの有無が返りませんでした · R で読み直す",

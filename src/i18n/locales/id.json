@@ -2165,6 +2165,7 @@
  "app.tags.bad": "tag terdiri dari 2 sampai 30 huruf, angka atau _ dan diawali huruf",
  "app.tags.missing": "tidak ada tag #{tag}",
  "app.tags.failed": "tidak bisa menjangkau tag-mu · coba lagi sebentar lagi",
+ "app.tags.local_full": "daftar tag yang diikuti di perangkat ini penuh (200): berhenti mengikuti satu dulu",
  "settings.inventory.starred": "\"{name}\" diberi bintang",
  "settings.inventory.unstarred": "bintang \"{name}\" dilepas",
  "net2.inv.star_unknown": "server tidak bilang apakah berbintang · R baca lagi",

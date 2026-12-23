@@ -2187,6 +2187,7 @@
  "app.tags.bad": "tag má 2 až 30 písmen, číslic nebo _ a začíná písmenem",
  "app.tags.missing": "tag #{tag} neexistuje",
  "app.tags.failed": "tagy se nepodařilo načíst · zkus to za chvíli",
+ "app.tags.local_full": "seznam sledovaných tagů na tomto zařízení je plný (200): nejdřív jeden přestaň sledovat",
  "settings.inventory.starred": "\"{name}\" má hvězdu",
  "settings.inventory.unstarred": "\"{name}\" už nemá hvězdu",
  "net2.inv.star_unknown": "server neřekl, jestli má hvězdu · R načte znovu",

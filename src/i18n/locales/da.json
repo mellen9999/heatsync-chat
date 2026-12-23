@@ -2176,6 +2176,7 @@
  "app.tags.bad": "et tag er 2 til 30 bogstaver, cifre eller _ og starter med et bogstav",
  "app.tags.missing": "der er ingen tag #{tag}",
  "app.tags.failed": "kunne ikke nå dine tags · prøv igen om lidt",
+ "app.tags.local_full": "denne enheds liste over fulgte tags er fuld (200): følg et tag fra først",
  "settings.inventory.starred": "\"{name}\" har fået en stjerne",
  "settings.inventory.unstarred": "\"{name}\" har ikke længere en stjerne",
  "net2.inv.star_unknown": "serveren sagde ikke om den har stjerne · R læser igen",

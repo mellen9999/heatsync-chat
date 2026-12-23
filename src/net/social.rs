@@ -56,6 +56,8 @@ pub enum Cmd {
   },
   // the posts saved on this device (oldest first) go to the account, one at a time; answers which are done
   MergeSaved(Vec<Box<str>>),
+  // the tags followed on this device (oldest first) go to the account, one at a time; answers which are done
+  MergeTags(Vec<Box<str>>),
   // a held post's withheld files (the viewer pressed show)
   Media {
     id: Box<str>,
@@ -237,6 +239,7 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
         super::savedlocal::merge(http, t, ids, out).await;
       }
     }
+    Cmd::MergeTags(tags) => super::tags::merge(http, token, tags, out).await,
     Cmd::Thread { id } => thread(&http, token.as_deref(), id, &out).await,
     Cmd::Media { id } => media(&http, token.as_deref(), id, &out).await,
     Cmd::Vote { id } => vote(&http, token.as_deref(), id, &out).await,

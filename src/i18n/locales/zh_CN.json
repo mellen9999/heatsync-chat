@@ -2165,6 +2165,7 @@
  "app.tags.bad": "标签是 2 到 30 个字母、数字或 _，以字母开头",
  "app.tags.missing": "没有 #{tag} 这个标签",
  "app.tags.failed": "连不上你的标签 · 稍后再试",
+ "app.tags.local_full": "本设备的关注标签列表已满 (200)：请先取消关注一个",
  "settings.inventory.starred": "已为“{name}”加星标",
  "settings.inventory.unstarred": "已取消“{name}”的星标",
  "net2.inv.star_unknown": "服务器没说是否已加星标 · 按 R 重新读取",

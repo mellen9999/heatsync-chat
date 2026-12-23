@@ -1,6 +1,7 @@
 // /tag, /untag and /tags, headless: one command asks the account once, a bad word or no login asks nothing, and each
 // answer is one plain line
 use super::*;
+use crate::i18n::t;
 use crate::net::tags::{Fail, Op};
 use crate::net::{Cmd, social};
 
@@ -62,12 +63,8 @@ fn a_follow_asks_once_with_the_name_as_the_site_takes_it() {
 }
 
 #[test]
-fn signed_out_a_bad_word_or_no_word_asks_nothing_and_says_why() {
+fn a_bad_word_or_no_word_asks_nothing_and_says_why() {
   let (mut app, mut asked) = boot();
-  run(&mut app, "/tag gaming");
-  run(&mut app, "/tags");
-  assert!(asks(&mut asked).is_empty(), "signed out: nothing is sent");
-  assert!(said(&app).iter().filter(|s| s.contains("log in")).count() == 2, "{:?}", said(&app));
   login(&mut app);
   asks(&mut asked);
   for line in ["/tag", "/untag  ", "/tag 2fast", "/tag a b", "/untag ../x"] {
@@ -77,6 +74,73 @@ fn signed_out_a_bad_word_or_no_word_asks_nothing_and_says_why() {
   let s = said(&app);
   assert!(s.iter().any(|s| s.contains("/tag ")) && s.iter().any(|s| s.contains("/untag ")), "{s:?}");
   assert_eq!(s.iter().filter(|s| s.contains("letters")).count(), 3, "{s:?}");
+}
+
+fn signed_out() -> (App, Asked) {
+  let (mut app, asked) = boot();
+  app.me = None;
+  (app, asked)
+}
+
+#[test]
+fn signed_out_a_follow_is_kept_on_the_device_sends_nothing_and_survives_a_restart() {
+  let (mut app, mut asked) = signed_out();
+  run(&mut app, "/tag #Gaming");
+  run(&mut app, "/tag irl");
+  run(&mut app, "/tag irl");
+  run(&mut app, "/tags");
+  assert!(asks(&mut asked).is_empty(), "signed out: nothing is sent");
+  let s = said(&app);
+  assert!(s.iter().all(|l| !l.contains("log in")), "no login wall: {s:?}");
+  assert!(s.iter().any(|l| l.contains("following #gaming")), "{s:?}");
+  assert!(s.iter().any(|l| l.contains("#irl #gaming")), "newest first, once each: {s:?}");
+  // restart: a new app on the same config folder
+  let (net, _rx) = crate::net::Net::tap();
+  let again = App::new(net, vec!["forsen".into()], false);
+  assert_eq!(again.local_tags.newest(), ["irl", "gaming"]);
+  run(&mut app, "/untag gaming");
+  run(&mut app, "/tags");
+  assert!(said(&app).last().unwrap().contains("#irl") && !said(&app).last().unwrap().contains("#gaming"));
+  run(&mut app, "/untag irl");
+  run(&mut app, "/tags");
+  assert!(said(&app).last().unwrap().contains("no tags"), "{:?}", said(&app));
+}
+
+#[test]
+fn signed_out_a_full_device_says_so_and_keeps_what_it_has() {
+  let (mut app, mut asked) = signed_out();
+  for i in 0..crate::model::localtags::CAP {
+    run(&mut app, &format!("/tag tag{i}"));
+  }
+  run(&mut app, "/tag extra");
+  assert_eq!(app.local_tags.newest().len(), crate::model::localtags::CAP);
+  assert!(!app.local_tags.has("extra"));
+  assert_eq!(said(&app).last().unwrap(), t("app.tags.local_full"));
+  assert!(asks(&mut asked).is_empty());
+}
+
+#[test]
+fn a_login_moves_the_device_tags_oldest_first_and_only_what_the_account_took_leaves() {
+  let (mut app, mut asked) = signed_out();
+  for tag in ["gaming", "irl", "speedrun"] {
+    run(&mut app, &format!("/tag {tag}"));
+  }
+  login(&mut app);
+  let merge = std::iter::from_fn(|| asked.try_recv().ok())
+    .find_map(|c| match c {
+      Cmd::Social(social::Cmd::MergeTags(v)) => Some(v),
+      _ => None,
+    })
+    .expect("a login sends the device's tags");
+  assert!(merge.iter().map(|t| &**t).eq(["gaming", "irl", "speedrun"]));
+  // the run stopped after two (a rate limit): the third waits for the next login
+  app.on_tags_merged(&["gaming".into(), "irl".into()]);
+  assert_eq!(app.local_tags.oldest(), [Box::<str>::from("speedrun")]);
+  let (net, _rx) = crate::net::Net::tap();
+  assert_eq!(App::new(net, vec!["forsen".into()], false).local_tags.oldest(), [Box::<str>::from("speedrun")]);
+  // signed in, a press goes to the account again
+  run(&mut app, "/tag music");
+  assert_eq!(asks(&mut asked), [Op::Follow("music".into())]);
 }
 
 #[test]

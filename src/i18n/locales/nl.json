@@ -2176,6 +2176,7 @@
  "app.tags.bad": "een tag is 2 tot 30 letters, cijfers of _ en begint met een letter",
  "app.tags.missing": "geen tag #{tag}",
  "app.tags.failed": "je tags zijn niet bereikbaar · probeer zo opnieuw",
+ "app.tags.local_full": "de lijst met gevolgde tags van dit apparaat is vol (200): stop eerst met een tag te volgen",
  "settings.inventory.starred": "\"{name}\" heeft een ster",
  "settings.inventory.unstarred": "\"{name}\" heeft geen ster meer",
  "net2.inv.star_unknown": "de server zei niet of er een ster op staat · R leest opnieuw",

@@ -39,6 +39,24 @@ pub async fn run(http: reqwest::Client, token: Option<String>, op: Op, out: Out)
   out.send(NetEvent::Tags { op, res });
 }
 
+// POST /api/tags/<tag>/follow for each tag kept on this device, oldest first. taken already (409) or never to be
+// taken (400, 404: nobody has used the name) counts as moved; a lapsed login, a rate limit or no answer stops the
+// run and leaves the rest for the next login. which tags are done goes back
+pub async fn merge(http: reqwest::Client, token: Option<String>, tags: Vec<Box<str>>, out: Out) {
+  let Some(token) = token else { return };
+  let mut done: Vec<Box<str>> = Vec::new();
+  for tag in tags.into_iter().take(crate::model::localtags::CAP) {
+    let req = http.post(url(&tag)).header("content-type", "application/json").body("{}");
+    let (status, _) = call(req.bearer_auth(&token).timeout(std::time::Duration::from_secs(15))).await;
+    match status {
+      0 | 401 | 429 => break,
+      200..=299 | 400 | 404 | 409 => done.push(tag),
+      _ => {}
+    }
+  }
+  out.send(NetEvent::TagsMerged(done));
+}
+
 fn url(tag: &str) -> String {
   format!("{ORIGIN}/api/tags/{}/follow", crate::util::path_seg(tag))
 }

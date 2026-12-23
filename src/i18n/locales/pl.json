@@ -2187,6 +2187,7 @@
  "app.tags.bad": "tag ma od 2 do 30 liter, cyfr lub _ i zaczyna się literą",
  "app.tags.missing": "nie ma tagu #{tag}",
  "app.tags.failed": "nie udało się dotrzeć do tagów · spróbuj za chwilę",
+ "app.tags.local_full": "lista obserwowanych tagów na tym urządzeniu jest pełna (200): najpierw przestań obserwować jeden",
  "settings.inventory.starred": "\"{name}\" ma gwiazdkę",
  "settings.inventory.unstarred": "\"{name}\" nie ma już gwiazdki",
  "net2.inv.star_unknown": "serwer nie powiedział, czy jest gwiazdka · R czyta ponownie",

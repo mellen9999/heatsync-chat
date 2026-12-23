@@ -2165,6 +2165,7 @@
  "app.tags.bad": "tag gồm 2 đến 30 chữ, số hoặc _ và bắt đầu bằng chữ cái",
  "app.tags.missing": "không có tag #{tag}",
  "app.tags.failed": "không tới được tag của bạn · thử lại sau chút",
+ "app.tags.local_full": "danh sách thẻ đang theo dõi trên thiết bị này đã đầy (200): hãy bỏ theo dõi một thẻ trước",
  "settings.inventory.starred": "đã gắn sao \"{name}\"",
  "settings.inventory.unstarred": "đã bỏ sao \"{name}\"",
  "net2.inv.star_unknown": "máy chủ không nói có sao hay không · R đọc lại",

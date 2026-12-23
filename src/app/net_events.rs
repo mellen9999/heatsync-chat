@@ -684,6 +684,7 @@ impl App {
       NetEvent::Saved(later, res) => self.on_saved(later, res),
       NetEvent::SavedGone(ids) => self.on_saved_gone(&ids),
       NetEvent::SavedMerged(done) => self.on_saved_merged(&done),
+      NetEvent::TagsMerged(done) => self.on_tags_merged(&done),
       NetEvent::Thread { id, res } => self.on_thread(id, res),
       NetEvent::Update(r) => self.on_update(r),
       NetEvent::Updated(res) => self.on_updated(res),
@@ -903,6 +904,7 @@ impl App {
           // what was followed on this device while signed out goes to the account
           self.merge_local_follows();
           self.merge_local_saved();
+          self.merge_local_tags();
           self.fe_merge_device();
         }
         // logged out, or another account over this one: their mentions are not the next one's

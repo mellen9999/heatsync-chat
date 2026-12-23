@@ -549,6 +549,7 @@ app.tags.bad	4b0c9a82	fbe78385
 app.tags.failed	1b060a5a	a811c7f4
 app.tags.followed	4eccb0b9	63af34be
 app.tags.list	3fc8fd06	12ea6868
+app.tags.local_full	65563945	f6ced3eb
 app.tags.missing	c77b6de4	eeed32cc
 app.tags.none	33ac7de1	8b115de3
 app.tags.unfollowed	e9d9faee	ed4b6711

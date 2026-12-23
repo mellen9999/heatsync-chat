@@ -2176,6 +2176,7 @@
  "app.tags.bad": "ένα tag έχει 2 έως 30 γράμματα, ψηφία ή _ και αρχίζει με γράμμα",
  "app.tags.missing": "δεν υπάρχει tag #{tag}",
  "app.tags.failed": "δεν έφτασα τα tags σου · δοκίμασε σε λίγο",
+ "app.tags.local_full": "η λίστα των tags που ακολουθείς σε αυτή τη συσκευή είναι γεμάτη (200): σταμάτα πρώτα να ακολουθείς ένα",
  "settings.inventory.starred": "το \"{name}\" πήρε αστέρι",
  "settings.inventory.unstarred": "το \"{name}\" έχασε το αστέρι",
  "net2.inv.star_unknown": "ο server δεν είπε αν έχει αστέρι · R διαβάζει ξανά",
