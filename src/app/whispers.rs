@@ -44,8 +44,8 @@ pub(super) struct Whispers {
 }
 
 // what a whisper or dm line says, kept apart from the line so a flip of streamer mode can rewrite it anywhere:
-// a real chat row in the chat you are looking at, no popup: `whisper from <name>: words` / `whisper to <name>: words`
-// (`dm` for a heatsync one), the label and the words cyan, the name as its person wears it (colour, paint), a link
+// a real chat row in the chat you are looking at, no popup: `name ► you: words` / `you ► name: words`
+// (a whisper or a dm alike), the arrow and the words cyan, the name as its person wears it (colour, paint), a link
 // white and underlined. its row menu replies in private (`/w name ` or `/dm name `)
 struct Line {
   id: Box<str>,
@@ -63,15 +63,11 @@ struct Line {
 
 impl Line {
   fn message(&self, hide: bool) -> Message {
-    // the words around the name come from the held template (`whisper from {name}`), so one string says it in every
-    // language: what is before the name is the head, what is after it the tail
-    let key = match (self.via, self.out) {
-      (Via::Twitch, false) => "app.whispers.row_whisper_in_held",
-      (Via::Twitch, true) => "app.whispers.row_whisper_out_held",
-      (Via::Heatsync, false) => "app.whispers.row_dm_in_held",
-      (Via::Heatsync, true) => "app.whispers.row_dm_out_held",
-    };
-    let (before, after) = t(key).split_once("{name}").unwrap_or((t(key), ""));
+    // the arrow carries the direction, a whisper or a dm alike: `name ► you` coming in, `you ► name` going out.
+    // ► (U+25BA) is one solid cell in every monospace font, where → is too thin to read at a glance
+    let you = t("chat2.whisper.you");
+    let (before, after) =
+      if self.out { (format!("{you} ► "), String::new()) } else { (String::new(), format!(" ► {you}")) };
     let seg = |text: &str| Seg { text: text.into(), ink: theme::cyan(), bold: true };
     let mut m = Message::system(self.ts, Platform::Twitch, "");
     m.kind = MsgKind::Chat;
@@ -86,8 +82,8 @@ impl Line {
     // streamer mode: who, never what
     m.body = if hide { crate::model::streamer::hidden().into() } else { self.text.clone() };
     m.x = Some(Box::new(Extra {
-      head: if before.is_empty() { Box::default() } else { Box::new([seg(before)]) },
-      tail: if after.is_empty() { Box::default() } else { Box::new([seg(after)]) },
+      head: if before.is_empty() { Box::default() } else { Box::new([seg(&before)]) },
+      tail: if after.is_empty() { Box::default() } else { Box::new([seg(&after)]) },
       words: theme::cyan(),
       branded: true,
       ..Extra::default()
@@ -258,7 +254,7 @@ impl App {
     self.whisper_line(w, false);
   }
 
-  // your own whisper or dm, told back in the tab you sent it from, the way a received one lands: `whisper to name: text`.
+  // your own whisper or dm, told back in the tab you sent it from, the way a received one lands: `you ► name: text`.
   // the whispers tab shows the real row, so it gets no echo
   fn whisper_echo(&mut self, w: &Whisper) {
     self.whisper_line(w, true);
@@ -707,7 +703,7 @@ mod tests {
     (m.line_text(), m.x.as_deref().map_or(0, |x| x.words))
   }
 
-  // a whisper sent from a chat tab is told back there as a cyan row (`whisper to name: text`), the way a received one
+  // a whisper sent from a chat tab is told back there as a cyan row (`you ► name: text`), the way a received one
   // lands: not just "sent to name". the whispers tab shows its own row, so it gets no echo
   #[test]
   fn a_whisper_sent_from_another_tab_comes_back_as_a_cyan_row_with_its_words() {
@@ -728,21 +724,21 @@ mod tests {
     let wollip =
       Who { via: Via::Twitch, id: "9".into(), login: "wollip".into(), name: "Wollip".into(), color: 0xffffff };
     app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip.clone()) });
-    assert_eq!(last_line(&app), ("whisper to Wollip: hey there".into(), theme::cyan()));
+    assert_eq!(last_line(&app), ("you ► Wollip: hey there".into(), theme::cyan()));
     assert_eq!(app.tabs[chat].view.len(), before + 1, "the bare notice is gone: one row");
     // /r goes the same way
     typed(&mut app, "/r and again");
     let key = app.whisper.timeline.iter().last().unwrap().key;
     app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip.clone()) });
-    assert_eq!(last_line(&app), ("whisper to Wollip: and again".into(), theme::cyan()));
+    assert_eq!(last_line(&app), ("you ► Wollip: and again".into(), theme::cyan()));
     // streamer mode: who, never what, and the line is redone when it flips
     app.streamer.on = true;
     app.lines_rebuild();
-    assert!(last_line(&app).0.starts_with("whisper to Wollip: "), "{}", last_line(&app).0);
+    assert!(last_line(&app).0.starts_with("you ► Wollip: "), "{}", last_line(&app).0);
     assert!(!last_line(&app).0.contains("and again"));
     app.streamer.on = false;
     app.lines_rebuild();
-    assert_eq!(last_line(&app).0, "whisper to Wollip: and again");
+    assert_eq!(last_line(&app).0, "you ► Wollip: and again");
     // the whispers tab has the real row: no echo there
     app.select(tab);
     typed(&mut app, "/r from the tab");

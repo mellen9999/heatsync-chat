@@ -32,7 +32,7 @@ fn a_whisper_on_another_tab_is_one_cyan_line_with_its_words() {
   a.on_whispers(vec![dm(1, "Bob", &"x".repeat(200))], true);
   let got = lines(&a);
   assert_eq!(got.len(), before + 1);
-  assert_eq!(got.last().unwrap(), &format!("dm from Bob: {}", "x".repeat(200)));
+  assert_eq!(got.last().unwrap(), &format!("Bob ► you: {}", "x".repeat(200)));
   let m = a.tabs[a.active].view.msgs().next_back().unwrap();
   assert_eq!(
     (m.kind, m.x.as_deref().map(|x| x.words)),
@@ -43,12 +43,12 @@ fn a_whisper_on_another_tab_is_one_cyan_line_with_its_words() {
 }
 
 #[test]
-fn a_twitch_whisper_says_whisper_and_a_heatsync_one_says_dm() {
+fn a_twitch_whisper_and_a_heatsync_dm_read_the_same_arrow() {
   let mut a = app();
   let mut w = dm(1, "Bob", "psst");
   w.who.via = whisper::Via::Twitch;
   a.on_whispers(vec![w], true);
-  assert_eq!(lines(&a).last().unwrap(), "whisper from Bob: psst");
+  assert_eq!(lines(&a).last().unwrap(), "Bob ► you: psst");
 }
 
 #[test]
@@ -58,7 +58,7 @@ fn every_whisper_is_its_own_line_nothing_is_folded_away() {
   a.on_whispers(vec![dm(1, "Bob", "one")], true);
   a.on_whispers(vec![dm(2, "Bob", "two")], true);
   a.on_whispers(vec![dm(3, "Amy", "hey")], true);
-  assert_eq!(lines(&a)[before..], ["dm from Bob: one", "dm from Bob: two", "dm from Amy: hey"]);
+  assert_eq!(lines(&a)[before..], ["Bob ► you: one", "Bob ► you: two", "Amy ► you: hey"]);
 }
 
 #[test]
@@ -80,7 +80,7 @@ fn nothing_shows_in_a_chat_for_history_or_on_the_whispers_tab() {
   let mine = lines(&a).len();
   a.on_whispers(vec![dm(3, "Bob", "here")], true);
   assert_eq!(lines(&a).len(), mine + 1, "the row itself, no extra line");
-  assert!(!lines(&a).iter().any(|l| l.starts_with("dm from")));
+  assert!(!lines(&a).iter().any(|l| l.contains(" ► you:")));
 }
 
 #[test]
@@ -119,10 +119,10 @@ fn streamer_mode_hides_the_line_words_in_every_tab_and_off_brings_them_back() {
   a.applied(Fx::Streamer);
   let hidden = every_line(&a);
   assert!(!hidden.contains("secretwords") && !hidden.contains("moresecret"), "{hidden}");
-  assert!(hidden.contains("dm from Bob") && hidden.contains("dm from Amy"));
+  assert!(hidden.contains("Bob ► you") && hidden.contains("Amy ► you"));
   a.set.streamer = Mode::Off;
   a.applied(Fx::Streamer);
-  assert!(every_line(&a).contains("dm from Bob: secretwords"));
+  assert!(every_line(&a).contains("Bob ► you: secretwords"));
 }
 
 #[test]

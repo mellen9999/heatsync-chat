@@ -127,7 +127,7 @@ fn the_line_names_the_sender_and_never_the_words() {
   let got = bodies(&a);
   assert_eq!(got.len(), before + 2);
   let last = got.last().unwrap();
-  assert!(last.starts_with("dm from Bob: ") && !last.contains("my address"), "{last}");
+  assert!(last.starts_with("Bob ► you: ") && !last.contains("my address"), "{last}");
   let m = a.tabs[a.active].view.msgs().next_back().unwrap();
   assert_eq!((m.kind, m.x.as_deref().map(|x| x.words)), (MsgKind::Chat, Some(theme::cyan())));
 }
