@@ -1,5 +1,5 @@
 // twitch whispers and heatsync dms (ext whispers.js): one chronological timeline of everything said
-// to and by you, `hh:mm [T] you → them: text` (`[H]` for a dm). the server keeps whispers (it holds the
+// to and by you, `hh:mm [T] you ► them: text` (`[H]` for a dm). the server keeps whispers (it holds the
 // EventSub subscription) and pushes `whisper:new`; sends go through /api/twitch/whisper. dms are
 // `dm:new` pushes and POST /api/dm. pure: parsing, dedupe, caps, row text
 use super::ident;
@@ -840,6 +840,7 @@ mod tests {
     let x = m.x.unwrap();
     assert_eq!(&*x.tail[3].text, "Bob");
     assert_eq!(&*x.tail[1].text, theme::WHISPER_ARROW);
+    assert_eq!(theme::WHISPER_ARROW, "\u{25BA}", "the big solid pointer, not the thin arrow");
     assert_eq!(x.tail[1].ink & 0xff_ffff, theme::fg(), "the arrow is plain text, not orange");
     assert!(
       x.tail[1].ink & crate::ui::text::Ink::BIG != 0,

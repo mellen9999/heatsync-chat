@@ -80,7 +80,7 @@ fn nothing_shows_in_a_chat_for_history_or_on_the_whispers_tab() {
   let mine = lines(&a).len();
   a.on_whispers(vec![dm(3, "Bob", "here")], true);
   assert_eq!(lines(&a).len(), mine + 1, "the row itself, no extra line");
-  assert!(!lines(&a).iter().any(|l| l.contains(" ► you:")));
+  assert_eq!(lines(&a).iter().filter(|l| l.contains("here")).count(), 1, "one row, no chat copy of it");
 }
 
 #[test]

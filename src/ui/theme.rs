@@ -210,9 +210,9 @@ pub fn rule_fill(ink: usize) -> u32 {
 // the arrow that opens a reply's line and the reply chip over the box: the site's `↪`, one glyph for every client
 pub const REPLY_MARK: &str = "↪";
 
-// a whisper's direction (`name → you`, and your own send told back: `→ name: text`), drawn big (`Ink::BIG`):
-// at the text size it was a hairline
-pub const WHISPER_ARROW: &str = "→";
+// a whisper's direction (`you ► name` in the whispers tab), the solid U+25BA pointer drawn big (`Ink::BIG`) and bold:
+// the thin → was a hairline at the text size
+pub const WHISPER_ARROW: &str = "►";
 
 pub const FONT_PX: f32 = 15.0;
 pub const LINE_PX: f32 = 20.0;

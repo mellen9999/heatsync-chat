@@ -30,7 +30,7 @@ impl Ink {
   pub const REVERSE: u32 = 1 << 25;
   // dim that lifts to the lighter gray when drawn on a zebra stripe (`Text::stripe`)
   pub const LIFT: u32 = 1 << 26;
-  // a mark that reads too small at the text size (a whisper's →): drawn BIG_K× bigger, the line keeps its height
+  // a mark that reads too small at the text size (a whisper's ►): drawn BIG_K× bigger, the line keeps its height
   pub const BIG: u32 = 1 << 27;
   pub const BIG_K: f32 = 1.5;
 }

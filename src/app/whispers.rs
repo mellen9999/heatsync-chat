@@ -65,9 +65,10 @@ impl Line {
   fn message(&self, hide: bool) -> Message {
     // the arrow carries the direction, a whisper or a dm alike: `name ► you` coming in, `you ► name` going out.
     // ► (U+25BA) is one solid cell in every monospace font, where → is too thin to read at a glance
+    let arrow = theme::WHISPER_ARROW;
     let you = t("chat2.whisper.you");
     let (before, after) =
-      if self.out { (format!("{you} ► "), String::new()) } else { (String::new(), format!(" ► {you}")) };
+      if self.out { (format!("{you} {arrow} "), String::new()) } else { (String::new(), format!(" {arrow} {you}")) };
     let seg = |text: &str| Seg { text: text.into(), ink: theme::cyan(), bold: true };
     let mut m = Message::system(self.ts, Platform::Twitch, "");
     m.kind = MsgKind::Chat;
