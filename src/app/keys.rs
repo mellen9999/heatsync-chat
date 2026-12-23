@@ -501,6 +501,7 @@ impl App {
       }
     }
     self.complete = None;
+    self.warm_arm();
     self.input_dirty = true;
     self.wake();
   }

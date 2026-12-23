@@ -365,6 +365,7 @@ impl App {
       c.at = 0;
       self.show_pick();
     }
+    self.prefetch_ahead();
     self.input_dirty = true;
     self.wake();
   }
@@ -470,6 +471,7 @@ impl App {
       c.chipped = Some(name.into());
     }
     self.input_dirty = true;
+    self.prefetch_ahead();
     self.wake();
   }
 }

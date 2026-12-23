@@ -312,6 +312,7 @@ mod usercmd;
 mod ux_tests;
 mod visual;
 mod wakes;
+mod warm;
 mod whispers;
 #[cfg_attr(unix, path = "app/winsys_unix.rs")]
 #[cfg_attr(windows, path = "app/winsys_windows.rs")]
@@ -650,6 +651,8 @@ pub struct App {
   picker_kept: Option<crate::model::picker::Kept>,
   // when the picker's typed word has rested long enough to be searched in the catalogs
   pick_due: Option<std::time::Instant>,
+  // typing paused: the word under the caret is asked of the catalogs so the tab that comes finds it (app/warm.rs)
+  warm_due: Option<Instant>,
   gifs: gifs::State,
   recents: Recents,
   // how often each emote gets picked: tab ranks by it
@@ -919,6 +922,7 @@ impl App {
       picker: None,
       picker_kept: None,
       pick_due: None,
+      warm_due: None,
       gifs: Default::default(),
       recents: Recents::load(),
       frecency: Frecency::load(&Recents::load().names().map(Into::into).collect::<Vec<Box<str>>>(), now_ms()),
@@ -1320,6 +1324,9 @@ impl ApplicationHandler<NetEvent> for App {
     self.omni_tick(now);
     if self.pick_due.is_some_and(|t| t <= now) {
       self.picker_search_tick();
+    }
+    if self.warm_due.is_some_and(|t| t <= now) {
+      self.warm_tick();
     }
     if self.top_up_due().is_some_and(|t| t <= now) {
       self.top_up_tick();

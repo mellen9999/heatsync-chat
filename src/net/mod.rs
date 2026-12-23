@@ -871,6 +871,8 @@ pub enum Cmd {
   Bring(Vec<crate::emotes::list::Entry>),
   // search the 7tv / ffz / bttv catalogs for tab-complete: the word, the ask's number, which page, from whom
   Catalog { q: Box<str>, epoch: u32, page: u32, stv: bool, ffz: bool, bttv: bool },
+  // the same search for the word under the caret once typing paused, answered to no one: the tab that comes finds it
+  CatalogWarm(Box<str>),
   // the picker's: the same catalogs plus heatsync's directory ([7tv, bttv, ffz, hs] = which to ask)
   PickerSearch { q: Box<str>, epoch: u32, page: u32, ask: [bool; 4] },
   // upload this file / ask a file dialog for one, then upload it
@@ -1322,6 +1324,7 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       Cmd::Catalog { q, epoch, page, stv, ffz, bttv } => {
         watch("emote search", catalog::run(http.clone(), q, epoch, page, (stv, ffz, bttv), out.clone()), out.clone());
       }
+      Cmd::CatalogWarm(q) => watch("emote warm", catalog::warm(http.clone(), q), out.clone()),
       Cmd::Cheermotes(room) => watch("cheermotes", cheermotes::run(http.clone(), room, out.clone()), out.clone()),
       Cmd::ModLogWatch(room) => {
         let _ = sess_tx.send(session::Cmd::ModLogWatch(room));
