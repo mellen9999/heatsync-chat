@@ -246,6 +246,7 @@ impl App {
     reply: Option<Reply>,
     send: &str,
     picks: &crate::model::catalog::Registry,
+    ahead: &[crate::net::hs_ws::Vouch],
   ) {
     // the line was answered once, against its first feed (the emote law): a word that means another emote
     // there goes to kick as a bare word, never as kick's look-alike of the name
@@ -259,6 +260,15 @@ impl App {
         text = self.res.emotes.kickify(chan, &text, |w| other.contains(w));
       }
       tracked.push(Leg::new(*platform, chan.clone(), text.clone(), reply.clone()));
+      // the picks of this leg's exact line reach the room first (a kick leg's text is its own wire form)
+      if !ahead.is_empty() && matches!(*platform, Platform::Twitch | Platform::Kick) {
+        self.net.send(Cmd::Hs(crate::net::hs_ws::Cmd::Pending(
+          *platform,
+          chan.clone(),
+          text.as_str().into(),
+          ahead.to_vec(),
+        )));
+      }
       self.net.send(Cmd::Send { platform: *platform, chan: chan.clone(), text, reply, send: Some(send.into()) });
     }
     self.pending.track(now_ms(), send, tracked);

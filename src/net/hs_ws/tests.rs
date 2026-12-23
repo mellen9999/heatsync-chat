@@ -1272,6 +1272,30 @@ fn origin(sid: &str) -> Cmd {
   Cmd::Origin("forsen".into(), "gg".into(), sid.into(), Vec::new())
 }
 
+// a leg's picks told ahead of its line only go on a signed-in socket, and never wait: a stale telling helps nobody
+#[test]
+fn a_pick_told_ahead_goes_at_once_on_a_signed_in_socket_and_is_never_held() {
+  let url = "https://cdn.7tv.app/emote/01GA1QJ0Y0000BDEF2V3M7Q4TP/1x.webp";
+  let cmd = |p| {
+    Cmd::Pending(
+      p,
+      "forsen".into(),
+      "hi catJAM".into(),
+      vec![Vouch { name: "catJAM".into(), url: url.into(), provider: "7tv" }],
+    )
+  };
+  let mut st = State { token: Some("t".into()), ..State::default() };
+  assert!(apply(&mut st, cmd(Platform::Twitch)).is_empty(), "not signed in yet");
+  assert!(st.tags.due(true, Instant::now()).is_empty(), "and not held for later");
+  st.socket_authed = true;
+  let out = apply(&mut st, cmd(Platform::Twitch));
+  assert_eq!((out.len(), out[0]["type"].as_str()), (1, Some("chat:pending_refs")));
+  assert_eq!(apply(&mut st, cmd(Platform::Kick))[0]["platform"], "kick");
+  assert!(apply(&mut st, cmd(Platform::Youtube)).is_empty(), "twitch and kick rooms only");
+  st.token = None;
+  assert!(apply(&mut st, cmd(Platform::Twitch)).is_empty(), "signed out");
+}
+
 // a tag sent while the socket is not signed in used to vanish (the server drops it without a word): the first
 // line after the app starts showed twice on every other device. now it waits for the sign-in and goes once
 #[test]

@@ -399,8 +399,9 @@ impl App {
       // the room is told the picks before either leg goes, and the echo of this line wears them: your own row
       // draws what you picked from the send itself, not from a round trip through the room
       let own = self.own_picks(&text, &picked, &picks);
+      let ahead = picks.clone();
       self.vouch(&open, picks);
-      self.fan_out(&open, &text, reply, &send, &picked);
+      self.fan_out(&open, &text, reply, &send, &picked, &ahead);
       self.origins.picks_for(&send, own);
       if let Some(v) = self.view() {
         v.scroll_to_bottom();

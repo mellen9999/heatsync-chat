@@ -149,3 +149,38 @@ fn what_is_held_for_a_line_that_never_comes_is_bounded() {
   let got = picks(&a);
   assert!(got[0].is_none() && xmas(&got[1]), "the oldest were let go: {got:?}");
 }
+
+// told ahead of its line: no message id yet, the sender's login and the hash of the exact words name the line
+fn ahead(platform: &str, channel: &str, user: &str, text: &str) -> NetEvent {
+  let v = json!({"type": "chat:refs", "platform": platform, "channel": channel, "user": user,
+    "th": livepicks::pending_key(text), "refs": {"YEPPERS": {"p": "7tv", "id": XMAS}}});
+  NetEvent::Picks(Box::new(livepicks::frame(&v).expect("a good frame")))
+}
+
+#[test]
+fn a_pick_told_ahead_is_on_the_first_paint_of_the_exact_line_of_its_sender() {
+  let mut a = app();
+  a.on_net(ahead("twitch", "forsen", "Amy", "hi YEPPERS"));
+  tw(&mut a, "t1", "hi YEPPERS");
+  tw(&mut a, "t2", "@kripp hi YEPPERS");
+  let got = picks(&a);
+  assert!(xmas(&got[0]) && xmas(&got[1]), "born with it, a reply too: {got:?}");
+}
+
+#[test]
+fn a_pick_told_ahead_never_lands_on_another_line_sender_or_room() {
+  let mut a = app();
+  a.on_net(ahead("twitch", "forsen", "amy", "hi YEPPERS"));
+  tw(&mut a, "t1", "hi YEPPERS!");
+  let mut other = said(Platform::Twitch, "t2", "hi YEPPERS");
+  other.login = "bob".into();
+  a.on_chat("forsen", Chat::Msg(other));
+  assert_eq!(picks(&a), [None, None], "other words, another sender");
+  // a room no tab here holds keeps nothing, and a kick room is its own
+  a.on_net(ahead("twitch", "elsewhere", "amy", "x YEPPERS"));
+  a.on_net(ahead("kick", "xqc", "amy", "k YEPPERS"));
+  assert!(
+    a.live_picks.get_ahead(Platform::Twitch, "elsewhere", "amy", "x YEPPERS", std::time::Instant::now()).is_none()
+  );
+  assert!(a.live_picks.get_ahead(Platform::Kick, "xqc", "amy", "k YEPPERS", std::time::Instant::now()).is_some());
+}

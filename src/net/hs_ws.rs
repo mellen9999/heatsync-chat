@@ -63,9 +63,13 @@ pub enum Cmd {
   // a line you just sent, told once (not per room) as heatsync.org does: `[H]` on its echo for your other
   // devices, and your picks stored on the line (`chat:origin_tag`). (room, text, send id, picks)
   Origin(Box<str>, Box<str>, Box<str>, Vec<Vouch>),
+  // one leg's line, its picks told to the room before the write (`chat:pending_refs`): (platform, room, the leg's
+  // exact text, picks). never held for a socket that is not signed in yet: a stale telling helps nobody
+  Pending(Platform, Box<str>, Box<str>, Vec<Vouch>),
 }
 
 // one picked emote: name, image, provider label
+#[derive(Clone)]
 pub struct Vouch {
   pub name: Box<str>,
   pub url: Box<str>,
@@ -254,6 +258,11 @@ fn apply(st: &mut State, c: Cmd) -> Vec<Value> {
         st.tags.hold(f, Instant::now());
         Vec::new()
       }
+    }
+    Cmd::Pending(p, ch, text, v)
+      if st.token.is_some() && st.socket_authed && matches!(p, Platform::Twitch | Platform::Kick) =>
+    {
+      super::origin::pending_frame(p == Platform::Kick, &ch, &text, &v).into_iter().collect()
     }
     Cmd::Thread(id) => {
       let id: Option<Box<str>> = id

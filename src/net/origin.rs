@@ -75,6 +75,24 @@ pub fn frame(chan: &str, text: &str, send_id: &str, picks: &[Vouch]) -> Option<V
   Some(f)
 }
 
+// `chat:pending_refs`: the picks of one leg's line, told to the room BEFORE the line is written, so a viewer whose
+// copy of the line lands first draws the pick in its first picture (the server checks every ref as it does a tag's,
+// publishes it under our login and the hash of the exact words, and stores nothing). only twitch and kick rooms
+pub fn pending_frame(kick: bool, chan: &str, text: &str, picks: &[Vouch]) -> Option<Value> {
+  if text.is_empty() || text.len() > MAX_TEXT || !channel_ok(chan) {
+    return None;
+  }
+  let r = refs(text, picks);
+  if r.is_empty() {
+    return None;
+  }
+  let mut f = json!({"type": "chat:pending_refs", "text": text, "channel": chan, "refs": Value::Object(r)});
+  if kick {
+    f["platform"] = json!("kick");
+  }
+  Some(f)
+}
+
 // the twitch half of a send, filed under its send id once our own echo shows its real message id: the server's
 // own witness of the tag (`chat:origin_tag`) can miss it, and the site and the extension file it the same way
 // (POST /api/chat/origins). best effort: one more go after a pause when heatsync could not be reached
@@ -108,6 +126,23 @@ mod tests {
 
   fn pick(name: &str, url: &str) -> Vouch {
     Vouch { name: name.into(), url: url.into(), provider: "7tv" }
+  }
+
+  #[test]
+  fn a_leg_tells_the_room_its_picks_ahead_with_its_own_exact_words() {
+    let url = format!("https://cdn.7tv.app/emote/{ID7}/1x.webp");
+    let picks = [pick("catJAM", &url)];
+    let tw = pending_frame(false, "forsen", "hi catJAM", &picks).unwrap();
+    assert_eq!(tw["type"], "chat:pending_refs");
+    assert_eq!((tw["text"].as_str(), tw["channel"].as_str()), (Some("hi catJAM"), Some("forsen")));
+    assert_eq!(tw["refs"]["catJAM"], json!({"p": "7tv", "id": ID7}));
+    assert!(tw.get("platform").is_none(), "twitch is the default");
+    assert_eq!(pending_frame(true, "xqc", "hi catJAM", &picks).unwrap()["platform"], "kick");
+    // nothing to say: no pick in the words, no words, a room the server would refuse
+    assert!(pending_frame(false, "forsen", "hi", &picks).is_none());
+    assert!(pending_frame(false, "forsen", "", &picks).is_none());
+    assert!(pending_frame(false, "a b", "hi catJAM", &picks).is_none());
+    assert!(pending_frame(false, "forsen", "hi catJAM", &[]).is_none());
   }
 
   #[test]

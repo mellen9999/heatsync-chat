@@ -12,6 +12,12 @@ impl App {
     if tabs.is_empty() {
       return;
     }
+    // told ahead of its line: kept for the line (30s), which is born with it; a line already on screen is
+    // repainted by the id-keyed frame that follows, as before
+    if let Some(a) = &f.ahead {
+      self.live_picks.note_ahead(f.platform, &f.key, &a.user, &a.th, f.picks, std::time::Instant::now());
+      return;
+    }
     self.live_picks.note(f.platform, &f.key, &f.id, f.picks.clone());
     let mut any = false;
     for i in tabs {
@@ -26,10 +32,9 @@ impl App {
 
   // a line about to be drawn: the pick `chat:refs` told before it came, for the words it holds
   pub(super) fn born_with_picks(&self, p: Platform, key: &str, m: &mut Message) {
-    if m.id.is_empty() {
-      return;
-    }
-    if let Some(picks) = self.live_picks.get(p, key, &m.id) {
+    let told = (!m.id.is_empty()).then(|| self.live_picks.get(p, key, &m.id)).flatten();
+    let told = told.or_else(|| self.live_picks.get_ahead(p, key, &m.login, &m.body, std::time::Instant::now()));
+    if let Some(picks) = told {
       let add: Vec<_> = picks.iter().filter(|h| vouches::names(&m.body, &h.0)).cloned().collect();
       vouches::merge(&mut m.extra().picks, add);
     }

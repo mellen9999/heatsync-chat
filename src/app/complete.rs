@@ -1293,10 +1293,15 @@ mod tests {
         Cmd::Send { .. } => "send",
         Cmd::Hs(crate::net::hs_ws::Cmd::Used(..)) => "vouch",
         Cmd::Hs(crate::net::hs_ws::Cmd::Origin(..)) => "origin",
+        Cmd::Hs(crate::net::hs_ws::Cmd::Pending(..)) => "ahead",
         _ => "other",
       })
       .collect();
-    assert_eq!(kinds, ["add", "origin", "vouch", "send"], "the room hears the pick before either leg goes");
+    assert_eq!(
+      kinds,
+      ["add", "origin", "vouch", "ahead", "send"],
+      "the room hears the pick before either leg goes, and the leg's own words are told right before its write"
+    );
     // a different W of mine: the pick replaces it on purpose, in one swap
     w_everywhere(&mut app, true);
     app.line.picks.track(&hit("W", "PICK"));

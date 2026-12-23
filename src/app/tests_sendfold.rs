@@ -180,7 +180,7 @@ impl Run {
         let send =
           Line { leg: 0, send: num(s, "send").unwrap_or(1), stranger: false, sid: false, said: at, words: "hi".into() };
         let legs: Vec<_> = (0..3).filter(|i| self.room[*i]).map(|i| (platform(i), Box::<str>::from(KEYS[i]))).collect();
-        self.a.fan_out(&legs, "hi", None, &send.send_id(), &Registry::default());
+        self.a.fan_out(&legs, "hi", None, &send.send_id(), &Registry::default(), &[]);
       }
       "echo" => {
         only(s, &["at", "in", "leg", "send", "by", "sid", "said", "words"], kind);
