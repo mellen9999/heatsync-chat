@@ -292,6 +292,8 @@ impl App {
       Key::Character(c @ ("[" | "]")) if alt && !ctrl => self.select(self.step_tab(self.active, c == "[")),
       Key::Named(NamedKey::Enter) if alt && !ctrl => return self.retry_send(),
       Key::Character("r") if alt && !ctrl => self.row_mode(),
+      // alt-o: the open tab in a window of its own; in that window, back where it was
+      Key::Character("o") if alt && !ctrl => self.pop_toggle(),
       Key::Character("m") if alt && !ctrl => self.tab_menu_key_open(),
       // alt-t: the next channel alone (ctrl-n does the same)
       Key::Character("t") if alt && !ctrl => return self.cycle_send(),

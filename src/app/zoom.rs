@@ -37,6 +37,7 @@ impl App {
   // every line, the tab bar and the box laid out again and repainted: the size or the font changed
   pub(super) fn relayout_all(&mut self) {
     let w = self.body().w;
+    self.look_changed();
     for v in self.tabs.iter_mut().flat_map(|t| t.views()) {
       v.relayout();
       v.resize(w);

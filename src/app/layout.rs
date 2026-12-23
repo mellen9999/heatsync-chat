@@ -1,12 +1,16 @@
 // where things sit: the tab bar, the body under it, the chat and the input bar inside that
 
-use super::{App, Tab};
+use super::App;
 use crate::model::settings::{Counter, Side};
 use crate::ui::canvas::Rect;
 
 impl App {
   // the tab bar: a row on top or at the bottom, a column on the left or right (ext tabPosition)
   pub(super) fn bar(&self) -> Rect {
+    // a popped-out window has no tab bar
+    if self.in_pop() {
+      return Rect::new(0, 0, 0, 0);
+    }
     let (w, h) = (self.canvas.w, self.canvas.h);
     let line = self.res.text.line_px as i32;
     // a column is about 13 monospace cells (the ext's 90px), never more than half the window
@@ -63,10 +67,11 @@ impl App {
   // the space under the tabs changed size or place: views take its width, the whole frame repaints
   pub(super) fn relayout_body(&mut self) {
     let w = self.body().w;
-    for v in self.tabs.iter_mut().flat_map(Tab::views) {
+    for v in self.views_here() {
       v.resize(w);
       v.invalidate();
     }
+    self.look_changed();
     self.canvas.fill(self.canvas.bounds(), crate::ui::theme::bg());
     self.pin_bar.sig = Default::default();
     self.pred_bar.sig = Default::default();

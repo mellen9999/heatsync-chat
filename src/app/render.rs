@@ -1,6 +1,6 @@
 // the frame: what a redraw paints, how it reaches the window, and the canvas following the window's size
 
-use super::{ANIM_MIN_MS, App, Tab, login_hint, screen};
+use super::{ANIM_MIN_MS, App, login_hint, screen};
 use crate::i18n::t;
 use crate::model::message::Platform;
 use crate::model::settings::{Counter, Side};
@@ -69,6 +69,11 @@ impl App {
   }
 
   pub(super) fn redraw(&mut self) {
+    // another window changed what every line looks like (size, font, theme): this one paints whole again
+    if std::mem::replace(&mut self.seen_look, self.look_gen) != self.look_gen {
+      let (w, h) = (self.canvas.w, self.canvas.h);
+      self.resized(w, h);
+    }
     // the frame an animation asked for is being drawn
     self.anim_ask = None;
     self.card_room_sync();
@@ -213,7 +218,7 @@ impl App {
       // the menu floats over the chat: repaint under it so blits and scrolls leave no ghosts
       t.view.invalidate();
     }
-    if std::mem::take(&mut self.bar_dirty) {
+    if std::mem::take(&mut self.bar_dirty) && !self.in_pop() {
       let shown: Vec<usize> = (0..self.tabs.len()).filter(|&i| self.visible(i)).collect();
       let (mode, now) = (self.set.tab_counter, now_ms() / 1000);
       let counts: Vec<String> = shown
@@ -558,7 +563,7 @@ impl App {
     // the canvas came back zeroed: everything paints again, not only what changed width (a height-only
     // resize, e.g. a new window tiling beside this one, left the chat black but for its animations)
     let bw = self.body().w;
-    for v in self.tabs.iter_mut().flat_map(Tab::views) {
+    for v in self.views_here() {
       v.resize(bw);
       v.invalidate();
     }

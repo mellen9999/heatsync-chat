@@ -101,6 +101,12 @@ use irc::Chat;
 pub const USER_AGENT: &str = concat!("heatsync-chat/", env!("CARGO_PKG_VERSION"));
 pub const ORIGIN: &str = "https://heatsync.org";
 
+impl From<accesskit_winit::Event> for NetEvent {
+  fn from(e: accesskit_winit::Event) -> Self {
+    NetEvent::Access(Box::new(e))
+  }
+}
+
 pub enum NetEvent {
   Chat(Box<str>, Chat),
   // recent history for a freshly joined channel, oldest first
@@ -307,6 +313,8 @@ pub enum NetEvent {
   Raise(Vec<Box<str>>),
   // a click on a desktop popup: bring the window up at what it was about
   Clicked(crate::util::notify::Click),
+  // a screen reader connected, left or asked for something (a11y::win)
+  Access(Box<accesskit_winit::Event>),
   // a chatter's picture url (None = none found)
   Avatar(Platform, Box<str>, Option<Box<str>>),
   // a shared-chat room's channel name by its number (None = twitch knows no such room)

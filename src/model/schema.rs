@@ -236,7 +236,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 102] = [
+pub static DEFS: [Def; 103] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -1467,6 +1467,18 @@ pub static DEFS: [Def; 102] = [
     ctl: pill!(tab_modlog),
     fx: Fx::Tab(Kind::ModLog),
     wire: Wire::Hidden("hiddenTabs", "modlog"),
+  },
+  Def {
+    id: "sr_announce",
+    cmd: Some("/srannounce"),
+    cat: Cat::Display,
+    section: "accessibility",
+    label: "screen reader reads",
+    tip: "what a screen reader reads out loud as chat comes in. mentions only stays quiet until someone mentions you · /srannounce mentions",
+    alias: "srAnnounce screen reader accessibility announce speak nvda orca voiceover narrator",
+    ctl: pick!(sr_announce, SrAnnounce),
+    fx: Fx::None,
+    wire: Wire::None,
   },
 ];
 

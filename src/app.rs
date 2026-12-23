@@ -3,7 +3,7 @@ use crate::i18n::t;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use softbuffer::{Context, Surface};
+use softbuffer::Surface;
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow};
@@ -15,6 +15,7 @@ mod acct;
 mod adult;
 mod alert_peek;
 mod alert_try;
+mod ax;
 mod backup;
 mod blocked;
 mod browse;
@@ -228,6 +229,8 @@ mod tests_pings;
 #[cfg(test)]
 mod tests_platfilter;
 #[cfg(test)]
+mod tests_popout;
+#[cfg(test)]
 mod tests_postkeys;
 #[cfg(test)]
 mod tests_privacy;
@@ -314,6 +317,7 @@ mod visual;
 mod wakes;
 mod warm;
 mod whispers;
+mod win;
 #[cfg_attr(unix, path = "app/winsys_unix.rs")]
 #[cfg_attr(windows, path = "app/winsys_windows.rs")]
 mod winsys;
@@ -361,6 +365,8 @@ const ANIM_MIN_MS: u32 = 33;
 const TRIM_AFTER: Duration = Duration::from_secs(2);
 
 struct Gfx {
+  // the screen reader's adapter for this window (a11y): first, so it lets go of the window before the window goes
+  ax: crate::a11y::win::Access,
   window: Rc<Window>,
   surface: Surface<Rc<Window>, Rc<Window>>,
 }
@@ -410,6 +416,22 @@ impl Tab {
 
 pub struct App {
   gfx: Option<Gfx>,
+  // tabs popped out into windows of their own (app/win.rs), and the swap in force while one handles an event
+  pops: Vec<win::Pop>,
+  cur: Option<win::Cur>,
+  // a tab asked to pop out; the loop makes the window (it needs the event loop)
+  pop_ask: Option<u64>,
+  // each popped tab's window size and place, across runs
+  book: crate::model::popwin::Book,
+  // the loop's handle, for the screen reader's adapters (a11y)
+  proxy: Option<winit::event_loop::EventLoopProxy<NetEvent>>,
+  // bumped when the look of every line changed (size, font, theme): a window drawn before it repaints whole
+  look_gen: u32,
+  seen_look: u32,
+  // what the main window says to a screen reader (a popped window's is in its set)
+  voice: crate::a11y::win::Voice,
+  // the newest line of each tab (by uid) the screen reader has been offered (app/ax.rs)
+  ax_seen: std::collections::HashMap<u64, i64>,
   canvas: Canvas,
   res: Res,
   tabs: Vec<Tab>,
@@ -779,8 +801,22 @@ impl App {
     res.media = set.media && !streamer.on;
     res.apply_look(&set);
     res.links = set.links;
+    let mut book = crate::model::popwin::Book::load();
+    let lines: Vec<String> = tabs.iter().filter(|t| !t.sources.is_empty()).map(|t| tabs::spec_of(t).line()).collect();
+    if book.keep_only(lines.iter().map(String::as_str)) {
+      book.save();
+    }
     let mut app = Self {
       gfx: None,
+      pops: Vec::new(),
+      cur: None,
+      pop_ask: None,
+      book,
+      proxy: None,
+      look_gen: 0,
+      seen_look: 0,
+      voice: Default::default(),
+      ax_seen: Default::default(),
       canvas: Canvas::new(0, 0),
       res,
       tabs,
@@ -974,9 +1010,7 @@ impl App {
   }
 
   fn wake(&self) {
-    if let Some(g) = &self.gfx {
-      g.window.request_redraw();
-    }
+    self.wake_all();
   }
 
   fn kind(&self) -> Kind {
@@ -998,7 +1032,8 @@ impl App {
   }
 
   fn select(&mut self, i: usize) {
-    if i < self.tabs.len() && i != self.active {
+    // a popped-out window keeps its one tab
+    if i < self.tabs.len() && i != self.active && !self.in_pop() {
       self.img_close();
       self.find_clear();
       self.hide_tip();
@@ -1038,6 +1073,7 @@ impl App {
 
   // a catalog changed: rows in that channel (None = all) need new layouts
   fn relayout_where(&mut self, ch: Option<&str>) {
+    self.look_changed();
     for t in &mut self.tabs {
       if ch.is_none_or(|c| *c == *t.name) {
         t.views().for_each(ChatView::relayout);
@@ -1105,34 +1141,22 @@ impl App {
 impl App {
   // makes the window and its pixel surface; false (and the app exits) when either can't be had
   fn open_window(&mut self, el: &ActiveEventLoop, size: winit::dpi::Size) -> bool {
-    // x11 shows it; wayland compositors take their icon from the .desktop file instead
-    let icon = crate::ui::logo::window_rgba().and_then(|(px, w)| winit::window::Icon::from_rgba(px, w, w).ok());
-    let attrs = Window::default_attributes().with_title(mentions::TITLE).with_window_icon(icon).with_inner_size(size);
-    let attrs = winsys::named(attrs, APP_ID);
-    let window = match el.create_window(attrs) {
-      Ok(w) => Rc::new(w),
-      Err(e) => {
-        eprintln!("window: {e}");
-        el.exit();
-        return false;
-      }
+    let Some(gfx) = self.new_gfx(el, size, None, mentions::TITLE) else {
+      el.exit();
+      return false;
     };
-    let surface = Context::new(window.clone()).and_then(|ctx| Surface::new(&ctx, window.clone()));
-    let surface = match surface {
-      Ok(s) => s,
-      Err(e) => {
-        eprintln!("surface: {e}");
-        el.exit();
-        return false;
-      }
-    };
-    self.dpi = window.scale_factor() as f32;
+    self.dpi = gfx.window.scale_factor() as f32;
     self.res.set_scale(self.scale());
-    let size = window.inner_size();
-    self.gfx = Some(Gfx { window, surface });
+    let size = gfx.window.inner_size();
+    self.gfx = Some(gfx);
     self.occluded = false;
     self.resize(size.width, size.height);
     true
+  }
+
+  // the loop's handle, which the screen reader's adapters send their events by
+  pub fn set_proxy(&mut self, proxy: winit::event_loop::EventLoopProxy<NetEvent>) {
+    self.proxy = Some(proxy);
   }
 }
 
@@ -1187,6 +1211,7 @@ impl ApplicationHandler<NetEvent> for App {
   fn user_event(&mut self, el: &ActiveEventLoop, ev: NetEvent) {
     match ev {
       NetEvent::Raise(open) => self.raise(el, &open),
+      NetEvent::Access(ev) => self.on_access(*ev),
       NetEvent::Clicked(c) => {
         self.raise(el, &[]);
         self.popup_clicked(c);
@@ -1195,13 +1220,25 @@ impl ApplicationHandler<NetEvent> for App {
     }
   }
 
-  fn window_event(&mut self, el: &ActiveEventLoop, _: WindowId, ev: WindowEvent) {
+  fn window_event(&mut self, el: &ActiveEventLoop, id: WindowId, ev: WindowEvent) {
+    self.route_event(el, id, ev);
+  }
+
+  fn about_to_wait(&mut self, el: &ActiveEventLoop) {
+    self.loop_idle(el);
+  }
+}
+
+impl App {
+  // one window's event, by the code that has only one window in mind
+  fn main_event(&mut self, el: &ActiveEventLoop, ev: WindowEvent) {
     // anything but a move sees the hover state the pointer's last move implies
     if !matches!(ev, WindowEvent::CursorMoved { .. }) {
       self.hover_flush();
     }
     match ev {
       WindowEvent::CloseRequested => {
+        self.pops_save();
         self.flush_to_disk();
         // the socket is another thread: a patch queued just now gets a moment to leave before the process ends
         if self.ui_state_flush() {
@@ -1278,9 +1315,11 @@ impl ApplicationHandler<NetEvent> for App {
     }
   }
 
-  fn about_to_wait(&mut self, el: &ActiveEventLoop) {
+  fn loop_idle(&mut self, el: &ActiveEventLoop) {
     self.hover_flush();
     self.sync_ime();
+    self.pop_idle(el);
+    self.ax_tick();
     self.say_store_notes();
     let now = Instant::now();
     if let Some(next) = self.flood

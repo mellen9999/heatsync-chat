@@ -137,6 +137,11 @@ choice! {
   MentionWhen { Away = "away", Always = "always" }
 }
 choice! {
+  // how much of the chat a screen reader says out loud (site and ext srAnnounce): every new line (coalesced, a few a
+  // second), only what @s or whispers you, or nothing. chat stays readable by moving through it either way
+  SrAnnounce { All = "all", Mentions = "mentions", Off = "off" }
+}
+choice! {
   // the sound a mention plays: the ext's four (src/util/sound.rs), or a wav file of yours (`ping_file`)
   PingSound { Ping = "ping", Blip = "blip", Knock = "knock", Chime = "chime", Custom = "custom" }
 }
@@ -328,6 +333,7 @@ pub struct Settings {
   pub taskbar_flash: bool,
   pub mention_volume: Volume,
   pub mention_sound_when: MentionWhen,
+  pub sr_announce: SrAnnounce,
   // up / down in the box recall what you sent, also after a restart (ext hs_remember_sent). default on, like the ext
   pub remember_sent: bool,
   // a line sent with only a send-only sign-in files its picks with heatsync for an emote ticket (net::ticketmint),
@@ -441,6 +447,7 @@ impl Default for Settings {
       taskbar_flash: true,
       mention_volume: Volume::V0,
       mention_sound_when: MentionWhen::Away,
+      sr_announce: SrAnnounce::All,
       remember_sent: true,
       share_emotes: true,
       ping_sound: PingSound::Ping,
@@ -982,6 +989,7 @@ mod tests {
         taskbar_flash: true,
         mention_volume: Volume::V0,
         mention_sound_when: MentionWhen::Away,
+        sr_announce: SrAnnounce::All,
         remember_sent: true,
         share_emotes: true,
         ping_sound: PingSound::Ping,

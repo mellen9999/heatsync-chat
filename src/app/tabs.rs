@@ -298,6 +298,10 @@ impl App {
   }
 
   pub(super) fn activate(&mut self, i: usize) {
+    // a popped-out window keeps its one tab; a tab opened from it shows in the main window
+    if self.in_pop() {
+      return;
+    }
     self.find_clear();
     self.active = i;
     // the "add your first channel" box has done its job once any channel is open, by whatever route
@@ -415,6 +419,7 @@ impl App {
     let old = std::mem::replace(&mut self.tabs[i].sources, new.clone());
     self.tabs[i].ids = ids_of(spec);
     self.plats.rename(&was, &spec_of(&self.tabs[i]).line(), crate::model::platfilter::linked(&new));
+    self.book.rename(&was, &spec_of(&self.tabs[i]).line());
     self.plats.save();
     let w = self.body().w;
     let t = &mut self.tabs[i];
@@ -646,7 +651,7 @@ impl App {
   // the buttons of the edit form: status and predictions for a twitch channel, summary, then what the
   // right-click menu does not hold: move, bell, mute, a show row per feed of a merged tab, and the
   // broadcaster's tools
-  fn form_acts(&self, i: usize) -> Vec<(Act, String)> {
+  pub(super) fn form_acts(&self, i: usize) -> Vec<(Act, String)> {
     let src = &self.tabs[i].sources;
     let mut v: Vec<(Act, String)> = Vec::new();
     let twitch = src.iter().find(|s| s.0 == Platform::Twitch).map(|s| s.1.clone());
@@ -655,6 +660,9 @@ impl App {
       v.push((Act::Pred, t("app.tabs.predictions").into()));
     }
     v.push((Act::Summary, t("app.tabs.summary").into()));
+    if !self.in_pop() {
+      v.push((Act::Popout, t("app.tabs.popout").into()));
+    }
     // moving, named for where the strip really runs; a channel at an end has nowhere to go that way
     let column = matches!(self.set.tab_side, Side::Left | Side::Right);
     let (before, after) = if column {
@@ -684,7 +692,7 @@ impl App {
   }
 
   // run the focused button on the tab being edited; the form closes first, nothing is saved
-  fn form_act(&mut self) {
+  pub(super) fn form_act(&mut self) {
     let Some(f) = &self.form else { return };
     let (Some(act), Some(tab)) = (f.act(), self.form_tab()) else { return };
     let chan = self.tabs.get(tab).and_then(|t| t.sources.iter().find(|s| s.0 == Platform::Twitch)).map(|s| s.1.clone());
@@ -693,6 +701,7 @@ impl App {
       Act::Summary => {
         self.summary_open(tab);
       }
+      Act::Popout => self.pop_ask = self.tabs.get(tab).map(|t| t.uid),
       Act::Pred => chan.into_iter().for_each(|c| self.pred_open(c)),
       Act::Status => chan.into_iter().for_each(|c| self.status_open(c)),
       Act::Move(down) => {

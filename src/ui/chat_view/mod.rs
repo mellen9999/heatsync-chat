@@ -1168,6 +1168,16 @@ impl ChatView {
     area.y + h - self.scroll
   }
 
+  // the newest line's seq (0 = none): what a screen reader's cursor follows
+  pub fn newest(&self) -> i64 {
+    self.rows.back().map_or(0, |r| r.seq)
+  }
+
+  // the newest `n` lines, oldest first, with their seq
+  pub fn tail(&self, n: usize) -> impl Iterator<Item = (i64, &Message)> {
+    self.rows.iter().skip(self.rows.len().saturating_sub(n)).map(|r| (r.seq, &r.msg))
+  }
+
   #[cfg(test)]
   pub fn last_msg(&self) -> Option<&Message> {
     self.rows.back().map(|r| &r.msg)

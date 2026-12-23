@@ -22,6 +22,9 @@ impl App {
   }
 
   pub(super) fn rover_open(&mut self) {
+    if self.in_pop() {
+      return;
+    }
     self.rover = Some(Rover { at: self.active, count: String::new() });
     self.rover_changed();
   }

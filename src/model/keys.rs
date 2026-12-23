@@ -201,6 +201,7 @@ pub static KEYS: [Group; 19] = [
       k("click", "keys.tabs.05"),
       k("right-click  alt-m", "keys.tabs.06"),
       k("edit form", "keys.tabs.07"),
+      k("alt-o", "keys.tabs.10"),
       v("gt  gT  space ] [", "keys.tabs.08"),
       v("space 1 .. space 9", "keys.tabs.09"),
     ],

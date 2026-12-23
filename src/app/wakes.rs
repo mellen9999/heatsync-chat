@@ -19,6 +19,7 @@ impl App {
       now,
       &[
         ("flood", self.flood),
+        ("screen reader", self.ax_due()),
         ("anim", anim_at),
         ("trim", self.trim_at),
         ("pick scroll", self.picking.due),

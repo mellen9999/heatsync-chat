@@ -82,6 +82,7 @@ pub mod picker_search;
 pub mod pin;
 pub mod pings;
 pub mod platfilter;
+pub mod popwin;
 pub mod post;
 pub mod postcmd;
 pub mod postkeys;

@@ -67,7 +67,11 @@ fn make(kind: Kind) -> Tab {
 
 impl App {
   pub(super) fn visible(&self, i: usize) -> bool {
-    self.tabs.get(i).is_some_and(|t| self.set.shown(t.kind))
+    // a popped window shows its one tab; the main window shows every shown tab but the popped ones
+    match self.cur {
+      Some((uid, _)) => self.tabs.get(i).is_some_and(|t| t.uid == uid),
+      None => self.tabs.get(i).is_some_and(|t| self.set.shown(t.kind)) && !self.is_popped(i),
+    }
   }
 
   pub(super) fn tab_of(&self, k: Kind) -> Option<usize> {

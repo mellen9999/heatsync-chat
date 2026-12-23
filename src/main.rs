@@ -1,6 +1,7 @@
 // the release exe on windows has no console window; stdio.rs gives its words somewhere to go
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod a11y;
 mod app;
 mod avatars;
 mod badges;
@@ -177,6 +178,7 @@ fn main() {
   util::notify::on_click(move |c| proxy.send_event(net::NetEvent::Clicked(c)).is_ok());
   let net = net::Net::spawn(el.create_proxy());
   let mut app = app::App::new(net, channels, flood);
+  app.set_proxy(el.create_proxy());
   let ran = el.run_app(&mut app);
   util::notify::shutdown();
   // the window system ended the loop (the compositor dropped us): what is waiting is saved, the why goes to

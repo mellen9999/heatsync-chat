@@ -12,6 +12,9 @@ categories = ["gui"]
 
 [dependencies]
 winit = "0.30"
+# the screen reader's tree: one adapter per window (linux at-spi, windows uia); idle until a reader asks
+accesskit = "0.25"
+accesskit_winit = { version = "0.34", default-features = false, features = ["rwh_06", "accesskit_unix", "async-io"] }
 softbuffer = "0.4"
 parley = "0.12"
 swash = "0.2"

@@ -438,6 +438,8 @@ pub enum Act {
   Pred,
   // its stream stats (/summary)
   Summary,
+  // the tab in a window of its own (alt-o)
+  Popout,
   // one place along the strip (down = later): the same reorder as tab mode's JK
   Move(bool),
   // its go-live bell (default → on → off) and muted pings

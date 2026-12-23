@@ -82,6 +82,8 @@ heatsync-chat "forsen kick:forsen"   # quoted: one tab, both chats merged
 - `ctrl-p` is your heatsync emotes; `ctrl-b` is who you follow that's live
 - the tags left of the box (`[T] [K] [Y]`) show where a merged tab sends: white is on. click one, or `ctrl-n` for the next
 - `alt-m` is the menu of the tab you're on
+- `alt-o` pops the tab you're on into a window of its own (the tab's edit panel has a `popout` button too); `alt-o` in that window, or closing it, puts the tab back
+- a screen reader reads new lines as they come (`/srannounce all`, `mentions` or `off`); every line is a row it can move through
 - `/import` adds the channels you follow on twitch; `/sharelayout` copies your tabs as a link
 
 `f1` shows every key and command.
