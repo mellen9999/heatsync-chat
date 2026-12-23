@@ -1,10 +1,10 @@
 // the feed tab (ext social.js + feed-engage.js): heatsync posts newest first, read from the top.
 // enter (or a click on its >>id) opens a thread, u upvotes, r replies, typing posts (a reply while a thread is open), esc or h goes back.
-// logged out it still reads: the hot posts, with the nudge to log in
+// logged out it still reads hot and new. following never fills itself from hot
 use super::App;
 use crate::i18n::{f, t};
 use crate::model::engage;
-use crate::model::feed::{Feed, MORE_ID, VIEW_ID, View};
+use crate::model::feed::{Feed, HOT_ID, MORE_ID, VIEW_ID, View};
 use crate::model::message::Message;
 use crate::model::post::{self, Post};
 use crate::model::tabs::Kind;
@@ -411,6 +411,10 @@ impl App {
     if &*id == VIEW_ID {
       return self.feed_view(self.feed.view.next());
     }
+    // the see-hot line under an empty following list
+    if &*id == HOT_ID {
+      return self.feed_view(View::Hot);
+    }
     if self.feed.thread.is_none() {
       self.feed_open(&id);
     }
@@ -419,7 +423,9 @@ impl App {
 
   // r: read the thread and answer it
   pub(super) fn feed_reply(&mut self) {
-    let Some(id) = self.selected_post_id().filter(|i| &**i != MORE_ID && &**i != VIEW_ID) else { return };
+    let Some(id) = self.selected_post_id().filter(|i| &**i != MORE_ID && &**i != VIEW_ID && &**i != HOT_ID) else {
+      return;
+    };
     if self.feed.thread.is_none() {
       self.feed_open(&id);
     }

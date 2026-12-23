@@ -19,21 +19,18 @@ const MAX_BODY: usize = 4 << 20;
 const CONVERSATIONS: usize = 8;
 const PER_CONVERSATION: usize = 40;
 
-// one page of the feed. `hot` = the follows feed was empty so this is the hot (or newest) fallback;
-// `cold` = even hot had nothing carrying heat
+// one page of the feed: the posts of its view and no other (an empty follows list stays empty)
 pub struct Page {
   // the view this answers for (the feed ignores an answer for one it has left)
   pub view: View,
   pub page: u32,
   pub posts: Vec<Post>,
-  pub hot: bool,
-  pub cold: bool,
   pub more: bool,
 }
 
 pub enum Cmd {
   // page 1 = a fresh load; later pages append. signed out, `authors` (the follows kept on this device, by id) are
-  // the ones read: none = the hot posts
+  // the ones read: none = nobody to read, an empty list
   Feed {
     page: u32,
     authors: Vec<Box<str>>,
@@ -464,27 +461,33 @@ pub(crate) fn feed_path(view: View, page: u32, signed_in: bool, authors: &[Box<s
   }
 }
 
-// ext fetchFeed: the follows timeline, and on an empty first page the hot posts of the month. the site's other two
-// feed views are read the way the site reads them: new = every post by time (`/api/messages?sort=time`, paged),
-// hot = `/api/messages/hot?limit=50&hours=720` (ranked by heat, one page). both are public
-async fn feed(http: &reqwest::Client, token: Option<&str>, (page, view): (u32, View), authors: &[Box<str>], out: &Out) {
-  let path = feed_path(view, page, token.is_some(), authors);
-  let (status, v) = call(read(http, token, &path)).await;
+// ext fetchFeed: the follows timeline. the site's other two feed views are read the way the site reads them: new =
+// every post by time (`/api/messages?sort=time`, paged), hot = `/api/messages/hot?limit=50&hours=720` (ranked by
+// heat, one page). both are public. a view only ever lists its own posts: an empty follows list is not filled
+// from hot
+async fn feed(http: &reqwest::Client, token: Option<&str>, at: (u32, View), authors: &[Box<str>], out: &Out) {
+  let ev = feed_read(|path| async move { call(read(http, token, &path)).await }, at, token.is_some(), authors).await;
+  void(out.send(ev))
+}
+
+// one feed read as the event it becomes. `fetch` answers a path with (status, body); the one read is the only one
+async fn feed_read<F, Fut>(fetch: F, (page, view): (u32, View), signed_in: bool, authors: &[Box<str>]) -> NetEvent
+where
+  F: Fn(String) -> Fut,
+  Fut: std::future::Future<Output = (u16, Value)>,
+{
+  // signed out with no follows kept on this device there is nobody to read: nothing is asked
+  if view == View::Following && !signed_in && authors.is_empty() {
+    return NetEvent::Feed(Page { view, page, posts: Vec::new(), more: false });
+  }
+  let (status, v) = fetch(feed_path(view, page, signed_in, authors)).await;
   if status != 200 {
-    return void(out.send(NetEvent::FeedFailed { status, view }));
+    return NetEvent::FeedFailed { status, view };
   }
   let posts = posts_of(v.get("messages"), true, view == View::Following);
   let more =
     view != View::Hot && v.pointer("/pagination/hasMore").and_then(Value::as_bool).unwrap_or(posts.len() >= PER_PAGE);
-  if view == View::Following && page == 1 && posts.is_empty() {
-    let (st, h) = call(read(http, token, "/api/messages/hot?limit=30&hours=720")).await;
-    let hot = if st == 200 { posts_of(h.get("messages"), true, false) } else { Vec::new() };
-    if !hot.is_empty() {
-      let cold = h.get("fallback").and_then(Value::as_bool) == Some(true);
-      return void(out.send(NetEvent::Feed(Page { view, page, posts: hot, hot: true, cold, more: false })));
-    }
-  }
-  void(out.send(NetEvent::Feed(Page { view, page, posts, hot: false, cold: false, more })))
+  NetEvent::Feed(Page { view, page, posts, more })
 }
 
 // `GET /api/messages/pinned` -> `{messages}` (or a bare list): newest pin first, replies and all
@@ -1282,6 +1285,35 @@ mod tests {
     // hot is ranked by heat and has no pages
     assert_eq!(feed_path(View::Hot, 1, true, &ids), "/api/messages/hot?limit=50&hours=720");
     assert_eq!(feed_path(View::Hot, 5, false, &[]), "/api/messages/hot?limit=50&hours=720");
+  }
+
+  // follows lists the people you follow and nobody else: an empty answer is the whole answer. the one read is made
+  // and hot is never asked for to fill the list
+  #[tokio::test]
+  async fn an_empty_follows_read_stays_empty_and_asks_for_nothing_else() {
+    use super::{NetEvent, View, feed_read};
+    use std::sync::Mutex;
+    let asked = Mutex::new(Vec::<String>::new());
+    let body = |posts: serde_json::Value| serde_json::json!({"messages": posts, "pagination": {"hasMore": false}});
+    let fetch = |path: String| {
+      asked.lock().unwrap().push(path);
+      let b = body(serde_json::json!([]));
+      async move { (200u16, b) }
+    };
+    let NetEvent::Feed(p) = feed_read(&fetch, (1, View::Following), true, &[]).await else { panic!("a page") };
+    assert!(p.posts.is_empty() && p.view == View::Following && !p.more);
+    assert_eq!(*asked.lock().unwrap(), ["/api/messages?sort=time&limit=30&page=1&following=true"], "one read, no hot");
+    // signed out with no follows kept on this device there is nobody to read: nothing is asked at all
+    asked.lock().unwrap().clear();
+    let NetEvent::Feed(p) = feed_read(&fetch, (1, View::Following), false, &[]).await else { panic!("a page") };
+    assert!(p.posts.is_empty());
+    assert!(asked.lock().unwrap().is_empty());
+    // a refused read is a failure for its own view
+    let refused = |_: String| async { (500u16, serde_json::Value::Null) };
+    assert!(matches!(
+      feed_read(&refused, (1, View::Following), true, &[]).await,
+      NetEvent::FeedFailed { status: 500, view: View::Following }
+    ));
   }
 
   #[test]

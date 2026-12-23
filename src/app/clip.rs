@@ -351,8 +351,6 @@ mod tests {
       view: Default::default(),
       page: 1,
       posts: vec![p],
-      hot: false,
-      cold: false,
       more: false,
     }));
     app.redraw();

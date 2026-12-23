@@ -664,11 +664,9 @@ chat1.emote_up.rename	647cb440	828522f3
 chat1.feed.empty	317f6e67	63ce39ef
 chat1.feed.fail	c0de5465	4189f9a8
 chat1.feed.fail_login	c395848e	192dc134
-chat1.feed.hot_month	1c2b89b2	bae1c7e5
-chat1.feed.hot_signed_out	4816fa26	73ff2218
+chat1.feed.follows_empty	257efca2	9dbe0aef
 chat1.feed.loading	2d252613	30eb0e13
 chat1.feed.more	e85541e0	6544fe6e
-chat1.feed.newest	25176cd8	960be73c
 chat1.feed.no_replies	3523b724	53670245
 chat1.feed.thread_gone	6b3b8b70	e5ca0f66
 chat1.feed.view_following	9720d998	f9b090c4

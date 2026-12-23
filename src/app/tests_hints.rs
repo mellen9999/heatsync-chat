@@ -253,8 +253,6 @@ fn a_storm_of_input_never_panics() {
             view: Default::default(),
             page: 1,
             posts,
-            hot: false,
-            cold: false,
             more: next(2) == 0,
           }));
         }

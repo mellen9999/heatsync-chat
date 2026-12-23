@@ -28,7 +28,7 @@ fn boot() -> App {
   app.select(feed);
   app.feed.set_view(View::New);
   let posts = vec![post("00003c", "bob", false), post("00002b", "x", true), post("00001a", "cat", false)];
-  app.on_net(NetEvent::Feed(Page { view: View::New, page: 1, posts, hot: false, cold: false, more: true }));
+  app.on_net(NetEvent::Feed(Page { view: View::New, page: 1, posts, more: true }));
   app.redraw();
   app
 }

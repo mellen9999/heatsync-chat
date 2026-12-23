@@ -21,6 +21,8 @@ const MAX_FOLLOWS: usize = 5000;
 pub const MORE_ID: &str = "more";
 // the first row of the list: the views the feed can show, the one shown in [brackets]; enter switches
 pub const VIEW_ID: &str = "view";
+// the line an empty following list says: nobody you follow has posted yet. enter (or a click) on it goes to hot
+pub const HOT_ID: &str = "hot";
 
 // which posts the feed lists (the website's feed sub-row): the people you follow, the hot posts of the month, or
 // everything newest first. the tags view is the site's tag index, not a list of posts, and is not here
@@ -78,8 +80,6 @@ pub struct Feed {
   pub loaded: bool,
   pub loading: bool,
   pub fetched: i64,
-  // Some(cold) = the follows feed was empty and this is the hot (cold: newest) fallback
-  pub hot: Option<bool>,
   // why the last load failed (http status; 0 = no answer)
   pub failed: Option<u16>,
   pub thread: Option<Thread>,
@@ -112,7 +112,6 @@ impl Feed {
         self.posts.drain(..).filter(|x| x.ts > newest && !p.posts.iter().any(|y| y.id == x.id)).collect();
       self.posts = fresh.into_iter().chain(p.posts).collect();
       self.page = 1;
-      self.hot = p.hot.then_some(p.cold);
     } else {
       for x in p.posts {
         if !self.posts.iter().any(|y| y.id == x.id) {
@@ -122,8 +121,8 @@ impl Feed {
       self.page = p.page;
     }
     self.posts.truncate(CAP);
-    // the hot fallback is ranked by heat: never page it. at the cap, more would be fetched and dropped
-    self.more = p.more && !p.hot && self.posts.len() < CAP;
+    // at the cap, more would be fetched and dropped
+    self.more = p.more && self.posts.len() < CAP;
     self.loaded = true;
   }
 
@@ -210,7 +209,11 @@ impl Feed {
   pub fn live(&mut self, p: Post) -> bool {
     // the new view takes every post, anonymous ones too (the hide switch is the reader's); the others
     // list the people you follow
-    if (p.anon && self.view != View::New) || self.find(&p.id).is_some() {
+    // already in the list or the open thread. the chat tabs' copy (heard just before, for a followed author or you)
+    // is not the list's: a post those hold still joins the list
+    let listed = self.posts.iter().any(|x| x.id == p.id)
+      || self.thread.as_ref().is_some_and(|t| t.op.iter().chain(t.replies.iter()).any(|x| x.id == p.id));
+    if (p.anon && self.view != View::New) || listed {
       return false;
     }
     if let Some(parent) = p.reply_to.clone() {
@@ -536,7 +539,8 @@ impl Feed {
     out
   }
 
-  // the list: the views on top, then the posts (newest first, the hot view by heat)
+  // the list: the views on top, then the posts (newest first, the hot view by heat). an empty following list is
+  // one line, never hot's posts
   pub fn rows(&self, me: Option<&str>, signed_in: bool) -> Vec<Message> {
     let line = |t: &str| Message::system(0, Platform::Twitch, t);
     let msg = |p: &Post| post::message(p, me, signed_in);
@@ -548,14 +552,15 @@ impl Feed {
     head.flags |= flag::ACTION;
     out.push(head);
     if self.posts.is_empty() {
-      out.push(line(self.empty_text()));
-    }
-    if let Some(cold) = self.hot {
-      out.push(line(match (signed_in, cold) {
-        (false, _) => t("chat1.feed.hot_signed_out"),
-        (true, true) => t("chat1.feed.newest"),
-        (true, false) => t("chat1.feed.hot_month"),
-      }));
+      // following never borrows anyone else's posts: when nobody you follow has posted, it says so and offers hot
+      if self.view == View::Following && self.loaded && self.failed.is_none() {
+        let mut m = line(t("chat1.feed.follows_empty"));
+        m.id = HOT_ID.into();
+        m.flags |= flag::ACTION;
+        out.push(m);
+      } else {
+        out.push(line(self.empty_text()));
+      }
     }
     let shown = self.posts.iter().filter(|p| !(self.hide_anon && p.anon)).map(msg);
     let more = self.more.then(|| {
@@ -606,7 +611,7 @@ mod tests {
   }
 
   fn page(n: u32, posts: Vec<Post>, more: bool) -> Page {
-    Page { view: View::default(), page: n, posts, hot: false, cold: false, more }
+    Page { view: View::default(), page: n, posts, more }
   }
 
   #[test]
@@ -623,17 +628,23 @@ mod tests {
     assert!(!f.more, "no paging at the cap");
   }
 
+  // following is only the people you follow: an empty answer is an empty list with one line that offers hot
   #[test]
-  fn hot_fallback_never_pages() {
+  fn an_empty_following_list_stays_empty_and_offers_hot() {
     let mut f = Feed::default();
-    f.apply(
-      Page { view: View::default(), page: 1, posts: vec![post("a", 1, None)], hot: true, cold: true, more: true },
-      1,
-    );
-    assert_eq!(f.hot, Some(true));
-    assert!(!f.more);
-    let rows = f.rows(None, false);
-    assert_eq!(&*rows[1].body, "hot posts · log in at heatsync.org to follow people");
+    assert_eq!(f.view, View::Following);
+    f.apply(page(1, vec![], false), 1);
+    let r = f.rows(Some("me"), true);
+    assert_eq!(r.len(), 2, "the views line and the one line, no posts");
+    assert_eq!((&*r[1].id, r[1].body.as_ref()), (HOT_ID, "nobody you follow has posted yet · see hot ›"));
+    assert!(r[1].flags & flag::ACTION != 0, "a pressable line");
+    assert!(f.posts.is_empty() && !f.more);
+    // hot and new say their own plain line, never the following one
+    for v in [View::Hot, View::New] {
+      f.set_view(v);
+      f.apply(Page { view: v, ..page(1, vec![], false) }, 1);
+      assert_eq!(f.rows(Some("me"), true)[1].body.as_ref(), "no posts yet");
+    }
   }
 
   #[test]
@@ -644,6 +655,17 @@ mod tests {
     assert!(!f.live(post("b", 200, None)), "the same post twice is one post");
     f.apply(page(1, vec![post("a", 100, None)], false), 2);
     assert_eq!(f.posts.iter().map(|p| &*p.id).collect::<Vec<_>>(), ["b", "a"]);
+  }
+
+  // a followed author's (or your own) post is heard for the chat tabs first: the list still takes it
+  #[test]
+  fn a_post_the_chat_tabs_heard_still_joins_the_list() {
+    let mut f = Feed::default();
+    f.apply(page(1, vec![post("a", 100, None)], false), 1);
+    assert!(f.heard(&post("b", 200, None)));
+    assert!(f.live(post("b", 200, None)));
+    assert_eq!(f.posts.iter().map(|p| &*p.id).collect::<Vec<_>>(), ["b", "a"]);
+    assert!(!f.live(post("b", 200, None)), "twice is still one");
   }
 
   #[test]
@@ -812,9 +834,9 @@ mod tests {
     assert_eq!(r[1].body.as_ref(), "loading...");
     f.failed(500);
     assert_eq!(f.rows(None, false)[1].body.as_ref(), "failed to load feed");
+    f.set_view(View::New);
     f.apply(page(1, vec![], false), 1);
     assert_eq!(f.rows(None, false)[1].body.as_ref(), "no posts yet");
-    f.set_view(View::New);
     assert!(f.rows(None, false)[0].body.contains("following  hot  [new]"));
   }
 

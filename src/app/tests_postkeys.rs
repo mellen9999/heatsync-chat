@@ -56,7 +56,7 @@ fn headless_post_keys() {
     mk("00004b", "Anonymous", now - 60_000),
     mk("00004c", "Anonymous", now - 3_600_000),
   ];
-  app.on_net(NetEvent::Feed(Page { view: Default::default(), page: 1, posts, hot: false, cold: false, more: false }));
+  app.on_net(NetEvent::Feed(Page { view: Default::default(), page: 1, posts, more: false }));
   app.redraw();
   let pick = |app: &mut App, id: &str| {
     let h = app.chat_area().h;

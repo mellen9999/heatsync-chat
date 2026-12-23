@@ -1,7 +1,7 @@
 // the feed's views (the website's feed sub-row): following, hot and new. the top line of the list names them, enter on
 // it switches, each switch reads the list again and an answer for a view left behind is not the new list's
 use super::*;
-use crate::model::feed::{VIEW_ID, View};
+use crate::model::feed::{HOT_ID, VIEW_ID, View};
 use crate::model::post::parse;
 use crate::net::social::{self, Page};
 use crate::net::{Cmd, NetEvent};
@@ -17,7 +17,7 @@ fn post(id: &str, user: &str) -> crate::model::post::Post {
 }
 
 fn page(view: View, posts: Vec<crate::model::post::Post>) -> NetEvent {
-  NetEvent::Feed(Page { view, page: 1, posts, hot: false, cold: false, more: false })
+  NetEvent::Feed(Page { view, page: 1, posts, more: false })
 }
 
 // the feed tab up, signed out, with a following list of one post
@@ -113,14 +113,7 @@ fn a_failed_list_still_has_its_views_so_you_can_leave_it() {
 #[test]
 fn the_more_line_can_be_picked_and_enter_asks_for_the_next_page() {
   let (mut app, mut asked) = boot();
-  app.on_net(NetEvent::Feed(Page {
-    view: View::Following,
-    page: 1,
-    posts: vec![post("00004b", "bob")],
-    hot: false,
-    cold: false,
-    more: true,
-  }));
+  app.on_net(NetEvent::Feed(Page { view: View::Following, page: 1, posts: vec![post("00004b", "bob")], more: true }));
   app.redraw();
   asked_views(&mut asked);
   let h = app.chat_area().h;
@@ -152,4 +145,74 @@ fn the_other_line_keys_leave_the_views_line_alone() {
   }
   assert!(app.feed.thread.is_none() && app.screen.is_none());
   assert!(asked_views(&mut asked).is_empty());
+}
+
+// the following list: an empty answer is an empty list, one plain line, and nothing is ever asked of hot to fill it
+fn empty_following(app: &mut App) {
+  app.feed.posts.clear();
+  app.on_net(page(View::Following, vec![]));
+  app.redraw();
+}
+
+#[test]
+fn an_empty_following_list_stays_empty_and_never_asks_for_hot() {
+  let (mut app, mut asked) = boot();
+  empty_following(&mut app);
+  assert_eq!(lines(&app)[1..], ["nobody you follow has posted yet · see hot ›"]);
+  assert!(!lines(&app).iter().any(|l| l.contains("hello feed")), "no post of anyone's under it");
+  assert!(app.feed.posts.is_empty());
+  assert!(asked_views(&mut asked).is_empty(), "no read of hot, no read at all");
+  assert!(lines(&app)[0].starts_with("[following]  hot  new"), "still on following");
+}
+
+#[test]
+fn the_see_hot_line_shows_hot_by_enter_and_by_click() {
+  let (mut app, mut asked) = boot();
+  empty_following(&mut app);
+  let h = app.chat_area().h;
+  let i = app.active;
+  assert!(app.tabs[i].view.select_id(HOT_ID, &mut app.res, h));
+  assert!(app.pick_key(Key::Named(NamedKey::Enter)));
+  assert_eq!(asked_views(&mut asked), [View::Hot]);
+  assert!(lines(&app)[0].starts_with("following  [hot]  new"));
+  app.on_net(page(View::Hot, vec![post("00005a", "carol")]));
+  assert!(lines(&app).iter().any(|l| l.contains("hello feed")), "hot's posts show");
+  // a click on the line does the same
+  switch(&mut app);
+  switch(&mut app);
+  asked_views(&mut asked);
+  assert_eq!(app.feed.view, View::Following);
+  empty_following(&mut app);
+  let a = app.chat_area();
+  let row_y = (a.y..a.bottom()).find(|&y| {
+    let res = &mut app.res;
+    app.tabs[i].view.select_at(a, y, res) && app.tabs[i].view.selected().is_some_and(|m| &*m.id == HOT_ID)
+  });
+  app.tabs[i].view.deselect();
+  let y = row_y.expect("the line is on screen");
+  app.pointer = (a.x + 8, y);
+  app.click();
+  assert_eq!(asked_views(&mut asked), [View::Hot], "a click on the line");
+}
+
+// a live post goes where its view takes it: following the people you follow, hot nothing, new everything
+#[test]
+fn live_posts_go_to_the_view_that_takes_them() {
+  let (mut app, _) = boot();
+  app.feed.set_follows(vec!["bob".into()]);
+  let ids = |app: &App| app.feed.posts.iter().map(|p| p.id.to_string()).collect::<Vec<_>>();
+  let live = |app: &mut App, id: &str, user: &str| app.on_net(NetEvent::FeedLive(post(id, user)));
+  live(&mut app, "00006a", "stranger");
+  assert_eq!(ids(&app), ["00004a"], "a stranger's post stays out of following");
+  live(&mut app, "00006b", "bob");
+  assert_eq!(ids(&app), ["00006b", "00004a"], "a followed person's post joins");
+  switch(&mut app);
+  app.on_net(page(View::Hot, vec![post("00007a", "carol")]));
+  live(&mut app, "00006c", "bob");
+  live(&mut app, "00006d", "stranger");
+  assert_eq!(ids(&app), ["00007a"], "hot takes none live");
+  switch(&mut app);
+  app.on_net(page(View::New, vec![post("00008a", "carol")]));
+  live(&mut app, "00006e", "stranger");
+  assert_eq!(ids(&app), ["00006e", "00008a"], "new takes every post");
 }
