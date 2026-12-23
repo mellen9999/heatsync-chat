@@ -137,6 +137,7 @@ fn key_name<'a>(key: &'a Key<&'a str>) -> &'a str {
     Key::Named(NamedKey::ArrowUp) => "ArrowUp",
     Key::Named(NamedKey::Enter) => "Enter",
     Key::Named(NamedKey::Tab) => "Tab",
+    Key::Named(NamedKey::Escape) => "Escape",
     Key::Character(c) => c,
     _ => "",
   }
@@ -226,12 +227,8 @@ impl App {
   // a key on the search screen. true = taken
   pub(super) fn omni_key(&mut self, key: &Key<&str>, text: Option<&str>) -> bool {
     let (ctrl, alt) = (self.mods.control_key(), self.mods.alt_key());
-    if *key == Key::Named(NamedKey::Escape) {
-      self.close_screen();
-      return true;
-    }
-    // ctrl-k again: nothing more to open
-    if ctrl && *key == Key::Character("k") {
+    // ctrl-k (cmd-k on a mac) again: nothing more to open
+    if (ctrl || self.mods.super_key()) && *key == Key::Character("k") {
       return true;
     }
     let accepts = self.ime.accepts_key_text();
@@ -240,8 +237,24 @@ impl App {
       Some(Target::Omni(i)) => i as i32,
       _ => -1,
     };
-    let st = omni::St { n: self.omni.rows.len(), at, field: s.typing, armed_g: self.omni.armed_g };
+    let st = omni::St {
+      n: self.omni.rows.len(),
+      at,
+      field: s.typing,
+      armed_g: self.omni.armed_g,
+      q: !s.q.text.trim().is_empty(),
+    };
     let out = omni::key(st, if ctrl || alt { "" } else { key_name(key) }, now_ms(), false);
+    if out.close {
+      self.close_screen();
+      return true;
+    }
+    if out.clear {
+      s.q.set_text(String::new());
+      s.q.home();
+      self.omni_changed();
+      return true;
+    }
     if out.took {
       self.omni.armed_g = out.armed_g;
       s.typing = out.field;

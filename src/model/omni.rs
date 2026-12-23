@@ -222,6 +222,8 @@ pub struct St {
   pub field: bool,
   // when a first g was pressed (ms), 0 none
   pub armed_g: i64,
+  // the box has words
+  pub q: bool,
 }
 
 // what a key did. took false = not the list's: the key goes where it was going
@@ -233,13 +235,25 @@ pub struct Out {
   pub open: i32,
   pub armed_g: i64,
   pub took: bool,
+  // esc in the box with words: wipe them
+  pub clear: bool,
+  // esc in an empty box: leave the search
+  pub close: bool,
 }
 
 // a key over the list: arrows move from the box; j k g G only once the keys left it (a letter there is part of the
 // search, so tab leaves). enter opens the picked row, or the top hit when none is picked. a held key is a move or nothing
 pub fn key(st: St, key: &str, now: i64, repeat: bool) -> Out {
-  let none = Out { at: st.at, field: st.field, open: -1, armed_g: 0, took: false };
+  let none = Out { at: st.at, field: st.field, open: -1, armed_g: 0, took: false, clear: false, close: false };
   let r = Out { took: true, ..none };
+  // esc, one rule in every app: from the list back to the box; in the box a first esc clears the words, with none it closes
+  if key == "Escape" {
+    return match (st.field, st.q) {
+      (false, _) => Out { field: true, ..r },
+      (true, true) => Out { clear: true, ..r },
+      (true, false) => Out { close: true, ..r },
+    };
+  }
   let n = st.n as i32;
   let down = key == "ArrowDown" || (!st.field && key == "j");
   let up = key == "ArrowUp" || (!st.field && key == "k");
@@ -313,9 +327,10 @@ mod tests {
         at: s["at"].as_i64().unwrap() as i32,
         field: s["field"].as_bool().unwrap(),
         armed_g: s["armedG"].as_i64().unwrap(),
+        q: s["q"].as_bool().unwrap(),
       };
       let o = key(st, c["key"].as_str().unwrap(), c["now"].as_i64().unwrap(), c["repeat"].as_bool().unwrap());
-      let got = json!({"at": o.at, "field": o.field, "open": o.open, "armedG": o.armed_g, "took": o.took});
+      let got = json!({"at": o.at, "field": o.field, "open": o.open, "armedG": o.armed_g, "took": o.took, "clear": o.clear, "close": o.close});
       assert_eq!(got, c["out"], "{}", c["name"]);
     }
   }

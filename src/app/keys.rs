@@ -271,8 +271,10 @@ impl App {
       Key::Character("G") if ctrl && self.find_on() => self.find_step(-1),
       Key::Character("t") if ctrl => self.open_form(None),
       Key::Character("p") if ctrl => self.inv_open(),
-      // the site's ctrl+k: the search box. at the end of a line (or in an empty one) ctrl-k has nothing to clear, so it is free; mid-line it still clears to the end
-      Key::Character("k") if ctrl && !alt && self.line.cursor >= self.line.text.len() => self.omni_open(),
+      // the site's ctrl+k (cmd+k on a mac): the search box. at the end of a line (or in an empty one) ctrl-k has nothing to clear, so it is free; mid-line it still clears to the end
+      Key::Character("k") if (ctrl || self.mods.super_key()) && !alt && self.line.cursor >= self.line.text.len() => {
+        self.omni_open()
+      }
       Key::Character("l") if ctrl => self.login(),
       Key::Character("L") if ctrl => self.net.send(Cmd::Logout),
       Key::Named(NamedKey::Tab) if ctrl => self.select(self.step_tab(self.active, self.mods.shift_key())),

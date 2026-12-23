@@ -163,7 +163,7 @@ fn j_k_and_gg_move_in_the_list_and_slash_brings_the_box_back() {
 }
 
 #[test]
-fn esc_closes_and_a_row_opens_its_page_on_heatsync_org() {
+fn a_row_opens_its_page_on_heatsync_org_and_esc_is_one_rule() {
   let (mut app, _) = answered();
   let urls: Vec<String> = app.omni.rows.iter().map(|r| r.url.clone()).collect();
   assert_eq!(
@@ -175,8 +175,26 @@ fn esc_closes_and_a_row_opens_its_page_on_heatsync_org() {
       "https://heatsync.org/search/emotes/abc123",
     ]
   );
+  // esc in the box with words clears them and stays; from the list it goes back to the box; in an empty box it closes
   app.on_key(Key::Named(NamedKey::Escape), None);
-  assert!(app.screen.is_none());
+  assert!(app.screen_is(Page::Omni));
+  assert!(app.screen.as_ref().unwrap().q.text.is_empty());
+  assert!(shown(&app).is_empty(), "the results went with the words");
+  app.on_key(Key::Named(NamedKey::Tab), None);
+  assert!(!app.screen.as_ref().unwrap().typing());
+  app.on_key(Key::Named(NamedKey::Escape), None);
+  assert!(app.screen.as_ref().unwrap().typing(), "from the list: back to the box");
+  app.on_key(Key::Named(NamedKey::Escape), None);
+  assert!(app.screen.is_none(), "an empty box: esc closes");
+}
+
+#[test]
+fn cmd_k_opens_the_box_like_ctrl_k() {
+  let (mut app, _) = boot();
+  app.mods = winit::keyboard::ModifiersState::SUPER;
+  app.on_key(Key::Character("k"), Some("k"));
+  app.mods = winit::keyboard::ModifiersState::empty();
+  assert!(app.screen_is(Page::Omni));
 }
 
 #[test]
