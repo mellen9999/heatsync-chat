@@ -747,7 +747,10 @@ mod tests {
     let rows = app.tabs[tab].view.len();
     app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip) });
     assert_eq!(app.tabs[tab].view.len(), rows);
-    assert_ne!(last_line(&app).1, theme::cyan());
+    // the tab's own row (its [T] mark first, cyan words like every whisper), not an echo
+    let (text, words) = last_line(&app);
+    assert!(text.starts_with("[T] you ► Wollip: from the tab"), "{text}");
+    assert_eq!(words, theme::cyan());
   }
 
   const OWN_URL: &str = "https://cdn.heatsync.org/e/zqown.webp";

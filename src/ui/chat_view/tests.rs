@@ -2763,6 +2763,43 @@ fn a_notice_row_is_regular_weight_like_the_sites() {
   assert!(row * 100 <= plain * 105, "ink {row} against {plain} regular: the line is bold");
 }
 
+// 12-23 (mellen): "always cyan on everything" — a whisper's words are cyan in the whispers tab, yours and theirs,
+// as on the inline row; the names keep their own colours (green here), so any cyan on the row is the words
+#[test]
+fn a_whisper_rows_words_are_cyan_in_the_whispers_tab_both_ways() {
+  use crate::model::whisper::{Status, Via, Whisper, Who};
+  let who = Who { via: Via::Twitch, id: "1".into(), login: "bob".into(), name: "Bob".into(), color: theme::green() };
+  let cyan = |out: bool| {
+    let w = Whisper {
+      key: 1,
+      ext: "".into(),
+      ts: 1,
+      out,
+      who: who.clone(),
+      text: "hello there".into(),
+      status: Status::Sent,
+      refs: Box::default(),
+    };
+    let m = crate::model::whisper::message(&w, false, 0);
+    assert_eq!(m.x.as_ref().map(|x| x.words), Some(theme::cyan()), "the row carries cyan words (out: {out})");
+    let mut res = Res::new(1.0);
+    let mut v = ChatView::new(10, "w".into());
+    v.glow = false;
+    v.resize(400);
+    v.push(m);
+    let area = Rect::new(0, 0, 400, 40);
+    let mut c = Canvas::new(400, 40);
+    v.draw(&mut c, &mut res, area, area);
+    // the glyphs' edges blend into the row, so count the pixels that read cyan: no red, green and blue high
+    let ch = |p: u32, s: u32| (p >> s) & 0xff;
+    c.px.iter().filter(|&&p| ch(p, 16) < 0x40 && ch(p, 8) > 0xc0 && ch(p, 0) > 0xc0).count()
+  };
+  for out in [false, true] {
+    let n = cyan(out);
+    assert!(n > 40, "the words draw cyan (out: {out}): {n} cyan pixels");
+  }
+}
+
 // your own whisper row has a white left edge, never orange (orange is the [H] mark's alone), and its text
 // starts where an incoming row's does
 #[test]

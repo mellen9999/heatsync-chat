@@ -544,6 +544,8 @@ pub fn message(w: &Whisper, hide: bool, me: u64) -> Message {
     pic: None,
     late: false,
     held: None,
+    // a whisper's words are cyan here too, both ways, as on the inline row (src/app/whispers.rs) and the site
+    words: theme::cyan(),
     ..Extra::default()
   }));
   m
