@@ -611,6 +611,9 @@ impl App {
       NetEvent::FollowCount(_) | NetEvent::FollowSnapshot(_) | NetEvent::FollowChange(_) if self.me.is_none() => {}
       NetEvent::FollowCount(n) => self.following.count = n,
       NetEvent::Following(res) => self.on_following(res),
+      // the feed's import is waiting on twitch: the answer is its own, not the /import screen's
+      NetEvent::Import(res) if self.me.is_none() && self.feed.import.reading() => self.on_feed_import(res),
+      NetEvent::HsPeople { found, whole } => self.on_hs_people(found, whole),
       NetEvent::Import(_) if self.me.is_none() && self.sendas.on(Platform::Twitch).is_none() => {}
       NetEvent::Import(res) => self.on_import(res),
       NetEvent::DeviceTool { tool, ok } => self.on_device_tool(tool, ok),

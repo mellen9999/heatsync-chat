@@ -4,6 +4,7 @@ use crate::i18n::t;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::engage::Marks;
+use super::feedimport::{self, IMPORT_ID, Press};
 use super::message::{HsEmote, Message, Platform, flag};
 use super::post::{self, Post, Reveal};
 use super::reaction::{self, Change, Frame, Reaction};
@@ -98,6 +99,8 @@ pub struct Feed {
   // the heatsync names you follow (lowercase), as the account says: which live posts are for you. empty until
   // the list lands, so nothing live is taken before then
   follows: HashSet<Box<str>>,
+  // signed out with nobody followed: the way to bring the twitch follows onto this device
+  pub import: feedimport::State,
 }
 
 impl Feed {
@@ -554,9 +557,16 @@ impl Feed {
     if self.posts.is_empty() {
       // following never borrows anyone else's posts: when nobody you follow has posted, it says so and offers hot
       if self.view == View::Following && self.loaded && self.failed.is_none() {
-        let mut m = line(t("chat1.feed.follows_empty"));
-        m.id = HOT_ID.into();
-        m.flags |= flag::ACTION;
+        let (said, press) = self.import.line();
+        let mut m = line(&said);
+        match press {
+          Press::Hot => m.id = HOT_ID.into(),
+          Press::Import => m.id = IMPORT_ID.into(),
+          Press::None => {}
+        }
+        if press != Press::None {
+          m.flags |= flag::ACTION;
+        }
         out.push(m);
       } else {
         out.push(line(self.empty_text()));

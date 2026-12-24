@@ -28,6 +28,7 @@ pub mod grant;
 pub mod heatclick;
 pub mod held;
 pub mod hs_ws;
+mod hsids;
 pub mod http;
 mod imgfetch;
 pub mod import;
@@ -605,6 +606,11 @@ pub enum NetEvent {
   FollowCount(Option<u64>),
   // your twitch follows for /import
   Import(Result<import::Got, import::Fail>),
+  // which of those twitch people have a heatsync account (twitch id, login); `whole` = every call was answered
+  HsPeople {
+    found: Vec<(Box<str>, Box<str>)>,
+    whole: bool,
+  },
   // the sign-in asked for one mod tool is over: given or not
   DeviceTool {
     tool: devtools::Tool,
@@ -855,6 +861,8 @@ pub enum Cmd {
   Following(Vec<Box<str>>),
   // your twitch follows, the live ones marked (heatsync): /import
   Import,
+  // which of these twitch people (id, login) have a heatsync account: public, no login sent
+  HsPeople(Vec<(Box<str>, Box<str>)>),
   // is each of these open twitch / kick channels live (the tab's red dot)
   LiveDots(Vec<Box<str>>, Vec<Box<str>>),
   // a room's blocked terms (by twitch room id): list, add, remove
@@ -1279,6 +1287,9 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       }
       Cmd::Import => {
         let _ = sess_tx.send(session::Cmd::Import);
+      }
+      Cmd::HsPeople(people) => {
+        watch("heatsync lookup", hsids::run(http.clone(), people, out.clone()), out.clone());
       }
       Cmd::LiveDots(twitch, kick) => {
         watch("live dots", live_dots::ask(http.clone(), twitch, kick, out.clone()), out.clone());

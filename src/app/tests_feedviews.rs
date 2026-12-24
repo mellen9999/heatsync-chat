@@ -149,6 +149,9 @@ fn the_other_line_keys_leave_the_views_line_alone() {
 
 // the following list: an empty answer is an empty list, one plain line, and nothing is ever asked of hot to fill it
 fn empty_following(app: &mut App) {
+  // someone is followed, and has posted nothing (signed out with nobody on the list the line offers the twitch import
+  // instead, app/feedimport.rs)
+  app.local_follows.add("9", "bob");
   app.feed.posts.clear();
   app.on_net(page(View::Following, vec![]));
   app.redraw();

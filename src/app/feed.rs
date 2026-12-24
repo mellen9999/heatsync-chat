@@ -5,6 +5,7 @@ use super::App;
 use crate::i18n::{f, t};
 use crate::model::engage;
 use crate::model::feed::{Feed, HOT_ID, MORE_ID, VIEW_ID, View};
+use crate::model::feedimport::IMPORT_ID;
 use crate::model::message::Message;
 use crate::model::post::{self, Post};
 use crate::model::tabs::Kind;
@@ -104,6 +105,7 @@ impl App {
     let signed_in = self.me.is_some();
     self.feed.oldest = self.set.feed_oldest;
     self.feed.hide_anon = self.set.hide_anon;
+    self.feed.import.device_empty = self.me.is_none() && self.local_follows.is_empty();
     if let Some(i) = self.feed_tab() {
       let rows = self.feed.rows(me.as_deref(), signed_in);
       let v = self.tabs[i].chat();
@@ -415,6 +417,10 @@ impl App {
     if &*id == HOT_ID {
       return self.feed_view(View::Hot);
     }
+    // the line under an empty signed-out list that brings the twitch follows over
+    if &*id == IMPORT_ID {
+      return self.feed_import_press();
+    }
     if self.feed.thread.is_none() {
       self.feed_open(&id);
     }
@@ -423,7 +429,9 @@ impl App {
 
   // r: read the thread and answer it
   pub(super) fn feed_reply(&mut self) {
-    let Some(id) = self.selected_post_id().filter(|i| &**i != MORE_ID && &**i != VIEW_ID && &**i != HOT_ID) else {
+    let Some(id) =
+      self.selected_post_id().filter(|i| &**i != MORE_ID && &**i != VIEW_ID && &**i != HOT_ID && &**i != IMPORT_ID)
+    else {
       return;
     };
     if self.feed.thread.is_none() {

@@ -38,6 +38,7 @@ mod emote;
 mod emote_up;
 mod engage;
 mod feed;
+mod feedimport;
 mod filters;
 mod find;
 mod firstsize;

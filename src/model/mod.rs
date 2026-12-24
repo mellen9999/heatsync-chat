@@ -22,6 +22,7 @@ pub mod emote_up;
 pub mod emotescmd;
 pub mod engage;
 pub mod feed;
+pub mod feedimport;
 pub mod filter;
 pub mod filtercmd;
 pub mod find;

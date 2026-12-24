@@ -18,6 +18,9 @@ pub struct Follow {
   // their own spelling, only when it says more than the login does
   pub name: Box<str>,
   pub live: bool,
+  // twitch's own number for them, when the source says it ("" when it does not): what tells a heatsync account that
+  // is this person from one that only shares the handle
+  pub id: Box<str>,
 }
 
 impl Follow {
@@ -49,9 +52,29 @@ pub fn parse(v: &Value) -> Option<(Vec<Follow>, bool)> {
       break;
     }
     let nm = name(c.get("displayName").and_then(Value::as_str).unwrap_or(""), &login);
-    rows.push(Follow { login: login.into(), name: nm, live: false });
+    rows.push(Follow { login: login.into(), name: nm, live: false, id: "".into() });
   }
   Some((rows, cut))
+}
+
+// twitch's numbers are digits
+fn twitch_id(s: &str) -> bool {
+  (1..=20).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit())
+}
+
+// who of `people` (twitch id, login) has a heatsync account, by the public id answer (`ids`: login -> {uid,
+// paintUid}). the answer must name the SAME twitch id: a heatsync handle that equals somebody else's twitch login
+// is another person, and a paint id means a kick or youtube account that only shares the name
+pub fn on_heatsync(people: &[(Box<str>, Box<str>)], ids: &Value) -> Vec<(Box<str>, Box<str>)> {
+  people
+    .iter()
+    .filter(|(id, login)| {
+      ids
+        .get(&**login)
+        .is_some_and(|h| h.get("uid").and_then(Value::as_str) == Some(&**id) && h.get("paintUid").is_none())
+    })
+    .cloned()
+    .collect()
 }
 
 // the logins a live-status answer says are live (checked, lowercase)
@@ -77,7 +100,8 @@ pub fn parse_helix_page(v: &Value) -> Option<(Vec<Follow>, Option<String>)> {
       continue;
     }
     let nm = name(c.get("broadcaster_name").and_then(Value::as_str).unwrap_or(""), &login);
-    rows.push(Follow { login: login.into(), name: nm, live: false });
+    let id = c.get("broadcaster_id").and_then(Value::as_str).filter(|i| twitch_id(i)).unwrap_or("");
+    rows.push(Follow { login: login.into(), name: nm, live: false, id: id.into() });
   }
   Some((rows, cursor(v)))
 }
@@ -125,7 +149,7 @@ mod tests {
   fn helix_pages_are_checked_and_the_cursor_is_only_twitchs_own_shape() {
     let page = json!({
       "data": [
-        {"broadcaster_login": "Alpha", "broadcaster_name": "Alpha"},
+        {"broadcaster_id": "11", "broadcaster_login": "Alpha", "broadcaster_name": "Alpha"},
         {"broadcaster_login": "beta", "broadcaster_name": "Beta Prime"},
         {"broadcaster_login": "not a login"},
         {"nothing": 1}
@@ -135,6 +159,7 @@ mod tests {
     let (rows, next) = parse_helix_page(&page).unwrap();
     assert_eq!(rows.iter().map(|r| &*r.login).collect::<Vec<_>>(), ["alpha", "beta"]);
     assert_eq!(&*rows[1].name, "Beta Prime");
+    assert_eq!((&*rows[0].id, &*rows[1].id), ("11", ""), "twitch's number is kept when it says one");
     assert_eq!(next.as_deref(), Some("eyJiIjpudWxsfQ"));
     assert_eq!(parse_helix_page(&json!({"data": "x"})), None);
     assert_eq!(
@@ -149,6 +174,21 @@ mod tests {
     assert_eq!(live.iter().map(|l| &**l).collect::<Vec<_>>(), ["beta"]);
     assert!(may_read_follows(&["chat:read".into(), "user:read:follows".into()]));
     assert!(!may_read_follows(&["chat:read".into(), "user:read:emotes".into()]));
+  }
+
+  // a heatsync account is the same person only when it names the same twitch id: a handle that equals somebody
+  // else's login, or a kick / youtube account that shares the name, is not them
+  #[test]
+  fn a_follow_is_a_heatsync_person_only_by_the_same_twitch_id() {
+    let p = |id: &str, login: &str| (Box::<str>::from(id), Box::<str>::from(login));
+    let people = [p("11", "alpha"), p("12", "beta"), p("13", "gamma"), p("14", "delta")];
+    let ids = json!({"ids": {
+      "alpha": {"uid": "11"},
+      "beta": {"uid": "99"},
+      "gamma": {"uid": "13", "paintUid": "kick_13"},
+    }});
+    assert_eq!(on_heatsync(&people, &ids["ids"]), [p("11", "alpha")]);
+    assert!(on_heatsync(&people, &Value::Null).is_empty(), "no answer names nobody");
   }
 
   #[test]
@@ -189,7 +229,7 @@ mod tests {
   fn live_names_are_checked_and_live_sorts_first_then_alphabetical() {
     assert_eq!(live_in(&json!({"live": ["B", "bad name", 3, "a"]})), ["b".into(), "a".into()] as [Box<str>; 2]);
     assert!(live_in(&json!({"live": "x"})).is_empty() && live_in(&json!({})).is_empty());
-    let f = |l: &str, live| Follow { login: l.into(), name: "".into(), live };
+    let f = |l: &str, live| Follow { login: l.into(), name: "".into(), live, id: "".into() };
     let mut rows = vec![f("zed", false), f("amy", false), f("mia", true), f("bob", true)];
     sort(&mut rows);
     let order: Vec<_> = rows.iter().map(|r| &*r.login).collect();

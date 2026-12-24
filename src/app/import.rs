@@ -344,7 +344,7 @@ mod tests {
   }
 
   fn follow(login: &str, name: &str, live: bool) -> Follow {
-    Follow { login: login.into(), name: name.into(), live }
+    Follow { login: login.into(), name: name.into(), live, id: "".into() }
   }
 
   // live first then a to z, as the net side hands them over; forsen is a tab already

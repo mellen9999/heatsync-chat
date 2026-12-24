@@ -683,6 +683,16 @@ chat1.feed.empty	317f6e67	63ce39ef
 chat1.feed.fail	c0de5465	4189f9a8
 chat1.feed.fail_login	c395848e	192dc134
 chat1.feed.follows_empty	257efca2	9dbe0aef
+chat1.feed.import_ask	e743cad8	ddb3cad0
+chat1.feed.import_done	2a3e99db	83a713ae
+chat1.feed.import_down	8e05086f	e957411b
+chat1.feed.import_full	52413b87	15645554
+chat1.feed.import_hs_down	ac8972a9	fb637c25
+chat1.feed.import_login	adb12314	8c8a9bc9
+chat1.feed.import_looking	74502dc0	86a05e0b
+chat1.feed.import_nobody	7258530c	65c16cd0
+chat1.feed.import_none	03f93e95	4ae71ee6
+chat1.feed.import_refused	0a76d4d8	af9b1eeb
 chat1.feed.loading	2d252613	30eb0e13
 chat1.feed.more	e85541e0	6544fe6e
 chat1.feed.no_replies	3523b724	53670245

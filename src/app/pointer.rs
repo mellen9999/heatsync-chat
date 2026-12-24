@@ -3,6 +3,7 @@
 use super::App;
 use super::overlay::Overlay;
 use crate::model::feed::HOT_ID;
+use crate::model::feedimport::IMPORT_ID;
 use crate::model::tabs::Kind;
 use crate::model::vi::Mode;
 use crate::ui::canvas::Rect;
@@ -158,8 +159,12 @@ impl App {
     if !picked && let Some(v) = self.view() {
       v.deselect();
     }
-    // the see-hot line under an empty following list goes to hot at a click, no second key
-    if picked && self.feedish() && self.tabs[self.active].view.selected().is_some_and(|m| &*m.id == HOT_ID) {
+    // the see-hot line under an empty following list goes to hot at a click, no second key; so does the line that
+    // brings the twitch follows over
+    if picked
+      && self.feedish()
+      && self.tabs[self.active].view.selected().is_some_and(|m| &*m.id == HOT_ID || &*m.id == IMPORT_ID)
+    {
       return self.feed_activate();
     }
     if picked && self.tabs[self.active].kind == Kind::Mentions {
