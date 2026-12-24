@@ -376,6 +376,9 @@ impl App {
     if self.select_key(&k) {
       return;
     }
+    if self.replay_key(k.clone()) {
+      return;
+    }
     if self.logs_key(k.clone()) {
       return;
     }

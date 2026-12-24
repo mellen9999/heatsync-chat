@@ -22,6 +22,7 @@ impl App {
         ("screen reader", self.ax_due()),
         ("anim", anim_at),
         ("trim", self.trim_at),
+        ("replay", self.replay_due),
         ("pick scroll", self.picking.due),
         ("mute", self.mute_due),
         ("peek", self.peek_due),

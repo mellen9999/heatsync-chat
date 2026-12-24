@@ -25,6 +25,8 @@ pub enum Cmd {
   Untag(String),
   // /tags: the tags you follow
   Tags,
+  // /vod <id or link> [time]: a twitch vod's chat, replayed (app/replay.rs)
+  Vod(String),
 }
 
 pub fn command(text: &str) -> Option<Cmd> {
@@ -41,6 +43,7 @@ pub fn command(text: &str) -> Option<Cmd> {
     "/untag" => Some(Cmd::Untag(rest.to_owned())),
     "/tags" if rest.is_empty() => Some(Cmd::Tags),
     "/feedback" if rest.is_empty() => Some(Cmd::Feedback),
+    "/vod" => Some(Cmd::Vod(rest.to_owned())),
     "/searchposts" => Some(Cmd::Posts(super::browse::query(rest).unwrap_or_default())),
     _ => None,
   }

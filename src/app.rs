@@ -106,6 +106,7 @@ mod raise;
 mod react;
 mod readall;
 mod render;
+mod replay;
 mod report;
 mod resend;
 mod resume;
@@ -294,6 +295,8 @@ mod tests_unknown;
 mod tests_usercmd;
 #[cfg(test)]
 mod tests_visual;
+#[cfg(test)]
+mod tests_vod;
 #[cfg(test)]
 mod tests_whisper_lines;
 #[cfg(test)]
@@ -634,6 +637,11 @@ pub struct App {
   img_view: Option<img_view::ImgView>,
   // one person's archived lines over the active tab (the tab's own lines wait in `Tab::under`)
   logs: Option<crate::model::logs::Logs>,
+  // /vod: the replay over a tab, the vod asked for, and the next beat of its clock (app/replay.rs)
+  replay: Option<replay::Shown>,
+  vod_ask: Option<(Box<str>, i64)>,
+  vod_epoch: u32,
+  replay_due: Option<Instant>,
   // the archive-line room joined for the person whose logs are open (logs.rs `logs_room_sync`)
   logs_room: Option<Box<str>>,
   // the profile room joined for the open card's person (cardlive.rs `card_room_sync`)
@@ -944,6 +952,10 @@ impl App {
       img_view: None,
       logs: None,
       logs_room: None,
+      replay: None,
+      vod_ask: None,
+      vod_epoch: 0,
+      replay_due: None,
       card_room: None,
       chain: None,
       rover: None,
@@ -1345,6 +1357,9 @@ impl App {
         }
       }
       self.flood = Some(now + FLOOD_EVERY);
+    }
+    if self.replay_due.is_some_and(|t| t <= now) {
+      self.replay_tick();
     }
     if self.trim_at.is_some_and(|t| t <= now) {
       self.trim_at = None;

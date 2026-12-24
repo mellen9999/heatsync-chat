@@ -37,7 +37,7 @@ impl App {
     }
     let (x, y) = self.pointer;
     let area = self.chat_area();
-    if !area.contains(x, y) || self.jump_covers(x, y) || self.logs_shown().is_some() {
+    if !area.contains(x, y) || self.jump_covers(x, y) || self.logs_shown().is_some() || self.replay_shown().is_some() {
       return None;
     }
     let t = self.tabs.get_mut(self.active).filter(|t| matches!(t.kind, Kind::Chat | Kind::Mentions))?;

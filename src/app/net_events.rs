@@ -730,6 +730,8 @@ impl App {
       NetEvent::Deleted { id, res } => self.on_deleted(id, res),
       NetEvent::Reported { res } => self.on_reported(res),
       NetEvent::Logs { epoch, res } => self.on_logs(epoch, res),
+      NetEvent::Vod { id, res } => self.on_vod(&id, res),
+      NetEvent::VodChat { epoch, bucket, res } => self.on_vod_chat(epoch, bucket, res),
       NetEvent::Gifs { epoch, q, res } => self.on_gifs(epoch, q, res),
       NetEvent::Catalog { epoch, stv, ffz, bttv } => self.on_catalog(epoch, stv, ffz, bttv),
       NetEvent::Variants { season, found } => self.on_variants(season, found),

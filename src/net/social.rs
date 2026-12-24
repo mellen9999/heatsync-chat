@@ -216,6 +216,14 @@ pub enum Cmd {
   },
   // one page of a person's archived lines (the chat-log viewer)
   Logs(logs::Req),
+  // a vod's facts, and five minutes of its chat (net/replay.rs)
+  Vod(Box<str>),
+  VodChat {
+    epoch: u32,
+    channel: Box<str>,
+    bucket: i64,
+    start: i64,
+  },
   // the gifs tab's search (empty = the top list); `epoch` names the ask
   Gifs {
     q: Box<str>,
@@ -315,6 +323,10 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
       }
     }
     Cmd::Logs(req) => archive(&http, req, &out).await,
+    Cmd::Vod(id) => super::replay::vod(&http, id, &out).await,
+    Cmd::VodChat { epoch, channel, bucket, start } => {
+      super::replay::bucket(&http, (epoch, bucket, start), &channel, &out).await
+    }
     Cmd::Gifs { q, epoch } => gifs(&http, q, epoch, &out).await,
     Cmd::Away => {
       if let Some(t) = token {

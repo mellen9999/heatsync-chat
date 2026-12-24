@@ -11,7 +11,12 @@ impl App {
   // the lock on the feeds the box sends to (chat tabs only; a signed-out box has nothing to be locked from).
   // with several feeds the box only speaks when every one is locked: while one is open the line can still go
   pub(super) fn lock_here(&self) -> Option<Lock> {
-    if !self.can_send() || self.kind() != Kind::Chat || self.logs_shown().is_some() || self.feedish() {
+    if !self.can_send()
+      || self.kind() != Kind::Chat
+      || self.logs_shown().is_some()
+      || self.replay_shown().is_some()
+      || self.feedish()
+    {
       return None;
     }
     let now = now_ms();

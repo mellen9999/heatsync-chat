@@ -19,6 +19,9 @@ impl App {
     if let Some(l) = self.logs_shown() {
       return l.hint();
     }
+    if let Some(s) = self.replay_shown() {
+      return self.replay_hint(s);
+    }
     if self.chain_shown() {
       return t("app.input.thread").into();
     }
@@ -258,6 +261,9 @@ impl App {
   pub(super) fn send(&mut self) {
     if self.logs_shown().is_some() {
       return self.say(t("app.input.reading_logs"));
+    }
+    if self.replay_shown().is_some() && slash::word(&self.line.text).is_none() {
+      return self.say(t("app.vod.reading"));
     }
     if self.edit.is_some() {
       return self.edit_send();
