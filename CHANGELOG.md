@@ -2,6 +2,13 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.81 · 2026-12-24
+
+- feat(follow): a new heatsync follow also gives the same streamer's kick or twitch page, when they linked one, as a line you can open
+- fix(whispers): a whisper or dm never draws a channel's emotes, in the whispers tab or copied into a channel tab, so a plain "hey" stays text
+- fix(whispers): a whisper or dm's words are cyan in the whispers tab too, yours and theirs
+- fix(emotes): the hover popup plays an animation's whole loop, in step with the same emote in chat
+
 ## 0.4.80 · 2026-12-23
 
 - fix(feed): following shows only people you follow, never hot posts filling it in. an empty one says nobody you follow has posted yet and offers hot, and a live post from someone you follow joins the list
