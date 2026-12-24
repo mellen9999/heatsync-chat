@@ -329,47 +329,54 @@ mod tests {
     said(out)
   }
 
-  // signing out of kick ends the login at kick too (both tokens); a kick that would not take it still lets go here
-  // and says in plain words that it was only removed here
+  // signing out of kick ends the login at kick too (through heatsync); anything but a yes still lets go here and
+  // says in plain words that it was only removed here
   #[tokio::test]
   async fn signing_out_of_kick_ends_it_at_kick_and_says_so_plainly_when_kick_would_not() {
     let (mut st, out, _irc) = rig();
     let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", l.local_addr().unwrap());
-    let kick = tokio::spawn(async move {
-      let mut asked = Vec::new();
-      for _ in 0..2 {
+    // heatsync: a yes, then a route that is not there yet, then a failure at kick, then silence
+    let heatsync = tokio::spawn(async move {
+      let mut held = Vec::new();
+      for status in [Some("200 OK"), Some("404 Not Found"), Some("502 Bad Gateway"), None] {
         let (mut s, _) = l.accept().await.unwrap();
         let mut b = vec![0u8; 4096];
-        let n = tokio::io::AsyncReadExt::read(&mut s, &mut b).await.unwrap();
-        asked.push(String::from_utf8_lossy(&b[..n]).lines().next().unwrap_or_default().to_owned());
-        let _ = tokio::io::AsyncWriteExt::write_all(
-          &mut s,
-          b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
-        )
-        .await;
+        let _ = tokio::io::AsyncReadExt::read(&mut s, &mut b).await.unwrap();
+        match status {
+          Some(status) => {
+            let reply = format!("HTTP/1.1 {status}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n");
+            let _ = tokio::io::AsyncWriteExt::write_all(&mut s, reply.as_bytes()).await;
+          }
+          None => held.push(s),
+        }
       }
-      asked
+      // the silent one stays open until the test ends
+      std::future::pending::<()>().await;
+      drop(held);
     });
     st.ends = grant::Ends { twitch: base.clone(), kick: base };
     st.kick_g.put(tok("kick-access-1")).await;
     st.device_out(Platform::Kick);
     let said = said_after(&out, 1).await;
     assert_eq!(said, ["no longer sending on kick"]);
-    let asked = kick.await.unwrap();
-    assert!(
-      asked[0].contains("token_hint_type=refresh_token") && asked[1].contains("token_hint_type=access_token"),
-      "{asked:?}"
-    );
-    assert!(!st.kick_g.has() && grant::load(Platform::Kick).is_none(), "gone here");
-    // kick not answering: still gone here, and the person is told it was only removed here
-    st.ends = dead();
-    st.kick_g.put(tok("kick-access-2")).await;
-    st.device_out(Platform::Kick);
-    let said = said_after(&out, 1).await;
-    assert_eq!(said.len(), 1);
-    assert!(said[0].contains("here only") && said[0].contains("kick"), "{said:?}");
-    assert!(!st.kick_g.has() && grant::load(Platform::Kick).is_none(), "gone here all the same");
+    // not there yet, a failure and no answer at all (the one try is given up on): gone here, and said
+    for n in 2..=4 {
+      st.kick_g.put(tok(&format!("kick-access-{n}"))).await;
+      st.device_out(Platform::Kick);
+      // the last one waits out the call's own time limit
+      let mut said = Vec::new();
+      for _ in 0..3 {
+        said = said_after(&out, 1).await;
+        if !said.is_empty() {
+          break;
+        }
+      }
+      assert_eq!(said.len(), 1, "{n}");
+      assert!(said[0].contains("here only") && said[0].contains("kick"), "{said:?}");
+      assert!(!st.kick_g.has() && grant::load(Platform::Kick).is_none(), "gone here all the same");
+    }
+    heatsync.abort();
   }
 
   // the heatsync login going away hands twitch chat back to the sign-in made to send; logging out of

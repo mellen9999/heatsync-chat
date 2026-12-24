@@ -20,7 +20,6 @@ const EARLY_MS: i64 = 5 * 60_000;
 // for a token twitch has already turned away at validate; the real answer is twitch's own (twitch_app)
 pub(crate) const TWITCH_APP: &str = "sg83a8lhh4pqoas0u9runkijxmz2ds";
 const TWITCH_ID: &str = "https://id.twitch.tv/oauth2";
-const KICK_ID: &str = "https://id.kick.com/oauth";
 // twitch asks every app that holds a token to check it at start and then hourly
 pub const VALIDATE_EVERY: Duration = Duration::from_secs(3600);
 
@@ -252,6 +251,8 @@ fn app_id_ok(id: &str) -> bool {
   (10..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric())
 }
 
+const FORM: &str = "application/x-www-form-urlencoded";
+
 // an `application/x-www-form-urlencoded` body (a token may carry characters that need escaping)
 fn form(pairs: &[(&str, &str)]) -> String {
   let Ok(mut u) = reqwest::Url::parse("http://form.invalid/") else { return String::new() };
@@ -260,14 +261,8 @@ fn form(pairs: &[(&str, &str)]) -> String {
 }
 
 // one revoke call: did the platform take it (a 2xx)? the reason goes to the log, never the token
-async fn revoke_call(client: &reqwest::Client, url: &str, body: String, what: &str) -> bool {
-  let sent = client
-    .post(url)
-    .header("content-type", "application/x-www-form-urlencoded")
-    .timeout(Duration::from_secs(10))
-    .body(body)
-    .send()
-    .await;
+async fn revoke_call(client: &reqwest::Client, url: &str, kind: &str, body: String, what: &str) -> bool {
+  let sent = client.post(url).header("content-type", kind).timeout(Duration::from_secs(10)).body(body).send().await;
   match sent {
     Ok(r) if r.status().is_success() => true,
     Ok(r) => {
@@ -275,7 +270,6 @@ async fn revoke_call(client: &reqwest::Client, url: &str, body: String, what: &s
       false
     }
     Err(e) => {
-      // the address of a revoke can carry the token (kick): never the error's own address in the log
       http::offline(what, e.without_url());
       false
     }
@@ -295,7 +289,8 @@ pub async fn revoke(client: &reqwest::Client, p: Platform, g: &Grant, ends: &End
   }
 }
 
-// where each platform's token calls go (a seam for tests; the real addresses otherwise)
+// where each platform's token calls go (a seam for tests; the real addresses otherwise). kick's is heatsync: kick
+// only ends a sign-in for the app's secret, which heatsync holds
 #[derive(Clone)]
 pub struct Ends {
   pub twitch: String,
@@ -304,25 +299,17 @@ pub struct Ends {
 
 impl Default for Ends {
   fn default() -> Ends {
-    Ends { twitch: TWITCH_ID.into(), kick: KICK_ID.into() }
+    Ends { twitch: TWITCH_ID.into(), kick: super::ORIGIN.into() }
   }
 }
 
-// kick's revoke takes the token and which kind it is (`token_hint_type`); the same pair rides the query and the
-// form body, the way both of heatsync's own revokes and kick's documentation ask. a kick sign-in that is not ended
-// there stays good at kick until it expires, and the refresh token for a long time: so both are revoked, the refresh
-// token first (its answer is the one that counts)
-async fn revoke_kick_at(client: &reqwest::Client, base: &str, g: &Grant) -> bool {
-  let mut ended = None;
-  for (token, hint) in [(g.refresh.as_str(), "refresh_token"), (g.access.as_str(), "access_token")] {
-    if token.is_empty() {
-      continue;
-    }
-    let pairs = form(&[("token", token), ("token_hint_type", hint)]);
-    let ok = revoke_call(client, &format!("{base}/revoke?{pairs}"), pairs, "kick").await;
-    ended.get_or_insert(ok);
-  }
-  ended.unwrap_or(false)
+// kick's sign-in is ended by heatsync for us: one call with the refresh token (the access token when there is
+// none), since ending either ends both at kick. anything but a yes (not there yet, busy, no answer) is false, and
+// the sign-in is gone from this machine all the same
+async fn revoke_kick_at(client: &reqwest::Client, origin: &str, g: &Grant) -> bool {
+  let (token, hint) = if g.refresh.is_empty() { (&g.access, "access_token") } else { (&g.refresh, "refresh_token") };
+  let body = json!({ "platform": "kick", "token": token, "token_type_hint": hint }).to_string();
+  revoke_call(client, &format!("{origin}/api/cli/platform/revoke"), "application/json", body, "kick").await
 }
 
 async fn revoke_twitch_at(client: &reqwest::Client, base: &str, g: &Grant) -> bool {
@@ -330,7 +317,7 @@ async fn revoke_twitch_at(client: &reqwest::Client, base: &str, g: &Grant) -> bo
   let url = format!("{base}/revoke");
   let mut ended = None;
   for token in [g.refresh.as_str(), g.access.as_str()].into_iter().filter(|t| !t.is_empty()) {
-    let ok = revoke_call(client, &url, form(&[("client_id", &app), ("token", token)]), "twitch").await;
+    let ok = revoke_call(client, &url, FORM, form(&[("client_id", &app), ("token", token)]), "twitch").await;
     ended.get_or_insert(ok);
   }
   ended.unwrap_or(false)
@@ -544,37 +531,34 @@ mod tests {
     assert_eq!(seen.await.unwrap().len(), 2);
   }
 
-  // signing out of kick ends it at kick: both tokens, the refresh token first and the one that counts, each with
-  // its kind, and a refusal or silence is false so the person is told it was only removed here
+  // signing out of kick goes through heatsync, one call with the refresh token; kick itself is never called, and
+  // anything but a yes is false so the person is told it was only removed here
   #[tokio::test]
-  async fn the_kick_revoke_ends_both_tokens_with_their_kinds_and_says_if_it_worked() {
+  async fn the_kick_revoke_is_one_call_to_heatsync_and_says_if_it_worked() {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let c = reqwest::Client::new();
+    assert_eq!(Ends::default().kick, crate::net::ORIGIN);
+    assert!(!include_str!("grant.rs").contains(concat!("id.kick", ".com/oauth")), "no address of kick's to call");
     let mut g = held();
     g.refresh = "refresh+token/aa=".into();
-    let (base, seen) = script(vec![("200 OK", ""), ("200 OK", "")]).await;
+    let (base, req) = serve("200 OK", r#"{"revoked":true}"#).await;
     assert!(revoke_kick_at(&c, &base, &g).await);
-    let seen = seen.await.unwrap();
-    assert!(
-      seen[0].starts_with("POST /revoke?token=refresh%2Btoken%2Faa%3D&token_hint_type=refresh_token "),
-      "{}",
-      seen[0]
-    );
-    assert!(seen[1].starts_with("POST /revoke?token=access-token-aa&token_hint_type=access_token "), "{}", seen[1]);
-    assert!(
-      seen[0].ends_with("token=refresh%2Btoken%2Faa%3D&token_hint_type=refresh_token"),
-      "the body carries it too"
-    );
-    // no refresh token: the access token alone
+    let sent = req.await.unwrap();
+    assert!(sent.starts_with("POST /api/cli/platform/revoke HTTP/1.1"), "{sent}");
+    let low = sent.to_lowercase();
+    assert!(low.contains("content-type: application/json") && !low.contains("\r\norigin:"), "{sent}");
+    let body: Value = serde_json::from_str(sent.split("\r\n\r\n").nth(1).unwrap()).unwrap();
+    assert_eq!(body, json!({ "platform": "kick", "token": "refresh+token/aa=", "token_type_hint": "refresh_token" }));
+    // no refresh token: the access token, said as one
     g.refresh = String::new();
-    let (base, seen) = script(vec![("200 OK", "")]).await;
+    let (base, req) = serve("200 OK", r#"{"revoked":true}"#).await;
     assert!(revoke_kick_at(&c, &base, &g).await);
-    assert_eq!(seen.await.unwrap().len(), 1);
-    // kick refusing the refresh token's revoke, a 5xx, or no answer: not ended
-    let (base, _) = script(vec![("400 Bad Request", "{}"), ("200 OK", "")]).await;
-    assert!(!revoke_kick_at(&c, &base, &held()).await);
-    let (base, _) = script(vec![("503 Service Unavailable", ""), ("503 Service Unavailable", "")]).await;
-    assert!(!revoke_kick_at(&c, &base, &held()).await);
+    let sent = req.await.unwrap();
+    assert!(sent.contains(r#""token":"access-token-aa""#) && sent.contains(r#""token_type_hint":"access_token""#));
+    for status in ["400 Bad Request", "404 Not Found", "429 Too Many Requests", "502 Bad Gateway", "503 Unavailable"] {
+      let (base, _) = serve(status, r#"{"error_code":"upstream"}"#).await;
+      assert!(!revoke_kick_at(&c, &base, &held()).await, "{status}");
+    }
     assert!(!revoke_kick_at(&c, "http://127.0.0.1:1", &held()).await);
     assert!(!revoke(&c, Platform::Youtube, &held(), &Ends::default()).await, "youtube has no sign-in to end");
   }
