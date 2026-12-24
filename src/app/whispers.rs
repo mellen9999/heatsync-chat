@@ -87,6 +87,10 @@ impl Line {
       tail: if after.is_empty() { Box::default() } else { Box::new([seg(&after)]) },
       words: theme::cyan(),
       branded: true,
+      // a whisper has no room, whatever tab it lands in: its words read the whispers tab's emote room (no set, the
+      // globals), never the channel tab it is told back in, where "hey" drew as that channel's emote. the emote room
+      // only (`leg`): `chan` would tag the row `#whispers`
+      leg: Kind::Whispers.name().into(),
       ..Extra::default()
     }));
     m
@@ -548,6 +552,27 @@ mod tests {
   use super::*;
   use crate::model::message::flag;
   use crate::model::whisper::Fail;
+
+  // 12-24: a whisper in a channel tab drew a plain "hey" as that channel's emote
+  #[test]
+  fn a_whisper_line_reads_no_channel_room_heard_or_sent() {
+    for out in [false, true] {
+      let line = Line {
+        id: "w".into(),
+        ts: 0,
+        name: "Bob".into(),
+        login: "bob".into(),
+        uid: "1".into(),
+        color: 0,
+        text: "hey".into(),
+        via: Via::Twitch,
+        out,
+      };
+      let m = line.message(false);
+      let x = m.x.as_deref().unwrap();
+      assert_eq!((&*x.leg, &*x.chan), (Kind::Whispers.name(), ""), "the whispers room, and no #tag");
+    }
+  }
 
   #[test]
   fn a_failed_row_is_red() {
