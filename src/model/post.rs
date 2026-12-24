@@ -65,6 +65,9 @@ pub struct Post {
   pub is_op: bool,
   // the thread's author replying in their own thread (ext [OP] in magenta)
   pub thread_op: bool,
+  // an anonymous post's per-thread id, and whether it is the opener's (the site's poster_id / poster_op)
+  pub poster: Option<Box<str>>,
+  pub poster_op: bool,
   pub voted: bool,
   pub edited: bool,
   // the AUTHOR's own heatsync emotes, server-resolved: the only heatsync emote source for a post
@@ -214,6 +217,18 @@ pub fn words(raw: &str) -> Box<str> {
   clamp(&unescape(raw), MAX_TEXT).trim().into()
 }
 
+// the server writes 6 of a-z0-9; anything else is not drawn
+fn poster_ok(s: &str) -> bool {
+  (4..=8).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+}
+
+// the site's pick (client/utils/poster-id.js): the same id wears the same ansi colour everywhere, never black
+fn poster_ink(id: &str) -> u32 {
+  let h = id.bytes().fold(0u32, |h, b| h.wrapping_mul(31).wrapping_add(b.into()));
+  [theme::red(), theme::green(), theme::yellow(), theme::blue(), theme::magenta(), theme::cyan(), theme::fg()]
+    [h as usize % 7]
+}
+
 // one post from /api/messages, /api/thread or a `new-message` frame
 pub fn parse(v: &Value) -> Option<Post> {
   let id = v.get("base36_id").and_then(Value::as_str).filter(|s| id_ok(s))?;
@@ -256,6 +271,8 @@ pub fn parse(v: &Value) -> Option<Post> {
     thread_op: v.get("is_thread_op").and_then(Value::as_bool).unwrap_or(false),
     is_op: v.get("is_op").and_then(Value::as_bool).unwrap_or(reply_to.is_none()),
     reply_to,
+    poster: name("poster_id").filter(|s| poster_ok(s)).map(Into::into),
+    poster_op: v.get("poster_op").and_then(Value::as_bool).unwrap_or(false),
     voted: v.get("user_vote").and_then(Value::as_i64) == Some(1),
     edited: v.get("edited_at").is_some_and(|e| !e.is_null()),
     refs: refs_of(v.get("emote_refs")),
@@ -326,6 +343,13 @@ pub fn message(p: &Post, me: Option<&str>, signed_in: bool) -> Message {
     head.push(Seg { text: mk.tag_sp().into(), ink: mk.ink(), bold: true });
   }
   let mut tail = Vec::new();
+  if let Some(id) = &p.poster {
+    let ink = poster_ink(id);
+    tail.push(Seg { text: format!(" id:{id}").into(), ink, bold: false });
+    if p.poster_op {
+      tail.push(Seg { text: " op".into(), ink, bold: true });
+    }
+  }
   if p.heat > 0 {
     tail.push(heat_seg(p.heat));
   }
@@ -707,5 +731,17 @@ mod tests {
     assert_eq!(ink(re).1, theme::cyan());
     let own = json!({"base36_id": "2q", "content": "x", "username": "a", "reply_to": "2o", "is_thread_op": true});
     assert_eq!(ink(own).1, theme::magenta());
+  }
+
+  #[test]
+  fn an_anonymous_post_wears_its_thread_id() {
+    let row = |v: Value| {
+      let m = message(&parse(&v).unwrap(), None, false);
+      m.x.unwrap().tail.iter().map(|s| s.text.to_string()).collect::<String>()
+    };
+    let anon =
+      json!({"base36_id": "2q", "content": "x", "username": "Anonymous", "poster_id": "k3x9qa", "poster_op": true});
+    assert_eq!(row(anon), " id:k3x9qa op");
+    assert_eq!(row(json!({"base36_id": "2q", "content": "x", "username": "Anonymous", "poster_id": "<b>"})), "");
   }
 }
