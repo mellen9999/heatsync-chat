@@ -2,11 +2,13 @@
 // [on|off]. a line's menu offers warn (the command typed, for the reason) and shoutout. asks for the
 // twitch permission when it's missing
 use super::App;
+use super::devtools::Again;
 use crate::i18n::{f, t};
 use crate::model::message::Platform;
 use crate::model::modsuite::Cmd;
 use crate::net::Cmd as NetCmd;
 use crate::net::blocked::Fail;
+use crate::net::devtools::Tool;
 
 impl App {
   pub(super) fn suite_slash(&mut self, cmd: Result<Cmd, &'static str>) {
@@ -18,7 +20,8 @@ impl App {
   }
 
   pub(super) fn suite_run(&mut self, chan: Box<str>, cmd: Cmd) {
-    if self.me.is_none() {
+    // a warning has no twitch call of this machine's own: it runs on the account
+    if self.no_mod_login() || self.me.is_none() && matches!(cmd, Cmd::Warn { .. }) {
       return self.say(t("mod.common.login_first"));
     }
     if !self.can_mod(Platform::Twitch, &chan) {
@@ -33,6 +36,19 @@ impl App {
       Cmd::Shoutout(_) => "mod.suite.noun_shoutout",
       Cmd::Shield(_) => "mod.tools.shield",
     };
+    if res.is_ok() {
+      self.tool_retried = None;
+    }
+    let tool = match cmd {
+      Cmd::Shield(_) => Some(Tool::Shield),
+      Cmd::Shoutout(_) => Some(Tool::Shoutouts),
+      Cmd::Warn { .. } => None,
+    };
+    if let (Err(Fail::Relink), Some(tool)) = (&res, tool)
+      && self.ask_tool(tool, tool.words(), Again::Send(NetCmd::Suite(chan.clone(), cmd.clone())))
+    {
+      return self.wake();
+    }
     let line = match (res, &cmd) {
       (Ok(_), Cmd::Warn { user, .. }) => f("mod.suite.warned", &[("user", user), ("chan", &chan)]),
       (Ok(_), Cmd::Shoutout(user)) => f("mod.suite.shouted", &[("user", user), ("chan", &chan)]),

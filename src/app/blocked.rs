@@ -5,12 +5,14 @@ use crate::i18n::{f, t};
 use winit::keyboard::{Key, NamedKey};
 
 use super::App;
+use super::devtools::Again;
 use super::screen::{Page, Target};
 use crate::model::blocked::{self, Term};
 use crate::model::line::Line;
 use crate::model::message::Platform;
 use crate::net::Cmd;
 use crate::net::blocked::{Fail, Got, Op};
+use crate::net::devtools::Tool;
 use crate::ui::sheet::L;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -25,7 +27,7 @@ pub(super) enum View {
 }
 
 // what is being asked, so a failure lands on the right thing
-enum Asking {
+pub(super) enum Asking {
   List,
   // the list again, quietly: another copy saved
   Refresh,
@@ -130,7 +132,7 @@ impl App {
   }
 
   pub(super) fn blocked_open(&mut self, chan: Box<str>) {
-    if self.me.is_none() {
+    if self.no_mod_login() {
       return self.say(t("mod.common.login_first"));
     }
     if !self.can_mod(Platform::Twitch, &chan) {
@@ -158,6 +160,14 @@ impl App {
     bt.asking = Some(asking);
     let room = bt.room.clone();
     self.net.send(Cmd::Blocked(room, op));
+  }
+
+  // the permission was just given: the ask that was turned away runs again
+  pub(super) fn blocked_again(&mut self, asking: Asking, op: Op) {
+    if matches!(op, Op::List) {
+      return self.blocked_load();
+    }
+    self.blocked_ask(asking, op);
   }
 
   pub(super) fn blocked_load(&mut self) {
@@ -223,6 +233,21 @@ impl App {
     }
     let Some(bt) = self.bt().filter(|b| b.room == room) else { return };
     let asking = bt.asking.take();
+    if res.is_ok() {
+      self.tool_retried = None;
+    } else if matches!(res, Err(Fail::Relink)) && self.me.is_none() {
+      let (op, asking) = match asking {
+        Some(Asking::Add) => {
+          let text = self.bt().and_then(|b| blocked::addable(&b.add.text).map(str::to_owned));
+          (text.map_or(Op::List, Op::Add), Asking::Add)
+        }
+        Some(Asking::Remove(id, text)) => (Op::Remove(id.clone()), Asking::Remove(id, text)),
+        _ => (Op::List, Asking::List),
+      };
+      self.ask_tool(Tool::BlockedTerms, Tool::BlockedTerms.words(), Again::Blocked(asking, op));
+      return self.wake();
+    }
+    let Some(bt) = self.bt() else { return };
     match (res, asking) {
       (Err(e), Some(Asking::Refresh)) if e != Fail::Auth => {}
       (Ok(Got::List(terms, more)), _) => {

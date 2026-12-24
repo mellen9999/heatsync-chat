@@ -96,7 +96,7 @@ pub async fn act(http: &reqwest::Client, h: Hosts<'_>, keep: &Keep, r: &Req) -> 
 }
 
 // a token good for a call now, or why not (said plainly)
-async fn token(keep: &Keep, h: &Hosts<'_>, p: Platform, refused: Option<&str>) -> Result<String, Fail> {
+pub(super) async fn token(keep: &Keep, h: &Hosts<'_>, p: Platform, refused: Option<&str>) -> Result<String, Fail> {
   match keep.fresh_at(h.heat, refused).await {
     Fresh::Token(g) => Ok(g.access),
     Fresh::None | Fresh::Gone => Err(Fail::Other(device::dropped(p))),
@@ -147,14 +147,14 @@ async fn call(
 
 // ---- twitch
 
-struct Facts {
-  client_id: String,
-  user_id: String,
-  scopes: Vec<String>,
+pub(super) struct Facts {
+  pub(super) client_id: String,
+  pub(super) user_id: String,
+  pub(super) scopes: Vec<String>,
 }
 
 // twitch's own look at the token. None = twitch turned it down; Err = could not ask
-async fn facts(http: &reqwest::Client, h: &Hosts<'_>, token: &str) -> Result<Option<Facts>, Fail> {
+pub(super) async fn facts(http: &reqwest::Client, h: &Hosts<'_>, token: &str) -> Result<Option<Facts>, Fail> {
   let r = http
     .get(format!("{}/validate", h.twitch_id))
     .header("authorization", format!("OAuth {token}"))

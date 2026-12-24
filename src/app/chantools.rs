@@ -2,16 +2,22 @@
 // the prediction verbs (model::chantools). a line's menu offers vip / mod to the broadcaster. the answer
 // lands on the status line. asks for the twitch permission when it's missing
 use super::App;
+use super::devtools::Again;
 use crate::i18n::{f, t};
 use crate::model::chantools::Cmd;
 use crate::net::Cmd as NetCmd;
 use crate::net::blocked::Fail;
 use crate::net::chantools::{Done, Oops};
+use crate::net::devtools::Tool;
 
 impl App {
   // you are the owner of this twitch room
   pub(super) fn is_caster(&self, chan: &str) -> bool {
-    self.me.as_ref().and_then(|m| m.twitch.as_deref()).is_some_and(|t| t.eq_ignore_ascii_case(chan))
+    let mine = match &self.me {
+      Some(m) => m.twitch.as_deref(),
+      None => self.sendas.on(crate::model::message::Platform::Twitch),
+    };
+    mine.is_some_and(|t| t.eq_ignore_ascii_case(chan))
   }
 
   pub(super) fn chan_tools_slash(&mut self, cmd: Result<Cmd, &'static str>) {
@@ -27,7 +33,12 @@ impl App {
   }
 
   pub(super) fn chan_tools_run(&mut self, chan: Box<str>, cmd: Cmd) {
-    if self.me.is_none() {
+    // heatsync has no raid route yet: it runs on this machine's own twitch sign-in
+    if self.me.is_some() && matches!(cmd, Cmd::Raid(_)) {
+      return self.say(t("mod.chan.raid_device"));
+    }
+    // your color is changed by the account only
+    if self.no_mod_login() || self.me.is_none() && cmd.roomless() {
       return self.say(t("mod.common.login_first"));
     }
     if matches!(cmd, Cmd::Announce { .. })
@@ -44,6 +55,7 @@ impl App {
       Cmd::Announce { .. } => t("mod.chan.noun_announce"),
       Cmd::Vip(..) => t("mod.chan.noun_vip"),
       Cmd::Mod(..) => t("mod.chan.noun_mod"),
+      Cmd::Raid(_) => t("mod.chan.noun_raid"),
       Cmd::Color(_) => t("mod.chan.noun_color"),
       Cmd::Poll { .. } => t("mod.chan.noun_poll"),
       Cmd::EndPoll => t("mod.chan.noun_end_poll"),
@@ -52,6 +64,23 @@ impl App {
       Cmd::Resolve(_) => t("mod.chan.noun_resolve"),
       Cmd::Cancel => t("mod.chan.noun_cancel"),
     };
+    if res.is_ok() {
+      self.tool_retried = None;
+    }
+    let tool = match cmd {
+      Cmd::Announce { .. } => Some(Tool::Announce),
+      Cmd::Vip(..) => Some(Tool::Vips),
+      Cmd::Mod(..) => Some(Tool::Mods),
+      Cmd::Raid(_) => Some(Tool::Raids),
+      Cmd::Poll { .. } | Cmd::EndPoll => Some(Tool::Polls),
+      Cmd::Prediction { .. } | Cmd::Lock | Cmd::Resolve(_) | Cmd::Cancel => Some(Tool::Predictions),
+      Cmd::Color(_) => None,
+    };
+    if let (Err(Oops(Fail::Relink, _)), Some(tool)) = (&res, tool)
+      && self.ask_tool(tool, tool.words(), Again::Send(NetCmd::Chan(chan.clone(), cmd.clone())))
+    {
+      return self.wake();
+    }
     let line = match (res, &cmd) {
       (Ok(Done::Color(c)), _) => f("mod.chan.color_set", &[("color", &c)]),
       (Ok(Done::Poll(title)), _) => f("mod.chan.poll_started", &[("title", &title)]),
@@ -66,6 +95,7 @@ impl App {
       (Ok(Done::Plain), Cmd::Mod(u, add)) => {
         f(if *add { "mod.chan.mod_on" } else { "mod.chan.mod_off" }, &[("user", u), ("chan", &chan)])
       }
+      (Ok(Done::Plain), Cmd::Raid(u)) => f("mod.chan.raiding", &[("user", u)]),
       (Ok(Done::Plain), _) => f("mod.chan.announced", &[("chan", &chan)]),
       (Err(Oops(Fail::Auth, _)), _) => {
         self.lapsed();
@@ -186,6 +216,7 @@ mod tests {
   fn a_missing_permission_asks_for_the_right_pack() {
     let (net, mut rx) = Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
+    app.me = Some(me());
     let relink = |app: &mut App, cmd: Cmd| {
       app.on_net(NetEvent::Chan { chan: "forsen".into(), cmd, res: Err(Oops(Fail::Relink, "".into())) })
     };

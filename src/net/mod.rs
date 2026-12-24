@@ -15,6 +15,7 @@ mod cosmetics;
 mod crowd;
 pub mod device;
 mod devmod;
+pub mod devtools;
 pub mod dmdel;
 mod dmthreads;
 pub mod dupe;
@@ -604,6 +605,11 @@ pub enum NetEvent {
   FollowCount(Option<u64>),
   // your twitch follows for /import
   Import(Result<import::Got, import::Fail>),
+  // the sign-in asked for one mod tool is over: given or not
+  DeviceTool {
+    tool: devtools::Tool,
+    ok: bool,
+  },
   // one live-status answer: per platform, the channels asked and who of them is live (None: no answer)
   LiveDots {
     twitch: (crate::model::live_dots::Names, Option<crate::model::live_dots::Names>),
@@ -827,6 +833,7 @@ pub enum Cmd {
   DeviceLogin(auth::Provider, bool),
   // the same sign-in again, this time also allowing ban, timeout and delete (asked for when the first mod action needs it)
   DeviceMod(auth::Provider),
+  DeviceTool(devtools::Tool),
   // end that sign-in for a platform (twitch's token is revoked there too)
   DeviceLogout(Platform),
   // give up the sign-in that's waiting on the browser
@@ -1227,6 +1234,9 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       }
       Cmd::DeviceLogin(p, follows) => {
         let _ = sess_tx.send(session::Cmd::DeviceLogin(p, follows));
+      }
+      Cmd::DeviceTool(t) => {
+        let _ = sess_tx.send(session::Cmd::DeviceTool(t));
       }
       Cmd::DeviceMod(p) => {
         let _ = sess_tx.send(session::Cmd::DeviceMod(p));

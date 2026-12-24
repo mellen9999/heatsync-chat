@@ -30,6 +30,7 @@ mod chips;
 mod clip;
 mod complete;
 mod crowd;
+mod devtools;
 mod dmdel;
 mod dmthread;
 mod dmtyping;
@@ -465,6 +466,9 @@ pub struct App {
   // each twitch room's chat modes as its ROOMSTATE says, and a mode change on its way
   modes: std::collections::HashMap<Box<str>, crate::model::modes::Modes>,
   modes_busy: bool,
+  // a mod tool waiting on its twitch permission, and the one just granted (app/devtools.rs)
+  tool_pending: Option<(crate::net::devtools::Tool, devtools::Again)>,
+  tool_retried: Option<crate::net::devtools::Tool>,
   // twitch channels whose history just loaded, asked whether they are live and since when (stream.rs)
   live_asked: std::collections::HashSet<Box<str>>,
   // channels whose went-live line has shown and when, until they sign off (the socket and the poll both say it)
@@ -847,6 +851,8 @@ impl App {
       live_due: Some(Instant::now() + std::time::Duration::from_secs(2)),
       crowd: crowd::State::default(),
       modes_busy: false,
+      tool_pending: None,
+      tool_retried: None,
       mute_due,
       blocks_offered: false,
       next_anim: None,

@@ -613,6 +613,7 @@ impl App {
       NetEvent::Following(res) => self.on_following(res),
       NetEvent::Import(_) if self.me.is_none() && self.sendas.on(Platform::Twitch).is_none() => {}
       NetEvent::Import(res) => self.on_import(res),
+      NetEvent::DeviceTool { tool, ok } => self.on_device_tool(tool, ok),
       NetEvent::LiveDots { twitch, kick } => {
         self.on_live_dots([(Platform::Twitch, twitch.0, twitch.1), (Platform::Kick, kick.0, kick.1)])
       }

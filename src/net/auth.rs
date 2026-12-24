@@ -175,10 +175,20 @@ pub async fn login(
 // server asks the platform for what chat needs), and nothing of it kept by heatsync. `follows` (twitch only: kick has
 // no follows read) is the person pressing "import my follows": the server asks twitch for that one scope more.
 // `mod_too` is the first mod action: `scopes=mod` is the one thing that adds the mod permissions
-fn device_url(provider: Provider, port: u16, p: &Pkce, follows: bool, mod_too: bool) -> String {
+fn device_url(provider: Provider, port: u16, p: &Pkce, follows: bool, mod_too: bool, tools: &[&str]) -> String {
   let more = if follows && provider == Provider::Twitch { "&follows=1" } else { "" };
   let more_mod = if mod_too { "&scopes=mod" } else { "" };
-  format!("{ORIGIN}{}?intent=device&native={port}&cc={}&ns={}{more}{more_mod}", provider.path(), p.challenge, p.state)
+  let tools = if tools.is_empty() || provider != Provider::Twitch {
+    String::new()
+  } else {
+    format!("&tools={}", tools.join(","))
+  };
+  format!(
+    "{ORIGIN}{}?intent=device&native={port}&cc={}&ns={}{more}{more_mod}{tools}",
+    provider.path(),
+    p.challenge,
+    p.state
+  )
 }
 
 // the same browser step, and the answer is the platform's own token for this person, for this machine alone
@@ -187,12 +197,13 @@ pub async fn device_login(
   provider: Provider,
   follows: bool,
   mod_too: bool,
+  tools: &[&str],
 ) -> Result<Grant, String> {
   let platform = provider.platform().ok_or_else(|| t("net1.grant.youtube").to_string())?;
   let p = pkce()?;
   let listener = TcpListener::bind("127.0.0.1:0").await.map_err(no_port)?;
   let port = listener.local_addr().map_err(no_port)?.port();
-  open_browser(&device_url(provider, port, &p, follows, mod_too))?;
+  open_browser(&device_url(provider, port, &p, follows, mod_too, tools))?;
   let code = wait_for_callback(listener, &p.state, t("net1.auth.sent_page"), WAIT).await?;
   device_exchange(http, ORIGIN, platform, &code, &p.verifier).await
 }
@@ -668,19 +679,19 @@ mod tests {
   fn a_send_only_sign_in_is_asked_for_by_intent_and_never_with_scopes() {
     let p = Pkce { verifier: "v".into(), challenge: "c".into(), state: "s".into() };
     assert_eq!(
-      device_url(Provider::Twitch, 5, &p, false, false),
+      device_url(Provider::Twitch, 5, &p, false, false, &[]),
       "https://heatsync.org/api/auth/login?intent=device&native=5&cc=c&ns=s"
     );
     assert_eq!(
-      device_url(Provider::Kick, 5, &p, false, false),
+      device_url(Provider::Kick, 5, &p, false, false, &[]),
       "https://heatsync.org/api/auth/kick/login?intent=device&native=5&cc=c&ns=s"
     );
     // the mod permissions are one flag, asked for only by the first mod action that needs them
     assert_eq!(
-      device_url(Provider::Twitch, 5, &p, false, true),
+      device_url(Provider::Twitch, 5, &p, false, true, &[]),
       "https://heatsync.org/api/auth/login?intent=device&native=5&cc=c&ns=s&scopes=mod"
     );
-    assert!(device_url(Provider::Kick, 5, &p, false, true).ends_with("&scopes=mod"));
+    assert!(device_url(Provider::Kick, 5, &p, false, true, &[]).ends_with("&scopes=mod"));
     assert_eq!(Provider::Youtube.platform(), None, "youtube sends only with a heatsync login");
   }
 
@@ -689,11 +700,11 @@ mod tests {
   fn the_follows_import_asks_one_more_scope_on_twitch_and_never_on_kick() {
     let p = Pkce { verifier: "v".into(), challenge: "c".into(), state: "s".into() };
     assert_eq!(
-      device_url(Provider::Twitch, 5, &p, true, false),
+      device_url(Provider::Twitch, 5, &p, true, false, &[]),
       "https://heatsync.org/api/auth/login?intent=device&native=5&cc=c&ns=s&follows=1"
     );
     assert_eq!(
-      device_url(Provider::Kick, 5, &p, true, false),
+      device_url(Provider::Kick, 5, &p, true, false, &[]),
       "https://heatsync.org/api/auth/kick/login?intent=device&native=5&cc=c&ns=s",
       "kick has no follows read: the server would refuse the word"
     );

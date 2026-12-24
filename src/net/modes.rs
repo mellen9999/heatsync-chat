@@ -6,12 +6,13 @@ use crate::model::ident;
 use serde_json::json;
 use std::time::Duration;
 
+use super::devtools::Via;
 use super::modact::{Fail, classify};
 use super::{NetEvent, ORIGIN, Out};
 use crate::model::modes::Set;
 
-pub async fn run(http: reqwest::Client, token: Option<String>, chan: Box<str>, set: Set, out: Out) {
-  let res = match token {
+pub async fn run(http: reqwest::Client, via: Option<Via>, chan: Box<str>, set: Set, out: Out) {
+  let res = match via {
     None => Err(Fail::Auth),
     // a twitch login: nothing that could bend the body
     Some(_) if !ident::twitch_login(&chan) => Err(Fail::Other(t("net2.modact.not_twitch").into())),
@@ -20,14 +21,9 @@ pub async fn run(http: reqwest::Client, token: Option<String>, chan: Box<str>, s
   out.send(NetEvent::ModesDone { chan, set, res });
 }
 
-async fn ask(http: &reqwest::Client, token: &str, chan: &str, set: Set) -> Result<(), Fail> {
+async fn ask(http: &reqwest::Client, via: &Via, chan: &str, set: Set) -> Result<(), Fail> {
   let body = json!({ "platform": "twitch", "channel": chan, "settings": set.body() });
-  let req = http
-    .post(format!("{ORIGIN}/api/mod/chat-settings"))
-    .bearer_auth(token)
-    .header("content-type", "application/json")
-    .body(body.to_string());
-  let (status, v) = super::social::call(req).await;
+  let (status, v) = via.send(http, reqwest::Method::POST, "/api/mod/chat-settings", Some(body)).await;
   classify(status, &v)
 }
 

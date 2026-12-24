@@ -4,11 +4,9 @@
 use reqwest::Method;
 use serde_json::{Value, json};
 
-use super::{NetEvent, ORIGIN, Out};
+use super::devtools::Via;
+use super::{NetEvent, Out};
 use crate::model::blocked::{self, Term};
-
-// 10000 terms of up to 500 chars, with room for the json around them
-const MAX_BODY: usize = 8 * 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Fail {
@@ -35,8 +33,8 @@ pub enum Got {
   Removed(Box<str>),
 }
 
-pub async fn run(http: reqwest::Client, token: Option<String>, room: Box<str>, op: Op, out: Out) {
-  let res = match token {
+pub async fn run(http: reqwest::Client, via: Option<Via>, room: Box<str>, op: Op, out: Out) {
+  let res = match via {
     None => Err(Fail::Auth),
     // a twitch room id (ROOMSTATE): digits, nothing that could bend the url
     Some(_) if room.is_empty() || room.len() > 20 || !room.bytes().all(|b| b.is_ascii_digit()) => Err(Fail::Other),
@@ -45,25 +43,13 @@ pub async fn run(http: reqwest::Client, token: Option<String>, room: Box<str>, o
   out.send(NetEvent::Blocked { room, res });
 }
 
-async fn ask(http: &reqwest::Client, token: &str, room: &str, op: Op) -> Result<Got, Fail> {
-  let url = format!("{ORIGIN}/api/mod/blocked-terms");
-  let req = match &op {
-    Op::List => http.get(format!("{url}?broadcaster_id={room}")),
-    Op::Add(text) => body(http, Method::POST, &url, json!({ "broadcaster_id": room, "text": text })),
-    Op::Remove(id) => body(http, Method::DELETE, &url, json!({ "broadcaster_id": room, "id": &**id })),
+async fn ask(http: &reqwest::Client, via: &Via, room: &str, op: Op) -> Result<Got, Fail> {
+  let path = "/api/mod/blocked-terms";
+  let (status, v) = match &op {
+    Op::List => via.send(http, Method::GET, &format!("{path}?broadcaster_id={room}"), None).await,
+    Op::Add(text) => via.send(http, Method::POST, path, Some(json!({ "broadcaster_id": room, "text": text }))).await,
+    Op::Remove(id) => via.send(http, Method::DELETE, path, Some(json!({ "broadcaster_id": room, "id": &**id }))).await,
   };
-  let mut r = req.bearer_auth(token).send().await.map_err(|_| Fail::Other)?;
-  let status = r.status().as_u16();
-  let mut buf = Vec::new();
-  if r.content_length().is_none_or(|n| n <= MAX_BODY as u64) {
-    while let Ok(Some(c)) = r.chunk().await {
-      if buf.len() + c.len() > MAX_BODY {
-        return Err(Fail::Other);
-      }
-      buf.extend_from_slice(&c);
-    }
-  }
-  let v: Value = serde_json::from_slice(&buf).unwrap_or(Value::Null);
   classify(status, &v)?;
   match op {
     Op::List => {
@@ -73,10 +59,6 @@ async fn ask(http: &reqwest::Client, token: &str, room: &str, op: Op) -> Result<
     Op::Add(_) => v.get("term").and_then(blocked::term).map(Got::Added).ok_or(Fail::Other),
     Op::Remove(id) => Ok(Got::Removed(id)),
   }
-}
-
-fn body(http: &reqwest::Client, m: Method, url: &str, b: Value) -> reqwest::RequestBuilder {
-  http.request(m, url).header("content-type", "application/json").body(b.to_string())
 }
 
 pub fn classify(status: u16, v: &Value) -> Result<(), Fail> {

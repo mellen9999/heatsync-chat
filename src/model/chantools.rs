@@ -41,6 +41,8 @@ pub enum Cmd {
   Announce { color: &'static str, text: String },
   Vip(Box<str>, bool),
   Mod(Box<str>, bool),
+  // this machine's twitch sign-in only: heatsync has no route for it
+  Raid(Box<str>),
   // a twitch name (blue_violet) or #rrggbb
   Color(String),
   Poll { title: String, choices: Vec<String>, secs: u32 },
@@ -148,6 +150,10 @@ pub fn command(text: &str) -> Option<Result<Cmd, &'static str>> {
         _ => Err(usage),
       }
     }
+    "raid" => match login(arg) {
+      Some(u) if !arg.contains(char::is_whitespace) => Ok(Cmd::Raid(u)),
+      _ => Err(t("mod.chan.raid_usage")),
+    },
     "color" => color(arg).map(Cmd::Color).ok_or(t("mod.chan.color_usage")),
     "poll" | "prediction" | "pred" | "predict" => {
       let poll = word == "poll";

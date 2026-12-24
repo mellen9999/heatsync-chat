@@ -7,7 +7,8 @@ use reqwest::Method;
 use serde_json::{Value, json};
 
 use super::blocked::{Fail, classify};
-use super::{NetEvent, ORIGIN, Out};
+use super::devtools::Via;
+use super::{NetEvent, Out};
 use crate::model::chantools::{Cmd, MAX_OUTCOMES, id_ok, tidy};
 use crate::model::modsuite::login;
 
@@ -37,8 +38,8 @@ pub enum Done {
   Canceled(Box<str>),
 }
 
-pub async fn run(http: reqwest::Client, token: Option<String>, chan: Box<str>, cmd: Cmd, out: Out) {
-  let res = match token {
+pub async fn run(http: reqwest::Client, via: Option<Via>, chan: Box<str>, cmd: Cmd, out: Out) {
+  let res = match via {
     None => Err(Fail::Auth.into()),
     Some(_) if !cmd.roomless() && login(&chan).as_deref() != Some(&*chan) => Err(Fail::Other.into()),
     Some(t) => ask(&http, &t, &chan, &cmd).await,
@@ -85,8 +86,7 @@ pub fn open_prediction(v: &Value, locked_ok: bool) -> Option<Pred> {
   })
 }
 
-async fn call(req: reqwest::RequestBuilder) -> Result<Value, Oops> {
-  let (status, v) = super::social::call(req).await;
+fn answer((status, v): (u16, Value)) -> Result<Value, Oops> {
   match classify(status, &v) {
     Ok(()) => Ok(v),
     // a 400 carries a reason worth showing (twitch's own for a color)
@@ -97,17 +97,12 @@ async fn call(req: reqwest::RequestBuilder) -> Result<Value, Oops> {
   }
 }
 
-async fn ask(http: &reqwest::Client, token: &str, chan: &str, cmd: &Cmd) -> Result<Done, Oops> {
-  let send = |m: Method, path: &str, body: Value| {
-    call(
-      http
-        .request(m, format!("{ORIGIN}{path}"))
-        .bearer_auth(token)
-        .header("content-type", "application/json")
-        .body(body.to_string()),
-    )
+async fn ask(http: &reqwest::Client, via: &Via, chan: &str, cmd: &Cmd) -> Result<Done, Oops> {
+  let send =
+    |m: Method, path: &'static str, body: Value| async move { answer(via.send(http, m, path, Some(body)).await) };
+  let read = |what: &'static str| async move {
+    answer(via.send(http, Method::GET, &format!("/api/mod/{what}?channel={chan}"), None).await)
   };
-  let read = |path: &str| call(http.get(format!("{ORIGIN}/api/mod/{path}?channel={chan}")).bearer_auth(token));
   match cmd {
     Cmd::Announce { color, text } => {
       send(Method::POST, "/api/mod/announce", json!({ "channel": chan, "message": text, "color": color })).await?;
@@ -117,6 +112,10 @@ async fn ask(http: &reqwest::Client, token: &str, chan: &str, cmd: &Cmd) -> Resu
       let path = if matches!(cmd, Cmd::Vip(..)) { "/api/mod/vip" } else { "/api/mod/moderator" };
       let m = if *add { Method::POST } else { Method::DELETE };
       send(m, path, json!({ "channel": chan, "user": &**user })).await?;
+      Ok(Done::Plain)
+    }
+    Cmd::Raid(user) => {
+      send(Method::POST, "/twitch/raid", json!({ "channel": chan, "to_user": &**user })).await?;
       Ok(Done::Plain)
     }
     Cmd::Color(want) => {

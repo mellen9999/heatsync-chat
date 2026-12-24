@@ -388,14 +388,19 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
 
 // status + json body, the body capped. a network failure is status 0
 pub(super) async fn call(req: reqwest::RequestBuilder) -> (u16, Value) {
+  call_capped(req, MAX_BODY).await
+}
+
+// for the one answer that runs long (a channel's whole blocked terms list)
+pub(super) async fn call_capped(req: reqwest::RequestBuilder, cap: usize) -> (u16, Value) {
   let Ok(mut r) = req.send().await else { return (0, Value::Null) };
   let status = r.status().as_u16();
-  if r.content_length().is_some_and(|n| n > MAX_BODY as u64) {
+  if r.content_length().is_some_and(|n| n > cap as u64) {
     return (status, Value::Null);
   }
   let mut buf = Vec::new();
   while let Ok(Some(c)) = r.chunk().await {
-    if buf.len() + c.len() > MAX_BODY {
+    if buf.len() + c.len() > cap {
       return (status, Value::Null);
     }
     buf.extend_from_slice(&c);

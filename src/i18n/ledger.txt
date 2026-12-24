@@ -964,6 +964,7 @@ keys.cmd.prediction	b6875051	fe558c6f
 keys.cmd.predictions	fba9f896	12daf041
 keys.cmd.purge	3a0ddb33	f4e660db
 keys.cmd.r	3eb1aa72	9ef39b5b
+keys.cmd.raid	c20660e2	bd460681
 keys.cmd.re	9658aeed	d070fc1d
 keys.cmd.readall	153e3537	88f84012
 keys.cmd.reset	abea8e80	9cc11bd5
@@ -1260,6 +1261,7 @@ mod.chan.noun_lock	ef0d7842	f735d738
 mod.chan.noun_mod	df9e7283	5af5fd35
 mod.chan.noun_poll	6fd68838	8de251d2
 mod.chan.noun_prediction	3c08ca24	6c892bf1
+mod.chan.noun_raid	93a3c591	4728ab18
 mod.chan.noun_resolve	aef31c63	ec9b3cce
 mod.chan.noun_vip	781243b0	3a155a8f
 mod.chan.poll_ended	cb58f29e	ee15f7ac
@@ -1272,6 +1274,9 @@ mod.chan.pred_resolved	60f34002	2f2cc60c
 mod.chan.pred_started	db557c19	8a52f4cc
 mod.chan.pred_title_long	dcf3a0a0	1febb686
 mod.chan.pred_usage	886326f4	9a3dc036
+mod.chan.raid_device	bae897d9	42d59e0e
+mod.chan.raid_usage	9d2d65b4	7b8f6452
+mod.chan.raiding	815db158	85fb53fc
 mod.chan.resolve_usage	a9514e2a	cfc3858b
 mod.chan.unmod_usage	fa173e2f	28a5e7d8
 mod.chan.unvip_usage	14932d4e	5e74dd41
@@ -1446,6 +1451,8 @@ mod.suite.shout_failed	a03d3e78	2d2b3846
 mod.suite.shouted	a1991059	d65ff898
 mod.suite.warn_failed	14fd0dc5	80bdafb1
 mod.suite.warned	194b7030	ea28b6df
+mod.tool.ask	59ea24b9	a5923dbf
+mod.tool.off	a7b370ec	18b358df
 mod.tools.ago	f8c6ea48	058873ac
 mod.tools.allow	37a9c751	43b05088
 mod.tools.approve_ask	3b0e9b74	b50cf639

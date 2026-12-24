@@ -15,7 +15,7 @@ const fn s(name: &'static str, args: &'static str, desc: &'static str) -> Slash 
   Slash { name, args, desc }
 }
 
-const FIXED: [Slash; 106] = [
+const FIXED: [Slash; 107] = [
   s("/op", "<text>", "keys.cmd.op"),
   s("/re", "<text>", "keys.cmd.re"),
   s("/me", "<text>", "keys.cmd.me"),
@@ -51,6 +51,7 @@ const FIXED: [Slash; 106] = [
   s("/unvip", "<user>", "keys.cmd.unvip"),
   s("/mod", "<user>", "keys.cmd.mod"),
   s("/unmod", "<user>", "keys.cmd.unmod"),
+  s("/raid", "<channel>", "keys.cmd.raid"),
   s("/color", "<name|#hex>", "keys.cmd.color"),
   s("/poll", "<title> | <a> | <b> [| secs]", "keys.cmd.poll"),
   s("/endpoll", "", "keys.cmd.endpoll"),

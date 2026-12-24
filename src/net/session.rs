@@ -8,6 +8,7 @@ use tokio::time::{Instant, sleep_until};
 
 use super::auth::{self, Chat, Check, Provider};
 use super::device::Keep;
+use super::devtools::Tool;
 use super::emote_ops::{self, EmoteCmd};
 use super::grant;
 use super::hs_ws;
@@ -62,6 +63,8 @@ pub enum Cmd {
   // sign in with a platform only to send there: no heatsync account (see device.rs)
   DeviceLogin(Provider, bool),
   DeviceMod(Provider),
+  // one mod tool's twitch permission, asked for the first time the tool is used with no account
+  DeviceTool(Tool),
   // end that sign-in
   DeviceLogout(Platform),
   // twitch irc turned this chat token down: get a fresh one
@@ -161,6 +164,8 @@ struct DevWaiting {
   provider: Provider,
   // the person pressed "import my follows": the import runs the moment the login lands
   follows: bool,
+  // the mod tool that asked: the app hears whether it was given
+  tool: Option<Tool>,
   task: tokio::task::JoinHandle<Result<grant::Grant, String>>,
 }
 
@@ -286,6 +291,7 @@ pub async fn run(
         Some(Cmd::CancelLogin) => st.cancel_login(t("net1.session.login_cancelled")),
         Some(Cmd::DeviceLogin(provider, follows)) => st.start_device(provider, follows, false),
         Some(Cmd::DeviceMod(provider)) => st.start_device(provider, false, true),
+        Some(Cmd::DeviceTool(tool)) => st.ask_tool(tool),
         Some(Cmd::DeviceLogout(p)) => st.device_out(p),
         Some(Cmd::ChatRefused(bad)) if st.grant_refused_by_twitch(&bad) => {}
         Some(Cmd::ChatRefused(bad)) => {
@@ -380,10 +386,10 @@ pub async fn run(
           tokio::spawn(super::import::run(st.http.clone(), st.token.clone(), st.twitch_g.clone(), st.out.clone()));
         }
         Some(Cmd::Blocked(room, op)) => {
-          tokio::spawn(super::blocked::run(st.http.clone(), st.token.clone(), room, op, st.out.clone()));
+          tokio::spawn(super::blocked::run(st.http.clone(), st.via(), room, op, st.out.clone()));
         }
         Some(Cmd::Modes(chan, set)) => {
-          tokio::spawn(super::modes::run(st.http.clone(), st.token.clone(), chan, set, st.out.clone()));
+          tokio::spawn(super::modes::run(st.http.clone(), st.via(), chan, set, st.out.clone()));
         }
         Some(Cmd::ModLogWatch(room)) => {
           tokio::spawn(super::modlogwatch::run(st.http.clone(), st.token.clone(), room));
@@ -395,10 +401,10 @@ pub async fn run(
           tokio::spawn(super::pred::fetch(st.http.clone(), chan, st.out.clone()));
         }
         Some(Cmd::Suite(chan, c)) => {
-          tokio::spawn(super::modsuite::run(st.http.clone(), st.token.clone(), chan, c, st.out.clone()));
+          tokio::spawn(super::modsuite::run(st.http.clone(), st.via(), chan, c, st.out.clone()));
         }
         Some(Cmd::Chan(chan, c)) => {
-          tokio::spawn(super::chantools::run(st.http.clone(), st.token.clone(), chan, c, st.out.clone()));
+          tokio::spawn(super::chantools::run(st.http.clone(), st.via(), chan, c, st.out.clone()));
         }
         Some(Cmd::Tools(chan, op)) => {
           tokio::spawn(super::modtools::run(st.http.clone(), st.token.clone(), chan, op, st.out.clone()));
@@ -566,6 +572,9 @@ impl State {
       return;
     }
     self.out.send(NetEvent::LoginWait(false));
+    if let Some(tool) = dev.as_ref().and_then(|d| d.tool) {
+      self.out.send(NetEvent::DeviceTool { tool, ok: false });
+    }
     if dev.as_ref().is_some_and(|d| d.follows) {
       self.out.send(NetEvent::Import(Err(super::import::Fail::Scope)));
     }
