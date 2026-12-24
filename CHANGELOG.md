@@ -2,6 +2,18 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.80 · 2026-12-23
+
+- fix(feed): following shows only people you follow, never hot posts filling it in. an empty one says nobody you follow has posted yet and offers hot, and a live post from someone you follow joins the list
+- feat(emotes): signed out, your emotes are kept on this device: save, rename, remove, and move them with a code. the signed-in emotes screen is the same plain list, with no slot numbers
+- feat(search): ctrl+k (cmd+k on a mac) opens heatsync search for people, channels, posts, emotes and chat logs, on heatsync.org. works signed out. esc clears the words first, then closes
+- feat(window): a tab pops out into its own window (alt+o, or popout in the edit panel), and a screen reader hears new lines
+- feat(tags): /tag, /untag and /tags work with no account. the list is kept on this device and moves to the account when you sign in
+- feat(tab): the emote list is asked once you pause typing, and the next five pictures load before you press tab
+- fix(emotes): an emote someone picked for their line is on it the first time it draws
+- fix(whispers): a whisper or dm row reads name ► you: words, and you ► name: words when you send, with the big solid arrow, in the whispers tab too
+- fix(adult): a signed-in account that is under 18, or that the site cannot verify, keeps the adult switches off and says why. if the account's answer can't be read, its last known answer stands
+
 ## 0.4.79 · 2026-12-22
 
 - feat(feed): a post made signed out can be edited and deleted from the device that made it. its key is kept in a file on this machine, and a wrong key says so in plain words
