@@ -115,7 +115,7 @@ pub fn is_space(c: char) -> bool {
   crate::law::is_space(c)
 }
 
-fn utf16(s: &str) -> usize {
+pub fn utf16(s: &str) -> usize {
   s.encode_utf16().count()
 }
 

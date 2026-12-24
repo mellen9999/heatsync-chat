@@ -6,6 +6,7 @@
 // every change is written first; a write the disk refuses leaves the list as it was
 use std::collections::HashMap;
 
+use super::history::{self, History, RestoreWhy, SetWhy};
 use super::list::{
   CODE_MAX, DecodeOpts, Entry, LIST_MAX, Prov, State, UnionOpts, decode_code, encode_code, free_word, is_word,
   plan_union,
@@ -16,6 +17,9 @@ use crate::store;
 pub const FILE: &str = "emotelist";
 // a file that would not read, kept as it was
 const BAD: &str = "emotelist.bad";
+// what undo, redo, removed and the named sets keep (history.rs): a second file, so the list's own stays a plain code
+pub const TRAIL: &str = "emotelist-history";
+const TRAIL_BAD: &str = "emotelist-history.bad";
 
 /// the address a picture draws from, at the rung the catalogs already give this app (so a saved copy and a pick of
 /// the same picture are one picture). a heatsync picture is `/e/<id>`, the form the ticket gate files it under
@@ -68,11 +72,56 @@ pub struct Yours {
   // word -> place, exact and lowercased (a list holds one word a picture whatever the case)
   exact: HashMap<Box<str>, usize>,
   folded: HashMap<String, usize>,
+  // the trail of changes and the named sets
+  trail: History,
+}
+
+/// what an undo or a redo did
+#[derive(Debug, PartialEq, Eq)]
+pub enum Moved {
+  Done,
+  Nothing,
+  Failed,
+}
+
+/// what a restore did: the word the picture is back under, and whether that is not the word it had
+#[derive(Debug, PartialEq, Eq)]
+pub enum Restored {
+  Back(String, bool),
+  Gone,
+  Have,
+  Full,
+  Failed,
+}
+
+/// what applying a set did
+#[derive(Debug, PartialEq, Eq)]
+pub enum Applied {
+  Done { added: usize, have: usize, left: usize },
+  Missing,
+  Failed,
 }
 
 impl Yours {
   /// the file, read. the account's emotes and the usage ranking are never in it
   pub fn load() -> Self {
+    let mut me = Self::load_list();
+    me.trail = Self::load_trail();
+    me
+  }
+
+  // the trail file, read. never trusted: what does not read is dropped, and text that is no state at all is kept
+  // whole beside it, once, before anything can write over it
+  fn load_trail() -> History {
+    let Some(text) = store::read(TRAIL) else { return History::default() };
+    let (h, bad) = history::decode_history(&text);
+    if bad && store::read(TRAIL_BAD).is_none() {
+      let _ = store::write(TRAIL_BAD, &text);
+    }
+    h
+  }
+
+  fn load_list() -> Self {
     let Some(text) = store::read(FILE) else { return Self::default() };
     let all = DecodeOpts { max_chars: CODE_MAX * 8, ..DecodeOpts::default() };
     match decode_code(&text, &all) {
@@ -94,7 +143,7 @@ impl Yours {
     let urls = entries.iter().map(|e| picture_url(e).into()).collect();
     let exact = entries.iter().enumerate().map(|(i, e)| (e.word().into(), i)).collect();
     let folded = entries.iter().enumerate().map(|(i, e)| (e.word().to_lowercase(), i)).collect();
-    Yours { entries, urls, exact, folded }
+    Yours { entries, urls, exact, folded, trail: History::default() }
   }
 
   pub fn entries(&self) -> &[Entry] {
@@ -144,11 +193,27 @@ impl Yours {
 
   // write `next`; the list changes only when the disk took it
   fn set(&mut self, next: Vec<Entry>) -> bool {
+    let trail = history::record(&self.trail, &self.entries, &next);
+    self.put(next, trail)
+  }
+
+  // the list and its trail, the list first: a trail the disk refused is only a missed undo, never a lost picture
+  fn put(&mut self, next: Vec<Entry>, trail: History) -> bool {
     let text = encode_code(&State { entries: next.clone(), favs: vec![] });
     if store::write(FILE, &text).is_err() {
       return false;
     }
-    *self = Self::of(next);
+    *self = Self { trail, ..Self::of(next) };
+    let _ = store::write(TRAIL, &history::encode_history(&self.trail));
+    true
+  }
+
+  // the trail alone (a set made or dropped)
+  fn put_trail(&mut self, trail: History) -> bool {
+    if store::write(TRAIL, &history::encode_history(&trail)).is_err() {
+      return false;
+    }
+    self.trail = trail;
     true
   }
 
@@ -209,6 +274,71 @@ impl Yours {
   /// replace the whole list (a sign-in's remainder, a pasted code's result); false = the disk refused
   pub fn replace(&mut self, entries: Vec<Entry>) -> bool {
     self.set(entries)
+  }
+
+  /// entries left for the account (a sign-in's remainder): they are not this device's to bring back, so what the
+  /// trail kept of them goes too. sets stay
+  pub fn leave(&mut self, rest: Vec<Entry>) -> bool {
+    let left = rest.len() != self.entries.len();
+    let trail = if left { history::forget_trail(&self.trail) } else { self.trail.clone() };
+    self.put(rest, trail)
+  }
+
+  /// put the last change back (`again` = redo: do again what an undo put back)
+  pub fn step(&mut self, again: bool) -> Moved {
+    let got = if again { history::redo(&self.trail, &self.entries) } else { history::undo(&self.trail, &self.entries) };
+    let Some(s) = got else { return Moved::Nothing };
+    if self.put(s.entries, s.h) { Moved::Done } else { Moved::Failed }
+  }
+
+  /// the pictures that left the list lately, newest first
+  pub fn removed(&self) -> &[Entry] {
+    &self.trail.removed
+  }
+
+  /// a removed picture back on the list, by the word it had (any case)
+  pub fn restore(&mut self, word: &str) -> Restored {
+    let want = word.to_lowercase();
+    let Some(key) = self.trail.removed.iter().find(|e| e.word().to_lowercase() == want).map(Entry::key) else {
+      return Restored::Gone;
+    };
+    match history::restore(&self.trail, &self.entries, &key, Some(LIST_MAX)) {
+      Ok(r) => {
+        let (word, renamed) = (r.word, r.renamed);
+        if self.put(r.step.entries, r.step.h) { Restored::Back(word, renamed) } else { Restored::Failed }
+      }
+      Err(RestoreWhy::Gone) => Restored::Gone,
+      Err(RestoreWhy::Have) => Restored::Have,
+      Err(RestoreWhy::Full) => Restored::Full,
+    }
+  }
+
+  /// the named sets, in the order they were made
+  pub fn sets(&self) -> Vec<&str> {
+    self.trail.sets.iter().map(|s| s.name.as_str()).collect()
+  }
+
+  /// keep the list as a named set
+  pub fn save_set(&mut self, name: &str) -> Result<String, Option<SetWhy>> {
+    let next = history::save_set(&self.trail, &self.entries, name).map_err(Some)?;
+    let kept = next.sets.last().map(|s| s.name.clone()).unwrap_or_default();
+    if self.put_trail(next) { Ok(kept) } else { Err(None) }
+  }
+
+  /// add a set's pictures to the list (a union: nothing is replaced)
+  pub fn apply_set(&mut self, name: &str) -> Applied {
+    let Some(a) = history::apply_set(&self.trail, &self.entries, name, Some(LIST_MAX)) else { return Applied::Missing };
+    let (added, have, left) = (a.added, a.have, a.left);
+    if self.put(a.step.entries, a.step.h) { Applied::Done { added, have, left } } else { Applied::Failed }
+  }
+
+  /// forget a set; the pictures it named stay where they are
+  pub fn delete_set(&mut self, name: &str) -> Option<bool> {
+    let (found, next) = history::delete_set(&self.trail, name);
+    if !found {
+      return None;
+    }
+    Some(self.put_trail(next))
   }
 }
 

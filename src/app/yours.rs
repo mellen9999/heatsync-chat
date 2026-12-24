@@ -2,6 +2,8 @@
 // an account). save, remove and rename say the contract's lines (emotes::say); the list is a file on this machine and
 // no account is needed for any of it. sign in with a list and the one question is asked once per account
 // (docs/planning/device-emotes-2026-12-21.md): nothing is posted before "bring them"
+mod trail;
+
 use super::App;
 use super::overlay::Overlay;
 use super::pop::{Act, Pop};
@@ -47,6 +49,17 @@ impl App {
       Sub::Name(old, new) => self.yours_rename(&old, &new),
       Sub::Bring if self.me.is_none() => self.say(Say::ManageLogin.line("", None)),
       Sub::Bring => self.yours_bring(),
+      Sub::Undo => self.yours_step(false),
+      Sub::Redo => self.yours_step(true),
+      Sub::Removed => self.yours_removed(),
+      Sub::Sets => self.yours_sets(),
+      Sub::Restore(w) | Sub::SetSave(w) | Sub::SetUse(w) | Sub::SetRm(w) if w.is_empty() => {
+        self.say(f("app.input.usage", &[("cmd", "/emotes"), ("args", "restore <word> · set save|use|rm <name>")]))
+      }
+      Sub::Restore(w) => self.yours_restore(&w),
+      Sub::SetSave(n) => self.yours_set_save(&n),
+      Sub::SetUse(n) => self.yours_set_use(&n),
+      Sub::SetRm(n) => self.yours_set_rm(&n),
     }
   }
 
@@ -271,7 +284,7 @@ impl App {
   // what the bring did: an entry the account is seen to hold leaves the device, one that failed stays
   pub(super) fn on_brought(&mut self, done: Brought) {
     if let Some(rest) = done.rest
-      && !self.res.yours.replace(rest)
+      && !self.res.yours.leave(rest)
     {
       self.say(Say::AddFailed.line("", None));
     }

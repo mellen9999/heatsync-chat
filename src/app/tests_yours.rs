@@ -3,6 +3,7 @@
 use super::*;
 use crate::emotes::list::{State, encode_code};
 use crate::emotes::yours::entry_of;
+use crate::i18n::{f, t};
 use crate::model::catalog::{Hit, Registry, Source};
 use crate::model::message::Platform;
 use crate::net::ticketmint::Pick;
@@ -131,4 +132,75 @@ fn keep_on_this_device_is_not_asked_again() {
   app.yours_keep();
   app.yours_offer();
   assert!(app.overlay.is_none(), "answered once: not asked again");
+}
+
+fn run(app: &mut App, text: &str) -> String {
+  app.line.set_text(text.into());
+  app.send();
+  app.tabs[app.active].view.msgs().last().map(|m| m.body.to_string()).unwrap_or_default()
+}
+
+fn words(app: &App) -> Vec<String> {
+  app.res.yours.entries().iter().map(|e| e.word().to_owned()).collect()
+}
+
+// signed out, with no account: undo and redo walk the list, a removed picture comes back by its word, and every line
+// says what happened
+#[test]
+fn signed_out_undo_redo_and_a_removed_picture_back() {
+  let (mut app, _rx) = app();
+  app.me = None;
+  assert_eq!(run(&mut app, "/emotes undo"), t("app.yours.nothing"));
+  app.yours_save("zzcatLol", CAT, false);
+  app.yours_save("zzdogLol", DOG, false);
+  app.yours_remove(&crate::emotes::yours::picture_url(&entry_of("zzdogLol", DOG, false).unwrap()));
+  assert_eq!(words(&app), ["zzcatLol"]);
+  assert!(run(&mut app, "/emotes removed").contains("zzdogLol"));
+  assert_eq!(run(&mut app, "/emotes undo"), t("app.yours.undone"));
+  assert_eq!(words(&app), ["zzcatLol", "zzdogLol"]);
+  assert_eq!(run(&mut app, "/emotes redo"), t("app.yours.redone"));
+  assert_eq!(words(&app), ["zzcatLol"]);
+  assert_eq!(run(&mut app, "/emotes restore zzdogLol"), f("app.yours.restored", &[("name", "zzdogLol")]));
+  assert_eq!(words(&app), ["zzcatLol", "zzdogLol"]);
+  assert_eq!(run(&mut app, "/emotes restore nope"), f("app.yours.restore_gone", &[("name", "nope")]));
+  // a restart reads the same trail
+  let again = crate::emotes::yours::Yours::load();
+  assert_eq!(again.entries().len(), 2);
+  assert_eq!(again.removed().len(), 0, "the restored picture is no longer removed");
+}
+
+// a set is a copy of the list under a name; applying it adds what the list lacks and replaces nothing
+#[test]
+fn signed_out_a_named_set_is_kept_and_applied_as_a_union() {
+  let (mut app, _rx) = app();
+  app.me = None;
+  assert_eq!(run(&mut app, "/emotes sets"), t("app.yours.sets_none"));
+  assert_eq!(run(&mut app, "/emotes set save mix"), t("app.yours.set_bad"), "an empty list is no set");
+  app.yours_save("zzcatLol", CAT, false);
+  assert_eq!(run(&mut app, "/emotes set save mix"), f("app.yours.set_saved", &[("name", "mix"), ("n", "1")]));
+  assert_eq!(run(&mut app, "/emotes set save MIX"), f("app.yours.set_exists", &[("name", "MIX")]));
+  app.yours_save("zzdogLol", DOG, false);
+  app.yours_remove(&crate::emotes::yours::picture_url(&entry_of("zzcatLol", CAT, false).unwrap()));
+  assert_eq!(words(&app), ["zzdogLol"]);
+  let said = run(&mut app, "/emotes set use mix");
+  assert_eq!(said, f("app.yours.set_applied", &[("name", "mix"), ("added", "1"), ("have", "0")]));
+  assert_eq!(words(&app), ["zzdogLol", "zzcatLol"], "added after what was there, nothing replaced");
+  assert_eq!(run(&mut app, "/emotes set use gone"), f("app.yours.set_missing", &[("name", "gone")]));
+  assert_eq!(run(&mut app, "/emotes sets"), f("app.yours.sets_list", &[("names", "mix")]));
+  assert_eq!(run(&mut app, "/emotes set rm mix"), f("app.yours.set_deleted", &[("name", "mix")]));
+  assert_eq!(run(&mut app, "/emotes sets"), t("app.yours.sets_none"));
+  assert_eq!(words(&app).len(), 2, "forgetting a set keeps its pictures");
+}
+
+// entries that left for the account are not the device's to bring back: undo does not return them
+#[test]
+fn what_left_for_the_account_cannot_be_undone_back() {
+  let (mut app, _rx) = app();
+  app.yours_save("zzcatLol", CAT, false);
+  app.yours_save("zzdogLol", DOG, false);
+  let rest = vec![app.res.yours.entries()[1].clone()];
+  assert!(app.res.yours.leave(rest));
+  assert_eq!(words(&app), ["zzdogLol"]);
+  assert_eq!(run(&mut app, "/emotes undo"), t("app.yours.nothing"));
+  assert!(app.res.yours.removed().is_empty());
 }

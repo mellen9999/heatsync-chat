@@ -7,7 +7,7 @@
 set -euo pipefail
 site="${1:-$HOME/projects/heatsync}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
-for pair in emote-law:src/law emote-mark:src/law emote-list:src/emotes emote-mods:src/emotes emote-only:src/emotes emote-notice:src/emotes filter-rules:src/model mention-match:src/model settings-sync:src/model send-fold:src/model send-targets:src/model send-limits:src/model box:src/app emote-ticket:src/net/dupe themes:src/ui tab-legs:src/model kick-leg:src/model; do
+for pair in emote-law:src/law emote-mark:src/law emote-list:src/emotes emote-history:src/emotes emote-mods:src/emotes emote-only:src/emotes emote-notice:src/emotes filter-rules:src/model mention-match:src/model settings-sync:src/model send-fold:src/model send-targets:src/model send-limits:src/model box:src/app emote-ticket:src/net/dupe themes:src/ui tab-legs:src/model kick-leg:src/model; do
   src="$site/shared/${pair%%:*}.vectors.json"
   dst="$root/${pair##*:}/${pair%%:*}.vectors.json"
   [ -f "$src" ] || { echo "not found: $src" >&2; exit 1; }

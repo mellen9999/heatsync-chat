@@ -8,6 +8,7 @@ pub mod draft;
 pub mod entitle;
 pub mod favorites;
 pub mod fold;
+pub mod history;
 pub mod list;
 pub mod live;
 pub mod mods;
@@ -26,6 +27,8 @@ mod tests_cw;
 mod tests_fold;
 #[cfg(test)]
 mod tests_hidden;
+#[cfg(test)]
+mod tests_history;
 #[cfg(test)]
 mod tests_list;
 #[cfg(test)]

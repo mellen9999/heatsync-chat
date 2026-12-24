@@ -10,6 +10,17 @@ pub enum Sub {
   Bring,
   // a saved picture's word of your own: the word it has now, the word it should have ("" = missing: usage)
   Name(String, String),
+  // the last change put back, and done again
+  Undo,
+  Redo,
+  // the pictures that left the list lately; one of them back by its word ("" = missing: usage)
+  Removed,
+  Restore(String),
+  // named copies of the list: all of them, one made, one added to the list, one forgotten (a name "" = missing: usage)
+  Sets,
+  SetSave(String),
+  SetUse(String),
+  SetRm(String),
 }
 
 // `tail` is what follows `/emotes`, trimmed and never empty
@@ -20,6 +31,21 @@ pub fn parse(tail: &str) -> Option<Sub> {
     "code" if rest.is_empty() => Some(Sub::Code),
     "load" if rest.is_empty() => Some(Sub::Load),
     "bring" if rest.is_empty() => Some(Sub::Bring),
+    "undo" if rest.is_empty() => Some(Sub::Undo),
+    "redo" if rest.is_empty() => Some(Sub::Redo),
+    "removed" if rest.is_empty() => Some(Sub::Removed),
+    "sets" if rest.is_empty() => Some(Sub::Sets),
+    "restore" => Some(Sub::Restore(rest.to_owned())),
+    "set" => {
+      let (verb, name) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
+      let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
+      match verb.to_ascii_lowercase().as_str() {
+        "save" => Some(Sub::SetSave(name)),
+        "use" => Some(Sub::SetUse(name)),
+        "rm" => Some(Sub::SetRm(name)),
+        _ => None,
+      }
+    }
     "name" => {
       let (old, new) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
       Some(Sub::Name(old.to_owned(), new.trim().to_owned()))
@@ -42,6 +68,21 @@ mod tests {
     // any other word, or a word with more than it takes, is no command: the box keeps it
     assert_eq!(local_cmd("/emotes code x"), None);
     assert_eq!(local_cmd("/emotes refresh"), None);
+  }
+
+  #[test]
+  fn the_trail_and_the_sets_are_commands_too() {
+    assert_eq!(local_cmd("/emotes undo"), Some(Local::EmotesDo(Sub::Undo)));
+    assert_eq!(local_cmd("/emotes Redo"), Some(Local::EmotesDo(Sub::Redo)));
+    assert_eq!(local_cmd("/emotes removed"), Some(Local::EmotesDo(Sub::Removed)));
+    assert_eq!(local_cmd("/emotes sets"), Some(Local::EmotesDo(Sub::Sets)));
+    assert_eq!(local_cmd("/emotes restore Kappa"), Some(Local::EmotesDo(Sub::Restore("Kappa".into()))));
+    assert_eq!(local_cmd("/emotes restore"), Some(Local::EmotesDo(Sub::Restore(String::new()))));
+    assert_eq!(local_cmd("/emotes set save  my   mix"), Some(Local::EmotesDo(Sub::SetSave("my mix".into()))));
+    assert_eq!(local_cmd("/emotes set use mix"), Some(Local::EmotesDo(Sub::SetUse("mix".into()))));
+    assert_eq!(local_cmd("/emotes set rm mix"), Some(Local::EmotesDo(Sub::SetRm("mix".into()))));
+    assert_eq!(local_cmd("/emotes set"), None);
+    assert_eq!(local_cmd("/emotes undo now"), None);
   }
 
   #[test]
