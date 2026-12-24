@@ -84,6 +84,7 @@ heatsync-chat "forsen kick:forsen"   # quoted: one tab, both chats merged
 - `alt-m` is the menu of the tab you're on
 - `alt-o` pops the tab you're on into a window of its own (the tab's edit panel has a `popout` button too); `alt-o` in that window, or closing it, puts the tab back
 - a screen reader reads new lines as they come (`/srannounce all`, `mentions` or `off`); every line is a row it can move through
+- `/vod <vod link or id> [time]` replays a twitch vod's chat in time over that channel's tab: `space` pauses, `h` `l` seek, `[` `]` change speed, `g` jumps to a time, `o` plays the video (seek it yourself to match), `q` goes back
 - `/import` adds the channels you follow on twitch; `/sharelayout` copies your tabs as a link
 
 `f1` shows every key and command.

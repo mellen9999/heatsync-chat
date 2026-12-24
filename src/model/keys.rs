@@ -34,7 +34,7 @@ const fn v(keys: &'static str, does: &'static str) -> Row {
   Row { keys, does, vi: true }
 }
 
-pub static KEYS: [Group; 19] = [
+pub static KEYS: [Group; 20] = [
   Group {
     name: "keys.anywhere.name",
     rows: &[
@@ -106,6 +106,18 @@ pub static KEYS: [Group; 19] = [
       v("f", "keys.picked_line.14"),
       v("s", "keys.picked_line.15"),
       v("shift-f", "keys.picked_line.16"),
+    ],
+  },
+  Group {
+    name: "keys.vod.name",
+    rows: &[
+      k("space", "keys.vod.01"),
+      k("h l  H L  left right", "keys.vod.02"),
+      k("[ ]", "keys.vod.03"),
+      k("g  enter", "keys.vod.04"),
+      k("j k G  up down", "keys.vod.05"),
+      k("o", "keys.vod.06"),
+      k("esc q backspace", "keys.vod.07"),
     ],
   },
   Group {
@@ -368,6 +380,7 @@ mod tests {
   fn layer(g: &Group) -> &'static str {
     match t(g.name) {
       n if n.starts_with("chat logs") => "logs",
+      n if n.starts_with("vod replay") => "replay",
       "a picked line" => "picked",
       "picker" => "picker",
       "tab mode (space t)" => "tab mode",
@@ -393,6 +406,7 @@ mod tests {
   fn files(layer: &str) -> &'static [&'static str] {
     match layer {
       "logs" => &["app/logs.rs", "app/keys.rs"],
+      "replay" => &["app/replay.rs"],
       "picked" => &["app/keys.rs", "app/whispers.rs"],
       "picker" => &["app/picker.rs"],
       "tab mode" => &["app/rover.rs"],

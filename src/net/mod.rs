@@ -63,6 +63,7 @@ pub mod pushed;
 pub mod readall;
 mod recent;
 pub mod relay;
+mod replay;
 mod retry;
 mod roomname;
 pub mod savedlocal;
@@ -466,6 +467,16 @@ pub enum NetEvent {
     key: Option<Box<str>>,
   },
   // a page of the chat-log viewer, or the http status that said why not (0 = no answer); `epoch` names the ask
+  Vod {
+    id: Box<str>,
+    res: Result<crate::model::replay::Vod, u16>,
+  },
+  // five minutes of a replay's chat; None = not read, ask again
+  VodChat {
+    epoch: u32,
+    bucket: i64,
+    res: Option<crate::model::replay::Bucket>,
+  },
   Logs {
     epoch: u32,
     res: Result<crate::model::logs::Page, u16>,
