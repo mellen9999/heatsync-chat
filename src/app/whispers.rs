@@ -45,8 +45,8 @@ pub(super) struct Whispers {
 
 // what a whisper or dm line says, kept apart from the line so a flip of streamer mode can rewrite it anywhere:
 // a real chat row in the chat you are looking at, no popup: `name ► you: words` / `you ► name: words`
-// (a whisper or a dm alike), the arrow and the words cyan, the name as its person wears it (colour, paint), a link
-// white and underlined. its row menu replies in private (`/w name ` or `/dm name `)
+// (a whisper or a dm alike), the arrow and the words cyan (the arrow white on one you sent), the name as its person
+// wears it (colour, paint), a link white and underlined. its row menu replies in private (`/w name ` or `/dm name `)
 struct Line {
   id: Box<str>,
   ts: i64,
@@ -67,9 +67,13 @@ impl Line {
     // ► (U+25BA) is one solid cell in every monospace font, where → is too thin to read at a glance
     let arrow = theme::WHISPER_ARROW;
     let you = t("chat2.whisper.you");
-    let (before, after) =
-      if self.out { (format!("{you} {arrow} "), String::new()) } else { (String::new(), format!(" {arrow} {you}")) };
-    let seg = |text: &str| Seg { text: text.into(), ink: theme::cyan(), bold: true };
+    let seg = |text: String, ink: u32| Seg { text: text.into(), ink, bold: true };
+    // the arrow on one you sent is white, as the whispers tab draws it; one you got keeps the row's cyan
+    let (head, tail): (Box<[Seg]>, Box<[Seg]>) = if self.out {
+      (Box::new([seg(format!("{you} "), theme::cyan()), seg(format!("{arrow} "), theme::fg())]), Box::default())
+    } else {
+      (Box::default(), Box::new([seg(format!(" {arrow} {you}"), theme::cyan())]))
+    };
     let mut m = Message::system(self.ts, Platform::Twitch, "");
     m.kind = MsgKind::Chat;
     m.id = self.id.clone();
@@ -83,8 +87,8 @@ impl Line {
     // streamer mode: who, never what
     m.body = if hide { crate::model::streamer::hidden().into() } else { self.text.clone() };
     m.x = Some(Box::new(Extra {
-      head: if before.is_empty() { Box::default() } else { Box::new([seg(&before)]) },
-      tail: if after.is_empty() { Box::default() } else { Box::new([seg(&after)]) },
+      head,
+      tail,
       words: theme::cyan(),
       branded: true,
       // a whisper has no room, whatever tab it lands in: its words read the whispers tab's emote room (no set, the
@@ -751,6 +755,10 @@ mod tests {
       Who { via: Via::Twitch, id: "9".into(), login: "wollip".into(), name: "Wollip".into(), color: 0xffffff };
     app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip.clone()) });
     assert_eq!(last_line(&app), ("you ► Wollip: hey there".into(), theme::cyan()));
+    // the arrow on one you sent is white, as in the whispers tab; "you" keeps the cyan
+    let head = &app.tabs[chat].view.last_msg().unwrap().x.as_deref().unwrap().head;
+    let inks: Vec<(&str, u32)> = head.iter().map(|s| (&*s.text, s.ink)).collect();
+    assert_eq!(inks, [("you ", theme::cyan()), ("► ", theme::fg())]);
     assert_eq!(app.tabs[chat].view.len(), before + 1, "the bare notice is gone: one row");
     // /r goes the same way
     typed(&mut app, "/r and again");
