@@ -2,6 +2,12 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.82 · 2026-12-24
+
+- feat(mod): the mod panel works with no heatsync account. this device's twitch login runs chat modes, shield, announce, polls, predictions, vip, mod, blocked terms, shoutout and raid, and asks for each permission the first time it is used
+- feat(emotes): undo, redo, removed pictures and named sets work with no account: /emotes undo, redo, removed, restore <word>, sets and set save|use|rm <name>. a restore never replaces a picture, and the trail moves to the account at sign in
+- fix(whispers): the arrow on a whisper or dm you sent is white in a chat tab, as in the whispers tab. one you got keeps the cyan arrow
+
 ## 0.4.81 · 2026-12-24
 
 - feat(follow): a new heatsync follow also gives the same streamer's kick or twitch page, when they linked one, as a line you can open
