@@ -2226,5 +2226,16 @@
  "app.omni.active": "active {n}",
  "app.omni.archived": "archived",
  "app.omni.uses": "{n} uses",
- "app.omni.hint": "↑↓ move · enter open · esc close"
+ "app.omni.hint": "↑↓ move · enter open · esc close",
+  "app.whispers.direct_off": "press enter to log in with twitch for whispers. no heatsync account needed (ctrl-l for dms)",
+  "app.whispers.direct_scope": "whispers need one more twitch permission: press enter to allow it",
+  "app.whispers.direct_ready": "twitch keeps no whisper history: this shows whispers from now on. /w user msg sends one",
+  "net1.grant.finish_whispers": "finish in your browser: twitch asks to let this app read and send your whispers",
+  "net1.whisper.phone": "twitch needs a verified phone on your account to send whispers: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch won't send it: they don't take whispers from you, or your account is restricted",
+  "net1.whisper.bad": "twitch refused the message: empty, blocked words, or sent to yourself",
+  "net1.whisper.limit": "too many whispers for twitch right now. wait a moment",
+  "net1.whisper.revoked": "twitch took the whispers permission back: open whispers and press enter to allow it",
+  "net1.whisper.no_answer": "twitch did not answer",
+  "net1.whisper.no_read": "can't read whispers yet, still trying: {why}"
 }

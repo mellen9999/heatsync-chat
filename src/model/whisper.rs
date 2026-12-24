@@ -71,6 +71,8 @@ pub struct Who {
 pub enum Fail {
   // twitch whispers permission missing: re-link with the whispers pack
   Relink,
+  // the same for the sign-in kept on this machine (no heatsync account)
+  Scope,
   // not logged in on heatsync
   Auth,
   // dms need a follow both ways: the login to follow first
@@ -478,6 +480,7 @@ pub fn current(tag: Option<u32>, now: u32) -> bool {
 pub fn fail_text(fail: &Fail) -> String {
   match fail {
     Fail::Relink => t("chat2.whisper.relink").into(),
+    Fail::Scope => t("app.whispers.direct_scope").into(),
     Fail::Auth => t("chat2.whisper.auth").into(),
     Fail::Follow(login) => f("chat2.whisper.follow", &[("login", login)]),
     Fail::Server => t("chat2.whisper.server").into(),
@@ -500,6 +503,7 @@ pub fn message(w: &Whisper, hide: bool, me: u64) -> Message {
       flags = flag::ALERT;
       let how = match fail {
         Fail::Relink => t("chat2.whisper.relink_enter").to_string(),
+        Fail::Scope => fail_text(fail),
         other => f("chat2.whisper.retry", &[("why", &fail_text(other))]),
       };
       body.push_str(&format!(" ⚠ {how}"));

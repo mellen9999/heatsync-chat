@@ -2226,5 +2226,16 @@
  "app.omni.active": "aktibo {n}",
  "app.omni.archived": "naka-archive",
  "app.omni.uses": "{n} gamit",
- "app.omni.hint": "↑↓ galaw · enter buksan · esc isara"
+ "app.omni.hint": "↑↓ galaw · enter buksan · esc isara",
+  "app.whispers.direct_off": "pindutin ang enter para mag-log in sa twitch para sa whisper. hindi kailangan ng heatsync account (ctrl-l para sa dm)",
+  "app.whispers.direct_scope": "kailangan ng whisper ng isa pang pahintulot ng twitch: pindutin ang enter para payagan",
+  "app.whispers.direct_ready": "walang itinatagong history ng whisper ang twitch: lalabas dito ang mga darating mula ngayon. /w user msg para magpadala",
+  "net1.grant.finish_whispers": "tapusin sa browser: tinatanong ng twitch kung puwedeng basahin at ipadala ng app na ito ang mga whisper mo",
+  "net1.whisper.phone": "kailangan ng twitch ng beripikadong telepono sa account para magpadala ng whisper: twitch.tv/settings/security",
+  "net1.whisper.refused": "hindi ito ipapadala ng twitch: hindi sila tumatanggap ng whisper mula sa iyo, o restricted ang account mo",
+  "net1.whisper.bad": "tinanggihan ng twitch ang mensahe: walang laman, may bawal na salita, o ipinadala sa sarili",
+  "net1.whisper.limit": "masyadong maraming whisper sa twitch ngayon. maghintay sandali",
+  "net1.whisper.revoked": "binawi ng twitch ang pahintulot sa whisper: buksan ang whisper at pindutin ang enter",
+  "net1.whisper.no_answer": "hindi sumagot ang twitch",
+  "net1.whisper.no_read": "hindi pa mabasa ang mga whisper, sinusubukan pa rin: {why}"
 }

@@ -207,8 +207,12 @@ pub struct Known {
 }
 
 pub async fn twitch_known(client: &reqwest::Client, token: &str) -> Result<Known, Valid> {
+  twitch_known_at(client, TWITCH_ID, token).await
+}
+
+pub async fn twitch_known_at(client: &reqwest::Client, base: &str, token: &str) -> Result<Known, Valid> {
   let r = client
-    .get(format!("{TWITCH_ID}/validate"))
+    .get(format!("{base}/validate"))
     .header("authorization", format!("OAuth {token}"))
     .timeout(Duration::from_secs(10))
     .send()

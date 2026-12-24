@@ -2226,5 +2226,16 @@
  "app.omni.active": "aktiv {n}",
  "app.omni.archived": "arkiverad",
  "app.omni.uses": "{n} användningar",
- "app.omni.hint": "↑↓ flytta · enter öppna · esc stäng"
+ "app.omni.hint": "↑↓ flytta · enter öppna · esc stäng",
+  "app.whispers.direct_off": "tryck enter för att logga in med twitch för viskningar. inget heatsync-konto behövs (ctrl-l för dm)",
+  "app.whispers.direct_scope": "viskningar kräver ett twitch-tillstånd till: tryck enter för att ge det",
+  "app.whispers.direct_ready": "twitch sparar ingen viskningshistorik: här visas viskningar från och med nu. /w user msg skickar en",
+  "net1.grant.finish_whispers": "slutför i webbläsaren: twitch frågar om appen får läsa och skicka dina viskningar",
+  "net1.whisper.phone": "twitch kräver ett verifierat telefonnummer på kontot för att viska: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch skickar den inte: de tar inte emot viskningar från dig, eller så är ditt konto begränsat",
+  "net1.whisper.bad": "twitch nekade meddelandet: tomt, blockerade ord eller skickat till dig själv",
+  "net1.whisper.limit": "för många viskningar till twitch just nu. vänta lite",
+  "net1.whisper.revoked": "twitch drog tillbaka tillståndet: öppna viskningar och tryck enter",
+  "net1.whisper.no_answer": "twitch svarade inte",
+  "net1.whisper.no_read": "kan inte läsa viskningar än, försöker fortfarande: {why}"
 }

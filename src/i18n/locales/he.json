@@ -2237,5 +2237,16 @@
  "app.omni.active": "פעיל {n}",
  "app.omni.archived": "בארכיון",
  "app.omni.uses": "{n} שימושים",
- "app.omni.hint": "↑↓ הזזה · enter פתיחה · esc סגירה"
+ "app.omni.hint": "↑↓ הזזה · enter פתיחה · esc סגירה",
+  "app.whispers.direct_off": "לחצו enter כדי להתחבר עם twitch ללחישות. אין צורך בחשבון heatsync (‏ctrl-l להודעות פרטיות)",
+  "app.whispers.direct_scope": "ללחישות נדרשת עוד הרשאה אחת של twitch: לחצו enter כדי לאשר",
+  "app.whispers.direct_ready": "twitch לא שומר היסטוריית לחישות: כאן יופיעו לחישות מעכשיו. ‏/w user msg שולח לחישה",
+  "net1.grant.finish_whispers": "סיימו בדפדפן: twitch שואל אם לאפשר לאפליקציה לקרוא ולשלוח את הלחישות שלכם",
+  "net1.whisper.phone": "כדי לשלוח לחישות twitch דורש טלפון מאומת בחשבון: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch לא ישלח: הנמען לא מקבל מכם לחישות, או שהחשבון שלכם מוגבל",
+  "net1.whisper.bad": "twitch דחה את ההודעה: ריקה, מילים חסומות, או שנשלחה לעצמכם",
+  "net1.whisper.limit": "יותר מדי לחישות ל-twitch כרגע. המתינו רגע",
+  "net1.whisper.revoked": "twitch ביטל את הרשאת הלחישות: פתחו את הלחישות ולחצו enter",
+  "net1.whisper.no_answer": "twitch לא ענה",
+  "net1.whisper.no_read": "עדיין אי אפשר לקרוא לחישות, ממשיכים לנסות: {why}"
 }

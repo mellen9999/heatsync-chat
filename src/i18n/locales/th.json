@@ -2215,5 +2215,16 @@
  "app.omni.active": "ใช้งาน {n}",
  "app.omni.archived": "เก็บถาวร",
  "app.omni.uses": "ใช้ {n} ครั้ง",
- "app.omni.hint": "↑↓ เลื่อน · enter เปิด · esc ปิด"
+ "app.omni.hint": "↑↓ เลื่อน · enter เปิด · esc ปิด",
+  "app.whispers.direct_off": "กด enter เพื่อเข้าสู่ระบบด้วย twitch สำหรับกระซิบ ไม่ต้องมีบัญชี heatsync (ctrl-l สำหรับ dm)",
+  "app.whispers.direct_scope": "การกระซิบต้องใช้สิทธิ์ twitch อีกหนึ่งข้อ: กด enter เพื่ออนุญาต",
+  "app.whispers.direct_ready": "twitch ไม่เก็บประวัติกระซิบ: ที่นี่จะแสดงกระซิบตั้งแต่ตอนนี้ ใช้ /w user msg เพื่อส่ง",
+  "net1.grant.finish_whispers": "ทำต่อในเบราว์เซอร์: twitch ถามว่าให้แอปนี้อ่านและส่งกระซิบของคุณได้หรือไม่",
+  "net1.whisper.phone": "twitch ต้องการเบอร์โทรที่ยืนยันแล้วในบัญชีจึงจะส่งกระซิบได้: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch ไม่ส่งให้: ผู้รับไม่รับกระซิบจากคุณ หรือบัญชีคุณถูกจำกัด",
+  "net1.whisper.bad": "twitch ปฏิเสธข้อความ: ว่างเปล่า มีคำต้องห้าม หรือส่งถึงตัวเอง",
+  "net1.whisper.limit": "ตอนนี้กระซิบไป twitch มากเกินไป รอสักครู่",
+  "net1.whisper.revoked": "twitch ถอนสิทธิ์กระซิบแล้ว: เปิดกระซิบแล้วกด enter",
+  "net1.whisper.no_answer": "twitch ไม่ตอบ",
+  "net1.whisper.no_read": "ยังอ่านกระซิบไม่ได้ กำลังลองใหม่: {why}"
 }

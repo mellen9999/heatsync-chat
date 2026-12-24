@@ -2237,5 +2237,16 @@
  "app.omni.active": "активен {n}",
  "app.omni.archived": "в архиве",
  "app.omni.uses": "использований: {n}",
- "app.omni.hint": "↑↓ движение · enter открыть · esc закрыть"
+ "app.omni.hint": "↑↓ движение · enter открыть · esc закрыть",
+  "app.whispers.direct_off": "нажмите enter, чтобы войти через twitch для личных шёпотов. аккаунт heatsync не нужен (ctrl-l для сообщений)",
+  "app.whispers.direct_scope": "шёпотам нужно ещё одно разрешение twitch: нажмите enter, чтобы дать его",
+  "app.whispers.direct_ready": "twitch не хранит историю шёпотов: здесь видны те, что придут отныне. /w user msg отправляет шёпот",
+  "net1.grant.finish_whispers": "завершите в браузере: twitch спрашивает, можно ли приложению читать и отправлять ваши шёпоты",
+  "net1.whisper.phone": "для отправки шёпотов twitch требует подтверждённый телефон в аккаунте: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch не отправит: получатель не принимает от вас шёпоты или ваш аккаунт ограничен",
+  "net1.whisper.bad": "twitch отклонил сообщение: пустое, запрещённые слова или отправлено себе",
+  "net1.whisper.limit": "сейчас слишком много шёпотов для twitch. подождите немного",
+  "net1.whisper.revoked": "twitch отозвал разрешение на шёпоты: откройте шёпоты и нажмите enter",
+  "net1.whisper.no_answer": "twitch не ответил",
+  "net1.whisper.no_read": "пока не удаётся читать шёпоты, пробуем снова: {why}"
 }

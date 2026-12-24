@@ -2215,5 +2215,16 @@
  "app.omni.active": "aktif {n}",
  "app.omni.archived": "diarkibkan",
  "app.omni.uses": "{n} penggunaan",
- "app.omni.hint": "↑↓ gerak · enter buka · esc tutup"
+ "app.omni.hint": "↑↓ gerak · enter buka · esc tutup",
+  "app.whispers.direct_off": "tekan enter untuk log masuk dengan twitch bagi bisikan. akaun heatsync tidak diperlukan (ctrl-l untuk dm)",
+  "app.whispers.direct_scope": "bisikan perlukan satu lagi kebenaran twitch: tekan enter untuk membenarkan",
+  "app.whispers.direct_ready": "twitch tidak menyimpan sejarah bisikan: di sini tertera bisikan mulai sekarang. /w user msg untuk menghantar",
+  "net1.grant.finish_whispers": "selesaikan di pelayar: twitch bertanya sama ada aplikasi ini boleh membaca dan menghantar bisikan anda",
+  "net1.whisper.phone": "twitch memerlukan telefon yang disahkan pada akaun untuk menghantar bisikan: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch tidak menghantarnya: penerima tidak menerima bisikan anda, atau akaun anda disekat",
+  "net1.whisper.bad": "twitch menolak mesej: kosong, perkataan disekat, atau dihantar kepada diri sendiri",
+  "net1.whisper.limit": "terlalu banyak bisikan ke twitch sekarang. tunggu sebentar",
+  "net1.whisper.revoked": "twitch menarik balik kebenaran bisikan: buka bisikan dan tekan enter",
+  "net1.whisper.no_answer": "twitch tidak menjawab",
+  "net1.whisper.no_read": "bisikan belum boleh dibaca, masih mencuba: {why}"
 }

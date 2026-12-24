@@ -2237,5 +2237,16 @@
  "app.omni.active": "activ {n}",
  "app.omni.archived": "arhivat",
  "app.omni.uses": "{n} folosiri",
- "app.omni.hint": "↑↓ mută · enter deschide · esc închide"
+ "app.omni.hint": "↑↓ mută · enter deschide · esc închide",
+  "app.whispers.direct_off": "apasă enter ca să intri cu twitch pentru șoapte. nu e nevoie de cont heatsync (ctrl-l pentru mesaje)",
+  "app.whispers.direct_scope": "șoaptele cer încă o permisiune twitch: apasă enter ca să o dai",
+  "app.whispers.direct_ready": "twitch nu păstrează istoricul șoaptelor: aici apar cele de acum încolo. /w user msg trimite una",
+  "net1.grant.finish_whispers": "termină în browser: twitch întreabă dacă aplicația poate citi și trimite șoaptele tale",
+  "net1.whisper.phone": "twitch cere un telefon verificat în cont ca să trimiți șoapte: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch nu o trimite: persoana nu primește șoapte de la tine sau contul tău e restricționat",
+  "net1.whisper.bad": "twitch a refuzat mesajul: gol, cuvinte blocate sau trimis ție",
+  "net1.whisper.limit": "prea multe șoapte pentru twitch acum. așteaptă puțin",
+  "net1.whisper.revoked": "twitch a retras permisiunea pentru șoapte: deschide șoaptele și apasă enter",
+  "net1.whisper.no_answer": "twitch nu a răspuns",
+  "net1.whisper.no_read": "șoaptele încă nu pot fi citite, reîncerc: {why}"
 }

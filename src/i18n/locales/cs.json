@@ -2237,5 +2237,16 @@
  "app.omni.active": "aktivní {n}",
  "app.omni.archived": "archivováno",
  "app.omni.uses": "{n} použití",
- "app.omni.hint": "↑↓ pohyb · enter otevřít · esc zavřít"
+ "app.omni.hint": "↑↓ pohyb · enter otevřít · esc zavřít",
+  "app.whispers.direct_off": "stiskněte enter a přihlaste se přes twitch pro šepoty. účet heatsync není potřeba (ctrl-l pro zprávy)",
+  "app.whispers.direct_scope": "šepoty potřebují ještě jedno oprávnění twitche: povolíte ho klávesou enter",
+  "app.whispers.direct_ready": "twitch neukládá historii šepotů: tady uvidíte šepoty od teď. /w user msg jeden pošle",
+  "net1.grant.finish_whispers": "dokončete to v prohlížeči: twitch se ptá, zda smí tato aplikace číst a posílat vaše šepoty",
+  "net1.whisper.phone": "twitch k posílání šepotů vyžaduje ověřený telefon v účtu: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch to neodešle: příjemce od vás šepoty nepřijímá, nebo je váš účet omezený",
+  "net1.whisper.bad": "twitch zprávu odmítl: prázdná, zakázaná slova, nebo poslaná sobě",
+  "net1.whisper.limit": "na twitch je teď moc šepotů. chvíli počkejte",
+  "net1.whisper.revoked": "twitch oprávnění k šepotům odebral: otevřete šepoty a stiskněte enter",
+  "net1.whisper.no_answer": "twitch neodpověděl",
+  "net1.whisper.no_read": "šepoty zatím nejde číst, zkouším dál: {why}"
 }

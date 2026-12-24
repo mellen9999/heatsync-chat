@@ -2215,5 +2215,16 @@
  "app.omni.active": "活跃于 {n}",
  "app.omni.archived": "已归档",
  "app.omni.uses": "{n} 次使用",
- "app.omni.hint": "↑↓ 移动 · enter 打开 · esc 关闭"
+ "app.omni.hint": "↑↓ 移动 · enter 打开 · esc 关闭",
+  "app.whispers.direct_off": "按 enter 用 twitch 登录即可使用悄悄话，无需 heatsync 账号（私信请按 ctrl-l）",
+  "app.whispers.direct_scope": "悄悄话还需要一项 twitch 权限：按 enter 授权",
+  "app.whispers.direct_ready": "twitch 不保存悄悄话记录：这里只显示从现在起收到的。用 /w user msg 发送",
+  "net1.grant.finish_whispers": "请在浏览器中完成：twitch 询问是否允许此应用读取和发送你的悄悄话",
+  "net1.whisper.phone": "发送悄悄话需要 twitch 账号绑定已验证的手机号：twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch 未发送：对方不接收你的悄悄话，或你的账号受限",
+  "net1.whisper.bad": "twitch 拒绝了消息：内容为空、含屏蔽词或发给了自己",
+  "net1.whisper.limit": "现在发往 twitch 的悄悄话太多，请稍等",
+  "net1.whisper.revoked": "twitch 收回了悄悄话权限：打开悄悄话并按 enter 授权",
+  "net1.whisper.no_answer": "twitch 没有响应",
+  "net1.whisper.no_read": "暂时无法读取悄悄话，正在重试：{why}"
 }

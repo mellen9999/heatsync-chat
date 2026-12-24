@@ -2215,5 +2215,16 @@
  "app.omni.active": "{n} 활동",
  "app.omni.archived": "보관됨",
  "app.omni.uses": "{n}회 사용",
- "app.omni.hint": "↑↓ 이동 · enter 열기 · esc 닫기"
+ "app.omni.hint": "↑↓ 이동 · enter 열기 · esc 닫기",
+  "app.whispers.direct_off": "enter를 눌러 twitch로 로그인하면 귓속말을 쓸 수 있습니다. heatsync 계정은 필요 없습니다 (dm은 ctrl-l)",
+  "app.whispers.direct_scope": "귓속말에는 twitch 권한이 하나 더 필요합니다: enter를 눌러 허용",
+  "app.whispers.direct_ready": "twitch는 귓속말 기록을 보관하지 않습니다: 지금부터 오는 것만 보입니다. /w user msg 로 보내기",
+  "net1.grant.finish_whispers": "브라우저에서 마무리하세요: 이 앱이 귓속말을 읽고 보내도 되는지 twitch가 묻습니다",
+  "net1.whisper.phone": "귓속말을 보내려면 twitch 계정에 인증된 전화번호가 필요합니다: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch가 보내지 않습니다: 상대가 회원님의 귓속말을 받지 않거나 계정이 제한되었습니다",
+  "net1.whisper.bad": "twitch가 메시지를 거부했습니다: 비어 있음, 금지어, 또는 자신에게 보냄",
+  "net1.whisper.limit": "지금은 twitch 귓속말이 너무 많습니다. 잠시 기다리세요",
+  "net1.whisper.revoked": "twitch가 귓속말 권한을 회수했습니다: 귓속말을 열고 enter를 누르세요",
+  "net1.whisper.no_answer": "twitch가 응답하지 않았습니다",
+  "net1.whisper.no_read": "아직 귓속말을 읽을 수 없어 다시 시도 중: {why}"
 }

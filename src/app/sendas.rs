@@ -117,7 +117,15 @@ impl App {
   }
 
   pub(super) fn on_grant(&mut self, p: Platform, login: Option<Box<str>>) {
+    // another twitch person (or none) with no heatsync login: the whispers on screen were not theirs
+    let other =
+      p == Platform::Twitch && self.me.is_none() && self.sendas.on(p).is_some_and(|n| Some(n) != login.as_deref());
     self.sendas.set(p, login);
+    if other {
+      self.whispers_reset();
+    } else if p == Platform::Twitch {
+      self.whisper_empty();
+    }
     self.set_mention_names();
     self.filter_names();
     self.account_refresh();

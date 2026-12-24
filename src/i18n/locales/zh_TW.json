@@ -2215,5 +2215,16 @@
  "app.omni.active": "活躍 {n}",
  "app.omni.archived": "已封存",
  "app.omni.uses": "使用 {n} 次",
- "app.omni.hint": "↑↓ 移動 · enter 開啟 · esc 關閉"
+ "app.omni.hint": "↑↓ 移動 · enter 開啟 · esc 關閉",
+  "app.whispers.direct_off": "按 enter 用 twitch 登入即可使用悄悄話，不需要 heatsync 帳號（私訊請按 ctrl-l）",
+  "app.whispers.direct_scope": "悄悄話還需要一項 twitch 權限：按 enter 授權",
+  "app.whispers.direct_ready": "twitch 不保存悄悄話紀錄：這裡只顯示從現在起收到的。用 /w user msg 傳送",
+  "net1.grant.finish_whispers": "請在瀏覽器中完成：twitch 詢問是否允許此應用程式讀取和傳送你的悄悄話",
+  "net1.whisper.phone": "傳送悄悄話需要 twitch 帳號綁定已驗證的手機號碼：twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch 未傳送：對方不接收你的悄悄話，或你的帳號受限",
+  "net1.whisper.bad": "twitch 拒絕了訊息：內容空白、含封鎖詞或傳給了自己",
+  "net1.whisper.limit": "現在傳往 twitch 的悄悄話太多，請稍等",
+  "net1.whisper.revoked": "twitch 收回了悄悄話權限：開啟悄悄話並按 enter 授權",
+  "net1.whisper.no_answer": "twitch 沒有回應",
+  "net1.whisper.no_read": "暫時無法讀取悄悄話，正在重試：{why}"
 }

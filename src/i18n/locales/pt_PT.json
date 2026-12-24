@@ -2226,5 +2226,16 @@
  "app.omni.active": "ativo {n}",
  "app.omni.archived": "arquivado",
  "app.omni.uses": "{n} usos",
- "app.omni.hint": "↑↓ mover · enter abrir · esc fechar"
+ "app.omni.hint": "↑↓ mover · enter abrir · esc fechar",
+  "app.whispers.direct_off": "prime enter para entrar com a twitch e usar sussurros. não é precisa conta heatsync (ctrl-l para mensagens)",
+  "app.whispers.direct_scope": "os sussurros precisam de mais uma permissão da twitch: prime enter para permitir",
+  "app.whispers.direct_ready": "a twitch não guarda o histórico de sussurros: aqui aparecem os de agora em diante. /w user msg envia um",
+  "net1.grant.finish_whispers": "termina no navegador: a twitch pergunta se esta app pode ler e enviar os teus sussurros",
+  "net1.whisper.phone": "a twitch exige um telefone verificado na conta para enviar sussurros: twitch.tv/settings/security",
+  "net1.whisper.refused": "a twitch não envia: a pessoa não aceita sussurros teus, ou a tua conta está restringida",
+  "net1.whisper.bad": "a twitch recusou a mensagem: vazia, palavras bloqueadas ou enviada a ti mesmo",
+  "net1.whisper.limit": "demasiados sussurros para a twitch agora. espera um momento",
+  "net1.whisper.revoked": "a twitch retirou a permissão de sussurros: abre os sussurros e prime enter",
+  "net1.whisper.no_answer": "a twitch não respondeu",
+  "net1.whisper.no_read": "ainda não é possível ler sussurros, a tentar de novo: {why}"
 }

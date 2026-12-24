@@ -2237,5 +2237,16 @@
  "app.omni.active": "активність {n}",
  "app.omni.archived": "в архіві",
  "app.omni.uses": "використань: {n}",
- "app.omni.hint": "↑↓ рух · enter відкрити · esc закрити"
+ "app.omni.hint": "↑↓ рух · enter відкрити · esc закрити",
+  "app.whispers.direct_off": "натисніть enter, щоб увійти через twitch для шепоту. обліковий запис heatsync не потрібен (ctrl-l для повідомлень)",
+  "app.whispers.direct_scope": "шепоту потрібен ще один дозвіл twitch: натисніть enter, щоб надати його",
+  "app.whispers.direct_ready": "twitch не зберігає історію шепоту: тут видно те, що прийде відтепер. /w user msg надсилає",
+  "net1.grant.finish_whispers": "завершіть у браузері: twitch питає, чи може застосунок читати й надсилати ваш шепіт",
+  "net1.whisper.phone": "щоб надсилати шепіт, twitch вимагає підтверджений телефон в акаунті: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch не надішле: отримувач не приймає від вас шепіт або ваш акаунт обмежено",
+  "net1.whisper.bad": "twitch відхилив повідомлення: порожнє, заборонені слова або надіслане собі",
+  "net1.whisper.limit": "зараз забагато шепоту для twitch. зачекайте трохи",
+  "net1.whisper.revoked": "twitch відкликав дозвіл на шепіт: відкрийте шепіт і натисніть enter",
+  "net1.whisper.no_answer": "twitch не відповів",
+  "net1.whisper.no_read": "поки не вдається читати шепіт, пробуємо далі: {why}"
 }

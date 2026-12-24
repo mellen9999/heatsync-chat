@@ -80,6 +80,7 @@ mod twitch_sets;
 pub mod update;
 pub mod upload;
 mod variants;
+pub mod whisperdirect;
 mod youtube;
 pub(crate) mod ytdel;
 
@@ -669,6 +670,8 @@ pub enum NetEvent {
   },
   // the follows kept on this device that a login moved to the account (their ids leave the list)
   FollowsMerged(Vec<Box<str>>),
+  // how whispers straight to twitch stand (no heatsync login carrying them); None = not running
+  WhisperDirect(Option<whisperdirect::State>),
   WhisperSent {
     key: u64,
     res: Result<crate::model::whisper::Who, crate::model::whisper::Fail>,
@@ -825,6 +828,8 @@ pub enum Cmd {
   DeviceLogin(auth::Provider, bool),
   // the same sign-in again, this time also allowing ban, timeout and delete (asked for when the first mod action needs it)
   DeviceMod(auth::Provider),
+  // the twitch sign-in asked for with the whisper permission (the first time whispers need it)
+  DeviceWhispers,
   // end that sign-in for a platform (twitch's token is revoked there too)
   DeviceLogout(Platform),
   // give up the sign-in that's waiting on the browser
@@ -1225,6 +1230,9 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       }
       Cmd::DeviceLogin(p, follows) => {
         let _ = sess_tx.send(session::Cmd::DeviceLogin(p, follows));
+      }
+      Cmd::DeviceWhispers => {
+        let _ = sess_tx.send(session::Cmd::DeviceWhispers);
       }
       Cmd::DeviceMod(p) => {
         let _ = sess_tx.send(session::Cmd::DeviceMod(p));

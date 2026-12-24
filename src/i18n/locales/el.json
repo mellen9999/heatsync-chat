@@ -2226,5 +2226,16 @@
  "app.omni.active": "ενεργό {n}",
  "app.omni.archived": "αρχειοθετημένο",
  "app.omni.uses": "{n} χρήσεις",
- "app.omni.hint": "↑↓ κίνηση · enter άνοιγμα · esc κλείσιμο"
+ "app.omni.hint": "↑↓ κίνηση · enter άνοιγμα · esc κλείσιμο",
+  "app.whispers.direct_off": "πατήστε enter για σύνδεση με twitch για ψιθύρους. δεν χρειάζεται λογαριασμός heatsync (ctrl-l για μηνύματα)",
+  "app.whispers.direct_scope": "οι ψίθυροι θέλουν μία ακόμη άδεια του twitch: πατήστε enter για να τη δώσετε",
+  "app.whispers.direct_ready": "το twitch δεν κρατά ιστορικό ψιθύρων: εδώ φαίνονται όσοι έρθουν από τώρα. /w user msg στέλνει έναν",
+  "net1.grant.finish_whispers": "ολοκληρώστε στο πρόγραμμα περιήγησης: το twitch ρωτά αν η εφαρμογή μπορεί να διαβάζει και να στέλνει τους ψιθύρους σας",
+  "net1.whisper.phone": "το twitch θέλει επαληθευμένο τηλέφωνο στον λογαριασμό για αποστολή ψιθύρων: twitch.tv/settings/security",
+  "net1.whisper.refused": "το twitch δεν θα το στείλει: δεν δέχονται ψιθύρους από εσάς ή ο λογαριασμός σας έχει περιορισμό",
+  "net1.whisper.bad": "το twitch απέρριψε το μήνυμα: κενό, απαγορευμένες λέξεις ή προς τον εαυτό σας",
+  "net1.whisper.limit": "πάρα πολλοί ψίθυροι για το twitch τώρα. περιμένετε λίγο",
+  "net1.whisper.revoked": "το twitch πήρε πίσω την άδεια ψιθύρων: ανοίξτε τους ψιθύρους και πατήστε enter",
+  "net1.whisper.no_answer": "το twitch δεν απάντησε",
+  "net1.whisper.no_read": "δεν διαβάζονται ακόμη οι ψίθυροι, νέα προσπάθεια: {why}"
 }

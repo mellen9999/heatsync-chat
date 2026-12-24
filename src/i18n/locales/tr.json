@@ -2226,5 +2226,16 @@
  "app.omni.active": "{n} aktif",
  "app.omni.archived": "arşivlendi",
  "app.omni.uses": "{n} kullanım",
- "app.omni.hint": "↑↓ git · enter aç · esc kapat"
+ "app.omni.hint": "↑↓ git · enter aç · esc kapat",
+  "app.whispers.direct_off": "fısıltılar için twitch ile giriş yapmak üzere enter'a basın. heatsync hesabı gerekmez (dm için ctrl-l)",
+  "app.whispers.direct_scope": "fısıltılar için bir twitch izni daha gerekiyor: izin vermek için enter'a basın",
+  "app.whispers.direct_ready": "twitch fısıltı geçmişi tutmaz: burada bundan sonrakiler görünür. /w user msg ile gönderin",
+  "net1.grant.finish_whispers": "tarayıcıda tamamlayın: twitch bu uygulamanın fısıltılarınızı okuyup göndermesine izin verilip verilmeyeceğini soruyor",
+  "net1.whisper.phone": "twitch fısıltı göndermek için hesapta doğrulanmış telefon istiyor: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch göndermiyor: karşı taraf sizden fısıltı kabul etmiyor ya da hesabınız kısıtlı",
+  "net1.whisper.bad": "twitch mesajı reddetti: boş, engelli sözcükler ya da kendinize gönderilmiş",
+  "net1.whisper.limit": "şu an twitch için çok fazla fısıltı var. biraz bekleyin",
+  "net1.whisper.revoked": "twitch fısıltı iznini geri aldı: fısıltıları açıp enter'a basın",
+  "net1.whisper.no_answer": "twitch yanıt vermedi",
+  "net1.whisper.no_read": "fısıltılar henüz okunamıyor, denemeye devam: {why}"
 }

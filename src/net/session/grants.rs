@@ -32,17 +32,33 @@ impl State {
   // `follows`: the person pressed "import my follows", so twitch is asked for that one scope more and the import
   // runs by itself when the login lands (device_done). `mod_too`: the sign-in also allows ban, timeout and delete
   // (a first sign-in never does)
-  pub(super) fn start_device(&mut self, provider: Provider, follows: bool, mod_too: bool) {
+  // `whispers`: the first whispers open. a new sign-in replaces the old token, so whatever the held one may
+  // already do (moderate, whispers) is asked for again
+  pub(super) fn start_device(&mut self, provider: Provider, follows: bool, mod_too: bool, whispers: bool) {
     if provider.platform().is_none() {
       return self.out.status(device::youtube_words());
     }
     self.cancel_login("");
     // the mod ask says plainly what it adds: the one place the person is told before the platform's own screen
-    let key = if mod_too { "net1.grant.finish_mod" } else { "net1.grant.finish" };
+    let key = if whispers {
+      "net1.grant.finish_whispers"
+    } else if mod_too {
+      "net1.grant.finish_mod"
+    } else {
+      "net1.grant.finish"
+    };
     self.out.status(f(key, &[("platform", provider.name())]));
     eprintln!("sign-in: opening the browser");
     let http = self.sealed.clone();
-    let task = tokio::spawn(async move { auth::device_login(&http, provider, follows, mod_too).await });
+    let held = (provider == Provider::Twitch).then(|| self.twitch_g.clone());
+    let id = self.direct_ends.id.clone();
+    let task = tokio::spawn(async move {
+      let (held_mod, held_whispers) = match held {
+        Some(keep) => held_packs(&http, &id, &keep).await?,
+        None => (false, false),
+      };
+      auth::device_login(&http, provider, follows, mod_too || held_mod, whispers || held_whispers).await
+    });
     self.dev = Some(DevWaiting { provider, follows, task });
     self.out.send(NetEvent::LoginWait(true));
   }
@@ -63,6 +79,10 @@ impl State {
       return;
     };
     let Some(keep) = self.keep(p).cloned() else { return };
+    // the reader starts again on the new token (and its permissions) once the check below is through
+    if p == Platform::Twitch {
+      self.direct_stop();
+    }
     if !keep.put(g.clone()).await {
       self.out.status(t("net1.session.not_saved"));
     }
@@ -85,6 +105,7 @@ impl State {
     let was_irc = p == Platform::Twitch && std::mem::take(&mut self.irc_grant);
     if p == Platform::Twitch {
       self.grant_next = None;
+      self.direct_stop();
     }
     self.standing.set_sendable(p, Sendable::No);
     if was_irc {
@@ -181,6 +202,7 @@ impl State {
       self.grant_irc(&g);
     }
     keep.ready();
+    self.direct_sync();
     let end = Duration::from_millis((g.expires - crate::util::time::now_ms() - 5 * 60_000).max(60_000) as u64);
     self.grant_next = Some(Instant::now() + end.min(grant::VALIDATE_EVERY));
   }
@@ -188,6 +210,7 @@ impl State {
   // the sign-in is gone: irc is anonymous again unless a heatsync login has chat, and the boot answer is given
   fn grant_off_and_settle(&mut self) {
     self.grant_off();
+    self.direct_stop();
     self.grant_next = None;
     if self.token.is_none() {
       self.settle();
@@ -203,6 +226,30 @@ impl State {
       self.settle();
     }
   }
+}
+
+// (moderates, whispers): what the held twitch sign-in may do, on twitch's own word
+async fn held_packs(http: &reqwest::Client, id: &str, keep: &Keep) -> Result<(bool, bool), String> {
+  let mut refused: Option<String> = None;
+  for _ in 0..2 {
+    let g = match keep.fresh(refused.as_deref()).await {
+      Fresh::Token(g) => g,
+      // no sign-in (any more): nothing to carry over
+      Fresh::None | Fresh::Gone => break,
+      Fresh::Offline(why) => return Err(why),
+    };
+    match grant::twitch_known_at(http, id, &g.access).await {
+      Ok(k) => {
+        let has = |p: &str| k.scopes.iter().any(|s| s == p);
+        let moderates = has("moderator:manage:banned_users") || has("moderator:manage:chat_messages");
+        return Ok((moderates, has("user:manage:whispers")));
+      }
+      Err(Valid::No) => refused = Some(g.access),
+      // asking blind could drop a permission held: say so and let them press again
+      Err(_) => return Err(t("net1.whisper.no_answer").into()),
+    }
+  }
+  Ok((false, false))
 }
 
 #[cfg(test)]
@@ -362,7 +409,7 @@ mod tests {
     st.device_done(Err("login timed out".into())).await;
     assert_eq!(said(&out), ["couldn't log in: login timed out"]);
     assert!(st.dev.is_none() && !st.kick_g.has());
-    st.start_device(Provider::Youtube, false, false);
+    st.start_device(Provider::Youtube, false, false, false);
     assert_eq!(said(&out), [t("net1.grant.youtube")]);
     assert!(st.dev.is_none());
   }

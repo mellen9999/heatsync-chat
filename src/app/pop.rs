@@ -500,9 +500,12 @@ impl App {
       return (mods, rows);
     }
     rows.push((Act::Mention, t("app.pop.mention").into()));
-    // whispers and dms are account things; a kick or youtube chatter is reached through the account behind them
-    if self.me.is_some() {
+    // dms are account things (a kick or youtube chatter is reached through the account behind them); a twitch
+    // whisper also goes with a twitch sign-in alone
+    if self.me.is_some() || (w.platform == Platform::Twitch && self.direct_whispers()) {
       rows.push((Act::Whisper, t("app.pop.whisper").into()));
+    }
+    if self.me.is_some() {
       rows.push((Act::Dm, t("app.pop.dm").into()));
     }
     let key = filter::ukey(Some(w.platform), &w.login);

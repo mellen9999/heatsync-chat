@@ -2226,5 +2226,16 @@
  "app.omni.active": "aktiv {n}",
  "app.omni.archived": "arkiveret",
  "app.omni.uses": "{n} brug",
- "app.omni.hint": "↑↓ flyt · enter åbn · esc luk"
+ "app.omni.hint": "↑↓ flyt · enter åbn · esc luk",
+  "app.whispers.direct_off": "tryk enter for at logge ind med twitch til hvisken. ingen heatsync-konto nødvendig (ctrl-l til beskeder)",
+  "app.whispers.direct_scope": "hvisken kræver én twitch-tilladelse mere: tryk enter for at give den",
+  "app.whispers.direct_ready": "twitch gemmer ingen hviskehistorik: her vises hvisken fra nu af. /w user msg sender en",
+  "net1.grant.finish_whispers": "gør det færdigt i browseren: twitch spørger, om appen må læse og sende din hvisken",
+  "net1.whisper.phone": "twitch kræver et bekræftet telefonnummer på din konto for at sende hvisken: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch sender den ikke: de tager ikke imod hvisken fra dig, eller din konto er begrænset",
+  "net1.whisper.bad": "twitch afviste beskeden: tom, blokerede ord eller sendt til dig selv",
+  "net1.whisper.limit": "for mange hvisken til twitch lige nu. vent lidt",
+  "net1.whisper.revoked": "twitch tog hvisketilladelsen tilbage: åbn hvisken og tryk enter",
+  "net1.whisper.no_answer": "twitch svarede ikke",
+  "net1.whisper.no_read": "kan ikke læse hvisken endnu, prøver stadig: {why}"
 }

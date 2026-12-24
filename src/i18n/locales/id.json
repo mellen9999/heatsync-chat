@@ -2215,5 +2215,16 @@
  "app.omni.active": "aktif {n}",
  "app.omni.archived": "diarsipkan",
  "app.omni.uses": "dipakai {n}x",
- "app.omni.hint": "↑↓ pindah · enter buka · esc tutup"
+ "app.omni.hint": "↑↓ pindah · enter buka · esc tutup",
+  "app.whispers.direct_off": "tekan enter untuk masuk dengan twitch agar bisa whisper. tidak perlu akun heatsync (ctrl-l untuk dm)",
+  "app.whispers.direct_scope": "whisper butuh satu izin twitch lagi: tekan enter untuk mengizinkan",
+  "app.whispers.direct_ready": "twitch tidak menyimpan riwayat whisper: di sini tampil whisper mulai sekarang. /w user msg untuk mengirim",
+  "net1.grant.finish_whispers": "selesaikan di peramban: twitch bertanya apakah aplikasi ini boleh membaca dan mengirim whisper anda",
+  "net1.whisper.phone": "twitch mewajibkan nomor telepon terverifikasi untuk mengirim whisper: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch tidak mengirimnya: penerima tidak menerima whisper dari anda, atau akun anda dibatasi",
+  "net1.whisper.bad": "twitch menolak pesan: kosong, ada kata terlarang, atau dikirim ke diri sendiri",
+  "net1.whisper.limit": "terlalu banyak whisper ke twitch saat ini. tunggu sebentar",
+  "net1.whisper.revoked": "twitch mencabut izin whisper: buka whisper dan tekan enter",
+  "net1.whisper.no_answer": "twitch tidak menjawab",
+  "net1.whisper.no_read": "whisper belum bisa dibaca, masih mencoba: {why}"
 }

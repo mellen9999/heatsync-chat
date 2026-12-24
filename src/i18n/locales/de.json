@@ -2226,5 +2226,16 @@
  "app.omni.active": "aktiv {n}",
  "app.omni.archived": "archiviert",
  "app.omni.uses": "{n} Nutzungen",
- "app.omni.hint": "↑↓ bewegen · enter öffnen · esc schließen"
+ "app.omni.hint": "↑↓ bewegen · enter öffnen · esc schließen",
+  "app.whispers.direct_off": "drücke enter, um dich für flüsternachrichten mit twitch anzumelden. kein heatsync-konto nötig (ctrl-l für dms)",
+  "app.whispers.direct_scope": "flüstern braucht noch eine twitch-berechtigung: enter drücken, um sie zu erlauben",
+  "app.whispers.direct_ready": "twitch speichert keinen flüsterverlauf: hier erscheint alles ab jetzt. /w user msg sendet eine",
+  "net1.grant.finish_whispers": "im browser abschließen: twitch fragt, ob diese app deine flüsternachrichten lesen und senden darf",
+  "net1.whisper.phone": "twitch verlangt zum flüstern eine bestätigte telefonnummer im konto: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch sendet das nicht: die person nimmt keine flüsternachrichten von dir an, oder dein konto ist eingeschränkt",
+  "net1.whisper.bad": "twitch hat die nachricht abgelehnt: leer, gesperrte wörter oder an dich selbst",
+  "net1.whisper.limit": "gerade zu viele flüsternachrichten für twitch. kurz warten",
+  "net1.whisper.revoked": "twitch hat die flüsterberechtigung entzogen: flüstern öffnen und enter drücken",
+  "net1.whisper.no_answer": "twitch hat nicht geantwortet",
+  "net1.whisper.no_read": "flüstern noch nicht lesbar, neuer versuch läuft: {why}"
 }

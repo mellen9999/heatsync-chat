@@ -2226,5 +2226,16 @@
  "app.omni.active": "actief {n}",
  "app.omni.archived": "gearchiveerd",
  "app.omni.uses": "{n} keer gebruikt",
- "app.omni.hint": "↑↓ bewegen · enter openen · esc sluiten"
+ "app.omni.hint": "↑↓ bewegen · enter openen · esc sluiten",
+  "app.whispers.direct_off": "druk op enter om met twitch in te loggen voor fluisterberichten. geen heatsync-account nodig (ctrl-l voor dm's)",
+  "app.whispers.direct_scope": "fluisteren vraagt nog één twitch-toestemming: druk op enter om die te geven",
+  "app.whispers.direct_ready": "twitch bewaart geen fluistergeschiedenis: hier zie je ze vanaf nu. /w user msg stuurt er een",
+  "net1.grant.finish_whispers": "rond af in je browser: twitch vraagt of deze app je fluisterberichten mag lezen en sturen",
+  "net1.whisper.phone": "twitch eist een geverifieerd telefoonnummer om te fluisteren: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch verstuurt het niet: ze accepteren geen fluisterberichten van je, of je account is beperkt",
+  "net1.whisper.bad": "twitch weigerde het bericht: leeg, geblokkeerde woorden of aan jezelf gericht",
+  "net1.whisper.limit": "te veel fluisterberichten voor twitch nu. wacht even",
+  "net1.whisper.revoked": "twitch trok de fluistertoestemming in: open fluisteren en druk op enter",
+  "net1.whisper.no_answer": "twitch antwoordde niet",
+  "net1.whisper.no_read": "fluisterberichten nog niet leesbaar, we proberen het opnieuw: {why}"
 }

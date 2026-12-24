@@ -2226,5 +2226,16 @@
  "app.omni.active": "aktiivinen {n}",
  "app.omni.archived": "arkistoitu",
  "app.omni.uses": "{n} käyttöä",
- "app.omni.hint": "↑↓ liiku · enter avaa · esc sulje"
+ "app.omni.hint": "↑↓ liiku · enter avaa · esc sulje",
+  "app.whispers.direct_off": "paina enter ja kirjaudu twitchillä kuiskauksia varten. heatsync-tiliä ei tarvita (ctrl-l yksityisviesteille)",
+  "app.whispers.direct_scope": "kuiskaukset tarvitsevat vielä yhden twitch-luvan: salli painamalla enter",
+  "app.whispers.direct_ready": "twitch ei säilytä kuiskaushistoriaa: tässä näkyvät tästä lähtien tulevat. /w user msg lähettää",
+  "net1.grant.finish_whispers": "viimeistele selaimessa: twitch kysyy, saako tämä sovellus lukea ja lähettää kuiskauksiasi",
+  "net1.whisper.phone": "twitch vaatii vahvistetun puhelinnumeron kuiskausten lähettämiseen: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch ei lähetä sitä: vastaanottaja ei ota kuiskauksiasi tai tiliäsi on rajoitettu",
+  "net1.whisper.bad": "twitch hylkäsi viestin: tyhjä, estettyjä sanoja tai lähetetty itsellesi",
+  "net1.whisper.limit": "liikaa kuiskauksia twitchille juuri nyt. odota hetki",
+  "net1.whisper.revoked": "twitch perui kuiskausluvan: avaa kuiskaukset ja paina enter",
+  "net1.whisper.no_answer": "twitch ei vastannut",
+  "net1.whisper.no_read": "kuiskauksia ei voi vielä lukea, yritetään yhä: {why}"
 }

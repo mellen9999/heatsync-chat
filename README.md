@@ -8,7 +8,7 @@ twitch, kick and youtube chat in one native window, with [heatsync](https://heat
 - replies and threads, pins, predictions, subs, raids, cheers, mod actions on twitch and kick
 - every language the extension speaks: english until you pick one (`/language`)
 - vim keys if you want them (`/vi`), a mouse if you don't
-- send with just a twitch or kick login: no heatsync account, the login stays on this computer and your lines go straight to the platform. a heatsync account still adds youtube sending, whispers and dms, emote uploads, your saved emotes on every device, mention rules and settings that follow you
+- send with just a twitch or kick login: no heatsync account, the login stays on this computer and your lines go straight to the platform. twitch whispers work that way too (twitch asks one more permission the first time; they go between the app and twitch, are never saved to disk, and show from the moment the app is running). a heatsync account still adds youtube sending, whisper history, dms, emote uploads, your saved emotes on every device, mention rules and settings that follow you
 
 ## install
 

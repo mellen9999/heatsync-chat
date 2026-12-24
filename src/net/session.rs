@@ -1,6 +1,7 @@
 // the logged-in heatsync session: token on disk (0600), who we are, the twitch irc credential it
 // brokers, and kick sends. one task, so login/logout/renewal never race each other
 use crate::i18n::{f, t};
+use crate::net::whisperdirect;
 use std::time::Duration;
 
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
@@ -21,6 +22,7 @@ use crate::model::message::{Message, Platform};
 use crate::store;
 use crate::util::time::now_ms;
 
+mod direct;
 mod grants;
 
 const TOKEN: &str = "token";
@@ -61,6 +63,7 @@ pub enum Cmd {
   CancelLogin,
   // sign in with a platform only to send there: no heatsync account (see device.rs)
   DeviceLogin(Provider, bool),
+  DeviceWhispers,
   DeviceMod(Provider),
   // end that sign-in
   DeviceLogout(Platform),
@@ -143,6 +146,11 @@ struct State {
   // the sign-ins made only to send (no heatsync account), and the one waiting on the browser
   twitch_g: Keep,
   kick_g: Keep,
+  // whispers straight to twitch (session/direct.rs): the reader, where it goes, and whether the heatsync login
+  // carries whispers itself (None = not heard yet)
+  direct: Option<tokio::task::JoinHandle<()>>,
+  direct_ends: whisperdirect::Ends,
+  account_whispers: Option<bool>,
   dev: Option<DevWaiting>,
   // when the twitch sign-in is next checked (None = there is none to check)
   grant_next: Option<Instant>,
@@ -246,6 +254,9 @@ pub async fn run(
     lanes: Lanes::default(),
     twitch_g: Keep::load(Platform::Twitch, sealed.clone(), out.clone(), standing.clone()),
     kick_g: Keep::load(Platform::Kick, sealed.clone(), out.clone(), standing.clone()),
+    direct: None,
+    direct_ends: whisperdirect::Ends::default(),
+    account_whispers: None,
     dev: None,
     grant_next: None,
     grant_fails: 0,
@@ -284,8 +295,9 @@ pub async fn run(
           Some(cur) => st.start_login(provider, pack, Some(cur)),
         },
         Some(Cmd::CancelLogin) => st.cancel_login(t("net1.session.login_cancelled")),
-        Some(Cmd::DeviceLogin(provider, follows)) => st.start_device(provider, follows, false),
-        Some(Cmd::DeviceMod(provider)) => st.start_device(provider, false, true),
+        Some(Cmd::DeviceLogin(provider, follows)) => st.start_device(provider, follows, false, false),
+        Some(Cmd::DeviceMod(provider)) => st.start_device(provider, false, true, false),
+        Some(Cmd::DeviceWhispers) => st.start_device(Provider::Twitch, false, false, true),
         Some(Cmd::DeviceLogout(p)) => st.device_out(p),
         Some(Cmd::ChatRefused(bad)) if st.grant_refused_by_twitch(&bad) => {}
         Some(Cmd::ChatRefused(bad)) => {
@@ -404,7 +416,9 @@ pub async fn run(
           tokio::spawn(super::modtools::run(st.http.clone(), st.token.clone(), chan, op, st.out.clone()));
         }
         Some(Cmd::Social(c)) => {
-          tokio::spawn(super::social::run(st.http.clone(), st.token.clone(), c, st.out.clone()));
+          if let Some(c) = st.direct_send(c) {
+            tokio::spawn(super::social::run(st.http.clone(), st.token.clone(), c, st.out.clone()));
+          }
         }
       },
       res = login_result(&mut st.login), if st.login.is_some() => {
@@ -526,6 +540,8 @@ impl State {
     }
     self.irc_grant = false;
     self.twitch_unlinked = false;
+    self.account_whispers = None;
+    self.direct_stop();
     self.back_to_grant();
     if self.hs_as.take().is_some() {
       let _ = self.hs.send(hs_ws::Cmd::Auth(None));
@@ -594,6 +610,8 @@ impl State {
         // failed check (or a window closed meanwhile) must not lose it
         self.save(&t);
         self.token = Some(t);
+        self.account_whispers = None;
+        self.direct_stop();
         self.fresh();
         // twitch chat is not in (a first login, or a refused one): sends wait as "checking", they are not refused
         if self.irc_as.is_none() {
@@ -726,7 +744,9 @@ impl State {
     if let Some(id) = who {
       self.out.send(NetEvent::HsUser(id));
     }
+    self.account_whispers = Some(me.carries_whispers());
     self.out.send(NetEvent::Me(Some(me)));
+    self.direct_sync();
     if let Some(t) = &self.token {
       tokio::spawn(emote_ops::load_blocked(self.http.clone(), t.clone(), self.out.clone()));
       tokio::spawn(emote_ops::load_favorites(self.http.clone(), t.clone(), self.out.clone()));
@@ -973,6 +993,14 @@ mod tests {
         Out::Pipe(otx.clone()),
         standing.clone(),
       ),
+      direct: None,
+      direct_ends: whisperdirect::Ends {
+        ws: "ws://127.0.0.1:1".into(),
+        helix: "http://127.0.0.1:1".into(),
+        id: "http://127.0.0.1:1".into(),
+        ..Default::default()
+      },
+      account_whispers: None,
       dev: None,
       grant_next: None,
       grant_fails: 0,

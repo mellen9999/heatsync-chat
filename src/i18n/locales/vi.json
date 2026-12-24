@@ -2215,5 +2215,16 @@
  "app.omni.active": "hoạt động {n}",
  "app.omni.archived": "đã lưu trữ",
  "app.omni.uses": "{n} lượt dùng",
- "app.omni.hint": "↑↓ di chuyển · enter mở · esc đóng"
+ "app.omni.hint": "↑↓ di chuyển · enter mở · esc đóng",
+  "app.whispers.direct_off": "nhấn enter để đăng nhập bằng twitch và dùng tin thì thầm. không cần tài khoản heatsync (ctrl-l cho tin nhắn)",
+  "app.whispers.direct_scope": "thì thầm cần thêm một quyền của twitch: nhấn enter để cho phép",
+  "app.whispers.direct_ready": "twitch không lưu lịch sử thì thầm: ở đây hiện các tin từ bây giờ. /w user msg để gửi",
+  "net1.grant.finish_whispers": "hoàn tất trong trình duyệt: twitch hỏi có cho ứng dụng này đọc và gửi tin thì thầm của bạn không",
+  "net1.whisper.phone": "twitch yêu cầu số điện thoại đã xác minh để gửi thì thầm: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch không gửi: người nhận không nhận thì thầm từ bạn, hoặc tài khoản của bạn bị hạn chế",
+  "net1.whisper.bad": "twitch từ chối tin nhắn: trống, có từ bị chặn, hoặc gửi cho chính mình",
+  "net1.whisper.limit": "hiện có quá nhiều tin thì thầm tới twitch. chờ một chút",
+  "net1.whisper.revoked": "twitch đã thu hồi quyền thì thầm: mở thì thầm và nhấn enter",
+  "net1.whisper.no_answer": "twitch không trả lời",
+  "net1.whisper.no_read": "chưa đọc được tin thì thầm, vẫn đang thử: {why}"
 }

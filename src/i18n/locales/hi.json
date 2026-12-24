@@ -2226,5 +2226,16 @@
  "app.omni.active": "{n} सक्रिय",
  "app.omni.archived": "आर्काइव",
  "app.omni.uses": "{n} उपयोग",
- "app.omni.hint": "↑↓ हिलाएँ · enter खोलें · esc बंद करें"
+ "app.omni.hint": "↑↓ हिलाएँ · enter खोलें · esc बंद करें",
+  "app.whispers.direct_off": "whisper के लिए twitch से लॉग इन करने को enter दबाएँ। heatsync खाते की ज़रूरत नहीं (dm के लिए ctrl-l)",
+  "app.whispers.direct_scope": "whisper के लिए twitch की एक और अनुमति चाहिए: देने के लिए enter दबाएँ",
+  "app.whispers.direct_ready": "twitch whisper का इतिहास नहीं रखता: यहाँ अब से आने वाले दिखेंगे। /w user msg से भेजें",
+  "net1.grant.finish_whispers": "ब्राउज़र में पूरा करें: twitch पूछ रहा है कि क्या यह ऐप आपके whisper पढ़ और भेज सकता है",
+  "net1.whisper.phone": "whisper भेजने के लिए twitch को आपके खाते पर सत्यापित फ़ोन चाहिए: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch इसे नहीं भेजेगा: वे आपके whisper नहीं लेते, या आपका खाता प्रतिबंधित है",
+  "net1.whisper.bad": "twitch ने संदेश अस्वीकार किया: खाली, वर्जित शब्द, या खुद को भेजा गया",
+  "net1.whisper.limit": "अभी twitch के लिए बहुत ज़्यादा whisper हैं। थोड़ा रुकें",
+  "net1.whisper.revoked": "twitch ने whisper की अनुमति वापस ले ली: whisper खोलें और enter दबाएँ",
+  "net1.whisper.no_answer": "twitch ने जवाब नहीं दिया",
+  "net1.whisper.no_read": "अभी whisper नहीं पढ़े जा सकते, कोशिश जारी है: {why}"
 }

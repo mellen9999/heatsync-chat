@@ -2226,5 +2226,16 @@
  "app.omni.active": "активен {n}",
  "app.omni.archived": "архивиран",
  "app.omni.uses": "{n} употреби",
- "app.omni.hint": "↑↓ движение · enter отвори · esc затвори"
+ "app.omni.hint": "↑↓ движение · enter отвори · esc затвори",
+  "app.whispers.direct_off": "натиснете enter за вход с twitch за шепотите. не е нужен профил в heatsync (ctrl-l за лични съобщения)",
+  "app.whispers.direct_scope": "шепотите искат още едно разрешение от twitch: натиснете enter, за да го дадете",
+  "app.whispers.direct_ready": "twitch не пази история на шепотите: тук се виждат тези отсега нататък. /w user msg изпраща шепот",
+  "net1.grant.finish_whispers": "довършете в браузъра: twitch пита дали приложението може да чете и изпраща шепотите ви",
+  "net1.whisper.phone": "twitch иска потвърден телефон в профила ви, за да изпращате шепоти: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch няма да го изпрати: получателят не приема шепоти от вас или профилът ви е ограничен",
+  "net1.whisper.bad": "twitch отказа съобщението: празно, забранени думи или изпратено до вас самите",
+  "net1.whisper.limit": "твърде много шепоти за twitch в момента. изчакайте малко",
+  "net1.whisper.revoked": "twitch отне разрешението за шепоти: отворете шепотите и натиснете enter",
+  "net1.whisper.no_answer": "twitch не отговори",
+  "net1.whisper.no_read": "шепотите още не могат да се четат, опитваме пак: {why}"
 }

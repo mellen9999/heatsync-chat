@@ -2215,5 +2215,16 @@
  "app.omni.active": "{n}にアクティブ",
  "app.omni.archived": "アーカイブ",
  "app.omni.uses": "{n}回使用",
- "app.omni.hint": "↑↓ 移動 · enter 開く · esc 閉じる"
+ "app.omni.hint": "↑↓ 移動 · enter 開く · esc 閉じる",
+  "app.whispers.direct_off": "enter を押して twitch にログインするとウィスパーが使えます。heatsync アカウントは不要です (dm は ctrl-l)",
+  "app.whispers.direct_scope": "ウィスパーには twitch の権限がもう一つ必要です: enter を押して許可",
+  "app.whispers.direct_ready": "twitch はウィスパーの履歴を保存しません: ここには今から届くものが表示されます。/w user msg で送信",
+  "net1.grant.finish_whispers": "ブラウザーで完了してください: このアプリがウィスパーを読んで送ることを twitch が確認しています",
+  "net1.whisper.phone": "ウィスパーの送信には twitch アカウントの電話番号認証が必要です: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch が送信を拒否しました: 相手があなたからのウィスパーを受け付けていないか、アカウントが制限されています",
+  "net1.whisper.bad": "twitch がメッセージを拒否しました: 空、禁止語句、または自分宛てです",
+  "net1.whisper.limit": "今は twitch へのウィスパーが多すぎます。少し待ってください",
+  "net1.whisper.revoked": "twitch がウィスパーの権限を取り消しました: ウィスパーを開いて enter で許可",
+  "net1.whisper.no_answer": "twitch から応答がありません",
+  "net1.whisper.no_read": "まだウィスパーを読めません。再試行中: {why}"
 }

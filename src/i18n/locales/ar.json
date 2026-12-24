@@ -2270,5 +2270,16 @@
  "app.omni.active": "نشط {n}",
  "app.omni.archived": "مؤرشف",
  "app.omni.uses": "{n} استخدام",
- "app.omni.hint": "↑↓ تنقل · enter فتح · esc إغلاق"
+ "app.omni.hint": "↑↓ تنقل · enter فتح · esc إغلاق",
+  "app.whispers.direct_off": "اضغط enter لتسجيل الدخول عبر twitch للهمسات. لا حاجة إلى حساب heatsync (‏ctrl-l للرسائل الخاصة)",
+  "app.whispers.direct_scope": "تحتاج الهمسات إلى إذن إضافي من twitch: اضغط enter للسماح",
+  "app.whispers.direct_ready": "لا يحتفظ twitch بسجل للهمسات: تظهر هنا الهمسات من الآن فصاعدًا. ‏/w user msg لإرسال همسة",
+  "net1.grant.finish_whispers": "أكمل في المتصفح: يطلب twitch السماح لهذا التطبيق بقراءة همساتك وإرسالها",
+  "net1.whisper.phone": "يشترط twitch هاتفًا موثقًا في حسابك لإرسال الهمسات: twitch.tv/settings/security",
+  "net1.whisper.refused": "لن يرسلها twitch: الطرف الآخر لا يقبل همساتك، أو أن حسابك مقيّد",
+  "net1.whisper.bad": "رفض twitch الرسالة: فارغة أو فيها كلمات محظورة أو موجهة إلى نفسك",
+  "net1.whisper.limit": "همسات كثيرة على twitch الآن. انتظر قليلًا",
+  "net1.whisper.revoked": "سحب twitch إذن الهمسات: افتح الهمسات واضغط enter للسماح",
+  "net1.whisper.no_answer": "لم يرد twitch",
+  "net1.whisper.no_read": "تتعذر قراءة الهمسات الآن، وما زلنا نحاول: {why}"
 }

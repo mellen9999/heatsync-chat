@@ -2237,5 +2237,16 @@
  "app.omni.active": "aktywny {n}",
  "app.omni.archived": "archiwum",
  "app.omni.uses": "użyć: {n}",
- "app.omni.hint": "↑↓ ruch · enter otwórz · esc zamknij"
+ "app.omni.hint": "↑↓ ruch · enter otwórz · esc zamknij",
+  "app.whispers.direct_off": "naciśnij enter, aby zalogować się przez twitch do szeptów. konto heatsync nie jest potrzebne (ctrl-l dla wiadomości)",
+  "app.whispers.direct_scope": "szepty wymagają jeszcze jednej zgody twitcha: naciśnij enter, aby ją dać",
+  "app.whispers.direct_ready": "twitch nie przechowuje historii szeptów: tu widać szepty od teraz. /w user msg wysyła szept",
+  "net1.grant.finish_whispers": "dokończ w przeglądarce: twitch pyta, czy ta aplikacja może czytać i wysyłać twoje szepty",
+  "net1.whisper.phone": "twitch wymaga zweryfikowanego telefonu na koncie, by wysyłać szepty: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch tego nie wyśle: ta osoba nie przyjmuje od ciebie szeptów albo twoje konto jest ograniczone",
+  "net1.whisper.bad": "twitch odrzucił wiadomość: pusta, zablokowane słowa lub wysłana do siebie",
+  "net1.whisper.limit": "zbyt wiele szeptów na twitch w tej chwili. poczekaj chwilę",
+  "net1.whisper.revoked": "twitch cofnął zgodę na szepty: otwórz szepty i naciśnij enter",
+  "net1.whisper.no_answer": "twitch nie odpowiedział",
+  "net1.whisper.no_read": "nie można jeszcze czytać szeptów, próbuję dalej: {why}"
 }

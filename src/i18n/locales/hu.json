@@ -2226,5 +2226,16 @@
  "app.omni.active": "aktív {n}",
  "app.omni.archived": "archivált",
  "app.omni.uses": "{n} használat",
- "app.omni.hint": "↑↓ mozgás · enter megnyit · esc bezár"
+ "app.omni.hint": "↑↓ mozgás · enter megnyit · esc bezár",
+  "app.whispers.direct_off": "nyomj entert, hogy twitch-csel bejelentkezz a suttogásokhoz. heatsync-fiók nem kell (ctrl-l az üzenetekhez)",
+  "app.whispers.direct_scope": "a suttogáshoz még egy twitch-engedély kell: nyomj entert a megadásához",
+  "app.whispers.direct_ready": "a twitch nem őrzi a suttogások előzményeit: itt a mostantól érkezők látszanak. /w user msg küld egyet",
+  "net1.grant.finish_whispers": "fejezd be a böngészőben: a twitch kérdezi, hogy az app olvashatja és küldheti-e a suttogásaidat",
+  "net1.whisper.phone": "suttogás küldéséhez a twitch ellenőrzött telefonszámot kér a fiókodon: twitch.tv/settings/security",
+  "net1.whisper.refused": "a twitch nem küldi el: a címzett nem fogad tőled suttogást, vagy a fiókod korlátozott",
+  "net1.whisper.bad": "a twitch elutasította az üzenetet: üres, tiltott szavak, vagy magadnak küldted",
+  "net1.whisper.limit": "most túl sok a suttogás a twitchnek. várj egy kicsit",
+  "net1.whisper.revoked": "a twitch visszavonta a suttogás engedélyét: nyisd meg a suttogásokat és nyomj entert",
+  "net1.whisper.no_answer": "a twitch nem válaszolt",
+  "net1.whisper.no_read": "a suttogások még nem olvashatók, újrapróbálom: {why}"
 }

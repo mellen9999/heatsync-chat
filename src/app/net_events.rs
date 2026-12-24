@@ -663,6 +663,7 @@ impl App {
           self.on_whispers(items, live)
         }
       }
+      NetEvent::WhisperDirect(s) => self.on_whisper_direct(s),
       NetEvent::Echo(w) => self.on_echo(w),
       NetEvent::WhisperPagers { epoch, pagers } => {
         if whisper::current(Some(epoch), self.whisper.epoch) {

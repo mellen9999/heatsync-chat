@@ -2226,5 +2226,16 @@
  "app.omni.active": "actif {n}",
  "app.omni.archived": "archivée",
  "app.omni.uses": "{n} utilisations",
- "app.omni.hint": "↑↓ déplacer · enter ouvrir · esc fermer"
+ "app.omni.hint": "↑↓ déplacer · enter ouvrir · esc fermer",
+  "app.whispers.direct_off": "appuyez sur enter pour vous connecter avec twitch pour les chuchotements. aucun compte heatsync requis (ctrl-l pour les mp)",
+  "app.whispers.direct_scope": "les chuchotements demandent une autorisation twitch de plus : appuyez sur enter pour l'accorder",
+  "app.whispers.direct_ready": "twitch ne garde aucun historique : ici s'affichent les chuchotements à partir de maintenant. /w user msg en envoie un",
+  "net1.grant.finish_whispers": "terminez dans le navigateur : twitch demande si cette appli peut lire et envoyer vos chuchotements",
+  "net1.whisper.phone": "twitch exige un téléphone vérifié sur votre compte pour chuchoter : twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch ne l'envoie pas : cette personne refuse vos chuchotements, ou votre compte est restreint",
+  "net1.whisper.bad": "twitch a refusé le message : vide, mots bloqués ou envoyé à vous-même",
+  "net1.whisper.limit": "trop de chuchotements pour twitch en ce moment. patientez un instant",
+  "net1.whisper.revoked": "twitch a retiré l'autorisation : ouvrez les chuchotements et appuyez sur enter",
+  "net1.whisper.no_answer": "twitch n'a pas répondu",
+  "net1.whisper.no_read": "lecture des chuchotements impossible pour l'instant, nouvel essai : {why}"
 }

@@ -10,6 +10,7 @@ use crate::model::ident;
 use crate::model::message::{Extra, Kind as MsgKind, Message, Platform, Seg};
 use crate::model::tabs::Kind;
 use crate::model::whisper::{self, Cmd as Slash, Status, Timeline, Via, Whisper, Who};
+use crate::net::whisperdirect::State as Direct;
 use crate::net::{Cmd, social};
 use crate::ui::theme;
 use crate::util::time::now_ms;
@@ -26,6 +27,8 @@ pub(super) struct Whispers {
   // the picks of each dm or whisper still waiting on its answer (by row key): they join your emotes when it went
   // through, as a chat send's do. a failed one keeps them for its retry; bounded
   pub(super) saves: std::collections::HashMap<u64, crate::model::catalog::Registry>,
+  // how the path straight to twitch stands (no heatsync login carrying whispers)
+  pub(super) direct: Option<Direct>,
   // the dm (by its row's key) waiting on "yes, delete for both"
   pub(super) pending_delete: Option<u64>,
   // where each conversation's older messages start, and whether an ask for them is out
@@ -108,14 +111,42 @@ fn unknown() -> &'static str {
 impl App {
   // what the empty tab says: it depends on who you are
   pub(super) fn whisper_empty(&mut self) {
+    let direct = self.direct_whispers();
     let text = match &self.me {
-      None => t("app.builtin.empty_whispers"),
+      _ if direct && self.whisper.direct == Some(Direct::NeedsScope) => t("app.whispers.direct_scope"),
+      _ if direct => t("app.whispers.direct_ready"),
+      None => t("app.whispers.direct_off"),
       Some(m) if m.twitch_id.is_none() => t("app.whispers.empty_no_twitch"),
       Some(_) => t("app.whispers.empty"),
     };
     if let Some(i) = self.tab_of(Kind::Whispers) {
       self.tabs[i].chat().set_empty(text);
     }
+  }
+
+  // do whispers go straight to twitch: signed in to twitch here, and no heatsync login carrying them
+  pub(super) fn direct_whispers(&self) -> bool {
+    self.sendas.on(Platform::Twitch).is_some() && !self.me.as_ref().is_some_and(|m| m.carries_whispers())
+  }
+
+  pub(super) fn on_whisper_direct(&mut self, state: Option<Direct>) {
+    self.whisper.direct = state;
+    self.whisper_empty();
+    self.input_dirty = true;
+    self.wake();
+  }
+
+  // the one press that asks twitch for the permission. false = nothing to ask here
+  fn whisper_allow(&mut self) -> bool {
+    let wanted = match self.me {
+      _ if self.direct_whispers() => self.whisper.direct == Some(Direct::NeedsScope),
+      None => true,
+      Some(_) => false,
+    };
+    if wanted {
+      self.net.send(Cmd::DeviceWhispers);
+    }
+    wanted
   }
 
   // the history, once per login, the first time the tab is looked at
@@ -421,9 +452,9 @@ impl App {
       if text.chars().count() > DM_MAX {
         return self.say(f("app.whispers.dm_too_long", &[("max", &DM_MAX.to_string())]));
       }
-    } else {
+    } else if !self.direct_whispers() {
       match &self.me {
-        None => return self.say(need_login()),
+        None => return self.say(t("app.whispers.direct_off")),
         // a kick-only or youtube-only login: the twitch sign-in (with the whispers permission) is one step away
         Some(m) if m.twitch_id.is_none() => {
           self.net.send(Cmd::Relink("whispers"));
@@ -505,8 +536,15 @@ impl App {
 
   // Enter / click on a row: a failed send is retried (or re-linked); anything else answers that person
   pub(super) fn whisper_activate(&mut self) {
-    let Some(w) = self.selected_whisper() else { return };
+    let Some(w) = self.selected_whisper() else {
+      self.whisper_allow();
+      return;
+    };
     match &w.status {
+      // allowed since (the reader is up): a plain retry
+      Status::Failed(whisper::Fail::Scope) if self.whisper.direct != Some(Direct::Reading) => {
+        self.net.send(Cmd::DeviceWhispers);
+      }
       Status::Failed(whisper::Fail::Relink) => {
         self.say(t("app.whispers.relink"));
         self.net.send(Cmd::Relink("whispers"));

@@ -2226,5 +2226,16 @@
  "app.omni.active": "attivo {n}",
  "app.omni.archived": "archiviato",
  "app.omni.uses": "{n} usi",
- "app.omni.hint": "↑↓ muovi · enter apri · esc chiudi"
+ "app.omni.hint": "↑↓ muovi · enter apri · esc chiudi",
+  "app.whispers.direct_off": "premi enter per accedere con twitch per i sussurri. non serve un account heatsync (ctrl-l per i dm)",
+  "app.whispers.direct_scope": "per i sussurri serve un altro permesso di twitch: premi enter per concederlo",
+  "app.whispers.direct_ready": "twitch non conserva la cronologia dei sussurri: qui compaiono quelli da ora in poi. /w user msg ne invia uno",
+  "net1.grant.finish_whispers": "concludi nel browser: twitch chiede se questa app può leggere e inviare i tuoi sussurri",
+  "net1.whisper.phone": "per inviare sussurri twitch richiede un telefono verificato sull'account: twitch.tv/settings/security",
+  "net1.whisper.refused": "twitch non lo invia: non accettano sussurri da te, o il tuo account è limitato",
+  "net1.whisper.bad": "twitch ha rifiutato il messaggio: vuoto, parole bloccate o inviato a te stesso",
+  "net1.whisper.limit": "troppi sussurri per twitch ora. aspetta un momento",
+  "net1.whisper.revoked": "twitch ha revocato il permesso: apri i sussurri e premi enter",
+  "net1.whisper.no_answer": "twitch non ha risposto",
+  "net1.whisper.no_read": "non riesco ancora a leggere i sussurri, riprovo: {why}"
 }

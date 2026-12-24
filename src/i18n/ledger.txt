@@ -579,6 +579,9 @@ app.visual.muted	ed3fcc10	ac1ab149
 app.visual.no_links	46bc0dd0	28236fd6
 app.visual.nothing	c5361f38	7dbf6ece
 app.visual.status	1c2083ec	803c3016
+app.whispers.direct_off	087ef9f9	50ea5f4b
+app.whispers.direct_ready	5557d10a	e39f2d93
+app.whispers.direct_scope	b2895a41	c921f883
 app.whispers.dm_failed	a8bf151b	5d924784
 app.whispers.dm_too_long	26a24f10	d2757908
 app.whispers.empty	50ecac4f	9180c686
@@ -1506,6 +1509,7 @@ net1.decoder_gone	aebd514e	4d986825
 net1.grant.dropped	f5eb3ff4	3c04e28b
 net1.grant.finish	82c1350a	763488a1
 net1.grant.finish_mod	f56b0661	1b5b95ed
+net1.grant.finish_whispers	3f761cc9	f80e07ff
 net1.grant.out_here_only	5222038d	dc3880d4
 net1.grant.signed_in	9b4ef07e	12e77de0
 net1.grant.signed_out	04438ea3	4be6389a
@@ -1571,6 +1575,13 @@ net1.social.user_not_found	cf3e1ecf	4be10093
 net1.social.whispers_failed	9a5a4408	2750f316
 net1.stv.retry	bd5e7fa9	eaeb7957
 net1.stv.unreachable	24f4a272	85c93846
+net1.whisper.bad	9bdf09a9	b6ce4327
+net1.whisper.limit	95ad69a3	d3bcce8f
+net1.whisper.no_answer	1efcd35c	839c70f8
+net1.whisper.no_read	381159c0	063c81a2
+net1.whisper.phone	3d69b7f3	6640dbd1
+net1.whisper.refused	6169e04d	c29c1049
+net1.whisper.revoked	72c251f1	19446f27
 net1.yt.chat_disabled	ab81056e	c24345d3
 net1.yt.needs_permission	949fc785	0911eb5f
 net1.yt.not_linked	3d7e7f98	5063412f
