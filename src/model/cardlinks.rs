@@ -90,6 +90,16 @@ pub fn links(platform: Platform, login: &str, user_id: &str, info: Option<&Info>
   order.into_iter().filter(|l| url(*l, platform, login, user_id, info).is_some()).collect()
 }
 
+// the other platforms' pages offered right after a heatsync follow: the twitch and kick accounts the card already
+// holds (names that passed their platform's rule), never the platform the follow came from. (platform, address)
+pub fn offers(info: &Info, from: Platform) -> Vec<(&'static str, String)> {
+  [Platform::Twitch, Platform::Kick]
+    .into_iter()
+    .filter(|p| *p != from)
+    .filter_map(|p| url(Link::Page(p), from, "", "", Some(info)).map(|u| (p.name(), u)))
+    .collect()
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -182,5 +192,34 @@ mod tests {
       ]
     );
     assert_eq!(links(Platform::Twitch, "bob", "", None), [Link::Chatter, Link::Page(Platform::Twitch)]);
+  }
+
+  #[test]
+  fn a_follow_offers_the_other_platforms_page_and_never_the_one_it_came_from() {
+    let pages =
+      vec![(Platform::Twitch, "alice_tv".into()), (Platform::Kick, "al-ice".into()), (Platform::Youtube, "@a".into())];
+    let i = Info { pages, ..Info::default() };
+    assert_eq!(
+      offers(&i, Platform::Youtube),
+      [("twitch", "https://www.twitch.tv/alice_tv".to_string()), ("kick", "https://kick.com/al-ice".to_string())]
+    );
+    assert_eq!(offers(&i, Platform::Twitch), [("kick", "https://kick.com/al-ice".to_string())]);
+    assert_eq!(offers(&i, Platform::Kick), [("twitch", "https://www.twitch.tv/alice_tv".to_string())]);
+    assert!(offers(&Info::default(), Platform::Twitch).is_empty(), "no linked account, no offer");
+    let only_yt = Info { pages: vec![(Platform::Youtube, "@a".into())], ..Info::default() };
+    assert!(offers(&only_yt, Platform::Kick).is_empty(), "youtube is not offered");
+  }
+
+  #[test]
+  fn a_weird_linked_name_is_encoded_and_cannot_break_the_address() {
+    // the card model drops a hostile name before it is kept; one that slipped through is still one path part
+    let bad = Info {
+      pages: vec![(Platform::Kick, "a/../b?x=1#y".into()), (Platform::Twitch, "a b%".into())],
+      ..Info::default()
+    };
+    for (_, u) in offers(&bad, Platform::Youtube) {
+      let tail = u.strip_prefix("https://kick.com/").or_else(|| u.strip_prefix("https://www.twitch.tv/")).unwrap();
+      assert!(!tail.contains(['/', '?', '#', ' ']) && !tail.contains("%%"), "{u}");
+    }
   }
 }

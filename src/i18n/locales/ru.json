@@ -2236,5 +2236,6 @@
  "app.omni.active": "активен {n}",
  "app.omni.archived": "в архиве",
  "app.omni.uses": "использований: {n}",
- "app.omni.hint": "↑↓ движение · enter открыть · esc закрыть"
+ "app.omni.hint": "↑↓ движение · enter открыть · esc закрыть",
+ "app.follow.also": "также на {site}: {url}"
 }

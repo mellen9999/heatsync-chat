@@ -2214,5 +2214,6 @@
  "app.omni.active": "hoạt động {n}",
  "app.omni.archived": "đã lưu trữ",
  "app.omni.uses": "{n} lượt dùng",
- "app.omni.hint": "↑↓ di chuyển · enter mở · esc đóng"
+ "app.omni.hint": "↑↓ di chuyển · enter mở · esc đóng",
+ "app.follow.also": "cũng trên {site}: {url}"
 }

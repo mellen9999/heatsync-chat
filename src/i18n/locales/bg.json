@@ -2225,5 +2225,6 @@
  "app.omni.active": "активен {n}",
  "app.omni.archived": "архивиран",
  "app.omni.uses": "{n} употреби",
- "app.omni.hint": "↑↓ движение · enter отвори · esc затвори"
+ "app.omni.hint": "↑↓ движение · enter отвори · esc затвори",
+ "app.follow.also": "също в {site}: {url}"
 }

@@ -198,6 +198,7 @@ app.find.no_match	997e7de7	2236e087
 app.find.one_found	6e4a3ed8	b12a3726
 app.find.search_hint	c5d0cf8d	ae9efde2
 app.follow.already	3d762b19	2da7644f
+app.follow.also	d22d58cf	44b48cd7
 app.follow.done	8a70156f	c753adab
 app.follow.limited	84da4e1b	83d7dd49
 app.follow.local_full	aad424a6	ae9cb6ad

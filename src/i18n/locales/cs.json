@@ -2236,5 +2236,6 @@
  "app.omni.active": "aktivní {n}",
  "app.omni.archived": "archivováno",
  "app.omni.uses": "{n} použití",
- "app.omni.hint": "↑↓ pohyb · enter otevřít · esc zavřít"
+ "app.omni.hint": "↑↓ pohyb · enter otevřít · esc zavřít",
+ "app.follow.also": "také na {site}: {url}"
 }

@@ -2225,5 +2225,6 @@
  "app.omni.active": "active {n}",
  "app.omni.archived": "archived",
  "app.omni.uses": "{n} uses",
- "app.omni.hint": "↑↓ move · enter open · esc close"
+ "app.omni.hint": "↑↓ move · enter open · esc close",
+ "app.follow.also": "also on {site}: {url}"
 }

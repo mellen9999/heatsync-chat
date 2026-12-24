@@ -2236,5 +2236,6 @@
  "app.omni.active": "aktywny {n}",
  "app.omni.archived": "archiwum",
  "app.omni.uses": "użyć: {n}",
- "app.omni.hint": "↑↓ ruch · enter otwórz · esc zamknij"
+ "app.omni.hint": "↑↓ ruch · enter otwórz · esc zamknij",
+ "app.follow.also": "też na {site}: {url}"
 }

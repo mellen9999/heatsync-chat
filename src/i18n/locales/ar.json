@@ -2269,5 +2269,6 @@
  "app.omni.active": "نشط {n}",
  "app.omni.archived": "مؤرشف",
  "app.omni.uses": "{n} استخدام",
- "app.omni.hint": "↑↓ تنقل · enter فتح · esc إغلاق"
+ "app.omni.hint": "↑↓ تنقل · enter فتح · esc إغلاق",
+ "app.follow.also": "أيضًا على {site}: {url}"
 }

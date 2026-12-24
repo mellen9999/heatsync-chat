@@ -2225,5 +2225,6 @@
  "app.omni.active": "aktiivinen {n}",
  "app.omni.archived": "arkistoitu",
  "app.omni.uses": "{n} käyttöä",
- "app.omni.hint": "↑↓ liiku · enter avaa · esc sulje"
+ "app.omni.hint": "↑↓ liiku · enter avaa · esc sulje",
+ "app.follow.also": "myös palvelussa {site}: {url}"
 }

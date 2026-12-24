@@ -2225,5 +2225,6 @@
  "app.omni.active": "{n} सक्रिय",
  "app.omni.archived": "आर्काइव",
  "app.omni.uses": "{n} उपयोग",
- "app.omni.hint": "↑↓ हिलाएँ · enter खोलें · esc बंद करें"
+ "app.omni.hint": "↑↓ हिलाएँ · enter खोलें · esc बंद करें",
+ "app.follow.also": "{site} पर भी: {url}"
 }

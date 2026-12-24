@@ -2225,5 +2225,6 @@
  "app.omni.active": "aktív {n}",
  "app.omni.archived": "archivált",
  "app.omni.uses": "{n} használat",
- "app.omni.hint": "↑↓ mozgás · enter megnyit · esc bezár"
+ "app.omni.hint": "↑↓ mozgás · enter megnyit · esc bezár",
+ "app.follow.also": "{site} oldalon is: {url}"
 }

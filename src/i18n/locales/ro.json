@@ -2236,5 +2236,6 @@
  "app.omni.active": "activ {n}",
  "app.omni.archived": "arhivat",
  "app.omni.uses": "{n} folosiri",
- "app.omni.hint": "↑↓ mută · enter deschide · esc închide"
+ "app.omni.hint": "↑↓ mută · enter deschide · esc închide",
+ "app.follow.also": "și pe {site}: {url}"
 }

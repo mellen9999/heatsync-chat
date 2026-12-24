@@ -2236,5 +2236,6 @@
  "app.omni.active": "פעיל {n}",
  "app.omni.archived": "בארכיון",
  "app.omni.uses": "{n} שימושים",
- "app.omni.hint": "↑↓ הזזה · enter פתיחה · esc סגירה"
+ "app.omni.hint": "↑↓ הזזה · enter פתיחה · esc סגירה",
+ "app.follow.also": "גם ב-{site}: {url}"
 }

@@ -2225,5 +2225,6 @@
  "app.omni.active": "actief {n}",
  "app.omni.archived": "gearchiveerd",
  "app.omni.uses": "{n} keer gebruikt",
- "app.omni.hint": "↑↓ bewegen · enter openen · esc sluiten"
+ "app.omni.hint": "↑↓ bewegen · enter openen · esc sluiten",
+ "app.follow.also": "ook op {site}: {url}"
 }

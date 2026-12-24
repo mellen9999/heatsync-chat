@@ -2214,5 +2214,6 @@
  "app.omni.active": "aktif {n}",
  "app.omni.archived": "diarsipkan",
  "app.omni.uses": "dipakai {n}x",
- "app.omni.hint": "↑↓ pindah · enter buka · esc tutup"
+ "app.omni.hint": "↑↓ pindah · enter buka · esc tutup",
+ "app.follow.also": "juga di {site}: {url}"
 }

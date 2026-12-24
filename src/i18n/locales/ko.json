@@ -2214,5 +2214,6 @@
  "app.omni.active": "{n} 활동",
  "app.omni.archived": "보관됨",
  "app.omni.uses": "{n}회 사용",
- "app.omni.hint": "↑↓ 이동 · enter 열기 · esc 닫기"
+ "app.omni.hint": "↑↓ 이동 · enter 열기 · esc 닫기",
+ "app.follow.also": "{site}에도 있음: {url}"
 }

@@ -2225,5 +2225,6 @@
  "app.omni.active": "ενεργό {n}",
  "app.omni.archived": "αρχειοθετημένο",
  "app.omni.uses": "{n} χρήσεις",
- "app.omni.hint": "↑↓ κίνηση · enter άνοιγμα · esc κλείσιμο"
+ "app.omni.hint": "↑↓ κίνηση · enter άνοιγμα · esc κλείσιμο",
+ "app.follow.also": "επίσης στο {site}: {url}"
 }

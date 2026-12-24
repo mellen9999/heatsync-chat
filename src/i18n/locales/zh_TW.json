@@ -2214,5 +2214,6 @@
  "app.omni.active": "活躍 {n}",
  "app.omni.archived": "已封存",
  "app.omni.uses": "使用 {n} 次",
- "app.omni.hint": "↑↓ 移動 · enter 開啟 · esc 關閉"
+ "app.omni.hint": "↑↓ 移動 · enter 開啟 · esc 關閉",
+ "app.follow.also": "也在 {site}：{url}"
 }

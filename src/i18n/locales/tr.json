@@ -2225,5 +2225,6 @@
  "app.omni.active": "{n} aktif",
  "app.omni.archived": "arşivlendi",
  "app.omni.uses": "{n} kullanım",
- "app.omni.hint": "↑↓ git · enter aç · esc kapat"
+ "app.omni.hint": "↑↓ git · enter aç · esc kapat",
+ "app.follow.also": "{site} üzerinde de: {url}"
 }

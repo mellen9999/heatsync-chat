@@ -2236,5 +2236,6 @@
  "app.omni.active": "активність {n}",
  "app.omni.archived": "в архіві",
  "app.omni.uses": "використань: {n}",
- "app.omni.hint": "↑↓ рух · enter відкрити · esc закрити"
+ "app.omni.hint": "↑↓ рух · enter відкрити · esc закрити",
+ "app.follow.also": "також на {site}: {url}"
 }

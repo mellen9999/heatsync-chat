@@ -4,6 +4,7 @@ use super::App;
 use super::card::Load;
 use crate::i18n::{f, t};
 use crate::model::card::shadow_id;
+use crate::model::cardlinks;
 use crate::model::ident;
 use crate::model::localfollow::Add;
 use crate::model::message::Platform;
@@ -74,9 +75,13 @@ impl App {
   }
 
   fn local_follow_set(&mut self, platform: Platform, login: &str, id: &str, want: bool) {
+    let mut offer = false;
     let line = if want {
       match self.local_follows.add(id, login) {
-        Add::Added => f("app.follow.done", &[("login", login)]),
+        Add::Added => {
+          offer = true;
+          f("app.follow.done", &[("login", login)])
+        }
         Add::Have => f("app.follow.already", &[("login", login)]),
         Add::Full => t("app.follow.local_full").into(),
         Add::Bad => t("app.follow.misc").into(),
@@ -91,7 +96,21 @@ impl App {
     self.card_refresh(platform, login);
     self.feed_refollowed();
     self.say(line);
+    if offer {
+      self.also_on(platform, login);
+    }
     self.wake();
+  }
+
+  // after a new heatsync follow: their twitch or kick page, when the card heatsync already gave holds a linked
+  // account there. no follow is made there (neither platform has a follow api this app can use) and no lookup
+  fn also_on(&mut self, platform: Platform, login: &str) {
+    let Some(Load::Done(i)) = self.cards.get(platform, login) else { return };
+    for (site, url) in cardlinks::offers(i, platform) {
+      let shown = url.strip_prefix("https://").unwrap_or(&url);
+      let line = f("app.follow.also", &[("site", site), ("url", shown)]);
+      self.say(line);
+    }
   }
 
   // a login: the follows kept on this device go to the account
@@ -142,6 +161,9 @@ impl App {
       Err(FollowFail::Other) => t("app.follow.misc").into(),
     };
     self.say(line);
+    if matches!((res, want), (Ok(()), true)) {
+      self.also_on(platform, &login);
+    }
     self.wake();
   }
 }
@@ -282,5 +304,69 @@ mod tests {
     let _ = cmds(&mut rx);
     app.publish("hello".into(), None, "hello".into());
     assert!(cmds(&mut rx).iter().any(|c| matches!(c, Cmd::Social(social::Cmd::Post { .. }))));
+  }
+
+  // the lines said in the active tab, oldest first
+  fn said(app: &App) -> Vec<String> {
+    app.tabs[app.active].view.msgs().map(|m| m.body.to_string()).collect()
+  }
+
+  fn linked(app: &mut App, platform: Platform, login: &str, pages: Vec<(Platform, Box<str>)>) {
+    let info = Info { registered: true, profile_id: Some("u42".into()), follow: Some(false), pages, ..Info::default() };
+    app.on_net(NetEvent::Card { platform, login: login.into(), res: Ok(info) });
+  }
+
+  #[test]
+  fn a_follow_offers_the_same_person_on_the_other_platform() {
+    let (net, _rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    app.me = Some(app_me());
+    let pages =
+      vec![(Platform::Twitch, "bob".into()), (Platform::Kick, "bob-k".into()), (Platform::Youtube, "@bob".into())];
+    linked(&mut app, Platform::Twitch, "bob", pages);
+    let before = said(&app).len();
+    // the follow came from twitch: only kick is offered, as a line whose own link is the exact page
+    app.on_net(NetEvent::Followed { platform: Platform::Twitch, login: "bob".into(), want: true, res: Ok(()) });
+    let got = said(&app);
+    assert_eq!(got[before..], ["following bob on heatsync", "also on kick: kick.com/bob-k"]);
+    let links = crate::model::links::find(&got[before + 1]);
+    assert_eq!(links.len(), 1);
+    assert_eq!(links[0].url, "https://kick.com/bob-k");
+    // an unfollow, a follow that was already so, and a failed one offer nothing
+    for (want, res) in [(false, Ok(())), (true, Err(FollowFail::Already(true))), (true, Err(FollowFail::Other))] {
+      let n = said(&app).len();
+      app.on_net(NetEvent::Followed { platform: Platform::Twitch, login: "bob".into(), want, res });
+      assert!(said(&app)[n..].iter().all(|l| !l.starts_with("also on")), "{want} {res:?}");
+    }
+  }
+
+  #[test]
+  fn nothing_is_offered_without_a_linked_account_or_for_the_platform_it_came_from() {
+    let (net, _rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    app.me = Some(app_me());
+    linked(&mut app, Platform::Twitch, "ann", vec![]);
+    linked(&mut app, Platform::Kick, "kay", vec![(Platform::Kick, "kay".into())]);
+    linked(&mut app, Platform::Youtube, "yan", vec![(Platform::Youtube, "@yan".into())]);
+    for (p, who) in
+      [(Platform::Twitch, "ann"), (Platform::Kick, "kay"), (Platform::Youtube, "yan"), (Platform::Twitch, "zed")]
+    {
+      app.on_net(NetEvent::Followed { platform: p, login: who.into(), want: true, res: Ok(()) });
+    }
+    assert!(said(&app).iter().all(|l| !l.starts_with("also on")), "{:?}", said(&app));
+  }
+
+  #[test]
+  fn signed_out_a_device_follow_offers_the_page_too() {
+    let (net, _rx) = Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    linked(&mut app, Platform::Kick, "kim", vec![(Platform::Twitch, "kim_tv".into()), (Platform::Kick, "kim".into())]);
+    let before = said(&app).len();
+    app.follow(Platform::Kick, "kim".into(), "", true);
+    assert_eq!(said(&app)[before..], ["following kim on heatsync", "also on twitch: www.twitch.tv/kim_tv"]);
+    let n = said(&app).len();
+    app.follow(Platform::Kick, "kim".into(), "", true);
+    app.follow(Platform::Kick, "kim".into(), "", false);
+    assert!(said(&app)[n..].iter().all(|l| !l.starts_with("also on")), "already and unfollow offer nothing");
   }
 }

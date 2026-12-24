@@ -2214,5 +2214,6 @@
  "app.omni.active": "{n}にアクティブ",
  "app.omni.archived": "アーカイブ",
  "app.omni.uses": "{n}回使用",
- "app.omni.hint": "↑↓ 移動 · enter 開く · esc 閉じる"
+ "app.omni.hint": "↑↓ 移動 · enter 開く · esc 閉じる",
+ "app.follow.also": "{site} にもいます: {url}"
 }

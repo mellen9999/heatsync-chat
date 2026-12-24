@@ -2225,5 +2225,6 @@
  "app.omni.active": "aktibo {n}",
  "app.omni.archived": "naka-archive",
  "app.omni.uses": "{n} gamit",
- "app.omni.hint": "↑↓ galaw · enter buksan · esc isara"
+ "app.omni.hint": "↑↓ galaw · enter buksan · esc isara",
+ "app.follow.also": "nasa {site} din: {url}"
 }
