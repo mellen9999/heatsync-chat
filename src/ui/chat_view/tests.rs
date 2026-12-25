@@ -2961,7 +2961,7 @@ fn a_notice_row_is_regular_weight_like_the_sites() {
   assert!(row * 100 <= plain * 105, "ink {row} against {plain} regular: the line is bold");
 }
 
-// 12-23 (mellen): "always cyan on everything" — a whisper's words are cyan in the whispers tab, yours and theirs,
+// a whisper's words are cyan in the whispers tab, yours and theirs,
 // as on the inline row; the names keep their own colours (green here), so any cyan on the row is the words
 #[test]
 fn a_whisper_rows_words_are_cyan_in_the_whispers_tab_both_ways() {

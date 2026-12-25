@@ -182,7 +182,7 @@ impl Senders {
 
   // we have seen heatsync content from `id` (a set with a row in it): a heatsync user. never asks, so a
   // silent chatter costs no request
-  // (no mark reads it since the flame went; the detection stays by decision)
+  // (no mark reads it now; the detection is kept on purpose)
   #[allow(dead_code)]
   pub fn known(&self, id: u64) -> bool {
     self.map.get(&id).is_some_and(|e| e.present || !e.set.is_empty())

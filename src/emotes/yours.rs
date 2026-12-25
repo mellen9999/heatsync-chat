@@ -1,4 +1,4 @@
-// your emotes, kept on this device (the site's device-list.js, docs/planning/device-emotes-2026-12-21.md): the list
+// your emotes, kept on this device (the site's device-list.js): the list
 // of saved pictures with a name of your own for each, held in one file on this machine and never sent anywhere.
 // signed out it is the whole list; signed in the account's emotes lead and this holds what you chose to keep here.
 // the file is the list's own plain-text code (`list.rs`), so one parser reads the file, a pasted code and a backup.

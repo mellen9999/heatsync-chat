@@ -1,7 +1,7 @@
 // your emotes, kept on this device: the app's side of it (emotes/yours.rs holds the list, net/bring.rs moves it into
 // an account). save, remove and rename say the contract's lines (emotes::say); the list is a file on this machine and
-// no account is needed for any of it. sign in with a list and the one question is asked once per account
-// (docs/planning/device-emotes-2026-12-21.md): nothing is posted before "bring them"
+// no account is needed for any of it. sign in with a list and the one question is asked once per account:
+// nothing is posted before "bring them"
 mod trail;
 
 use super::App;

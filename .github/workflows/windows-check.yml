@@ -1,4 +1,4 @@
-# manual pre-release check for windows only. never runs on push or pr (no ci by default).
+# manual pre-release check for windows only. never runs on push or pr (ci.yml covers those).
 # job tests: the unit tests on real windows. job exe: runs the exact exe from the draft
 # release `windows-check` (idle cpu, memory, second launch, screenshots, log).
 name: windows-check

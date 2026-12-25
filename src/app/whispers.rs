@@ -557,7 +557,7 @@ mod tests {
   use crate::model::message::flag;
   use crate::model::whisper::Fail;
 
-  // 12-24: a whisper in a channel tab drew a plain "hey" as that channel's emote
+  // a whisper in a channel tab must not draw a plain "hey" as that channel's emote
   #[test]
   fn a_whisper_line_reads_no_channel_room_heard_or_sent() {
     for out in [false, true] {

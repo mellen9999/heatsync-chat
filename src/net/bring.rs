@@ -1,4 +1,4 @@
-// bringing the emotes kept on this device into the account (docs/planning/device-emotes-2026-12-21.md, section 7).
+// bringing the emotes kept on this device into the account.
 // the two lists meet by the picture and never lose one. what is posted is what the account's own routes already
 // take: pictures with no name of your own in batches to `POST /api/user/emotes/import` (it skips what is held and can
 // be undone), and one with a name of your own as an add under the picture's REAL name and then the rename: the server

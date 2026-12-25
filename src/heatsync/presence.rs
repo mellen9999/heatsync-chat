@@ -7,8 +7,8 @@ use std::time::{Duration, Instant};
 
 use crate::cosmetics::id::PaintId;
 
-// the asks below are idle since the flame mark went (nothing reads `known` for a mark); the detection stays by
-// decision, so the reader and its two clocks stay
+// no mark reads `known` now, so the asks below are idle. the detection is kept on purpose: the reader and its two
+// clocks stay
 #[allow(dead_code)]
 const TTL_MISS: Duration = Duration::from_secs(5 * 60);
 #[allow(dead_code)]

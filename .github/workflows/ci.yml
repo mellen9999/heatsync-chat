@@ -32,7 +32,7 @@ jobs:
       - if: runner.os == 'Linux'
         # refresh the index first: the runner image's is stale (404 on uuid-dev), retry for flaky mirrors.
         # the refresh never decides the step: a source the image ships and we never use can refuse it
-        # (packages.microsoft.com 403, 12-20) while ubuntu's own refresh fine. the install is the check
+        # (packages.microsoft.com has answered 403) while ubuntu's own refresh fine. the install is the check
         run: |
           for i in 1 2 3; do
             sudo apt-get update || true
