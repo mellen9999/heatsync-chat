@@ -1812,8 +1812,6 @@ settings.filter_rules.label	a56f7d90	235e1ec1
 settings.filter_rules.tip	6ff2732c	11f21299
 settings.first_glow.label	6b10e660	2c7fe366
 settings.first_glow.tip	30c1f1f4	1febc9a2
-settings.flame.label	848001e8	7e396f13
-settings.flame.tip	fcf475d7	f00de67d
 settings.fold_emotes.label	cb7eed66	0611ebb5
 settings.fold_emotes.tip	78790ecf	ecb2b316
 settings.follow_events.label	d9e0c3bb	29909971
@@ -2236,6 +2234,9 @@ settings.zoom.label	df92e232	814c5d9d
 settings.zoom.tip	bee90b4c	444f5b47
 ui.card.none_seen	5523f055	945adc33
 ui.card.note	919a0c3d	8d7cbd6b
+ui.card.sub_months.one	816f9a2f	de45b391
+ui.card.sub_months.other	1eaffed4	dee508a8
+ui.card.sub_new	c9cac5d7	1dfe5a10
 ui.card.this_session	6cd59c9d	93a00a28
 ui.chat.allow	70e55528	780a17a0
 ui.chat.bits	7f5c3e75	5a62d8b6

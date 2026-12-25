@@ -19,8 +19,8 @@ pub struct View<'a> {
   pub color: u32,
   // "he/they" beside the name (ext .hs-card-pronouns, dim); None = unknown or switched off
   pub pronouns: Option<&'a str>,
-  // the plus `+` after them, in its tenure color (ext .hs-plus-tenure); None = not a plus member
-  pub plus: Option<u32>,
+  // an active plus member's sub words ("heatsync sub · 14 months") and their color; None = not one
+  pub sub: Option<(&'a str, u32)>,
   // dim words after the name ("esc closes"); empty = none
   pub hint: &'a str,
   // "[T] " style platform tag and its color
@@ -65,9 +65,9 @@ pub fn head(text: &mut Text, v: &View) -> (String, Vec<Span>) {
     put(&mut s, " ", theme::fg(), false);
     put(&mut s, p, theme::dim(), false);
   }
-  if let Some(ink) = v.plus {
+  if let Some((words, ink)) = v.sub {
     put(&mut s, " ", theme::fg(), false);
-    put(&mut s, "+", ink, true);
+    put(&mut s, words, ink, false);
   }
   put(&mut s, "  ", theme::fg(), false);
   put(&mut s, v.tag.0.trim_end(), v.tag.1, true);
@@ -146,7 +146,7 @@ mod tests {
       nick: "bob",
       color: 0,
       pronouns: None,
-      plus: None,
+      sub: None,
       tag: ("[T] ", theme::TWITCH),
       rows: &[],
       note: None,
@@ -167,7 +167,7 @@ mod tests {
       nick: "bob",
       color: theme::green(),
       pronouns: Some("she/they"),
-      plus: None,
+      sub: None,
       tag: ("[T] ", theme::TWITCH),
       rows: &[],
       note: None,
@@ -180,11 +180,12 @@ mod tests {
     let p = spans.iter().find(|sp| &s[sp.range.clone()] == "she/they").expect("a span of its own");
     assert_eq!((p.ink.0, p.bold), (theme::dim(), false));
     assert!(head(&mut text, &View { pronouns: None, ..v }).0.starts_with("bob  [T]\n"));
-    // a plus member: a bold `+` in their tenure color after the pronouns (ext card-render plusBadge)
-    let (s, spans) = head(&mut text, &View { plus: Some(theme::dim()), ..v });
-    assert!(s.starts_with("bob she/they +  [T]\n"), "{s:?}");
-    let p = spans.iter().find(|sp| &s[sp.range.clone()] == "+").expect("a span of its own");
-    assert_eq!((p.ink.0, p.bold), (theme::dim(), true));
+    // a plus member: the sub words after the pronouns, no `+`
+    let (s, spans) = head(&mut text, &View { sub: Some(("heatsync sub · 14 months", theme::dim())), ..v });
+    assert!(s.starts_with("bob she/they heatsync sub · 14 months  [T]\n"), "{s:?}");
+    assert!(!s.contains('+'));
+    let p = spans.iter().find(|sp| &s[sp.range.clone()] == "heatsync sub · 14 months").expect("a span of its own");
+    assert_eq!((p.ink.0, p.bold), (theme::dim(), false));
   }
 
   #[test]
@@ -199,7 +200,7 @@ mod tests {
       nick: "Bob",
       color: theme::green(),
       pronouns: Some("he/they"),
-      plus: None,
+      sub: None,
       tag: ("[T] ", theme::TWITCH),
       rows: &rows,
       note: None,

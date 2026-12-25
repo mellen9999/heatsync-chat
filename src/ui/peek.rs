@@ -66,7 +66,7 @@ mod tests {
       nick: "bob",
       color: theme::green(),
       pronouns: Some("he/him"),
-      plus: None,
+      sub: None,
       tag: ("[T] ", theme::TWITCH),
       rows: &rows,
       note: None,

@@ -7,7 +7,11 @@ use std::time::{Duration, Instant};
 
 use crate::cosmetics::id::PaintId;
 
+// the asks below are idle since the flame mark went (nothing reads `known` for a mark); the detection stays by
+// decision, so the reader and its two clocks stay
+#[allow(dead_code)]
 const TTL_MISS: Duration = Duration::from_secs(5 * 60);
+#[allow(dead_code)]
 const INFLIGHT: Duration = Duration::from_secs(30);
 const MAX_KEYS: usize = 1000;
 
@@ -35,6 +39,7 @@ pub fn token(id: &PaintId) -> Option<String> {
 impl Presence {
   // is this kick or youtube account known to use heatsync? queues them for the next batch when unknown or
   // stale (asking is part of looking). other ids are never asked
+  #[allow(dead_code)]
   pub fn known(&mut self, id: &PaintId) -> bool {
     if token(id).is_none() {
       return false;

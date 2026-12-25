@@ -182,6 +182,8 @@ impl Senders {
 
   // we have seen heatsync content from `id` (a set with a row in it): a heatsync user. never asks, so a
   // silent chatter costs no request
+  // (no mark reads it since the flame went; the detection stays by decision)
+  #[allow(dead_code)]
   pub fn known(&self, id: u64) -> bool {
     self.map.get(&id).is_some_and(|e| e.present || !e.set.is_empty())
   }
@@ -197,6 +199,7 @@ impl Senders {
   }
 
   // the viewer's own twitch id
+  #[allow(dead_code)]
   pub fn is_me(&self, id: u64) -> bool {
     self.me == Some(id)
   }

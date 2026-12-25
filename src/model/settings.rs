@@ -259,9 +259,8 @@ pub struct Settings {
   // mod / vip art is not one of them: it stays. default on
   pub third_party_badges: bool,
   // what a twitch line wears before the name from heatsync itself: the sub flair a chatter picked there,
-  // a flame for a known heatsync user, a heat bar. all default on; the ext has no key for them
+  // a heat bar. both default on; the ext has no key for them
   pub sub_flair: bool,
-  pub flame: bool,
   pub heat_bars: bool,
   // pronouns beside a twitch name on the card and the name popup. default on, like the ext
   // (hs_show_pronouns). off, nobody is asked
@@ -407,7 +406,6 @@ impl Default for Settings {
       hs_paints: true,
       third_party_badges: true,
       sub_flair: true,
-      flame: true,
       heat_bars: true,
       pronouns: true,
       ev_online: true,
@@ -949,7 +947,6 @@ mod tests {
         hs_paints: true,
         third_party_badges: true,
         sub_flair: true,
-        flame: true,
         heat_bars: true,
         pronouns: true,
         ev_online: true,

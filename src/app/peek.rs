@@ -249,9 +249,9 @@ impl App {
   pub(super) fn draw_peek(&mut self) -> Option<Rect> {
     let bounds = self.chat_area();
     let pronouns = self.pronouns_of(self.peek_twitch_id()).map(str::to_owned);
-    let plus = self.peek.as_ref().map(|p| (p.platform, p.uid.clone())).and_then(|(p, uid)| {
+    let sub = self.peek.as_ref().map(|p| (p.platform, p.uid.clone())).and_then(|(p, uid)| {
       let twitch = self.peek_twitch_id();
-      self.plus_ink(p, &uid, twitch)
+      self.sub_line(p, &uid, twitch)
     });
     let p = self.peek.as_ref()?;
     let load = self.cards.get(p.platform, &p.login);
@@ -265,7 +265,7 @@ impl App {
       nick: &p.nick,
       color: if p.color == 0 { theme::fg() } else { p.color },
       pronouns: pronouns.as_deref(),
-      plus,
+      sub: sub.as_ref().map(|(w, ink)| (w.as_str(), *ink)),
       tag: tag(p.platform),
       rows,
       note,

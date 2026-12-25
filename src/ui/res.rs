@@ -51,7 +51,6 @@ pub struct Look {
   pub third_badges: bool,
   // heatsync's own marks before a twitch name
   pub sub_flair: bool,
-  pub flame: bool,
   pub heat_bars: bool,
   // a picture beside each name
   pub avatars: bool,
@@ -78,7 +77,6 @@ impl Look {
       dim_timeouts: s.dim_timeouts,
       third_badges: s.third_party_badges,
       sub_flair: s.sub_flair,
-      flame: s.flame,
       heat_bars: s.heat_bars,
       avatars: s.avatars,
       big_lines: s.big_emote_lines,

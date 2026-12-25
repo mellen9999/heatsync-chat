@@ -1839,7 +1839,7 @@ fn a_list_read_from_the_top_has_no_jump_bar() {
   assert_eq!(v.jump(), None);
 }
 
-// ---- heatsync's marks before a twitch name: sub flair, flame, heat bar
+// ---- heatsync's marks before a name: sub flair, the sub badge, heat bar
 
 fn marked(uid: &str) -> Message {
   let mut m = said("bob", "hi");
@@ -1866,7 +1866,6 @@ fn heated(res: &mut Res, heat: u32, known: bool) {
 }
 
 const BAR_W: usize = "\u{258c}".len();
-const FLAME_W: usize = "\u{1f525}".len();
 
 #[test]
 fn heat_bars_follow_the_ladder_and_draw_in_its_colors() {
@@ -1898,47 +1897,55 @@ fn heat_bars_follow_the_ladder_and_draw_in_its_colors() {
   assert_eq!(ink(&mut res, 5000, theme::yellow()), y0, "and not yellow");
 }
 
-// a picked heatsync badge sits after the name and takes the flame's place; unknown ids draw nothing
-#[test]
-fn a_picked_badge_trails_the_name_and_takes_the_flame() {
-  use crate::cosmetics::{Cosmetic, hsbadge};
-  let mut res = Res::new(1.0);
-  let m = marked("42");
-  heated(&mut res, 0, true);
-  assert_eq!(before_name(&mut res, &m).0, FLAME_W, "known, no badge: the flame");
-  let width = |res: &mut Res| layout_row(res, "c", &m, 0, 400, NO_OPTS).layout.width();
-  let before = width(&mut res);
-  let def = hsbadge::parse(Some(&serde_json::json!("plus_12m")));
-  res.cosmetics.seed(PaintId::Twitch(42), Cosmetic { hs_badge: def, ..Default::default() });
-  assert_eq!(before_name(&mut res, &m).0, 0, "badged: no flame before the name");
-  let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
-  assert!(l.layout.width() + FLAME_W as f32 > before - 40.0, "the mark trails the name instead");
-  assert!(l.nick.start < l.nick.end);
-  // a badged chatter's heat bar still shows
-  res.heats.put("bob", 120);
-  assert_eq!(before_name(&mut res, &m).0, BAR_W);
-  // someone else's badge never moves this chatter's flame
-  res.heats.put("bob", 0);
-  let mut other = marked("43");
-  other.login = "other".into();
-  assert_eq!(before_name(&mut res, &m).0, 0);
-  assert_eq!(before_name(&mut res, &other).0, 0, "a stranger wears nothing");
+// the heatsync sub badge: the logo, its art by months subbed (one of 20 steps), before the name. months are whole
+// months over the average month since the first-subscribed date
+const MONTH_MS: i64 = 2_629_746_000;
+
+// `id` is an active plus member `months` whole months in (a minute past the mark, so the clock moving on while a
+// test runs never tips a count down or up)
+fn subbed(res: &mut Res, id: PaintId, months: i64) {
+  let since = crate::util::time::now_ms() - months * MONTH_MS - 60_000;
+  res.cosmetics.seed(id, crate::cosmetics::Cosmetic { plus: Some(since), ..Default::default() });
 }
 
+// the picture ids of a row's badges
+fn badge_ids(res: &mut Res, m: &Message) -> Vec<crate::images::ImgId> {
+  layout_row(res, "c", m, 0, 400, NO_OPTS).boxes.iter().map(|b| b.img).collect()
+}
+
+// the picture a sub at step `tier` is asked for with, on this screen and these motion settings
+fn sub_url(res: &Res, tier: u32) -> String {
+  crate::cosmetics::plus::url(tier, res.images.scale() >= 1.5, res.look.animate_emotes)
+}
+
+fn sub_id(res: &mut Res, tier: u32) -> crate::images::ImgId {
+  let url = sub_url(res, tier);
+  res.images.id(&url, crate::ui::res::BADGE_PX)
+}
+
+// the flame is gone: a known heatsync user, you, a kick or youtube user the server says is one, all wear nothing
+// before the name, and the heat bar still shows
 #[test]
-fn the_flame_is_for_known_users_without_a_bar_and_never_beside_one() {
+fn nobody_wears_a_flame_any_more() {
   let mut res = Res::new(1.0);
   let m = marked("42");
   heated(&mut res, 0, true);
-  assert_eq!(before_name(&mut res, &m).0, FLAME_W, "known and cold: the flame");
+  assert_eq!(before_name(&mut res, &m), (0, 0), "known and cold: nothing");
   res.heats.put("bob", 3);
-  assert_eq!(before_name(&mut res, &m).0, FLAME_W, "under 5 has no bar, the flame stays");
+  assert_eq!(before_name(&mut res, &m), (0, 0), "under 5 has no bar: still nothing");
   res.heats.put("bob", 120);
-  assert_eq!(before_name(&mut res, &m).0, BAR_W, "a bar replaces the flame, they are never together");
-  res.look.heat_bars = false;
-  assert_eq!(before_name(&mut res, &m).0, FLAME_W, "bars off: the flame is back");
-  // it really draws: more pixels lit than with the flame off
-  let lit = |res: &mut Res| {
+  assert_eq!(before_name(&mut res, &m), (BAR_W, 0), "the bar is the only heat mark");
+  res.heats.put("bob", 0);
+  res.senders.set_me(Some(42));
+  assert_eq!(before_name(&mut res, &m), (0, 0), "your own line too");
+  res.senders.set_me(None);
+  // kick and youtube: vouched by heatsync, nothing drawn, and nothing asked for the sake of a mark
+  let mut k = marked("99");
+  (k.platform, k.login) = (Platform::Kick, "bob".into());
+  res.presence.answer(&PaintId::Kick(99), true);
+  assert_eq!(before_name(&mut res, &k), (0, 0));
+  // pixels: nothing is lit where a flame used to be
+  let lit = |res: &mut Res, m: &Message| {
     let mut v = ChatView::new(10, "c".into());
     v.zebra = false;
     v.resize(400);
@@ -1948,30 +1955,305 @@ fn the_flame_is_for_known_users_without_a_bar_and_never_beside_one() {
     v.draw(&mut c, res, area, area);
     c.px.iter().filter(|&&p| p != 0).count()
   };
-  let with = lit(&mut res);
-  res.look.flame = false;
-  assert!(with > lit(&mut res) + 20, "the flame has pixels");
-  res.look.flame = true;
-  res.look.flame = false;
-  assert_eq!(before_name(&mut res, &m).0, 0, "both off");
-  res.look.flame = true;
-  res.senders.set_me(Some(42));
-  assert_eq!(before_name(&mut res, &m).0, FLAME_W, "your own line wears it too (ext hsMarksWear)");
-  res.senders.set_me(None);
-  // a stranger (no set) wears none
-  let mut other = marked("43");
-  other.login = "amy".into();
-  other.nick = "amy".into();
-  res.senders.set_me(Some(43));
-  assert_eq!(before_name(&mut res, &other).0, FLAME_W, "you, before your set loads");
-  res.senders.set_me(None);
-  assert_eq!(before_name(&mut res, &other).0, 0);
+  assert_eq!(lit(&mut res, &m), lit(&mut Res::new(1.0), &m), "a known user's row is a stranger's row");
 }
 
-// your own line on kick or youtube wears your twitch self's flame or bar (the kept copy of a multi-feed send),
-// a stranger's never does, and the flame is never beside the bar
+// a picked heatsync badge trails the name; unknown ids draw nothing
 #[test]
-fn your_own_kick_and_youtube_lines_wear_your_twitch_marks() {
+fn a_non_subs_picked_badge_trails_the_name() {
+  use crate::cosmetics::{Cosmetic, hsbadge};
+  let mut res = Res::new(1.0);
+  let m = marked("42");
+  let width = |res: &mut Res| layout_row(res, "c", &m, 0, 400, NO_OPTS).layout.width();
+  let before = width(&mut res);
+  let def = hsbadge::parse(Some(&serde_json::json!("plus_12m")));
+  res.cosmetics.seed(PaintId::Twitch(42), Cosmetic { hs_badge: def, ..Default::default() });
+  assert_eq!(before_name(&mut res, &m), (0, 0), "after the name, not before it, and no picture");
+  assert!(width(&mut res) > before + 4.0, "the glyph takes room after the name");
+  // a badged chatter's heat bar still shows
+  res.heats.put("bob", 120);
+  assert_eq!(before_name(&mut res, &m).0, BAR_W);
+  // someone else's badge never moves this chatter's
+  res.heats.put("bob", 0);
+  let mut other = marked("43");
+  other.login = "other".into();
+  assert_eq!(before_name(&mut res, &other), (0, 0));
+}
+
+// every active plus member has the badge from the first day, the art of the highest step at or under their whole
+// months, before the name
+#[test]
+fn a_sub_wears_the_logo_badge_of_their_step() {
+  let mut res = Res::new(1.0);
+  let m = marked("42");
+  for (months, tier) in [
+    (0, 0),
+    (1, 1),
+    (2, 2),
+    (3, 3),
+    (5, 3),
+    (6, 6),
+    (11, 9),
+    (12, 12),
+    (23, 18),
+    (24, 24),
+    (59, 48),
+    (60, 60),
+    (119, 108),
+    (120, 120),
+    (999, 120),
+  ] {
+    subbed(&mut res, PaintId::Twitch(42), months);
+    let want = sub_id(&mut res, tier);
+    assert_eq!(badge_ids(&mut res, &m), [want], "{months} months");
+    let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
+    assert_eq!(l.nick.start, 0, "a picture, no text before the name");
+  }
+  // the 17 steps are 17 pictures
+  let ids: Vec<_> = crate::cosmetics::plus::TIERS.iter().map(|&t| sub_id(&mut res, t)).collect();
+  assert!(ids.iter().enumerate().all(|(i, a)| ids[i + 1..].iter().all(|b| a != b)));
+  // asked for at the badge's height through the one image loader, nothing else
+  subbed(&mut res, PaintId::Twitch(42), 14);
+  badge_ids(&mut res, &m);
+  let id = sub_id(&mut res, 12);
+  res.images.want(id);
+  let (_, url, target) = res.images.take_wanted().remove(0);
+  assert_eq!(
+    (&*url, target),
+    ("https://heatsync.org/assets/badges/sub/sub-012-18.png", crate::ui::res::BADGE_PX as u32)
+  );
+}
+
+// a 2x screen is asked for the 36px file, at the badge's physical height
+#[test]
+fn a_sub_badge_is_the_36px_file_on_a_2x_screen() {
+  let mut res = Res::new(2.0);
+  subbed(&mut res, PaintId::Twitch(42), 14);
+  let m = marked("42");
+  let id = sub_id(&mut res, 12);
+  assert_eq!(badge_ids(&mut res, &m), [id]);
+  res.images.want(id);
+  let (_, url, target) = res.images.take_wanted().remove(0);
+  assert_eq!(&*url, "https://heatsync.org/assets/badges/sub/sub-012-36.png");
+  assert_eq!(target & 0x7fff, 36, "the badge's height on this screen");
+  // the layout holds the same square as every other badge until it lands
+  assert_eq!(res.images.px(crate::ui::res::BADGE_PX), 36);
+}
+
+// five years and up are animated, unless emotes are set not to move: then the still
+#[test]
+fn from_five_years_the_badge_moves_unless_motion_is_off() {
+  let mut res = Res::new(1.0);
+  let m = marked("42");
+  let asked = |res: &mut Res, months: i64| {
+    subbed(res, PaintId::Twitch(42), months);
+    let ids = badge_ids(res, &m);
+    res.images.want(ids[0]);
+    res.images.take_wanted().remove(0).1.to_string()
+  };
+  assert!(asked(&mut res, 61).ends_with("sub-060-18.webp"));
+  assert!(asked(&mut res, 300).ends_with("sub-120-18.webp"));
+  assert!(asked(&mut res, 59).ends_with("sub-048-18.png"), "under five years: a still");
+  res.look.animate_emotes = false;
+  assert!(asked(&mut res, 61).ends_with("sub-060-18.png"), "motion off: the png");
+  assert!(asked(&mut res, 300).ends_with("sub-120-18.png"));
+}
+
+// no plus, no badge: a stranger, someone with a pick, someone whose plus ran out (the answer carries no date)
+#[test]
+fn a_non_sub_and_a_lapsed_sub_wear_no_sub_badge() {
+  use crate::cosmetics::Cosmetic;
+  let mut res = Res::new(1.0);
+  let m = marked("42");
+  assert!(badge_ids(&mut res, &m).is_empty(), "a stranger");
+  res.cosmetics.seed(PaintId::Twitch(42), Cosmetic { plus: None, ..Default::default() });
+  assert!(badge_ids(&mut res, &m).is_empty(), "lapsed: the answer has no date");
+  subbed(&mut res, PaintId::Twitch(42), 30);
+  assert_eq!(badge_ids(&mut res, &m).len(), 1);
+  res.cosmetics.put(&PaintId::Twitch(42), Some(Cosmetic { plus: None, ..Default::default() }));
+  assert!(badge_ids(&mut res, &m).is_empty(), "a later answer without the date takes it away");
+  // a junk date is no date
+  let junk = crate::cosmetics::parse(
+    &serde_json::json!({}),
+    None,
+    Some(&serde_json::json!("not a date")),
+    None,
+    &mut Default::default(),
+  );
+  assert!(junk.is_none());
+}
+
+// one heatsync mark per name: a sub's picked badge stays quiet, a non-sub keeps theirs, never both, never a `+`
+#[test]
+fn a_sub_wears_one_mark_and_never_a_plus() {
+  use crate::cosmetics::{Cosmetic, hsbadge};
+  let mut res = Res::new(1.0);
+  let mut m = marked("42");
+  m.color = theme::blue();
+  let width = |res: &mut Res, m: &Message| layout_row(res, "c", m, 0, 400, NO_OPTS).layout.width();
+  let ember = hsbadge::parse(Some(&serde_json::json!("ember")));
+  let since = crate::util::time::now_ms() - 14 * MONTH_MS - 60_000;
+  res.cosmetics.seed(PaintId::Twitch(42), Cosmetic { plus: Some(since), ..Default::default() });
+  let sub_only = width(&mut res, &m);
+  res.cosmetics.seed(PaintId::Twitch(42), Cosmetic { plus: Some(since), hs_badge: ember, ..Default::default() });
+  assert_eq!(width(&mut res, &m), sub_only, "the pick draws nothing beside the sub badge");
+  assert_eq!(badge_ids(&mut res, &m).len(), 1, "one picture");
+  // the bare name row, for what the name alone takes
+  let bare = width(&mut Res::new(1.0), &m);
+  assert!(sub_only > bare, "the badge takes room before the name");
+  // nothing after the name: no `+` (bold, dim pixels) and no glyph; the room is the picture's alone
+  let badge_room = sub_only - bare;
+  assert!(badge_room < 40.0, "a picture and its gap, not a picture and a `+`: {badge_room}");
+  // a non-sub's pick still shows
+  res.cosmetics.seed(PaintId::Twitch(42), Cosmetic { hs_badge: ember, ..Default::default() });
+  assert!(width(&mut res, &m) > bare + 4.0 && badge_ids(&mut res, &m).is_empty());
+}
+
+// the badge is for every platform the plus answer covers, by that platform's own account id, and sits first
+// before the bar
+#[test]
+fn a_kick_sub_wears_it_and_the_bar_follows_the_badge() {
+  let mut res = Res::new(1.0);
+  let mut k = marked("99");
+  (k.platform, k.login) = (Platform::Kick, "bob".into());
+  subbed(&mut res, PaintId::Kick(99), 7);
+  let want = sub_id(&mut res, 6);
+  assert_eq!(badge_ids(&mut res, &k), [want]);
+  // the same number as a twitch id is someone else
+  let mut twitch = marked("99");
+  twitch.platform = Platform::Twitch;
+  assert!(badge_ids(&mut res, &twitch).is_empty());
+  // twitch: badge then bar
+  let m = marked("42");
+  subbed(&mut res, PaintId::Twitch(42), 0);
+  res.heats.get("bob");
+  res.heats.put("bob", 300);
+  let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
+  assert_eq!((l.nick.start, l.boxes.len()), (BAR_W, 1));
+  // a system line has none
+  let mut s = Message::system(1, Platform::Twitch, "raid");
+  s.user_id = "42".into();
+  s.login = "bob".into();
+  assert!(badge_ids(&mut res, &s).is_empty());
+}
+
+// the parent of a reply is a name too: a sub parent wears the badge before their @name, not a `+` after it
+#[test]
+fn a_reply_to_a_sub_shows_the_badge_before_the_parent() {
+  let mut res = Res::new(1.0);
+  let mut m = said("amy", "lol");
+  m.reply_to = Some("wollip".into());
+  m.reply_text = Some("short one".into());
+  res.chatters.learned(Platform::Twitch, "wollip", theme::cyan(), Some(PaintId::Twitch(7)));
+  assert!(badge_ids(&mut res, &m).is_empty());
+  subbed(&mut res, PaintId::Twitch(7), 25);
+  let want = sub_id(&mut res, 24);
+  assert_eq!(badge_ids(&mut res, &m), [want]);
+  let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
+  // the picture is part of the header's first line, before the mention
+  assert!(l.mentions.first().is_some_and(|r| r.range.start > 0), "the mention starts after the picture's slot");
+}
+
+// the sub's words are on the card and the name popup, the plus is not
+#[test]
+fn the_plus_mark_is_gone_from_rows() {
+  let mut res = Res::new(1.0);
+  let mut m = marked("42");
+  m.color = theme::blue();
+  let base = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
+  subbed(&mut res, PaintId::Twitch(42), 2);
+  let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
+  assert_eq!(l.nick, base.nick);
+  // the text is the same: the badge is a picture, no `+` is added after the name
+  assert_eq!(l.text, base.text, "no + in the words");
+}
+
+// the badge really draws: a sub's row with the picture landed lights the badge's square before the name. with
+// the site's art on disk (HSC_LADDER=<the folder of sub-MMM-NN.png files>) the real art is used, and HSC_PNG=/path.png
+// saves rows for every step (1x on top, 2x below) to look at; without it the picture is a solid square
+#[test]
+fn the_sub_badge_rows_draw_the_picture_at_1x_and_2x() {
+  let steps = crate::cosmetics::plus::TIERS;
+  let ladder = std::env::var("HSC_LADDER").ok();
+  let mut shots: Vec<Canvas> = Vec::new();
+  for scale in [1.0f32, 2.0] {
+    let mut res = Res::new(scale);
+    let mut v = ChatView::new(40, "c".into());
+    v.zebra = false;
+    let (w, rows) = ((220.0 * scale) as i32, steps.len() as i32);
+    v.resize(w);
+    for (i, months) in steps.iter().enumerate() {
+      let mut m = said(&format!("sub{months:03}m"), "hello");
+      m.user_id = (100 + i).to_string().into();
+      m.color = theme::fg();
+      subbed(&mut res, PaintId::Twitch(100 + i as u64), i64::from(*months));
+      v.push(m);
+    }
+    let line = (res.text.line_px * res.look.spacing).round() as i32;
+    // room to spare: a row with a picture in it may stand a little taller than a bare line
+    let area = Rect::new(0, 0, w, rows * (line + 8 * scale as i32));
+    let mut c = Canvas::new(area.w, area.h);
+    v.draw(&mut c, &mut res, area, area);
+    // the first draw asked for the pictures; hand them over the way the net thread does, then draw again
+    let asked = res.images.take_wanted();
+    assert_eq!(asked.len(), steps.len(), "each step asked for once");
+    for (id, url, target) in asked {
+      let h = target & 0x7fff;
+      let file = url.rsplit('/').next().unwrap().replace(".webp", ".png");
+      let real = ladder.as_ref().and_then(|d| std::fs::read(std::path::Path::new(d).join(file)).ok());
+      let made = match real {
+        Some(bytes) => crate::images::decode::decode(&bytes, target),
+        None => Ok(crate::images::decode::Decoded {
+          w: h,
+          h,
+          frames: vec![crate::images::decode::Frame {
+            rgba: [255, 0, 255, 255].repeat((h * h) as usize).into(),
+            delay_ms: 0,
+          }],
+        }),
+      };
+      assert!(made.is_ok(), "{url} decodes");
+      // true when the row must lay out again; a picture the size the row guessed needs no relayout
+      res.images.loaded(id, target, made);
+    }
+    v.relayout();
+    let mut c = Canvas::new(area.w, area.h);
+    v.draw(&mut c, &mut res, area, area);
+    if ladder.is_none() {
+      let side = 18 * scale as usize;
+      let magenta = c.px.iter().filter(|&&p| p == 0xff00ff).count();
+      assert_eq!(
+        magenta,
+        steps.len() * side * side,
+        "every row's badge is a square, at {scale}x, canvas {}x{}",
+        c.w,
+        c.h
+      );
+    }
+    shots.push(c);
+  }
+  if let Ok(path) = std::env::var("HSC_PNG") {
+    let (w, h) = (shots[1].w as usize, (shots[0].h + shots[1].h) as usize);
+    let mut rgb = Vec::with_capacity(w * h * 3);
+    for c in &shots {
+      for y in 0..c.h as usize {
+        for x in 0..w {
+          let p = if x < c.w as usize { c.px[y * c.w as usize + x] } else { 0 };
+          rgb.extend_from_slice(&[(p >> 16) as u8, (p >> 8) as u8, p as u8]);
+        }
+      }
+    }
+    let mut enc = png::Encoder::new(std::io::BufWriter::new(std::fs::File::create(path).unwrap()), w as u32, h as u32);
+    enc.set_color(png::ColorType::Rgb);
+    enc.set_depth(png::BitDepth::Eight);
+    enc.write_header().unwrap().write_image_data(&rgb).unwrap();
+  }
+}
+
+// your own line on kick or youtube wears your twitch self's heat bar (the kept copy of a multi-feed send), a
+// stranger's never does
+#[test]
+fn your_own_kick_and_youtube_lines_wear_your_twitch_bar() {
   let mut res = Res::new(1.0);
   res.senders.set_me(Some(42));
   res.senders.set_names(Some("Bob"), Some("kick_bob"), Some("@YtBob"));
@@ -1983,12 +2265,12 @@ fn your_own_kick_and_youtube_lines_wear_your_twitch_marks() {
   let (own_k, own_y) = (on(Platform::Kick, "Kick-Bob"), on(Platform::Youtube, "@ytbob"));
   let (other_k, other_y) = (on(Platform::Kick, "bob"), on(Platform::Youtube, "@bob"));
   for m in [&own_k, &own_y] {
-    assert_eq!(before_name(&mut res, m).0, FLAME_W, "the flame, with no set loaded for you");
+    assert_eq!(before_name(&mut res, m).0, 0, "no heat yet: nothing, and no flame");
   }
   res.heats.get("bob");
   res.heats.put("bob", 120);
   for m in [&own_k, &own_y] {
-    assert_eq!(before_name(&mut res, m).0, BAR_W, "your twitch heat drives the bar, never beside the flame");
+    assert_eq!(before_name(&mut res, m).0, BAR_W, "your twitch heat drives the bar");
   }
   for m in [&other_k, &other_y] {
     assert_eq!(before_name(&mut res, m).0, 0, "a stranger, even one named like your twitch, wears nothing");
@@ -1997,58 +2279,8 @@ fn your_own_kick_and_youtube_lines_wear_your_twitch_marks() {
   assert_eq!(before_name(&mut res, &own_k).0, 0, "no linked names, no marks");
 }
 
-// a kick or youtube line of a known heatsync user wears the flame, keyed by THAT platform's account id: a stranger
-// does not, a same-numbered twitch user does not, a picked badge takes its place, flair and heat are never asked
 #[test]
-fn a_kick_or_youtube_heatsync_user_wears_the_flame() {
-  let uc = format!("UC{}", "a".repeat(22));
-  let on = |p: Platform, id: &str| {
-    let mut m = marked(id);
-    (m.platform, m.login, m.nick) = (p, "bob".into(), "bob".into());
-    m
-  };
-  let mut res = Res::new(1.0);
-  let (k, y) = (on(Platform::Kick, "99"), on(Platform::Youtube, &uc));
-  assert_eq!((before_name(&mut res, &k).0, before_name(&mut res, &y).0), (0, 0), "strangers wear nothing");
-  assert_eq!(res.presence.take_wanted().len(), 2, "each asked once, by its own account id");
-  assert!(res.heats.take_wanted().is_empty() && res.flairs.take_wanted().is_empty(), "no heat or flair off twitch");
-  assert!(
-    res.presence.answer(&PaintId::Kick(99), true) && res.presence.answer(&PaintId::Youtube(uc.as_str().into()), true)
-  );
-  assert_eq!(before_name(&mut res, &k).0, FLAME_W);
-  assert_eq!(before_name(&mut res, &y).0, FLAME_W);
-  // the same number on another kick account, or as a twitch id, is someone else
-  assert_eq!(before_name(&mut res, &on(Platform::Kick, "98")).0, 0);
-  res.senders.vouch(98);
-  assert_eq!(before_name(&mut res, &on(Platform::Kick, "98")).0, 0, "a twitch 98 is not kick 98");
-  let mut twitch = marked("99");
-  twitch.platform = Platform::Twitch;
-  assert_eq!(before_name(&mut res, &twitch).0, 0, "kick 99 is not twitch 99");
-  // a youtube name equal to a known twitch login is not the same person
-  res.senders.vouch(42);
-  let mut same_name = on(Platform::Youtube, &format!("UC{}", "b".repeat(22)));
-  same_name.login = "bob".into();
-  assert_eq!(before_name(&mut res, &same_name).0, 0);
-  // the flame switch
-  res.look.flame = false;
-  assert_eq!(before_name(&mut res, &k).0, 0);
-}
-
-#[test]
-fn a_picked_badge_replaces_the_flame_on_kick_too() {
-  let mut res = Res::new(1.0);
-  let mut k = marked("99");
-  (k.platform, k.login) = (Platform::Kick, "bob".into());
-  res.presence.known(&PaintId::Kick(99));
-  res.presence.answer(&PaintId::Kick(99), true);
-  assert_eq!(before_name(&mut res, &k).0, FLAME_W);
-  let ember = crate::cosmetics::hsbadge::parse(Some(&serde_json::json!("ember")));
-  res.cosmetics.seed(PaintId::Kick(99), crate::cosmetics::Cosmetic { hs_badge: ember, ..Default::default() });
-  assert_eq!(before_name(&mut res, &k).0, 0, "one heatsync mark per name");
-}
-
-#[test]
-fn the_marks_come_flair_then_flame_then_bar_and_only_on_twitch() {
+fn the_marks_come_flair_then_sub_badge_then_bar_and_flair_and_bar_only_on_twitch() {
   use crate::badges::Badge;
   let mut res = Res::new(1.0);
   let m = marked("42");
@@ -2057,15 +2289,24 @@ fn the_marks_come_flair_then_flame_then_bar_and_only_on_twitch() {
   let sub = Badge { url: "https://static-cdn.jtvnw.net/badges/v1/a/1".into(), bg: None };
   res.flairs.put(42, Some(sub));
   let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
-  // the flair is a picture at the start of the text; the flame follows it
-  assert_eq!((l.boxes.len(), l.nick.start), (1, FLAME_W));
-  let at = |l: &Laid| l.boxes[0].img;
-  assert_eq!(at(&l), res.images.id("https://static-cdn.jtvnw.net/badges/v1/a/1", crate::ui::res::BADGE_PX));
+  assert_eq!((l.boxes.len(), l.nick.start), (1, 0), "the flair is a picture, and a known user adds no flame");
+  let at = |l: &Laid| l.boxes.iter().map(|b| b.img).collect::<Vec<_>>();
+  let flair = res.images.id("https://static-cdn.jtvnw.net/badges/v1/a/1", crate::ui::res::BADGE_PX);
+  assert_eq!(at(&l), [flair]);
+  // a sub: the flair, then the sub badge
+  subbed(&mut res, PaintId::Twitch(42), 8);
+  let badge = sub_id(&mut res, 6);
+  assert_eq!(at(&layout_row(&mut res, "c", &m, 0, 400, NO_OPTS)), [flair, badge], "flair first, then the sub badge");
   res.heats.put("bob", 300);
-  assert_eq!(before_name(&mut res, &m), (BAR_W, 1), "flair, then the bar in place of the flame");
+  let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
+  assert_eq!((l.nick.start, at(&l)), (BAR_W, vec![flair, badge]), "then the bar");
   res.look.sub_flair = false;
-  assert_eq!(before_name(&mut res, &m), (BAR_W, 0), "flair off");
-  // kick and youtube lines never wear them, and never ask
+  assert_eq!(
+    at(&layout_row(&mut res, "c", &m, 0, 400, NO_OPTS)),
+    [badge],
+    "flair off: the sub badge stays, no switch hides it"
+  );
+  // kick and youtube lines never wear a flair or bar, and never ask
   res.heats.take_wanted();
   res.flairs.take_wanted();
   res.look.sub_flair = true;
@@ -2098,7 +2339,7 @@ fn seeing_a_twitch_chatter_asks_once_for_their_heat_and_flair() {
   res.look.sub_flair = false;
   before_name(&mut res, &m);
   assert!(res.heats.take_wanted().is_empty() && res.flairs.take_wanted().is_empty());
-  // a line with no twitch id (heatsync's archive) still gets a bar by login, but no flair or flame
+  // a line with no twitch id (heatsync's archive) still gets a bar by login, but no flair
   let mut res = Res::new(1.0);
   let bare = marked("");
   heated(&mut res, 120, false);
@@ -2126,47 +2367,6 @@ fn a_heat_answer_lays_out_only_that_chatters_lines_again() {
   assert_eq!(bars(&v), [99, 0, 99], "bob's two lines are stale, amy's is not");
   v.draw(&mut c, &mut res, area, area);
   assert_eq!(bars(&v), [BAR_W, 0, BAR_W]);
-}
-
-#[test]
-fn a_plus_member_has_a_tenure_plus_after_the_name_and_never_beside_an_at_name() {
-  use crate::cosmetics::{Cosmetic, id::PaintId};
-  let mut res = Res::new(1.0);
-  let mut m = marked("42");
-  m.color = theme::blue();
-  // grey ink at any shade up to the dim's own (antialiased glyphs rarely land exactly on #808080)
-  let dim = |res: &mut Res, m: &Message| {
-    let mut v = ChatView::new(10, "c".into());
-    v.zebra = false;
-    v.resize(400);
-    v.push(m.clone());
-    let area = Rect::new(0, 0, 400, 40);
-    let mut c = Canvas::new(400, 40);
-    v.draw(&mut c, res, area, area);
-    c.px
-      .iter()
-      .filter(|&&p| {
-        (p >> 16 & 255, p >> 8 & 255, p & 255) == (p & 255, p & 255, p & 255) && (0x40..=0x80).contains(&(p & 255))
-      })
-      .count()
-  };
-  let plain = dim(&mut res, &m);
-  let base = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS).layout.width();
-  // two months on plus: a dim `+`, the ext's #808080, the switches can't hide it
-  let since = crate::util::time::now_ms() - 2 * 2_629_746_000;
-  res.cosmetics.seed(PaintId::Twitch(42), Cosmetic { plus: Some(since), ..Default::default() });
-  (res.cosmetics.on, res.cosmetics.hs_on) = (false, false);
-  assert!(dim(&mut res, &m) > plain + 4, "the + has dim pixels");
-  let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
-  assert!(l.layout.width() > base, "it takes room after the name");
-  // the words come after the name and its +, so the nick range itself is untouched
-  assert_eq!(l.nick, layout_row(&mut Res::new(1.0), "c", &m, 0, 400, NO_OPTS).nick);
-  // someone else writing @bob: no + in their words
-  let mut other = said("al", "@bob hi");
-  other.user_id = "7".into();
-  other.color = theme::blue();
-  let a = dim(&mut res, &other);
-  assert_eq!(a, dim(&mut Res::new(1.0), &other), "an @name in the words never sprouts one");
 }
 
 fn reacted(n: usize, name: &str) -> Message {

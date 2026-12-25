@@ -107,7 +107,7 @@ impl App {
       nick: &nick,
       color: theme::magenta(),
       pronouns: None,
-      plus: None,
+      sub: None,
       tag: ("", theme::fg()),
       rows: &card.rows,
       note: None,

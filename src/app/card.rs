@@ -68,13 +68,14 @@ pub struct Card {
   rect: Rect,
 }
 
-// the plus `+` a card or popup shows after the name: the line's own id, else the twitch id the lookup
-// found (a card opened from an @name)
+// the sub words a card or popup shows after the name ("heatsync sub · 14 months", dim): the
+// line's own id, else the twitch id the lookup found (a card opened from an @name)
 impl App {
-  pub(super) fn plus_ink(&mut self, p: Platform, uid: &str, twitch: Option<u64>) -> Option<u32> {
+  pub(super) fn sub_line(&mut self, p: Platform, uid: &str, twitch: Option<u64>) -> Option<(String, u32)> {
     let id = PaintId::of(p.name(), uid).or(twitch.map(PaintId::Twitch))?;
     let since = self.res.cosmetics.plus(&id)?;
-    Some(crate::cosmetics::plus::ink(since, crate::util::time::now_ms()))
+    let months = crate::cosmetics::plus::months(since, crate::util::time::now_ms());
+    Some((crate::cosmetics::plus::words(months), crate::ui::theme::dim()))
   }
 }
 
@@ -326,9 +327,9 @@ impl App {
     let area = self.chat_area();
     let mine = self.card().and_then(|c| self.note_of(c.who.platform, &c.who.login));
     let pronouns = self.pronouns_of(self.card_twitch_id()).map(str::to_owned);
-    let plus = self.card().map(|c| (c.who.platform, c.who.user_id.clone())).and_then(|(p, uid)| {
+    let sub = self.card().map(|c| (c.who.platform, c.who.user_id.clone())).and_then(|(p, uid)| {
       let twitch = self.card_twitch_id();
-      self.plus_ink(p, &uid, twitch)
+      self.sub_line(p, &uid, twitch)
     });
     let Some(Overlay::Card(c)) = &mut self.overlay else { return None };
     let note = note_of(&c.info);
@@ -342,7 +343,7 @@ impl App {
       nick: &c.who.nick,
       color: c.who.color,
       pronouns: pronouns.as_deref(),
-      plus,
+      sub: sub.as_ref().map(|(w, ink)| (w.as_str(), *ink)),
       tag: tag(c.who.platform),
       rows,
       note,

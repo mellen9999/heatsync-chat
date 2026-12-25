@@ -369,7 +369,7 @@ mod tests {
     }
     // one bad value among good ones takes nothing: the good ones are not applied either
     let mixed = json!({ "kind": "heatsync-settings", "version": 1,
-      "sync": { "ui_settings": { "viMode": false, "zebra": "yes", "flame": false } } });
+      "sync": { "ui_settings": { "viMode": false, "zebra": "yes", "heatBars": false } } });
     assert_eq!(import(&mixed.to_string(), &mine).map(|_| ()), Err(Refused::Value("zebra".into())));
   }
 

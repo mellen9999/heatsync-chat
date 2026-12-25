@@ -141,6 +141,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     s.push('\n');
   }
   let mut ib = Vec::new();
+  let mut boxes = Vec::new();
   if let Some(parent) = m.reply_to.as_ref().filter(|_| !muted) {
     let r0 = s.len();
     dim(&mut s, &mut spans, theme::REPLY_MARK);
@@ -157,6 +158,8 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       let uid = p.paint.clone();
       reply = Some(Mention { range: a..s.len(), login, color: p.color, paint: p.paint, art: None });
       if let Some(uid) = uid {
+        // the parent's sub badge sits before their @name, their picked badge after it
+        super::marks::sub(res, &uid, &s[..a], &mut ib, &mut boxes);
         super::marks::after_name(res, &uid, &mut s, &mut spans, &mut ib);
       }
     } else {
@@ -205,7 +208,6 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   if let Some(x) = x.filter(|x| !x.chan.is_empty() && m.kind != Kind::System) {
     dim(&mut s, &mut spans, &format!("#{} ", x.chan));
   }
-  let mut boxes = Vec::new();
   let mut links = Vec::new();
   let mut link_runs = Vec::new();
   let mut unders: Vec<std::ops::Range<usize>> = Vec::new();

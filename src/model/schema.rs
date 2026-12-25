@@ -236,7 +236,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 103] = [
+pub static DEFS: [Def; 102] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -516,18 +516,6 @@ pub static DEFS: [Def; 103] = [
     ctl: pill!(sub_flair),
     fx: Fx::Look,
     wire: Wire::Bool("subFlair"),
-  },
-  Def {
-    id: "flame",
-    cmd: Some("/flame"),
-    cat: Cat::Display,
-    section: "cosmetics",
-    label: "heatsync user flame",
-    tip: "a flame before the name of a chatter you have seen use heatsync emotes. twitch lines only, never your own. a heat bar replaces it",
-    alias: "fire marker hsflame",
-    ctl: pill!(flame),
-    fx: Fx::Look,
-    wire: Wire::Bool("flame"),
   },
   Def {
     id: "heat_bars",
