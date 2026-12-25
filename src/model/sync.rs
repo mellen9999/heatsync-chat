@@ -1173,7 +1173,8 @@ mod tests {
 
   // every key of a cut switch, as the ext or the site spells it. the site still bridges textBadges: a stale value
   // from here would be wrong, so none of them may ever be written
-  const CUT: [&str; 6] = ["textBadges", "subsystems", "hs_emote_size", "hs_emoji_size", "inlineFeed", "paintMotion"];
+  const CUT: [&str; 7] =
+    ["textBadges", "subsystems", "hs_emote_size", "hs_emoji_size", "inlineFeed", "paintMotion", "messageDensity"];
 
   #[test]
   fn a_sync_write_holds_none_of_the_cut_keys() {

@@ -46,6 +46,7 @@ fn bridged() -> Vec<(String, String)> {
 fn own() -> impl Iterator<Item = &'static Def> {
   DEFS.iter().filter(|d| {
     d.wire == Wire::None
+      && !d.derived()
       && (matches!(d.ctl, Ctl::Pill(..) | Ctl::Pick(..) | Ctl::Zoom | Ctl::Side | Ctl::Counter) || d.id == "theme_code")
   })
 }

@@ -1072,7 +1072,7 @@ fn a_stream_line_of_another_platform_wears_its_tag_off_a_merged_tab() {
   assert_eq!(start(&mut res, &chat), 0, "a chat line still follows its tab and the switch");
 }
 
-// the chat look: the clock before a line, its format, platform tags, line spacing, emote size
+// the chat look: the clock before a line, its format, platform tags, emote size
 #[test]
 fn the_look_changes_what_a_row_is_made_of() {
   let mut res = Res::new(1.0);
@@ -1097,11 +1097,9 @@ fn the_look_changes_what_a_row_is_made_of() {
   assert_eq!(at(&mut res, on), "00:00:00 ".len(), "24h with seconds");
   res.look.seconds = false;
   res.look.twelve = true;
-  // line spacing: 22 and 26 are +10% and +30% of the 20px line
+  // rows are one height, the 20px line: there is no spacing option
   let h = |res: &mut Res| layout_row(res, "c", &m, 0, 600, NO_OPTS).layout.height().round() as i32;
-  let tight = h(&mut res);
-  res.look.spacing = 1.3;
-  assert_eq!((tight, h(&mut res)), (20, 26));
+  assert_eq!(h(&mut res), 20);
 }
 
 // readable names off keeps the platform's raw color; dim timeouts off leaves a timed-out line as it was
@@ -2189,7 +2187,7 @@ fn the_sub_badge_rows_draw_the_picture_at_1x_and_2x() {
       subbed(&mut res, PaintId::Twitch(100 + i as u64), i64::from(*months));
       v.push(m);
     }
-    let line = (res.text.line_px * res.look.spacing).round() as i32;
+    let line = res.text.line_px.round() as i32;
     // room to spare: a row with a picture in it may stand a little taller than a bare line
     let area = Rect::new(0, 0, w, rows * (line + 8 * scale as i32));
     let mut c = Canvas::new(area.w, area.h);
@@ -2393,7 +2391,7 @@ fn reaction_chips_fit_on_the_line_or_take_one_extra() {
   let h = |v: &mut ChatView, res: &mut Res, i| v.height_at(i, res);
   let (none, fits, many) = (h(&mut v, &mut res, 0), h(&mut v, &mut res, 1), h(&mut v, &mut res, 2));
   assert_eq!(fits, none, "chips that fit add no height");
-  let line = (res.text.line_px * res.look.spacing).round() as i32;
+  let line = res.text.line_px.round() as i32;
   assert_eq!(many, none + line, "too many: exactly one extra line");
   let laid = layout_row(&mut res, "c", &v.rows[2].msg, 0, 420, opts!(v));
   assert!(laid.chips.len() < 32 && !laid.chips.is_empty(), "the rest folded into +N");

@@ -56,7 +56,7 @@ pub enum Fx {
   Media,
   // streamer mode flipped: previews, whisper rows and the marker follow
   Streamer,
-  // the chat look changed (clock, stripes, name colors, tags, emote size, spacing, animation, dimming):
+  // the chat look changed (clock, stripes, name colors, tags, emote size, animation, dimming):
   // the look is rebuilt and every line laid out again
   Look,
   // the partial-link rule flipped: lay every line out again
@@ -197,10 +197,19 @@ impl Wire {
   }
 }
 
-// settings with no row on the settings screen: another control owns them. the picker's here chip is the only switch
-// for picker_room_only (alt+h, a click); it flips and saves the same setting, so the key, /pickerhere, the file, the
-// presets and the account sync all stay
-const NO_ROW: [&str; 1] = ["picker_room_only"];
+// settings with no row on the settings screen: another control owns them, or the slash command is the way in. the
+// picker's here chip is the only switch for picker_room_only (alt+h, a click); it flips and saves the same setting, so
+// the key, /pickerhere, the file, the presets and the account sync all stay. streamer_sounds is a side switch of
+// streamer mode: its row went, the key and /streamersounds stay. ping_file is the wav behind `custom`: picking custom in
+// the mention sound row asks for it (a `/pingfile ` ready to finish), so it has no row of its own; the key and
+// /pingfile stay. theme_code is the theme's copy and paste: y and p on the theme row do it, /themecode too; the key
+// and the word stay
+const NO_ROW: [&str; 7] =
+  ["picker_room_only", "streamer_sounds", "timestamps", "time_fmt", "timestamp_seconds", "ping_file", "theme_code"];
+
+// rows that only read and write other rows' keys (the clock row sets timestamps, time_fmt and timestamp_seconds): the
+// settings file, the backup and the account never hold them, so a value is never kept twice
+const DERIVED: [&str; 1] = ["clock"];
 
 // the key part for a section's name: its letters and digits, joined by underscores
 fn section_key(s: &str) -> String {
@@ -236,7 +245,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 103] = [
+pub static DEFS: [Def; 102] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -279,7 +288,7 @@ pub static DEFS: [Def; 103] = [
     cat: Cat::Display,
     section: "theme",
     label: "theme",
-    tip: "the colours of everything: a preset, or custom for your own. dark only: a light pick is darkened so text stays readable. /theme gruvbox",
+    tip: "the colours of everything: a preset, or custom for your own. dark only: a light pick is darkened so text stays readable. y copies the theme's code to share, p pastes one you were sent (or /themecode). /theme gruvbox",
     alias: "colors colours palette scheme skin dark gruvbox nord dracula solarized catppuccin tokyonight",
     ctl: Ctl::Pick(
       &crate::model::settings::Scheme::CHOICE,
@@ -323,6 +332,18 @@ pub static DEFS: [Def; 103] = [
     alias: "unread marker divider new messages",
     ctl: pill!(read_line),
     fx: Fx::ReadLine,
+    wire: Wire::None,
+  },
+  Def {
+    id: "clock",
+    cmd: Some("/clock"),
+    cat: Cat::Display,
+    section: "chat messages",
+    label: "clock",
+    tip: "a time on each message: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
+    alias: "clock timestamp timestamps time 12h 24h seconds am pm precise",
+    ctl: Ctl::Pick(&crate::model::settings::CLOCK, |s| s.clock(), |s, i| s.set_clock(i)),
+    fx: Fx::Look,
     wire: Wire::None,
   },
   Def {
@@ -576,19 +597,6 @@ pub static DEFS: [Def; 103] = [
     ctl: pill!(pronouns),
     fx: Fx::None,
     wire: Wire::Bool("hs_show_pronouns"),
-  },
-  Def {
-    id: "line_height",
-    cmd: Some("/lineheight"),
-    cat: Cat::Display,
-    section: "density",
-    label: "line height",
-    tip: "chat row line height: 20 is tight, 22 and 26 add room between lines. /lineheight 22",
-    alias: "lineHeight line spacing messageDensity density compact cozy",
-    ctl: pick!(line_height, LineHeight),
-    fx: Fx::Look,
-    // the ext has the two-step messageDensity: its compact is our 20, its cozy is 22 or 26
-    wire: Wire::Alias("messageDensity", &[("20", "compact"), ("22", "cozy"), ("26", "cozy")]),
   },
   Def {
     id: "feed_oldest",
@@ -956,7 +964,7 @@ pub static DEFS: [Def; 103] = [
     cat: Cat::Notifs,
     section: "when you get @mentioned",
     label: "mention sound",
-    tip: "which sound plays when someone @s you: ping, blip, knock, chime, or custom (your own wav file, set in custom sound file). you hear it as you pick. stays on this computer. /pingsound chime",
+    tip: "which sound plays when someone @s you: ping, blip, knock, chime, or custom, a wav file of yours (up to 2mb, 3 seconds). picking custom asks for the file; /pingfile does too. you hear it as you pick. stays on this computer. /pingsound chime",
     alias: "ping audio tone sound chime blip knock wav custom",
     ctl: pick!(ping_sound, PingSound),
     fx: Fx::Ping,
@@ -1003,24 +1011,12 @@ pub static DEFS: [Def; 103] = [
     cmd: Some("/titleflash"),
     cat: Cat::Notifs,
     section: "when the window is away",
-    label: "title flash",
-    tip: "the window title flashes who @'d you until you come back to the window",
-    alias: "mentionTitleFlash tab title flash",
+    label: "flash when away",
+    tip: "the window title flashes who @'d you and the taskbar entry lights up, until you come back to the window. muted channels and streamer mode hold the light back, like the ping",
+    alias: "mentionTitleFlash tab title flash taskbar urgent attention tag blink dock",
     ctl: pill!(title_flash),
     fx: Fx::None,
     wire: Wire::Bool("mentionTitleFlash"),
-  },
-  Def {
-    id: "taskbar_flash",
-    cmd: Some("/taskbarflash"),
-    cat: Cat::Notifs,
-    section: "when the window is away",
-    label: "taskbar flash",
-    tip: "your taskbar entry lights up when someone @s you and the window is not in front. muted channels and streamer mode hold it back, like the ping. stays on this computer",
-    alias: "urgent attention taskbar tag highlight blink dock",
-    ctl: pill!(taskbar_flash),
-    fx: Fx::None,
-    wire: Wire::None,
   },
   Def {
     id: "streamer",
@@ -1384,7 +1380,7 @@ pub static DEFS: [Def; 103] = [
     wire: Wire::None,
   },
   // no show_weapons row: the server never flags weapons (sub-score ignored, migration 360 stripped the labels), so the
-  // pill did nothing while reading as a filter. Settings::show_weapons, Cat::Weapons and any stored value stay.
+  // pill did nothing while reading as a filter. Cat::Weapons stays, always hidden, and a stored value stays in the file (settings/kept.rs).
   Def {
     id: "show_drugs",
     cmd: Some("/drugs"),
@@ -1487,6 +1483,16 @@ pub fn def(id: &str) -> Option<&'static Def> {
   DEFS.iter().find(|d| d.id == id)
 }
 
+// settings that folded into another row: (old id, old slash word, the row it joined). the word and the id keep working
+// on the one they joined
+const MERGED: [(&str, &str, &str); 1] = [("taskbar_flash", "/taskbarflash", "title_flash")];
+
+// the row an old id (`taskbar_flash`) or slash word (`/taskbarflash`, or without its slash) joined
+pub fn merged_into(word: &str) -> Option<&'static Def> {
+  let w = word.trim_start_matches('/');
+  MERGED.iter().find(|(id, cmd, _)| *id == w || cmd.trim_start_matches('/') == w).and_then(|(.., to)| def(to))
+}
+
 // `/vi` -> its row. exact word only
 pub fn by_cmd(word: &str) -> Option<&'static Def> {
   DEFS.iter().find(|d| d.cmd == Some(word))
@@ -1582,11 +1588,6 @@ impl Def {
     }
   }
 
-  // a row that does nothing right now, so the screen draws it dim (the sound file while the sound isn't custom)
-  pub fn idle(&self, s: &Settings) -> bool {
-    self.id == "ping_file" && s.ping_sound != crate::model::settings::PingSound::Custom
-  }
-
   // a Pick row's value name now
   pub fn picked(&self, s: &Settings) -> Option<&'static str> {
     match self.ctl {
@@ -1625,6 +1626,11 @@ impl Def {
   // whether the settings screen draws it
   pub fn has_row(&self) -> bool {
     !NO_ROW.contains(&self.id)
+  }
+
+  // whether it only reads and writes other rows' keys, and so is never written to the file, the backup or the account
+  pub fn derived(&self) -> bool {
+    DERIVED.contains(&self.id)
   }
 
   // every word of the query must appear in the label, tip, section, category, key or alias (the ext's search)
@@ -1677,6 +1683,19 @@ mod tests {
     assert!(DEFS.iter().filter(|d| !d.has_row()).count() == NO_ROW.len());
   }
 
+  // the streamer mode side switch has no row: the stored key and /streamersounds still work, and a saved value loads
+  #[test]
+  fn streamer_sounds_has_no_row_but_keeps_its_key_and_command() {
+    let d = def("streamer_sounds").unwrap();
+    assert!(!d.has_row() && d.cmd == Some("/streamersounds") && def("streamer").unwrap().has_row());
+    let mut s = Settings::default();
+    assert!(d.put(&mut s, true) && s.streamer_sounds);
+    assert!(s.render().contains("streamer_sounds=true\n"));
+    assert!(Settings::parse("streamer_sounds=true\n").streamer_sounds);
+    assert_eq!(by_cmd("/streamersounds").map(|d| d.id), Some("streamer_sounds"));
+    assert_eq!(switch_for("/streamersounds").map(|d| d.id), Some("streamer_sounds"));
+  }
+
   #[test]
   fn ids_and_commands_are_unique_and_lowercase() {
     for (i, d) in DEFS.iter().enumerate() {
@@ -1715,7 +1734,6 @@ mod tests {
     assert_eq!(place("zoom"), place("font_family") + 1, "zoom sits next to the font");
     assert_eq!(home("auto_hide"), (Cat::Chat, "input"));
     assert_eq!(place("auto_hide"), place("vi") + 1, "auto-hide sits beside vi mode");
-    assert_eq!(home("title_flash"), home("taskbar_flash"));
     assert_eq!(home("title_flash").1, "when the window is away");
     assert_ne!(home("title_flash"), home("mention_volume"));
   }
@@ -1734,11 +1752,11 @@ mod tests {
 
   #[test]
   fn pick_rows_read_write_and_name_their_values() {
-    let d = def("line_height").unwrap();
+    let d = def("time_fmt").unwrap();
     let mut s = Settings::default();
-    assert_eq!((d.picked(&s), d.at(&s)), (Some("20"), Some(0)));
-    assert!(d.pick(&mut s, " 26 ") && d.at(&s) == Some(2));
-    assert!(!d.pick(&mut s, "21") && !d.choose(&mut s, 3));
+    assert_eq!((d.picked(&s), d.at(&s)), (Some("24h"), Some(0)));
+    assert!(d.pick(&mut s, " 12h ") && d.at(&s) == Some(1));
+    assert!(!d.pick(&mut s, "9h") && !d.choose(&mut s, 2));
     assert!(d.on(&s).is_none() && !d.put(&mut s, true));
     assert!(def("zebra").unwrap().picked(&s).is_none());
     // every pick row's names are lowercase
@@ -1751,6 +1769,7 @@ mod tests {
   #[test]
   fn words_rows_read_write_and_refuse_what_does_not_fit() {
     let d = def("ping_file").unwrap();
+    assert!(!d.has_row(), "no row: custom in the mention sound row asks for it");
     let mut s = Settings::default();
     assert_eq!(d.texted(&s), Some(""));
     assert!(d.text_put(&mut s, "  ~/s/Ding.wav "));
@@ -1800,7 +1819,11 @@ mod tests {
   fn weapons_has_no_row_but_keeps_its_value() {
     assert!(DEFS.iter().all(|d| d.id != "show_weapons"));
     assert!(by_cmd("/weapons").is_none());
-    assert!(!crate::model::settings::Settings::default().show_weapons);
+    use crate::heatsync::content::Cat;
+    let mut s = crate::model::settings::Settings::parse("show_weapons=true\n");
+    assert!(!s.set_content(Cat::Weapons, true), "the site saying yes moves nothing");
+    assert!(s.content().iter().all(|(c, on)| *c != Cat::Weapons || !*on));
+    assert!(s.render().contains("show_weapons=true\n"), "what was saved stays saved");
   }
 
   // the account's two doors live on the site: a row opens its page (enter), holds no value and syncs nothing

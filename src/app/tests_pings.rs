@@ -77,14 +77,14 @@ fn a_muted_tab_still_gets_the_mention_but_no_flash() {
 
 // the taskbar entry lights up for a mention while the window is away, through the one door the ping and the
 // popup use, so it holds the same rules: not while you look, not for a muted channel, not while streamer mode
-// holds sounds back, not when its own switch is off, and once per time away
+// holds sounds back, not when the flash switch is off (the one switch of the title too), and once per time away
 #[test]
 fn a_mention_while_away_lights_the_taskbar_by_the_ping_rules() {
   use crate::model::schema::Fx;
   use crate::model::settings::Streamer as Mode;
   fresh();
   let mut a = app();
-  assert!(a.set.taskbar_flash, "on by default");
+  assert!(a.set.title_flash, "on by default");
   a.focused = true;
   ping(&mut a, "forsen");
   assert!(!a.attention, "you are looking: nothing to light");
@@ -93,10 +93,14 @@ fn a_mention_while_away_lights_the_taskbar_by_the_ping_rules() {
   ping(&mut a, "forsen");
   assert!(!a.attention, "a muted channel stays dark");
   a.pings.set_mute(Platform::Twitch, "forsen", false);
-  a.set.taskbar_flash = false;
+  a.set.title_flash = false;
   ping(&mut a, "forsen");
-  assert!(!a.attention, "its own switch is off");
-  a.set.taskbar_flash = true;
+  assert!(!a.attention && a.flash.is_none(), "the one flash switch is off: no taskbar light, no title flash");
+  a.set.title_flash = true;
+  ping(&mut a, "forsen");
+  assert!(a.attention && a.flash.is_some(), "on: the one switch lights both");
+  a.attention = false;
+  a.flash = None;
   a.set.streamer = Mode::On;
   a.applied(Fx::Streamer);
   ping(&mut a, "forsen");

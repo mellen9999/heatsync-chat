@@ -153,6 +153,9 @@ enum Do {
   Adjust(bool),
   Keys,
   Settings,
+  // y / p on the theme row: copy the theme's code, paste one
+  ThemeCopy,
+  ThemePaste,
 }
 
 impl Screen {
@@ -344,12 +347,7 @@ fn settings_lines(q: &str, set: &Settings) -> (Vec<L>, Vec<Target>) {
         (if d.fx == Fx::Font { opens(shown) } else { shown }, None)
       }
     };
-    // a row with nothing to do yet reads dim, and says when it will
-    lines.push(if d.idle(set) {
-      L::Tint { a: d.label_t().to_owned(), b: f("settings.screen.custom_only", &[("value", &b)]), ink: theme::dim() }
-    } else {
-      L::Row { a: d.label_t().to_owned(), b, pill }
-    });
+    lines.push(L::Row { a: d.label_t().to_owned(), b, pill });
     targets.push(Target::Def(d));
   }
   // the backup, then the reset: both touch every setting, so they sit last, away from the cursor's start
@@ -704,7 +702,9 @@ impl App {
     let (ctrl, alt) = (self.mods.control_key(), self.mods.alt_key());
     let accepts = self.ime.accepts_key_text();
     let Some(s) = self.screen.as_mut() else { return };
-    let (lines, _) = s.lines(&self.set);
+    let (lines, targets) = s.lines(&self.set);
+    // y and p on the theme row: yank and put its code, the way the vim keys everywhere else do
+    let on_theme = !ctrl && !alt && matches!(targets.get(s.st.at), Some(Target::Def(d)) if d.id == "theme");
     let chord = std::mem::take(&mut s.chord);
     let half = (self.canvas.h / self.res.text.line_px.max(1.0) as i32 / 2).max(1);
     let mut act = Do::Nothing;
@@ -756,6 +756,8 @@ impl App {
         }
         Key::Character("?") if s.page == Page::Settings => act = Do::Keys,
         Key::Character("?") => act = Do::Settings,
+        Key::Character("y") if on_theme => act = Do::ThemeCopy,
+        Key::Character("p") if on_theme => act = Do::ThemePaste,
         Key::Named(NamedKey::Enter | NamedKey::Space) if !ctrl => act = Do::Toggle,
         Key::Character("l") | Key::Named(NamedKey::ArrowRight) => act = Do::Adjust(true),
         Key::Character("h") | Key::Named(NamedKey::ArrowLeft) => act = Do::Adjust(false),
@@ -775,6 +777,8 @@ impl App {
       Do::Settings => self.open_screen(Page::Settings),
       Do::Toggle => self.screen_pick(None),
       Do::Adjust(up) => self.screen_pick(Some(up)),
+      Do::ThemeCopy => self.theme_copy(),
+      Do::ThemePaste => self.theme_paste(),
     }
   }
 
@@ -802,6 +806,11 @@ impl App {
         Ctl::Pick(c, get, _) => {
           let (n, at) = (c.names.len(), get(&self.set));
           self.pick_to(d, (at + if adjust.unwrap_or(true) { 1 } else { n - 1 }) % n);
+          // custom plays a file of yours: the screen steps aside with `/pingfile ` typed, ready for the path
+          if d.fx == Fx::Ping && self.set.ping_sound == crate::model::settings::PingSound::Custom {
+            self.close_screen();
+            self.type_into_line("/pingfile ");
+          }
         }
         // a list: its own screen
         Ctl::Rules if adjust.is_none() => self.list_open(Kind::Rules),
@@ -816,15 +825,6 @@ impl App {
         Ctl::Buttons(..) if adjust.is_none() => self.list_open(Kind::Buttons),
         // the font row picks from the installed families
         Ctl::Text(..) if adjust.is_none() && d.fx == Fx::Font => self.fonts_open(),
-        // the theme code row copies the code
-        Ctl::Text(..) if adjust.is_none() && d.fx == Fx::Theme => self.theme_copy(),
-        // the other words rows live in a slash command: leave with it ready to finish
-        Ctl::Text(..) if adjust.is_none() => {
-          self.close_screen();
-          if let Some(c) = d.cmd {
-            self.type_into_line(&format!("{c} "));
-          }
-        }
         Ctl::Rules
         | Ctl::Reasons
         | Ctl::People
@@ -1067,60 +1067,97 @@ mod tests {
     assert!(lines.windows(2).all(|w| !(matches!(w[0], L::Head(_)) && matches!(w[1], L::Head(_)))));
   }
 
-  // the sound rows: the pick shows by name, the file by its file name (never the folders), and enter on the
-  // file row leaves with its command typed, ready for the path
+  // settings that went into another row or to a slash command have no row of their own, and the one they joined does
   #[test]
-  fn the_sound_rows_show_a_name_and_enter_on_the_file_row_types_its_command() {
-    let mut set = Settings::default();
+  fn folded_settings_have_no_row_of_their_own() {
+    let (_, targets) = settings_lines("", &Settings::default());
+    let on_screen = |id: &str| targets.iter().any(|t| matches!(t, Target::Def(d) if d.id == id));
+    for gone in ["streamer_sounds", "timestamps", "time_fmt", "timestamp_seconds", "ping_file", "theme_code"] {
+      assert!(!on_screen(gone), "{gone}");
+    }
+    for kept in ["streamer", "clock", "ping_sound", "theme"] {
+      assert!(on_screen(kept), "{kept}");
+    }
+  }
+
+  // the clock row steps off, 24h, 24h+s, 12h, 12h+s and round to off. each step is the three stored keys and the chat
+  // look, saved the way the old rows saved them
+  #[test]
+  fn the_clock_row_steps_the_three_stored_keys() {
+    use crate::model::settings::TimeFmt;
+    let (net, _asked) = crate::net::Net::tap();
+    let mut app = App::new(net, vec!["forsen".into()], false);
+    app.set = Settings::default();
+    app.res.apply_look(&app.set);
+    app.open_screen(Page::Settings);
+    let at = {
+      let (_, targets) = app.screen.as_ref().unwrap().lines(&app.set);
+      targets.iter().position(|t| matches!(t, Target::Def(d) if d.id == "clock")).unwrap()
+    };
+    app.screen.as_mut().unwrap().st.at = at;
+    // (timestamps, 12h, seconds) after each l; the last is off again, with the format and seconds kept
+    let steps =
+      [(true, false, false), (true, false, true), (true, true, false), (true, true, true), (false, true, true)];
+    for (ts, twelve, secs) in steps {
+      app.screen_pick(Some(true));
+      let s = app.set;
+      assert_eq!((s.timestamps, s.time_fmt == TimeFmt::H12, s.timestamp_seconds), (ts, twelve, secs));
+      let look = app.res.look;
+      assert_eq!((look.timestamps, look.twelve, look.seconds), (ts, twelve, secs), "the chat look follows");
+      assert_eq!(Settings::parse(&s.render()), s, "saved as the old keys, read back whole");
+    }
+    // h steps back round the other way (off to the last), and the slash words land on the same keys
+    app.screen_pick(Some(false));
+    assert_eq!(app.set.clock(), 4);
+    app.set_cmd("clock", "24h+s");
+    assert_eq!((app.set.clock(), app.res.look.seconds, app.res.look.twelve), (2, true, false));
+    app.local(crate::model::settings::Local::Toggle("timestamps"));
+    assert_eq!(app.set.clock(), 0);
+  }
+
+  // the mention sound is one row: the pick shows by name, there is no row for the file, and picking custom (enter or
+  // l / h) steps the screen aside with `/pingfile ` typed, ready for the path. any other value leaves the screen up
+  #[test]
+  fn picking_custom_in_the_mention_sound_row_opens_the_file_pick() {
+    use crate::model::settings::PingSound;
     let value = |q: &str, set: &Settings| {
       let (lines, _) = settings_lines(q, set);
-      lines
-        .iter()
-        .find_map(|l| if let L::Row { b, .. } | L::Tint { b, .. } = l { Some(b.clone()) } else { None })
-        .unwrap()
+      lines.iter().find_map(|l| if let L::Row { b, .. } = l { Some(b.clone()) } else { None }).unwrap()
     };
+    let mut set = Settings::default();
     assert_eq!(value("ping_sound", &set), "ping");
-    // the file only matters once the sound is custom: until then the row reads dim and says so
-    assert_eq!(value("ping_file", &set), "none \u{b7} custom only");
-    set.ping_sound = crate::model::settings::PingSound::Custom;
-    assert_eq!(value("ping_file", &set), "none");
-    assert!(set.ping_file.set("/home/me/Sounds/Ding.wav"));
-    assert_eq!(value("ping_file", &set), "Ding.wav");
+    set.ping_sound = PingSound::Custom;
+    assert_eq!(value("ping_sound", &set), "custom");
+    let (lines, targets) = settings_lines("", &Settings::default());
+    assert!(!targets.iter().any(|t| matches!(t, Target::Def(d) if d.id == "ping_file")), "no row for the file");
+    assert!(!lines.iter().any(|l| matches!(l, L::Tint { .. })), "no dim row waiting on custom either");
     let (net, _asked) = crate::net::Net::tap();
     let mut app = App::new(net, vec!["forsen".into()], false);
     app.set = Settings::default();
     app.open_screen(Page::Settings);
     let at = {
       let (_, targets) = app.screen.as_ref().unwrap().lines(&app.set);
-      targets.iter().position(|t| matches!(t, Target::Def(d) if d.id == "ping_file")).unwrap()
+      targets.iter().position(|t| matches!(t, Target::Def(d) if d.id == "ping_sound")).unwrap()
     };
     app.screen.as_mut().unwrap().st.at = at;
-    app.screen_pick(None);
+    // ping -> blip: a plain pick, the screen stays
+    app.screen_pick(Some(true));
+    assert!(app.screen.is_some() && app.set.ping_sound == PingSound::Blip && app.line.text.is_empty());
+    // h back to ping, then h again wraps to custom
+    app.screen_pick(Some(false));
+    assert_eq!(app.set.ping_sound, PingSound::Ping);
+    assert!(app.screen.is_some(), "ping is a plain pick too");
+    app.screen_pick(Some(false));
+    assert_eq!(app.set.ping_sound, PingSound::Custom);
     assert!(app.screen.is_none(), "the screen steps aside");
     assert_eq!(app.line.text, "/pingfile ");
-    // h and l on a words row change nothing
+    // the same on enter, from chime
+    app.line.load(String::new());
+    app.set.ping_sound = PingSound::Chime;
     app.open_screen(Page::Settings);
     app.screen.as_mut().unwrap().st.at = at;
-    let before = app.set;
-    app.screen_pick(Some(true));
-    assert!(app.screen.is_some() && app.set == before);
-  }
-
-  #[test]
-  fn the_sound_file_row_is_dim_until_the_sound_is_custom() {
-    use crate::model::settings::PingSound;
-    let mut set = Settings::default();
-    let dim = |set: &Settings| {
-      let (lines, targets) = settings_lines("custom sound file", set);
-      let at = targets.iter().position(|t| matches!(t, Target::Def(d) if d.id == "ping_file")).unwrap();
-      matches!(&lines[at], L::Tint { ink, .. } if *ink == theme::dim())
-    };
-    assert!(dim(&set), "the ping is picked: the file does nothing yet");
-    set.ping_sound = PingSound::Custom;
-    assert!(!dim(&set));
-    // every other row stays a normal row
-    let (lines, _) = settings_lines("", &Settings::default());
-    assert_eq!(lines.iter().filter(|l| matches!(l, L::Tint { .. })).count(), 1);
+    app.screen_pick(None);
+    assert!(app.screen.is_none() && app.line.text == "/pingfile ");
   }
 
   // every row whose enter opens a list of its own says so on the row, and no other row does

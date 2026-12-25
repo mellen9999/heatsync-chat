@@ -455,7 +455,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     let words = if !m.kind.said() { 0..s.len() } else { words_at.clone() };
     hits(f, &s, &name, words, &mut spans);
   }
-  let line = (res.text.line_px * res.look.spacing).round();
+  let line = res.text.line_px.round();
   // a unicode emoji is drawn as tall as an emote's slot, and a big line's as tall as its big emotes
   let emoji = (words_at.clone(), if big { EMOJI_MUL * BIG_SCALE } else { EMOJI_MUL });
   let room = avail;

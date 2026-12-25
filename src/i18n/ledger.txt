@@ -281,7 +281,7 @@ app.logs.why_410	7a2e9b9e	296f7ae5
 app.logs.why_429	ed2a6858	c0e763aa
 app.logs.why_503	442b6887	caa9d187
 app.logs.why_other	26ba4629	dc8d8ef8
-app.mentions.custom_hint	c99f8deb	fccd2bc3
+app.mentions.custom_hint	9415ef34	eec601fc
 app.mentions.not_open	926ebc11	d1aa6606
 app.mentions.nothing_to_open	0779c316	8d2b2295
 app.mentions.scrolled_out	940f3896	f1a73239
@@ -1748,6 +1748,8 @@ settings.cat.notifications	f352e36f	d5dde3a2
 settings.cat.system	491e0a9c	2f883e85
 settings.chat_logs.label	b7ef3859	a54cbd4e
 settings.chat_logs.tip	1638ce11	368f7ba4
+settings.clock.label	15a40f5d	7273dbe0
+settings.clock.tip	a8f9a607	6861a098
 settings.collapse_timeouts.label	81107b4d	d1585340
 settings.collapse_timeouts.tip	15018b66	80061293
 settings.colon_list.label	43b0a6d5	7e195ae7
@@ -1905,8 +1907,6 @@ settings.inventory.uses	df3d6349	9226b76b
 settings.inventory.zero_width	408cfbf6	130ec37d
 settings.language.label	b9ef387b	9ab6988f
 settings.language.tip	78352fc1	8bf38f13
-settings.line_height.label	a8b56b82	bde751b5
-settings.line_height.tip	49438ce8	d1f030ee
 settings.link_previews.label	0d7611aa	565b3fd7
 settings.link_previews.tip	86e64d80	f097388c
 settings.links.label	c01712f2	7990584a
@@ -2022,7 +2022,7 @@ settings.ping_file.none	ada7afdb	3a92eaaa
 settings.ping_file.tip	e414be9f	1bc6c539
 settings.ping_file.usage	79e50031	03ffa408
 settings.ping_sound.label	3a857016	e41637b0
-settings.ping_sound.tip	bab34122	5b5a3382
+settings.ping_sound.tip	6c59a48a	367ca7df
 settings.platform_tags.label	3d7d818f	7f01704e
 settings.platform_tags.tip	37e19127	777e7bef
 settings.pronouns.label	361b0551	6885db8d
@@ -2040,7 +2040,6 @@ settings.right_click.tip	a0384644	149c8ce5
 settings.said_name.label	79c12d9d	48298877
 settings.said_name.tip	e3a1f1cc	bced8bed
 settings.screen.backup_head	32afa6df	2adf0472
-settings.screen.custom_only	d80d9cda	bda0881e
 settings.screen.enter_asks	23280837	03ddce7c
 settings.screen.export_done	a72e9ce1	2ffd6b28
 settings.screen.export_label	7d028e34	ec2e0c92
@@ -2171,10 +2170,8 @@ settings.tab_side.label	b78667b7	d1e8c9c4
 settings.tab_side.tip	12b35c73	318fb1a1
 settings.tab_whispers.label	e6d111ed	b73754e0
 settings.tab_whispers.tip	e5798041	5ed24637
-settings.taskbar_flash.label	51be7a43	493a9958
-settings.taskbar_flash.tip	094ccf8e	626235a8
 settings.theme.label	a8f277f2	8d2ffacb
-settings.theme.tip	4ceb957b	627b6e3f
+settings.theme.tip	d0039101	533d96d0
 settings.theme_code.label	68629c6b	e4489be3
 settings.theme_code.none	663ea324	d3e52749
 settings.theme_code.tip	4c6db4e9	f64e5738
@@ -2187,8 +2184,8 @@ settings.timestamp_seconds.label	061ccef6	927fb714
 settings.timestamp_seconds.tip	437dcc12	b01f2262
 settings.timestamps.label	5588ccf0	c41341a6
 settings.timestamps.tip	0bd306c0	f10ec5f4
-settings.title_flash.label	c4761ef3	3f808f3d
-settings.title_flash.tip	f7608f1a	1561be4a
+settings.title_flash.label	d673bd2b	dfe86872
+settings.title_flash.tip	8b3a8177	57858a82
 settings.tour.back	5bb421a2	b2f88b14
 settings.tour.channel.line1	fcd497e3	63a23c22
 settings.tour.channel.line2	33f7dbb8	112f463d

@@ -1,28 +1,19 @@
-// the bridged settings the ext owns and we read through a codec: messageDensity, mentionSound, mentionSoundName
+// the bridged settings the ext owns and we read through a codec: mentionSound, mentionSoundName
 use super::tests::{NOW, one};
 use super::*;
 use crate::model::settings::Settings;
 
-// the ext's two-step messageDensity over our three line heights: a cozy that arrives never moves a 26 to a 22,
-// and a change between 22 and 26 says nothing new to the account
+// there is no spacing option any more (the site and the ext dropped messageDensity too): whatever the account holds
+// for it is never read, never counted as hostile, and never written back
 #[test]
-fn message_density_reads_the_ext_s_two_steps_over_our_three() {
-  use crate::model::settings::LineHeight;
+fn message_density_is_neither_read_nor_written() {
+  let (inb, bad) = pluck(&json!({"messageDensity": "cozy"}));
+  assert!(inb.is_empty() && bad == 0, "not a key of ours");
   let mut s = Settings::default();
   let mut a = Acct::new(&s);
-  assert!(a.inbound(&one("messageDensity", json!("cozy")), &mut s, NOW).len() == 1);
-  assert_eq!(s.line_height, LineHeight::L22, "the first of ours that says cozy");
-  s.line_height = LineHeight::L26;
-  assert!(a.outbound(&s, NOW + 1000, true).is_none(), "26 is still cozy to the account");
-  assert!(a.inbound(&one("messageDensity", json!("cozy")), &mut s, NOW + 2000).is_empty());
-  assert_eq!(s.line_height, LineHeight::L26);
-  assert!(a.inbound(&one("messageDensity", json!("compact")), &mut s, NOW + 3000).len() == 1);
-  assert_eq!(s.line_height, LineHeight::L20);
-  s.line_height = LineHeight::L22;
-  a.outbound(&s, NOW + 4000, true);
-  assert_eq!(a.outbound(&s, NOW + 4000 + DEBOUNCE_MS, true).unwrap()["messageDensity"], json!("cozy"));
-  // a word that is not one of the ext's is ignored
-  assert!(a.inbound(&one("messageDensity", json!("20")), &mut s, NOW + 5000).is_empty());
+  assert!(a.inbound(&one("messageDensity", json!("cozy")), &mut s, NOW).is_empty());
+  assert_eq!((s, a.ignored), (Settings::default(), 0));
+  assert!(!keys().contains(&"messageDensity"));
 }
 
 #[test]

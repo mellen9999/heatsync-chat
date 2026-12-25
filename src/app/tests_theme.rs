@@ -108,7 +108,7 @@ fn a_light_theme_is_kept_dark_and_says_what_it_changed() {
 }
 
 #[test]
-fn the_code_row_copies_the_code_as_the_account_holds_it() {
+fn the_theme_code_copies_as_the_account_holds_it() {
   let (mut app, mut rx) = boot();
   let d = crate::model::schema::def("theme_code").unwrap();
   app.text_to(d, "hs1:101018.e0e0e0.ff5555.55ff55.ffff55.8888ff.ff55ff.55ffff");
@@ -120,6 +120,54 @@ fn the_code_row_copies_the_code_as_the_account_holds_it() {
     })
     .collect();
   assert_eq!(got, ["hs1:101018.e0e0e0.ff5555.55ff55.ffff55.8888ff.ff55ff.55ffff"]);
+}
+
+// the code has no row of its own: y and p on the theme row copy and paste it, /themecode still takes it typed
+#[test]
+fn y_and_p_on_the_theme_row_copy_and_paste_the_code() {
+  use winit::keyboard::Key;
+  let (mut app, mut rx) = boot();
+  let d = crate::model::schema::def("theme_code").unwrap();
+  assert!(!d.has_row(), "the theme row holds the code now");
+  let cmds =
+    |rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>| std::iter::from_fn(|| rx.try_recv().ok()).collect::<Vec<_>>();
+  let code = "hs1:101018.e0e0e0.ff5555.55ff55.ffff55.8888ff.ff55ff.55ffff";
+  app.text_to(d, code);
+  app.open_screen(screen::Page::Settings);
+  let row = |app: &App, id: &str| {
+    let (_, targets) = app.screen.as_ref().unwrap().lines(&app.set);
+    targets.iter().position(|t| matches!(t, screen::Target::Def(d) if d.id == id)).unwrap()
+  };
+  cmds(&mut rx);
+  // on another row the two keys are nothing
+  let zebra = row(&app, "zebra");
+  app.screen.as_mut().unwrap().st.at = zebra;
+  app.on_key(Key::Character("y"), Some("y"));
+  app.on_key(Key::Character("p"), Some("p"));
+  assert!(cmds(&mut rx).iter().all(|c| !matches!(c, Cmd::Copy { .. } | Cmd::PasteTheme)));
+  // on the theme row y copies the code, p asks for the clipboard
+  let theme_row = row(&app, "theme");
+  app.screen.as_mut().unwrap().st.at = theme_row;
+  app.on_key(Key::Character("y"), Some("y"));
+  let sent = cmds(&mut rx);
+  assert!(sent.iter().any(|c| matches!(c, Cmd::Copy { text, .. } if text == code)), "y copies the whole code");
+  app.on_key(Key::Character("p"), Some("p"));
+  assert!(cmds(&mut rx).iter().any(|c| matches!(c, Cmd::PasteTheme)), "p reads the clipboard");
+  assert!(app.screen.is_some(), "the screen stays up");
+  // what the clipboard held: someone else's code is worn (a preset id too), anything else changes nothing
+  app.on_theme_pasted(Ok("  hs1:000000.ffffff.ff0000.00ff00.ffff00.8888ff.ff00ff.00ffff\n".into()));
+  assert_eq!(app.set.theme_code(), "hs1:000000.ffffff.ff0000.00ff00.ffff00.8888ff.ff00ff.00ffff");
+  app.on_theme_pasted(Ok("nord".into()));
+  assert_eq!((app.set.theme_code(), theme::bg()), ("nord", 0x2e3440));
+  let before = app.set;
+  for junk in ["hello", "off", "none", "", "  ", "hs1:zzzzzz.ffffff.ff0000.00ff00.ffff00.8888ff.ff00ff.00ffff"] {
+    app.on_theme_pasted(Ok(junk.into()));
+    assert_eq!(said(&app), "that is not a theme code", "{junk:?}");
+    assert_eq!(app.set, before, "{junk:?}");
+  }
+  app.on_theme_pasted(Err("couldn't paste: no clipboard".into()));
+  assert_eq!(said(&app), "couldn't paste: no clipboard");
+  assert_eq!(app.set, before);
 }
 
 // reset and an imported file go through `adopt`: the palette follows

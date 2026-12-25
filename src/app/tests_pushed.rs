@@ -326,7 +326,7 @@ fn the_sites_content_switches_apply_here_and_nothing_else_does() {
   );
   assert!(!app.set.show_nsfw && !app.set.show_violence, "the emote half alone: the picture half has said nothing");
   frame(&mut app, json!({"type": "user_settings:update", "allow_nsfw_images": true, "allow_violent_content": true}));
-  assert!(app.set.show_nsfw && app.set.show_violence && !app.set.show_weapons, "both halves: on");
+  assert!(app.set.show_nsfw && app.set.show_violence, "both halves: on");
   assert!(Settings::load().show_nsfw, "saved");
   assert!(crate::heatsync::content::shown(crate::heatsync::content::Cat::Sexual), "the picture rule follows");
   frame(&mut app, json!({"type": "user_settings:update", "allow_nsfw_images": false}));

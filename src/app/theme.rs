@@ -75,9 +75,28 @@ impl App {
     }
   }
 
-  // enter on the code row: the code goes to the clipboard, ready to share
+  // y on the theme row: the code goes to the clipboard, ready to share
   pub(super) fn theme_copy(&mut self) {
     let code = self.set.theme_wire();
     self.copy(&code, t("settings.screen.theme_copied"));
+  }
+
+  // p on the theme row: the clipboard is read off the ui thread, then worn like `/themecode <it>`
+  pub(super) fn theme_paste(&mut self) {
+    self.net.send(crate::net::Cmd::PasteTheme);
+  }
+
+  // what the clipboard held: a theme code is worn (a light one kept dark, and said so), anything else is said and
+  // changes nothing
+  pub(super) fn on_theme_pasted(&mut self, got: Result<String, String>) {
+    let text = match got {
+      Ok(text) => text,
+      Err(why) => return self.say(why),
+    };
+    let code = text.trim();
+    match crate::model::schema::def("theme_code") {
+      Some(d) if !code.is_empty() && crate::ui::theme_engine::parse(code).is_some() => self.text_to(d, code),
+      _ => self.say(t("settings.screen.theme_bad")),
+    }
   }
 }

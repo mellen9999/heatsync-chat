@@ -41,8 +41,6 @@ pub struct Look {
   pub zebra: bool,
   pub readable: bool,
   pub tags: bool,
-  // times the base line height
-  pub spacing: f32,
   pub animate_emotes: bool,
   // name paints move: the paint switch on, and the emotes not held still (the emote switch holds both)
   pub paints_move: bool,
@@ -71,7 +69,6 @@ impl Look {
       zebra: s.zebra,
       readable: s.readable,
       tags: s.platform_tags,
-      spacing: s.line_height.ratio(),
       animate_emotes: s.animate_emotes != Animate::Never,
       paints_move: s.animate_emotes != Animate::Never && s.animate_paints == Motion::Always,
       dim_timeouts: s.dim_timeouts,

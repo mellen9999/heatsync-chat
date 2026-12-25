@@ -295,6 +295,8 @@ pub enum NetEvent {
   Brought(bring::Brought),
   // the clipboard's text for `/emotes load`, or why it could not say
   PastedCode(Result<String, String>),
+  // the same for the theme row's p
+  PastedTheme(Result<String, String>),
   // the inventory screen's ask answered, or why not
   Inv {
     op: inventory::Op,
@@ -924,6 +926,8 @@ pub enum Cmd {
   Paste { to_picker: bool },
   // read the clipboard as an emote list code (`/emotes load`)
   PasteCode,
+  // read the clipboard as a theme code (p on the theme row)
+  PasteTheme,
   // which installed font a family name means (fc-match, off the ui thread)
   Font(Box<str>),
   Pick,
@@ -1390,7 +1394,8 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       Cmd::Copy { text, done } => clip::copy(text, done, out.clone()),
       Cmd::Primary(text) => clip::primary(text),
       Cmd::Paste { to_picker } => clip::paste(to_picker, out.clone()),
-      Cmd::PasteCode => clip::paste_code(out.clone()),
+      Cmd::PasteCode => clip::paste_code(out.clone(), NetEvent::PastedCode),
+      Cmd::PasteTheme => clip::paste_code(out.clone(), NetEvent::PastedTheme),
       Cmd::Font(name) => font::find(name, out.clone()),
       Cmd::Pick => {
         let _ = sess_tx.send(session::Cmd::Pick);

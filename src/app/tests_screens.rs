@@ -205,10 +205,8 @@ fn headless_chat_look() {
   assert!(!app.res.look.timestamps && !app.res.look.zebra);
   app.local(Local::Toggle("timestamps"));
   app.local(Local::Pick("time_fmt", Some(1)));
-  app.local(Local::Pick("line_height", Some(2)));
   app.redraw();
   assert!(app.res.look.timestamps && app.res.look.twelve);
-  assert!((app.res.look.spacing - 1.3).abs() < 1e-6);
   let saved = Settings::parse(&app.set.render());
   assert!(saved.timestamps && saved.time_fmt == crate::model::settings::TimeFmt::H12);
   // a pick answers to its slash command both ways

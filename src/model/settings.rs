@@ -6,6 +6,9 @@ use crate::model::tabs::Kind;
 use crate::store;
 use crate::util::sound::Preset;
 
+mod kept;
+use kept::Kept;
+
 // the longest file path a setting holds (one byte of length: 255 at most)
 pub const PATH_MAX: usize = 240;
 // the longest font family name: the ext's customFontName allows 64 too
@@ -124,10 +127,30 @@ choice! {
   // the clock on a timestamped line (ext timestampFormat)
   TimeFmt { H24 = "24h", H12 = "12h" }
 }
-choice! {
-  // chat row line height in the ext's px: 20 is tight, a bigger one adds room between lines
-  LineHeight { L20 = "20", L22 = "22", L26 = "26" }
+// the clock row: what shows before a line, as one pick over `timestamps`, `time_fmt` and `timestamp_seconds`. those three
+// stay the stored (and, for the first two, synced) keys: `clock` is how the screen and /clock read and write them
+pub const CLOCK: Choice =
+  Choice { names: &["off", "24h", "24h+s", "12h", "12h+s"], usage: "<off|24h|24h+s|12h|12h+s>" };
+
+impl Settings {
+  // the clock row's place now: off, or 24h / 12h with or without seconds
+  pub fn clock(&self) -> usize {
+    if !self.timestamps {
+      return 0;
+    }
+    1 + 2 * usize::from(self.time_fmt == TimeFmt::H12) + usize::from(self.timestamp_seconds)
+  }
+
+  // `off` only hides the clock: the format and the seconds you picked last stay for when it comes back
+  pub fn set_clock(&mut self, i: usize) {
+    self.timestamps = i != 0;
+    if i != 0 {
+      self.time_fmt = if i >= 3 { TimeFmt::H12 } else { TimeFmt::H24 };
+      self.timestamp_seconds = i.is_multiple_of(2);
+    }
+  }
 }
+
 choice! {
   // the mention ping's volume, percent (ext mentionSoundVolume, 0 by default: silent until turned up)
   Volume { V0 = "0", V10 = "10", V20 = "20", V30 = "30", V50 = "50", V70 = "70", V100 = "100" }
@@ -195,13 +218,6 @@ impl PingSound {
   }
 }
 
-impl LineHeight {
-  // the row's line height as a ratio of the base line
-  pub fn ratio(self) -> f32 {
-    [1.0, 1.1, 1.3][self as usize]
-  }
-}
-
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Settings {
   // everything's size, percent of the display scale (100 = native)
@@ -235,7 +251,6 @@ pub struct Settings {
   pub avatars: bool,
   // a line of only emotes (up to 5) is drawn twice as big (bigEmoteLinesOptIn). default off: it costs rows
   pub big_emote_lines: bool,
-  pub line_height: LineHeight,
   // the family chat is set in, an installed font by name (src/util/font.rs finds it). empty = the system
   // monospace, today's font. the ext has fontFamily + customFontName; they stay there (a font on one computer is
   // not on another)
@@ -328,11 +343,9 @@ pub struct Settings {
   // a desktop notification for an @mention while the window is not focused. default off, like the
   // ext's hs_notifications: nothing leaves the window unless asked
   pub notify: bool,
-  // the window title flashes `@name ← heatsync` while unfocused after an @mention. default on, like the ext
+  // the window title flashes `@name ← heatsync` while unfocused after an @mention, and the taskbar entry lights up (the
+  // window's tag turns urgent on dwl). one switch for both. default on, like the ext
   pub title_flash: bool,
-  // the taskbar entry lights up (the window's tag turns urgent on dwl) for an @mention while unfocused. default
-  // on; the ext, a web page, has no taskbar to light
-  pub taskbar_flash: bool,
   pub mention_volume: Volume,
   pub mention_sound_when: MentionWhen,
   pub sr_announce: SrAnnounce,
@@ -370,9 +383,10 @@ pub struct Settings {
   // flagged pictures and emotes shown, by category (ext viewer_show_*): all off by default
   pub show_nsfw: bool,
   pub show_violence: bool,
-  pub show_weapons: bool,
   pub show_drugs: bool,
   pub show_hate: bool,
+  // what rows that are gone had saved (kept.rs)
+  pub kept: Kept,
 }
 
 impl Default for Settings {
@@ -395,7 +409,6 @@ impl Default for Settings {
       platform_tags: true,
       avatars: false,
       big_emote_lines: false,
-      line_height: LineHeight::L20,
       font_family: Inline::new(),
       theme: Scheme::Heatsync,
       theme_custom: Inline::new(),
@@ -446,7 +459,6 @@ impl Default for Settings {
       tab_modlog: false,
       notify: false,
       title_flash: true,
-      taskbar_flash: true,
       mention_volume: Volume::V0,
       mention_sound_when: MentionWhen::Away,
       sr_announce: SrAnnounce::All,
@@ -468,9 +480,9 @@ impl Default for Settings {
       hover_reply: true,
       show_nsfw: false,
       show_violence: false,
-      show_weapons: false,
       show_drugs: false,
       show_hate: false,
+      kept: Kept::default(),
     }
   }
 }
@@ -486,7 +498,8 @@ impl Settings {
     [
       (Cat::Sexual, self.show_nsfw),
       (Cat::Violence, self.show_violence),
-      (Cat::Weapons, self.show_weapons),
+      // the server never flags weapons: no switch, never shown
+      (Cat::Weapons, false),
       (Cat::Drugs, self.show_drugs),
       (Cat::Hate, self.show_hate),
     ]
@@ -497,7 +510,8 @@ impl Settings {
     let f = match c {
       Cat::Sexual => &mut self.show_nsfw,
       Cat::Violence => &mut self.show_violence,
-      Cat::Weapons => &mut self.show_weapons,
+      // nothing holds it: a word from the site changes nothing here
+      Cat::Weapons => return false,
       Cat::Drugs => &mut self.show_drugs,
       Cat::Hate => &mut self.show_hate,
     };
@@ -535,6 +549,7 @@ impl Settings {
       tab_mentions: self.tab_mentions,
       tab_pinned: self.tab_pinned,
       tab_modlog: self.tab_modlog,
+      kept: self.kept,
       ..Self::default()
     }
   }
@@ -559,7 +574,8 @@ impl Settings {
         continue;
       }
       one_badges |= k == "third_party_badges";
-      if schema::def(k).is_some_and(|d| {
+      out.kept.read(k, v);
+      if schema::def(k).filter(|d| !d.derived()).is_some_and(|d| {
         flag.is_some_and(|on| d.put(&mut out, on))
           || d.pick(&mut out, v)
           || d.list_put(&mut out, v)
@@ -617,7 +633,7 @@ impl Settings {
 
   pub fn render(&self) -> String {
     let mut out = String::with_capacity(256);
-    for d in &schema::DEFS {
+    for d in schema::DEFS.iter().filter(|d| !d.derived()) {
       if let Some(on) = d.on(self) {
         out.push_str(&format!("{}={on}\n", d.id));
       } else if let Some(name) = d.picked(self) {
@@ -634,6 +650,7 @@ impl Settings {
       self.tab_side.name(),
       self.tab_counter.name()
     ));
+    self.kept.write(&mut out);
     out
   }
 
@@ -677,8 +694,12 @@ impl Settings {
 
   // empty (a fresh start), or at least one line that is a setting we know
   fn usable(s: &str) -> bool {
-    let known =
-      |k: &str| schema::def(k).is_some() || matches!(k, "zoom" | "tab_side" | "tab_counter") || RETIRED.contains(&k);
+    let known = |k: &str| {
+      schema::def(k).is_some()
+        || matches!(k, "zoom" | "tab_side" | "tab_counter")
+        || kept::KEYS.contains(&k)
+        || RETIRED.contains(&k)
+    };
     s.trim().is_empty() || s.lines().any(|l| l.split_once('=').is_some_and(|(k, _)| known(k.trim())))
   }
 
@@ -774,8 +795,18 @@ pub enum Local {
   Follow(String, bool),
 }
 
+// a slash word of a setting that folded into another is that row's word now (`/taskbarflash` is `/titleflash`)
+fn rename_merged(low: String) -> String {
+  let word_len = low.split_whitespace().next().map_or(0, str::len);
+  let now = Some(&low[..word_len]).filter(|w| w.starts_with('/')).and_then(schema::merged_into).and_then(|d| d.cmd);
+  match now {
+    Some(now) => format!("{now}{}", &low[word_len..]),
+    None => low,
+  }
+}
+
 pub fn local_cmd(text: &str) -> Option<Local> {
-  let low = text.trim().to_ascii_lowercase();
+  let low = rename_merged(text.trim().to_ascii_lowercase());
   if let Some(rest) = low.strip_prefix("/zoom")
     && (rest.is_empty() || rest.starts_with(char::is_whitespace))
   {
@@ -886,6 +917,9 @@ pub fn local_cmd(text: &str) -> Option<Local> {
 }
 
 #[cfg(test)]
+mod tests_trim;
+
+#[cfg(test)]
 mod tests {
   use super::*;
 
@@ -937,7 +971,6 @@ mod tests {
         platform_tags: true,
         avatars: false,
         big_emote_lines: false,
-        line_height: LineHeight::L20,
         font_family: Inline::new(),
         theme: Scheme::Heatsync,
         theme_custom: Inline::new(),
@@ -988,7 +1021,6 @@ mod tests {
         tab_modlog: false,
         notify: false,
         title_flash: true,
-        taskbar_flash: true,
         mention_volume: Volume::V0,
         mention_sound_when: MentionWhen::Away,
         sr_announce: SrAnnounce::All,
@@ -1010,9 +1042,9 @@ mod tests {
         hover_reply: true,
         show_nsfw: false,
         show_violence: false,
-        show_weapons: false,
         show_drugs: false,
-        show_hate: false
+        show_hate: false,
+        kept: Kept::default()
       }
     );
     assert_eq!(Settings::parse(""), Settings::default());
@@ -1023,7 +1055,8 @@ mod tests {
   #[test]
   fn reset_puts_back_every_saved_setting_but_the_tabs_on_the_bar() {
     let mut s = Settings::default();
-    for d in &schema::DEFS {
+    // a derived row (the clock) only reads and writes the keys of the rows beside it, which move on their own
+    for d in schema::DEFS.iter().filter(|d| !d.derived()) {
       match d.ctl {
         Ctl::Pill(get, set) => {
           let v = !get(&s);
@@ -1088,7 +1121,7 @@ mod tests {
       let s = Settings { zoom, vi, auto_hide, first_glow, paints, ev_offline: vi, ev_game: !vi, ..Settings::default() };
       assert_eq!(Settings::parse(&s.render()), s);
     }
-    // unknown keys and spacing are tolerated
+    // unknown keys are tolerated
     assert_eq!(Settings::parse("future=1\n vi = true \n"), Settings { vi: true, ..Settings::default() });
   }
 
@@ -1225,22 +1258,21 @@ mod tests {
   fn chat_look_defaults_follow_the_ext() {
     let d = Settings::default();
     assert!(!d.timestamps && !d.zebra && d.readable && d.platform_tags && d.dim_timeouts);
-    assert_eq!((d.time_fmt, d.line_height, d.animate_emotes), (TimeFmt::H24, LineHeight::L20, Animate::Always));
+    assert_eq!((d.time_fmt, d.animate_emotes), (TimeFmt::H24, Animate::Always));
   }
 
   #[test]
   fn chat_look_switches_parse_and_save() {
     let s = Settings::parse(
       "timestamps=true\nzebra=true\nzebra_off=1\nreadable=false\nplatform_tags=false\ndim_timeouts=false\n\
-       time_fmt=12h\nline_height=26\nanimate_emotes=never\n",
+       time_fmt=12h\nanimate_emotes=never\n",
     );
     assert!(s.timestamps && s.zebra && !s.readable && !s.platform_tags && !s.dim_timeouts);
-    assert_eq!((s.time_fmt, s.line_height, s.animate_emotes), (TimeFmt::H12, LineHeight::L26, Animate::Never));
+    assert_eq!((s.time_fmt, s.animate_emotes), (TimeFmt::H12, Animate::Never));
     assert_eq!(Settings::parse(&s.render()), s);
     // a value that isn't one of the names leaves the default
-    let bad = Settings::parse("time_fmt=9h\nline_height=21\nanimate_emotes=sometimes");
+    let bad = Settings::parse("time_fmt=9h\nanimate_emotes=sometimes");
     assert_eq!(bad, Settings::default());
-    assert!((LineHeight::L22.ratio() - 1.1).abs() < 1e-6 && LineHeight::L20.ratio() == 1.0);
     assert_eq!(TimeFmt::CHOICE.usage, "<24h|12h>");
     assert_eq!(Animate::CHOICE.usage, "<always|never|hover>");
   }
@@ -1266,7 +1298,6 @@ mod tests {
     assert_eq!(local_cmd("/platformtags"), Some(Local::Toggle("platform_tags")));
     assert_eq!(local_cmd("/dimtimeouts"), Some(Local::Toggle("dim_timeouts")));
     assert_eq!(local_cmd("/timeformat 12h"), Some(Local::Pick("time_fmt", Some(1))));
-    assert_eq!(local_cmd("/lineheight 22"), Some(Local::Pick("line_height", Some(1))));
     assert_eq!(local_cmd("/animateemotes never"), Some(Local::Pick("animate_emotes", Some(1))));
     assert_eq!(local_cmd("/animateemotes hover"), Some(Local::Pick("animate_emotes", Some(2))));
     assert_eq!(local_cmd("/animateemotes sometimes"), Some(Local::Pick("animate_emotes", None)));

@@ -26,6 +26,7 @@ pub fn setting(key: &str) -> Option<&'static Def> {
     .find(|d| {
       d.id == k || d.cmd.is_some_and(|c| c.trim_start_matches('/') == k) || d.label.replace([' ', '-'], "_") == k
     })
+    .or_else(|| super::schema::merged_into(k))
     .or_else(|| by_ext_key(key.trim()))
 }
 
@@ -61,8 +62,9 @@ mod tests {
     assert_eq!(setting("VIMODE").map(|d| d.id), Some("vi"));
     assert_eq!(setting("showPlatformBadges").map(|d| d.id), Some("platform_tags"));
     assert_eq!(setting("hs_readable_names").map(|d| d.id), Some("readable"));
-    // plain search words never are keys: `clock` is on several rows, `rows` only on one but is not key-like
-    assert!(setting("clock").is_none() && setting("rows").is_none());
+    // plain search words never are keys: `rows` is on one row but is not key-like. `clock` is a row of its own
+    assert_eq!(setting("clock").map(|d| d.id), Some("clock"));
+    assert!(setting("rows").is_none());
     assert!(setting("nosuchkey").is_none());
   }
 

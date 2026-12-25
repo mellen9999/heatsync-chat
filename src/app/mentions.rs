@@ -115,7 +115,7 @@ impl App {
     }
     if !self.sound_muted() {
       crate::util::sound::mention(self.ping_voice(), self.set.mention_volume.percent(), now_ms());
-      if away && self.set.taskbar_flash {
+      if away && self.set.title_flash {
         self.light_taskbar();
       }
     }
