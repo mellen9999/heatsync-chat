@@ -2121,7 +2121,6 @@
  "ui.tip.src_channel": "{p} 頻道",
  "ui.tip.src_global": "{p} 全域",
  "ui.tip.src_sub": "{p} 訂閱",
- "ui.tip.unknown": "未知",
  "chat1.chan.err.too_many": "每個分頁最多 6 個頻道",
  "chat1.chan.err.too_many_youtube": "每個分頁最多 2 個 youtube 頻道",
  "ui.form.hint_more": "新增更多：名稱之間加空格",

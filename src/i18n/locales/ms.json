@@ -2121,7 +2121,6 @@
  "ui.tip.src_channel": "{p} saluran",
  "ui.tip.src_global": "{p} global",
  "ui.tip.src_sub": "{p} langganan",
- "ui.tip.unknown": "tidak diketahui",
  "chat1.chan.err.too_many": "maksimum 6 saluran setiap tab",
  "chat1.chan.err.too_many_youtube": "maksimum 2 saluran youtube setiap tab",
  "ui.form.hint_more": "tambah lagi: ruang antara nama",

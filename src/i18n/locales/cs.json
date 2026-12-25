@@ -2143,7 +2143,6 @@
  "ui.tip.src_channel": "{p} kanál",
  "ui.tip.src_global": "{p} globální",
  "ui.tip.src_sub": "{p} sub",
- "ui.tip.unknown": "neznámé",
  "chat1.chan.err.too_many": "nejvýše 6 kanálů na kartě",
  "chat1.chan.err.too_many_youtube": "nejvýše 2 kanálů youtube na kartě",
  "ui.form.hint_more": "další přidáš mezerou mezi jména",

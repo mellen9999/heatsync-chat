@@ -2143,7 +2143,6 @@
  "ui.tip.src_channel": "{p} canal",
  "ui.tip.src_global": "{p} global",
  "ui.tip.src_sub": "{p} abonat",
- "ui.tip.unknown": "necunoscut",
  "chat1.chan.err.too_many": "cel mult 6 canale pe filă",
  "chat1.chan.err.too_many_youtube": "cel mult 2 canale youtube pe filă",
  "ui.form.hint_more": "adaugă altele: un spațiu între nume",

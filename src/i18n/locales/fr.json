@@ -2132,7 +2132,6 @@
  "ui.tip.src_channel": "{p} chaîne",
  "ui.tip.src_global": "{p} global",
  "ui.tip.src_sub": "{p} abonné",
- "ui.tip.unknown": "inconnu",
  "chat1.chan.err.too_many": "6 chaînes au maximum par onglet",
  "chat1.chan.err.too_many_youtube": "2 chaînes youtube au maximum par onglet",
  "ui.form.hint_more": "pour en ajouter : un espace entre les noms",

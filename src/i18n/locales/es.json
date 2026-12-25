@@ -2132,7 +2132,6 @@
  "ui.tip.src_channel": "{p} canal",
  "ui.tip.src_global": "{p} global",
  "ui.tip.src_sub": "{p} sub",
- "ui.tip.unknown": "desconocido",
  "chat1.chan.err.too_many": "máximo 6 canales por pestaña",
  "chat1.chan.err.too_many_youtube": "máximo 2 canales de youtube por pestaña",
  "ui.form.hint_more": "para añadir más: un espacio entre nombres",

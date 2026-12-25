@@ -534,8 +534,13 @@ pub fn is_platform(provider: &str) -> bool {
   matches!(provider, "twitch" | "kick" | "youtube")
 }
 
-// the provider a picture's address is on. anything else is heatsync's. youtube's emoji sit on google's image hosts
+// the provider a picture's address is on (heatsync's mirror of a provider's emote is the provider's). anything
+// else is sent as heatsync's, the wire's word for a picture we host: it is never read back as a label (the
+// card reads the address, emotes::source). youtube's emoji sit on google's image hosts
 pub fn host(url: &str) -> &'static str {
+  if let Some((provider, _)) = super::source::mirror(url) {
+    return provider;
+  }
   const HOSTS: [(&str, &str); 5] = [
     ("https://cdn.7tv.app/", "7tv"),
     ("https://cdn.betterttv.net/", "bttv"),

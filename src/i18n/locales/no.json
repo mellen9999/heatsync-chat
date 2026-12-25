@@ -2132,7 +2132,6 @@
  "ui.tip.src_channel": "{p} kanal",
  "ui.tip.src_global": "{p} global",
  "ui.tip.src_sub": "{p} sub",
- "ui.tip.unknown": "ukjent",
  "chat1.chan.err.too_many": "maks 6 kanaler per fane",
  "chat1.chan.err.too_many_youtube": "maks 2 youtube-kanaler per fane",
  "ui.form.hint_more": "legg til flere: mellomrom mellom navnene",

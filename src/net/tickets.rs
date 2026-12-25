@@ -44,7 +44,7 @@ async fn ask(client: &reqwest::Client, n: u32) -> Answer {
 }
 
 // `{ refs: { word: { p, id, url?, z?, a? } } }`
-fn read(v: &Value) -> Answer {
+pub(crate) fn read(v: &Value) -> Answer {
   let refs = v.get("refs");
   let picks = recent::picks(refs.unwrap_or(&Value::Null));
   match (picks.is_empty(), refs.is_some_and(Value::is_object)) {

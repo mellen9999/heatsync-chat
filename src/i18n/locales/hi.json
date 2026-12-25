@@ -2132,7 +2132,6 @@
  "ui.tip.src_channel": "{p} चैनल",
  "ui.tip.src_global": "{p} ग्लोबल",
  "ui.tip.src_sub": "{p} सब",
- "ui.tip.unknown": "अज्ञात",
  "chat1.chan.err.too_many": "प्रति टैब अधिकतम 6 चैनल",
  "chat1.chan.err.too_many_youtube": "प्रति टैब अधिकतम 2 youtube चैनल",
  "ui.form.hint_more": "और जोड़ने के लिए: नामों के बीच स्पेस",

@@ -52,14 +52,13 @@ fn twitchs_own_set_type_is_the_exact_scope() {
 
 #[test]
 fn heatsync_youtube_and_emoji_never_take_a_scope() {
-  assert_eq!(pool("heatsync", "global"), "heatsync");
+  assert_eq!(say("heatsync", "global", "", "https://cdn.heatsync.org/uploads/a.webp"), "heatsync");
   assert_eq!(pool("youtube", "channel"), "youtube");
   assert_eq!(pool("emoji", "global"), "emoji");
 }
 
 #[test]
 fn an_inventory_emote_is_heatsyncs_unless_its_address_says_whose_it_was() {
-  assert_eq!(pool("inventory", ""), "heatsync");
   assert_eq!(say("inventory", "", "", "https://cdn.heatsync.org/uploads/abc-1x.webp"), "heatsync");
   assert_eq!(say("upload", "", "", "/uploads/x.webp"), "heatsync");
   assert_eq!(say("inventory", "", "", "https://cdn.7tv.app/emote/01ABC/2x.webp"), "7tv");
@@ -69,6 +68,12 @@ fn an_inventory_emote_is_heatsyncs_unless_its_address_says_whose_it_was() {
 
 #[test]
 fn it_knows_nothing_it_was_not_told() {
+  // a claim of heatsync is only a claim: no address that says so, no provider, never heatsync by default
+  assert_eq!(pool("inventory", ""), "");
+  assert_eq!(pool("heatsync", ""), "");
+  assert_eq!(pool("upload", ""), "");
+  assert_eq!(say("heatsync", "", "", "https://example.com/x.png"), "");
+  assert_eq!(say("inventory", "", "", "https://imgur.com/x.png"), "");
   assert_eq!(pool("unknown", ""), "");
   assert_eq!(pool("", ""), "");
   assert_eq!(say("", "", "", "https://cdn.7tv.app/emote/x/2x.webp"), "7tv");
@@ -155,4 +160,84 @@ fn a_heatsync_upload_says_heatsync() {
 #[test]
 fn the_emoji_picker_says_emoji() {
   assert_eq!(card(&Emotes::default(), "😀", Hint::Emoji), "emoji");
+}
+
+// the picture heatsync keeps of another provider's emote: `heatsync.org/e/<provider>/<id>`
+fn mirror(p: &str, id: &str) -> String {
+  format!("https://heatsync.org/e/{p}/{id}")
+}
+
+#[test]
+fn heatsyncs_mirror_of_an_emote_is_the_providers_emote() {
+  assert_eq!(of_url(&mirror("7tv", "01ABC")), Some(Prov::SevenTv));
+  assert_eq!(of_url(&mirror("bttv", "5f1b")), Some(Prov::Bttv));
+  assert_eq!(of_url(&mirror("ffz", "9")), Some(Prov::Ffz));
+  assert_eq!(of_url(&mirror("twitch", "25")), Some(Prov::Twitch));
+  assert_eq!(of_url(&mirror("kick", "4")), Some(Prov::Kick));
+  assert_eq!(of_url(&mirror("yt", "abc")), Some(Prov::Youtube));
+  assert_eq!(of_url("https://cdn.heatsync.org/e/7tv/01ABC.webp"), Some(Prov::SevenTv));
+  assert_eq!(of_url("/e/7tv/01ABC"), Some(Prov::SevenTv));
+  // what is literally on our hosts is ours
+  for ours in [
+    "https://cdn.heatsync.org/uploads/abc-1x.webp",
+    "https://heatsync.org/uploads/abc.webp",
+    "https://heatsync.org/e/hs/abc",
+    "https://heatsync.org/emotes/seed.png",
+    "/uploads/x.webp",
+  ] {
+    assert_eq!(of_url(ours), Some(Prov::Heatsync), "{ours}");
+  }
+  // no heatsync host, no heatsync label; a look-alike host is nobody's
+  assert_eq!(of_url("https://cdn.heatsync.org.evil.example/e/7tv/01ABC"), None);
+  assert_eq!(of_url("https://evil.example/e/7tv/01ABC"), None);
+  assert_eq!(of_url("https://yt3.ggpht.com/abc=w24-h24"), Some(Prov::Youtube));
+}
+
+// the same emote said by a person (its own cdn, found in the room's set) and by a bot (a ticketed or saved copy
+// that heatsync serves from its mirror): one word on the card
+#[test]
+fn a_person_and_a_bot_line_give_the_same_label() {
+  let e = world();
+  for (person, bot, said) in [
+    (url7("ROOM").to_string(), mirror("7tv", "ROOM"), "7tv channel"),
+    (url7("GLOBAL").to_string(), mirror("7tv", "GLOBAL"), "7tv global"),
+    (url7("ELSEWHERE").to_string(), mirror("7tv", "ELSEWHERE"), "7tv"),
+    ("https://cdn.betterttv.net/emote/5f1b/1x.webp".into(), mirror("bttv", "5f1b"), "bttv"),
+    ("https://cdn.frankerfacez.com/emote/9/1".into(), mirror("ffz", "9"), "ffz"),
+    (super::twitch_url("25"), mirror("twitch", "25"), "twitch global"),
+    ("https://files.kick.com/emotes/4/fullsize".into(), mirror("kick", "4"), "kick"),
+  ] {
+    assert_eq!(card(&e, &person, Hint::Found(Scope::Channel)), said, "person {person}");
+    assert_eq!(card(&e, &bot, Hint::Found(Scope::Hs)), said, "bot {bot}");
+    assert_eq!(card(&e, &bot, Hint::Unsaid), said, "bot, no stamp {bot}");
+  }
+}
+
+#[test]
+fn an_emote_nothing_names_has_no_provider_whoever_holds_it() {
+  let e = world();
+  for url in
+    ["https://example.com/x.png", "https://heatsync.org.evil.example/uploads/a.webp", "https://cdn.heatsync.org/e/zz/1"]
+  {
+    let want = if url.contains("cdn.heatsync.org") { "heatsync" } else { "" };
+    assert_eq!(card(&e, url, Hint::Found(Scope::Hs)), want, "{url}");
+  }
+  assert_eq!(card(&e, "https://example.com/x.png", Hint::Unsaid), "");
+}
+
+// the ticket's answer for a bot's line, read as the app reads it, then labelled
+#[test]
+fn a_ticketed_pick_from_a_saved_copy_says_what_the_emote_is() {
+  use crate::net::tickets::{Answer, read};
+  let v = serde_json::json!({"refs": {
+    "claude": {"p": "hs", "id": "9", "url": "/e/7tv/01ABCDEFGHJKMNPQRSTVWXYZ01"},
+    "mine": {"p": "hs", "id": "8", "url": "/uploads/mine.webp"},
+  }});
+  let Answer::Found(picks) = read(&v) else { panic!("found") };
+  let say = |n: &str| {
+    let (_, url, _) = picks.iter().find(|p| &*p.0 == n).expect("a pick");
+    card(&world(), url, Hint::Found(Scope::Hs))
+  };
+  assert_eq!(say("claude"), "7tv");
+  assert_eq!(say("mine"), "heatsync");
 }

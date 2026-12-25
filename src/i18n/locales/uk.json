@@ -2143,7 +2143,6 @@
  "ui.tip.src_channel": "{p} канал",
  "ui.tip.src_global": "{p} глобальний",
  "ui.tip.src_sub": "{p} підписка",
- "ui.tip.unknown": "невідомо",
  "chat1.chan.err.too_many": "не більше 6 каналів у вкладці",
  "chat1.chan.err.too_many_youtube": "не більше 2 каналів youtube у вкладці",
  "ui.form.hint_more": "додати ще: пробіл між назвами",

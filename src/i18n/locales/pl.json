@@ -2143,7 +2143,6 @@
  "ui.tip.src_channel": "{p} kanał",
  "ui.tip.src_global": "{p} globalny",
  "ui.tip.src_sub": "{p} sub",
- "ui.tip.unknown": "nieznane",
  "chat1.chan.err.too_many": "najwyżej 6 kanałów na kartę",
  "chat1.chan.err.too_many_youtube": "najwyżej 2 kanałów youtube na kartę",
  "ui.form.hint_more": "więcej: spacja między nazwami",

@@ -2132,7 +2132,6 @@
  "ui.tip.src_channel": "{p} kanal",
  "ui.tip.src_global": "{p} genel",
  "ui.tip.src_sub": "{p} abone",
- "ui.tip.unknown": "bilinmiyor",
  "chat1.chan.err.too_many": "sekme başına en fazla 6 kanal",
  "chat1.chan.err.too_many_youtube": "sekme başına en fazla 2 youtube kanalı",
  "ui.form.hint_more": "daha fazlası için: adların arasına boşluk",

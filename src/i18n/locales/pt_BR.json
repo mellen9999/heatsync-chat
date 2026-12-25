@@ -2132,7 +2132,6 @@
  "ui.tip.src_channel": "{p} canal",
  "ui.tip.src_global": "{p} global",
  "ui.tip.src_sub": "{p} sub",
- "ui.tip.unknown": "desconhecido",
  "chat1.chan.err.too_many": "no máximo 6 canais por aba",
  "chat1.chan.err.too_many_youtube": "no máximo 2 canais do youtube por aba",
  "ui.form.hint_more": "para adicionar mais: um espaço entre os nomes",

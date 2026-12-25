@@ -10,7 +10,6 @@ use super::chat_view::{Layer, blit_fx_at, blit_layer};
 use super::res::{EMOTE_PX, Res};
 use super::text::{Ink, Span, TextLayout};
 use super::theme;
-use crate::emotes::block::Scope;
 use crate::emotes::mods::Fx;
 use crate::emotes::source::{Label, Pool, Prov, of_url};
 use crate::i18n::{f, t};
@@ -32,6 +31,8 @@ const NAMED_MAX: usize = 8;
 pub enum Chip {
   Fill(u32),
   Outline(u32),
+  // nothing says where the emote is from: no chip, no word (the card is the name and the picture)
+  Bare,
 }
 
 // one piece of the stack: the base first, then its overlays
@@ -98,7 +99,7 @@ pub fn source((prov, pool): Label, owned: bool, blocked: bool) -> (Box<str>, Chi
   if owned {
     return (t("ui.tip.inventory").into(), Chip::Fill(theme::fg()));
   }
-  let Some(p) = prov else { return (t("ui.tip.unknown").into(), Chip::Fill(theme::fg())) };
+  let Some(p) = prov else { return ("".into(), Chip::Bare) };
   let word = p.word();
   let said = match pool {
     Some(Pool::Global) => f("ui.tip.src_global", &[("p", word)]),
@@ -132,12 +133,6 @@ fn piece_ink(prov: Option<Prov>) -> u32 {
   }
 }
 
-// the provider of a piece stacked on the base: its address's, and heatsync's when it is from an inventory
-// that no other provider owns
-fn prov_of(url: &str, hs: bool) -> Option<Prov> {
-  of_url(url).or(hs.then_some(Prov::Heatsync))
-}
-
 impl Tip {
   // `over` = the zero-width overlays stacked on the emote, bottom to top
   pub fn new(
@@ -157,7 +152,7 @@ impl Tip {
       prov,
     };
     let pieces = std::iter::once(piece(name, url, src.0))
-      .chain(over.iter().map(|l| piece(&l.name, &l.url, prov_of(&l.url, l.scope == Scope::Hs))))
+      .chain(over.iter().map(|l| piece(&l.name, &l.url, of_url(&l.url))))
       .collect();
     Tip {
       name: name.into(),
@@ -329,19 +324,20 @@ impl Tip {
     let (_, nl) = self.nl.as_ref()?;
     let (nw, nh) = (nl.full_width().ceil() as i32, nl.height().ceil() as i32);
     let chip_ink = match self.chip {
-      Chip::Fill(_) => theme::bg(),
+      Chip::Fill(_) | Chip::Bare => theme::bg(),
       Chip::Outline(col) => col,
     };
     let label = &*self.label;
     let cl = self.cl.get_or_insert_with(|| {
       text.layout(label, &[Span { range: 0..label.len(), ink: Ink(chip_ink), bold: false }], &[], 1e5)
     });
-    let cw = cl.full_width().ceil() as i32 + 2 * PAD;
+    let bare = self.chip == Chip::Bare;
+    let cw = if bare { 0 } else { cl.full_width().ceil() as i32 + 2 * PAD };
 
     let inner_w = pw.max(nw).max(cw).max(1);
     let w = inner_w + 2 * PAD + 2;
     let gap = if pw > 0 { GAP } else { 0 };
-    let h = 1 + PAD + ph + gap + nh + GAP + line + 1;
+    let h = 1 + PAD + ph + gap + nh + if bare { 0 } else { GAP + line } + 1;
     let (x, y) = place(self.anchor, w, h, bounds);
     let r = Rect::new(x, y, w, h);
 
@@ -372,8 +368,12 @@ impl Tip {
     }
     let inner = Rect::new(x + 1, y + 1, w - 2, h - 2);
     text.draw(nl, c, (x + 1 + (w - 2 - nw) / 2) as f32, ty as f32, inner, |_, _| {});
+    if bare {
+      return Some((r, ms));
+    }
     let chip = Rect::new(x + 1, y + h - 1 - line, w - 2, line);
     match self.chip {
+      Chip::Bare => {}
       Chip::Fill(col) => c.fill(chip, col),
       Chip::Outline(col) => {
         c.fill(chip, col);
@@ -389,6 +389,7 @@ impl Tip {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use crate::emotes::block::Scope;
 
   const ALL: [Prov; 8] =
     [Prov::Heatsync, Prov::Twitch, Prov::SevenTv, Prov::Bttv, Prov::Ffz, Prov::Kick, Prov::Youtube, Prov::Emoji];
@@ -440,7 +441,8 @@ mod tests {
     assert_eq!(source(seven, true, false), ("yours".into(), Chip::Fill(theme::fg())));
     let (word, chip) = source(seven, true, true);
     assert_eq!((&*word, chip), ("blocked (click to unblock)", Chip::Outline(theme::red())));
-    assert_eq!(source((None, None), false, false).0.as_ref(), "unknown");
+    // nothing says where it is from: no chip and no word, never an "unknown" one
+    assert_eq!(source((None, None), false, false), ("".into(), Chip::Bare));
   }
 
   #[test]
@@ -499,6 +501,20 @@ mod tests {
       (c.px[(r.y * 600 + r.x) as usize], c.px[((r.y + 3) * 600 + r.x + 3) as usize]),
       (theme::fg(), theme::bg())
     );
+  }
+
+  #[test]
+  fn an_emote_nothing_names_has_a_card_with_no_chip_row() {
+    let url = "https://cdn.7tv.app/emote/x/1x.webp";
+    let (mut c, mut res) = (Canvas::new(600, 440), Res::new(1.0));
+    let mut with = Tip::new("Kappa", url, false, (None, None), true, (100, 200), &[]);
+    let (rw, _) = with.draw(&mut c, &mut res, bounds()).unwrap();
+    // the same card as an unknown source makes it: no word, and the row the chip sat in is gone
+    let mut bare = Tip::new("Kappa", url, false, (None, None), true, (100, 200), &[]);
+    (bare.label, bare.chip) = source((None, None), false, false);
+    assert_eq!(bare.chip, Chip::Bare);
+    let (rb, _) = bare.draw(&mut c, &mut res, bounds()).unwrap();
+    assert!(rb.h < rw.h, "{} vs {}", rb.h, rw.h);
   }
 
   #[test]

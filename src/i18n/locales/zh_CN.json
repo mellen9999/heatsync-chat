@@ -2121,7 +2121,6 @@
  "ui.tip.src_channel": "{p} 频道",
  "ui.tip.src_global": "{p} 全局",
  "ui.tip.src_sub": "{p} 订阅",
- "ui.tip.unknown": "未知",
  "chat1.chan.err.too_many": "每个标签页最多 6 个频道",
  "chat1.chan.err.too_many_youtube": "每个标签页最多 2 个 youtube 频道",
  "ui.form.hint_more": "添加更多：名称之间加空格",

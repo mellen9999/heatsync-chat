@@ -3,8 +3,11 @@
 // function; the words around it ("global", "channel", "sub") are the app's own translations (`ui.tip.src_*`).
 //
 // provider: what the emote's own pool says it is (the set it was built into), else what the picture's address says.
-// a saved copy of a 7tv emote lives in a heatsync inventory and is a 7tv emote there: its address is the truth.
-// "heatsync" is only for what really is heatsync's: an upload, or a picture heatsync hosts with no other origin.
+// a saved copy of a 7tv emote lives in a heatsync inventory and is a 7tv emote there: its address is the truth, and
+// so is the address of heatsync's mirror of it (`heatsync.org/e/7tv/<id>` is 7tv's emote, kept on our disk).
+// "heatsync" is only for what really is heatsync's: a picture literally hosted on heatsync's own servers that no
+// provider owns. a claim of "heatsync" (a ticket, a saved copy, a device list) is never enough: the address must
+// say so too. an emote nothing names has no provider: never a guess, never heatsync by default.
 // scope: only when the pool the emote sits in says it (`Emotes::origin`, read where the sets are built). never
 // guessed from a name: unknown scope is the provider alone
 use super::block::{Scope, cdn_id};
@@ -112,8 +115,49 @@ fn twitch_kind(raw: &str) -> Option<Option<Pool>> {
   })
 }
 
-// the provider a picture's address names. whole hosts only: `cdn.7tv.app.evil.example` is nobody's
+// heatsync's own hosts: the app origin and its cdn. whole hosts only
+fn ours_host(h: &str) -> bool {
+  h == "heatsync.org" || h.ends_with(".heatsync.org")
+}
+
+// the provider and id of a copy heatsync keeps of another provider's emote (`/e/<provider>/<id>`, the site's
+// emote mirror): the picture is the provider's, only the disk is ours. an `/e/hs/..` path, or any other path on
+// our hosts, is none of these
+pub fn mirror(u: &str) -> Option<(&'static str, &str)> {
+  let path = match u.strip_prefix("https://") {
+    Some(rest) => {
+      let host = url::host(u)?;
+      if !ours_host(&host.to_ascii_lowercase()) {
+        return None;
+      }
+      &rest[host.len()..]
+    }
+    None if u.starts_with('/') && !u.starts_with("//") => u,
+    None => return None,
+  };
+  let (provider, rest) = path.strip_prefix("/e/")?.split_once('/')?;
+  let id = rest.split(['/', '?', '#', '.']).next().filter(|i| !i.is_empty())?;
+  let tag = match provider {
+    "7tv" => "7tv",
+    "bttv" => "bttv",
+    "ffz" => "ffz",
+    "twitch" => "twitch",
+    "kick" => "kick",
+    "yt" => "youtube",
+    _ => return None,
+  };
+  Some((tag, id))
+}
+
+// the provider a picture's address names. whole hosts only: `cdn.7tv.app.evil.example` is nobody's. a copy on
+// heatsync's own hosts is its provider's when it is a mirror of one, else heatsync's: it was uploaded here
 pub fn of_url(u: &str) -> Option<Prov> {
+  if let Some((tag, _)) = mirror(u) {
+    return direct(tag);
+  }
+  if u.starts_with('/') && !u.starts_with("//") {
+    return Some(Prov::Heatsync);
+  }
   let h = url::host(u)?.to_ascii_lowercase();
   let by = |d: &str| h == d || h.ends_with(&format!(".{d}"));
   if by("7tv.app") {
@@ -126,6 +170,10 @@ pub fn of_url(u: &str) -> Option<Prov> {
     Some(Prov::Twitch)
   } else if by("kick.com") {
     Some(Prov::Kick)
+  } else if by("ggpht.com") || by("googleusercontent.com") {
+    Some(Prov::Youtube)
+  } else if ours_host(&h) {
+    Some(Prov::Heatsync)
   } else {
     None
   }
@@ -140,14 +188,10 @@ pub fn label(i: &Input) -> Label {
   {
     (prov, pool) = (Some(Prov::Twitch), p);
   }
-  if prov.is_none() && ours(&raw) {
-    prov = of_url(i.url).or(Some(Prov::Heatsync));
-  }
-  if prov.is_none() && raw.is_empty() {
+  // a claim of heatsync (or of one of its inventory kinds) is only a claim: the address names whose it is, and
+  // an address that names nobody leaves the emote with no provider
+  if (prov.is_none() && (ours(&raw) || raw.is_empty())) || prov == Some(Prov::Heatsync) {
     prov = of_url(i.url);
-  }
-  if prov == Some(Prov::Heatsync) {
-    prov = of_url(i.url).or(prov);
   }
   let Some(p) = prov.filter(|p| p.scoped()) else { return (prov, None) };
   if pool.is_none()
@@ -188,9 +232,14 @@ fn pool_word(p: Pool) -> &'static str {
   }
 }
 
-// the same picture at another size, or the very same address
+// a picture's provider and its own id, from its provider's cdn or from heatsync's mirror of it
+fn pic(u: &str) -> Option<(&'static str, &str)> {
+  mirror(u).or_else(|| cdn_id(u).map(|id| (host(u), id)))
+}
+
+// the same picture at another size, at heatsync's mirror, or the very same address
 fn same(a: &str, b: &str) -> bool {
-  a == b || (cdn_id(a).is_some_and(|id| cdn_id(b) == Some(id)) && host(a) == host(b))
+  a == b || pic(a).is_some_and(|p| pic(b) == Some(p))
 }
 
 impl Emotes {

@@ -2132,7 +2132,6 @@
  "ui.tip.src_channel": "{p} channel",
  "ui.tip.src_global": "{p} global",
  "ui.tip.src_sub": "{p} sub",
- "ui.tip.unknown": "unknown",
  "chat1.chan.err.too_many": "a tab holds up to 6 channels",
  "chat1.chan.err.too_many_youtube": "a tab holds up to 2 youtube channels",
  "ui.form.hint_more": "more than one? leave a space between names",

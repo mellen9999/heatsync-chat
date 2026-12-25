@@ -2121,7 +2121,6 @@
  "ui.tip.src_channel": "{p} ช่อง",
  "ui.tip.src_global": "{p} ทั่วไป",
  "ui.tip.src_sub": "{p} สมาชิก",
- "ui.tip.unknown": "ไม่ทราบ",
  "chat1.chan.err.too_many": "หนึ่งแท็บมีได้สูงสุด 6 ช่อง",
  "chat1.chan.err.too_many_youtube": "หนึ่งแท็บมี youtube ได้สูงสุด 2 ช่อง",
  "ui.form.hint_more": "เพิ่มอีก: เว้นวรรคระหว่างชื่อ",

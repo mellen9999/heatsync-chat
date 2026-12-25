@@ -2176,7 +2176,6 @@
  "ui.tip.src_channel": "{p} قناة",
  "ui.tip.src_global": "{p} عام",
  "ui.tip.src_sub": "{p} اشتراك",
- "ui.tip.unknown": "غير معروف",
  "chat1.chan.err.too_many": "الحد الأقصى للقنوات في التبويب: 6",
  "chat1.chan.err.too_many_youtube": "الحد الأقصى لقنوات يوتيوب في التبويب: 2",
  "ui.form.hint_more": "للإضافة: مسافة بين الأسماء",

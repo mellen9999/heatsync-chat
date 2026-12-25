@@ -2132,7 +2132,6 @@
  "ui.tip.src_channel": "{p} канал",
  "ui.tip.src_global": "{p} глобален",
  "ui.tip.src_sub": "{p} абонамент",
- "ui.tip.unknown": "непознато",
  "chat1.chan.err.too_many": "най-много 6 канала в таб",
  "chat1.chan.err.too_many_youtube": "най-много 2 youtube канала в таб",
  "ui.form.hint_more": "още: интервал между имената",

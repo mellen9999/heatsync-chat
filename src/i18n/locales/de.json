@@ -2132,7 +2132,6 @@
  "ui.tip.src_channel": "{p} kanal",
  "ui.tip.src_global": "{p} global",
  "ui.tip.src_sub": "{p} sub",
- "ui.tip.unknown": "unbekannt",
  "chat1.chan.err.too_many": "höchstens 6 Kanäle pro Tab",
  "chat1.chan.err.too_many_youtube": "höchstens 2 youtube-Kanäle pro Tab",
  "ui.form.hint_more": "mehr hinzufügen: Leerzeichen zwischen den Namen",
