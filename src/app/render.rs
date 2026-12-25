@@ -23,6 +23,9 @@ use std::time::{Duration, Instant};
 pub(super) struct Damage {
   pub(super) expose: bool,
   pub(super) hist: [Option<Rect>; 2],
+  // what the last present was handed to send (tests count the pixels of it)
+  #[cfg(test)]
+  pub(super) last: Option<Rect>,
 }
 
 impl App {
@@ -504,6 +507,10 @@ impl App {
   pub(super) fn present(&mut self, dirty: Option<Rect>) {
     let whole = self.canvas.bounds();
     let dirty = if std::mem::take(&mut self.damage.expose) { Some(whole) } else { dirty };
+    #[cfg(test)]
+    {
+      self.damage.last = dirty;
+    }
     let (Some(g), Some(d)) = (&mut self.gfx, dirty) else {
       return;
     };

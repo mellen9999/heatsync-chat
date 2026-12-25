@@ -188,6 +188,8 @@ mod tests_keymap;
 #[cfg(test)]
 mod tests_kickmod;
 #[cfg(test)]
+mod tests_latency;
+#[cfg(test)]
 mod tests_legs;
 #[cfg(test)]
 mod tests_links;
