@@ -2,6 +2,18 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.83 · 2026-12-25
+
+- feat(marks): heatsync plus members wear heatsync's sub badge before their name, its own art for each step from the first month to 10 years, moving from 5 years. the flame, the + mark and the flame switch are gone
+- feat(settings): the chat filter box is hidden until you ask for it: ctrl+f or / brings it up, and a filter you keep keeps it showing. "show the chat filter box" keeps it there as before, and the switch follows your account
+- feat(feed): signed out, an empty follows feed brings your twitch follows onto this device's list
+- feat(feed): anonymous posts wear their per-thread id
+- feat: /vod replays a twitch vod's chat over the channel's tab, in time
+- feat(pred): × on the prediction banner closes it, space x too
+- fix(emotes): the hover card names what the picture really is: heatsync only when heatsync hosts it, and an emote nothing names has no chip
+- fix(vi): one esc leaves typing after a tab completion or with a suggestion list open
+- fix(auth): signing out of kick ends the sign-in again
+
 ## 0.4.82 · 2026-12-24
 
 - feat(mod): the mod panel works with no heatsync account. this device's twitch login runs chat modes, shield, announce, polls, predictions, vip, mod, blocked terms, shoutout and raid, and asks for each permission the first time it is used
