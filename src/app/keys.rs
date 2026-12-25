@@ -167,12 +167,12 @@ impl App {
       return self.tab_complete(self.mods.shift_key());
     }
     // any other key commits the current candidate; an emote pick joins the recents. esc only ends
-    // the cycle (and a reply), keeping the pick
+    // the cycle (and a reply), keeping the pick. with vi on it goes on to normal mode
     let cycling = self.complete.is_some();
     if let Some((name, url)) = self.complete.take().and_then(|c| c.emote().map(|(n, u)| (n.to_owned(), u.to_owned()))) {
       self.used_emote(&name, &url);
     }
-    if cycling && key == Key::Named(NamedKey::Escape) {
+    if cycling && !self.set.vi && key == Key::Named(NamedKey::Escape) {
       self.reply = None;
       self.input_dirty = true;
       return self.wake();

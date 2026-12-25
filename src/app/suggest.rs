@@ -110,7 +110,14 @@ impl App {
         let sel = s.sel;
         self.suggest_pick(sel);
       }
-      Key::Named(NamedKey::Escape) => self.sug.list = None,
+      // with vi on the same press goes on to normal mode
+      Key::Named(NamedKey::Escape) => {
+        self.sug.list = None;
+        if self.set.vi {
+          self.input_dirty = true;
+          return false;
+        }
+      }
       _ => return false,
     }
     self.sug.hot = None;

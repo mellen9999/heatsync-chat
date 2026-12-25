@@ -461,3 +461,40 @@ fn shift_tab_steps_back_through_the_cycle_when_shift_comes_as_its_own_key() {
   }
   assert!(app.complete.is_some(), "the cycle is still on");
 }
+
+// vi, typing, with one emote a half-typed word finds
+fn vi_typing(typed: &[&'static str]) -> App {
+  use crate::emotes::{Emote, Provider};
+  let mut app = vi_app();
+  let e =
+    Emote { url: "https://cdn.7tv.app/emote/z/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
+  app.res.emotes.set(None, Provider::SevenTv, [("zzKappa".into(), e)].into_iter().collect());
+  ch(&mut app, NONE, "i");
+  for c in typed {
+    ch(&mut app, NONE, c);
+  }
+  app
+}
+
+// the finished tab cycle (and its tooltip) does not eat the esc: one press is normal mode, the pick stays
+#[test]
+fn vi_esc_after_a_tab_completion_goes_to_normal_at_once() {
+  let mut app = vi_typing(&["z", "z"]);
+  nk(&mut app, NONE, NamedKey::Tab);
+  assert!(app.complete.is_some(), "the cycle is open");
+  let done = app.line.text.clone();
+  assert_eq!(done.trim_end(), "zzKappa");
+  nk(&mut app, NONE, NamedKey::Escape);
+  assert_eq!((app.mode, app.line.text.as_str()), (Mode::Normal, done.as_str()));
+  assert!(app.complete.is_none(), "the tooltip is gone too");
+}
+
+#[test]
+fn vi_esc_on_an_open_suggest_list_closes_it_and_goes_to_normal() {
+  let mut app = vi_typing(&[":", "z", "z"]);
+  app.sync_suggest();
+  assert!(app.sug.list.is_some(), "the list is open");
+  nk(&mut app, NONE, NamedKey::Escape);
+  assert!(app.sug.list.is_none());
+  assert_eq!((app.mode, app.line.text.as_str()), (Mode::Normal, ":zz"));
+}
