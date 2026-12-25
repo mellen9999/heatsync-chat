@@ -87,6 +87,7 @@ impl App {
             self.complete = None;
             self.line.checkpoint(false);
             self.line.enter(&text);
+            self.warm_key();
           }
         }
         self.input_dirty = true;

@@ -88,7 +88,7 @@ fn held(q: &str, now: Instant) -> Option<Value> {
   Some(v)
 }
 
-fn keep(q: &str, v: &Value, now: Instant) {
+pub(crate) fn keep(q: &str, v: &Value, now: Instant) {
   let Ok(mut h) = HELD.lock() else { return };
   h.retain(|e| &*e.q != q);
   h.push_back(Held { q: q.into(), at: now, v: v.clone() });
@@ -124,11 +124,34 @@ async fn tab_answer(http: &reqwest::Client, q: &str) -> Option<Value> {
   v
 }
 
-// the word under the caret, asked once typing paused: the answer waits for the tab that wants it
-pub async fn warm(http: reqwest::Client, q: Box<str>) {
-  if let Some(q) = word(&q) {
-    tab_answer(&http, &q).await;
-  }
+// a warm ask's answer: the word as it was asked and the first page from each provider (None = no answer, or that
+// provider failed)
+#[derive(Debug)]
+pub struct Warmed {
+  pub q: Box<str>,
+  pub stv: Option<Page>,
+  pub ffz: Option<Page>,
+  pub bttv: Option<Page>,
+}
+
+fn warmed(q: &str, v: &Option<Value>) -> Warmed {
+  Warmed { q: q.into(), stv: page(v, true, parse_7tv), ffz: page(v, true, parse_ffz), bttv: page(v, true, parse_bttv) }
+}
+
+// the word under the caret, asked once typing rests on it: the answer is kept for the tab that wants it, and handed back so
+// its first pictures can start. an answer always comes, so the app knows the ask is over
+pub async fn warm(http: reqwest::Client, q: Box<str>, out: Out) {
+  let v = match word(&q) {
+    Some(w) => tab_answer(&http, &w).await,
+    None => None,
+  };
+  out.send(NetEvent::Warmed(warmed(&q, &v)));
+}
+
+// the answer already in hand for a word (its own, or cut from a shorter whole one): no ask is needed
+pub fn held_answer(q: &str) -> Option<Warmed> {
+  let v = held(&word(q)?, Instant::now())?;
+  Some(warmed(q, &Some(v)))
 }
 
 // the route's providers, in the order every list of them in the app keeps (the chips': the ext's)

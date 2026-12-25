@@ -734,6 +734,7 @@ impl App {
       NetEvent::VodChat { epoch, bucket, res } => self.on_vod_chat(epoch, bucket, res),
       NetEvent::Gifs { epoch, q, res } => self.on_gifs(epoch, q, res),
       NetEvent::Catalog { epoch, stv, ffz, bttv } => self.on_catalog(epoch, stv, ffz, bttv),
+      NetEvent::Warmed(w) => self.on_warmed(w),
       NetEvent::Variants { season, found } => self.on_variants(season, found),
       NetEvent::Cheermotes { room, art } => self.on_cheermotes(&room, art),
       NetEvent::Crowd { platform, room, names } => self.on_crowd(platform, room, names),

@@ -417,3 +417,182 @@ fn latency_table() {
   }
   assert!(over.is_empty(), "slower than its recorded fastest run, past the margin:\n{}", over.join("\n"));
 }
+
+// key to picture, with a slow net: a word typed at a key every 90ms, tab pressed 90ms after the last key, and the
+// time from that tab to the chip's picture being drawable. the net here answers on a clock instead of at once: the
+// catalog is 90ms late and every picture fetch 150ms late, a word asked while it is out joins that ask (as
+// net/catalog.rs does), and the real key, frame and event paths run in real time. run on the release build:
+//   cargo test --release tab_to_picture -- --ignored --nocapture
+mod slow {
+  use super::*;
+  use crate::model::catalog::{Hit, Page, Source};
+  use crate::net::NetEvent;
+  use std::collections::HashMap;
+  use std::time::Duration;
+
+  const KEY_EVERY: Duration = Duration::from_millis(90);
+  const CATALOG_LATE: Duration = Duration::from_millis(90);
+  const PICTURE_LATE: Duration = Duration::from_millis(150);
+
+  enum Due {
+    Image(u32, Box<str>, u32),
+    Catalog(Box<str>, u32),
+    Warm(Box<str>),
+  }
+
+  // the net that goes nowhere, made late: what the app sent is held until its time, then answered
+  struct Slow {
+    late: Vec<(Instant, Due)>,
+    // when each word's catalog answer is ready (a word out is joined, never asked twice)
+    ready: HashMap<String, Instant>,
+    // the one emote only the catalogs have (None: they have nothing)
+    only: Option<&'static str>,
+    // its picture is past the first five results of every shorter word (a short word matches a crowd): only the
+    // whole word finds it in front
+    buried: bool,
+    rx: tokio::sync::mpsc::UnboundedReceiver<Cmd>,
+  }
+
+  impl Slow {
+    fn take(&mut self) {
+      while let Ok(c) = self.rx.try_recv() {
+        let now = Instant::now();
+        match c {
+          Cmd::Image(id, url, h) => self.late.push((now + PICTURE_LATE, Due::Image(id, url, h))),
+          Cmd::CatalogWarm(q) => {
+            let at = *self.ready.entry(q.to_string()).or_insert(now + CATALOG_LATE);
+            self.late.push((at, Due::Warm(q)));
+          }
+          Cmd::Catalog { q, epoch, page: 1, .. } => {
+            let at = *self.ready.entry(q.to_string()).or_insert(now + CATALOG_LATE);
+            self.late.push((at, Due::Catalog(q, epoch)));
+          }
+          _ => {}
+        }
+      }
+    }
+
+    fn page(&self, q: &str) -> Option<Page> {
+      let name = self.only?;
+      let hit = Hit {
+        name: name.into(),
+        url: "https://cdn.7tv.app/emote/zzonly0001/1x.webp".into(),
+        source: Source::SevenTv,
+        zero_width: false,
+      };
+      let (full, q) = (name.to_lowercase(), q.to_lowercase());
+      let mut hits = Vec::new();
+      if !full.contains(&q) {
+        return Some(Page { hits, more: false });
+      }
+      if self.buried && q != full {
+        hits.extend((0..6).map(|i| Hit {
+          name: format!("{q}decoy{i}").into(),
+          url: format!("https://cdn.7tv.app/emote/zzdecoy{i}/1x.webp").into(),
+          ..hit.clone()
+        }));
+      }
+      hits.push(hit);
+      Some(Page { hits, more: false })
+    }
+
+    fn deliver(&mut self, app: &mut App) {
+      let now = Instant::now();
+      let mut i = 0;
+      while i < self.late.len() {
+        if self.late[i].0 > now {
+          i += 1;
+          continue;
+        }
+        let ev = match self.late.swap_remove(i).1 {
+          Due::Image(id, url, h) => NetEvent::Image(id, h, Ok(crate::fake::picture(&url, h))),
+          Due::Catalog(q, epoch) => NetEvent::Catalog { epoch, stv: self.page(&q), ffz: None, bttv: None },
+          Due::Warm(q) => {
+            NetEvent::Warmed(crate::net::catalog::Warmed { stv: self.page(&q), q, ffz: None, bttv: None })
+          }
+        };
+        app.on_net(ev);
+      }
+    }
+
+    // frames and answers, in real time, until `until`
+    fn run_until(&mut self, app: &mut App, until: Instant) {
+      while Instant::now() < until {
+        self.step(app);
+        std::thread::sleep(Duration::from_millis(1));
+      }
+    }
+
+    fn step(&mut self, app: &mut App) {
+      // the loop's own turn: the typing rest, when it is over
+      if app.warm.due.is_some_and(|t| t <= Instant::now()) {
+        app.warm_tick();
+      }
+      self.take();
+      self.deliver(app);
+      app.redraw();
+      self.take();
+    }
+  }
+
+  // the chip's picture can be drawn: its frame is decoded and in hand
+  fn drawable(app: &mut App) -> bool {
+    let id = app.input_chips().first().and_then(|c| c.layers.first().copied());
+    id.is_some_and(|id| app.res.images.frame(id).is_some())
+  }
+
+  // ms from the tab key to the picture of `word`, typed a key at a time and tabbed 90ms after the last. `room`: the
+  // room has an emote of that name (never drawn in chat); else only the catalogs have it
+  pub fn tab_to_picture(word: &'static str, room: bool, buried: bool, pause: Duration) -> f64 {
+    let (mut app, rx) = boot();
+    if room {
+      let mut set: crate::emotes::Set = (0..990).map(|i| (format!("Po{i:03}Room").into(), emote(1000 + i))).collect();
+      set.insert(word.into(), emote(99_999));
+      app.res.emotes.set(Some("forsen"), Provider::SevenTv, set);
+    }
+    let mut net = Slow { late: Vec::new(), ready: HashMap::new(), only: (!room).then_some(word), buried, rx };
+    let start = Instant::now();
+    let mut last = start;
+    for (i, ch) in word.char_indices() {
+      last = start + KEY_EVERY * i as u32;
+      net.run_until(&mut app, last);
+      let c = &word[i..i + ch.len_utf8()];
+      app.on_key(Key::Character(c), Some(c));
+    }
+    net.run_until(&mut app, last + pause);
+    let t0 = Instant::now();
+    app.on_key(Key::Named(NamedKey::Tab), None);
+    while !drawable(&mut app) {
+      assert!(t0.elapsed() < Duration::from_secs(3), "{word}: the picture never became drawable");
+      net.step(&mut app);
+      std::thread::sleep(Duration::from_millis(1));
+    }
+    t0.elapsed().as_secs_f64() * 1e3
+  }
+}
+
+#[test]
+#[ignore]
+fn tab_to_picture_table() {
+  use std::time::Duration;
+  const RUNS: usize = 5;
+  let (quick, rested) = (Duration::from_millis(90), Duration::from_millis(400));
+  // (what is typed, the room has it, only whole-word answers put it in front, the pause before tab, ceiling in ms)
+  // the catalog is asked once typing rests (250ms): a tab 90ms after the last key finds nothing asked yet
+  let cases = [
+    ("room emote, never drawn", "Zzquux", true, false, quick, 30.0),
+    ("catalog-only, tab at 90ms", "Zzonlyx", false, true, quick, 300.0),
+    ("catalog-only, tab at 400ms", "Zzearly", false, true, rested, 200.0),
+  ];
+  for (label, word, room, buried, pause, cap) in cases {
+    let mut ms: Vec<f64> = (0..RUNS).map(|_| slow::tab_to_picture(word, room, buried, pause)).collect();
+    ms.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    println!(
+      "tab to picture, {label:<28} min {:>6.1}  median {:>6.1}  max {:>6.1} ms",
+      ms[0],
+      ms[RUNS / 2],
+      ms[RUNS - 1]
+    );
+    assert!(ms[0] <= cap, "{label}: the best of {RUNS} runs was {:.1}ms, past {cap}ms", ms[0]);
+  }
+}

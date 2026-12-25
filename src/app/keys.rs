@@ -242,6 +242,7 @@ impl App {
     } else if space {
       self.chip_spaced();
     }
+    self.warm_key();
     self.input_dirty = true;
     self.wake();
   }
@@ -508,7 +509,6 @@ impl App {
       }
     }
     self.complete = None;
-    self.warm_arm();
     self.input_dirty = true;
     self.wake();
   }

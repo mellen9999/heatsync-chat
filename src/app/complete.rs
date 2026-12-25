@@ -342,15 +342,25 @@ impl App {
     });
   }
 
+  // the urls of an answer's hits that never join a cycle: a name that already means an emote here keeps it (the
+  // picker's search is where another picture of a name is picked on purpose), and what you blocked
+  pub(super) fn catalog_held(
+    &self,
+    stv: &Option<Page>,
+    ffz: &Option<Page>,
+    bttv: &Option<Page>,
+  ) -> std::collections::HashSet<Box<str>> {
+    let (d, blocked) = (self.draft(), &self.res.blocked);
+    let held = |h: &&catalog::Hit| blocked.contains(&h.name, &h.url) || d.word(None, &h.name).is_some();
+    stv.iter().chain(ffz).chain(bttv).flat_map(|p| &p.hits).filter(held).map(|h| h.url.clone()).collect()
+  }
+
   // a catalog page came back. an answer to anything but the latest ask (the word moved on, the cycle
   // ended) is dropped. new picks only append, so the cycle under the user's fingers never shifts
   pub(super) fn on_catalog(&mut self, epoch: u32, stv: Option<Page>, ffz: Option<Page>, bttv: Option<Page>) {
     // a name that already means an emote here keeps it: a search look-alike never joins the cycle (the
     // picker's search is where another picture of a name is picked on purpose). nor does what you blocked
-    let (d, blocked) = (self.draft(), &self.res.blocked);
-    let held = |h: &&catalog::Hit| blocked.contains(&h.name, &h.url) || d.word(None, &h.name).is_some();
-    let hits = stv.iter().chain(&ffz).chain(&bttv).flat_map(|p| &p.hits);
-    let held: std::collections::HashSet<Box<str>> = hits.filter(held).map(|h| h.url.clone()).collect();
+    let held = self.catalog_held(&stv, &ffz, &bttv);
     let Some(c) = &mut self.complete else { return };
     let Some(r) = c.remote.as_mut().filter(|r| r.pending && r.epoch == epoch) else { return };
     let step = r.absorb(stv, ffz, bttv, &mut c.matches, |_, u| held.contains(u));

@@ -6,7 +6,7 @@ mod avatars;
 pub mod blocked;
 pub mod bring;
 pub mod browse;
-mod catalog;
+pub(crate) mod catalog;
 mod chan_emotes;
 pub mod chantools;
 mod cheermotes;
@@ -512,6 +512,8 @@ pub enum NetEvent {
     ffz: Option<crate::model::catalog::Page>,
     bttv: Option<crate::model::catalog::Page>,
   },
+  // a warm ask's answer (it comes back even when nothing was found): the word and its first page from each
+  Warmed(catalog::Warmed),
   // the emote picker's catalog search: one page from 7tv, bttv, ffz and heatsync (None = failed or not asked)
   PickerSearch {
     epoch: u32,
@@ -909,7 +911,7 @@ pub enum Cmd {
   Bring(Vec<crate::emotes::list::Entry>),
   // search the 7tv / ffz / bttv catalogs for tab-complete: the word, the ask's number, which page, from whom
   Catalog { q: Box<str>, epoch: u32, page: u32, stv: bool, ffz: bool, bttv: bool },
-  // the same search for the word under the caret once typing paused, answered to no one: the tab that comes finds it
+  // the same search for the word under the caret once typing rests: the tab that comes finds it (answered by `Warmed`)
   CatalogWarm(Box<str>),
   // the picker's: the same catalogs plus heatsync's directory ([7tv, bttv, ffz, hs] = which to ask)
   PickerSearch { q: Box<str>, epoch: u32, page: u32, ask: [bool; 4] },
@@ -1370,7 +1372,7 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       Cmd::Catalog { q, epoch, page, stv, ffz, bttv } => {
         watch("emote search", catalog::run(http.clone(), q, epoch, page, (stv, ffz, bttv), out.clone()), out.clone());
       }
-      Cmd::CatalogWarm(q) => watch("emote warm", catalog::warm(http.clone(), q), out.clone()),
+      Cmd::CatalogWarm(q) => watch("emote warm", catalog::warm(http.clone(), q, out.clone()), out.clone()),
       Cmd::Cheermotes(room) => watch("cheermotes", cheermotes::run(http.clone(), room, out.clone()), out.clone()),
       Cmd::ModLogWatch(room) => {
         let _ = sess_tx.send(session::Cmd::ModLogWatch(room));

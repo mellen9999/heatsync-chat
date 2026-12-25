@@ -30,7 +30,7 @@ impl App {
         ("gifs", self.gifs.due()),
         ("search box", self.omni.due()),
         ("picker search", self.pick_due),
-        ("catalog warm", self.warm_due),
+        ("catalog warm", self.warm.due),
         ("list top-up", self.top_up_due()),
         ("alert peek", self.peek_due()),
         ("update", self.upd.due),
