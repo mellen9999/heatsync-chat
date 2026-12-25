@@ -99,7 +99,7 @@ const KEYS: &[&str] = &[
   "error_code",
   "pin",
   "systemMsg",
-  "nl_kripp",
+  "nl_demo1",
   "00004a",
   "version",
   "broadcastBadges",

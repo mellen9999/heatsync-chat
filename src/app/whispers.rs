@@ -590,11 +590,11 @@ mod tests {
 
   fn signed_in(app: &mut App, twitch: bool) {
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: twitch.then_some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -634,7 +634,7 @@ mod tests {
   fn reaching_the_top_reads_older_messages_until_the_first() {
     use crate::net::NetEvent;
     let (net, mut rx) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.canvas.resize(720, 360);
@@ -678,7 +678,7 @@ mod tests {
   fn dm_sends_open_reply_and_say_why_they_fail() {
     use crate::net::NetEvent;
     let (net, mut rx) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let typed = |app: &mut App, s: &str| {
       app.line.set_text(s.into());
       app.send();
@@ -740,7 +740,7 @@ mod tests {
   fn a_whisper_sent_from_another_tab_comes_back_as_a_cyan_row_with_its_words() {
     use crate::net::NetEvent;
     let (net, mut rx) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let typed = |app: &mut App, s: &str| {
       app.line.set_text(s.into());
       app.send();
@@ -749,13 +749,13 @@ mod tests {
     dms(&mut rx);
     let (chat, tab) = (app.active, app.tab_of(Kind::Whispers).unwrap());
     let before = app.tabs[chat].view.len();
-    typed(&mut app, "/w wollip hey there");
+    typed(&mut app, "/w wo_one hey there");
     let key = app.whisper.timeline.iter().last().unwrap().key;
     assert_eq!(app.tabs[chat].view.len(), before, "nothing claims a send before the answer");
-    let wollip =
-      Who { via: Via::Twitch, id: "9".into(), login: "wollip".into(), name: "Wollip".into(), color: 0xffffff };
-    app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip.clone()) });
-    assert_eq!(last_line(&app), ("you ► Wollip: hey there".into(), theme::cyan()));
+    let wo_one =
+      Who { via: Via::Twitch, id: "9".into(), login: "wo_one".into(), name: "Wo_one".into(), color: 0xffffff };
+    app.on_net(NetEvent::WhisperSent { key, res: Ok(wo_one.clone()) });
+    assert_eq!(last_line(&app), ("you ► Wo_one: hey there".into(), theme::cyan()));
     // the arrow on one you sent is white, as in the whispers tab; "you" keeps the cyan
     let head = &app.tabs[chat].view.last_msg().unwrap().x.as_deref().unwrap().head;
     let inks: Vec<(&str, u32)> = head.iter().map(|s| (&*s.text, s.ink)).collect();
@@ -764,26 +764,26 @@ mod tests {
     // /r goes the same way
     typed(&mut app, "/r and again");
     let key = app.whisper.timeline.iter().last().unwrap().key;
-    app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip.clone()) });
-    assert_eq!(last_line(&app), ("you ► Wollip: and again".into(), theme::cyan()));
+    app.on_net(NetEvent::WhisperSent { key, res: Ok(wo_one.clone()) });
+    assert_eq!(last_line(&app), ("you ► Wo_one: and again".into(), theme::cyan()));
     // streamer mode: who, never what, and the line is redone when it flips
     app.streamer.on = true;
     app.lines_rebuild();
-    assert!(last_line(&app).0.starts_with("you ► Wollip: "), "{}", last_line(&app).0);
+    assert!(last_line(&app).0.starts_with("you ► Wo_one: "), "{}", last_line(&app).0);
     assert!(!last_line(&app).0.contains("and again"));
     app.streamer.on = false;
     app.lines_rebuild();
-    assert_eq!(last_line(&app).0, "you ► Wollip: and again");
+    assert_eq!(last_line(&app).0, "you ► Wo_one: and again");
     // the whispers tab has the real row: no echo there
     app.select(tab);
     typed(&mut app, "/r from the tab");
     let key = app.whisper.timeline.iter().last().unwrap().key;
     let rows = app.tabs[tab].view.len();
-    app.on_net(NetEvent::WhisperSent { key, res: Ok(wollip) });
+    app.on_net(NetEvent::WhisperSent { key, res: Ok(wo_one) });
     assert_eq!(app.tabs[tab].view.len(), rows);
     // the tab's own row (its [T] mark first, cyan words like every whisper), not an echo
     let (text, words) = last_line(&app);
-    assert!(text.starts_with("[T] you ► Wollip: from the tab"), "{text}");
+    assert!(text.starts_with("[T] you ► Wo_one: from the tab"), "{text}");
     assert_eq!(words, theme::cyan());
   }
 
@@ -794,7 +794,7 @@ mod tests {
   // a signed-in app (twitch id 1) that owns zqOwn, with a few lines of its own to dm about
   fn dmer() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, rx) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     signed_in(&mut app, true);
     let row = serde_json::json!({"custom_name": "zqOwn", "url": OWN_URL, "width": 32, "height": 32,
       "added_at": "2026-10-30T22:26:51.099Z"});

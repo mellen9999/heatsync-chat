@@ -62,7 +62,7 @@ mod tests {
     assert_eq!(command("/warn b.o.b why"), Some(Err("usage: /warn <user> <reason>")));
     let long = format!("/warn bob {}", "x".repeat(900));
     assert!(matches!(command(&long), Some(Ok(Cmd::Warn { reason, .. })) if reason.len() == MAX_REASON));
-    assert_eq!(command("/so forsen"), Some(Ok(Cmd::Shoutout("forsen".into()))));
+    assert_eq!(command("/so fo_one"), Some(Ok(Cmd::Shoutout("fo_one".into()))));
     assert_eq!(command("/shoutout a b"), Some(Err("usage: /shoutout <user>")));
     assert_eq!(command("/shield"), Some(Ok(Cmd::Shield(None))));
     assert_eq!(command("/SHIELD off"), Some(Ok(Cmd::Shield(Some(false)))));

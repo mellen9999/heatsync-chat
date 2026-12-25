@@ -205,17 +205,17 @@ mod tests {
     assert_eq!((at(0), bs.kick_sub("other", 3)), (None, None));
   }
 
-  // a kick-only tab `kick:xqc` lays its lines out under room `xqc`; the art follows the room, not the name
+  // a kick-only tab `kick:x_q` lays its lines out under room `x_q`; the art follows the room, not the name
   #[test]
   fn kick_art_follows_the_room_and_goes_with_the_kick_channel() {
     let mut bs = Badges::default();
-    bs.set_kick("xqc", vec![(1, "x".into())]);
-    assert_eq!(bs.kick_sub("xqc", 1), None, "not routed yet");
-    bs.route_kick([("forsen", "xqc")]);
-    assert_eq!((bs.kick_sub("forsen", 1), bs.kick_sub("xqc", 1)), (Some("x"), None));
-    bs.route_kick([("xqc", "xqc")]);
-    assert_eq!((bs.kick_sub("forsen", 1), bs.kick_sub("xqc", 1)), (None, Some("x")), "the tab was edited");
-    bs.drop_kick("xqc");
-    assert_eq!(bs.kick_sub("xqc", 1), None, "left");
+    bs.set_kick("x_q", vec![(1, "x".into())]);
+    assert_eq!(bs.kick_sub("x_q", 1), None, "not routed yet");
+    bs.route_kick([("fo_one", "x_q")]);
+    assert_eq!((bs.kick_sub("fo_one", 1), bs.kick_sub("x_q", 1)), (Some("x"), None));
+    bs.route_kick([("x_q", "x_q")]);
+    assert_eq!((bs.kick_sub("fo_one", 1), bs.kick_sub("x_q", 1)), (None, Some("x")), "the tab was edited");
+    bs.drop_kick("x_q");
+    assert_eq!(bs.kick_sub("x_q", 1), None, "left");
   }
 }

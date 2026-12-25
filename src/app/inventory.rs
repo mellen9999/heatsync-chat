@@ -554,7 +554,7 @@ mod tests {
 
   fn app() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(720, 400);
@@ -563,11 +563,11 @@ mod tests {
 
   fn login(app: &mut App) {
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],

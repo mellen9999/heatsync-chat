@@ -42,7 +42,7 @@ use std::rc::Rc;
 use crate::heatsync::content::UNREAD;
 use crate::model::message::Platform;
 
-// a channel on one platform: a twitch "ninja" and a kick "ninja" are different people
+// a channel on one platform: a twitch "ni_ex" and a kick "ni_ex" are different people
 pub type Leg = (Platform, Box<str>);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -634,14 +634,14 @@ mod tests {
   #[test]
   fn your_sub_emotes_are_the_accounts_and_twitchs_together() {
     let mut em = Emotes::default();
-    em.set_twitch_subs([("krippBird".into(), e("tw")), ("Both".into(), e("tw2"))].into());
+    em.set_twitch_subs([("kr_exBird".into(), e("tw")), ("Both".into(), e("tw2"))].into());
     em.set_subs([("Both".into(), e("hs")), ("HsOnly".into(), e("hs2"))].into());
-    assert!(em.sub("r", "krippBird").is_some() && em.sub("r", "HsOnly").is_some());
+    assert!(em.sub("r", "kr_exBird").is_some() && em.sub("r", "HsOnly").is_some());
     assert_eq!(em.sub("r", "Both").map(|x| x.url.clone()), Some(e("hs").url));
     em.set_subs(Default::default());
-    assert!(em.sub("r", "krippBird").is_some() && em.sub("r", "HsOnly").is_none());
+    assert!(em.sub("r", "kr_exBird").is_some() && em.sub("r", "HsOnly").is_none());
     em.set_twitch_subs(Default::default());
-    assert!(em.sub("r", "krippBird").is_none());
+    assert!(em.sub("r", "kr_exBird").is_none());
   }
 
   // a follower emote is yours in its own room only: never another room's, never your subs'
@@ -810,28 +810,28 @@ mod tests {
   #[test]
   fn a_streamers_set_is_its_platforms_and_follows_the_tabs() {
     let leg = |p, k: &str| -> Leg { (p, k.into()) };
-    let (tw, kick) = (leg(Platform::Twitch, "ninja"), leg(Platform::Kick, "ninja"));
+    let (tw, kick) = (leg(Platform::Twitch, "ni_ex"), leg(Platform::Kick, "ni_ex"));
     let mut em = Emotes::default();
     assert!(!em.set_owner(tw.clone(), [("Hi".into(), e("early"))].into()), "no tab is the channel: nobody's");
     let both = [tw.clone(), kick.clone()];
-    assert_eq!(em.route_owner([("ninja", &both[..])]), (both.to_vec(), vec![]));
-    assert_eq!(em.route_owner([("ninja", &both[..]), ("other", &both[..1])]), (vec![], vec![]), "asked once");
+    assert_eq!(em.route_owner([("ni_ex", &both[..])]), (both.to_vec(), vec![]));
+    assert_eq!(em.route_owner([("ni_ex", &both[..]), ("other", &both[..1])]), (vec![], vec![]), "asked once");
     assert!(em.set_owner(tw.clone(), [("Hi".into(), e("tw"))].into()));
     assert!(em.set_owner(kick.clone(), [("Hi".into(), e("kick")), ("Yo".into(), e("yo"))].into()));
-    assert_eq!(&*em.owner_on("ninja", Platform::Twitch, "Hi").unwrap().url, "tw");
-    assert_eq!(&*em.owner_on("ninja", Platform::Kick, "Hi").unwrap().url, "kick");
-    assert!(em.owner_on("ninja", Platform::Twitch, "Yo").is_none(), "the kick streamer's emote, a twitch line");
-    assert!(em.owner_on("ninja", Platform::Youtube, "Hi").is_none());
-    assert!(em.owner_on("ninja", Platform::Twitch, "hi").is_none(), "case is exact");
+    assert_eq!(&*em.owner_on("ni_ex", Platform::Twitch, "Hi").unwrap().url, "tw");
+    assert_eq!(&*em.owner_on("ni_ex", Platform::Kick, "Hi").unwrap().url, "kick");
+    assert!(em.owner_on("ni_ex", Platform::Twitch, "Yo").is_none(), "the kick streamer's emote, a twitch line");
+    assert!(em.owner_on("ni_ex", Platform::Youtube, "Hi").is_none());
+    assert!(em.owner_on("ni_ex", Platform::Twitch, "hi").is_none(), "case is exact");
     assert_eq!(&*em.owner_on("other", Platform::Twitch, "Hi").unwrap().url, "tw", "two tabs, one channel");
-    assert_eq!(em.owner_all("ninja", Platform::Kick).len(), 2);
-    assert_eq!(em.legs_named(Platform::Kick, "Ninja"), vec![kick.clone()], "once, whatever tabs hold it");
-    assert_eq!(em.legs_named(Platform::Twitch, "ninja"), vec![tw.clone()]);
-    assert!(em.legs_named(Platform::Youtube, "ninja").is_empty());
+    assert_eq!(em.owner_all("ni_ex", Platform::Kick).len(), 2);
+    assert_eq!(em.legs_named(Platform::Kick, "Ni_ex"), vec![kick.clone()], "once, whatever tabs hold it");
+    assert_eq!(em.legs_named(Platform::Twitch, "ni_ex"), vec![tw.clone()]);
+    assert!(em.legs_named(Platform::Youtube, "ni_ex").is_empty());
     // the kick leg came off the tab: its set goes, the twitch one stays
-    assert_eq!(em.route_owner([("ninja", &both[..1])]), (vec![], vec![kick.clone()]));
-    assert!(em.owner_on("ninja", Platform::Kick, "Hi").is_none() && !em.names.owners.contains_key(&kick));
-    assert_eq!(&*em.owner_on("ninja", Platform::Twitch, "Hi").unwrap().url, "tw");
+    assert_eq!(em.route_owner([("ni_ex", &both[..1])]), (vec![], vec![kick.clone()]));
+    assert!(em.owner_on("ni_ex", Platform::Kick, "Hi").is_none() && !em.names.owners.contains_key(&kick));
+    assert_eq!(&*em.owner_on("ni_ex", Platform::Twitch, "Hi").unwrap().url, "tw");
     assert_eq!(em.route_owner([]), (vec![], vec![tw.clone()]));
     assert!(em.names.owners.is_empty());
   }

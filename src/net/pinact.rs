@@ -114,12 +114,12 @@ mod tests {
   fn bodies_name_the_room_and_only_a_set_names_a_line() {
     let b = body(&set("Some-One", "abc")).unwrap();
     assert_eq!(b, json!({ "platform": "kick", "channel": "some-one", "message_id": "abc" }));
-    let c = body(&Op::Clear { platform: Platform::Twitch, chan: "forsen".into() }).unwrap();
-    assert_eq!(c, json!({ "platform": "twitch", "channel": "forsen" }));
+    let c = body(&Op::Clear { platform: Platform::Twitch, chan: "fo_one".into() }).unwrap();
+    assert_eq!(c, json!({ "platform": "twitch", "channel": "fo_one" }));
     // nothing that could bend the request
     assert!(body(&set("bad name", "abc")).is_none());
-    assert!(body(&set("forsen", "")).is_none());
-    assert!(body(&set("forsen", &"x".repeat(129))).is_none());
+    assert!(body(&set("fo_one", "")).is_none());
+    assert!(body(&set("fo_one", &"x".repeat(129))).is_none());
     assert!(body(&Op::Clear { platform: Platform::Youtube, chan: "x".into() }).is_none());
   }
 

@@ -287,7 +287,7 @@ mod tests {
 
   #[test]
   fn a_name_says_hello_once_a_day() {
-    let who: Vec<Box<str>> = vec!["twitch:mellen".into(), "kick:mellen".into()];
+    let who: Vec<Box<str>> = vec!["twitch:me_dev".into(), "kick:me_dev".into()];
     let mut s = Stamps::new();
     assert!(due(&who, &s, "2026-12-11"));
     s = stamped(s, &who[..1], "2026-12-11");

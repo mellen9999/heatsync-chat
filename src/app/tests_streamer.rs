@@ -16,7 +16,7 @@ use std::time::Duration;
 
 fn app() -> App {
   let (net, _rx) = Net::tap();
-  App::new(net, vec!["forsen".into()], false)
+  App::new(net, vec!["fo_one".into()], false)
 }
 
 fn dm(id: u32, from: &str, text: &str) -> Whisper {
@@ -171,11 +171,11 @@ fn a_rule_sound_is_silent_in_streamer_mode() {
   assert!(crate::model::filter::edit(|f| f.set_rules_text(&rules.to_string())));
   let mut m = Message::system(crate::util::time::now_ms(), Platform::Twitch, "");
   (m.kind, m.login, m.nick, m.body) = (MsgKind::Chat, "bob".into(), "bob".into(), "gg".into());
-  assert_eq!(a.line_cue("forsen", &m).sound, Some((Voice::Preset(Preset::Knock), None)));
+  assert_eq!(a.line_cue("fo_one", &m).sound, Some((Voice::Preset(Preset::Knock), None)));
   set(&mut a, Mode::On);
-  assert_eq!(a.line_cue("forsen", &m).sound, None);
+  assert_eq!(a.line_cue("fo_one", &m).sound, None);
   a.set.streamer_sounds = true;
-  assert_eq!(a.line_cue("forsen", &m).sound, Some((Voice::Preset(Preset::Knock), None)));
+  assert_eq!(a.line_cue("fo_one", &m).sound, Some((Voice::Preset(Preset::Knock), None)));
 }
 
 #[test]

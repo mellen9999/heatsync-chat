@@ -9,16 +9,16 @@ use winit::keyboard::{Key, NamedKey};
 
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
   let me = Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: None,
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -59,7 +59,7 @@ fn a_command_of_yours_sends_its_expansion() {
   with(&mut app, &["gg good game {1}, from {user} in {channel}", "all {1+}"]);
   say(&mut app, "/gg bob");
   say(&mut app, "/ALL one  two three");
-  assert_eq!(sent(&mut rx), ["good game bob, from mellen in forsen", "one  two three"]);
+  assert_eq!(sent(&mut rx), ["good game bob, from me_dev in fo_one", "one  two three"]);
   assert!(app.line.text.is_empty());
 }
 

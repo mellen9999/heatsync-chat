@@ -11,13 +11,13 @@ use winit::keyboard::{Key, NamedKey};
 
 pub(super) fn me() -> Me {
   Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: None,
-    names: vec!["mellen".into()],
-    kick: Some("mellenk".into()),
-    youtube: Some("mellenyt".into()),
+    names: vec!["me_dev".into()],
+    kick: Some("me_devk".into()),
+    youtube: Some("me_devyt".into()),
     packs: vec![],
   }
 }
@@ -25,7 +25,7 @@ pub(super) fn me() -> Me {
 // a tab on all three platforms, signed in, twitch and youtube live, sending to the first live (nothing chosen yet)
 pub(super) fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen kick:xqc yt:@abc".into()], false);
+  let mut app = App::new(net, vec!["fo_one kick:x_q yt:@abc".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
@@ -33,7 +33,7 @@ pub(super) fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   // the youtube relay is connected: that feed is live and takes lines
   app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "connected".into() });
   // twitch is live too, and the first live feed in order takes an untouched tab's line (kick is not live)
-  app.live_mark(Platform::Twitch, "forsen", true);
+  app.live_mark(Platform::Twitch, "fo_one", true);
   app.redraw();
   while rx.try_recv().is_ok() {}
   (app, rx)
@@ -70,8 +70,8 @@ pub(super) fn type_and_send(app: &mut App, text: &str) {
 pub(super) fn own(p: Platform, body: &str) -> Message {
   let mut m = Message::system(now_ms(), p, body);
   m.kind = MsgKind::Chat;
-  m.login = "mellen".into();
-  m.nick = "mellen".into();
+  m.login = "me_dev".into();
+  m.nick = "me_dev".into();
   m
 }
 
@@ -84,7 +84,7 @@ fn rows(app: &App, body: &str) -> usize {
 fn a_line_goes_to_one_feed_until_you_choose_more() {
   let (mut app, mut rx) = boot();
   type_and_send(&mut app, "hello");
-  assert_eq!(sent(&mut rx), [(Platform::Twitch, "forsen".to_owned(), "hello".to_owned(), false)]);
+  assert_eq!(sent(&mut rx), [(Platform::Twitch, "fo_one".to_owned(), "hello".to_owned(), false)]);
   assert_eq!(lit(&app), "[T]");
 }
 
@@ -93,7 +93,7 @@ fn a_line_goes_to_every_feed_you_chose() {
   let (mut app, mut rx) = boot_all();
   type_and_send(&mut app, "hello");
   let got = sent(&mut rx);
-  let want = [(Platform::Twitch, "forsen"), (Platform::Kick, "xqc"), (Platform::Youtube, "@abc")];
+  let want = [(Platform::Twitch, "fo_one"), (Platform::Kick, "x_q"), (Platform::Youtube, "@abc")];
   assert_eq!(got.len(), 3, "{got:?}");
   for ((p, c, t, _), (wp, wc)) in got.iter().zip(want) {
     assert_eq!((*p, c.as_str(), t.as_str()), (wp, wc, "hello"));
@@ -141,7 +141,7 @@ fn ctrl_n_steps_each_alone_and_the_chip_keys_pick_a_pair() {
   assert_eq!(who(&mut rx), [Platform::Youtube], "the last feed stays on");
   // a platform the tab doesn't have is not ours to handle
   let (net, _rx) = Net::tap();
-  let mut solo = App::new(net, vec!["forsen".into()], false);
+  let mut solo = App::new(net, vec!["fo_one".into()], false);
   assert!(!solo.toggle_send(Platform::Kick));
 }
 
@@ -171,14 +171,14 @@ fn the_box_tag_and_limit_follow_the_feeds() {
 fn a_timed_out_feed_is_skipped_by_name_and_the_others_still_get_it() {
   let (mut app, mut rx) = boot_all();
   let n = now_ms();
-  app.locks.put(Platform::Kick, "xqc", Lock { cause: Cause::Timeout(60), until: Some(n + 60_000) }, n);
+  app.locks.put(Platform::Kick, "x_q", Lock { cause: Cause::Timeout(60), until: Some(n + 60_000) }, n);
   type_and_send(&mut app, "hi");
   let got = sent(&mut rx);
   assert_eq!(got.iter().map(|s| s.0).collect::<Vec<_>>(), [Platform::Twitch, Platform::Youtube]);
   let said = app.tabs[app.active].view.bodies();
   assert!(said.iter().any(|b| b.starts_with("skipped kick: you are timed out")), "{said:?}");
   // every feed out: nothing goes and the words stay
-  app.locks.put(Platform::Twitch, "forsen", Lock { cause: Cause::Timeout(60), until: Some(n + 60_000) }, n);
+  app.locks.put(Platform::Twitch, "fo_one", Lock { cause: Cause::Timeout(60), until: Some(n + 60_000) }, n);
   app.locks.put(Platform::Youtube, "@abc", Lock { cause: Cause::Timeout(60), until: Some(n + 60_000) }, n);
   type_and_send(&mut app, "again");
   assert!(sent(&mut rx).is_empty());
@@ -191,10 +191,10 @@ fn the_echoes_of_one_send_show_once() {
   type_and_send(&mut app, "gg wp");
   let _ = sent(&mut rx);
   // twitch comes back first, then kick and youtube through the relay
-  app.on_chat("forsen", Chat::Msg(own(Platform::Twitch, "gg wp")));
+  app.on_chat("fo_one", Chat::Msg(own(Platform::Twitch, "gg wp")));
   app.on_net(NetEvent::Relay {
     platform: Platform::Kick,
-    key: "xqc".into(),
+    key: "x_q".into(),
     msgs: vec![own(Platform::Kick, "gg wp")],
     history: false,
   });
@@ -209,22 +209,22 @@ fn the_echoes_of_one_send_show_once() {
   let mut other = own(Platform::Kick, "gg wp");
   other.login = "bob".into();
   other.nick = "bob".into();
-  app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "xqc".into(), msgs: vec![other], history: false });
+  app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "x_q".into(), msgs: vec![other], history: false });
   assert_eq!(rows(&app, "gg wp"), 2);
   // a partial return (youtube never answers) is still one row, whichever feed is first
   type_and_send(&mut app, "second");
   app.on_net(NetEvent::Relay {
     platform: Platform::Kick,
-    key: "xqc".into(),
+    key: "x_q".into(),
     msgs: vec![own(Platform::Kick, "second")],
     history: false,
   });
-  app.on_chat("forsen", Chat::Msg(own(Platform::Twitch, "second")));
+  app.on_chat("fo_one", Chat::Msg(own(Platform::Twitch, "second")));
   assert_eq!(rows(&app, "second"), 1);
   // a send to one feed is never folded: its echo shows
   app.cycle_send();
   type_and_send(&mut app, "solo");
-  app.on_chat("forsen", Chat::Msg(own(Platform::Twitch, "solo")));
+  app.on_chat("fo_one", Chat::Msg(own(Platform::Twitch, "solo")));
   assert_eq!(rows(&app, "solo"), 1);
 }
 
@@ -234,7 +234,7 @@ fn reply_to_bob_on_kick(app: &mut App) {
   m.login = "bob".into();
   m.nick = "bob".into();
   m.id = "kid".into();
-  app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "xqc".into(), msgs: vec![m], history: false });
+  app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "x_q".into(), msgs: vec![m], history: false });
   app.tabs[app.active].view.select_start(&mut app.res, 300);
   app.reply_selected();
 }
@@ -246,7 +246,7 @@ fn a_reply_to_a_kick_row_on_an_untouched_tab_sends_kick_only() {
   reply_to_bob_on_kick(&mut app);
   assert_eq!(lit(&app), "[K]", "the box says so before you send");
   type_and_send(&mut app, "yes");
-  assert_eq!(sent(&mut rx), [(Platform::Kick, "xqc".to_owned(), "yes".to_owned(), true)]);
+  assert_eq!(sent(&mut rx), [(Platform::Kick, "x_q".to_owned(), "yes".to_owned(), true)]);
   // the next line is no longer a reply: back to the default
   type_and_send(&mut app, "after");
   assert_eq!(sent(&mut rx).iter().map(|s| s.0).collect::<Vec<_>>(), [Platform::Twitch]);
@@ -295,12 +295,12 @@ fn a_reply_to_a_kick_row_with_no_kick_link_goes_to_twitch_with_the_name() {
   reply_to_bob_on_kick(&mut app);
   assert_eq!(lit(&app), "[T]", "the box says so before you send");
   type_and_send(&mut app, "yes");
-  assert_eq!(sent(&mut rx), [(Platform::Twitch, "forsen".to_owned(), "@bob yes".to_owned(), false)]);
+  assert_eq!(sent(&mut rx), [(Platform::Twitch, "fo_one".to_owned(), "@bob yes".to_owned(), false)]);
   assert_eq!(rows(&app, NOT_LINKED), 1);
   assert!(app.reply.is_none());
   // the next line is no longer a reply: plain, and nothing more said
   type_and_send(&mut app, "after");
-  assert_eq!(sent(&mut rx), [(Platform::Twitch, "forsen".to_owned(), "after".to_owned(), false)]);
+  assert_eq!(sent(&mut rx), [(Platform::Twitch, "fo_one".to_owned(), "after".to_owned(), false)]);
   assert_eq!(rows(&app, NOT_LINKED), 1);
 }
 
@@ -311,7 +311,7 @@ fn a_me_reply_with_no_kick_link_takes_the_name_inside_the_action() {
   without_kick(&mut app);
   reply_to_bob_on_kick(&mut app);
   type_and_send(&mut app, "/me waves");
-  assert_eq!(sent(&mut rx), [(Platform::Twitch, "forsen".to_owned(), "/me @bob waves".to_owned(), false)]);
+  assert_eq!(sent(&mut rx), [(Platform::Twitch, "fo_one".to_owned(), "/me @bob waves".to_owned(), false)]);
 }
 
 // a chosen set is the set: the answered kick is not added, and a feed turned off gets nothing
@@ -334,7 +334,7 @@ fn a_reply_to_a_kick_row_with_a_kick_link_is_untouched() {
   let (mut app, mut rx) = boot();
   reply_to_bob_on_kick(&mut app);
   type_and_send(&mut app, "yes");
-  assert_eq!(sent(&mut rx), [(Platform::Kick, "xqc".to_owned(), "yes".to_owned(), true)]);
+  assert_eq!(sent(&mut rx), [(Platform::Kick, "x_q".to_owned(), "yes".to_owned(), true)]);
   assert_eq!(rows(&app, NOT_LINKED), 0);
 }
 
@@ -345,7 +345,7 @@ fn a_reply_that_no_feed_can_carry_stays_and_fails_loud() {
   app.on_net(NetEvent::Me(Some(Me { platform: "heatsync".into(), twitch: None, kick: None, youtube: None, ..me() })));
   reply_to_bob_on_kick(&mut app);
   type_and_send(&mut app, "yes");
-  assert_eq!(sent(&mut rx), [(Platform::Kick, "xqc".to_owned(), "yes".to_owned(), true)]);
+  assert_eq!(sent(&mut rx), [(Platform::Kick, "x_q".to_owned(), "yes".to_owned(), true)]);
   assert_eq!(rows(&app, NOT_LINKED), 0);
 }
 
@@ -358,14 +358,14 @@ fn headless_send_targets_sync() {
   use crate::net::hs_ws::Cmd as HsCmd;
   use serde_json::json;
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen kick:xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one kick:x_q".into()], false);
   app.me = Some(me());
   app.hs_authed = true;
   let push = |app: &mut App, v: serde_json::Value| app.on_net(NetEvent::TabSync(frame(&v).unwrap()));
   push(
     &mut app,
     json!({"type": "multichat:config", "rev": 1, "channels": [
-      {"id": "forsen", "twitch": "forsen", "kick": "xqc", "sendTargets": {"kick": false}, "preview": true},
+      {"id": "fo_one", "twitch": "fo_one", "kick": "x_q", "sendTargets": {"kick": false}, "preview": true},
     ]}),
   );
   assert_eq!(app.legs().into_iter().map(|l| l.0).collect::<Vec<_>>(), [Platform::Twitch], "the account's choice");
@@ -385,7 +385,7 @@ fn headless_send_targets_sync() {
   push(
     &mut app,
     json!({"type": "multichat:config", "rev": 2, "channels": [
-      {"id": "forsen", "twitch": "forsen", "kick": "xqc", "sendTargets": {"twitch": false, "kick": true}},
+      {"id": "fo_one", "twitch": "fo_one", "kick": "x_q", "sendTargets": {"twitch": false, "kick": true}},
     ]}),
   );
   assert_eq!(app.legs().into_iter().map(|l| l.0).collect::<Vec<_>>(), [Platform::Kick]);
@@ -426,12 +426,12 @@ fn a_send_is_told_to_heatsync_once_whatever_the_feeds() {
   type_and_send(&mut app, "hello");
   let got = origins(&mut rx);
   assert_eq!(got.len(), 1, "{got:?}");
-  assert_eq!((got[0].0.as_str(), got[0].1.as_str()), ("forsen", "hello"));
+  assert_eq!((got[0].0.as_str(), got[0].1.as_str()), ("fo_one", "hello"));
   assert!(got[0].2.starts_with("hsc-"));
   type_and_send(&mut app, "/me waves");
   assert_eq!(origins(&mut rx)[0].1, "waves", "the platforms echo a /me line bare");
   // one feed at a time: the step from twitch goes to kick, then youtube, then round to twitch
-  for room in ["xqc", "@abc", "forsen"] {
+  for room in ["x_q", "@abc", "fo_one"] {
     app.cycle_send();
     type_and_send(&mut app, "solo");
     let got = origins(&mut rx);
@@ -448,7 +448,7 @@ fn a_kick_emote_is_a_token_on_kick_a_word_elsewhere_and_drawn_on_kick_lines_only
   let set = crate::emotes::providers::kick(&serde_json::json!([
     {"name": "Global", "emotes": [{"id": 37245, "name": "peepoDJ", "subscribers_only": false}]}
   ]));
-  app.on_net(NetEvent::KickEmotes("xqc".into(), set));
+  app.on_net(NetEvent::KickEmotes("x_q".into(), set));
   type_and_send(&mut app, "peepoDJ turn it up");
   let got = sent(&mut rx);
   let text = |p| got.iter().find(|g| g.0 == p).map(|g| g.2.as_str());
@@ -457,11 +457,11 @@ fn a_kick_emote_is_a_token_on_kick_a_word_elsewhere_and_drawn_on_kick_lines_only
   assert_eq!(text(Platform::Youtube), Some("peepoDJ turn it up"));
   let drawn = |app: &mut App, p: Platform| {
     let line = own(p, "peepoDJ");
-    crate::emotes::resolve::find_word(&mut app.res.sources(), "forsen", &line, 0, 7, "peepoDJ").map(|f| f.0.to_string())
+    crate::emotes::resolve::find_word(&mut app.res.sources(), "fo_one", &line, 0, 7, "peepoDJ").map(|f| f.0.to_string())
   };
   assert_eq!(drawn(&mut app, Platform::Kick).as_deref(), Some("https://files.kick.com/emotes/37245/fullsize"));
   assert_eq!(drawn(&mut app, Platform::Twitch), None, "twitch shows the word, so the twitch line is the word");
-  let spec = crate::model::chan::Spec::parse("forsen", "", "@abc").unwrap();
+  let spec = crate::model::chan::Spec::parse("fo_one", "", "@abc").unwrap();
   app.edit_tab(app.active, &spec);
   assert_eq!(drawn(&mut app, Platform::Kick), None, "the kick leg is gone, and its emotes with it");
 }
@@ -567,7 +567,7 @@ fn an_unlinked_feed_is_said_once_then_skipped_and_logging_in_brings_it_back() {
     type_and_send(&mut app, &format!("line {n}"));
     let went = kicked(&mut rx);
     assert_eq!(went, usize::from(n == 1), "kick is asked on the first send only (send {n})");
-    app.on_net(NetEvent::NeedsLink(Platform::Kick, "xqc".into(), why.into()));
+    app.on_net(NetEvent::NeedsLink(Platform::Kick, "x_q".into(), why.into()));
   }
   assert_eq!(rows(&app, &line), 1, "said once");
   assert_eq!(tag(&app), "[T][Y]", "the box stops naming kick");
@@ -579,7 +579,7 @@ fn an_unlinked_feed_is_said_once_then_skipped_and_logging_in_brings_it_back() {
   // a kick-only tab has nothing else to carry the line: it still says why, every time
   app.cycle_send();
   for _ in 0..2 {
-    app.on_net(NetEvent::NeedsLink(Platform::Kick, "xqc".into(), why.into()));
+    app.on_net(NetEvent::NeedsLink(Platform::Kick, "x_q".into(), why.into()));
   }
   assert!(app.legs().iter().any(|(p, _)| *p == Platform::Kick));
 }
@@ -613,13 +613,13 @@ fn your_twitch_echo_is_filed_under_its_send_id_once_and_only_yours() {
     })
     .expect("the send is told to heatsync");
   // somebody else saying the same words, and a line that is not a send of this app, are not filed
-  app.on_chat("forsen", Chat::Msg(twitch_echo("t0", "amy", "dankhug")));
-  app.on_chat("forsen", Chat::Msg(twitch_echo("t9", "mellen", "something else")));
+  app.on_chat("fo_one", Chat::Msg(twitch_echo("t0", "amy", "dankhug")));
+  app.on_chat("fo_one", Chat::Msg(twitch_echo("t9", "me_dev", "something else")));
   assert!(filed(&mut rx).is_empty());
-  app.on_chat("forsen", Chat::Msg(twitch_echo("t1", "mellen", "dankhug")));
-  assert_eq!(filed(&mut rx), [("forsen".to_owned(), "t1".to_owned(), tag)]);
+  app.on_chat("fo_one", Chat::Msg(twitch_echo("t1", "me_dev", "dankhug")));
+  assert_eq!(filed(&mut rx), [("fo_one".to_owned(), "t1".to_owned(), tag)]);
   // the same line handed over again is not filed twice
-  app.on_chat("forsen", Chat::Msg(twitch_echo("t1", "mellen", "dankhug")));
+  app.on_chat("fo_one", Chat::Msg(twitch_echo("t1", "me_dev", "dankhug")));
   assert!(filed(&mut rx).is_empty());
 }
 
@@ -627,9 +627,9 @@ fn your_twitch_echo_is_filed_under_its_send_id_once_and_only_yours() {
 #[test]
 fn a_line_another_device_sent_is_not_filed_by_this_app() {
   let (mut app, mut rx) = boot();
-  app.on_net(NetEvent::HsOrigin { platform: Platform::Twitch, key: "forsen".into(), ids: vec![] });
+  app.on_net(NetEvent::HsOrigin { platform: Platform::Twitch, key: "fo_one".into(), ids: vec![] });
   app.origins.note(now_ms(), "from the phone".into());
-  app.on_chat("forsen", Chat::Msg(twitch_echo("t1", "mellen", "from the phone")));
+  app.on_chat("fo_one", Chat::Msg(twitch_echo("t1", "me_dev", "from the phone")));
   assert!(filed(&mut rx).is_empty());
 }
 
@@ -655,7 +655,7 @@ fn the_tag_leaves_before_the_lines() {
 #[test]
 fn an_untouched_tab_follows_the_live_feed_and_a_choice_ignores_it() {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen kick:xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one kick:x_q".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
@@ -664,16 +664,16 @@ fn an_untouched_tab_follows_the_live_feed_and_a_choice_ignores_it() {
   let who = |rx: &mut _| sent(rx).into_iter().map(|s| s.0).collect::<Vec<_>>();
   while rx.try_recv().is_ok() {}
   assert_eq!(tag(&app), "[T]", "nothing live: the first");
-  app.live_mark(Platform::Kick, "xqc", true);
+  app.live_mark(Platform::Kick, "x_q", true);
   assert_eq!(tag(&app), "[K]", "only kick is live");
   type_and_send(&mut app, "a");
   assert_eq!(who(&mut rx), [Platform::Kick]);
-  app.live_mark(Platform::Twitch, "forsen", true);
+  app.live_mark(Platform::Twitch, "fo_one", true);
   assert_eq!(tag(&app), "[T]", "both live: the order");
   type_and_send(&mut app, "b");
   assert_eq!(who(&mut rx), [Platform::Twitch]);
   // twitch offline, kick live: switching twitch on keeps the live kick the tab was sending to
-  app.live_mark(Platform::Twitch, "forsen", false);
+  app.live_mark(Platform::Twitch, "fo_one", false);
   assert!(app.toggle_send(Platform::Twitch));
   assert_eq!(tag(&app), "[T][K]");
   // then kick off: twitch is chosen, and a live kick does not change that
@@ -691,7 +691,7 @@ fn an_untouched_tab_follows_the_live_feed_and_a_choice_ignores_it() {
 fn headless_watch_plays_a_live_leg() {
   use crate::model::video;
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen kick:xqc yt:@abc".into()], false);
+  let mut app = App::new(net, vec!["fo_one kick:x_q yt:@abc".into()], false);
   app.on_net(NetEvent::Me(Some(me())));
   let played = |rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>| {
     std::iter::from_fn(|| rx.try_recv().ok())
@@ -704,21 +704,21 @@ fn headless_watch_plays_a_live_leg() {
   app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "upcoming".into() });
   assert!(!app.live.has(Platform::Youtube, "@abc"), "upcoming is not live");
   app.watch_here();
-  assert_eq!(played(&mut rx), [url(Platform::Twitch, "forsen")], "nothing live: the focus, as before");
+  assert_eq!(played(&mut rx), [url(Platform::Twitch, "fo_one")], "nothing live: the focus, as before");
   // the show starts
   app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "connected".into() });
   assert!(app.live.has(Platform::Youtube, "@abc"));
   // kick is live; youtube was picked to send to and is the box's focus, but it is not on: kick plays
   app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "not-live".into() });
-  app.live_mark(Platform::Kick, "xqc", true);
+  app.live_mark(Platform::Kick, "x_q", true);
   assert!(app.toggle_send(Platform::Youtube));
   let i = app.active;
   app.tabs[i].target = 2;
   assert_eq!(app.tabs[i].focus(&app.live), 2, "the box still speaks as youtube");
   app.watch_here();
-  assert_eq!(played(&mut rx), [url(Platform::Kick, "xqc")], "the live feed, not the focus that is off");
+  assert_eq!(played(&mut rx), [url(Platform::Kick, "x_q")], "the live feed, not the focus that is off");
   // the focus is live: it plays, even with an earlier feed live too
-  app.live_mark(Platform::Twitch, "forsen", true);
+  app.live_mark(Platform::Twitch, "fo_one", true);
   app.live_mark(Platform::Youtube, "@abc", true);
   app.watch_here();
   assert_eq!(played(&mut rx), [url(Platform::Youtube, "@abc")], "the focus, while it is on");
@@ -827,9 +827,9 @@ fn a_third_party_emote_you_click_is_still_vouched_and_saved() {
 #[test]
 fn a_signed_out_send_files_no_ticket_pick_for_a_platform_emote() {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
-  let to = [(Platform::Twitch, Box::<str>::from("forsen"))];
-  app.on_grant(Platform::Twitch, Some("mellen".into()));
+  let mut app = App::new(net, vec!["fo_one".into()], false);
+  let to = [(Platform::Twitch, Box::<str>::from("fo_one"))];
+  app.on_grant(Platform::Twitch, Some("me_dev".into()));
   let mut picks = crate::model::catalog::Registry::default();
   picks
     .put("KappaRare", Some(app.pick_of("KappaRare", "https://static-cdn.jtvnw.net/emoticons/v2/555/default/dark/1.0")));
@@ -852,18 +852,18 @@ fn nothing_that_arrives_saves_an_emote_or_vouches_one() {
     m
   };
   // somebody else's line, then a line in your own name this instance did not send
-  app.on_chat("forsen", Chat::Msg(said("amy", "t1")));
-  app.on_chat("forsen", Chat::Msg(said("mellen", "t2")));
+  app.on_chat("fo_one", Chat::Msg(said("amy", "t1")));
+  app.on_chat("fo_one", Chat::Msg(said("me_dev", "t2")));
   // the other device says it sent that line, and the room's frame names pictures for both
   app.on_net(NetEvent::Origin("KappaRare hi".into()));
   for (id, p, pic) in [("t1", "twitch", "555"), ("t2", "7tv", "60ae958e229664e8667aea38")] {
-    let v = serde_json::json!({"type": "chat:refs", "platform": "twitch", "channel": "forsen", "messageId": id,
+    let v = serde_json::json!({"type": "chat:refs", "platform": "twitch", "channel": "fo_one", "messageId": id,
       "refs": {"KappaRare": {"p": p, "id": pic}}});
     if let Some(f) = crate::net::livepicks::frame(&v) {
       app.on_net(NetEvent::Picks(Box::new(f)));
     }
   }
-  app.on_chat("forsen", Chat::Msg(said("mellen", "t3")));
+  app.on_chat("fo_one", Chat::Msg(said("me_dev", "t3")));
   app.redraw();
   let out: Vec<Cmd> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
   assert!(

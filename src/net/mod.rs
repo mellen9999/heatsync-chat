@@ -1550,18 +1550,18 @@ mod live {
   // their cosmetics the way the ui does, expect the heatsync paint back
   #[test]
   #[ignore]
-  fn live_ennortix_paint_arrives_through_net() {
+  fn live_en_demo1_paint_arrives_through_net() {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let (tx, rx) = std::sync::mpsc::channel();
     let net = Net::spawn_out(Out::Pipe(tx));
-    net.send(Cmd::Join("nl_kripp".into()));
-    let (deadline, id) = (std::time::Instant::now() + Duration::from_secs(40), PaintId::Twitch(37005319));
+    net.send(Cmd::Join("nl_demo1".into()));
+    let (deadline, id) = (std::time::Instant::now() + Duration::from_secs(40), PaintId::Twitch(10000003));
     let (mut asked, mut painted, mut log) = (false, None, Vec::new());
     while painted.is_none() && std::time::Instant::now() < deadline {
       match rx.recv_timeout(Duration::from_millis(250)) {
         Ok(NetEvent::Backfill(_, evs)) if !asked => {
           let hit = evs.iter().any(|e| matches!(e, Chat::Msg(m) if PaintId::of_message(m).as_ref() == Some(&id)));
-          log.push(format!("backfill {} lines, ennortix among them: {hit}", evs.len()));
+          log.push(format!("backfill {} lines, en_demo1 among them: {hit}", evs.len()));
           if hit {
             asked = true;
             net.send(Cmd::Cosmetics(id.clone()));

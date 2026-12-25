@@ -208,10 +208,10 @@ fn a_whole_reply_line_copies_its_context_first() {
 #[test]
 fn a_system_line_copies_its_words() {
   let mut res = room();
-  let mut m = Message::system(1, Platform::Twitch, "joined #forsen");
-  m.body = "joined #forsen".into();
+  let mut m = Message::system(1, Platform::Twitch, "joined #fo_one");
+  m.body = "joined #fo_one".into();
   let l = laid(&mut res, &m);
-  assert_eq!(line_words(&m, &l, 0..l.text.len()), "joined #forsen");
+  assert_eq!(line_words(&m, &l, 0..l.text.len()), "joined #fo_one");
 }
 
 #[test]

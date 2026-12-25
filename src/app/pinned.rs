@@ -105,11 +105,11 @@ mod tests {
 
   fn app() -> App {
     let (net, _rx) = Net::tap();
-    App::new(net, vec!["forsen".into()], false)
+    App::new(net, vec!["fo_one".into()], false)
   }
 
   fn post(id: &str) -> Post {
-    post::parse(&serde_json::json!({"base36_id": id, "content": "read this", "username": "mellen", "user_id": 1}))
+    post::parse(&serde_json::json!({"base36_id": id, "content": "read this", "username": "me_dev", "user_id": 1}))
       .unwrap()
   }
 
@@ -143,7 +143,7 @@ mod tests {
   #[test]
   fn a_pin_that_moves_leaves_or_rereads_the_list_without_waiting_out_the_minute() {
     let (net, mut rx) = Net::tap();
-    let mut a = App::new(net, vec!["forsen".into()], false);
+    let mut a = App::new(net, vec!["fo_one".into()], false);
     a.on_net(NetEvent::Pinned(Ok(vec![post("abc"), post("abd")])));
     let i = a.tab_of(Kind::Pinned).unwrap();
     assert_eq!(a.tabs[i].view.len(), 2);
@@ -222,7 +222,7 @@ mod tests {
     a.set_shown(Kind::Pinned, true);
     assert_eq!(a.kind(), Kind::Pinned);
     assert!(a.pinned.loading, "opening it asks");
-    a.goto_tab("forsen");
+    a.goto_tab("fo_one");
     a.goto_tab("pinned");
     assert_eq!(a.kind(), Kind::Pinned);
   }

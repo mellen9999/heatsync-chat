@@ -12,7 +12,7 @@ const URL: &str = "https://media.giphy.com/media/joSNxeswxuc74Juo8X/giphy.gif";
 fn app() -> App {
   let _ = std::fs::remove_dir_all(store::folder());
   let (net, _rx) = Net::tap();
-  let mut a = App::new(net, vec!["forsen kick:xqc".into()], false);
+  let mut a = App::new(net, vec!["fo_one kick:x_q".into()], false);
   a.dpi = 1.0;
   a.res.set_scale(a.scale());
   a.resized(720, 400);
@@ -26,18 +26,18 @@ fn said(p: Platform, id: &str, body: &str) -> Message {
 }
 
 fn tw(a: &mut App, id: &str, body: &str) {
-  a.on_chat("forsen", Chat::Msg(said(Platform::Twitch, id, body)));
+  a.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, id, body)));
 }
 
 fn frame(id: &str, url: &str) -> NetEvent {
-  let v = json!({"type": "chat:gif", "platform": "twitch", "channel": "forsen", "messageId": id,
+  let v = json!({"type": "chat:gif", "platform": "twitch", "channel": "fo_one", "messageId": id,
     "gifs": [{"text": CAPTION, "url": url}]});
   NetEvent::Gif(Box::new(chatgif::frame(&v).expect("a good frame")))
 }
 
-// the picture each line in the forsen tab carries, in order
+// the picture each line in the fo_one tab carries, in order
 fn pics(a: &App) -> Vec<Option<String>> {
-  let i = a.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let i = a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   a.tabs[i].view.msgs().map(|m| m.x.as_ref().and_then(|x| x.gif.as_ref()).map(|g| g.url.to_string())).collect()
 }
 
@@ -65,7 +65,7 @@ fn a_repeat_changes_nothing_and_a_new_url_replaces_the_picture() {
   let mut a = app();
   tw(&mut a, "t1", CAPTION);
   a.on_net(frame("t1", URL));
-  let i = a.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let i = a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   let pic = Picture { text: CAPTION.into(), url: URL.into() };
   assert!(!a.tabs[i].view.set_gif("t1", &pic), "what the row holds is not news");
   let other = "https://media0.giphy.com/media/joSNxeswxuc74Juo8X/giphy.gif";
@@ -76,12 +76,12 @@ fn a_repeat_changes_nothing_and_a_new_url_replaces_the_picture() {
 #[test]
 fn another_platforms_line_with_the_same_id_is_left_alone() {
   let mut a = app();
-  a.on_relay(Platform::Kick, "xqc", vec![said(Platform::Kick, "k1", CAPTION)], false);
+  a.on_relay(Platform::Kick, "x_q", vec![said(Platform::Kick, "k1", CAPTION)], false);
   a.on_net(frame("k1", URL));
-  let i = a.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let i = a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   assert!(a.tabs[i].view.msgs().all(|m| m.x.is_none()), "a gif is a twitch line's");
   // and it is not held for a kick line that comes later
-  a.on_relay(Platform::Kick, "xqc", vec![said(Platform::Kick, "k1", CAPTION)], false);
+  a.on_relay(Platform::Kick, "x_q", vec![said(Platform::Kick, "k1", CAPTION)], false);
   assert!(a.tabs[i].view.msgs().all(|m| m.x.is_none()));
 }
 
@@ -89,7 +89,7 @@ fn another_platforms_line_with_the_same_id_is_left_alone() {
 fn a_history_line_the_event_named_is_born_with_it_too() {
   let mut a = app();
   a.on_net(frame("t1", URL));
-  a.on_net(NetEvent::Backfill("forsen".into(), vec![Chat::Msg(said(Platform::Twitch, "t1", CAPTION))]));
+  a.on_net(NetEvent::Backfill("fo_one".into(), vec![Chat::Msg(said(Platform::Twitch, "t1", CAPTION))]));
   assert_eq!(pics(&a), [Some(URL.into())]);
 }
 

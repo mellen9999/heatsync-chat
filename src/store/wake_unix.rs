@@ -94,8 +94,8 @@ mod tests {
     assert!(super::super::lock::take(&lp).unwrap().is_err(), "second launch stands down");
     let (tx, rx) = mpsc::channel();
     serve(bind_at(&sp).unwrap(), move |o| tx.send(o).is_ok());
-    assert!(ping_at(&sp, &chans(&["xqc", "kick:amouranth"])));
-    assert_eq!(rx.recv_timeout(DEADLINE).unwrap(), chans(&["xqc", "kick:amouranth"]));
+    assert!(ping_at(&sp, &chans(&["x_q", "kick:am_sample"])));
+    assert_eq!(rx.recv_timeout(DEADLINE).unwrap(), chans(&["x_q", "kick:am_sample"]));
     assert!(ping_at(&sp, &[]));
     assert!(rx.recv_timeout(DEADLINE).unwrap().is_empty());
     drop(first);
@@ -109,7 +109,7 @@ mod tests {
     let (tx, rx) = mpsc::channel();
     serve(bind_at(&sp).unwrap(), move |o| tx.send(o).is_ok());
     let big = format!("show\n{}", "open x\n".repeat(2000));
-    for bad in [&b"hello\n"[..], b"\xff\xfe", b"", big.as_bytes(), b"open xqc\nshow\n"] {
+    for bad in [&b"hello\n"[..], b"\xff\xfe", b"", big.as_bytes(), b"open x_q\nshow\n"] {
       let mut s = UnixStream::connect(&sp).unwrap();
       let _ = s.write_all(bad);
       let _ = s.shutdown(std::net::Shutdown::Write);

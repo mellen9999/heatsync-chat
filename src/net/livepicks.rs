@@ -176,7 +176,7 @@ mod tests {
   const XMAS: &str = "01FNXTBTSR0001BCZZ99DVHQN2";
 
   fn wire(over: Value) -> Value {
-    let mut v = json!({"type": "chat:refs", "platform": "twitch", "channel": "NL_Kripp", "messageId": "m-1",
+    let mut v = json!({"type": "chat:refs", "platform": "twitch", "channel": "NL_Demo1", "messageId": "m-1",
       "refs": {"YEPPERS": {"p": "7tv", "id": XMAS}}});
     for (k, x) in over.as_object().unwrap() {
       v[k] = x.clone();
@@ -187,7 +187,7 @@ mod tests {
   #[test]
   fn a_frame_names_one_line_in_one_room_with_its_picks() {
     let f = frame(&wire(json!({}))).unwrap();
-    assert_eq!((f.platform, &*f.key, &*f.id), (Platform::Twitch, "nl_kripp", "m-1"));
+    assert_eq!((f.platform, &*f.key, &*f.id), (Platform::Twitch, "nl_demo1", "m-1"));
     assert_eq!(&*f.picks[0].0, "YEPPERS");
     assert!(f.picks[0].1.contains(XMAS));
     assert_eq!(frame(&wire(json!({"platform": "kick"}))).unwrap().platform, Platform::Kick);
@@ -220,7 +220,7 @@ mod tests {
   fn the_key_is_the_sites_vector() {
     assert_eq!(pending_key("KEKW gm"), "7.1f225w9");
     assert_eq!(pending_key(""), "0.ztntfp");
-    assert_eq!(pending_keys("@kripp KEKW gm"), [pending_key("@kripp KEKW gm"), "7.1f225w9".to_string()]);
+    assert_eq!(pending_keys("@kr_ex KEKW gm"), [pending_key("@kr_ex KEKW gm"), "7.1f225w9".to_string()]);
     assert_eq!(pending_keys("KEKW gm").len(), 1);
   }
 
@@ -262,7 +262,7 @@ mod tests {
     let th = pending_key("hi W1");
     l.note_ahead(Platform::Twitch, "a", "Amy", &th, p(1), t);
     assert!(l.get_ahead(Platform::Twitch, "a", "amy", "hi W1", t).is_some());
-    assert!(l.get_ahead(Platform::Twitch, "a", "AMY", "@kripp hi W1", t).is_some(), "a reply is the typed body");
+    assert!(l.get_ahead(Platform::Twitch, "a", "AMY", "@kr_ex hi W1", t).is_some(), "a reply is the typed body");
     assert!(l.get_ahead(Platform::Twitch, "a", "bob", "hi W1", t).is_none(), "another sender");
     assert!(l.get_ahead(Platform::Twitch, "a", "amy", "hi W1!", t).is_none(), "other words");
     assert!(l.get_ahead(Platform::Twitch, "b", "amy", "hi W1", t).is_none(), "another room");

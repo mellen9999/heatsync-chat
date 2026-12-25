@@ -16,7 +16,7 @@ type Asked = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 
 fn app() -> (App, Asked) {
   let (net, asked) = Net::tap();
-  (App::new(net, vec!["forsen".into()], false), asked)
+  (App::new(net, vec!["fo_one".into()], false), asked)
 }
 
 fn said(a: &App) -> String {
@@ -25,11 +25,11 @@ fn said(a: &App) -> String {
 
 fn sign_in(a: &mut App) {
   a.me = Some(Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: Some(1),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],

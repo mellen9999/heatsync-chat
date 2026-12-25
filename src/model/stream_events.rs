@@ -530,12 +530,12 @@ mod tests {
     assert!(news_text(&json!({"user": "", "count": 5}), false).is_none());
     assert_eq!(news_text(&json!({"target": "z\nb", "viewers": -1}), true).unwrap(), "raided z b with 0 viewers");
     let mut g = Gate::default();
-    let l = g.news(0, Platform::Twitch, "xqc".into(), Tone::Raid, &raid).unwrap();
+    let l = g.news(0, Platform::Twitch, "x_q".into(), Tone::Raid, &raid).unwrap();
     assert_eq!(
       (&*l.text, &*l.name, &*l.verb, l.tone),
-      ("[xqc] ◆ raided zbra with 120 viewers", "xqc", "◆ raided zbra with 120 viewers", Tone::Raid)
+      ("[x_q] ◆ raided zbra with 120 viewers", "x_q", "◆ raided zbra with 120 viewers", Tone::Raid)
     );
-    assert!(g.news(1000, Platform::Twitch, "xqc".into(), Tone::Raid, &raid).is_none(), "one line a minute");
+    assert!(g.news(1000, Platform::Twitch, "x_q".into(), Tone::Raid, &raid).is_none(), "one line a minute");
   }
 
   #[test]
@@ -544,16 +544,16 @@ mod tests {
     use serde_json::json;
     let mut g = Gate::default();
     let f = |who: &str| json!({"user": who, "title": "hydrate", "cost": 500});
-    let l = g.redeem(0, Platform::Twitch, "xqc".into(), &f("Bob")).unwrap();
+    let l = g.redeem(0, Platform::Twitch, "x_q".into(), &f("Bob")).unwrap();
     assert_eq!(
       (&*l.name, &*l.person(), &*l.verb, l.tone),
       ("Bob", "bob", "◆ redeemed \"hydrate\" (500)", Tone::Redeem)
     );
-    assert_eq!(&*l.text, "[xqc] Bob ◆ redeemed \"hydrate\" (500)");
-    assert!(g.redeem(10, Platform::Twitch, "xqc".into(), &f("Amy")).is_some(), "another person, another line");
-    assert!(g.redeem(20, Platform::Twitch, "xqc".into(), &f("Bob")).is_none(), "the same one twice is one");
-    assert!(g.redeem(30, Platform::Twitch, "xqc".into(), &f("a b")).is_none());
-    assert!(g.redeem(30, Platform::Twitch, "xqc".into(), &json!({"user": "c", "title": ""})).is_none());
+    assert_eq!(&*l.text, "[x_q] Bob ◆ redeemed \"hydrate\" (500)");
+    assert!(g.redeem(10, Platform::Twitch, "x_q".into(), &f("Amy")).is_some(), "another person, another line");
+    assert!(g.redeem(20, Platform::Twitch, "x_q".into(), &f("Bob")).is_none(), "the same one twice is one");
+    assert!(g.redeem(30, Platform::Twitch, "x_q".into(), &f("a b")).is_none());
+    assert!(g.redeem(30, Platform::Twitch, "x_q".into(), &json!({"user": "c", "title": ""})).is_none());
   }
 
   // kick sends what the viewer typed with a redeem only inside the redeem frame: the site's redeemLine
@@ -564,29 +564,29 @@ mod tests {
     use serde_json::json;
     let mut g = Gate::default();
     let v = json!({"user": "Bob", "title": "hydrate", "cost": 500, "input": "  drink up\n now "});
-    let l = g.redeem(0, Platform::Kick, "xqc".into(), &v).unwrap();
+    let l = g.redeem(0, Platform::Kick, "x_q".into(), &v).unwrap();
     assert_eq!(&*l.verb, "◆ redeemed \"hydrate\" (500): drink up  now");
-    assert_eq!(&*l.text, "[xqc] Bob ◆ redeemed \"hydrate\" (500): drink up  now");
+    assert_eq!(&*l.text, "[x_q] Bob ◆ redeemed \"hydrate\" (500): drink up  now");
     // no cost known: the words still follow the title
     let v = json!({"user": "Amy", "title": "hydrate", "input": "hi"});
-    let l = g.redeem(1, Platform::Kick, "xqc".into(), &v).unwrap();
+    let l = g.redeem(1, Platform::Kick, "x_q".into(), &v).unwrap();
     assert_eq!(&*l.verb, "◆ redeemed \"hydrate\": hi");
     // nothing typed (empty, blank, missing, not a string): the line is the old one
     for (i, input) in [json!(""), json!("   \n "), json!(null), json!(7)].into_iter().enumerate() {
       let v = json!({"user": format!("u{i}"), "title": "hydrate", "cost": 5, "input": input});
-      let l = g.redeem(2, Platform::Kick, "xqc".into(), &v).unwrap();
+      let l = g.redeem(2, Platform::Kick, "x_q".into(), &v).unwrap();
       assert_eq!(&*l.verb, "◆ redeemed \"hydrate\" (5)", "input {i}");
     }
     // hostile: cut at 500 characters on a character boundary
     let v = json!({"user": "Cy", "title": "t", "input": "é".repeat(900)});
-    let l = g.redeem(3, Platform::Kick, "xqc".into(), &v).unwrap();
+    let l = g.redeem(3, Platform::Kick, "x_q".into(), &v).unwrap();
     assert_eq!(l.verb.chars().count(), "◆ redeemed \"t\": ".chars().count() + 500);
     // two typed texts on one reward are two lines; the same one again within a minute is one
     let a = json!({"user": "Di", "title": "t", "input": "one"});
     let b = json!({"user": "Di", "title": "t", "input": "two"});
-    assert!(g.redeem(4, Platform::Kick, "xqc".into(), &a).is_some());
-    assert!(g.redeem(5, Platform::Kick, "xqc".into(), &b).is_some());
-    assert!(g.redeem(6, Platform::Kick, "xqc".into(), &a).is_none());
+    assert!(g.redeem(4, Platform::Kick, "x_q".into(), &a).is_some());
+    assert!(g.redeem(5, Platform::Kick, "x_q".into(), &b).is_some());
+    assert!(g.redeem(6, Platform::Kick, "x_q".into(), &a).is_none());
   }
 
   #[test]
@@ -682,7 +682,7 @@ mod tests {
     assert_eq!(&*l.text, "[cyr] ◆ went live");
     // a fresh channel after the grace shows at once
     let mut other = ev(Kind::Online, "Go", "");
-    other.channel = "xqc".into();
+    other.channel = "x_q".into();
     assert!(g.event(LATE + 300_000, other).is_some());
   }
 

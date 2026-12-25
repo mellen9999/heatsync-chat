@@ -156,8 +156,8 @@ mod tests {
   fn snap() -> Snapshot {
     Snapshot {
       title: "heatsync chat".into(),
-      tabs: vec![("forsen".into(), true), ("xqc".into(), false)],
-      log: "forsen".into(),
+      tabs: vec![("fo_one".into(), true), ("x_q".into(), false)],
+      log: "fo_one".into(),
       rows: vec![(7, "ann: hello".into()), (8, "bob: hi ann".into())],
       box_label: "message".into(),
       typed: "draft".into(),
@@ -176,11 +176,11 @@ mod tests {
     assert_eq!(find(&u, ROOT).role(), Role::Window);
     assert_eq!(find(&u, ROOT).children(), [TABS, LOG, COMPOSER, SAID]);
     assert_eq!(find(&u, TABS).role(), Role::TabList);
-    assert_eq!(find(&u, tab_id(0)).label(), Some("forsen"));
+    assert_eq!(find(&u, tab_id(0)).label(), Some("fo_one"));
     assert_eq!(find(&u, tab_id(0)).is_selected(), Some(true));
     assert_eq!(find(&u, tab_id(1)).is_selected(), Some(false));
     let log = find(&u, LOG);
-    assert_eq!((log.role(), log.label(), log.live()), (Role::Log, Some("forsen"), Some(Live::Off)));
+    assert_eq!((log.role(), log.label(), log.live()), (Role::Log, Some("fo_one"), Some(Live::Off)));
     assert_eq!(log.children(), [row_id(7), row_id(8)]);
     let row = find(&u, row_id(8));
     assert_eq!((row.role(), row.label()), (Role::ListItem, Some("bob: hi ann")));

@@ -157,14 +157,14 @@ mod tests {
     use crate::net::Net;
     use crate::net::irc::Chat;
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     assert!(!app.set.shown(Kind::ModLog), "hidden until shown, like the ext");
-    app.on_chat("forsen", Chat::ClearUser { login: "bob".into(), secs: Some(600) });
-    app.on_chat("forsen", Chat::ClearMsg("m1".into(), "amy".into()));
+    app.on_chat("fo_one", Chat::ClearUser { login: "bob".into(), secs: Some(600) });
+    app.on_chat("fo_one", Chat::ClearMsg("m1".into(), "amy".into()));
     let i = app.tab_of(Kind::ModLog).unwrap();
     let v = &app.tabs[i].view;
     assert_eq!(v.len(), 2);
-    assert_eq!(&*v.last_msg().unwrap().body, "forsen · deleted amy's message");
+    assert_eq!(&*v.last_msg().unwrap().body, "fo_one · deleted amy's message");
     assert!(app.tabs[i].unread);
   }
 
@@ -176,7 +176,7 @@ mod tests {
     use crate::net::irc::Chat;
     use crate::net::{Net, NetEvent};
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
     let i = app.tab_of(Kind::ModLog).unwrap();
     let now = crate::util::time::now_ms();
     let frame = |chan: &str, what: Do, target: &str, by: &str| {
@@ -184,26 +184,26 @@ mod tests {
     };
     let last = |app: &App| app.tabs[i].view.last_msg().unwrap().body.to_string();
     // the echo, then the frame: the row is named in place
-    app.on_chat("forsen", Chat::ClearUser { login: "bob".into(), secs: Some(600) });
+    app.on_chat("fo_one", Chat::ClearUser { login: "bob".into(), secs: Some(600) });
     assert!(!last(&app).contains("by modman"));
     let n = app.tabs[i].view.len();
-    app.on_net(frame("xqc", Do::Timeout, "bob", "wrongroom"));
-    app.on_net(frame("forsen", Do::Timeout, "cat", "wrongperson"));
+    app.on_net(frame("x_q", Do::Timeout, "bob", "wrongroom"));
+    app.on_net(frame("fo_one", Do::Timeout, "cat", "wrongperson"));
     assert!(!last(&app).contains("by "), "another room or person is never named");
-    app.on_net(frame("forsen", Do::Timeout, "bob", "modman"));
+    app.on_net(frame("fo_one", Do::Timeout, "bob", "modman"));
     assert_eq!(app.tabs[i].view.len(), n, "named in place, not a second row");
-    assert!(last(&app).starts_with("forsen \u{b7} bob") && last(&app).ends_with("\u{b7} by modman"), "{}", last(&app));
+    assert!(last(&app).starts_with("fo_one \u{b7} bob") && last(&app).ends_with("\u{b7} by modman"), "{}", last(&app));
     // the frame, then the echo: the row is born named
-    app.on_net(frame("forsen", Do::Delete, "amy", "other"));
-    app.on_chat("forsen", Chat::ClearMsg("m1".into(), "amy".into()));
+    app.on_net(frame("fo_one", Do::Delete, "amy", "other"));
+    app.on_chat("fo_one", Chat::ClearMsg("m1".into(), "amy".into()));
     assert!(last(&app).contains("amy") && last(&app).ends_with("\u{b7} by other"), "{}", last(&app));
     // an unban and a lifted timeout are rows of their own
     let n = app.tabs[i].view.len();
-    app.on_net(frame("forsen", Do::Unban, "bob", "modman"));
+    app.on_net(frame("fo_one", Do::Unban, "bob", "modman"));
     assert_eq!(app.tabs[i].view.len(), n + 1);
-    assert_eq!(last(&app), "forsen \u{b7} bob was unbanned \u{b7} by modman");
-    app.on_net(frame("forsen", Do::Untimeout, "cat", "modman"));
-    assert_eq!(last(&app), "forsen \u{b7} cat's timeout was lifted \u{b7} by modman");
+    assert_eq!(last(&app), "fo_one \u{b7} bob was unbanned \u{b7} by modman");
+    app.on_net(frame("fo_one", Do::Untimeout, "cat", "modman"));
+    assert_eq!(last(&app), "fo_one \u{b7} cat's timeout was lifted \u{b7} by modman");
   }
 
   // your own line sent through heatsync.org wears [H], whether its echo lands before or after the site's
@@ -214,36 +214,36 @@ mod tests {
     use crate::net::irc::Chat;
     use crate::net::{Net, NetEvent};
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
-    app.mentions.set(["mellen"]);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    app.mentions.set(["me_dev"]);
     let line = |who: &str, words: &str| {
       let mut m = Message::system(crate::util::time::now_ms(), Platform::Twitch, words);
       (m.kind, m.login, m.nick) = (MsgKind::Chat, who.into(), who.into());
       Chat::Msg(m)
     };
-    let i = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let i = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     let tagged = |app: &App| app.tabs[i].view.last_msg().unwrap().x.as_ref().is_some_and(|x| x.origin);
     // the echo first, then the site's word
-    app.on_chat("forsen", line("mellen", "first"));
+    app.on_chat("fo_one", line("me_dev", "first"));
     assert!(!tagged(&app));
     app.on_net(NetEvent::Origin("first".into()));
     assert!(tagged(&app));
     // the word first, then the echo
     app.on_net(NetEvent::Origin("gg wp".into()));
-    app.on_chat("forsen", line("bob", "gg wp"));
+    app.on_chat("fo_one", line("bob", "gg wp"));
     assert!(!tagged(&app), "not your line");
-    app.on_chat("forsen", line("mellen", "gg wp"));
+    app.on_chat("fo_one", line("me_dev", "gg wp"));
     assert!(tagged(&app));
-    app.on_chat("forsen", line("mellen", "something else"));
+    app.on_chat("fo_one", line("me_dev", "something else"));
     assert!(!tagged(&app));
     // the site sent to twitch and kick: the kick copy of the same send folds into the twitch line
-    app.tabs[i].sources.push((Platform::Kick, "forsen".into()));
-    app.on_chat("forsen", line("mellen", "both"));
+    app.tabs[i].sources.push((Platform::Kick, "fo_one".into()));
+    app.on_chat("fo_one", line("me_dev", "both"));
     app.on_net(NetEvent::Origin("both".into()));
     let n = app.tabs[i].view.len();
     let mut k = Message::system(crate::util::time::now_ms(), Platform::Kick, "both");
-    (k.kind, k.login, k.nick) = (MsgKind::Chat, "mellen".into(), "mellen".into());
-    app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "forsen".into(), msgs: vec![k], history: false });
+    (k.kind, k.login, k.nick) = (MsgKind::Chat, "me_dev".into(), "me_dev".into());
+    app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "fo_one".into(), msgs: vec![k], history: false });
     assert_eq!(app.tabs[i].view.len(), n, "one send, one line");
   }
 
@@ -254,20 +254,20 @@ mod tests {
     use crate::model::stream_events::Gate;
     use crate::net::Net;
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
     let pos = |app: &App, n: &str| app.tabs.iter().position(|t| &*t.name == n).unwrap();
-    let before = app.tabs[pos(&app, "xqc")].view.len();
+    let before = app.tabs[pos(&app, "x_q")].view.len();
     let v = serde_json::json!({"user": "Bob", "title": "hydrate", "cost": 500});
-    let l = Gate::default().redeem(0, Platform::Twitch, "forsen".into(), &v).unwrap();
+    let l = Gate::default().redeem(0, Platform::Twitch, "fo_one".into(), &v).unwrap();
     app.on_stream(l);
-    let m = app.tabs[pos(&app, "forsen")].view.last_msg().unwrap();
+    let m = app.tabs[pos(&app, "fo_one")].view.last_msg().unwrap();
     assert_eq!((m.kind, &*m.login, &*m.nick), (MsgKind::Event, "bob", "Bob"));
     assert!(!m.kind.said());
-    assert_eq!(app.tabs[pos(&app, "xqc")].view.len(), before, "not in other rooms");
+    assert_eq!(app.tabs[pos(&app, "x_q")].view.len(), before, "not in other rooms");
     app.set.ev_redeem = false;
     let v = serde_json::json!({"user": "Amy", "title": "hydrate"});
-    app.on_stream(Gate::default().redeem(0, Platform::Twitch, "forsen".into(), &v).unwrap());
-    assert_eq!(&*app.tabs[pos(&app, "forsen")].view.last_msg().unwrap().login, "bob", "off: not shown");
+    app.on_stream(Gate::default().redeem(0, Platform::Twitch, "fo_one".into(), &v).unwrap());
+    assert_eq!(&*app.tabs[pos(&app, "fo_one")].view.last_msg().unwrap().login, "bob", "off: not shown");
   }
 
   // a hype train line is on by default (every app ships it on), lands only in its room's tab, and its switch
@@ -278,14 +278,14 @@ mod tests {
     use crate::model::stream_events::{Gate, Tone, hype_text};
     use crate::net::Net;
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
     assert!(app.set.ev_hype, "on by default");
     let pos = |app: &App, n: &str| app.tabs.iter().position(|t| &*t.name == n).unwrap();
-    let (fi, xi) = (pos(&app, "forsen"), pos(&app, "xqc"));
+    let (fi, xi) = (pos(&app, "fo_one"), pos(&app, "x_q"));
     let before = app.tabs[xi].view.len();
     let v = serde_json::json!({"level": 3});
     app.on_stream(
-      Gate::default().news(0, Platform::Twitch, "forsen".into(), Tone::Hype, &hype_text(&v, false)).unwrap(),
+      Gate::default().news(0, Platform::Twitch, "fo_one".into(), Tone::Hype, &hype_text(&v, false)).unwrap(),
     );
     let n = app.tabs[fi].view.len();
     // an event row keeps its words in its tail
@@ -297,7 +297,7 @@ mod tests {
     assert_eq!(app.tabs[xi].view.len(), before, "not in other rooms");
     app.set.ev_hype = false;
     app
-      .on_stream(Gate::default().news(0, Platform::Twitch, "forsen".into(), Tone::Hype, &hype_text(&v, true)).unwrap());
+      .on_stream(Gate::default().news(0, Platform::Twitch, "fo_one".into(), Tone::Hype, &hype_text(&v, true)).unwrap());
     assert_eq!(app.tabs[fi].view.len(), n, "off: not shown");
   }
 
@@ -309,16 +309,16 @@ mod tests {
     use crate::model::stream_events::{Gate, Tone, Train, hype_standing_text, hype_text, shout_text};
     use crate::net::Net;
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
     let pos = |app: &App, n: &str| app.tabs.iter().position(|t| &*t.name == n).unwrap();
-    let (fi, xi) = (pos(&app, "forsen"), pos(&app, "xqc"));
+    let (fi, xi) = (pos(&app, "fo_one"), pos(&app, "x_q"));
     let said = |app: &App, i: usize| -> String {
       let m = app.tabs[i].view.last_msg().unwrap();
       m.x.as_ref().map(|x| x.tail.iter().map(|s| s.text.to_string()).collect::<Vec<_>>().join("|")).unwrap_or_default()
     };
     let mut gate = Gate::default();
     let mut train = |app: &mut App, at: i64, tr: Train, what: &str| {
-      let mut l = gate.news(at, Platform::Twitch, "forsen".into(), Tone::Hype, what).unwrap();
+      let mut l = gate.news(at, Platform::Twitch, "fo_one".into(), Tone::Hype, what).unwrap();
       l.train = Some(tr);
       app.on_stream(l);
     };
@@ -345,11 +345,11 @@ mod tests {
     app.set.ev_hype = true;
     let n = app.tabs[fi].view.len();
     let shout = |dir: &str| shout_text(&serde_json::json!({"dir": dir, "user": "Beta"})).unwrap();
-    app.on_stream(Gate::default().news(0, Platform::Twitch, "forsen".into(), Tone::Shout, &shout("out")).unwrap());
+    app.on_stream(Gate::default().news(0, Platform::Twitch, "fo_one".into(), Tone::Shout, &shout("out")).unwrap());
     assert_eq!(app.tabs[fi].view.len(), n + 1);
     assert!(said(&app, fi).contains("shoutout to Beta"));
     app.set.ev_raid = false;
-    app.on_stream(Gate::default().news(0, Platform::Twitch, "forsen".into(), Tone::Shout, &shout("in")).unwrap());
+    app.on_stream(Gate::default().news(0, Platform::Twitch, "fo_one".into(), Tone::Shout, &shout("in")).unwrap());
     assert_eq!(app.tabs[fi].view.len(), n + 1, "the raids switch hides a shoutout");
   }
 
@@ -361,17 +361,17 @@ mod tests {
     use crate::net::{Net, NetEvent};
     use crate::ui::theme;
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     // each removal in its own words: the fold has its own tests (tests_runs)
     app.set.collapse_timeouts = false;
     let mut m = Message::system(1, Platform::Twitch, "bad words");
     (m.kind, m.id, m.login, m.nick) = (crate::model::message::Kind::Chat, "m1".into(), "amy".into(), "amy".into());
-    app.on_chat("forsen", Chat::Msg(m));
-    app.on_chat("forsen", Chat::ClearMsg("m1".into(), "amy".into()));
-    app.on_chat("forsen", Chat::ClearUser { login: "bob".into(), secs: Some(600) });
-    app.on_chat("forsen", Chat::ClearUser { login: "cat".into(), secs: None });
-    app.on_chat("forsen", Chat::ClearAll);
-    let i = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    app.on_chat("fo_one", Chat::Msg(m));
+    app.on_chat("fo_one", Chat::ClearMsg("m1".into(), "amy".into()));
+    app.on_chat("fo_one", Chat::ClearUser { login: "bob".into(), secs: Some(600) });
+    app.on_chat("fo_one", Chat::ClearUser { login: "cat".into(), secs: None });
+    app.on_chat("fo_one", Chat::ClearAll);
+    let i = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     let rows: Vec<(String, u32)> = app.tabs[i].view.msgs().map(|m| (m.body.to_string(), m.color)).collect();
     assert_eq!(
       rows[1..],
@@ -384,10 +384,10 @@ mod tests {
     );
     assert!(app.tabs[i].view.msgs().next().unwrap().has(flag::CLEARED));
     // kick's removals are told the same way
-    app.tabs[i].sources.push((Platform::Kick, "xqc".into()));
+    app.tabs[i].sources.push((Platform::Kick, "x_q".into()));
     app.on_net(NetEvent::RelayClear {
       platform: Platform::Kick,
-      key: "xqc".into(),
+      key: "x_q".into(),
       login: "bob".into(),
       penalty: crate::model::runs::Penalty::Timeout(Some(60)),
       by: "".into(),
@@ -396,8 +396,8 @@ mod tests {
     // and kick's deleted line, by the id it arrived with, even while it waits in the pacer
     let mut k = Message::system(2, Platform::Kick, "spam");
     (k.kind, k.id, k.login, k.nick) = (crate::model::message::Kind::Chat, "k-1".into(), "zed".into(), "zed".into());
-    app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "xqc".into(), msgs: vec![k], history: false });
-    app.on_net(NetEvent::RelayDelete { platform: Platform::Kick, key: "xqc".into(), id: "k-1".into() });
+    app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "x_q".into(), msgs: vec![k], history: false });
+    app.on_net(NetEvent::RelayDelete { platform: Platform::Kick, key: "x_q".into(), id: "k-1".into() });
     let line = app.tabs[i].view.msgs().find(|m| &*m.id == "k-1").expect("the kick line is shown");
     assert!(line.has(flag::CLEARED));
     assert_eq!(&*app.tabs[i].view.last_msg().unwrap().body, "message from zed deleted");

@@ -11,16 +11,16 @@ use winit::keyboard::Key;
 
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen kick:xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one kick:x_q".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
   app.on_net(NetEvent::Me(Some(Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: None,
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -41,9 +41,9 @@ fn line(p: Platform, login: &str, id: &str) -> Message {
 // a card for `login`'s line, its facts delivered with `live` as given
 fn card_of(app: &mut App, p: Platform, login: &str, live: bool) {
   match p {
-    Platform::Twitch => app.on_chat("forsen", Chat::Msg(line(p, login, "m1"))),
+    Platform::Twitch => app.on_chat("fo_one", Chat::Msg(line(p, login, "m1"))),
     _ => {
-      app.on_net(NetEvent::Relay { platform: p, key: "xqc".into(), msgs: vec![line(p, login, "m1")], history: false })
+      app.on_net(NetEvent::Relay { platform: p, key: "x_q".into(), msgs: vec![line(p, login, "m1")], history: false })
     }
   }
   app.redraw();
@@ -93,7 +93,7 @@ fn c_clips_the_room_once_and_the_answer_copies_the_link() {
   card_of(&mut app, Platform::Twitch, "bob", true);
   sent(&mut rx);
   app.card_key(Key::Character("c"));
-  assert!(matches!(sent(&mut rx).as_slice(), [Cmd::Clip(l, c)] if &**l == "bob" && &**c == "forsen"));
+  assert!(matches!(sent(&mut rx).as_slice(), [Cmd::Clip(l, c)] if &**l == "bob" && &**c == "fo_one"));
   assert_eq!(rows(&app).last().map(String::as_str), Some("clipping\u{2026}"));
   assert!(app.card().is_some(), "the card stays up");
   // pressed again while it works: nothing more is asked

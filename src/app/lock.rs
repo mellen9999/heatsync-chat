@@ -97,7 +97,7 @@ mod tests {
       twitch: Some(name.into()),
       twitch_id: None,
       names: vec![name.into()],
-      kick: Some("mellenk".into()),
+      kick: Some("me_devk".into()),
       youtube: None,
       packs: vec![],
     }
@@ -109,7 +109,7 @@ mod tests {
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(520, 300);
-    app.me = Some(me("mellen"));
+    app.me = Some(me("me_dev"));
     app.redraw();
     while rx.try_recv().is_ok() {}
     (app, rx)
@@ -127,12 +127,12 @@ mod tests {
 
   #[test]
   fn a_timeout_aimed_at_you_fills_the_box_and_holds_the_send() {
-    let (mut app, mut rx) = boot(&["forsen"]);
+    let (mut app, mut rx) = boot(&["fo_one"]);
     assert_eq!(app.canvas.inked(theme::red()), 0);
     // someone else's timeout is not ours
-    twitch(&mut app, "forsen", Chat::ClearUser { login: "other".into(), secs: Some(60) });
+    twitch(&mut app, "fo_one", Chat::ClearUser { login: "other".into(), secs: Some(60) });
     assert!(app.lock_here().is_none());
-    twitch(&mut app, "forsen", Chat::ClearUser { login: "mellen".into(), secs: Some(90) });
+    twitch(&mut app, "fo_one", Chat::ClearUser { login: "me_dev".into(), secs: Some(90) });
     assert!(app.hint().starts_with("you are timed out · "), "{}", app.hint());
     let red = app.canvas.inked(theme::red());
     assert!(red > 0, "the lock is drawn red");
@@ -150,7 +150,7 @@ mod tests {
     assert!(app.lock_sec.is_some());
     // it ends on its own
     let n = now_ms();
-    app.locks.put(Platform::Twitch, "forsen", Lock { cause: Cause::Timeout(1), until: Some(n - 1) }, n - 5000);
+    app.locks.put(Platform::Twitch, "fo_one", Lock { cause: Cause::Timeout(1), until: Some(n - 1) }, n - 5000);
     app.lock_second();
     app.redraw();
     assert!(app.lock_here().is_none() && app.lock_sec.is_none());
@@ -162,35 +162,35 @@ mod tests {
 
   #[test]
   fn a_ban_tells_but_still_lets_twitch_judge_a_send() {
-    let (mut app, mut rx) = boot(&["forsen"]);
-    twitch(&mut app, "forsen", Chat::ClearUser { login: "mellen".into(), secs: None });
+    let (mut app, mut rx) = boot(&["fo_one"]);
+    twitch(&mut app, "fo_one", Chat::ClearUser { login: "me_dev".into(), secs: None });
     assert_eq!(app.hint(), "you are banned from this channel");
     assert!(app.canvas.inked(theme::red()) > 0);
     app.line.set_text("hi".into());
     app.send();
     assert!(sent_a_line(&mut rx), "unbans never tell us, so twitch decides");
     // a line getting through proves we are in
-    twitch(&mut app, "forsen", Chat::Sent);
+    twitch(&mut app, "fo_one", Chat::Sent);
     assert!(app.lock_here().is_none());
   }
 
   #[test]
   fn a_refused_line_names_the_room_rule_and_roomstate_frees_it() {
     use crate::model::modes::{Mode, Set};
-    let (mut app, _rx) = boot(&["forsen"]);
-    twitch(&mut app, "forsen", Chat::Lock(Cause::Subs));
+    let (mut app, _rx) = boot(&["fo_one"]);
+    twitch(&mut app, "fo_one", Chat::Lock(Cause::Subs));
     assert_eq!(app.hint(), "subscribers-only — sub to chat here");
     assert_eq!(app.canvas.inked(theme::red()), 0);
     assert!(app.canvas.inked(theme::yellow()) > 0, "a room rule is yellow");
-    twitch(&mut app, "forsen", Chat::Room { id: "1".into(), modes: vec![Set::new(Mode::Subs, None)] });
+    twitch(&mut app, "fo_one", Chat::Room { id: "1".into(), modes: vec![Set::new(Mode::Subs, None)] });
     assert!(app.lock_here().is_none());
     assert!(app.hint().starts_with("type to chat"));
   }
 
   #[test]
   fn each_leg_of_a_merged_tab_locks_alone() {
-    let (mut app, _rx) = boot(&["forsen kick:xqc"]);
-    app.on_net(NetEvent::Lock(Platform::Kick, "xqc".into(), Some(Cause::Banned)));
+    let (mut app, _rx) = boot(&["fo_one kick:x_q"]);
+    app.on_net(NetEvent::Lock(Platform::Kick, "x_q".into(), Some(Cause::Banned)));
     app.redraw();
     // the box sends to twitch (nothing chosen: the first leg), which is open, so it doesn't speak of kick's ban
     assert_eq!(app.target().map(|t| t.0), Some(Platform::Twitch));
@@ -200,14 +200,14 @@ mod tests {
     assert_eq!(app.target().map(|t| t.0), Some(Platform::Kick));
     assert_eq!(app.lock_here().map(|l| l.cause), Some(Cause::Banned));
     // a kick send that went through frees it
-    app.on_net(NetEvent::Lock(Platform::Kick, "xqc".into(), None));
+    app.on_net(NetEvent::Lock(Platform::Kick, "x_q".into(), None));
     assert!(app.lock_here().is_none());
   }
 
   #[test]
   fn a_new_login_starts_unlocked() {
-    let (mut app, _rx) = boot(&["forsen"]);
-    twitch(&mut app, "forsen", Chat::Lock(Cause::Banned));
+    let (mut app, _rx) = boot(&["fo_one"]);
+    twitch(&mut app, "fo_one", Chat::Lock(Cause::Banned));
     app.on_net(NetEvent::Me(Some(me("other"))));
     assert!(app.lock_here().is_none());
   }

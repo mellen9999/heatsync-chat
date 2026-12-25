@@ -5,7 +5,7 @@ use crate::model::settings::Streamer as Mode;
 
 fn app() -> App {
   let (net, _rx) = Net::tap();
-  App::new(net, vec!["forsen".into()], false)
+  App::new(net, vec!["fo_one".into()], false)
 }
 
 fn said(a: &App) -> String {

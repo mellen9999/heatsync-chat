@@ -63,17 +63,17 @@ mod tests {
   #[test]
   fn held_by_room_and_id_bounded_and_aged() {
     let (mut l, t) = (LateRefs::default(), Instant::now());
-    l.hold_at(t, "forsen".into(), "a".into(), refs());
-    assert!(l.take_at(t, "xqc", "a").is_none(), "another room's line of the same id");
-    assert!(l.take_at(t, "forsen", "a").is_some());
-    assert!(l.take_at(t, "forsen", "a").is_none(), "taken once");
-    l.hold_at(t, "forsen".into(), "old".into(), refs());
-    assert!(l.take_at(t + TTL, "forsen", "old").is_none(), "expired");
+    l.hold_at(t, "fo_one".into(), "a".into(), refs());
+    assert!(l.take_at(t, "x_q", "a").is_none(), "another room's line of the same id");
+    assert!(l.take_at(t, "fo_one", "a").is_some());
+    assert!(l.take_at(t, "fo_one", "a").is_none(), "taken once");
+    l.hold_at(t, "fo_one".into(), "old".into(), refs());
+    assert!(l.take_at(t + TTL, "fo_one", "old").is_none(), "expired");
     for n in 0..CAP + 50 {
-      l.hold_at(t + Duration::from_millis(n as u64), "forsen".into(), n.to_string().into(), refs());
+      l.hold_at(t + Duration::from_millis(n as u64), "fo_one".into(), n.to_string().into(), refs());
     }
     assert_eq!(l.map.len(), CAP);
-    assert!(l.take_at(t, "forsen", "0").is_none(), "the oldest made way");
-    assert!(l.take_at(t, "forsen", &(CAP + 49).to_string()).is_some());
+    assert!(l.take_at(t, "fo_one", "0").is_none(), "the oldest made way");
+    assert!(l.take_at(t, "fo_one", &(CAP + 49).to_string()).is_some());
   }
 }

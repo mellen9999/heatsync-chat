@@ -307,7 +307,7 @@ impl App {
 
   // another channel of the same streamer told its go-live in the last half hour: the same name on another
   // platform (heatsync folds those into one stream, the ext keys its seen set on the name) or another leg
-  // of their card in the followed list (divergent handles: twitch zackrawrr, kick asmongold)
+  // of their card in the followed list (divergent handles: twitch za_sample, kick as_exgold)
   fn simulcast_told(&self, p: Platform, chan: &str, now: i64) -> bool {
     let name = chan.trim_start_matches('@');
     let named = [Platform::Twitch, Platform::Kick, Platform::Youtube]
@@ -400,10 +400,10 @@ mod tests {
   fn line(tone: Tone, game: &str) -> Line {
     Line {
       platform: Platform::Twitch,
-      channel: "xqc".into(),
+      channel: "x_q".into(),
       text: "".into(),
       tone,
-      name: "xqc".into(),
+      name: "x_q".into(),
       color: None,
       user_id: None,
       verb: "".into(),
@@ -415,11 +415,11 @@ mod tests {
   #[test]
   fn a_stream_event_lights_the_other_tab_unless_the_switch_is_off() {
     for on in [true, false] {
-      let mut app = App::new(Net::tap().0, vec!["forsen".into(), "xqc".into()], false);
+      let mut app = App::new(Net::tap().0, vec!["fo_one".into(), "x_q".into()], false);
       app.set.tab_light = on;
       app.active = 0;
       app.on_stream(line(Tone::Switch, "chess"));
-      let tab = app.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
+      let tab = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
       assert_eq!(app.tabs[tab].event, on, "tab_light {on}");
     }
   }
@@ -427,16 +427,16 @@ mod tests {
   #[test]
   fn going_live_notifies_only_when_away_and_on() {
     let (net, _asked) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let live = line(Tone::Online, "just chatting");
     assert_eq!(app.stream_alert(&live), None, "off by default");
     app.set.notify = true;
     app.focused = true;
     assert_eq!(app.stream_alert(&live), None, "not while you are looking");
     app.focused = false;
-    assert_eq!(app.stream_alert(&live), Some(("xqc went live".into(), "just chatting".into())));
-    assert_eq!(app.stream_alert(&line(Tone::Online, "")), Some(("xqc went live".into(), "".into())));
-    assert_eq!(app.stream_alert(&line(Tone::Switch, "chess")), Some(("xqc switched game".into(), "chess".into())));
+    assert_eq!(app.stream_alert(&live), Some(("x_q went live".into(), "just chatting".into())));
+    assert_eq!(app.stream_alert(&line(Tone::Online, "")), Some(("x_q went live".into(), "".into())));
+    assert_eq!(app.stream_alert(&line(Tone::Switch, "chess")), Some(("x_q switched game".into(), "chess".into())));
     for t in [Tone::Offline, Tone::Moment, Tone::Raid, Tone::Gift, Tone::Redeem, Tone::Hype, Tone::Shout] {
       assert_eq!(app.stream_alert(&line(t, "x")), None);
     }
@@ -459,21 +459,21 @@ mod tests {
     use crate::model::status::Info;
     use crate::net::{NetEvent, irc::Chat};
     let (net, mut asked) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let now = now_ms();
     let said = |id: &str, ago: i64| {
       let mut m = Message::system(now - ago, Platform::Twitch, id);
       m.id = id.into();
       Chat::Msg(m)
     };
-    app.on_net(NetEvent::Backfill("forsen".into(), vec![said("old", 3 * 3_600_000), said("new", 3_600_000)]));
+    app.on_net(NetEvent::Backfill("fo_one".into(), vec![said("old", 3 * 3_600_000), said("new", 3_600_000)]));
     let asks: Vec<_> =
       std::iter::from_fn(|| asked.try_recv().ok()).filter(|c| matches!(c, Cmd::StreamInfo(_))).collect();
     assert_eq!(asks.len(), 1, "asked once, when the history landed");
     let live =
-      |ago: i64| Info { name: "Forsen".into(), live: Some((900, now - ago)), game: "Chess".into(), ..Info::default() };
-    app.on_net(NetEvent::StreamInfo { chan: "forsen".into(), info: Some(live(2 * 3_600_000)) });
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+      |ago: i64| Info { name: "Fo_one".into(), live: Some((900, now - ago)), game: "Chess".into(), ..Info::default() };
+    app.on_net(NetEvent::StreamInfo { chan: "fo_one".into(), info: Some(live(2 * 3_600_000)) });
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     let rows = |app: &mut App| -> Vec<String> {
       app.tabs[tab]
         .chat()
@@ -489,50 +489,50 @@ mod tests {
     };
     assert_eq!(rows(&mut app), ["old", " ◆ went live — Chess", "new"], "at the time it went live");
     // the status screen asking again changes nothing; nor does a second answer
-    app.on_net(NetEvent::StreamInfo { chan: "forsen".into(), info: Some(live(2 * 3_600_000)) });
+    app.on_net(NetEvent::StreamInfo { chan: "fo_one".into(), info: Some(live(2 * 3_600_000)) });
     assert_eq!(rows(&mut app).len(), 3);
     // a go-live from before the oldest line shown would just sit on top: none
-    let mut app2 = App::new(Net::tap().0, vec!["forsen".into()], false);
-    app2.on_net(NetEvent::Backfill("forsen".into(), vec![said("new", 3_600_000)]));
-    app2.on_net(NetEvent::StreamInfo { chan: "forsen".into(), info: Some(live(5 * 3_600_000)) });
+    let mut app2 = App::new(Net::tap().0, vec!["fo_one".into()], false);
+    app2.on_net(NetEvent::Backfill("fo_one".into(), vec![said("new", 3_600_000)]));
+    app2.on_net(NetEvent::StreamInfo { chan: "fo_one".into(), info: Some(live(5 * 3_600_000)) });
     assert_eq!(app2.tabs[tab].chat().msgs().count(), 1);
     // went-live lines off: nothing is asked
     let (net, mut asked) = Net::tap();
-    let mut app3 = App::new(net, vec!["forsen".into()], false);
+    let mut app3 = App::new(net, vec!["fo_one".into()], false);
     app3.set.ev_online = false;
-    app3.on_net(NetEvent::Backfill("forsen".into(), vec![said("new", 3_600_000)]));
+    app3.on_net(NetEvent::Backfill("fo_one".into(), vec![said("new", 3_600_000)]));
     assert!(!std::iter::from_fn(|| asked.try_recv().ok()).any(|c| matches!(c, Cmd::StreamInfo(_))));
   }
 
   fn last(app: &App) -> Message {
-    app.tabs.iter().find(|t| &*t.name == "forsen").unwrap().view.last_msg().unwrap().clone()
+    app.tabs.iter().find(|t| &*t.name == "fo_one").unwrap().view.last_msg().unwrap().clone()
   }
 
   #[test]
   fn the_name_is_the_lowercase_login() {
-    let mut app = App::new(Net::tap().0, vec!["forsen".into()], false);
-    app.on_stream(Line::went_live(Platform::Twitch, "XqC", "chess"));
+    let mut app = App::new(Net::tap().0, vec!["fo_one".into()], false);
+    app.on_stream(Line::went_live(Platform::Twitch, "X_Q", "chess"));
     let m = last(&app);
-    assert_eq!((&*m.nick, &*m.login), ("xqc", "xqc"));
+    assert_eq!((&*m.nick, &*m.login), ("x_q", "x_q"));
     let mut l = line(Tone::Switch, "chess");
-    l.name = "XQC".into();
+    l.name = "X_Q".into();
     app.on_stream(l);
-    assert_eq!(&*last(&app).nick, "xqc", "a frame's display casing is not used");
+    assert_eq!(&*last(&app).nick, "x_q", "a frame's display casing is not used");
   }
 
   #[test]
   fn a_frame_coloured_row_gains_its_id_and_keeps_its_colour() {
     use crate::model::card::Info;
-    let mut app = App::new(Net::tap().0, vec!["forsen".into()], false);
+    let mut app = App::new(Net::tap().0, vec!["fo_one".into()], false);
     let mut l = line(Tone::Switch, "chess");
     l.color = Some(0x00ff00);
     app.on_stream(l);
     let m = last(&app);
     assert_eq!((m.color, &*m.user_id), (color::readable(0x00ff00), ""));
-    assert!(app.res.chatters.take_wanted().contains(&(Platform::Twitch, "xqc".into())), "the lookup is queued");
+    assert!(app.res.chatters.take_wanted().contains(&(Platform::Twitch, "x_q".into())), "the lookup is queued");
     app.learn_card(
       Platform::Twitch,
-      "xqc",
+      "x_q",
       Ok(Info { color: Some(0xff0000), twitch_id: Some(4242), ..Info::default() }),
     );
     let m = last(&app);
@@ -543,22 +543,22 @@ mod tests {
   fn a_kick_row_wears_a_kick_paint_id() {
     use crate::cosmetics::id::PaintId;
     use crate::model::card::Info;
-    let mut app = App::new(Net::tap().0, vec!["forsen".into()], false);
+    let mut app = App::new(Net::tap().0, vec!["fo_one".into()], false);
     let mut l = line(Tone::Switch, "chess");
     l.platform = Platform::Kick;
     app.on_stream(l);
     assert_eq!(PaintId::of_message(&last(&app)), None);
     // a same-named twitch lookup is not theirs
-    app.learn_card(Platform::Twitch, "xqc", Ok(Info { twitch_id: Some(5), ..Info::default() }));
+    app.learn_card(Platform::Twitch, "x_q", Ok(Info { twitch_id: Some(5), ..Info::default() }));
     assert_eq!(PaintId::of_message(&last(&app)), None);
-    app.learn_card(Platform::Kick, "xqc", Ok(Info { kick_id: Some(77), ..Info::default() }));
+    app.learn_card(Platform::Kick, "x_q", Ok(Info { kick_id: Some(77), ..Info::default() }));
     assert_eq!(PaintId::of_message(&last(&app)), Some(PaintId::Kick(77)));
   }
 
   #[test]
   fn a_frame_user_id_seats_the_paint_at_once() {
     use crate::cosmetics::id::PaintId;
-    let mut app = App::new(Net::tap().0, vec!["forsen".into()], false);
+    let mut app = App::new(Net::tap().0, vec!["fo_one".into()], false);
     let mut l = line(Tone::Switch, "chess");
     l.user_id = Some("123".into());
     app.on_stream(l);
@@ -567,7 +567,7 @@ mod tests {
 
   #[test]
   fn history_replays_switched_and_offline_at_their_times_and_never_online() {
-    let mut app = App::new(Net::tap().0, vec!["forsen".into()], false);
+    let mut app = App::new(Net::tap().0, vec!["fo_one".into()], false);
     app.set.ev_offline = true;
     let now = now_ms();
     let mut sw = line(Tone::Switch, "chess");
@@ -576,7 +576,7 @@ mod tests {
     off.verb = "◆ went offline".into();
     let on = line(Tone::Online, "chess");
     app.on_stream_history(vec![(now - 600_000, sw.clone()), (now - 300_000, off), (now - 200_000, on)]);
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     let words = |app: &mut App| -> Vec<String> {
       app.tabs[tab]
         .chat()
@@ -610,11 +610,11 @@ mod emote_notice_tests {
 
   fn send(app: &mut App, body: Value) {
     let (_, d) = parse(&body).unwrap();
-    app.on_net(NetEvent::EmoteDelta("forsen".into(), d));
+    app.on_net(NetEvent::EmoteDelta("fo_one".into(), d));
   }
 
   fn rows(app: &mut App) -> Vec<String> {
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.tabs[tab]
       .chat()
       .msgs()
@@ -628,7 +628,7 @@ mod emote_notice_tests {
   }
 
   fn app() -> App {
-    App::new(Net::tap().0, vec!["forsen".into()], false)
+    App::new(Net::tap().0, vec!["fo_one".into()], false)
   }
 
   #[test]

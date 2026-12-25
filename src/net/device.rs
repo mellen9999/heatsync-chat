@@ -197,7 +197,7 @@ pub(super) mod testkit {
       access: access.into(),
       refresh: "refresh-token-1".into(),
       expires,
-      login: "mellen".into(),
+      login: "me_dev".into(),
       user_id: "7".into(),
     }
   }
@@ -410,7 +410,7 @@ mod tests {
     assert_eq!(grant::load(Platform::Kick).map(|g| g.access), Some("access-token-1".into()));
     assert!(k.has());
     assert_eq!(standing.sendable(Platform::Kick), Sendable::Ready, "kick may send at once");
-    assert!(rx.try_iter().any(|e| matches!(e, NetEvent::Grant(Platform::Kick, Some(l)) if &*l == "mellen")));
+    assert!(rx.try_iter().any(|e| matches!(e, NetEvent::Grant(Platform::Kick, Some(l)) if &*l == "me_dev")));
     let (t, _, standing) = keep(Platform::Twitch, None);
     t.put(grant("access-token-1", now_ms() + 3_600_000)).await;
     assert_eq!(standing.sendable(Platform::Twitch), Sendable::Checking, "twitch waits for its first check");

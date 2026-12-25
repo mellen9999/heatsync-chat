@@ -374,7 +374,7 @@ mod tests {
   }
 
   // a real chatter's `/api/paints` row (trimmed): a heatsync-native plus paint, not a 7tv one
-  fn ennortix() -> Value {
+  fn en_demo1() -> Value {
     json!({"v": 2, "base": {"type": "solid", "angle": 0, "stops": [{"pos": 0, "color": "#ffb000"}]}, "glow": null,
       "scene": {"weather": {"id": "petals", "tint": "#d7408c", "speed": 1, "density": 1}, "backdrop": {"id": "synth", "tint": "#0ca43d", "speed": 1}},
       "effects": [{"id": "twirl", "speed": 1}, {"id": "coin", "speed": 1}]})
@@ -382,13 +382,13 @@ mod tests {
 
   #[test]
   fn heatsync_native_paint_renders_its_resting_base() {
-    let p = Paint::from_hs(&ennortix()).unwrap();
+    let p = Paint::from_hs(&en_demo1()).unwrap();
     assert_eq!(p.fill, Fill::Solid(0xffffb000));
     assert!(p.shadows.is_empty());
     assert_eq!(p.gradient(3.0, 3.0, 40.0, 10.0), Some(0xffffb000));
     // same spec, same id; an edit gets a new one
-    assert_eq!(p.id, Paint::from_hs(&ennortix()).unwrap().id);
-    let mut edited = ennortix();
+    assert_eq!(p.id, Paint::from_hs(&en_demo1()).unwrap().id);
+    let mut edited = en_demo1();
     edited["base"]["stops"][0]["color"] = json!("#00ff00");
     assert_ne!(p.id, Paint::from_hs(&edited).unwrap().id);
   }

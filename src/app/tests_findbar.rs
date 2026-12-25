@@ -11,7 +11,7 @@ use winit::keyboard::NamedKey;
 
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(700, 300);
@@ -23,7 +23,7 @@ fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
 fn say(app: &mut App, id: &str, who: &str, body: &str) {
   let mut m = Message::system(1, Platform::Twitch, "x");
   (m.kind, m.id, m.login, m.nick, m.body) = (MKind::Chat, id.into(), who.into(), who.into(), body.into());
-  app.on_chat("forsen", Chat::Msg(m));
+  app.on_chat("fo_one", Chat::Msg(m));
 }
 
 fn type_in(app: &mut App, s: &str) {

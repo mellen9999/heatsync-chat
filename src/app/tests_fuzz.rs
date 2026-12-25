@@ -77,7 +77,7 @@ fn random_input_at_random_sizes_never_panics() {
   let seeds = std::env::var("HSC_FUZZ").ok().and_then(|v| v.parse().ok()).unwrap_or(2u64);
   for seed in 1..=seeds {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["xqc".into(), "forsen".into()], true);
+    let mut app = App::new(net, vec!["x_q".into(), "fo_one".into()], true);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(420, 800);
@@ -106,13 +106,13 @@ fn random_input_at_random_sizes_never_panics() {
         8 => {
           for k in 0..4 {
             for c in fake.special(now_ms(), step + k) {
-              app.on_chat("xqc", c);
+              app.on_chat("x_q", c);
             }
           }
         }
         _ => {
           let m = fake.message(now_ms());
-          app.on_chat("forsen", Chat::Msg(m));
+          app.on_chat("fo_one", Chat::Msg(m));
         }
       }
       app.redraw();
@@ -220,7 +220,7 @@ fn irc_line(rng: &mut Rng) -> String {
     raw.push_str(":nick!nick@nick.tmi.twitch.tv ");
   }
   raw.push_str(COMMANDS[rng.below(COMMANDS.len())]);
-  raw.push_str(if rng.below(4) == 0 { " forsen :" } else { " #xqc :" });
+  raw.push_str(if rng.below(4) == 0 { " fo_one :" } else { " #x_q :" });
   for _ in 0..rng.below(12) {
     raw.push_str(PIECES[rng.below(PIECES.len())]);
   }
@@ -230,7 +230,7 @@ fn irc_line(rng: &mut Rng) -> String {
 #[test]
 fn hostile_irc_lines_are_dropped_or_drawn_never_a_panic() {
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["xqc".into(), "forsen".into()], false);
+  let mut app = App::new(net, vec!["x_q".into(), "fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   let mut rng = Rng(0x1234_5678_9abc_def1);
@@ -304,7 +304,7 @@ fn hostile_frames(seed: u64) {
   use crate::net::relay;
   use serde_json::json;
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["xqc kick:xqc yt:@big".into(), "forsen".into()], false);
+  let mut app = App::new(net, vec!["x_q kick:x_q yt:@big".into(), "fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(420, 800);
@@ -316,7 +316,7 @@ fn hostile_frames(seed: u64) {
           "content": stress(&mut rng), "senderId": 7,
           "replyTo": {"username": "amy", "content": stress(&mut rng), "messageId": format!("k{}", step / 2)}});
         if let Some(m) = relay::kick(&v) {
-          app.on_relay(Platform::Kick, "xqc", vec![m], false);
+          app.on_relay(Platform::Kick, "x_q", vec![m], false);
         }
       }
       1 => {
@@ -333,7 +333,7 @@ fn hostile_frames(seed: u64) {
         m.kind = Kind::Chat;
         m.nick = stress(&mut rng).chars().take(25).collect::<String>().into();
         m.login = "bob".into();
-        app.on_chat(["xqc", "forsen"][rng.below(2)], Chat::Msg(m));
+        app.on_chat(["x_q", "fo_one"][rng.below(2)], Chat::Msg(m));
       }
     }
     // the window, and the tab, change under the lines

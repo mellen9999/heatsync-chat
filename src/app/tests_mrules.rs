@@ -15,11 +15,11 @@ type Asked = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 
 fn me() -> crate::net::auth::Me {
   crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
     twitch: None,
     twitch_id: Some(77),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -28,7 +28,7 @@ fn me() -> crate::net::auth::Me {
 
 fn boot() -> (App, Asked) {
   let (net, asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -111,7 +111,7 @@ fn mention_rows(app: &App) -> Vec<(String, String, u16, String)> {
 }
 
 fn hit(user: &str, snippet: &str) -> serde_json::Value {
-  json!({"type": "mention:rule-match", "data": {"ruleId": 1, "pattern": "gg", "channel": "forsen",
+  json!({"type": "mention:rule-match", "data": {"ruleId": 1, "pattern": "gg", "channel": "fo_one",
     "platform": "twitch", "username": user, "snippet": snippet}})
 }
 
@@ -151,10 +151,10 @@ fn the_list_screen_shows_the_rules_and_says_when_it_cannot() {
   via_settings(&mut app);
   assert!(matches!(ops(&mut asked).as_slice(), [Op::List]), "opening it reads the list fresh");
   assert_eq!(rows(&app), ["reading your rules…|", "add…|a"]);
-  let mut forsen = rule(2, "big news");
-  (forsen.ty, forsen.channels) = (Ty::Phrase, vec!["forsen".into()]);
-  app.on_net(NetEvent::MentionRules(Ok(Got::List(vec![rule(1, "gg"), forsen]))));
-  assert_eq!(rows(&app), ["gg|word · everywhere", "big news|phrase · #forsen", "add…|a"]);
+  let mut fo_one = rule(2, "big news");
+  (fo_one.ty, fo_one.channels) = (Ty::Phrase, vec!["fo_one".into()]);
+  app.on_net(NetEvent::MentionRules(Ok(Got::List(vec![rule(1, "gg"), fo_one]))));
+  assert_eq!(rows(&app), ["gg|word · everywhere", "big news|phrase · #fo_one", "add…|a"]);
   // a failure is said; the list stays
   app.on_net(NetEvent::MentionRules(Err(Fail::Other)));
   assert_eq!(rows(&app).len(), 3);
@@ -169,11 +169,11 @@ fn a_adds_enter_switches_x_removes() {
   ops(&mut asked);
   // add: what is typed becomes the server's body
   press(&mut app, "a");
-  type_in(&mut app, "phrase big news #Forsen");
+  type_in(&mut app, "phrase big news #Fo_one");
   app.on_key(Key::Named(NamedKey::Enter), None);
   let got = ops(&mut asked);
   assert!(
-    matches!(got.as_slice(), [Op::Add(b)] if b.ty == Ty::Phrase && b.pattern == "big news" && b.channels == ["forsen"]),
+    matches!(got.as_slice(), [Op::Add(b)] if b.ty == Ty::Phrase && b.pattern == "big news" && b.channels == ["fo_one"]),
     "{}",
     got.len()
   );
@@ -232,7 +232,7 @@ fn a_server_hit_is_a_mention_row() {
   frame(&mut app, hit("Bob", "gg wp"));
   let got = mention_rows(&app);
   assert_eq!(got.len(), 1);
-  assert_eq!((got[0].0.as_str(), got[0].1.as_str(), got[0].3.as_str()), ("bob", "gg wp", "forsen"));
+  assert_eq!((got[0].0.as_str(), got[0].1.as_str(), got[0].3.as_str()), ("bob", "gg wp", "fo_one"));
   assert!(got[0].2 & flag::ALERT != 0, "it wears the mention look");
   let m = app.tabs.iter().position(|t| t.kind == Kind::Mentions).unwrap();
   assert!(app.tabs[m].unread, "it lights the tab");
@@ -258,19 +258,19 @@ fn a_line_that_already_pinged_you_is_not_a_second_row_for_its_rule() {
   login(&mut app);
   let mut m = Message::system(now_ms(), Platform::Twitch, "");
   (m.kind, m.id, m.login, m.nick) = (crate::model::message::Kind::Chat, "1".into(), "bob".into(), "bob".into());
-  m.body = "gg @mellen wp".into();
-  app.scan_mention(Platform::Twitch, "forsen", &mut m);
+  m.body = "gg @me_dev wp".into();
+  app.scan_mention(Platform::Twitch, "fo_one", &mut m);
   assert_eq!(mention_rows(&app).len(), 1);
   // the server's snippet may be cut short or stripped: the same line all the same
-  frame(&mut app, hit("bob", "gg @mellen"));
+  frame(&mut app, hit("bob", "gg @me_dev"));
   assert_eq!(mention_rows(&app).len(), 1, "one line, one row");
   // the other way round: the rule's row first, then the irc line
   let mut n = Message::system(now_ms(), Platform::Twitch, "");
   (n.kind, n.id, n.login, n.nick) = (crate::model::message::Kind::Chat, "2".into(), "al".into(), "al".into());
-  n.body = "@mellen gg".into();
-  frame(&mut app, hit("al", "@mellen gg"));
+  n.body = "@me_dev gg".into();
+  frame(&mut app, hit("al", "@me_dev gg"));
   assert_eq!(mention_rows(&app).len(), 2);
-  app.scan_mention(Platform::Twitch, "forsen", &mut n);
+  app.scan_mention(Platform::Twitch, "fo_one", &mut n);
   assert_eq!(mention_rows(&app).len(), 2, "still one row for it");
   assert!(n.flags & flag::ALERT != 0, "the line itself is still tinted in its tab");
 }
@@ -335,9 +335,9 @@ fn a_rule_being_typed_is_tried_on_the_last_day_after_a_rest_never_per_key() {
   assert!(app.peek_due().is_none(), "one ask per rest");
   // the same typing that sets it aside also reads the way the add does: channels narrow it
   answer(&mut app, "pog", Ok(peek_of(0, true, &[])));
-  type_in(&mut app, " #xqc");
+  type_in(&mut app, " #x_q");
   app.peek_tick();
-  assert!(matches!(peeks(&mut asked).as_slice(), [b] if b.channels == ["xqc"]));
+  assert!(matches!(peeks(&mut asked).as_slice(), [b] if b.channels == ["x_q"]));
 }
 
 #[test]
@@ -346,10 +346,10 @@ fn what_it_would_have_caught_is_said_in_the_sites_words_with_the_samples_under_t
   type_in(&mut app, "pog");
   app.peek_tick();
   peeks(&mut asked);
-  let said = [("twitch/xqc", "Bob", "pog that was insane"), ("kick/forsen", "al", "pog")];
+  let said = [("twitch/x_q", "Bob", "pog that was insane"), ("kick/fo_one", "al", "pog")];
   answer(&mut app, "pog", Ok(peek_of(3, true, &said)));
   assert_eq!(tip(&app), "3 hits in the last 24h");
-  assert_eq!(samples(&app), ["Bob  pog that was insane|twitch/xqc", "al  pog|kick/forsen"]);
+  assert_eq!(samples(&app), ["Bob  pog that was insane|twitch/x_q", "al  pog|kick/fo_one"]);
   // the add row is still the add row: the preview is under it, the rules above it
   assert_eq!(rows(&app).last().map(String::as_str), Some("add…|a"));
   // typing again takes the old answer away, so it never sits beside words it was not asked for
@@ -394,13 +394,13 @@ fn an_answer_for_words_no_longer_in_the_box_is_dropped() {
   app.peek_tick();
   peeks(&mut asked);
   type_in(&mut app, "gers");
-  answer(&mut app, "pog", Ok(peek_of(3, true, &[("twitch/xqc", "Bob", "pog")])));
+  answer(&mut app, "pog", Ok(peek_of(3, true, &[("twitch/x_q", "Bob", "pog")])));
   assert!(samples(&app).is_empty() && !tip(&app).contains("hits"));
   assert!(app.peek_due().is_some(), "the new words get their own rest");
   // the box emptied or the add closed: a late answer lands nowhere
   press_esc(&mut app);
   press_esc(&mut app);
-  answer(&mut app, "pogg", Ok(peek_of(3, true, &[("twitch/xqc", "Bob", "pog")])));
+  answer(&mut app, "pogg", Ok(peek_of(3, true, &[("twitch/x_q", "Bob", "pog")])));
   assert!(samples(&app).is_empty());
   assert!(app.peek_due().is_none());
 }
@@ -456,7 +456,7 @@ fn enter_and_esc_take_the_preview_away() {
   type_in(&mut app, "pog");
   app.peek_tick();
   peeks(&mut asked);
-  answer(&mut app, "pog", Ok(peek_of(3, true, &[("twitch/xqc", "Bob", "pog")])));
+  answer(&mut app, "pog", Ok(peek_of(3, true, &[("twitch/x_q", "Bob", "pog")])));
   assert_eq!(samples(&app).len(), 1);
   press_esc(&mut app);
   assert!(samples(&app).is_empty() && tip(&app) != "3 hits in the last 24h", "{}", tip(&app));
@@ -495,7 +495,7 @@ fn only_a_rule_the_server_would_take_is_ever_asked_about_and_other_lists_never_a
   let (mut app, mut asked) = adding();
   // nothing typed, only a channel, too long: no rest at all
   assert!(app.peek_due().is_none());
-  type_in(&mut app, "#forsen");
+  type_in(&mut app, "#fo_one");
   assert!(app.peek_due().is_none());
   press_esc(&mut app);
   type_in(&mut app, &"x".repeat(300));

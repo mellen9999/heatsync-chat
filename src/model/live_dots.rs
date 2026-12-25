@@ -79,14 +79,14 @@ mod tests {
   #[test]
   fn an_answer_marks_the_asked_and_leaves_the_rest() {
     let mut l = Live::default();
-    l.set(Platform::Kick, "adin", true);
-    let asked: Vec<Box<str>> = vec!["xqc".into(), "forsen".into()];
-    assert!(l.answer(Platform::Twitch, &asked, &["XQC".into()]));
-    assert!(l.has(Platform::Twitch, "xqc") && !l.has(Platform::Twitch, "forsen"));
-    assert!(l.has(Platform::Kick, "adin"), "another platform's mark stays");
-    assert!(!l.answer(Platform::Twitch, &asked, &["xqc".into()]), "same answer, no change");
-    l.keep(|p, k| p == Platform::Twitch && k == "xqc");
-    assert!(!l.has(Platform::Kick, "adin"));
+    l.set(Platform::Kick, "ad_x", true);
+    let asked: Vec<Box<str>> = vec!["x_q".into(), "fo_one".into()];
+    assert!(l.answer(Platform::Twitch, &asked, &["X_Q".into()]));
+    assert!(l.has(Platform::Twitch, "x_q") && !l.has(Platform::Twitch, "fo_one"));
+    assert!(l.has(Platform::Kick, "ad_x"), "another platform's mark stays");
+    assert!(!l.answer(Platform::Twitch, &asked, &["x_q".into()]), "same answer, no change");
+    l.keep(|p, k| p == Platform::Twitch && k == "x_q");
+    assert!(!l.has(Platform::Kick, "ad_x"));
   }
 
   #[test]

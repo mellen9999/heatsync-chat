@@ -179,10 +179,10 @@ mod tests {
   #[test]
   fn the_follow_list_is_checked_and_a_401_says_why() {
     let v =
-      json!({"channels": [{"login": "XQC", "displayName": "xQc"}, {"login": "bad name"}, {"login": "forsen"}, 3]});
+      json!({"channels": [{"login": "X_Q", "displayName": "x_q"}, {"login": "bad name"}, {"login": "fo_one"}, 3]});
     assert_eq!(
       follows_of(200, &v).unwrap(),
-      [("xqc".to_owned(), "xQc".to_owned()), ("forsen".to_owned(), "forsen".to_owned())]
+      [("x_q".to_owned(), "x_q".to_owned()), ("fo_one".to_owned(), "fo_one".to_owned())]
     );
     assert_eq!(follows_of(200, &json!({})), Err(Why::Failed));
     assert_eq!(follows_of(401, &json!({"error": "relink_required"})), Err(Why::Relink));

@@ -8,14 +8,14 @@ use crate::net::Net;
 #[test]
 fn flipping_the_switch_redraws_the_lines_already_on_screen() {
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   let kekw =
     Emote { url: "https://cdn.7tv.app/emote/K/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
   app.res.emotes.set(None, Provider::SevenTv, [("KEKW".into(), kekw)].into());
   let mut m = Message::system(1, Platform::Twitch, "kekw");
   m.kind = Kind::Chat;
   let word = |app: &mut App| {
-    crate::emotes::resolve::find_word(&mut app.res.sources(), "forsen", &m, 0, 4, "kekw").map(|f| f.0.to_string())
+    crate::emotes::resolve::find_word(&mut app.res.sources(), "fo_one", &m, 0, 4, "kekw").map(|f| f.0.to_string())
   };
   assert_eq!(word(&mut app), None);
   app.tabs[app.active].chat().push(m.clone());

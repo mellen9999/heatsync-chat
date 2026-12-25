@@ -13,7 +13,7 @@ use winit::keyboard::{Key, NamedKey};
 
 fn boot() -> (App, UnboundedReceiver<Cmd>) {
   let (net, rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -22,11 +22,11 @@ fn boot() -> (App, UnboundedReceiver<Cmd>) {
 
 fn me() -> crate::net::auth::Me {
   crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: Some(1),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -106,7 +106,7 @@ fn go_to(app: &mut App, key: &str) {
 fn a_went_live_line_offers_to_hide_its_channels_events_and_the_server_takes_it() {
   let (mut app, mut rx) = boot();
   app.me = Some(me());
-  app.on_stream(live("xqc"));
+  app.on_stream(live("x_q"));
   app.redraw();
   let area = app.chat_area();
   let mut asked = false;
@@ -121,15 +121,15 @@ fn a_went_live_line_offers_to_hide_its_channels_events_and_the_server_takes_it()
   }
   assert!(asked, "a right-click on the line opens its menu");
   let labels: Vec<String> = app.pop().unwrap().menu.items.iter().map(|i| i.1.clone()).collect();
-  assert_eq!(labels, ["hide events from xqc"]);
+  assert_eq!(labels, ["hide events from x_q"]);
   app.on_key(Key::Named(NamedKey::Enter), None);
   let sent = ops(&mut rx);
-  assert!(matches!(sent.as_slice(), [Op::Hide(Platform::Twitch, c)] if &**c == "xqc"));
+  assert!(matches!(sent.as_slice(), [Op::Hide(Platform::Twitch, c)] if &**c == "x_q"));
   // the answer: its lines already here go
-  app.on_net(NetEvent::FollowEvents(Ok(Got::Hidden("xqc".into()))));
+  app.on_net(NetEvent::FollowEvents(Ok(Got::Hidden("x_q".into()))));
   let v = &app.tabs[app.active].view;
   assert!(!v.msgs().any(|m| m.hideable()), "its event lines are gone");
-  assert!(v.msgs().any(|m| m.body.contains("xqc")), "and the line says so");
+  assert!(v.msgs().any(|m| m.body.contains("x_q")), "and the line says so");
 }
 
 // right-click down the chat until a line's menu opens
@@ -151,14 +151,14 @@ fn open_menu(app: &mut App) -> bool {
 #[test]
 fn signed_out_the_menu_hides_the_channel_on_this_device_and_asks_nobody() {
   let (mut app, mut rx) = boot();
-  app.on_stream(live("xqc"));
+  app.on_stream(live("x_q"));
   assert!(open_menu(&mut app));
   let labels: Vec<String> = app.pop().unwrap().menu.items.iter().map(|i| i.1.clone()).collect();
-  assert_eq!(labels, ["hide events from xqc"]);
+  assert_eq!(labels, ["hide events from x_q"]);
   app.on_key(Key::Named(NamedKey::Enter), None);
   assert!(ops(&mut rx).is_empty(), "no account: nothing goes out");
-  assert_eq!(app.fe.device.list, ["xqc"]);
-  assert!(crate::store::read("followeventshidden").is_some_and(|t| t.contains("xqc")), "kept in a file");
+  assert_eq!(app.fe.device.list, ["x_q"]);
+  assert!(crate::store::read("followeventshidden").is_some_and(|t| t.contains("x_q")), "kept in a file");
   let v = &app.tabs[app.active].view;
   assert!(!v.msgs().any(|m| m.hideable()), "its event lines are gone");
   assert!(v.msgs().any(|m| m.body.contains("hidden on this device")), "and the line says where");
@@ -168,16 +168,16 @@ fn signed_out_the_menu_hides_the_channel_on_this_device_and_asks_nobody() {
 #[test]
 fn signed_out_the_screen_lists_what_this_device_hides_and_a_toggle_shows_it_again() {
   let (mut app, mut rx) = boot();
-  app.fe.device = Channels { only: false, list: vec!["xqc".into(), "kick/trainwreck".into()] };
+  app.fe.device = Channels { only: false, list: vec!["x_q".into(), "kick/tr_example".into()] };
   open(&mut app);
   assert!(ops(&mut rx).is_empty(), "nothing to load with no account");
   let r = rows(&app);
-  assert!(r.contains(&"xqc [ ]".to_owned()) && r.contains(&"kick/trainwreck [ ]".to_owned()), "{r:?}");
-  go_to(&mut app, "xqc");
+  assert!(r.contains(&"x_q [ ]".to_owned()) && r.contains(&"kick/tr_example [ ]".to_owned()), "{r:?}");
+  go_to(&mut app, "x_q");
   press(&mut app, " ");
-  assert_eq!(app.fe.device.list, ["kick/trainwreck"]);
+  assert_eq!(app.fe.device.list, ["kick/tr_example"]);
   assert!(ops(&mut rx).is_empty());
-  go_to(&mut app, "kick/trainwreck");
+  go_to(&mut app, "kick/tr_example");
   press(&mut app, "c");
   assert!(app.fe.device.list.is_empty(), "check all shows every one again");
   assert!(crate::store::read("followeventshidden").is_some_and(|t| t == "[]"));
@@ -187,18 +187,18 @@ fn signed_out_the_screen_lists_what_this_device_hides_and_a_toggle_shows_it_agai
 #[test]
 fn a_login_moves_the_hidden_channels_to_the_account_and_a_refusal_keeps_the_rest() {
   let (mut app, mut rx) = boot();
-  app.fe.device = Channels { only: false, list: vec!["xqc".into(), "kick/trainwreck".into()] };
+  app.fe.device = Channels { only: false, list: vec!["x_q".into(), "kick/tr_example".into()] };
   app.me = Some(me());
   app.fe_merge_device();
   let sent = ops(&mut rx);
   assert!(
-    matches!(sent.as_slice(), [Op::Merge(k)] if k.iter().map(|k| &**k).collect::<Vec<_>>() == ["xqc", "kick/trainwreck"])
+    matches!(sent.as_slice(), [Op::Merge(k)] if k.iter().map(|k| &**k).collect::<Vec<_>>() == ["x_q", "kick/tr_example"])
   );
   // the account took the first, then refused: the second waits for the next login
-  app.on_net(NetEvent::FollowEvents(Ok(Got::Merged(vec!["xqc".into()]))));
-  assert_eq!(app.fe.device.list, ["kick/trainwreck"]);
+  app.on_net(NetEvent::FollowEvents(Ok(Got::Merged(vec!["x_q".into()]))));
+  assert_eq!(app.fe.device.list, ["kick/tr_example"]);
   assert!(app.tabs[app.active].view.msgs().any(|m| m.body.contains("1 hidden channels moved")));
-  app.on_net(NetEvent::FollowEvents(Ok(Got::Merged(vec!["kick/trainwreck".into()]))));
+  app.on_net(NetEvent::FollowEvents(Ok(Got::Merged(vec!["kick/tr_example".into()]))));
   assert!(app.fe.device.list.is_empty() && crate::store::read("followeventshidden").is_none());
 }
 

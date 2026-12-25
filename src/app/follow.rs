@@ -177,7 +177,7 @@ mod tests {
   #[test]
   fn follow_from_the_box_and_the_card_flips_on_the_answer() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let asked = |rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>| -> Vec<String> {
       std::iter::from_fn(|| rx.try_recv().ok())
         .filter_map(|c| match c {
@@ -191,11 +191,11 @@ mod tests {
     app.follow_slash("bob", true);
     assert_eq!(asked(&mut rx), ["bob None true"], "logged out: only who they are is asked, the follow stays here");
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -212,11 +212,11 @@ mod tests {
     let nobody = Info { follow: None, ..Info::default() };
     app.on_net(NetEvent::Card { platform: Platform::Kick, login: "kim".into(), res: Ok(nobody) });
     app.follow(Platform::Kick, "kim".into(), "123", true);
-    app.follow(Platform::Youtube, "yan".into(), "UC8yh-UI81uUteMDSOwQyx1g", true);
+    app.follow(Platform::Youtube, "yan".into(), "UCexample000000000000002", true);
     app.follow(Platform::Twitch, "tom".into(), "55", true);
     assert_eq!(
       asked(&mut rx),
-      ["kim Some(\"kick_123\") true", "yan Some(\"yt_UC8yh-UI81uUteMDSOwQyx1g\") true", "tom None true"]
+      ["kim Some(\"kick_123\") true", "yan Some(\"yt_UCexample000000000000002\") true", "tom None true"]
     );
     app.on_net(NetEvent::Followed { platform: Platform::Twitch, login: "bob".into(), want: true, res: Ok(()) });
     assert!(matches!(app.cards.get(Platform::Twitch, "bob"), Some(Load::Done(i)) if i.follow == Some(true)));
@@ -229,7 +229,7 @@ mod tests {
   #[test]
   fn signed_out_a_follow_is_kept_on_the_device_and_read_back_by_the_feed() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let info = Info { registered: true, profile_id: Some("u42".into()), ..Info::default() };
     app.on_net(NetEvent::Card { platform: Platform::Twitch, login: "bob".into(), res: Ok(info) });
     let _ = cmds(&mut rx);
@@ -267,7 +267,7 @@ mod tests {
   #[test]
   fn a_login_moves_the_device_follows_to_the_account_and_they_leave_the_list() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.local_follows.add("u42", "bob");
     app.local_follows.add("kick_7", "kim");
     app.on_net(NetEvent::Me(Some(app_me())));
@@ -286,11 +286,11 @@ mod tests {
 
   fn app_me() -> crate::net::auth::Me {
     crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -300,7 +300,7 @@ mod tests {
   #[test]
   fn signed_out_a_post_goes_out_with_no_login() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let _ = cmds(&mut rx);
     app.publish("hello".into(), None, "hello".into());
     assert!(cmds(&mut rx).iter().any(|c| matches!(c, Cmd::Social(social::Cmd::Post { .. }))));
@@ -319,7 +319,7 @@ mod tests {
   #[test]
   fn a_follow_offers_the_same_person_on_the_other_platform() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.me = Some(app_me());
     let pages =
       vec![(Platform::Twitch, "bob".into()), (Platform::Kick, "bob-k".into()), (Platform::Youtube, "@bob".into())];
@@ -343,7 +343,7 @@ mod tests {
   #[test]
   fn nothing_is_offered_without_a_linked_account_or_for_the_platform_it_came_from() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.me = Some(app_me());
     linked(&mut app, Platform::Twitch, "ann", vec![]);
     linked(&mut app, Platform::Kick, "kay", vec![(Platform::Kick, "kay".into())]);
@@ -359,7 +359,7 @@ mod tests {
   #[test]
   fn signed_out_a_device_follow_offers_the_page_too() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     linked(&mut app, Platform::Kick, "kim", vec![(Platform::Twitch, "kim_tv".into()), (Platform::Kick, "kim".into())]);
     let before = said(&app).len();
     app.follow(Platform::Kick, "kim".into(), "", true);

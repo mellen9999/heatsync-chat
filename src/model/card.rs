@@ -368,7 +368,7 @@ mod tests {
   #[test]
   fn a_chatter_with_no_account_gets_the_one_heatsync_makes_from_their_line() {
     use crate::model::message::Platform::{Kick, Twitch, Youtube};
-    const UC: &str = "UC8yh-UI81uUteMDSOwQyx1g";
+    const UC: &str = "UCexample000000000000002";
     assert_eq!(shadow_id(Kick, "123").as_deref(), Some("kick_123"));
     assert_eq!(shadow_id(Youtube, UC).as_deref(), Some(format!("yt_{UC}").as_str()));
     for (p, id) in [(Twitch, "55"), (Kick, ""), (Kick, "abc"), (Kick, "0"), (Youtube, "nope")] {
@@ -446,7 +446,7 @@ mod tests {
   #[test]
   fn only_a_sane_linked_twitch_login_is_asked_about() {
     let name = |n: Value| parse(&json!({ "profile": { "twitch_username": n } }), NOW).twitch_name;
-    assert_eq!(name(json!("nl_kripp")).as_deref(), Some("nl_kripp"));
+    assert_eq!(name(json!("nl_demo1")).as_deref(), Some("nl_demo1"));
     for bad in [json!(""), json!("a b"), json!("x".repeat(26)), json!("é"), json!(7), json!("a\"}")] {
       assert_eq!(name(bad), None);
     }

@@ -18,7 +18,7 @@ fn a_season_copy_is_the_lines_pick_and_its_plain_copy_is_what_is_saved() {
   const MINE: &str = "60a1b2c3d4e5f60718293a4c";
   let url = |id: &str| format!("https://cdn.7tv.app/emote/{id}/1x.webp");
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   let xmas = Variant { name: "oh".into(), url: url(XMAS).into(), zero_width: false };
   assert!(app.res.variants.learn(Season::Christmas, vec![("oh".into(), Some(xmas))]));
   let rec = |id: &str| Rec::of(&hit("oh", id));
@@ -67,7 +67,7 @@ fn a_season_copy_is_the_lines_pick_and_its_plain_copy_is_what_is_saved() {
   assert_eq!(adds(&mut rx), [("oh".to_string(), url(OTHER), false)]);
   // the room already has that picture: nothing
   app.res.emotes.set(
-    Some("forsen"),
+    Some("fo_one"),
     crate::emotes::Provider::SevenTv,
     [(
       "oh".into(),
@@ -77,7 +77,7 @@ fn a_season_copy_is_the_lines_pick_and_its_plain_copy_is_what_is_saved() {
   );
   app.ship_picks("oh", &season(Some(OTHER)));
   assert!(adds(&mut rx).is_empty(), "the room has it");
-  app.res.emotes.drop_channel("forsen");
+  app.res.emotes.drop_channel("fo_one");
   // owning a plain oh: never a swap, whatever the pick brings
   let row = serde_json::json!({"custom_name": "oh", "url": url(MINE), "width": 32, "height": 32,
   "added_at": "2026-10-30T22:26:51.099Z"});
@@ -98,7 +98,7 @@ fn tab_files_the_plain_copy_beside_a_season_pick() {
   use crate::model::season_variants::Variant;
   let url = |id: &str| format!("https://cdn.7tv.app/emote/{id}/1x.webp");
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   let xmas = Variant { name: "oh".into(), url: url("X").into(), zero_width: false };
   assert!(app.res.variants.learn(Season::Christmas, vec![("oh".into(), Some(xmas))]));
   let p = |id: &str| Pick {
@@ -136,11 +136,11 @@ fn tab_files_the_plain_copy_beside_a_season_pick() {
 fn a_whisper_line_in_a_room_reads_no_room() {
   use crate::emotes::{Emote, Provider};
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   signed_in(&mut app);
   let url = |id: &str| format!("https://cdn.7tv.app/emote/{id}/1x.webp");
   let e = |id: &str| Emote { url: url(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
-  app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("Pepe".into(), e("ROOM"))].into());
+  app.res.emotes.set(Some("fo_one"), Provider::SevenTv, [("Pepe".into(), e("ROOM"))].into());
   let row = serde_json::json!({"custom_name": "Pepe", "url": url("MINE"), "width": 32, "height": 32,
   "added_at": "2026-10-30T22:26:51.099Z"});
   app.res.senders.lookup(1, "Pepe", 0);

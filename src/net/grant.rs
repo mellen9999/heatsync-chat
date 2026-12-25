@@ -331,7 +331,7 @@ mod tests {
 
   fn good(p: &str) -> Value {
     json!({ "grant": { "platform": p, "access_token": "access-token-aa", "refresh_token": "refresh-token-aa",
-      "expires_at": "2026-12-11T20:00:00.000Z", "login": "Mellen_TV", "user_id": 12345 } })
+      "expires_at": "2026-12-11T20:00:00.000Z", "login": "Me_dev_TV", "user_id": 12345 } })
   }
 
   fn held() -> Grant {
@@ -341,7 +341,7 @@ mod tests {
   #[test]
   fn a_grant_reads_as_exactly_the_contract_and_nothing_looser() {
     let g = held();
-    assert_eq!((g.login.as_str(), g.user_id.as_str()), ("mellen_tv", "12345"), "irc wants the lowercase login");
+    assert_eq!((g.login.as_str(), g.user_id.as_str()), ("me_dev_tv", "12345"), "irc wants the lowercase login");
     assert_eq!(g.expires, crate::util::time::parse_iso("2026-12-11T20:00:00.000Z").unwrap());
     // a string id reads the same
     let mut v = good("twitch");
@@ -386,7 +386,7 @@ mod tests {
     let old = held();
     let v = json!({ "access_token": "newaccess1234", "refresh_token": "newrefresh1234", "expires_at": "2026-12-11T23:00:00Z" });
     let n = parse_refresh(&old, &v).unwrap();
-    assert_eq!((n.login.as_str(), n.user_id.as_str(), n.access.as_str()), ("mellen_tv", "12345", "newaccess1234"));
+    assert_eq!((n.login.as_str(), n.user_id.as_str(), n.access.as_str()), ("me_dev_tv", "12345", "newaccess1234"));
     assert_eq!(n.refresh, "newrefresh1234");
     let v = json!({ "access_token": "newaccess1234", "expires_at": "2026-12-11T23:00:00Z" });
     assert_eq!(parse_refresh(&old, &v).unwrap().refresh, old.refresh);
@@ -500,7 +500,7 @@ mod tests {
     (origin, task)
   }
 
-  const APP: &str = r#"{"client_id":"appidfromtwitch1","login":"mellen_tv"}"#;
+  const APP: &str = r#"{"client_id":"appidfromtwitch1","login":"me_dev_tv"}"#;
 
   // signing out ends the sign-in at twitch: the app id is twitch's own word (validate), the refresh token is asked
   // first and is the answer that counts, the access token follows, and a token's odd characters are escaped

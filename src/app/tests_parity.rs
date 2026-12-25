@@ -25,7 +25,7 @@ fn me(name: &str) -> Me {
 
 fn boot() -> App {
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -87,7 +87,7 @@ fn e_rewrites_the_picked_rule_in_place_and_counts_what_it_would_catch() {
   fresh();
   let mut app = boot();
   set_rules(json!([hl("a", "one"), hl("b", "two"), hl("c", "three")]));
-  let t = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let t = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   for (i, b) in ["gg wp", "gg", "no", "so gg"].iter().enumerate() {
     let mut m = said(b, "bob");
     m.ts = i as i64 + 1;
@@ -203,7 +203,7 @@ fn rule_slash_commands_set_a_wav_per_rule_with_the_mention_files_bounds() {
   assert!(!r.to_string().contains("wavs"), "the path never goes into the rule that syncs");
   assert_eq!(filter::with(|f| f.rule_file("a").map(str::to_owned)), Some(good.display().to_string()));
   run(&mut app, "/rule volume 1 40");
-  let cue = filter::with(|f| f.rule_cue(&said("gg", "bob"), "forsen"));
+  let cue = filter::with(|f| f.rule_cue(&said("gg", "bob"), "fo_one"));
   assert_eq!(cue.sound, Some((crate::util::sound::Voice::File(good.display().to_string()), Some(40))));
   // back to a preset: the file is forgotten here
   run(&mut app, "/rule sound 1 chime");
@@ -228,30 +228,30 @@ fn a_notify_rule_lands_the_line_in_the_mentions_tab() {
   let mut hit = hl("a", "gg");
   set_rules(json!([hit.clone()]));
   let mut m = said("gg wp", "bob");
-  app.scan_mention(Platform::Twitch, "forsen", &mut m);
+  app.scan_mention(Platform::Twitch, "fo_one", &mut m);
   assert!(mentions(&app).is_empty(), "a plain highlight is not a ping");
   hit["notify"] = json!(true);
   set_rules(json!([hit]));
   let mut m = said("gg wp", "bob");
-  app.scan_mention(Platform::Twitch, "forsen", &mut m);
+  app.scan_mention(Platform::Twitch, "fo_one", &mut m);
   assert_eq!(mentions(&app), ["gg wp"]);
   // not for backlog, your own lines, or a blocked person
   let mut old = said("gg old", "bob");
   old.flags |= crate::model::message::flag::HISTORY;
-  app.scan_mention(Platform::Twitch, "forsen", &mut old);
+  app.scan_mention(Platform::Twitch, "fo_one", &mut old);
   let mut mine = said("gg mine", "bob");
   mine.flags |= crate::model::message::flag::OWN;
-  app.scan_mention(Platform::Twitch, "forsen", &mut mine);
+  app.scan_mention(Platform::Twitch, "fo_one", &mut mine);
   filter::edit(|f| f.block("troll"));
   let mut troll = said("gg troll", "troll");
-  app.scan_mention(Platform::Twitch, "forsen", &mut troll);
+  app.scan_mention(Platform::Twitch, "fo_one", &mut troll);
   assert_eq!(mentions(&app), ["gg wp"]);
   // a line another rule hides never pings
   let both = json!([{"id": "h", "enabled": true, "scope": "all", "action": "hide", "match": {"type": "keyword", "value": "gg"}},
     {"id": "a", "enabled": true, "scope": "all", "action": "highlight", "notify": true, "match": {"type": "keyword", "value": "gg"}}]);
   set_rules(both);
   let mut hidden = said("gg hidden", "bob");
-  app.scan_mention(Platform::Twitch, "forsen", &mut hidden);
+  app.scan_mention(Platform::Twitch, "fo_one", &mut hidden);
   assert_eq!(mentions(&app), ["gg wp"]);
 }
 
@@ -289,16 +289,16 @@ fn the_mention_sound_switch_defaults_to_away_and_only_always_sounds_in_front() {
 fn the_mod_log_survives_a_restart_and_names_the_mod_where_it_is_known() {
   fresh();
   let mut app = boot();
-  app.me = Some(me("mellen"));
-  app.on_chat("forsen", Chat::ClearUser { login: "bob".into(), secs: Some(600) });
+  app.me = Some(me("me_dev"));
+  app.on_chat("fo_one", Chat::ClearUser { login: "bob".into(), secs: Some(600) });
   // an action of ours: twitch's echo of it is named
-  app.mod_expect("forsen", "amy");
-  app.on_chat("forsen", Chat::ClearUser { login: "amy".into(), secs: None });
+  app.mod_expect("fo_one", "amy");
+  app.on_chat("fo_one", Chat::ClearUser { login: "amy".into(), secs: None });
   let i = app.tab_of(Kind::ModLog).unwrap();
   let bodies: Vec<String> = app.tabs[i].view.msgs().map(|m| m.body.to_string()).collect();
   assert_eq!(bodies.len(), 2);
   assert!(!bodies[0].contains(" by "), "someone else's action is not named: {}", bodies[0]);
-  assert!(bodies[1].ends_with(" \u{b7} by mellen"), "{}", bodies[1]);
+  assert!(bodies[1].ends_with(" \u{b7} by me_dev"), "{}", bodies[1]);
   store::flush();
   // a new run reads it back, oldest first, as history
   let again = boot();
@@ -317,7 +317,7 @@ fn a_mod_log_file_that_is_not_ours_is_set_aside_not_trusted() {
   assert_eq!(app.tabs[i].view.len(), 0);
   assert!(store::read("modlog").is_none(), "moved aside");
   // junk among good lines: the good ones come back and the file is written again clean
-  let good = json!({"t": 5, "p": "t", "x": "forsen \u{b7} bob was banned"}).to_string();
+  let good = json!({"t": 5, "p": "t", "x": "fo_one \u{b7} bob was banned"}).to_string();
   store::write("modlog", &format!("{good}\nnope\n")).unwrap();
   let app = boot();
   let i = app.tab_of(Kind::ModLog).unwrap();
@@ -330,20 +330,20 @@ fn a_mod_log_file_that_is_not_ours_is_set_aside_not_trusted() {
 fn a_new_mod_gets_the_starter_buttons_once_and_an_edit_is_never_undone() {
   fresh();
   let mut app = boot();
-  app.me = Some(me("mellen"));
+  app.me = Some(me("me_dev"));
   assert_eq!(app.set.mod_buttons, 0);
-  app.on_mod_state("forsen", true);
+  app.on_mod_state("fo_one", true);
   let want = crate::model::modbar::parse("delete_message timeout_10m ban").0;
   assert_eq!(app.set.mod_buttons, want, "delete, 10m, ban");
   assert!(store::read("settings").is_some_and(|s| s.contains("mod_buttons=delete_message,timeout_10m,ban")));
   // the user clears them: a second room never puts them back, nor does a new run
   app.buttons_to(crate::model::schema::def("mod_buttons").unwrap(), "off");
   assert_eq!(app.set.mod_buttons, 0);
-  app.on_mod_state("xqc", true);
+  app.on_mod_state("x_q", true);
   assert_eq!(app.set.mod_buttons, 0);
   let mut again = boot();
-  again.me = Some(me("mellen"));
-  again.on_mod_state("forsen", true);
+  again.me = Some(me("me_dev"));
+  again.on_mod_state("fo_one", true);
   assert_eq!(again.set.mod_buttons, 0, "seeded once, ever");
 }
 
@@ -351,16 +351,16 @@ fn a_new_mod_gets_the_starter_buttons_once_and_an_edit_is_never_undone() {
 fn buttons_set_before_the_first_mod_room_are_a_choice_and_so_is_clearing_first() {
   fresh();
   let mut app = boot();
-  app.me = Some(me("mellen"));
+  app.me = Some(me("me_dev"));
   app.set.mod_buttons = crate::model::modbar::parse("ban").0;
-  app.on_mod_state("forsen", true);
+  app.on_mod_state("fo_one", true);
   assert_eq!(app.set.mod_buttons, crate::model::modbar::parse("ban").0, "yours stay");
   // a clear typed before ever modding
   fresh();
   let mut b = boot();
-  b.me = Some(me("mellen"));
+  b.me = Some(me("me_dev"));
   b.buttons_to(crate::model::schema::def("mod_buttons").unwrap(), "off");
-  b.on_mod_state("forsen", true);
+  b.on_mod_state("fo_one", true);
   assert_eq!(b.set.mod_buttons, 0);
 }
 

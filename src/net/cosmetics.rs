@@ -115,11 +115,11 @@ mod tests {
   // real network: a chatter who wears a heatsync-native paint and no 7tv one
   #[tokio::test]
   #[ignore]
-  async fn live_batch_returns_ennortix_paint() {
+  async fn live_batch_returns_en_demo1_paint() {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let http = reqwest::Client::new();
     let mut cache = HashMap::new();
-    let got = batch(&http, &[PaintId::Twitch(37005319)], &mut cache).await.expect("batch failed");
+    let got = batch(&http, &[PaintId::Twitch(10000003)], &mut cache).await.expect("batch failed");
     eprintln!(
       "{:?}",
       got

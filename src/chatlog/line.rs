@@ -134,7 +134,7 @@ mod tests {
       let d = chan_dir(bad);
       assert!(!d.is_empty() && !d.contains(['/', '.', '\0', '\n', '\\']), "{bad:?} -> {d:?}");
     }
-    assert_eq!(chan_dir("Forsen"), "forsen");
+    assert_eq!(chan_dir("Fo_one"), "fo_one");
     assert_eq!(chan_dir("some_chan-1"), "some_chan-1");
     assert_eq!(chan_dir(&"x".repeat(500)).chars().count(), MAX_CHAN);
   }
@@ -146,7 +146,7 @@ mod tests {
       let d = chan_dir(bad);
       assert_eq!(d, format!("{}~", bad.to_lowercase()), "{bad}");
     }
-    for fine in ["com", "com0", "com10", "lpt", "console", "nulls", "xcon", "aux_", "forsen"] {
+    for fine in ["com", "com0", "com10", "lpt", "console", "nulls", "xcon", "aux_", "fo_one"] {
       assert_eq!(chan_dir(fine), fine, "{fine}");
     }
   }

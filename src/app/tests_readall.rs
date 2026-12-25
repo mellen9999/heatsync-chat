@@ -9,7 +9,7 @@ type Asked = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 
 fn boot() -> (App, Asked) {
   let (net, asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -19,11 +19,11 @@ fn boot() -> (App, Asked) {
 
 fn login(app: &mut App) {
   app.on_net(NetEvent::Me(Some(crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
     twitch: None,
     twitch_id: Some(77),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],

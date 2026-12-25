@@ -34,8 +34,8 @@ mod tests {
 
   #[test]
   fn only_a_twitch_login_is_ever_asked() {
-    assert!(login("forsen") && login("a_b9"));
-    for bad in ["", "Forsen", "a/b", "a b", "../x", "a?x=1", &"x".repeat(26)] {
+    assert!(login("fo_one") && login("a_b9"));
+    for bad in ["", "Fo_one", "a/b", "a b", "../x", "a?x=1", &"x".repeat(26)] {
       assert!(!login(bad), "{bad}");
     }
   }

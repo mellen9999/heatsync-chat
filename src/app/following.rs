@@ -376,16 +376,16 @@ mod tests {
 
   fn app() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, asked) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(720, 400);
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
       twitch: None,
       twitch_id: None,
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -462,12 +462,12 @@ mod tests {
     // an open tab for one leg is where a simulcaster row goes, nothing new
     app.toggle_following();
     app.on_net(NetEvent::Following(Ok(following::parse(Some(&json!([
-      {"platform": "twitch", "username": "forsen", "platformUsernames": {"kick": "forsen-k"}}
+      {"platform": "twitch", "username": "fo_one", "platformUsernames": {"kick": "fo_one-k"}}
     ]))))));
     let tabs = app.tabs.len();
     app.following_pick(0);
     assert_eq!(app.tabs.len(), tabs);
-    assert_eq!(&*app.tabs[app.active].name, "forsen");
+    assert_eq!(&*app.tabs[app.active].name, "fo_one");
   }
 
   #[test]
@@ -568,9 +568,9 @@ mod tests {
     assert_eq!(app.following.tip(Some(0)), "hello");
   }
 
-  // who the forsen tab's stream lines are about (a stream line is a row with no id)
+  // who the fo_one tab's stream lines are about (a stream line is a row with no id)
   fn told(app: &App) -> Vec<String> {
-    let t = app.tabs.iter().find(|t| &*t.name == "forsen").expect("the forsen tab");
+    let t = app.tabs.iter().find(|t| &*t.name == "fo_one").expect("the fo_one tab");
     t.view.msgs().filter(|m| m.id.is_empty()).map(|m| m.login.to_string()).collect()
   }
 
@@ -587,18 +587,18 @@ mod tests {
     // the first answer is the baseline: nobody already live is announced
     app.on_net(NetEvent::Following(Ok(streams())));
     assert!(told(&app).is_empty(), "{:?}", told(&app));
-    // a kick channel comes live (no push for kick: the poll is the only word), and forsen, who has a tab: the
+    // a kick channel comes live (no push for kick: the poll is the only word), and fo_one, who has a tab: the
     // poll tells his too, in case his room's own frames never came
     let more = following::parse(Some(&json!([
       {"platform": "kick", "username": "newk", "displayName": "NewK", "category": "Slots", "viewerCount": 5},
-      {"platform": "twitch", "username": "forsen", "category": "Chess", "viewerCount": 9000},
+      {"platform": "twitch", "username": "fo_one", "category": "Chess", "viewerCount": 9000},
     ])));
     let mut rows = streams();
     rows.extend(more.clone());
     app.on_net(NetEvent::Following(Ok(rows.clone())));
     let t = told(&app);
-    assert_eq!(t.len(), 2, "newk and forsen, whose room may have missed it: {t:?}");
-    assert!(t.iter().any(|n| n == "newk") && t.iter().any(|n| n == "forsen"));
+    assert_eq!(t.len(), 2, "newk and fo_one, whose room may have missed it: {t:?}");
+    assert!(t.iter().any(|n| n == "newk") && t.iter().any(|n| n == "fo_one"));
     // still live at the next answer: nothing more
     app.on_net(NetEvent::Following(Ok(rows.clone())));
     assert_eq!(told(&app).len(), 2);
@@ -610,8 +610,8 @@ mod tests {
     assert_eq!(told(&app).len(), 2, "newk dropped and came back without signing off: still one");
     app.on_stream(Line::went_live(Platform::Kick, "newk", ""));
     assert_eq!(told(&app).len(), 2, "the push after the poll: no double");
-    app.on_stream(Line::went_live(Platform::Twitch, "forsen", ""));
-    assert_eq!(told(&app).len(), 2, "forsen's own room after the poll: no double either");
+    app.on_stream(Line::went_live(Platform::Twitch, "fo_one", ""));
+    assert_eq!(told(&app).len(), 2, "fo_one's own room after the poll: no double either");
     // after a sign-off the next go-live is news again
     let mut off = Line::went_live(Platform::Kick, "newk", "");
     off.tone = crate::model::stream_events::Tone::Offline;
@@ -628,19 +628,19 @@ mod tests {
         &json!([{"platform": first, "username": user, "viewerCount": 9, "platformUsernames": legs}]),
       ))
     };
-    let both = || card("twitch", "esfandtv", json!({"youtube": "EsfandTV"}));
+    let both = || card("twitch", "es_onetv", json!({"youtube": "Es_oneTV"}));
     let lines = |app: &App| -> Vec<(Platform, String)> {
-      let t = app.tabs.iter().find(|t| &*t.name == "forsen").unwrap();
+      let t = app.tabs.iter().find(|t| &*t.name == "fo_one").unwrap();
       t.view.msgs().filter(|m| m.id.is_empty()).map(|m| (m.platform, m.login.to_string())).collect()
     };
     // live on twitch at the baseline; heatsync then folds his youtube simulcast into the same card
-    app.on_net(NetEvent::Following(Ok(card("twitch", "esfandtv", json!({})))));
+    app.on_net(NetEvent::Following(Ok(card("twitch", "es_onetv", json!({})))));
     app.on_net(NetEvent::Following(Ok(both())));
     assert!(lines(&app).is_empty(), "the youtube leg is the same stream: {:?}", lines(&app));
     // gone, then back on both at once: one line, on the channel the list names him by
     app.on_net(NetEvent::Following(Ok(Vec::new())));
     app.on_net(NetEvent::Following(Ok(both())));
-    assert_eq!(lines(&app), [(Platform::Twitch, "esfandtv".into())]);
+    assert_eq!(lines(&app), [(Platform::Twitch, "es_onetv".into())]);
     // the socket told a twitch go-live; the poll's card names youtube first (more viewers): no second line
     app.on_stream(Line::went_live(Platform::Twitch, "bigtw", ""));
     let mut rows = both();
@@ -667,7 +667,7 @@ mod tests {
     let (mut app, _asked) = app();
     let yt = || following::parse(Some(&json!([{"platform": "youtube", "username": "lofi", "viewerCount": 9}])));
     let count = |app: &App| {
-      app.tabs.iter().find(|t| &*t.name == "forsen").unwrap().view.msgs().filter(|m| m.id.is_empty()).count()
+      app.tabs.iter().find(|t| &*t.name == "fo_one").unwrap().view.msgs().filter(|m| m.id.is_empty()).count()
     };
     app.on_net(NetEvent::Following(Ok(Vec::new())));
     app.on_net(NetEvent::Following(Ok(yt())));

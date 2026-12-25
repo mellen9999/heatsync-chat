@@ -87,7 +87,7 @@ mod tests {
 
   #[test]
   fn frames_are_validated() {
-    let set = json!({"platform": "kick", "channel": "XQC", "pin": {"id": "1", "content": "hello"}});
+    let set = json!({"platform": "kick", "channel": "X_Q", "pin": {"id": "1", "content": "hello"}});
     assert!(matches!(frame(&set, true), Some(NetEvent::Pin { platform: Platform::Kick, pin: Some(_), .. })));
     assert!(matches!(frame(&set, false), Some(NetEvent::Pin { pin: None, .. })));
     let yt = json!({"platform": "youtube", "channel": "@MrBeast", "pin": {"id": "1", "content": "hello"}});

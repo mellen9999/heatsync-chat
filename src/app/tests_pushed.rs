@@ -21,7 +21,7 @@ fn post(id: &str, user: &str, reply_to: Option<&str>) -> crate::model::post::Pos
 
 fn boot() -> (App, Asked, usize) {
   let (net, asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.set = Settings::default();
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
@@ -30,11 +30,11 @@ fn boot() -> (App, Asked, usize) {
     t.view.resize(720);
   }
   app.me = Some(crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
     twitch: None,
     twitch_id: Some(77),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -80,7 +80,7 @@ fn a_colour_push_recolours_rows_already_shown_in_every_place_a_post_lives() {
     focus: None,
   });
   app.feed_show();
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   let before = row_colors(&app, chat, "0000a3");
   assert_eq!(before.len(), 1);
   let want = crate::model::color::readable(0x00ff00);
@@ -118,7 +118,7 @@ fn a_dm_row_wears_the_new_colour_too() {
 fn hidden_edited_updated_and_moderated_posts_change_everywhere() {
   let (mut app, _asked, feed) = boot();
   app.on_feed_live(post("0000a3", "bob", None));
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   // edit: new words and heatsync emote refs on the post
   frame(
     &mut app,
@@ -380,7 +380,7 @@ fn the_open_card_is_read_again_when_its_person_changes() {
   use crate::model::message::{Kind as MsgKind, Message, Platform};
   use crate::net::social;
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -447,7 +447,7 @@ fn live_feed_posts_are_the_ones_you_follow() {
   app.on_net(NetEvent::FollowedUsers(vec!["dave".into(), "erin".into()]));
   assert!(live(&mut app, "0000b2", "Dave", None), "a followed name, any case");
   assert!(!live(&mut app, "0000b3", "frank", None), "not followed");
-  assert!(live(&mut app, "0000b4", "mellen", None), "your own");
+  assert!(live(&mut app, "0000b4", "me_dev", None), "your own");
   // a reply in the thread open now comes whoever wrote it
   app.feed.open("0000a1", None);
   assert!(live(&mut app, "0000b5", "frank", Some("0000a1")));
@@ -484,7 +484,7 @@ fn an_open_card_follows_its_profile_room() {
   use crate::net::hs_ws::Cmd as HsCmd;
   use crate::net::social;
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -521,7 +521,7 @@ fn an_open_card_reads_again_when_my_note_on_its_person_changes_elsewhere() {
   use crate::model::message::{Kind as MsgKind, Message, Platform};
   use crate::net::social;
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -611,12 +611,12 @@ fn a_restored_post_reads_the_feed_again() {
 #[test]
 fn only_followed_authors_and_your_own_posts_show_in_chat_by_kind() {
   let (mut app, _asked, _) = boot();
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   let shown = |app: &App, id: &str| app.tabs[chat].view.msgs().any(|m| &*m.id == id);
   let live = |app: &mut App, id: &str, user: &str, to: Option<&str>| app.on_net(NetEvent::FeedLive(post(id, user, to)));
   live(&mut app, "0000c1", "bob", None);
   live(&mut app, "0000c2", "frank", None);
-  live(&mut app, "0000c3", "mellen", None);
+  live(&mut app, "0000c3", "me_dev", None);
   live(&mut app, "0000c4", "frank", Some("0000a1"));
   assert!(shown(&app, "0000c1"), "a followed post");
   assert!(!shown(&app, "0000c2"), "a stranger's post is the feed's, not the chat's");
@@ -649,7 +649,7 @@ fn the_feed_list_takes_nothing_while_its_tab_is_put_away() {
   app.fix_active();
   app.on_net(NetEvent::FeedLive(post("0000d1", "bob", None)));
   assert!(app.feed.posts.iter().all(|p| &*p.id != "0000d1"), "not in the list");
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   assert!(app.tabs[chat].view.msgs().any(|m| &*m.id == "0000d1"), "in the chat");
 }
 
@@ -658,7 +658,7 @@ fn the_feed_list_takes_nothing_while_its_tab_is_put_away() {
 fn reply_on_an_inline_post_row_answers_its_thread() {
   let (mut app, _asked, _) = boot();
   app.on_net(NetEvent::FeedLive(post("0000e1", "bob", Some("0000a1"))));
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   app.redraw();
   let h = app.chat_area().h;

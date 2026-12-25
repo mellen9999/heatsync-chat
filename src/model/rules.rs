@@ -912,33 +912,33 @@ mod tests {
   #[test]
   fn a_rule_in_a_channel_applies_only_there() {
     let mut sc = rule("hide", "keyword", "x");
-    sc["scope"] = json!("Forsen");
+    sc["scope"] = json!("Fo_one");
     let r = rules(&[sc]);
     let m = line("a", "x");
-    assert_eq!(in_chan(&r, &m, "forsen").verdict, Verdict::Hide, "any case");
-    assert_eq!(in_chan(&r, &m, "FORSEN").verdict, Verdict::Hide);
-    assert_eq!(in_chan(&r, &m, "xqc").verdict, Verdict::Pass);
+    assert_eq!(in_chan(&r, &m, "fo_one").verdict, Verdict::Hide, "any case");
+    assert_eq!(in_chan(&r, &m, "FO_ONE").verdict, Verdict::Hide);
+    assert_eq!(in_chan(&r, &m, "x_q").verdict, Verdict::Pass);
     assert_eq!(in_chan(&r, &m, "").verdict, Verdict::Pass, "no channel: only all-channel rules");
     // missing, empty, "all": every channel
     for all in [json!(null), json!(""), json!("all")] {
       let mut a = rule("hide", "keyword", "x");
       a["scope"] = all;
-      assert_eq!(in_chan(&rules(&[a]), &m, "xqc").verdict, Verdict::Hide);
+      assert_eq!(in_chan(&rules(&[a]), &m, "x_q").verdict, Verdict::Hide);
     }
     // a scope of the wrong type names no channel
-    for odd in [json!(5), json!(["forsen"]), json!({"a": 1}), json!(true)] {
+    for odd in [json!(5), json!(["fo_one"]), json!({"a": 1}), json!(true)] {
       let mut a = rule("hide", "keyword", "x");
       a["scope"] = odd;
-      assert_eq!(in_chan(&rules(&[a]), &m, "forsen").verdict, Verdict::Pass);
+      assert_eq!(in_chan(&rules(&[a]), &m, "fo_one").verdict, Verdict::Pass);
     }
     // a scoped highlight beside an all-channel one: global rules first, as in the ext
     let mut here = lit(Some("#ff0000"), None);
-    here["scope"] = json!("forsen");
+    here["scope"] = json!("fo_one");
     let r = rules(&[lit(Some("#00ff00"), None), here.clone()]);
-    assert_eq!(in_chan(&r, &line("a", "gg"), "forsen").ink, Some(theme::green()));
+    assert_eq!(in_chan(&r, &line("a", "gg"), "fo_one").ink, Some(theme::green()));
     let r = rules(&[here]);
-    assert_eq!(in_chan(&r, &line("a", "gg"), "forsen").ink, Some(theme::red()));
-    assert_eq!(in_chan(&r, &line("a", "gg"), "xqc").verdict, Verdict::Pass);
+    assert_eq!(in_chan(&r, &line("a", "gg"), "fo_one").ink, Some(theme::red()));
+    assert_eq!(in_chan(&r, &line("a", "gg"), "x_q").verdict, Verdict::Pass);
   }
 
   #[test]

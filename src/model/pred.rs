@@ -431,11 +431,11 @@ mod tests {
   fn an_open_prediction_recolours_with_the_theme() {
     let v = answer(json!([ev("ACTIVE", &iso(NOW - 30_000))]), json!([]), json!([]));
     let mut preds = Preds::default();
-    preds.got("forsen", Ok(parse(&v, NOW).unwrap()));
+    preds.got("fo_one", Ok(parse(&v, NOW).unwrap()));
     let was = theme::was();
     theme::set(&crate::ui::theme_engine::preset("gruvbox"));
     preds.recolour(&was);
-    let o = &preds.get("forsen").unwrap().pred.as_ref().unwrap().as_ref().unwrap().outcomes;
+    let o = &preds.get("fo_one").unwrap().pred.as_ref().unwrap().as_ref().unwrap().outcomes;
     assert_eq!((o[0].ink, o[1].ink), (theme::fg(), theme::magenta()));
     assert_eq!(o[1].ink, 0xd3869b);
   }

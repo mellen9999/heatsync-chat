@@ -385,7 +385,7 @@ fn yt_wire(key: &str) -> String {
 }
 
 // an entry's feeds changed to `t`. a leg this app can't read is left as it is; one it can is rewritten only
-// when it now means something else (so `Forsen` and a youtube url stay as written). the id follows the ext's
+// when it now means something else (so `Fo_one` and a youtube url stay as written). the id follows the ext's
 // edit: the twitch name, else the kick slug, else the old id (kept when another entry has it)
 fn retarget(raw: &Raw, t: &Spec, others: &[&str]) -> Raw {
   let mut r = raw.clone();
@@ -487,11 +487,11 @@ mod tests {
   #[test]
   fn a_stale_frame_never_lays_old_tabs_back() {
     let mut s = TabSync::default();
-    let new = fr(json!([{"id": "forsen", "twitch": "forsen"}, {"id": "xqc", "kick": "xqc"}]), Some(7.0));
-    assert_eq!(s.inbound("me", new), Some(vec![sp("forsen", "", ""), sp("", "xqc", "")]));
-    let old = fr(json!([{"id": "forsen", "twitch": "forsen"}]), Some(6.0));
+    let new = fr(json!([{"id": "fo_one", "twitch": "fo_one"}, {"id": "x_q", "kick": "x_q"}]), Some(7.0));
+    assert_eq!(s.inbound("me", new), Some(vec![sp("fo_one", "", ""), sp("", "x_q", "")]));
+    let old = fr(json!([{"id": "fo_one", "twitch": "fo_one"}]), Some(6.0));
     assert_eq!(s.inbound("me", old), None);
-    assert_eq!(s.tabs(), [sp("forsen", "", ""), sp("", "xqc", "")]);
+    assert_eq!(s.tabs(), [sp("fo_one", "", ""), sp("", "x_q", "")]);
     // equal applies
     let same_rev = fr(json!([{"id": "a", "twitch": "a"}]), Some(7.0));
     assert_eq!(s.inbound("me", same_rev), Some(vec![sp("a", "", "")]));
@@ -501,7 +501,7 @@ mod tests {
   #[test]
   fn entries_are_checked_like_the_ext_does() {
     for ok in [
-      json!({"id": "a", "twitch": "Forsen_1"}),
+      json!({"id": "a", "twitch": "Fo_one_1"}),
       json!({"id": "a", "kick": "some-one"}),
       json!({"id": "a", "youtube": "lofigirl"}),
       json!({"id": "a", "youtube": "@lofi.girl"}),
@@ -512,10 +512,10 @@ mod tests {
       assert!(valid(&ok), "{ok}");
     }
     for bad in [
-      json!("forsen"),
+      json!("fo_one"),
       json!(null),
-      json!({"twitch": "forsen"}),
-      json!({"id": 5, "twitch": "forsen"}),
+      json!({"twitch": "fo_one"}),
+      json!({"id": 5, "twitch": "fo_one"}),
       json!({"id": "a".repeat(65)}),
       json!({"id": "a", "twitch": "bad name"}),
       json!({"id": "a", "twitch": "x\r\nJOIN #y"}),
@@ -542,14 +542,14 @@ mod tests {
   fn what_the_ext_stores_goes_back_untouched() {
     let mut s = TabSync::default();
     let list = json!([
-      {"id": "forsen", "twitch": "Forsen", "kick": "", "youtube": "https://www.youtube.com/@forsen/live",
+      {"id": "fo_one", "twitch": "Fo_one", "kick": "", "youtube": "https://www.youtube.com/@fo_one/live",
         "sendTargets": {"twitch": true, "kick": false}, "youtubeExplicit": true, "future": [1, {"x": 2}]},
       {"id": "yt-1", "youtube": "https://www.youtube.com/c/someone"},
-      {"id": "linked_5", "twitch": "xqc", "kick": "xqc", "preview": true},
+      {"id": "linked_5", "twitch": "x_q", "kick": "x_q", "preview": true},
     ]);
     let tabs = s.inbound("me", fr(list.clone(), Some(1.0))).unwrap();
     // the UC-only entry has nothing this app can open: no tab, still in the list
-    assert_eq!(tabs, [sp("forsen", "", "@forsen"), sp("xqc", "xqc", "")]);
+    assert_eq!(tabs, [sp("fo_one", "", "@fo_one"), sp("x_q", "x_q", "")]);
     // the same tabs send nothing
     assert_eq!(s.outbound(&tabs, 0), None);
     // reordered: the entries move whole, the rider keeps its place
@@ -567,11 +567,11 @@ mod tests {
   fn a_tabs_send_choice_is_read_and_written_in_the_exts_shape() {
     let mut s = TabSync::default();
     let list = json!([
-      {"id": "forsen", "twitch": "forsen", "kick": "forsen", "sendTargets": {"kick": false}, "preview": true},
-      {"id": "xqc", "twitch": "xqc"},
+      {"id": "fo_one", "twitch": "fo_one", "kick": "fo_one", "sendTargets": {"kick": false}, "preview": true},
+      {"id": "x_q", "twitch": "x_q"},
     ]);
     s.inbound("me", fr(list, None));
-    let (f, x) = (sp("forsen", "forsen", ""), sp("xqc", "", ""));
+    let (f, x) = (sp("fo_one", "fo_one", ""), sp("x_q", "", ""));
     let both = ["twitch", "kick"];
     assert_eq!(s.targets_of(&f).resolve(&both, &[], &[], None), ["twitch"], "false is not chosen");
     assert_eq!(s.targets_of(&x), Targets::default());
@@ -580,7 +580,7 @@ mod tests {
     let out = s.apply_targets(&[(f.clone(), t.clone()), (x.clone(), Targets::default())]).unwrap();
     assert_eq!(out[0]["sendTargets"], json!({"twitch": true, "kick": true}), "every joined leg written out");
     assert_eq!(out[0]["preview"], json!(true));
-    assert_eq!(out[1], json!({"id": "xqc", "twitch": "xqc"}), "an untouched tab writes nothing");
+    assert_eq!(out[1], json!({"id": "x_q", "twitch": "x_q"}), "an untouched tab writes nothing");
     assert_eq!(s.apply_targets(&[(f.clone(), t.clone())]), None, "nothing new, nothing sent");
     // our own echo of it changes nothing; reordering carries the choice with its entry
     assert!(s.inbound("me", fr(Value::Array(out), None)).is_none());
@@ -592,18 +592,18 @@ mod tests {
   fn an_edited_tab_keeps_its_other_fields() {
     let mut s = TabSync::default();
     let list = json!([
-      {"id": "forsen", "twitch": "forsen", "kick": "", "youtube": "", "sendTargets": {"kick": false}},
+      {"id": "fo_one", "twitch": "fo_one", "kick": "", "youtube": "", "sendTargets": {"kick": false}},
       {"id": "ch", "twitch": "ch", "youtube": "https://www.youtube.com/c/someone"},
     ]);
     s.inbound("me", fr(list, None));
-    // kick added to forsen: typed here, so marked as asked for (no client judges it a guess)
-    let out = s.outbound(&[sp("forsen", "forsen", ""), sp("ch", "", "")], 0).unwrap();
+    // kick added to fo_one: typed here, so marked as asked for (no client judges it a guess)
+    let out = s.outbound(&[sp("fo_one", "fo_one", ""), sp("ch", "", "")], 0).unwrap();
     assert_eq!(
       out[0],
-      json!({"id": "forsen", "twitch": "forsen", "kick": "forsen", "kickExplicit": true, "youtube": "", "sendTargets": {"kick": false}})
+      json!({"id": "fo_one", "twitch": "fo_one", "kick": "fo_one", "kickExplicit": true, "youtube": "", "sendTargets": {"kick": false}})
     );
     // twitch renamed on the entry with a feed we can't read: the id follows twitch, the UC leg stays
-    let out = s.outbound(&[sp("forsen", "forsen", ""), sp("ch2", "", "")], 0).unwrap();
+    let out = s.outbound(&[sp("fo_one", "fo_one", ""), sp("ch2", "", "")], 0).unwrap();
     assert_eq!(out[1], json!({"id": "ch2", "twitch": "ch2", "youtube": "https://www.youtube.com/c/someone"}));
   }
 
@@ -666,23 +666,23 @@ mod tests {
   fn extra_channels_round_trip_and_never_lose_what_this_app_cannot_read() {
     let mut s = TabSync::default();
     let list = json!([
-      {"id": "forsen", "twitch": "forsen", "kick": "", "youtube": "",
-        "more": [{"twitch": "Xqc"}, {"youtube": "https://www.youtube.com/c/oldname"}, {"kick": "sxb"}, {"bogus": 1}],
-        "sendTargets": {"twitch": true, "twitch:xqc": true, "kick:sxb": false}},
+      {"id": "fo_one", "twitch": "fo_one", "kick": "", "youtube": "",
+        "more": [{"twitch": "X_q"}, {"youtube": "https://www.youtube.com/c/oldname"}, {"kick": "sxb"}, {"bogus": 1}],
+        "sendTargets": {"twitch": true, "twitch:x_q": true, "kick:sxb": false}},
       {"id": "lone", "twitch": "lone"},
     ]);
     let tabs = s.inbound("me", fr(list.clone(), Some(1.0))).unwrap();
     // the readable extras ride on the tab, in order; the /c/ link and the junk item do not
     let held = |more: &[(Platform, &str)]| Spec {
-      twitch: "forsen".into(),
+      twitch: "fo_one".into(),
       more: more.iter().map(|(p, v)| (*p, v.to_string())).collect(),
       ..Spec::default()
     };
-    assert_eq!(tabs[0], held(&[(Platform::Twitch, "xqc"), (Platform::Kick, "sxb")]));
-    assert_eq!(tabs[0].full_line(), "forsen +xqc +kick:sxb");
+    assert_eq!(tabs[0], held(&[(Platform::Twitch, "x_q"), (Platform::Kick, "sxb")]));
+    assert_eq!(tabs[0].full_line(), "fo_one +x_q +kick:sxb");
     // nothing changed: nothing sent, and the entry is exactly what came
     assert_eq!(s.outbound(&tabs, 0), None);
-    // the tab drops xqc and adds a third twitch channel: the unreadable items stay, the dropped one goes, its
+    // the tab drops x_q and adds a third twitch channel: the unreadable items stay, the dropped one goes, its
     // send choice goes with it, and the new one is appended
     let want = [held(&[(Platform::Twitch, "other"), (Platform::Kick, "sxb")]), tabs[1].clone()];
     let out = s.outbound(&want, 0).unwrap();

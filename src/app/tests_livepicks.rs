@@ -14,7 +14,7 @@ const ROOM: &str = "01F9QA364G000FDKMANSA0PZ5D";
 fn app() -> App {
   let _ = std::fs::remove_dir_all(store::folder());
   let (net, _rx) = Net::tap();
-  let mut a = App::new(net, vec!["forsen kick:xqc".into()], false);
+  let mut a = App::new(net, vec!["fo_one kick:x_q".into()], false);
   a.dpi = 1.0;
   a.res.set_scale(a.scale());
   a.resized(720, 400);
@@ -29,7 +29,7 @@ fn said(p: Platform, id: &str, body: &str) -> Message {
 }
 
 fn tw(a: &mut App, id: &str, body: &str) {
-  a.on_chat("forsen", Chat::Msg(said(Platform::Twitch, id, body)));
+  a.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, id, body)));
 }
 
 fn frame(platform: &str, channel: &str, id: &str) -> NetEvent {
@@ -39,7 +39,7 @@ fn frame(platform: &str, channel: &str, id: &str) -> NetEvent {
 }
 
 fn tab(a: &App) -> usize {
-  a.tabs.iter().position(|t| &*t.name == "forsen").unwrap()
+  a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap()
 }
 
 // the pick for YEPPERS each said line in the tab carries, in order
@@ -62,7 +62,7 @@ fn a_row_already_on_screen_takes_the_pick_by_id() {
   tw(&mut a, "t1", "hi YEPPERS");
   tw(&mut a, "t2", "hi YEPPERS");
   assert_eq!(picks(&a), [None, None]);
-  a.on_net(frame("twitch", "forsen", "t2"));
+  a.on_net(frame("twitch", "fo_one", "t2"));
   let got = picks(&a);
   assert!(got[0].is_none() && xmas(&got[1]), "the named line only; the same words on another line stay plain: {got:?}");
 }
@@ -70,7 +70,7 @@ fn a_row_already_on_screen_takes_the_pick_by_id() {
 #[test]
 fn a_pick_that_beats_its_line_is_held_and_the_line_is_born_with_it() {
   let mut a = app();
-  a.on_net(frame("twitch", "forsen", "t1"));
+  a.on_net(frame("twitch", "fo_one", "t1"));
   tw(&mut a, "t1", "hi YEPPERS");
   tw(&mut a, "t2", "hi YEPPERS");
   let got = picks(&a);
@@ -80,8 +80,8 @@ fn a_pick_that_beats_its_line_is_held_and_the_line_is_born_with_it() {
 #[test]
 fn a_history_line_the_frame_named_is_born_with_it_too() {
   let mut a = app();
-  a.on_net(frame("twitch", "forsen", "t1"));
-  a.on_net(NetEvent::Backfill("forsen".into(), vec![Chat::Msg(said(Platform::Twitch, "t1", "hi YEPPERS"))]));
+  a.on_net(frame("twitch", "fo_one", "t1"));
+  a.on_net(NetEvent::Backfill("fo_one".into(), vec![Chat::Msg(said(Platform::Twitch, "t1", "hi YEPPERS"))]));
   assert!(xmas(&picks(&a)[0]));
 }
 
@@ -91,14 +91,14 @@ fn the_pick_beats_the_rooms_emote_of_the_same_name() {
   let set = crate::emotes::providers::kick(&json!([
     {"name": "Global", "emotes": [{"id": 5, "name": "YEPPERS", "subscribers_only": false}]}
   ]));
-  a.on_net(NetEvent::KickEmotes("xqc".into(), set));
+  a.on_net(NetEvent::KickEmotes("x_q".into(), set));
   let word = |a: &mut App| {
     let m = a.tabs[tab(a)].view.last_msg().unwrap().clone();
-    find_word(&mut a.res.sources(), "forsen", &m, 0, 7, "YEPPERS").map(|f| f.0.to_string())
+    find_word(&mut a.res.sources(), "fo_one", &m, 0, 7, "YEPPERS").map(|f| f.0.to_string())
   };
-  a.on_relay(Platform::Kick, "xqc", vec![said(Platform::Kick, "k1", "YEPPERS")], false);
+  a.on_relay(Platform::Kick, "x_q", vec![said(Platform::Kick, "k1", "YEPPERS")], false);
   assert_eq!(word(&mut a).as_deref(), Some("https://files.kick.com/emotes/5/fullsize"), "plain: the room's");
-  a.on_net(frame("kick", "xqc", "k1"));
+  a.on_net(frame("kick", "x_q", "k1"));
   assert!(word(&mut a).is_some_and(|u| u.contains(XMAS) && !u.contains(ROOM)), "told: the sender's pick");
 }
 
@@ -106,9 +106,9 @@ fn the_pick_beats_the_rooms_emote_of_the_same_name() {
 fn a_message_nobody_has_and_a_room_nobody_is_in_are_ignored() {
   let mut a = app();
   tw(&mut a, "t1", "hi YEPPERS");
-  a.on_net(frame("twitch", "forsen", "nope"));
+  a.on_net(frame("twitch", "fo_one", "nope"));
   a.on_net(frame("twitch", "stranger", "t1"));
-  a.on_net(frame("kick", "forsen", "t1"));
+  a.on_net(frame("kick", "fo_one", "t1"));
   assert_eq!(picks(&a), [None], "another id, another room, another platform's room");
   // and nothing was held for a room that is not open here
   tw(&mut a, "t9", "hi YEPPERS");
@@ -120,17 +120,17 @@ fn a_message_nobody_has_and_a_room_nobody_is_in_are_ignored() {
 fn a_repeat_changes_nothing_and_only_words_the_line_holds_take_a_pick() {
   let mut a = app();
   tw(&mut a, "t1", "no emote here");
-  a.on_net(frame("twitch", "forsen", "t1"));
+  a.on_net(frame("twitch", "fo_one", "t1"));
   assert_eq!(picks(&a), [None], "the word is not in the line");
   tw(&mut a, "t2", "hi YEPPERS");
-  a.on_net(frame("twitch", "forsen", "t2"));
+  a.on_net(frame("twitch", "fo_one", "t2"));
   let i = tab(&a);
   assert!(
     !a.tabs[i].view.late_live_pick(
       Platform::Twitch,
       "t2",
       &livepicks::frame(&json!({"platform": "twitch",
-    "channel": "forsen", "messageId": "t2", "refs": {"YEPPERS": {"p": "7tv", "id": XMAS}}}))
+    "channel": "fo_one", "messageId": "t2", "refs": {"YEPPERS": {"p": "7tv", "id": XMAS}}}))
       .unwrap()
       .picks
     ),
@@ -142,7 +142,7 @@ fn a_repeat_changes_nothing_and_only_words_the_line_holds_take_a_pick() {
 fn what_is_held_for_a_line_that_never_comes_is_bounded() {
   let mut a = app();
   for i in 0..400 {
-    a.on_net(frame("twitch", "forsen", &format!("t{i}")));
+    a.on_net(frame("twitch", "fo_one", &format!("t{i}")));
   }
   tw(&mut a, "t0", "hi YEPPERS");
   tw(&mut a, "t399", "hi YEPPERS");
@@ -160,9 +160,9 @@ fn ahead(platform: &str, channel: &str, user: &str, text: &str) -> NetEvent {
 #[test]
 fn a_pick_told_ahead_is_on_the_first_paint_of_the_exact_line_of_its_sender() {
   let mut a = app();
-  a.on_net(ahead("twitch", "forsen", "Amy", "hi YEPPERS"));
+  a.on_net(ahead("twitch", "fo_one", "Amy", "hi YEPPERS"));
   tw(&mut a, "t1", "hi YEPPERS");
-  tw(&mut a, "t2", "@kripp hi YEPPERS");
+  tw(&mut a, "t2", "@kr_ex hi YEPPERS");
   let got = picks(&a);
   assert!(xmas(&got[0]) && xmas(&got[1]), "born with it, a reply too: {got:?}");
 }
@@ -170,17 +170,17 @@ fn a_pick_told_ahead_is_on_the_first_paint_of_the_exact_line_of_its_sender() {
 #[test]
 fn a_pick_told_ahead_never_lands_on_another_line_sender_or_room() {
   let mut a = app();
-  a.on_net(ahead("twitch", "forsen", "amy", "hi YEPPERS"));
+  a.on_net(ahead("twitch", "fo_one", "amy", "hi YEPPERS"));
   tw(&mut a, "t1", "hi YEPPERS!");
   let mut other = said(Platform::Twitch, "t2", "hi YEPPERS");
   other.login = "bob".into();
-  a.on_chat("forsen", Chat::Msg(other));
+  a.on_chat("fo_one", Chat::Msg(other));
   assert_eq!(picks(&a), [None, None], "other words, another sender");
   // a room no tab here holds keeps nothing, and a kick room is its own
   a.on_net(ahead("twitch", "elsewhere", "amy", "x YEPPERS"));
-  a.on_net(ahead("kick", "xqc", "amy", "k YEPPERS"));
+  a.on_net(ahead("kick", "x_q", "amy", "k YEPPERS"));
   assert!(
     a.live_picks.get_ahead(Platform::Twitch, "elsewhere", "amy", "x YEPPERS", std::time::Instant::now()).is_none()
   );
-  assert!(a.live_picks.get_ahead(Platform::Kick, "xqc", "amy", "k YEPPERS", std::time::Instant::now()).is_some());
+  assert!(a.live_picks.get_ahead(Platform::Kick, "x_q", "amy", "k YEPPERS", std::time::Instant::now()).is_some());
 }

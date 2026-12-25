@@ -252,7 +252,7 @@ mod tests {
       access: access.into(),
       refresh: "refresh-token-1".into(),
       expires: now_ms() + 3_600_000,
-      login: "mellen".into(),
+      login: "me_dev".into(),
       user_id: "7".into(),
     }
   }
@@ -277,7 +277,7 @@ mod tests {
     st.grant_irc(&tok("access-token-1"));
     st.grant_irc(&tok("access-token-1"));
     st.grant_irc(&tok("access-token-2"));
-    assert_eq!(irc_cmds(&mut irc), ["login mellen access-token-1", "renew access-token-2"]);
+    assert_eq!(irc_cmds(&mut irc), ["login me_dev access-token-1", "renew access-token-2"]);
     assert!(st.irc_grant);
     let other = grant::Grant { login: "other".into(), ..tok("access-token-3") };
     st.grant_irc(&other);
@@ -425,8 +425,8 @@ mod tests {
     });
     st.device_done(Ok(tok("access-token-1"))).await;
     assert!(st.twitch_g.has() && st.grant_next.is_some());
-    assert!(said(&out).contains(&"sending as mellen on twitch, no account".to_string()));
-    assert_eq!(grant::load(Platform::Twitch).map(|g| g.login), Some("mellen".into()));
+    assert!(said(&out).contains(&"sending as me_dev on twitch, no account".to_string()));
+    assert_eq!(grant::load(Platform::Twitch).map(|g| g.login), Some("me_dev".into()));
     // a sign-in waiting on the browser is cancelled like the heatsync one
     st.dev = Some(DevWaiting {
       provider: Provider::Kick,

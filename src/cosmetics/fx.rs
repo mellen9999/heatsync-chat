@@ -295,7 +295,7 @@ mod tests {
   }
 
   #[test]
-  fn ennortix_scene_and_effects_parse() {
+  fn en_demo1_scene_and_effects_parse() {
     let v = json!({"v": 2, "base": {}, "glow": null,
       "scene": {"weather": {"id": "petals", "tint": "#d7408c", "speed": 1, "density": 1},
                 "backdrop": {"id": "synth", "tint": "#0ca43d", "speed": 1}},

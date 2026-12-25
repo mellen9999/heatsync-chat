@@ -28,11 +28,11 @@ fn boot(chans: &[&str], w: i32, h: i32) -> (App, UnboundedReceiver<Cmd>) {
 
 fn me(twitch: Option<&str>, kick: Option<&str>) -> Me {
   Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
     twitch: twitch.map(Into::into),
     twitch_id: None,
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: kick.map(Into::into),
     youtube: None,
     packs: vec![],
@@ -71,7 +71,7 @@ fn asked(rx: &mut UnboundedReceiver<Cmd>) -> Vec<Cmd> {
 
 #[test]
 fn the_question_mark_button_sits_by_the_gear_and_opens_the_key_map() {
-  let (mut app, _rx) = boot(&["forsen"], 420, 800);
+  let (mut app, _rx) = boot(&["fo_one"], 420, 800);
   let n = app.bar_map.len();
   assert_eq!(app.bar_hits.len(), n + 3, "the tabs, then +, the gear and the ?");
   let (gear, keys) = (app.bar_hits[n + 1], app.bar_hits[n + 2]);
@@ -109,7 +109,7 @@ fn the_question_mark_button_sits_by_the_gear_and_opens_the_key_map() {
 
 #[test]
 fn the_key_map_marks_the_vi_rows_and_dims_them_until_vi_is_on() {
-  let (mut app, _rx) = boot(&["forsen"], 420, 800);
+  let (mut app, _rx) = boot(&["fo_one"], 420, 800);
   app.set.vi = false;
   app.local(Local::Keys);
   app.redraw();
@@ -143,13 +143,13 @@ fn the_no_channels_hint_says_how_to_log_in_only_while_logged_out() {
   let (mut app, _rx) = boot(&[], 420, 800);
   app.me = None;
   assert!(app.hint().starts_with("no channels") && app.hint().ends_with("· ctrl-l log in"), "{}", app.hint());
-  app.me = Some(me(Some("mellen"), None));
+  app.me = Some(me(Some("me_dev"), None));
   assert!(!app.hint().contains("log in"), "{}", app.hint());
 }
 
 #[test]
 fn the_empty_box_offers_log_in_as_a_button_while_logged_out() {
-  let (mut app, _rx) = boot(&["forsen"], 420, 800);
+  let (mut app, _rx) = boot(&["fo_one"], 420, 800);
   app.me = None;
   app.input_dirty = true;
   app.redraw();
@@ -172,7 +172,7 @@ fn the_empty_box_offers_log_in_as_a_button_while_logged_out() {
   assert!(app.pop().is_some(), "the log in chooser");
   // typing something takes the hint (and the button) away; so does being logged in
   app.close_pop();
-  app.me = Some(me(Some("mellen"), None));
+  app.me = Some(me(Some("me_dev"), None));
   app.input_dirty = true;
   app.redraw();
   assert!(app.login_link.is_none(), "nothing to log in to");
@@ -180,7 +180,7 @@ fn the_empty_box_offers_log_in_as_a_button_while_logged_out() {
 
 #[test]
 fn the_whispers_box_is_a_log_in_button_while_logged_out() {
-  let (mut app, _rx) = boot(&["forsen"], 420, 800);
+  let (mut app, _rx) = boot(&["fo_one"], 420, 800);
   app.me = None;
   let w = app.tabs.iter().position(|t| t.kind == Kind::Whispers).expect("a whispers tab");
   app.activate(w);
@@ -240,7 +240,7 @@ fn a_first_run_opens_the_add_channel_form_once() {
   assert!(app.form.is_none(), "once per run");
   assert!(app.hint().contains("ctrl-t"));
   // any channel at all, and the window opens as it always did
-  let (mut app, _rx) = boot(&["forsen"], 420, 800);
+  let (mut app, _rx) = boot(&["fo_one"], 420, 800);
   app.first_run();
   assert!(app.form.is_none());
 }
@@ -253,17 +253,17 @@ fn opening_a_channel_by_any_route_closes_the_first_run_box() {
     let (mut app, _rx) = boot(&[], 420, 800);
     app.first_run();
     assert!(app.form.is_some());
-    let spec = Spec::from_line("xqc").unwrap();
+    let spec = Spec::from_line("x_q").unwrap();
     if how == 0 {
       app.open_look(&spec);
     } else {
       app.add_tab(&spec);
     }
     assert!(app.form.is_none(), "route {how}: the box is gone");
-    assert_eq!(&*app.tabs[app.active].name, "xqc");
+    assert_eq!(&*app.tabs[app.active].name, "x_q");
   }
   // a form someone opened on purpose (add channel, edit tab) stays while a tab is picked behind it
-  let (mut app, _rx) = boot(&["forsen", "xqc"], 420, 800);
+  let (mut app, _rx) = boot(&["fo_one", "x_q"], 420, 800);
   app.open_form(None);
   app.activate(0);
   assert!(app.form.is_some());
@@ -271,8 +271,8 @@ fn opening_a_channel_by_any_route_closes_the_first_run_box() {
 
 #[test]
 fn login_logout_and_account_by_name() {
-  let (mut app, mut rx) = boot(&["forsen"], 420, 800);
-  let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let (mut app, mut rx) = boot(&["fo_one"], 420, 800);
+  let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(tab);
   // out: /logout has nothing to do, /login kick goes straight to the browser, /login alone asks
   typed(&mut app, "/logout");
@@ -294,9 +294,9 @@ fn login_logout_and_account_by_name() {
   assert!(app.screen.is_none());
   assert!(matches!(asked(&mut rx)[..], [Cmd::Login(Provider::Kick)]), "the second row is kick");
   // in: the account shows who you are; a platform you lack links, one you have says so, /logout goes
-  app.me = Some(me(Some("mellen_tv"), None));
+  app.me = Some(me(Some("me_dev_tv"), None));
   typed(&mut app, "/login twitch");
-  assert!(said(&app).contains("already linked as mellen_tv") && asked(&mut rx).is_empty());
+  assert!(said(&app).contains("already linked as me_dev_tv") && asked(&mut rx).is_empty());
   typed(&mut app, "/login kick");
   assert!(matches!(asked(&mut rx)[..], [Cmd::Link(Provider::Kick)]));
   typed(&mut app, "/account");
@@ -306,7 +306,7 @@ fn login_logout_and_account_by_name() {
   assert!(matches!(asked(&mut rx)[..], [Cmd::Social(crate::net::social::Cmd::Privacy(crate::net::privacy::Op::Load))]));
   let s = app.screen.as_ref().unwrap();
   let (lines, marks) = s.lines(&app.set);
-  assert!(lines.iter().any(|l| matches!(l, L::Row { a, b, .. } if a == "twitch" && b == "mellen_tv")));
+  assert!(lines.iter().any(|l| matches!(l, L::Row { a, b, .. } if a == "twitch" && b == "me_dev_tv")));
   let link =
     marks.iter().position(|t| matches!(t, Target::Account(super::account::Step::Link(Provider::Kick)))).unwrap();
   assert!(matches!(lines[link], L::Row { .. }));
@@ -320,25 +320,25 @@ fn login_logout_and_account_by_name() {
 
 #[test]
 fn open_adds_a_links_tabs_and_skips_what_is_open() {
-  let (mut app, _rx) = boot(&["forsen"], 420, 800);
+  let (mut app, _rx) = boot(&["fo_one"], 420, 800);
   let names = |a: &App| a.tabs.iter().filter(|t| !t.sources.is_empty()).map(|t| t.name.to_string()).collect::<Vec<_>>();
   typed(&mut app, "/layout");
   assert!(said(&app).contains("paste a heatsync.org/m/ link"));
-  typed(&mut app, "/layout https://evil.example/m/t:xqc");
-  assert!(said(&app).contains("isn't a heatsync.org/m/ link") && names(&app) == ["forsen"]);
-  // forsen is open: only its kick leg is new; asmon and the youtube channel id are added
-  typed(&mut app, "/layout https://heatsync.org/m/t:forsen,k:forsen+t:asmon+y:UC8yh-UI81uUteMDSOwQyx1g");
-  assert!(said(&app).starts_with("added 3 tabs: forsen, asmon, UC8yh-UI81uUteMDSOwQyx1g"), "{}", said(&app));
+  typed(&mut app, "/layout https://evil.example/m/t:x_q");
+  assert!(said(&app).contains("isn't a heatsync.org/m/ link") && names(&app) == ["fo_one"]);
+  // fo_one is open: only its kick leg is new; as_ex and the youtube channel id are added
+  typed(&mut app, "/layout https://heatsync.org/m/t:fo_one,k:fo_one+t:as_ex+y:UCexample000000000000002");
+  assert!(said(&app).starts_with("added 3 tabs: fo_one, as_ex, UCexample000000000000002"), "{}", said(&app));
   assert!(!said(&app).contains("skipped"));
-  assert_eq!(names(&app), ["forsen", "forsen", "asmon", "UC8yh-UI81uUteMDSOwQyx1g"]);
+  assert_eq!(names(&app), ["fo_one", "fo_one", "as_ex", "UCexample000000000000002"]);
   // the first new tab is the one you land on
-  assert_eq!(&*app.tabs[app.active].name, "forsen");
+  assert_eq!(&*app.tabs[app.active].name, "fo_one");
   // again: nothing new
-  typed(&mut app, "/open t:forsen+t:asmon");
+  typed(&mut app, "/open t:fo_one+t:as_ex");
   assert_eq!(said(&app), "already open");
   assert_eq!(names(&app).len(), 4);
   // a pasted link after /join works too, and share has something to build
-  typed(&mut app, "/join https://heatsync.org/m/t:xqc");
+  typed(&mut app, "/join https://heatsync.org/m/t:x_q");
   assert_eq!(names(&app).len(), 5);
   typed(&mut app, "/sl");
   assert!(!said(&app).contains("no channel tabs"), "{}", said(&app));

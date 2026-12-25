@@ -220,7 +220,7 @@ pub fn expand(template: &str, name: &str, input: &str, ctx: &Ctx) -> Result<Stri
 mod tests {
   use super::*;
 
-  const CTX: Ctx = Ctx { channel: "forsen", user: Some("me") };
+  const CTX: Ctx = Ctx { channel: "fo_one", user: Some("me") };
 
   fn go(t: &str, input: &str) -> Result<String, String> {
     expand(t, "x", input, &CTX)
@@ -231,7 +231,7 @@ mod tests {
     assert_eq!(go("hi {1}, {2}!", "bob  amy"), Ok("hi bob, amy!".into()));
     assert_eq!(go("{1} then {2+}", "a b  c d"), Ok("a then b  c d".into()));
     assert_eq!(go("say: {input}", "a  b"), Ok("say: a  b".into()));
-    assert_eq!(go("{user} in {channel}", ""), Ok("me in forsen".into()));
+    assert_eq!(go("{user} in {channel}", ""), Ok("me in fo_one".into()));
     assert_eq!(go("{1+}", "a b"), Ok("a b".into()));
   }
 

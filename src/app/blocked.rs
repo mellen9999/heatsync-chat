@@ -371,33 +371,33 @@ mod tests {
   #[test]
   fn a_mod_lists_adds_and_deletes_terms_from_the_keyboard() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(720, 400);
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.select(tab);
     app.blocked_here();
     assert!(app.screen.is_none(), "logged out: nothing opens");
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
     });
-    app.on_chat("forsen", Chat::Room { id: "22484632".into(), modes: Vec::new() });
+    app.on_chat("fo_one", Chat::Room { id: "10000001".into(), modes: Vec::new() });
     app.blocked_here();
     assert!(app.screen.is_none(), "not a mod: nothing opens");
-    app.on_chat("forsen", Chat::Mod(true));
+    app.on_chat("fo_one", Chat::Mod(true));
     app.blocked_here();
-    assert_eq!(asked(&mut rx), ["22484632 list"]);
+    assert_eq!(asked(&mut rx), ["10000001 list"]);
     assert_eq!(rows(&app), ["loading…"]);
     let list = Got::List(vec![t("1", "spam link"), t("2", "other")], false);
-    app.on_net(NetEvent::Blocked { room: "22484632".into(), res: Ok(list) });
+    app.on_net(NetEvent::Blocked { room: "10000001".into(), res: Ok(list) });
     assert_eq!(rows(&app), ["spam link", "other"]);
     app.redraw();
     // a: type a term, enter adds it on top
@@ -406,8 +406,8 @@ mod tests {
       app.on_key(Key::Character(c), Some(c));
     }
     app.on_key(Key::Named(NamedKey::Enter), None);
-    assert_eq!(asked(&mut rx), ["22484632 add bad"]);
-    app.on_net(NetEvent::Blocked { room: "22484632".into(), res: Ok(Got::Added(t("3", "bad"))) });
+    assert_eq!(asked(&mut rx), ["10000001 add bad"]);
+    app.on_net(NetEvent::Blocked { room: "10000001".into(), res: Ok(Got::Added(t("3", "bad"))) });
     assert_eq!(rows(&app), ["bad", "spam link", "other"]);
     assert_eq!(app.screen.as_ref().unwrap().bt.as_ref().unwrap().msg, "blocked \"bad\"");
     app.on_key(Key::Named(NamedKey::Escape), None);
@@ -421,9 +421,9 @@ mod tests {
     assert_eq!(rows(&app)[1], "spam link");
     app.on_key(Key::Character("x"), Some("x"));
     app.on_key(Key::Character("y"), Some("y"));
-    assert_eq!(asked(&mut rx), ["22484632 remove 1"]);
+    assert_eq!(asked(&mut rx), ["10000001 remove 1"]);
     // twitch says it was already gone: that is the state wanted
-    app.on_net(NetEvent::Blocked { room: "22484632".into(), res: Err(Fail::Gone) });
+    app.on_net(NetEvent::Blocked { room: "10000001".into(), res: Err(Fail::Gone) });
     assert_eq!(rows(&app), ["bad", "other"]);
     // / filters
     app.on_key(Key::Character("/"), Some("/"));
@@ -440,7 +440,7 @@ mod tests {
 
   #[test]
   fn without_the_permission_it_offers_to_ask_for_it() {
-    let mut bt = Bt::new("forsen".into(), "1".into());
+    let mut bt = Bt::new("fo_one".into(), "1".into());
     bt.view = View::Perm;
     let (lines, targets) = bt.lines("");
     assert!(matches!(&lines[1], L::Row { a, .. } if a == "allow blocked terms"));
@@ -455,24 +455,24 @@ mod tests {
   fn an_open_blocked_list_reads_again_quietly_when_another_copy_saves() {
     use crate::net::pushed::Panel;
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(720, 400);
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.select(tab);
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
     });
-    app.on_chat("forsen", Chat::Mod(true));
-    app.rooms.push(("forsen".into(), "r1".into()));
+    app.on_chat("fo_one", Chat::Mod(true));
+    app.rooms.push(("fo_one".into(), "r1".into()));
     app.blocked_here();
     asked(&mut rx);
     app.on_net(NetEvent::Blocked {

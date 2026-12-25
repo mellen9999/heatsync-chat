@@ -91,7 +91,7 @@ fn a_word_nothing_takes_is_not_said_on_a_mentions_tab() {
 
 #[test]
 fn a_word_nothing_takes_is_not_said_in_any_room() {
-  for tab in ["forsen", "kick:xqc", "yt:@abc"] {
+  for tab in ["fo_one", "kick:x_q", "yt:@abc"] {
     let (mut app, mut rx) = one(tab);
     refused(&mut app, &mut rx, "/shurg x");
     app.line.take();
@@ -157,7 +157,7 @@ fn follows(rx: &mut Rx) -> Vec<(Platform, String)> {
 
 #[test]
 fn a_name_after_follow_follows_the_rule_of_the_tabs_platform() {
-  let (mut app, mut rx) = one("kick:xqc");
+  let (mut app, mut rx) = one("kick:x_q");
   type_and_send(&mut app, "/follow some-name");
   assert_eq!(follows(&mut rx), [(Platform::Kick, "some-name".into())]);
   type_and_send(&mut app, "/follow a.b");
@@ -165,19 +165,19 @@ fn a_name_after_follow_follows_the_rule_of_the_tabs_platform() {
   let (mut app, mut rx) = one("yt:@abc");
   type_and_send(&mut app, "/follow @Some.Name-x");
   assert_eq!(follows(&mut rx), [(Platform::Youtube, "some.name-x".into())]);
-  let (mut app, mut rx) = one("forsen");
+  let (mut app, mut rx) = one("fo_one");
   type_and_send(&mut app, "/follow some-name");
   assert!(follows(&mut rx).is_empty() && said(&app) == t("app.follow.usage_follow"), "twitch has no dash");
-  type_and_send(&mut app, "/follow forsen_2");
-  assert_eq!(follows(&mut rx), [(Platform::Twitch, "forsen_2".into())]);
+  type_and_send(&mut app, "/follow fo_one_2");
+  assert_eq!(follows(&mut rx), [(Platform::Twitch, "fo_one_2".into())]);
 }
 
 #[test]
 fn a_dm_name_follows_the_rule_of_the_tabs_platform_too() {
-  let (mut app, mut rx) = one("kick:xqc");
+  let (mut app, mut rx) = one("kick:x_q");
   type_and_send(&mut app, "/dm some-name");
   assert_eq!(said(&app), t("app.whispers.type_dm").replace("{name}", "some-name"));
-  let (mut app, mut rx2) = one("forsen");
+  let (mut app, mut rx2) = one("fo_one");
   type_and_send(&mut app, "/dm some-name");
   assert_eq!(said(&app), t("app.whispers.usage"), "twitch has no dash");
   assert!(out(&mut rx).is_empty() && out(&mut rx2).is_empty());
@@ -185,7 +185,7 @@ fn a_dm_name_follows_the_rule_of_the_tabs_platform_too() {
 
 #[test]
 fn a_bare_me_is_no_line_in_any_room() {
-  for tab in ["forsen", "kick:xqc", "yt:@abc"] {
+  for tab in ["fo_one", "kick:x_q", "yt:@abc"] {
     let (mut app, mut rx) = one(tab);
     refused_with(&mut app, &mut rx, "/me", "usage: /me <text>");
     app.line.take();
@@ -221,7 +221,7 @@ fn two_slashes_say_one_on_every_kind_of_tab() {
   while rx.try_recv().is_ok() {}
   type_and_send(&mut app, "//shurg x");
   assert_eq!(out(&mut rx), ["whisper:/shurg x"]);
-  for (tab, who) in [("kick:xqc", "kick"), ("yt:@abc", "youtube")] {
+  for (tab, who) in [("kick:x_q", "kick"), ("yt:@abc", "youtube")] {
     let (mut app, mut rx) = one(tab);
     type_and_send(&mut app, "//shurg x");
     // kick and youtube take the bare words: the leg strips nothing of a slash
@@ -285,7 +285,7 @@ fn a_command_that_takes_no_word_answers_its_usage_line() {
 fn status_part_and_help_take_their_word() {
   use super::screen::Page;
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
   app.resized(520, 300);
   app.on_net(NetEvent::Me(Some(me())));
   while rx.try_recv().is_ok() {}
@@ -303,9 +303,9 @@ fn status_part_and_help_take_their_word() {
   refused_with(&mut app, &mut rx, "/help nosuchthing", "usage: /help [command]");
   app.line.take();
   let n = app.tabs.len();
-  type_and_send(&mut app, "/part xqc");
+  type_and_send(&mut app, "/part x_q");
   assert_eq!(app.tabs.len(), n - 1);
-  assert!(app.tabs.iter().all(|t| &*t.name != "xqc"));
+  assert!(app.tabs.iter().all(|t| &*t.name != "x_q"));
   // a channel nobody has open is said, as /tab says it
   type_and_send(&mut app, "/part nosuchtab");
   assert_eq!(said(&app), "no tab called nosuchtab");
@@ -316,7 +316,7 @@ fn status_part_and_help_take_their_word() {
 fn the_other_apps_words_do_what_they_do_there() {
   use super::screen::Page;
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
   app.resized(520, 300);
   app.on_net(NetEvent::Me(Some(me())));
   while rx.try_recv().is_ok() {}
@@ -331,9 +331,9 @@ fn the_other_apps_words_do_what_they_do_there() {
   type_and_send(&mut app, "/j kick:abc");
   assert!(app.tabs.iter().any(|t| t.sources.iter().any(|s| &*s.1 == "abc")));
   let n = app.tabs.len();
-  type_and_send(&mut app, "/leave xqc");
+  type_and_send(&mut app, "/leave x_q");
   assert_eq!(app.tabs.len(), n - 1);
-  type_and_send(&mut app, "/close forsen");
+  type_and_send(&mut app, "/close fo_one");
   assert_eq!(app.tabs.len(), n - 2);
   assert!(out(&mut rx).is_empty());
   let _ = Page::Keys;
@@ -341,7 +341,7 @@ fn the_other_apps_words_do_what_they_do_there() {
 
 #[test]
 fn nopings_and_pings_name_a_person_and_list_them() {
-  let (mut app, mut rx) = one("forsen");
+  let (mut app, mut rx) = one("fo_one");
   type_and_send(&mut app, "/nopings");
   assert_eq!(said(&app), t("mod.filter.nobody_noping"));
   type_and_send(&mut app, "/nopings @Bob");
@@ -358,7 +358,7 @@ fn nopings_and_pings_name_a_person_and_list_them() {
 
 #[test]
 fn set_takes_the_extensions_own_key_names() {
-  let (mut app, mut rx) = one("forsen");
+  let (mut app, mut rx) = one("fo_one");
   assert!(!app.set.vi);
   type_and_send(&mut app, "/set viMode on");
   assert!(app.set.vi, "{}", said(&app));
@@ -368,7 +368,7 @@ fn set_takes_the_extensions_own_key_names() {
 #[test]
 fn animate_emotes_has_the_extensions_hover_and_plays_it_as_always() {
   use crate::model::settings::Animate;
-  let (mut app, mut rx) = one("forsen");
+  let (mut app, mut rx) = one("fo_one");
   type_and_send(&mut app, "/animateemotes hover");
   assert_eq!(app.set.animate_emotes, Animate::Hover);
   assert!(app.res.look.animate_emotes, "hover plays here");
@@ -391,7 +391,7 @@ fn name_paints_have_their_own_switch_and_hold_with_the_emotes() {
   s.animate_paints = Motion::Always;
   s.animate_emotes = Animate::Never;
   assert!(!Look::of(&s).paints_move, "the emote switch holds both");
-  let (mut app, _rx) = one("forsen");
+  let (mut app, _rx) = one("fo_one");
   type_and_send(&mut app, "/animatepaints never");
   assert_eq!(app.set.animate_paints, Motion::Never);
   assert!(!app.res.look.paints_move);

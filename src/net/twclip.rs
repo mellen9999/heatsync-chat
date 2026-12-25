@@ -87,7 +87,7 @@ mod tests {
   fn only_https_twitch_pages_pass() {
     for ok in [
       "https://clips.twitch.tv/AbCd-123",
-      "https://www.twitch.tv/forsen/clip/AbCd/edit",
+      "https://www.twitch.tv/fo_one/clip/AbCd/edit",
       "https://twitch.tv/x",
       "https://clips.twitch.tv/x/edit",
     ] {

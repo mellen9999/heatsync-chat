@@ -463,7 +463,7 @@ mod tests {
   #[test]
   fn the_menu_saves_and_removes_on_this_device_signed_out() {
     let (net, _rx) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let mut h = hit("https://cdn.7tv.app/emote/60ae958e229664e8667aea38/1x.webp");
     h.name = "zzcatLol".into();
     assert!(!app.owned(&h));
@@ -491,7 +491,7 @@ mod tests {
   #[test]
   fn only_the_exact_emote_you_own_is_yours() {
     let (net, _rx) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let mine = "https://cdn.7tv.app/emote/MINE/1x.webp";
     let row = serde_json::json!({"custom_name": "W", "url": mine, "width": 32, "height": 32,
       "added_at": "2026-10-30T22:26:51.099Z"});
@@ -526,7 +526,7 @@ mod tests {
 
   fn signed_in() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, rx) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.me = Some(crate::net::auth::Me {
       username: "m".into(),
       platform: "twitch".into(),
@@ -627,7 +627,7 @@ mod tests {
   #[test]
   fn signed_out_a_block_and_an_unblock_say_so_at_once() {
     let (net, mut rx) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let room = hit("https://cdn.7tv.app/emote/ROOM/1x.webp");
     app.run_act(Act::Block, &room, false);
     assert_eq!(said(&app), "blocked W");

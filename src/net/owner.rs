@@ -75,7 +75,7 @@ mod tests {
   #[test]
   fn the_address_names_the_channel_and_its_platform_and_nothing_else() {
     let at = |p, k: &str| url("https://h", &(p, k.into()));
-    assert_eq!(at(Platform::Twitch, "forsen").unwrap(), "https://h/api/emotes/user/forsen?platform=twitch");
+    assert_eq!(at(Platform::Twitch, "fo_one").unwrap(), "https://h/api/emotes/user/fo_one?platform=twitch");
     assert_eq!(at(Platform::Kick, "x-qc").unwrap(), "https://h/api/emotes/user/x-qc?platform=kick");
     assert_eq!(at(Platform::Youtube, "@Some.One").unwrap(), "https://h/api/emotes/user/@Some.One?platform=youtube");
     for bad in ["", "..", ".", "a/b", "a?b", "a b", "a#b", "a%2f"] {
@@ -87,13 +87,13 @@ mod tests {
   #[test]
   fn a_changed_accounts_keys_name_its_kick_and_youtube_channels() {
     let v =
-      json!({"senderKeys": ["twitch:12", "kick:99", "kick:xqc", "yt:some.one", "ytc:UCabc", "x:y", "kick:a/b", 5]});
+      json!({"senderKeys": ["twitch:12", "kick:99", "kick:x_q", "yt:some.one", "ytc:UCabc", "x:y", "kick:a/b", 5]});
     let leg = |p, k: &str| -> Leg { (p, k.into()) };
     assert_eq!(
       stale(&v),
       [
         leg(Platform::Kick, "99"),
-        leg(Platform::Kick, "xqc"),
+        leg(Platform::Kick, "x_q"),
         leg(Platform::Youtube, "some.one"),
         leg(Platform::Youtube, "UCabc")
       ]

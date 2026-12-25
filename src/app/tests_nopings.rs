@@ -14,11 +14,11 @@ use winit::keyboard::Key;
 
 fn me() -> Me {
   Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: Some(1),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -27,7 +27,7 @@ fn me() -> Me {
 
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, rx) = Net::tap();
-  let mut a = App::new(net, vec!["forsen".into()], false);
+  let mut a = App::new(net, vec!["fo_one".into()], false);
   a.dpi = 1.0;
   a.res.set_scale(a.scale());
   a.resized(720, 400);
@@ -55,7 +55,7 @@ fn mention_rows(a: &App) -> usize {
 // the line goes through the ping scan; true = it pinged (the title flashes)
 fn pings(a: &mut App, m: &mut Message) -> bool {
   a.flash = None;
-  a.scan_mention(m.platform, "forsen", m);
+  a.scan_mention(m.platform, "fo_one", m);
   a.flash.is_some()
 }
 
@@ -78,24 +78,24 @@ fn a_person_on_no_pings_never_pings_but_everyone_else_does() {
   let (mut a, _rx) = signed_in();
   a.no_pings("twitch:bob", true);
   // a name, and a reply to you: both are mentions for anyone else
-  let mut named = line(Platform::Twitch, "bob", "hey @mellen");
+  let mut named = line(Platform::Twitch, "bob", "hey @me_dev");
   assert!(!pings(&mut a, &mut named), "no sound, popup or flash");
   assert!(!named.has(flag::ALERT), "no red edge");
   let mut reply = line(Platform::Twitch, "bob", "yes");
-  reply.reply_to = Some("mellen".into());
+  reply.reply_to = Some("me_dev".into());
   assert!(!pings(&mut a, &mut reply) && !reply.has(flag::ALERT));
   assert_eq!(mention_rows(&a), 0, "nothing in the mentions tab");
   // the line itself still shows
-  assert!(named.kind.said() && &*named.body == "hey @mellen");
+  assert!(named.kind.said() && &*named.body == "hey @me_dev");
   // another person, and the same login on another platform, still ping
-  let mut other = line(Platform::Twitch, "ann", "hey @mellen");
+  let mut other = line(Platform::Twitch, "ann", "hey @me_dev");
   assert!(pings(&mut a, &mut other) && other.has(flag::ALERT));
-  let mut kick = line(Platform::Kick, "bob", "hey @mellen");
+  let mut kick = line(Platform::Kick, "bob", "hey @me_dev");
   assert!(pings(&mut a, &mut kick), "the kick bob is someone else");
   assert_eq!(mention_rows(&a), 2);
   // allowed again: pings again
   a.no_pings("twitch:bob", false);
-  let mut back = line(Platform::Twitch, "bob", "hey @mellen again");
+  let mut back = line(Platform::Twitch, "bob", "hey @me_dev again");
   assert!(pings(&mut a, &mut back) && back.has(flag::ALERT));
 }
 
@@ -103,7 +103,7 @@ fn a_person_on_no_pings_never_pings_but_everyone_else_does() {
 fn a_blocked_person_never_pings_either() {
   let (mut a, _rx) = signed_in();
   a.block("twitch:troll");
-  let mut m = line(Platform::Twitch, "troll", "hey @mellen");
+  let mut m = line(Platform::Twitch, "troll", "hey @me_dev");
   assert!(!pings(&mut a, &mut m) && !m.has(flag::ALERT));
   assert_eq!(mention_rows(&a), 0);
 }
@@ -118,12 +118,12 @@ fn a_highlight_rule_does_not_ping_for_a_person_on_no_pings() {
   let (mut a, _rx) = signed_in();
   assert!(filter::edit(|f| f.set_rules_text(&rules.to_string())));
   let m = line(Platform::Twitch, "bob", "gg wp");
-  assert!(a.line_cue("forsen", &m).notify && a.line_cue("forsen", &m).sound.is_some());
-  assert_ne!(filter::with(|f| f.judge(&m, "forsen", 0, &Default::default(), &mut "".into())) & filter::MARKED, 0);
+  assert!(a.line_cue("fo_one", &m).notify && a.line_cue("fo_one", &m).sound.is_some());
+  assert_ne!(filter::with(|f| f.judge(&m, "fo_one", 0, &Default::default(), &mut "".into())) & filter::MARKED, 0);
   a.no_pings("twitch:bob", true);
-  let cue = a.line_cue("forsen", &m);
+  let cue = a.line_cue("fo_one", &m);
   assert!(!cue.notify && cue.sound.is_none(), "no sound, no mentions row");
-  let look = filter::with(|f| f.judge(&m, "forsen", 0, &Default::default(), &mut "".into()));
+  let look = filter::with(|f| f.judge(&m, "fo_one", 0, &Default::default(), &mut "".into()));
   assert_eq!(look & filter::MARKED, 0, "no highlight edge");
   assert_eq!(look & filter::HIDDEN, 0, "the line still shows");
   let mut live = m.clone();
@@ -138,7 +138,7 @@ fn a_server_rule_hit_from_a_person_on_no_pings_is_dropped() {
   a.no_pings("twitch:bob", true);
   let hit = |user: &str| {
     crate::model::mrules::hit(&json!({ "type": "mention:rule-match", "username": user, "platform": "twitch",
-      "channel": "forsen", "snippet": "big news", "pattern": "news" }))
+      "channel": "fo_one", "snippet": "big news", "pattern": "news" }))
   };
   let (bob, ann) = (hit("bob"), hit("ann"));
   assert!(bob.is_some(), "the frame parses");
@@ -211,7 +211,7 @@ fn after_a_login_the_accounts_entries_come_in_and_ours_it_lacks_go_up() {
 fn subject(login: &str) -> Subject {
   Subject {
     platform: Platform::Twitch,
-    chan: "forsen".into(),
+    chan: "fo_one".into(),
     login: login.into(),
     nick: "Bob".into(),
     user_id: "".into(),

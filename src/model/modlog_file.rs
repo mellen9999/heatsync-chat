@@ -101,7 +101,7 @@ mod tests {
 
   #[test]
   fn what_goes_in_comes_back_oldest_first() {
-    let v = rows(&[("forsen", 3)]);
+    let v = rows(&[("fo_one", 3)]);
     let (back, junk) = decode(&enc(&v));
     assert_eq!((back, junk), (v, 0));
   }

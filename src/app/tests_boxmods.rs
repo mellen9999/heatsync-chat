@@ -13,9 +13,9 @@ const OKAYGE: &str = "https://cdn.7tv.app/emote/01F7GJ0N4R00074A83FVHRDMDB/1x.we
 const P: &str = "https://cdn.betterttv.net/emote/65cbe7dbaed093b2eaf87c65/1x";
 
 // a real room: Okayge (7tv) and betterttv's global p! placeholder (an overlay)
-fn kripp(w: u32) -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
+fn kr_ex(w: u32) -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, asked) = Net::tap();
-  let mut app = App::new(net, vec!["nl_kripp".into()], false);
+  let mut app = App::new(net, vec!["nl_demo1".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(w as i32, 300);
@@ -55,7 +55,7 @@ fn pictures(app: &mut App, asked: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>
 
 #[test]
 fn okayge_p_is_one_partying_okayge_in_the_box_never_the_placeholder() {
-  let (mut app, mut asked) = kripp(520);
+  let (mut app, mut asked) = kr_ex(520);
   okayge(&mut app);
   app.line.insert("p!");
   let open = app.input_chips();
@@ -87,7 +87,7 @@ fn okayge_p_is_one_partying_okayge_in_the_box_never_the_placeholder() {
 
 #[test]
 fn a_betterttv_modifier_before_the_emote_folds_forward() {
-  let (mut app, _asked) = kripp(520);
+  let (mut app, _asked) = kr_ex(520);
   app.line.insert("w! ");
   okayge(&mut app);
   let chips = app.input_chips();
@@ -98,7 +98,7 @@ fn a_betterttv_modifier_before_the_emote_folds_forward() {
 
 #[test]
 fn tab_on_a_modifier_settles_it_and_never_completes_the_placeholder() {
-  let (mut app, mut asked) = kripp(520);
+  let (mut app, mut asked) = kr_ex(520);
   okayge(&mut app);
   while asked.try_recv().is_ok() {}
   app.line.insert("p!");
@@ -118,7 +118,7 @@ fn tab_on_a_modifier_settles_it_and_never_completes_the_placeholder() {
 
 #[test]
 fn a_stretched_chip_stays_inside_the_box_and_the_caret_in_view() {
-  let (mut app, mut asked) = kripp(320);
+  let (mut app, mut asked) = kr_ex(320);
   app.line.insert("w! ");
   okayge(&mut app);
   pictures(&mut app, &mut asked, 200);
@@ -130,7 +130,7 @@ fn a_stretched_chip_stays_inside_the_box_and_the_caret_in_view() {
 // bound to the emote the chat line will bind it to, so a modifier never lands on its neighbour
 #[test]
 fn the_words_of_a_modifier_are_the_chips_words_and_each_binds_to_its_own_emote() {
-  let (mut app, _asked) = kripp(520);
+  let (mut app, _asked) = kr_ex(520);
   app.line.insert("w! ");
   okayge(&mut app);
   assert_eq!(app.line.text, "w! Okayge ", "betterttv's word goes before its emote, as typed");

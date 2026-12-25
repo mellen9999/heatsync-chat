@@ -282,7 +282,7 @@ impl Spec {
     self
   }
 
-  // what a tab is called on screen: its first feed, bare (`forsen`, `slug`, `handle`, or the `UC…` id: nothing
+  // what a tab is called on screen: its first feed, bare (`fo_one`, `slug`, `handle`, or the `UC…` id: nothing
   // here knows a channel's name). the platform is the lines' own tile, never a prefix. the saved form is `line`
   pub fn label(&self) -> String {
     [&self.twitch, &self.kick, &self.youtube].into_iter().find(|s| !s.is_empty()).map_or("", |s| bare(s)).to_owned()
@@ -517,9 +517,9 @@ mod tests {
 
   #[test]
   fn cleans_names_and_links() {
-    assert_eq!(twitch_login("  @XQC "), "xqc");
-    assert_eq!(twitch_login("#xqc"), "xqc");
-    assert_eq!(twitch_login("https://www.twitch.tv/popout/Xqc/chat?x=1"), "xqc");
+    assert_eq!(twitch_login("  @X_Q "), "x_q");
+    assert_eq!(twitch_login("#x_q"), "x_q");
+    assert_eq!(twitch_login("https://www.twitch.tv/popout/X_q/chat?x=1"), "x_q");
     assert_eq!(kick_slug("https://kick.com/Some-One/clips"), "some-one");
     assert_eq!(yt_key("https://www.youtube.com/@Handle/live"), Ok("@handle".into()));
     assert_eq!(yt_key("handle"), Ok("@handle".into()));
@@ -544,13 +544,13 @@ mod tests {
   #[test]
   fn links_that_are_not_the_channel_page_give_their_channel() {
     for (link, want) in [
-      ("https://www.twitch.tv/popout/xQc/chat?popout=", "xqc"),
-      ("https://www.twitch.tv/embed/xqc/chat?parent=x", "xqc"),
-      ("https://www.twitch.tv/moderator/xqc", "xqc"),
-      ("https://dashboard.twitch.tv/u/xqc/stream-manager", "xqc"),
-      ("https://player.twitch.tv/?channel=xQc&parent=example.com", "xqc"),
-      ("player.twitch.tv/?parent=example.com&channel=xqc", "xqc"),
-      ("https://www.twitch.tv/xqc", "xqc"),
+      ("https://www.twitch.tv/popout/x_q/chat?popout=", "x_q"),
+      ("https://www.twitch.tv/embed/x_q/chat?parent=x", "x_q"),
+      ("https://www.twitch.tv/moderator/x_q", "x_q"),
+      ("https://dashboard.twitch.tv/u/x_q/stream-manager", "x_q"),
+      ("https://player.twitch.tv/?channel=x_q&parent=example.com", "x_q"),
+      ("player.twitch.tv/?parent=example.com&channel=x_q", "x_q"),
+      ("https://www.twitch.tv/x_q", "x_q"),
     ] {
       assert_eq!(Spec::parse(link, "", "").map(|s| s.twitch), Ok(want.into()), "{link}");
     }
@@ -595,7 +595,7 @@ mod tests {
     assert_eq!(Spec::parse(&"a".repeat(26), "", ""), Err(Err::Invalid));
     assert_eq!(Spec::parse("", "", "ab"), Err(Err::Invalid));
     // a channel id is kept exactly, bare or from its link; the near misses are refused
-    const UC: &str = "UC8yh-UI81uUteMDSOwQyx1g";
+    const UC: &str = "UCexample000000000000002";
     for typed in [
       UC,
       &format!("@{UC}"),
@@ -618,25 +618,25 @@ mod tests {
 
   #[test]
   fn reserved_and_duplicates() {
-    let have = vec![sp("forsen", "forsen", ""), sp("", "", "@somebody")];
+    let have = vec![sp("fo_one", "fo_one", ""), sp("", "", "@somebody")];
     assert_eq!(sp("live", "", "").check(&have), Err(Err::Reserved));
     assert_eq!(sp("", "modlog", "").check(&have), Err(Err::Reserved));
-    assert_eq!(sp("forsen", "", "").check(&have), Err(Err::TwitchExists));
-    assert_eq!(sp("", "forsen", "").check(&have), Err(Err::KickExists));
+    assert_eq!(sp("fo_one", "", "").check(&have), Err(Err::TwitchExists));
+    assert_eq!(sp("", "fo_one", "").check(&have), Err(Err::KickExists));
     assert_eq!(sp("", "", "somebody").check(&have), Err(Err::YoutubeExists));
-    assert_eq!(sp("xqc", "xqc", "newone").check(&have), Ok(()));
+    assert_eq!(sp("x_q", "x_q", "newone").check(&have), Ok(()));
     // reserved only bites the id, not a youtube handle
     assert_eq!(sp("", "", "livelive").check(&have), Ok(()));
   }
 
   #[test]
   fn a_tab_reads_as_a_bare_name_while_its_saved_line_keeps_the_prefixes() {
-    const UC: &str = "UC8yh-UI81uUteMDSOwQyx1g";
+    const UC: &str = "UCexample000000000000002";
     let cases = [
-      (sp("forsen", "", ""), "forsen", "forsen"),
+      (sp("fo_one", "", ""), "fo_one", "fo_one"),
       (sp("", "slug", ""), "slug", "kick:slug"),
-      (sp("", "", "@drdisrespect"), "drdisrespect", "yt:@drdisrespect"),
-      (sp("", "", UC), UC, "yt:UC8yh-UI81uUteMDSOwQyx1g"),
+      (sp("", "", "@dr_example_1"), "dr_example_1", "yt:@dr_example_1"),
+      (sp("", "", UC), UC, "yt:UCexample000000000000002"),
       // merged: the first feed names it, the line keeps all three
       (sp("a", "b", "@cde"), "a", "a kick:b yt:@cde"),
       (sp("", "b", "@cde"), "b", "kick:b yt:@cde"),
@@ -659,13 +659,13 @@ mod tests {
 
   #[test]
   fn line_roundtrip() {
-    for s in [sp("forsen", "", ""), sp("", "xqc", ""), sp("a", "b", "@c33"), sp("", "k", "@yy_y"), sp("", "", "@abc")] {
+    for s in [sp("fo_one", "", ""), sp("", "x_q", ""), sp("a", "b", "@c33"), sp("", "k", "@yy_y"), sp("", "", "@abc")] {
       assert_eq!(Spec::from_line(&s.line()), Ok(s.clone()));
     }
     assert_eq!(sp("a", "b", "@cde").line(), "a kick:b yt:@cde");
     // old saved tabs are single words
-    assert_eq!(Spec::from_line("forsen"), Ok(sp("forsen", "", "")));
-    assert_eq!(Spec::from_line("kick:xqc"), Ok(sp("", "xqc", "")));
+    assert_eq!(Spec::from_line("fo_one"), Ok(sp("fo_one", "", "")));
+    assert_eq!(Spec::from_line("kick:x_q"), Ok(sp("", "x_q", "")));
     assert_eq!(Spec::from_line("yt:handle"), Ok(sp("", "", "@handle")));
     assert_eq!(Spec::from_line("nope:x"), Err(Err::Invalid));
     assert_eq!(Spec::from_line("a a"), Err(Err::TwitchExists), "the same channel twice");
@@ -717,10 +717,10 @@ mod tests {
 
   #[test]
   fn a_channel_of_this_tab_clashes_with_any_channel_of_another() {
-    let have = vec![plus("forsen xqc", "", ""), plus("", "k1 k2", "")];
-    assert_eq!(sp("xqc", "", "").check(&have), Err(Err::TwitchExists));
+    let have = vec![plus("fo_one x_q", "", ""), plus("", "k1 k2", "")];
+    assert_eq!(sp("x_q", "", "").check(&have), Err(Err::TwitchExists));
     assert_eq!(plus("new other", "", "").check(&have), Ok(()));
-    assert_eq!(plus("new forsen", "", "").check(&have), Err(Err::TwitchExists));
+    assert_eq!(plus("new fo_one", "", "").check(&have), Err(Err::TwitchExists));
     assert_eq!(sp("", "k2", "").check(&have), Err(Err::KickExists));
     assert_eq!(plus("new live", "", "").check(&have), Err(Err::Reserved), "an extra is no reserved id either");
   }
@@ -754,7 +754,7 @@ mod tests {
 
   #[test]
   fn saved_tabs_survive_a_restart() {
-    let tabs = [sp("forsen", "forsen", "@fors"), sp("", "xqc", "")];
+    let tabs = [sp("fo_one", "fo_one", "@fors"), sp("", "x_q", "")];
     let lines: Vec<Box<str>> = tabs.iter().map(|t| t.line().into()).collect();
     crate::store::save_tabs(&lines);
     let back: Vec<Spec> = crate::store::load_tabs().iter().filter_map(|l| Spec::from_line(l).ok()).collect();
@@ -764,12 +764,12 @@ mod tests {
   #[test]
   fn typed_commands() {
     assert_eq!(command("/join"), Some(Cmd::Join(None)));
-    assert_eq!(command(" /JOIN  forsen kick:x "), Some(Cmd::Join(Some("forsen kick:x".into()))));
+    assert_eq!(command(" /JOIN  fo_one kick:x "), Some(Cmd::Join(Some("fo_one kick:x".into()))));
     assert_eq!(command("/part"), Some(Cmd::Part(None)));
-    assert_eq!(command("/part  Forsen "), Some(Cmd::Part(Some("Forsen".into()))));
-    assert_eq!(command("/j forsen"), Some(Cmd::Join(Some("forsen".into()))));
+    assert_eq!(command("/part  Fo_one "), Some(Cmd::Part(Some("Fo_one".into()))));
+    assert_eq!(command("/j fo_one"), Some(Cmd::Join(Some("fo_one".into()))));
     assert_eq!(command("/leave"), Some(Cmd::Part(None)));
-    assert_eq!(command("/CLOSE xqc"), Some(Cmd::Part(Some("xqc".into()))));
+    assert_eq!(command("/CLOSE x_q"), Some(Cmd::Part(Some("x_q".into()))));
     assert_eq!(command("/keep"), Some(Cmd::Keep));
     assert_eq!(command("/watch"), Some(Cmd::Watch));
     assert_eq!(command("/share"), Some(Cmd::Share));
@@ -778,7 +778,7 @@ mod tests {
     assert_eq!(command("/layout"), Some(Cmd::Open(None)));
     assert_eq!(command("/share now"), None);
     assert_eq!(command("/open"), Some(Cmd::Open(None)));
-    assert_eq!(command("/OPEN t:xqc"), Some(Cmd::Open(Some("t:xqc".into()))));
+    assert_eq!(command("/OPEN t:x_q"), Some(Cmd::Open(Some("t:x_q".into()))));
     assert_eq!(command("/part now"), Some(Cmd::Part(Some("now".into()))), "a word after /part is the channel to leave");
     assert_eq!(command("/joined"), None);
     assert_eq!(command("hello /join"), None);
@@ -788,9 +788,9 @@ mod tests {
   fn form_validates() {
     let mut f = Form::new(None, &Spec::default());
     assert_eq!(f.submit(&[]), Err(Err::Empty));
-    f.fields[0].insert("Forsen");
-    assert_eq!(f.submit(&[sp("forsen", "", "")]), Err(Err::TwitchExists));
-    assert_eq!(f.submit(&[]), Ok(sp("forsen", "", "")));
+    f.fields[0].insert("Fo_one");
+    assert_eq!(f.submit(&[sp("fo_one", "", "")]), Err(Err::TwitchExists));
+    assert_eq!(f.submit(&[]), Ok(sp("fo_one", "", "")));
     f.cycle(true);
     assert_eq!(f.focus, 2);
     f.cycle(false);

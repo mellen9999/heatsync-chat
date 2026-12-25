@@ -493,23 +493,23 @@ mod tests {
   fn sends_go_out_as_the_platform_name() {
     let me = Me {
       platform: "youtube".into(),
-      username: "mellenpvp".into(),
-      twitch: Some("mellen".into()),
+      username: "me_devpvp".into(),
+      twitch: Some("me_dev".into()),
       twitch_id: None,
       names: vec![],
       kick: None,
       youtube: None,
       packs: vec![],
     };
-    assert_eq!(me.name_on(Platform::Twitch), Some("mellen"));
-    assert_eq!(me.name_on(Platform::Youtube), Some("mellenpvp"));
+    assert_eq!(me.name_on(Platform::Twitch), Some("me_dev"));
+    assert_eq!(me.name_on(Platform::Youtube), Some("me_devpvp"));
     assert_eq!(me.name_on(Platform::Kick), None);
   }
 
   #[test]
   fn chat_token_parses_for_any_sign_in() {
-    let v = json!({ "token": "abc123", "username": "Mellen" });
-    assert_eq!(parse_chat_token(true, &v), Ok(Some(("abc123".into(), "mellen".into()))));
+    let v = json!({ "token": "abc123", "username": "Me_dev" });
+    assert_eq!(parse_chat_token(true, &v), Ok(Some(("abc123".into(), "me_dev".into()))));
     assert!(parse_chat_token(true, &json!({ "token": "bad token!", "username": "x" })).is_err());
     assert_eq!(
       parse_chat_token(false, &json!({ "error": "twitch token expired" })),
@@ -549,8 +549,8 @@ mod tests {
     assert_eq!(chat_token_at(&c, &o, "t").await, Err("busy".into()));
     let o = serve("404 Not Found", "{}").await;
     assert_eq!(chat_token_at(&c, &o, "t").await, Ok(Chat::Unlinked));
-    let o = serve("200 OK", r#"{"token":"abc123","username":"Mellen"}"#).await;
-    assert_eq!(chat_token_at(&c, &o, "t").await, Ok(Chat::Ready("abc123".into(), "mellen".into())));
+    let o = serve("200 OK", r#"{"token":"abc123","username":"Me_dev"}"#).await;
+    assert_eq!(chat_token_at(&c, &o, "t").await, Ok(Chat::Ready("abc123".into(), "me_dev".into())));
   }
 
   #[tokio::test]
@@ -714,10 +714,10 @@ mod tests {
   async fn a_device_code_comes_back_as_the_platforms_own_token_or_a_plain_reason() {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let c = reqwest::Client::new();
-    let grant = r#"{"grant":{"platform":"kick","access_token":"access-token-aa","refresh_token":"refresh-token-aa","expires_at":"2026-12-11T20:00:00Z","login":"mellen","user_id":7}}"#;
+    let grant = r#"{"grant":{"platform":"kick","access_token":"access-token-aa","refresh_token":"refresh-token-aa","expires_at":"2026-12-11T20:00:00Z","login":"me_dev","user_id":7}}"#;
     let o = serve("200 OK", grant).await;
     let g = device_exchange(&c, &o, Platform::Kick, "code", "verifier").await.unwrap();
-    assert_eq!((g.login.as_str(), g.user_id.as_str()), ("mellen", "7"));
+    assert_eq!((g.login.as_str(), g.user_id.as_str()), ("me_dev", "7"));
     // the other platform's grant, a plain session token, or a refusal: no grant, and never a raw body
     let o = serve("200 OK", grant).await;
     assert!(device_exchange(&c, &o, Platform::Twitch, "code", "verifier").await.is_err());

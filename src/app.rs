@@ -393,7 +393,7 @@ struct Tab {
   // every feed merged into this tab: (platform, routing key)
   sources: Vec<(Platform, Box<str>)>,
   // each source's leg id (model::sendto), parallel to `sources`: a primary's is its platform's name, an extra
-  // channel's its leg key (`twitch:xqc`). short or empty = every source is the tab's own (a tab made without extras)
+  // channel's its leg key (`twitch:x_q`). short or empty = every source is the tab's own (a tab made without extras)
   ids: Vec<Box<str>>,
   // the source the box speaks as (completions, the hint, watch): one of the feeds a send reaches
   target: usize,
@@ -759,7 +759,7 @@ impl App {
     let mut tabs: Vec<Tab> = Vec::new();
     let mut specs = Vec::new();
     for line in channels {
-      // a saved line, or an argv word: `forsen`, `kick:slug`, `yt:@handle`, or several merged
+      // a saved line, or an argv word: `fo_one`, `kick:slug`, `yt:@handle`, or several merged
       let Ok(spec) = chan::Spec::from_line(&line) else { continue };
       if spec.check(&specs).is_err() {
         continue;

@@ -72,7 +72,7 @@ mod tests {
       (1.0, (3840.0, 2160.0)),
     ] {
       let (net, _rx) = super::super::Net::tap();
-      let mut app = super::super::App::new(net, vec!["forsen".into()], false);
+      let mut app = super::super::App::new(net, vec!["fo_one".into()], false);
       app.dpi = dpi;
       app.res.set_scale(app.scale());
       let size = fit(Some(screen));

@@ -8,11 +8,11 @@ use crate::net::{Cmd, NetEvent};
 
 fn me() -> Me {
   Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: Some(1),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -21,7 +21,7 @@ fn me() -> Me {
 
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, rx) = Net::tap();
-  let mut a = App::new(net, vec!["forsen".into()], false);
+  let mut a = App::new(net, vec!["fo_one".into()], false);
   a.dpi = 1.0;
   a.res.set_scale(a.scale());
   a.resized(720, 400);

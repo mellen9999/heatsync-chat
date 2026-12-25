@@ -625,7 +625,7 @@ mod tests {
   }
 
   fn row(n: i64) -> Value {
-    json!({"message": format!("line {n}"), "message_id": format!("id{n}"), "channel": "xqc",
+    json!({"message": format!("line {n}"), "message_id": format!("id{n}"), "channel": "x_q",
       "timestamp": format!("2026-10-30T20:{:02}:00.000Z", n % 60), "color": "#0000FF", "display_name": "Bob"})
   }
 
@@ -638,7 +638,7 @@ mod tests {
   #[test]
   fn row_reads_like_a_chat_line() {
     let r = parse_row(&row(5), &who()).unwrap();
-    assert_eq!((&*r.msg.body, &*r.msg.id, &*r.channel, &*r.msg.login), ("line 5", "id5", "xqc", "bob"));
+    assert_eq!((&*r.msg.body, &*r.msg.id, &*r.channel, &*r.msg.login), ("line 5", "id5", "x_q", "bob"));
     assert_eq!((r.msg.color, &*r.msg.user_id, r.msg.kind), (0x0000ff, "42", Kind::Chat));
     assert_eq!(r.msg.x.unwrap().head[0].text.as_ref(), "10-30 20:05:00 ", "the time leads every row, utc");
   }
@@ -778,9 +778,9 @@ mod tests {
   #[test]
   fn permalink_uses_the_utc_day_of_the_line_across_midnight() {
     let late = parse_iso("2026-10-31T23:59:59.900Z").unwrap();
-    let url = |ts| permalink(Platform::Twitch, "#XQC", "a b", ts).unwrap();
-    assert_eq!(url(late), "https://heatsync.org/search/logs/twitch/xqc/2026-10-31?m=a%20b");
-    assert_eq!(url(late + 100), "https://heatsync.org/search/logs/twitch/xqc/2026-11-01?m=a%20b");
+    let url = |ts| permalink(Platform::Twitch, "#X_Q", "a b", ts).unwrap();
+    assert_eq!(url(late), "https://heatsync.org/search/logs/twitch/x_q/2026-10-31?m=a%20b");
+    assert_eq!(url(late + 100), "https://heatsync.org/search/logs/twitch/x_q/2026-11-01?m=a%20b");
     assert_eq!(permalink(Platform::Kick, "x", "", late).unwrap(), "https://heatsync.org/search/logs/kick/x/2026-10-31");
     assert!(permalink(Platform::Twitch, "", "i", late).is_none(), "no room, no link");
     assert!(permalink(Platform::Twitch, "bad room", "i", late).is_none());
@@ -791,12 +791,12 @@ mod tests {
   fn request_paths_are_encoded_and_bounded() {
     let mut r = Req { epoch: 1, who: who(), channel: None, query: None, cursor: None };
     assert_eq!(r.path(), "/api/archive/user/twitch/bob/messages?limit=100");
-    r.channel = Some("xqc".into());
+    r.channel = Some("x_q".into());
     r.query = Some("a&b c#".into());
     r.cursor = Some("2026-10-30|1".into());
     assert_eq!(
       r.path(),
-      "/api/archive/user/twitch/bob/messages?limit=100&channel=xqc&q=a%26b%20c%23&cursor=2026-10-30%7C1"
+      "/api/archive/user/twitch/bob/messages?limit=100&channel=x_q&q=a%26b%20c%23&cursor=2026-10-30%7C1"
     );
     r.who.login = "@we ird/../".into();
     assert!(r.path().contains("/%40we%20ird%2F..%2F/messages"));
@@ -804,7 +804,7 @@ mod tests {
 
   #[test]
   fn names_and_rooms_as_the_archive_keys_them() {
-    assert_eq!(room("#XQC").as_deref(), Some("xqc"));
+    assert_eq!(room("#X_Q").as_deref(), Some("x_q"));
     assert_eq!(room("@kick-slug_1").as_deref(), Some("kick-slug_1"));
     for bad in ["", "#", "a b", "a/b", "é", &"x".repeat(51)] {
       assert!(room(bad).is_none(), "{bad}");
@@ -817,10 +817,10 @@ mod tests {
 
   #[test]
   fn pages_prepend_older_lines_and_stop_when_the_cursor_ends() {
-    let mut l = Logs::new(who(), Some("xqc".into()));
+    let mut l = Logs::new(who(), Some("x_q".into()));
     let r = l.next().unwrap();
     assert!(l.next().is_none(), "one request at a time");
-    assert_eq!((r.channel.as_deref(), r.cursor.as_deref()), (Some("xqc"), None));
+    assert_eq!((r.channel.as_deref(), r.cursor.as_deref()), (Some("x_q"), None));
     assert_eq!(l.apply(r.epoch, Ok(page(10, 5, Some("c1")))), Applied::Shown);
     let r2 = l.next().unwrap();
     assert_eq!(r2.cursor.as_deref(), Some("c1"), "the next page is the one older than the last");
@@ -848,7 +848,7 @@ mod tests {
 
   #[test]
   fn late_answers_for_another_scope_or_search_are_dropped() {
-    let mut l = Logs::new(who(), Some("xqc".into()));
+    let mut l = Logs::new(who(), Some("x_q".into()));
     let old = l.next().unwrap();
     assert!(l.toggle_scope() && l.all && l.channel().is_none());
     assert_eq!(l.apply(old.epoch, Ok(page(0, 3, None))), Applied::Stale);
@@ -870,11 +870,11 @@ mod tests {
     assert!(l.all);
     assert!(!l.toggle_scope(), "no home channel: nothing to toggle to");
     assert!(l.all);
-    let mut l = Logs::new(who(), Some("xqc".into()));
-    assert!(!l.all && l.channel() == Some("xqc"));
+    let mut l = Logs::new(who(), Some("x_q".into()));
+    assert!(!l.all && l.channel() == Some("x_q"));
     assert!(l.toggle_scope() && l.all);
-    assert!(l.toggle_scope() && !l.all && l.channel() == Some("xqc"));
-    assert!(l.hint().contains("#xqc") && l.hint().contains("a all/this channel"));
+    assert!(l.toggle_scope() && !l.all && l.channel() == Some("x_q"));
+    assert!(l.hint().contains("#x_q") && l.hint().contains("a all/this channel"));
   }
 
   #[test]
@@ -896,11 +896,11 @@ mod tests {
     l.apply(r.epoch, Ok(Page { rows: full, cursor: Some("c1".into()), backfill: false }));
     assert!(!l.cut, "exactly full is whole");
     let live = |n: i64| parse_row(&row(n), &who()).unwrap().msg;
-    assert!(l.push_live("xqc", live(1)).is_none(), "a full list takes no line: the oldest row would go");
+    assert!(l.push_live("x_q", live(1)).is_none(), "a full list takes no line: the oldest row would go");
     assert!(l.cut, "it is marked cut instead");
     assert_eq!(l.len(), CAP);
     assert_eq!(&*l.rows[0].msg.id, "id0", "nothing dropped: the next page would leave a hole");
-    assert!(l.push_live("xqc", live(2)).is_none(), "and a cut list takes nothing more");
+    assert!(l.push_live("x_q", live(2)).is_none(), "and a cut list takes nothing more");
     assert_eq!(l.len(), CAP);
   }
 
@@ -927,15 +927,15 @@ mod tests {
 
   #[test]
   fn live_lines_follow_the_scope_and_never_double() {
-    let mut l = Logs::new(who(), Some("xqc".into()));
+    let mut l = Logs::new(who(), Some("x_q".into()));
     let msg = |id: &str| {
       let mut m = parse_row(&row(3), &who()).unwrap().msg;
       m.id = id.into();
       m
     };
     assert!(l.push_live("other", msg("a")).is_none(), "another room is not this view");
-    assert!(l.push_live("XQC", msg("a")).is_some());
-    assert!(l.push_live("xqc", msg("a")).is_none(), "a line already shown");
+    assert!(l.push_live("X_Q", msg("a")).is_some());
+    assert!(l.push_live("x_q", msg("a")).is_none(), "a line already shown");
     l.toggle_scope();
     assert!(l.push_live("other", msg("b")).is_some(), "all channels hears every room");
     let shown = l.lines();
@@ -954,16 +954,16 @@ mod tests {
     let r = l.next().unwrap();
     l.apply(r.epoch, Ok(page(1, 2, None)));
     let m = l.lines().pop().unwrap();
-    assert_eq!(l.link_of(&m).unwrap(), "https://heatsync.org/search/logs/twitch/xqc/2026-10-30?m=id2");
+    assert_eq!(l.link_of(&m).unwrap(), "https://heatsync.org/search/logs/twitch/x_q/2026-10-30?m=id2");
     assert!(l.link_of(&Message::system(0, Platform::Twitch, "no older messages")).is_none());
   }
 
   #[test]
   fn empty_texts_say_where_and_what() {
-    let mut l = Logs::new(who(), Some("xqc".into()));
-    assert_eq!(l.empty_text(), "no logged messages from Bob in #xqc");
+    let mut l = Logs::new(who(), Some("x_q".into()));
+    assert_eq!(l.empty_text(), "no logged messages from Bob in #x_q");
     l.set_query("lol");
-    assert_eq!(l.empty_text(), "no matches for \"lol\" in #xqc");
+    assert_eq!(l.empty_text(), "no matches for \"lol\" in #x_q");
     l.backfill = true;
     assert!(l.empty_text().starts_with("fetching"));
     l.next();

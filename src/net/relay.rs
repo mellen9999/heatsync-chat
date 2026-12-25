@@ -448,7 +448,7 @@ mod tests {
   // kick's subs and KICKs gifts as the ext words them; never a person's chat line; hostile fields dropped
   #[test]
   fn kick_subs_and_kicks_are_event_rows() {
-    let sub = json!({"channel": "xqc", "eventType": "renewal", "username": "Bob", "months": 3,
+    let sub = json!({"channel": "x_q", "eventType": "renewal", "username": "Bob", "months": 3,
       "message": "Bob resubscribed for 3 months!"});
     let m = kick_event(&sub, false).unwrap();
     assert_eq!(

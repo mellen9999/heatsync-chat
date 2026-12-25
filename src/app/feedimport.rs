@@ -114,7 +114,7 @@ mod tests {
 
   fn boot() -> (App, Asked) {
     let (net, mut asked) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.canvas.resize(720, 360);
@@ -184,7 +184,7 @@ mod tests {
   #[test]
   fn a_sign_in_that_cannot_read_follows_asks_in_plain_words_and_twitch_down_says_so() {
     let (mut app, mut asked) = boot();
-    app.on_grant(Platform::Twitch, Some("mellen".into()));
+    app.on_grant(Platform::Twitch, Some("me_dev".into()));
     sent(&mut asked);
     enter(&mut app);
     assert_eq!(sent(&mut asked).iter().filter(|c| matches!(c, Cmd::Import)).count(), 1, "read with this sign-in");
@@ -203,7 +203,7 @@ mod tests {
   #[test]
   fn the_answer_adds_only_heatsync_people_keeps_the_list_and_reads_the_feed_again() {
     let (mut app, mut asked) = boot();
-    app.on_grant(Platform::Twitch, Some("mellen".into()));
+    app.on_grant(Platform::Twitch, Some("me_dev".into()));
     enter(&mut app);
     sent(&mut asked);
     app.on_net(got(vec![follow("11", "alpha"), follow("12", "beta"), follow("", "noid"), follow("13", "gamma")]));
@@ -233,7 +233,7 @@ mod tests {
   #[test]
   fn when_none_of_them_are_on_heatsync_it_says_so_and_never_offers_the_import_again() {
     let (mut app, mut asked) = boot();
-    app.on_grant(Platform::Twitch, Some("mellen".into()));
+    app.on_grant(Platform::Twitch, Some("me_dev".into()));
     enter(&mut app);
     app.on_net(got(vec![follow("11", "alpha"), follow("12", "beta")]));
     sent(&mut asked);
@@ -255,7 +255,7 @@ mod tests {
   #[test]
   fn a_heatsync_that_does_not_answer_says_so_and_a_partial_walk_keeps_what_it_found() {
     let (mut app, mut asked) = boot();
-    app.on_grant(Platform::Twitch, Some("mellen".into()));
+    app.on_grant(Platform::Twitch, Some("me_dev".into()));
     enter(&mut app);
     app.on_net(got(vec![follow("11", "alpha")]));
     app.on_net(NetEvent::HsPeople { found: vec![], whole: false });
@@ -274,7 +274,7 @@ mod tests {
     // an answer nobody asked for is not taken
     app.on_net(NetEvent::HsPeople { found: vec![person("11", "alpha")], whole: true });
     assert!(app.local_follows.is_empty());
-    app.on_grant(Platform::Twitch, Some("mellen".into()));
+    app.on_grant(Platform::Twitch, Some("me_dev".into()));
     enter(&mut app);
     app.on_net(got(vec![follow("1", "a")]));
     let many = (0..crate::model::localfollow::CAP + 1).map(|i| person(&format!("u{i}"), "x")).collect();

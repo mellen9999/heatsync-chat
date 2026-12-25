@@ -27,7 +27,7 @@ fn line(p: Platform, login: &str, color: u32, badges: &[(&str, &str)]) -> Messag
 fn res() -> Res {
   let mut res = Res::new(1.0);
   res.senders.set_me(Some(7));
-  res.senders.set_names(Some("mellen"), Some("mellen"), None);
+  res.senders.set_names(Some("me_dev"), Some("me_dev"), None);
   let art = |u: &str| Badge { url: u.into(), bg: None };
   res.badges.set_twitch(
     Some("c"),
@@ -51,13 +51,13 @@ fn name_ink(l: &Laid) -> u32 {
 }
 
 fn twitch_self() -> Message {
-  line(Platform::Twitch, "mellen", ORANGE, &[("moderator", "1"), ("subscriber", "108")])
+  line(Platform::Twitch, "me_dev", ORANGE, &[("moderator", "1"), ("subscriber", "108")])
 }
 
 #[test]
 fn your_kick_line_wears_your_twitch_badges_and_colour() {
   let mut res = res();
-  let kick = line(Platform::Kick, "mellen", KICK_GREEN, &[]);
+  let kick = line(Platform::Kick, "me_dev", KICK_GREEN, &[]);
   let plain = layout_row(&mut res, "c", &kick, 0, 600, NO_OPTS);
   assert_eq!((plain.boxes.len(), name_ink(&plain)), (0, KICK_GREEN), "before your twitch self is heard");
   assert!(res.own.note("c", &twitch_self()), "the first line of yours says something new");
@@ -74,7 +74,7 @@ fn only_your_own_kick_line_borrows_it() {
   assert_eq!((other.boxes.len(), name_ink(&other)), (0, KICK_GREEN));
   let theirs = layout_row(&mut res, "c", &line(Platform::Twitch, "bob", KICK_GREEN, &[]), 0, 600, NO_OPTS);
   assert_eq!((theirs.boxes.len(), name_ink(&theirs)), (0, KICK_GREEN), "a twitch line wears its own tags");
-  let elsewhere = layout_row(&mut res, "other", &line(Platform::Kick, "mellen", KICK_GREEN, &[]), 0, 600, NO_OPTS);
+  let elsewhere = layout_row(&mut res, "other", &line(Platform::Kick, "me_dev", KICK_GREEN, &[]), 0, 600, NO_OPTS);
   assert_eq!(elsewhere.boxes.len(), 0, "another room's badges are another room's");
 }
 
@@ -97,7 +97,7 @@ fn a_folded_sends_kick_row_draws_the_twitch_rooms_emote() {
   let pic =
     Emote { url: "https://cdn.7tv.app/emote/MAN/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
   res.emotes.set(Some("c"), Provider::SevenTv, [("MANOFSTEEL".into(), pic)].into());
-  for who in ["mellen", "bob"] {
+  for who in ["me_dev", "bob"] {
     let mut kick = line(Platform::Kick, who, KICK_GREEN, &[]);
     kick.body = "MANOFSTEEL".into();
     let alone = layout_row(&mut res, "c", &kick, 0, 600, NO_OPTS);

@@ -9,7 +9,7 @@ use winit::keyboard::{Key, NamedKey};
 
 fn boot(typed: &str) -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   while rx.try_recv().is_ok() {}
   let mut l = Line::default();
   l.insert(typed);

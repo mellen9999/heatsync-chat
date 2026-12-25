@@ -52,7 +52,7 @@ mod tests {
 
   fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, rx) = Net::tap();
-    let chans = ["forsen", "xqc", "kekw", "another"].map(Into::into).to_vec();
+    let chans = ["fo_one", "x_q", "kekw", "another"].map(Into::into).to_vec();
     (App::new(net, chans, false), rx)
   }
 
@@ -81,7 +81,7 @@ mod tests {
     use crate::model::message::{Kind, Message, Platform};
     let mut m = Message::system(1, Platform::Twitch, "x");
     (m.kind, m.user_id, m.body) = (Kind::Chat, who.into(), w.into());
-    crate::emotes::resolve::find_word(&mut app.res.sources(), "forsen", &m, 0, w.len(), w).is_some()
+    crate::emotes::resolve::find_word(&mut app.res.sources(), "fo_one", &m, 0, w.len(), w).is_some()
   }
 
   // the net hears the rooms that are open and no others, a closed one is let go, and with the switch off
@@ -90,10 +90,10 @@ mod tests {
   fn the_net_is_told_which_rooms_to_listen_in() {
     let (mut app, mut rx) = boot();
     sent(&mut rx);
-    open(&mut app, "forsen", "22484632");
-    open(&mut app, "xqc", "71092938");
+    open(&mut app, "fo_one", "10000001");
+    open(&mut app, "x_q", "10000004");
     open(&mut app, "kekw", "not a number");
-    assert_eq!(listening(&sent(&mut rx)).last(), Some(&Some(vec![22484632, 71092938])), "ids only, in open order");
+    assert_eq!(listening(&sent(&mut rx)).last(), Some(&Some(vec![10000001, 10000004])), "ids only, in open order");
     app.set.personal_emotes = false;
     app.personal_switched();
     assert_eq!(listening(&sent(&mut rx)), [None], "off: the net lets go of every room");
@@ -107,11 +107,11 @@ mod tests {
   fn personal_emotes_never_widen_the_gate_on_our_own_id() {
     let (mut app, mut rx) = boot();
     app.on_net(NetEvent::Me(Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(42),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -120,7 +120,7 @@ mod tests {
     app.set.personal_emotes = false;
     app.applied(crate::model::schema::Fx::Paints);
     sent(&mut rx);
-    open(&mut app, "forsen", "22484632");
+    open(&mut app, "fo_one", "10000001");
     for on in [true, false, true] {
       app.set.personal_emotes = on;
       app.applied(crate::model::schema::Fx::Personal);
@@ -128,7 +128,7 @@ mod tests {
     let cmds = sent(&mut rx);
     assert!(!cmds.iter().any(|c| matches!(c, Cmd::SevenTvMe(Some(_)))), "no id of ours is asked about");
     // and what the net is told carries rooms, never a user id: 42 is not a room
-    assert!(listening(&cmds).iter().flatten().flatten().all(|&r| r == 22484632));
+    assert!(listening(&cmds).iter().flatten().flatten().all(|&r| r == 10000001));
     // the paints switch still decides it alone
     app.set.paints = true;
     app.applied(crate::model::schema::Fx::Paints);
@@ -170,11 +170,11 @@ mod tests {
   fn your_own_set_is_offered_only_when_7tv_says_it_is_yours() {
     let (mut app, _rx) = boot();
     app.on_net(NetEvent::Me(Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(42),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],

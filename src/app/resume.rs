@@ -71,7 +71,7 @@ mod tests {
 
   fn app() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, asked) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(720, 400);
@@ -79,7 +79,7 @@ mod tests {
   }
 
   fn shown(app: &mut App) -> Vec<String> {
-    let i = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let i = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.tabs[i].chat().bodies()
   }
 
@@ -87,13 +87,13 @@ mod tests {
   fn what_was_said_while_twitch_was_down_lands_in_order_and_nothing_doubles() {
     let (mut app, _asked) = app();
     for (id, ts) in [("a", 10), ("b", 20), ("e", 50)] {
-      app.on_net(NetEvent::Chat("forsen".into(), crate::net::irc::Chat::Msg(line(id, ts, id))));
+      app.on_net(NetEvent::Chat("fo_one".into(), crate::net::irc::Chat::Msg(line(id, ts, id))));
     }
     // c and d were said while the socket was down; b and e are lines we saw
     let gap = vec![line("b", 20, "b"), line("c", 30, "c"), line("d", 40, "d"), line("e", 50, "e")];
-    app.on_net(NetEvent::CatchUp { platform: Platform::Twitch, key: "forsen".into(), msgs: gap.clone() });
+    app.on_net(NetEvent::CatchUp { platform: Platform::Twitch, key: "fo_one".into(), msgs: gap.clone() });
     assert_eq!(shown(&mut app), ["a", "b", "c", "d", "e"]);
-    app.on_net(NetEvent::CatchUp { platform: Platform::Twitch, key: "forsen".into(), msgs: gap });
+    app.on_net(NetEvent::CatchUp { platform: Platform::Twitch, key: "fo_one".into(), msgs: gap });
     assert_eq!(shown(&mut app), ["a", "b", "c", "d", "e"], "a second catch-up adds nothing");
     // a feed with no tab is nobody's business
     app.on_net(NetEvent::CatchUp { platform: Platform::Twitch, key: "nobody".into(), msgs: vec![line("z", 99, "z")] });

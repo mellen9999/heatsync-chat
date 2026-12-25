@@ -267,7 +267,7 @@ mod tests {
     (reqwest::Client::new(), k)
   }
 
-  const CHANNEL: &str = r#"{"data":[{"broadcaster_user_id":4242,"slug":"xqc"}]}"#;
+  const CHANNEL: &str = r#"{"data":[{"broadcaster_user_id":4242,"slug":"x_q"}]}"#;
   const SENT: &str = r#"{"data":{"is_sent":true,"message_id":"m1"},"message":"OK"}"#;
 
   #[tokio::test]

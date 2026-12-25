@@ -10,12 +10,12 @@ use serde_json::json;
 
 fn me() -> Me {
   Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: Some(1),
-    names: vec!["mellen".into()],
-    kick: Some("mellenk".into()),
+    names: vec!["me_dev".into()],
+    kick: Some("me_devk".into()),
     youtube: None,
     packs: vec![],
   }
@@ -40,7 +40,7 @@ fn yours(app: &mut App, rows: &[(&str, &str)]) {
   app.res.senders.put(1, parse_set(&json!(rows)));
 }
 
-// forsen's room holds SusgeBinoculars (7tv); you saved an ffz picture under that name, and one of your own
+// fo_one's room holds SusgeBinoculars (7tv); you saved an ffz picture under that name, and one of your own
 // uploads; a 7tv global and twitch's Kappa are the globals
 fn room(tabs: &str) -> App {
   let (net, _rx) = Net::tap();
@@ -50,7 +50,7 @@ fn room(tabs: &str) -> App {
   app.canvas.resize(720, 360);
   app.me = Some(me());
   let chan = [("SusgeBinoculars".into(), emote(&stv("S1"))), ("SusgeBinocularsBig".into(), emote(&stv("S2")))];
-  app.res.emotes.set(Some("forsen"), Provider::SevenTv, chan.into());
+  app.res.emotes.set(Some("fo_one"), Provider::SevenTv, chan.into());
   app.res.emotes.set(None, Provider::SevenTv, [("GlobalSeven".into(), emote(&stv("G1")))].into());
   let kappa = "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/2.0";
   app.res.emotes.set(None, Provider::Twitch, [("Kappa".into(), emote(kappa))].into());
@@ -72,7 +72,7 @@ fn shown(app: &App) -> Vec<(Sec, String, Option<char>)> {
 
 #[test]
 fn the_picker_draws_no_tile_for_a_name_the_room_answers_with_another_picture_and_marks_the_rest() {
-  let mut app = room("forsen");
+  let mut app = room("fo_one");
   app.toggle_picker();
   let tiles = shown(&app);
   assert!(
@@ -94,8 +94,8 @@ fn the_picker_draws_no_tile_for_a_name_the_room_answers_with_another_picture_and
 
 #[test]
 fn a_name_stays_one_tile_when_the_room_has_none() {
-  let mut app = room("forsen");
-  app.res.emotes.set(Some("forsen"), Provider::SevenTv, Default::default());
+  let mut app = room("fo_one");
+  app.res.emotes.set(Some("fo_one"), Provider::SevenTv, Default::default());
   app.toggle_picker();
   let tiles = shown(&app);
   assert!(
@@ -106,7 +106,7 @@ fn a_name_stays_one_tile_when_the_room_has_none() {
 
 #[test]
 fn tab_offers_one_picture_per_name_and_the_groups_end_sooner() {
-  let app = room("forsen");
+  let app = room("fo_one");
   let (list, exact, rooms) = app.offer("SusgeBinoculars", None);
   let names: Vec<(&str, &str)> = list.iter().map(|p| (&*p.name, &*p.pic.as_ref().unwrap().url)).collect();
   assert_eq!(
@@ -124,10 +124,10 @@ fn tab_offers_one_picture_per_name_and_the_groups_end_sooner() {
 // at another size, so another address, and the list took them for two
 #[test]
 fn tab_offers_a_saved_copy_of_the_rooms_own_picture_once() {
-  let mut app = room("forsen");
+  let mut app = room("fo_one");
   let seven = |id: &str, size: &str| format!("https://cdn.7tv.app/emote/{id}/{size}.webp");
   let chan = [("HUGG".into(), emote(&seven("H1", "1x"))), ("hugahomie".into(), emote(&seven("H2", "1x")))];
-  app.res.emotes.set(Some("forsen"), Provider::SevenTv, chan.into());
+  app.res.emotes.set(Some("fo_one"), Provider::SevenTv, chan.into());
   yours(
     &mut app,
     &[
@@ -160,14 +160,14 @@ fn a_twitch_emote_is_t_where_the_send_reaches_twitch_and_a_picture_where_it_does
     let tiles = shown(&app);
     tiles.into_iter().find(|t| t.1 == "zqSub").map(|t| t.2)
   };
-  assert_eq!(mark_in("forsen kick:xqc"), Some(Some('T')), "a merged tab's twitch leg draws it");
-  assert_eq!(mark_in("kick:xqc"), Some(Some('H')), "no twitch leg: it goes out as a picture");
+  assert_eq!(mark_in("fo_one kick:x_q"), Some(Some('T')), "a merged tab's twitch leg draws it");
+  assert_eq!(mark_in("kick:x_q"), Some(Some('H')), "no twitch leg: it goes out as a picture");
 }
 
 #[test]
 fn the_list_row_ends_in_the_tiles_letter() {
-  let mut app = room("forsen");
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let mut app = room("fo_one");
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   app.enter_insert();
   app.line.insert("so :Susge");

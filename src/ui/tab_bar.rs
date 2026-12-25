@@ -333,7 +333,7 @@ mod tests {
     let line = text.line_px as i32;
     let (w, h) = (600, height(line, 1));
     let mut c = Canvas::new(w, h);
-    let tabs = [tab("quin69", "999+", true), tab("forsen", "", false), tab("xqc", "12", false)];
+    let tabs = [tab("quin69", "999+", true), tab("fo_one", "", false), tab("x_q", "12", false)];
     let none = Hot { tab: None, plus: false, gear: false, keys: false, update: None, mark: None };
     let hits = draw(&mut c, &mut text, Rect::new(0, 0, w, h), false, &tabs, (&[], ""), none);
     for r in &hits[..tabs.len()] {
@@ -389,7 +389,7 @@ mod tests {
     let line = text.line_px as i32;
     let (w, h) = (200, line * 6);
     let mut c = Canvas::new(w, h);
-    let tabs = [tab("quin69", "999+", true), tab("forsen", "", false)];
+    let tabs = [tab("quin69", "999+", true), tab("fo_one", "", false)];
     let none = Hot { tab: None, plus: false, gear: false, keys: false, update: None, mark: None };
     let hits = draw(&mut c, &mut text, Rect::new(0, 0, w, h), true, &tabs, (&[], ""), none);
     assert_eq!(hits[1].y, hits[0].bottom());
@@ -402,7 +402,7 @@ mod tests {
     let line = text.line_px as i32;
     let (w, h) = (600, height(line, 1));
     let mut c = Canvas::new(w, h);
-    let tabs = [tab("forsen", "", false)];
+    let tabs = [tab("fo_one", "", false)];
     let none = Hot { tab: None, plus: false, gear: false, keys: false, update: None, mark: None };
     let hits = draw(&mut c, &mut text, Rect::new(0, 0, w, h), false, &tabs, (&[], ""), none);
     assert!((0..w).all(|x| c.px[((h - 1) * w + x) as usize] == theme::fg()), "the edge line under the tabs");
@@ -427,7 +427,7 @@ mod tests {
   fn tabs_that_do_not_fit_wrap_to_a_second_line() {
     let mut text = Text::new(1.0);
     let line = text.line_px as i32;
-    let tabs = [tab("quin69", "999+", true), tab("forsen", "", false), tab("xqc", "12", false), tab("nymn", "", false)];
+    let tabs = [tab("quin69", "999+", true), tab("fo_one", "", false), tab("x_q", "12", false), tab("ny_a", "", false)];
     let w = 300;
     let n = rows(&mut text, w, &tabs, None, None);
     assert_eq!(n, 2, "wraps to two lines");
@@ -447,7 +447,7 @@ mod tests {
   #[test]
   fn a_single_tab_keeps_one_line_and_a_huge_one_is_clipped() {
     let mut text = Text::new(1.0);
-    assert_eq!(rows(&mut text, 600, &[tab("forsen", "", false)], None, None), 1);
+    assert_eq!(rows(&mut text, 600, &[tab("fo_one", "", false)], None, None), 1);
     let big = tab("an_enormous_channel_name_that_will_never_fit_in_the_bar", "", false);
     assert_eq!(rows(&mut text, 120, &[big], None, None), 2, "the buttons wrap under it");
   }

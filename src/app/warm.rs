@@ -165,7 +165,7 @@ mod tests {
 
   fn app() -> (App, Rx) {
     let (net, rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.set.vi = false;
     (app, rx)
   }
@@ -376,7 +376,7 @@ mod tests {
     app.resized(720, 480);
     let mut set: crate::emotes::Set = (0..8).map(|i| (format!("Zzfoo{i}").into(), room_emote(i))).collect();
     set.insert("Zzqux0".into(), room_emote(20));
-    app.res.emotes.set(Some("forsen"), Provider::SevenTv, set);
+    app.res.emotes.set(Some("fo_one"), Provider::SevenTv, set);
     app.redraw();
     while rx.try_recv().is_ok() {}
     let _ = wanted(&mut app);
@@ -411,7 +411,7 @@ mod tests {
   fn nothing_hidden_is_warmed_locally() {
     let (mut app, _rx) = app();
     let set = (0..3).map(|i| (format!("Zzbar{i}").into(), room_emote(10 + i))).collect();
-    app.res.emotes.set(Some("forsen"), Provider::SevenTv, set);
+    app.res.emotes.set(Some("fo_one"), Provider::SevenTv, set);
     let url = app.box_url("Zzbar1");
     app.res.blocked.block("Zzbar1", &url.expect("drawn"), Scope::Global);
     let _ = wanted(&mut app);

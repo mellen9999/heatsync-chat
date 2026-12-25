@@ -9,11 +9,11 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
-  let f = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let f = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(f);
   for (i, who) in ["ann", "bob", "ann", "cy"].iter().enumerate() {
     let mut m = Message::system(i as i64 + 1, Platform::Twitch, "");
@@ -114,7 +114,7 @@ fn y_copies_the_lines_and_a_their_permalinks_then_the_stretch_is_over() {
   assert_eq!(got.len(), 1);
   let links: Vec<&str> = got[0].0.lines().collect();
   assert_eq!(links.len(), 2, "{got:?}");
-  assert!(links.iter().all(|l| l.starts_with("https://heatsync.org/search/logs/twitch/forsen/")));
+  assert!(links.iter().all(|l| l.starts_with("https://heatsync.org/search/logs/twitch/fo_one/")));
   assert!(links[0].ends_with("?m=m1") && links[1].ends_with("?m=m2"));
   assert_eq!(got[0].1, "copied 2 links");
 }

@@ -59,11 +59,11 @@ mod tests {
 
   fn me(packs: &[&str]) -> crate::net::auth::Me {
     crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: packs.iter().map(|&p| p.into()).collect(),
@@ -79,30 +79,30 @@ mod tests {
   #[test]
   fn a_room_you_moderate_is_watched_once_the_permission_is_granted_and_renewed_by_the_clock() {
     let (net, mut asked) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
     app.me = Some(me(&["base"]));
-    app.on_chat("forsen", Chat::Room { id: "22484632".into(), modes: Vec::new() });
-    app.on_chat("forsen", Chat::Mod(true));
-    app.on_chat("xqc", Chat::Room { id: "71092938".into(), modes: Vec::new() });
+    app.on_chat("fo_one", Chat::Room { id: "10000001".into(), modes: Vec::new() });
+    app.on_chat("fo_one", Chat::Mod(true));
+    app.on_chat("x_q", Chat::Room { id: "10000004".into(), modes: Vec::new() });
     assert!(watched(&mut asked).is_empty(), "the permission is opt-in: no ask without it");
     assert!(app.modwatch_due().is_none(), "and nothing to wake for");
     // the grant arrives with the account: the room we moderate is asked, the other one is not
     app.me = Some(me(&["base", "modlog"]));
     app.modwatch_sweep();
-    assert_eq!(watched(&mut asked), vec!["22484632".into()]);
+    assert_eq!(watched(&mut asked), vec!["10000001".into()]);
     app.modwatch_sweep();
     assert!(watched(&mut asked).is_empty(), "renewed by the clock, not on every look");
     assert!(app.modwatch_due().is_some_and(|t| t > Instant::now() + RENEW - Duration::from_secs(5)));
     // 25 minutes on, it is asked again
     app.modwatch_sweep_at(Instant::now() + RENEW);
-    assert_eq!(watched(&mut asked), vec!["22484632".into()]);
+    assert_eq!(watched(&mut asked), vec!["10000001".into()]);
     // a moderator in a second room: asked at once, from the news that we are one
-    app.on_chat("xqc", Chat::Mod(true));
-    assert_eq!(watched(&mut asked), vec!["71092938".into()]);
+    app.on_chat("x_q", Chat::Mod(true));
+    assert_eq!(watched(&mut asked), vec!["10000004".into()]);
     // no longer a moderator, or signed out: nothing is kept to renew
-    app.on_chat("xqc", Chat::Mod(false));
+    app.on_chat("x_q", Chat::Mod(false));
     app.modwatch_sweep();
-    assert!(!app.modwatch.asked.contains_key("xqc"));
+    assert!(!app.modwatch.asked.contains_key("x_q"));
     app.me = None;
     app.modwatch_sweep();
     assert!(app.modwatch.asked.is_empty() && app.modwatch_due().is_none());
@@ -111,10 +111,10 @@ mod tests {
   #[test]
   fn a_room_whose_id_is_not_plain_digits_is_never_sent_to_the_route() {
     let (net, mut asked) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.me = Some(me(&["modlog"]));
-    app.on_chat("forsen", Chat::Room { id: "12\"}".into(), modes: Vec::new() });
-    app.on_chat("forsen", Chat::Mod(true));
+    app.on_chat("fo_one", Chat::Room { id: "12\"}".into(), modes: Vec::new() });
+    app.on_chat("fo_one", Chat::Mod(true));
     app.modwatch_sweep();
     assert!(watched(&mut asked).is_empty());
   }

@@ -117,15 +117,15 @@ mod tests {
   #[test]
   fn small_commands_do_what_the_ext_does() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.set_cmd("timestamps", "on");
     assert!(app.set.timestamps);
     app.set_cmd("timestamps", "off");
     assert!(!app.set.timestamps);
     app.local(Local::Set("zoom".into(), "150".into()));
     assert_eq!(app.set.zoom, 150);
-    app.goto_tab("#FORSEN");
+    app.goto_tab("#FO_ONE");
     assert_eq!(app.active, tab);
     app.goto_tab("modlog");
     assert_eq!(app.active, tab, "a hidden tab stays put");

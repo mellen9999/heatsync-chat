@@ -8,17 +8,17 @@ use crate::net::irc::Chat;
 
 fn app() -> App {
   let (net, _rx) = Net::tap();
-  let mut a = App::new(net, vec!["forsen kick:xqc".into()], false);
+  let mut a = App::new(net, vec!["fo_one kick:x_q".into()], false);
   a.dpi = 1.0;
   a.res.set_scale(a.scale());
   a.resized(720, 400);
   let me = Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: Some(1),
-    names: vec!["mellen".into()],
-    kick: Some("mellen".into()),
+    names: vec!["me_dev".into()],
+    kick: Some("me_dev".into()),
     youtube: None,
     packs: vec![],
   };
@@ -33,23 +33,23 @@ fn said(p: Platform, id: &str, who: &str, body: &str) -> Message {
 }
 
 fn tw(a: &mut App, id: &str, who: &str, body: &str) {
-  a.on_chat("forsen", Chat::Msg(said(Platform::Twitch, id, who, body)));
+  a.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, id, who, body)));
 }
 
 fn kick(a: &mut App, id: &str, who: &str, body: &str) {
-  a.on_relay(Platform::Kick, "xqc", vec![said(Platform::Kick, id, who, body)], false);
+  a.on_relay(Platform::Kick, "x_q", vec![said(Platform::Kick, id, who, body)], false);
 }
 
 fn marks(a: &App) -> Vec<Mark> {
-  let i = a.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let i = a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   a.tabs[i].view.msgs().filter(|m| m.kind.said()).map(Mark::of).collect()
 }
 
 #[test]
 fn both_echoes_then_the_word_is_one_h_row_and_nothing_drew_before_it() {
   let mut a = app();
-  tw(&mut a, "t1", "mellen", "gg");
-  kick(&mut a, "k1", "mellen", "gg");
+  tw(&mut a, "t1", "me_dev", "gg");
+  kick(&mut a, "k1", "me_dev", "gg");
   assert!(marks(&a).is_empty(), "nothing drawn while heatsync has not said");
   a.on_net(NetEvent::Origin("gg".into()));
   assert_eq!(marks(&a), [Mark::Heatsync], "one row, drawn once, as [H]");
@@ -59,7 +59,7 @@ fn both_echoes_then_the_word_is_one_h_row_and_nothing_drew_before_it() {
 fn the_word_first_draws_the_echoes_at_once() {
   let mut a = app();
   a.on_net(NetEvent::Origin("gg".into()));
-  tw(&mut a, "t1", "mellen", "gg");
+  tw(&mut a, "t1", "me_dev", "gg");
   assert_eq!(marks(&a).len(), 1, "the word was already here: no wait");
   assert!(a.own_wait.due().is_none());
 }
@@ -67,9 +67,9 @@ fn the_word_first_draws_the_echoes_at_once() {
 #[test]
 fn the_ids_heatsync_names_let_go_the_lines_they_name() {
   let mut a = app();
-  tw(&mut a, "t1", "mellen", "gg");
-  kick(&mut a, "k1", "mellen", "gg");
-  a.on_net(NetEvent::HsOrigin { platform: Platform::Kick, key: "xqc".into(), ids: vec![("k1".into(), "s".into())] });
+  tw(&mut a, "t1", "me_dev", "gg");
+  kick(&mut a, "k1", "me_dev", "gg");
+  a.on_net(NetEvent::HsOrigin { platform: Platform::Kick, key: "x_q".into(), ids: vec![("k1".into(), "s".into())] });
   assert_eq!(marks(&a), [Mark::Heatsync], "the named line is drawn, as [H]");
   assert!(a.own_wait.due().is_some(), "the twitch leg still waits its turn");
 }
@@ -77,8 +77,8 @@ fn the_ids_heatsync_names_let_go_the_lines_they_name() {
 #[test]
 fn no_word_at_all_draws_both_once_the_wait_is_up() {
   let mut a = app();
-  tw(&mut a, "t1", "mellen", "gg");
-  kick(&mut a, "k1", "mellen", "gg");
+  tw(&mut a, "t1", "me_dev", "gg");
+  kick(&mut a, "k1", "me_dev", "gg");
   assert!(marks(&a).is_empty());
   a.own_wait_over();
   assert_eq!(marks(&a).len(), 2, "what it always was: both legs, nothing lost");
@@ -87,7 +87,7 @@ fn no_word_at_all_draws_both_once_the_wait_is_up() {
 #[test]
 fn the_wait_ends_by_itself() {
   let mut a = app();
-  tw(&mut a, "t1", "mellen", "gg");
+  tw(&mut a, "t1", "me_dev", "gg");
   assert!(a.own_wait.due().is_some(), "a wake is asked for");
   std::thread::sleep(std::time::Duration::from_millis(own_wait::WAIT_MS as u64 + 30));
   a.own_wait_tick();
@@ -99,7 +99,7 @@ fn the_wait_ends_by_itself() {
 fn a_line_of_this_apps_own_send_is_never_held() {
   let mut a = app();
   a.origins.note(now_ms(), "gg".into());
-  tw(&mut a, "t1", "mellen", "gg");
+  tw(&mut a, "t1", "me_dev", "gg");
   assert_eq!(marks(&a).len(), 1);
 }
 
@@ -113,11 +113,11 @@ fn someone_elses_line_is_never_held() {
 #[test]
 fn a_tab_with_one_feed_holds_nothing() {
   let (net, _rx) = Net::tap();
-  let mut a = App::new(net, vec!["forsen".into()], false);
+  let mut a = App::new(net, vec!["fo_one".into()], false);
   a.dpi = 1.0;
   a.res.set_scale(a.scale());
   a.resized(720, 400);
-  a.mentions.set(["mellen"]);
-  tw(&mut a, "t1", "mellen", "gg");
+  a.mentions.set(["me_dev"]);
+  tw(&mut a, "t1", "me_dev", "gg");
   assert_eq!(marks(&a).len(), 1, "there is no twin to fold");
 }

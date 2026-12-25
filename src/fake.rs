@@ -6,7 +6,7 @@ use crate::net::irc::Chat;
 use crate::ui::theme;
 
 const NICKS: &[&str] =
-  &["xqcow", "pokimane", "forsen", "heatsync", "a_very_long_username_25", "nymn", "tyler1", "sodapoppin"];
+  &["x_qow", "po_demo1", "fo_one", "heatsync", "a_very_long_username_25", "ny_a", "ty_ex1", "so_example"];
 const COLORS: &[u32] = &[0xff0000, 0x00ff00, 0xffff00, 0x8888ff, 0xff00ff, 0x00ffff, theme::HEATSYNC];
 const BODIES: &[&str] = &[
   "LULW",
@@ -180,7 +180,7 @@ impl Fake {
       m
     };
     let typed = |text: &str, line: &str, notice: Notice| {
-      let mut m = said(tw, id("typed"), "nymn", theme::magenta(), line);
+      let mut m = said(tw, id("typed"), "ny_a", theme::magenta(), line);
       m.system = Some(text.into());
       m.extra().notice = notice;
       m
@@ -188,13 +188,13 @@ impl Fake {
     let one = |m: Message| vec![Chat::Msg(m)];
     match k % SPECIALS {
       0 => {
-        let mut m = said(tw, id("reply"), "heatsync", theme::cyan(), "@pokimane yes it was, clip it");
-        m.reply_to = Some("pokimane".into());
+        let mut m = said(tw, id("reply"), "heatsync", theme::cyan(), "@po_demo1 yes it was, clip it");
+        m.reply_to = Some("po_demo1".into());
         m.reply_text = Some("that was actually insane".into());
         one(m)
       }
       1 => {
-        let mut m = said(tw, id("you"), "tyler1", theme::yellow(), "@viewer look at this");
+        let mut m = said(tw, id("you"), "ty_ex1", theme::yellow(), "@viewer look at this");
         m.flags |= flag::ALERT;
         one(m)
       }
@@ -207,28 +207,28 @@ impl Fake {
       ],
       5 => one(typed("announcement", "subs are on until midnight", Notice::Announce)),
       6 => {
-        let mut m = said(tw, id("first"), "sodapoppin", theme::green(), "hi first time here");
+        let mut m = said(tw, id("first"), "so_example", theme::green(), "hi first time here");
         m.flags |= flag::FIRST;
         one(m)
       }
-      7 => one(typed("★ nymn is watching a 5 stream streak", "five in a row", Notice::Streak)),
+      7 => one(typed("★ ny_a is watching a 5 stream streak", "five in a row", Notice::Streak)),
       8 => {
-        let m = said(tw, id("del"), "xqcow", theme::red(), "this line is about to be deleted");
+        let m = said(tw, id("del"), "x_qow", theme::red(), "this line is about to be deleted");
         let (mid, login) = (m.id.clone(), m.login.clone());
         vec![Chat::Msg(m), Chat::ClearMsg(mid, login)]
       }
       9 => {
-        let a = said(tw, id("to1"), "forsen", theme::blue(), "a line before the timeout");
-        let b = said(tw, id("to2"), "forsen", theme::blue(), "and another one, still readable");
-        vec![Chat::Msg(a), Chat::Msg(b), Chat::ClearUser { login: "forsen".into(), secs: Some(600) }]
+        let a = said(tw, id("to1"), "fo_one", theme::blue(), "a line before the timeout");
+        let b = said(tw, id("to2"), "fo_one", theme::blue(), "and another one, still readable");
+        vec![Chat::Msg(a), Chat::Msg(b), Chat::ClearUser { login: "fo_one".into(), secs: Some(600) }]
       }
       10 => {
-        let mut m = said(tw, id("me"), "nymn", theme::magenta(), "waves at everyone in chat");
+        let mut m = said(tw, id("me"), "ny_a", theme::magenta(), "waves at everyone in chat");
         m.kind = Kind::Action;
         one(m)
       }
       11 => {
-        let mut m = said(tw, id("badges"), "pokimane", theme::cyan(), "badges: moderator, subscriber, vip");
+        let mut m = said(tw, id("badges"), "po_demo1", theme::cyan(), "badges: moderator, subscriber, vip");
         m.badges =
           Box::new([("moderator".into(), "1".into()), ("subscriber".into(), "12".into()), ("vip".into(), "1".into())]);
         one(m)
@@ -238,16 +238,16 @@ impl Fake {
       }
       13 => one(said(Platform::Youtube, id("yt"), "tubeviewer", theme::yellow(), "youtube: the stream looks great")),
       14 => {
-        let mut m = said(tw, id("emotes"), "forsen", theme::blue(), "kek kek kek");
+        let mut m = said(tw, id("emotes"), "fo_one", theme::blue(), "kek kek kek");
         m.emotes = Box::new([(0..3, sq("green")), (4..7, sq("green")), (8..11, sq("green"))]);
         one(m)
       }
       15 => {
-        let mut m = said(tw, id("mixed"), "xqcow", theme::red(), "wide anim then text sq");
+        let mut m = said(tw, id("mixed"), "x_qow", theme::red(), "wide anim then text sq");
         m.emotes = Box::new([(0..4, sq("wide")), (5..9, sq("anim")), (20..22, sq("green"))]);
         one(m)
       }
-      16 => one(said(tw, id("long"), "tyler1", theme::yellow(), &"supercalifragilisticexpialidocious".repeat(5))),
+      16 => one(said(tw, id("long"), "ty_ex1", theme::yellow(), &"supercalifragilisticexpialidocious".repeat(5))),
       17 => {
         let mut m = said(tw, id("zero"), "a_very_long_username_25", theme::magenta(), "kek");
         m.emotes = Box::new([(0..3, sq("anim"))]);
@@ -291,11 +291,11 @@ pub fn scene(ts: i64) -> Scene {
   // a reply thread: a root, an answer to it, an answer to that one (open it with `t` on a picked line)
   let mut root = said(tw, "thread-1".into(), "heatsync", theme::cyan(), "anyone know what the new patch changes");
   root.extra().root = "thread-1".into();
-  let mut a = said(tw, "thread-2".into(), "pokimane", theme::magenta(), "@heatsync they nerfed the shotgun");
+  let mut a = said(tw, "thread-2".into(), "po_demo1", theme::magenta(), "@heatsync they nerfed the shotgun");
   (a.reply_to, a.reply_text) = (Some("heatsync".into()), Some(root.body.clone()));
   (a.extra().parent, a.extra().root) = ("thread-1".into(), "thread-1".into());
-  let mut b = said(tw, "thread-3".into(), "forsen", theme::blue(), "@pokimane and the reload is slower now");
-  (b.reply_to, b.reply_text) = (Some("pokimane".into()), Some(a.body.clone()));
+  let mut b = said(tw, "thread-3".into(), "fo_one", theme::blue(), "@po_demo1 and the reload is slower now");
+  (b.reply_to, b.reply_text) = (Some("po_demo1".into()), Some(a.body.clone()));
   (b.extra().parent, b.extra().root) = ("thread-2".into(), "thread-1".into());
   chat.extend([root, a, b].map(Chat::Msg));
   // five people timed out in a row (the folded `5 people timed out` row: no line of chat between them)
@@ -307,18 +307,18 @@ pub fn scene(ts: i64) -> Scene {
   // then a delete
   chat.push(Chat::ClearMsg("fake-run-0".into(), "bob".into()));
   // overlay emotes: one base with two stacked on it (the second wider than the first)
-  let mut z = said(tw, "fake-zw".into(), "nymn", theme::magenta(), "kek zwa zwb");
+  let mut z = said(tw, "fake-zw".into(), "ny_a", theme::magenta(), "kek zwa zwb");
   z.hs =
     Box::new([("kek".into(), sq("green"), false), ("zwa".into(), sq("anim"), true), ("zwb".into(), sq("wide"), true)]);
   chat.push(Chat::Msg(z));
   // emote-only lines: five (drawn big), six (small), two emoji
   let only = |n: usize, id: &str| {
-    let mut m = said(tw, id.into(), "xqcow", theme::red(), &["kek"; 6][..n].join(" "));
+    let mut m = said(tw, id.into(), "x_qow", theme::red(), &["kek"; 6][..n].join(" "));
     m.emotes = (0..n as u32).map(|i| (i * 4..i * 4 + 3, sq("green"))).collect();
     Chat::Msg(m)
   };
   chat.extend([only(5, "fake-big5"), only(6, "fake-big6")]);
-  chat.push(Chat::Msg(said(tw, "fake-emoji".into(), "forsen", theme::blue(), "\u{1f525} \u{1f525}")));
+  chat.push(Chat::Msg(said(tw, "fake-emoji".into(), "fo_one", theme::blue(), "\u{1f525} \u{1f525}")));
   // a name paint on a filled row (needs HSC_PAINTS=1 or more: the first painted chatter)
   let mut p = said(tw, "fake-paint".into(), "painted0", theme::cyan(), "paint on a filled row");
   p.user_id = "1".into();
@@ -333,7 +333,7 @@ pub fn scene(ts: i64) -> Scene {
     m
   };
   let mentions = vec![
-    mention(tw, "tyler1", "@viewer you there"),
+    mention(tw, "ty_ex1", "@viewer you there"),
     mention(Platform::Kick, "bmac2525", "@viewer check the clip i sent"),
     mention(Platform::Youtube, "tubeviewer", "@viewer great stream"),
   ];
@@ -350,16 +350,16 @@ pub fn scene(ts: i64) -> Scene {
     refs: Box::default(),
   };
   let whispers = vec![
-    w(1, false, Via::Twitch, "pokimane", "hey, are you live later?"),
-    w(2, true, Via::Twitch, "pokimane", "yes, around nine"),
+    w(1, false, Via::Twitch, "po_demo1", "hey, are you live later?"),
+    w(2, true, Via::Twitch, "po_demo1", "yes, around nine"),
     w(
       3,
       false,
       Via::Heatsync,
-      "nymn",
+      "ny_a",
       "dm: a much longer line to see how a whisper wraps across more than one row at a narrow width",
     ),
-    w(4, true, Via::Heatsync, "nymn", "got it"),
+    w(4, true, Via::Heatsync, "ny_a", "got it"),
   ];
   let people = mentions.iter().map(|m| (m.platform, m.login.to_string())).collect();
   Scene { chat, mentions, whispers, people }

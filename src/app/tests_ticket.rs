@@ -15,7 +15,7 @@ const PICK: &str = "https://cdn.7tv.app/emote/01SANTA/1x.webp";
 
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
-  let mut a = App::new(net, vec!["forsen kick:xqc yt:@abc".into()], false);
+  let mut a = App::new(net, vec!["fo_one kick:x_q yt:@abc".into()], false);
   a.dpi = 1.0;
   a.res.set_scale(a.scale());
   a.resized(720, 400);
@@ -34,13 +34,13 @@ fn asked(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<u32> {
 }
 
 fn twitch(a: &mut App, id: &str, text: &str) {
-  let raw = format!("@id={id};display-name=Bob;user-id=7 :bob!bob@bob.tmi.twitch.tv PRIVMSG #forsen :{text}");
-  a.on_chat("forsen", irc::to_chat(&irc::parse(&raw).unwrap()).unwrap().1);
+  let raw = format!("@id={id};display-name=Bob;user-id=7 :bob!bob@bob.tmi.twitch.tv PRIVMSG #fo_one :{text}");
+  a.on_chat("fo_one", irc::to_chat(&irc::parse(&raw).unwrap()).unwrap().1);
 }
 
 fn kick(a: &mut App, id: &str, text: &str) {
   let m = crate::net::relay::kick(&json!({"id": id, "username": "bob", "content": text})).unwrap();
-  a.on_relay(Platform::Kick, "xqc", vec![m], false);
+  a.on_relay(Platform::Kick, "x_q", vec![m], false);
 }
 
 fn youtube(a: &mut App, id: &str, text: &str) {
@@ -60,7 +60,7 @@ fn settle(a: &mut App) {
 
 // the rows the tab shows: (body, the pick for "santa")
 fn rows(a: &App) -> Vec<(String, Option<String>)> {
-  let i = a.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let i = a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   a.tabs[i]
     .view
     .msgs()
@@ -103,7 +103,7 @@ fn only_the_words_the_line_holds_take_a_pick() {
   let (mut a, _rx) = boot();
   twitch(&mut a, "1", &format!("hello santa{TK}"));
   a.on_net(NetEvent::Ticket(12345, santa()));
-  let i = a.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let i = a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   let m = a.tabs[i].view.last_msg().unwrap();
   let words: Vec<&str> = m.x.as_ref().unwrap().picks.iter().map(|p| &*p.0).collect();
   assert_eq!(words, ["santa"], "`other` is not in the line: a copied ticket draws nothing on another word");
@@ -117,12 +117,12 @@ fn a_pick_beats_the_rooms_copy_of_the_same_word() {
   let set = crate::emotes::providers::kick(&json!([
     {"name": "Global", "emotes": [{"id": 5, "name": "santa", "subscribers_only": false}]}
   ]));
-  a.on_net(NetEvent::KickEmotes("xqc".into(), set));
+  a.on_net(NetEvent::KickEmotes("x_q".into(), set));
   let word = |a: &mut App, text: &str| {
     kick(a, text, text);
-    let i = a.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let i = a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     let m = a.tabs[i].view.last_msg().unwrap().clone();
-    find_word(&mut a.res.sources(), "forsen", &m, 0, 5, "santa").map(|f| f.0.to_string())
+    find_word(&mut a.res.sources(), "fo_one", &m, 0, 5, "santa").map(|f| f.0.to_string())
   };
   assert_eq!(word(&mut a, "santa").as_deref(), Some("https://files.kick.com/emotes/5/fullsize"), "plain: the room's");
   a.on_net(NetEvent::Ticket(12345, santa()));
@@ -169,9 +169,9 @@ fn a_late_answer_puts_the_pick_on_the_row_already_drawn() {
 #[test]
 fn history_asks_and_repaints_and_a_shipped_record_needs_no_ticket() {
   let (mut a, mut rx) = boot();
-  let raw = format!("@id=h1;display-name=Bob;user-id=7 :bob!bob@bob.tmi.twitch.tv PRIVMSG #forsen :santa{TK}");
+  let raw = format!("@id=h1;display-name=Bob;user-id=7 :bob!bob@bob.tmi.twitch.tv PRIVMSG #fo_one :santa{TK}");
   let ev = irc::to_chat(&irc::parse(&raw).unwrap()).unwrap().1;
-  a.on_net(NetEvent::Backfill("forsen".into(), vec![ev]));
+  a.on_net(NetEvent::Backfill("fo_one".into(), vec![ev]));
   assert_eq!(rows(&a), [("santa".to_string(), None)], "history is never held");
   assert_eq!(asked(&mut rx), [12345]);
   a.on_net(NetEvent::Ticket(12345, santa()));

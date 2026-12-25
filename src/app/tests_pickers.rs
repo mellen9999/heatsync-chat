@@ -27,7 +27,7 @@ fn stream_lines_resolve_late() {
   use crate::model::color;
   use crate::model::stream_events::{Line, Tone};
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   let line = |ch: &str, color| Line {
     platform: Platform::Twitch,
     channel: ch.into(),
@@ -40,7 +40,7 @@ fn stream_lines_resolve_late() {
     game: "Chess".into(),
     train: None,
   };
-  let ft = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let ft = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   let last = |app: &App| app.tabs[ft].view.last_msg().map(|m| (m.color, m.user_id.to_string())).unwrap();
   app.on_stream(line("knut", None));
   app.on_stream(line("framed", Some(0x00ff00)));
@@ -67,11 +67,11 @@ fn stream_lines_resolve_late() {
 #[test]
 fn a_height_only_resize_paints_the_chat_again() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(420, 300);
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   for n in 0..40 {
     app.tabs[chat].chat().push(Message::system(now_ms(), Platform::Twitch, format!("line {n} with some words")));
@@ -95,12 +95,12 @@ fn a_height_only_resize_paints_the_chat_again() {
 #[test]
 fn the_card_asks_for_pronouns_once_and_shows_the_answer_beside_the_name() {
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.set.pronouns = true;
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   let person = |login: &str, uid: &str| {
     let mut m = Message::system(now_ms(), Platform::Twitch, "hi");
@@ -135,13 +135,13 @@ fn the_card_asks_for_pronouns_once_and_shows_the_answer_beside_the_name() {
 #[test]
 fn chat_logs_left_open_on_one_tab_keep_their_keys_to_that_tab() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
   (app.set.vi, app.mode) = (true, Mode::Normal);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
   let tab = |app: &App, n: &str| app.tabs.iter().position(|t| &*t.name == n).unwrap();
-  let (a, b) = (tab(&app, "forsen"), tab(&app, "xqc"));
+  let (a, b) = (tab(&app, "fo_one"), tab(&app, "x_q"));
   let line = |id: &str| {
     let mut m = Message::system(now_ms(), Platform::Twitch, "hello");
     m.kind = crate::model::message::Kind::Chat;
@@ -178,13 +178,13 @@ fn headless_picker_emoji() {
   use crate::emotes::{Emote, Provider};
   use crate::model::suggest::Kind as S;
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);
   let e = |url: &str| Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
   app.res.emotes.set(None, Provider::SevenTv, [("smirkCat".into(), e("https://cdn.7tv.app/emote/a/1x.webp"))].into());
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   app.enter_insert();
   let key = |app: &mut App, k: NamedKey| app.key_insert(Key::Named(k), None);
@@ -236,11 +236,11 @@ fn headless_picker_gifs() {
   use serde_json::json;
   crate::store::remove("recent-gifs");
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 400);
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   app.enter_insert();
   let gif_asks = |asked: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>| {
@@ -382,11 +382,11 @@ mod catalog_search {
 
   fn sign_in(app: &mut App) {
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -440,7 +440,7 @@ mod catalog_search {
   #[test]
   fn a_typed_word_lists_local_emotes_in_tabs_order() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     sign_in(&mut app);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
@@ -454,7 +454,7 @@ mod catalog_search {
       cw: 0,
     };
     let room = [("azqKEKb".into(), e("LONG")), ("zqkek".into(), e("TWIN")), ("zqKEK".into(), e("ROOM"))];
-    app.res.emotes.set(Some("forsen"), Provider::SevenTv, room.into());
+    app.res.emotes.set(Some("fo_one"), Provider::SevenTv, room.into());
     app.res.emotes.set(None, Provider::SevenTv, [("zqKEKW".into(), e("GLOB"))].into());
     let tab: Vec<String> =
       app.candidates("zqKEK", false).into_iter().filter(|c| c.emote).map(|c| c.name.into()).collect();
@@ -480,7 +480,7 @@ mod catalog_search {
   #[test]
   fn typing_searches_the_catalogs_and_a_pick_is_added_on_send() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     sign_in(&mut app);
     let e = Emote {
       url: "https://cdn.7tv.app/emote/LOCAL/1x.webp".into(),
@@ -562,7 +562,7 @@ mod catalog_search {
     use crate::emotes::resolve::find_word;
     use crate::model::message::{Kind, Message, Platform};
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     sign_in(&mut app);
     app.toggle_picker();
     type_word(&mut app, "zzonly");
@@ -582,7 +582,7 @@ mod catalog_search {
     };
     let resolves = |app: &mut App, who: &str, word: &str| {
       let m = line(who, word);
-      find_word(&mut app.res.sources(), "forsen", &m, 0, word.len(), word).is_some()
+      find_word(&mut app.res.sources(), "fo_one", &m, 0, word.len(), word).is_some()
     };
     // in the picker: other people's lines and your own
     for who in ["7", "1"] {
@@ -605,7 +605,7 @@ mod catalog_search {
     app.res.senders.put(7, crate::heatsync::senders::parse_set(&serde_json::json!([row])));
     let mut m = line("7", "zzonlyKek");
     m.ts = now_ms();
-    assert!(find_word(&mut app.res.sources(), "forsen", &m, 0, 9, "zzonlyKek").is_some());
+    assert!(find_word(&mut app.res.sources(), "fo_one", &m, 0, 9, "zzonlyKek").is_some());
     assert!(!resolves(&mut app, "8", "zzonlyKek"), "someone else's line");
   }
 
@@ -614,7 +614,7 @@ mod catalog_search {
   #[test]
   fn more_pages_follow_a_short_grid_and_bad_words_are_not_sent() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(420, 300);
@@ -648,7 +648,7 @@ mod catalog_search {
   #[test]
   fn part_of_a_name_finds_the_emote_exact_is_opt_in() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let e = Emote {
       url: "https://cdn.7tv.app/emote/LOCAL/1x.webp".into(),
       w: 28,
@@ -677,7 +677,7 @@ mod catalog_search {
   #[test]
   fn each_chip_hides_its_providers_tiles_local_and_remote() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let e = |url: &str| Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(
       None,
@@ -783,7 +783,7 @@ mod catalog_search {
   #[test]
   fn chips_choose_providers_are_kept_and_exact_narrows() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let e = Emote {
       url: "https://cdn.7tv.app/emote/LOCAL/1x.webp".into(),
       w: 28,
@@ -834,7 +834,7 @@ mod catalog_search {
   #[test]
   fn the_here_chip_is_the_setting_and_asks_no_catalog() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let e = Emote {
       url: "https://cdn.7tv.app/emote/LOCAL/1x.webp".into(),
       w: 28,
@@ -890,14 +890,14 @@ mod catalog_search {
 fn headless_picker_emoji_tab() {
   use crate::model::picker::Tab;
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 400);
   for t in &mut app.tabs {
     t.view.resize(720);
   }
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   app.enter_insert();
   app.toggle_picker();
@@ -950,7 +950,7 @@ fn a_recent_is_the_picture_you_used() {
   use crate::emotes::{Emote, Provider};
   use crate::model::picker::Sec;
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   let url = |id: &str| format!("https://cdn.7tv.app/emote/{id}/1x.webp");
   app.me = Some(crate::net::auth::Me {
     username: "m".into(),
@@ -968,7 +968,7 @@ fn a_recent_is_the_picture_you_used() {
   app.res.senders.lookup(1, "zqW", 0);
   app.res.senders.put(1, crate::heatsync::senders::parse_set(&serde_json::json!([mine])));
   let room = Emote { url: url("ROOM").into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
-  app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("zqW".into(), room)].into());
+  app.res.emotes.set(Some("fo_one"), Provider::SevenTv, [("zqW".into(), room)].into());
   let tiles = |app: &App| -> Vec<(Sec, String, String)> {
     let p = app.picker.as_ref().unwrap();
     (0..p.len()).filter_map(|i| p.item(i)).map(|i| (i.sec, i.name.to_string(), i.url.to_string())).collect()
@@ -986,7 +986,7 @@ fn a_recent_is_the_picture_you_used() {
   // in a room that does not hold it, the room's zqW is simply absent: never another zqW in its place. yours
   // is a tile there, and used, it is a recent of its own
   app.close_picker();
-  app.res.emotes.set(Some("forsen"), Provider::SevenTv, Default::default());
+  app.res.emotes.set(Some("fo_one"), Provider::SevenTv, Default::default());
   app.toggle_picker();
   let all = tiles(&app);
   assert!(all.iter().all(|t| t.0 != Sec::Recent), "the room's zqW is not here, and yours was not what was used");
@@ -1005,7 +1005,7 @@ fn emoji_only_drops_every_emote_from_the_colon_list_and_never_tab() {
   use crate::model::settings::ColonList;
   use crate::model::suggest::Kind;
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   let e = |id: &str| Emote {
     url: format!("https://cdn.7tv.app/emote/{id}/1x.webp").into(),
     w: 28,
@@ -1014,7 +1014,7 @@ fn emoji_only_drops_every_emote_from_the_colon_list_and_never_tab() {
     season: None,
     cw: 0,
   };
-  app.res.emotes.set(Some("forsen"), Provider::Ffz, [("catJAM".into(), e("CATJAM")), ("cat".into(), e("CAT"))].into());
+  app.res.emotes.set(Some("fo_one"), Provider::Ffz, [("catJAM".into(), e("CATJAM")), ("cat".into(), e("CAT"))].into());
   let list = |app: &App, colon: Option<ColonList>, w: &str| -> Vec<String> {
     app.candidates_in(w, false, colon).iter().map(|p| p.name.to_string()).collect()
   };

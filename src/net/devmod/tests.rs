@@ -48,13 +48,13 @@ const DEAD: &str = "http://127.0.0.1:1";
 const BANS: &str = "moderator:manage:banned_users";
 
 fn valid(scopes: &str) -> String {
-  format!(r#"{{"client_id":"APPID123456","login":"mellen","user_id":"77","scopes":[{scopes}]}}"#)
+  format!(r#"{{"client_id":"APPID123456","login":"me_dev","user_id":"77","scopes":[{scopes}]}}"#)
 }
 
 fn req(platform: Platform, verb: Verb) -> Req {
   Req {
     platform,
-    chan: "forsen".into(),
+    chan: "fo_one".into(),
     room: Some("100".into()),
     verb,
     login: "troll_one".into(),
@@ -143,7 +143,7 @@ async fn not_a_mod_is_a_plain_refusal_in_the_platforms_own_terms() {
 async fn a_kick_ban_goes_to_the_public_api_and_its_403_is_told_apart_by_kicks_own_scope_list() {
   let (c, k) = rig(Platform::Kick, "kick-token-1");
   let mut r = req(Platform::Kick, Verb::Timeout(300));
-  r.chan = "Forsen".into();
+  r.chan = "Fo_one".into();
   let (kick, seen) = script(vec![
     ("200 OK", r#"{"data":[{"broadcaster_user_id":11}]}"#),
     ("200 OK", r#"{"data":[{"broadcaster_user_id":22}]}"#),
@@ -152,7 +152,7 @@ async fn a_kick_ban_goes_to_the_public_api_and_its_403_is_told_apart_by_kicks_ow
   .await;
   assert_eq!(act(&c, hosts(DEAD, &kick, DEAD, DEAD), &k, &r).await, Ok(()));
   let seen = seen.await.unwrap();
-  assert!(seen[0].starts_with("GET /channels?slug=forsen "), "{}", seen[0]);
+  assert!(seen[0].starts_with("GET /channels?slug=fo_one "), "{}", seen[0]);
   assert!(seen[1].starts_with("GET /channels?slug=troll-one "), "{}", seen[1]);
   assert!(seen[2].starts_with("POST /moderation/bans "), "{}", seen[2]);
   assert!(seen.iter().all(|s| s.to_lowercase().contains("authorization: bearer kick-token-1")));

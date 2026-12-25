@@ -21,13 +21,13 @@ fn said(nick: &str, body: &str) -> Message {
 // three chat lines in a small window, drawn once so the box knows where its text is
 fn room() -> (App, Rx) {
   let (net, rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(640, 240);
   app.relayout_body();
   for (n, b) in [("alice", "one two three"), ("bob", "four five six"), ("carol", "seven eight nine")] {
-    app.on_chat("forsen", Chat::Msg(said(n, b)));
+    app.on_chat("fo_one", Chat::Msg(said(n, b)));
   }
   app.redraw();
   (app, rx)
@@ -190,13 +190,13 @@ fn a_click_elsewhere_lets_the_pick_go() {
 #[test]
 fn dragging_past_the_top_scrolls_and_the_pick_keeps_its_lines() {
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(640, 240);
   app.relayout_body();
   for n in 0..60 {
-    app.on_chat("forsen", Chat::Msg(said("bob", &format!("line {n}"))));
+    app.on_chat("fo_one", Chat::Msg(said("bob", &format!("line {n}"))));
   }
   app.redraw();
   let (x, y) = (app.rows_area().right() - 2, row_y(&app, 0));
@@ -252,7 +252,7 @@ fn a_line_with_links_has_an_open_and_a_copy_row_for_each_one() {
   app.canvas.resize(1600, 240);
   app.relayout_body();
   app.on_chat(
-    "forsen",
+    "fo_one",
     Chat::Msg(said("dave", "see heatsync.org/live and https://www.example.org/a?b=1 and heatsync.org/live")),
   );
   app.redraw();

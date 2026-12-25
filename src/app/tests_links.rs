@@ -35,16 +35,16 @@ fn kicks(app: &App, i: usize) -> Vec<&str> {
 
 #[test]
 fn a_restored_tab_is_not_asked_again() {
-  let (_app, mut rx) = boot(&["forsen", "xqc kick:xqc"]);
+  let (_app, mut rx) = boot(&["fo_one", "x_q kick:x_q"]);
   assert!(asked(&mut rx).is_empty(), "boot lays out what you saved, it does not re-merge it");
 }
 
 #[test]
 fn a_new_twitch_tab_asks_once() {
-  let (mut app, mut rx) = boot(&["forsen"]);
+  let (mut app, mut rx) = boot(&["fo_one"]);
   let _ = asked(&mut rx);
-  app.add_tab(&Spec::from_line("xqc").unwrap());
-  assert_eq!(asked(&mut rx), [Box::from("xqc")]);
+  app.add_tab(&Spec::from_line("x_q").unwrap());
+  assert_eq!(asked(&mut rx), [Box::from("x_q")]);
   // every feed already named: nothing to ask
   app.add_tab(&Spec::from_line("big kick:big yt:@big").unwrap());
   assert!(asked(&mut rx).is_empty());
@@ -52,21 +52,21 @@ fn a_new_twitch_tab_asks_once() {
 
 #[test]
 fn the_answer_fills_the_tab_and_is_saved() {
-  let (mut app, mut rx) = boot(&["forsen"]);
-  app.add_tab(&Spec::from_line("xqc").unwrap());
+  let (mut app, mut rx) = boot(&["fo_one"]);
+  app.add_tab(&Spec::from_line("x_q").unwrap());
   let _ = asked(&mut rx);
-  app.on_links("xqc", Some("xqc".into()), None);
-  let i = at(&app, "xqc");
-  assert_eq!(kicks(&app, i), ["xqc"]);
+  app.on_links("x_q", Some("x_q".into()), None);
+  let i = at(&app, "x_q");
+  assert_eq!(kicks(&app, i), ["x_q"]);
   let lines: Vec<String> = crate::store::load_tabs().iter().map(|l| l.to_string()).collect();
-  assert!(lines.iter().any(|l| l.contains("kick:xqc")), "the leg is the tab's now: {lines:?}");
+  assert!(lines.iter().any(|l| l.contains("kick:x_q")), "the leg is the tab's now: {lines:?}");
 }
 
 #[test]
 fn a_kick_leg_taken_off_stays_off() {
-  let (mut app, mut rx) = boot(&["xqc kick:xqc"]);
-  let i = at(&app, "xqc");
-  app.edit_tab(i, &Spec::from_line("xqc").unwrap());
+  let (mut app, mut rx) = boot(&["x_q kick:x_q"]);
+  let i = at(&app, "x_q");
+  app.edit_tab(i, &Spec::from_line("x_q").unwrap());
   assert!(asked(&mut rx).is_empty(), "an edit is not a new tab");
   assert!(kicks(&app, i).is_empty());
   app.activate(i);
@@ -76,11 +76,11 @@ fn a_kick_leg_taken_off_stays_off() {
 
 #[test]
 fn a_late_answer_never_adds_a_second_kick_leg() {
-  let (mut app, mut rx) = boot(&["forsen"]);
-  app.add_tab(&Spec::from_line("xqc kick:other").unwrap());
+  let (mut app, mut rx) = boot(&["fo_one"]);
+  app.add_tab(&Spec::from_line("x_q kick:other").unwrap());
   let _ = asked(&mut rx);
-  app.on_links("xqc", Some("xqc".into()), None);
-  assert_eq!(kicks(&app, at(&app, "xqc")), ["other"], "the kick you named is the tab's");
+  app.on_links("x_q", Some("x_q".into()), None);
+  assert_eq!(kicks(&app, at(&app, "x_q")), ["other"], "the kick you named is the tab's");
 }
 
 fn sent(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<Platform> {
@@ -94,11 +94,11 @@ fn sent(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<Platform> {
 
 fn twitch_only(app: &mut App) {
   app.me = Some(crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: Some(1),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -108,9 +108,9 @@ fn twitch_only(app: &mut App) {
 
 #[test]
 fn a_merged_send_leaves_out_a_feed_you_are_not_on() {
-  let (mut app, mut rx) = boot(&["xqc kick:xqc"]);
+  let (mut app, mut rx) = boot(&["x_q kick:x_q"]);
   twitch_only(&mut app);
-  app.activate(at(&app, "xqc"));
+  app.activate(at(&app, "x_q"));
   let _ = sent(&mut rx);
   app.line.set_text("hello".into());
   app.send();
@@ -119,9 +119,9 @@ fn a_merged_send_leaves_out_a_feed_you_are_not_on() {
 
 #[test]
 fn a_feed_sent_to_alone_still_goes_so_the_reason_shows() {
-  let (mut app, mut rx) = boot(&["kick:xqc"]);
+  let (mut app, mut rx) = boot(&["kick:x_q"]);
   twitch_only(&mut app);
-  let i = app.tabs.iter().position(|t| t.sources == [(Platform::Kick, "xqc".into())]).unwrap();
+  let i = app.tabs.iter().position(|t| t.sources == [(Platform::Kick, "x_q".into())]).unwrap();
   app.activate(i);
   let _ = sent(&mut rx);
   app.line.set_text("hello".into());

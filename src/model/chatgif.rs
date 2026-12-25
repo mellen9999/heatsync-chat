@@ -325,7 +325,7 @@ mod tests {
   }
 
   fn wire(over: Value) -> Value {
-    let mut v = json!({"type": "chat:gif", "platform": "twitch", "channel": "Forsen", "messageId": "m-1",
+    let mut v = json!({"type": "chat:gif", "platform": "twitch", "channel": "Fo_one", "messageId": "m-1",
       "gifs": [{"text": CAPTION, "url": GIPHY}]});
     for (k, x) in over.as_object().unwrap() {
       v[k] = x.clone();
@@ -336,15 +336,15 @@ mod tests {
   #[test]
   fn a_frame_names_one_line_in_one_room() {
     let f = frame(&wire(json!({}))).unwrap();
-    assert_eq!((&*f.key, &*f.id, &*f.pic.text, &*f.pic.url), ("forsen", "m-1", CAPTION, GIPHY));
-    assert_eq!(&*frame(&wire(json!({"channel": "#Forsen"}))).unwrap().key, "forsen", "a # is not part of the room");
+    assert_eq!((&*f.key, &*f.id, &*f.pic.text, &*f.pic.url), ("fo_one", "m-1", CAPTION, GIPHY));
+    assert_eq!(&*frame(&wire(json!({"channel": "#Fo_one"}))).unwrap().key, "fo_one", "a # is not part of the room");
   }
 
   #[test]
   fn a_frame_that_names_nothing_trusted_is_nothing() {
     for over in [
       json!({"platform": "kick"}),
-      json!({"platform": "twitch ", "channel": "forsen"}),
+      json!({"platform": "twitch ", "channel": "fo_one"}),
       json!({"channel": ""}),
       json!({"channel": "not a room"}),
       json!({"channel": 5}),

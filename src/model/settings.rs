@@ -1425,7 +1425,7 @@ mod tests {
     assert_eq!(local_cmd("/feed x"), None);
     assert_eq!(local_cmd("/status"), Some(Local::Status(None)));
     assert_eq!(local_cmd("/Status #SomeChannel"), Some(Local::Status(Some("somechannel".into()))));
-    assert_eq!(local_cmd("/modes forsen"), Some(Local::Status(Some("forsen".into()))));
+    assert_eq!(local_cmd("/modes fo_one"), Some(Local::Status(Some("fo_one".into()))));
     assert_eq!(local_cmd("/help ban"), Some(Local::Help("/ban".into())));
     assert_eq!(local_cmd("/?  /ban"), Some(Local::Help("/ban".into())));
     assert_eq!(local_cmd("/help nosuchthing"), None);

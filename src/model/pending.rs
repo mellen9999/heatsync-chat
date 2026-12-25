@@ -188,18 +188,18 @@ mod tests {
 
   fn two() -> Pending {
     let mut p = Pending::default();
-    p.track(0, "s1", vec![leg(Twitch, "forsen", "gg wp"), leg(Kick, "forsen", "gg wp")]);
+    p.track(0, "s1", vec![leg(Twitch, "fo_one", "gg wp"), leg(Kick, "fo_one", "gg wp")]);
     p
   }
 
   #[test]
   fn an_echo_confirms_its_leg() {
     let mut p = two();
-    assert!(p.echo(Twitch, "Forsen", "gg wp"), "case of the room does not matter");
-    assert!(!p.echo(Twitch, "forsen", "gg wp"), "a leg confirms once");
-    assert!(!p.echo(Kick, "forsen", "gg"), "other words");
-    assert!(!p.echo(Youtube, "forsen", "gg wp"), "another feed");
-    assert!(p.echo(Kick, "forsen", "gg wp"));
+    assert!(p.echo(Twitch, "Fo_one", "gg wp"), "case of the room does not matter");
+    assert!(!p.echo(Twitch, "fo_one", "gg wp"), "a leg confirms once");
+    assert!(!p.echo(Kick, "fo_one", "gg"), "other words");
+    assert!(!p.echo(Youtube, "fo_one", "gg wp"), "another feed");
+    assert!(p.echo(Kick, "fo_one", "gg wp"));
     assert!(p.due(TIMEOUT_MS).is_empty() && p.0.is_empty(), "all confirmed: nothing to tell, nothing kept");
   }
 
@@ -219,10 +219,10 @@ mod tests {
   #[test]
   fn heatsync_filing_a_leg_under_the_send_confirms_it() {
     let mut p = two();
-    p.filed(Kick, "forsen", "other");
-    p.filed(Kick, "forsen", "s1");
-    assert!(!p.echo(Kick, "forsen", "gg wp"), "already confirmed");
-    assert_eq!(p.due(TIMEOUT_MS)[0].1.legs, vec![(Twitch, "forsen".into())]);
+    p.filed(Kick, "fo_one", "other");
+    p.filed(Kick, "fo_one", "s1");
+    assert!(!p.echo(Kick, "fo_one", "gg wp"), "already confirmed");
+    assert_eq!(p.due(TIMEOUT_MS)[0].1.legs, vec![(Twitch, "fo_one".into())]);
   }
 
   #[test]
@@ -230,10 +230,10 @@ mod tests {
     let mut p = two();
     assert_eq!(p.next_due(), Some(TIMEOUT_MS));
     assert!(p.due(TIMEOUT_MS - 1).is_empty());
-    p.echo(Twitch, "forsen", "gg wp");
+    p.echo(Twitch, "fo_one", "gg wp");
     let due = p.due(TIMEOUT_MS);
     assert_eq!(due.len(), 1);
-    assert_eq!((&*due[0].0, due[0].1.legs.clone()), ("s1", vec![(Kick, "forsen".into())]));
+    assert_eq!((&*due[0].0, due[0].1.legs.clone()), ("s1", vec![(Kick, "fo_one".into())]));
     assert!(p.due(TIMEOUT_MS + 1).is_empty(), "told once");
     assert_eq!(p.next_due(), None);
   }
@@ -241,8 +241,8 @@ mod tests {
   #[test]
   fn retry_resends_only_the_missing_leg_under_the_same_id() {
     let mut p = two();
-    p.posted("s1", Kick, "forsen", false);
-    p.echo(Twitch, "forsen", "gg wp");
+    p.posted("s1", Kick, "fo_one", false);
+    p.echo(Twitch, "fo_one", "gg wp");
     assert!(p.retry(5).is_none(), "nothing told yet");
     assert!(p.due(TIMEOUT_MS)[0].1.retry, "the refused kick leg can go again");
     let r = p.retry(TIMEOUT_MS + 5).unwrap();
@@ -256,7 +256,7 @@ mod tests {
   #[test]
   fn a_twitch_leg_never_echoed_is_resent() {
     let mut p = two();
-    p.echo(Kick, "forsen", "gg wp");
+    p.echo(Kick, "fo_one", "gg wp");
     p.due(TIMEOUT_MS);
     let r = p.retry(TIMEOUT_MS).unwrap();
     assert_eq!(r.legs.iter().map(|l| l.platform).collect::<Vec<_>>(), vec![Twitch]);
@@ -265,18 +265,18 @@ mod tests {
   #[test]
   fn a_kick_leg_whose_post_may_have_landed_is_never_resent() {
     let mut p = two();
-    p.echo(Twitch, "forsen", "gg wp");
+    p.echo(Twitch, "fo_one", "gg wp");
     // waiting on kick's job: not known to be unsent
     let due = p.due(TIMEOUT_MS);
     assert!(!due[0].1.retry, "the notice has nothing to offer");
     let r = p.retry(TIMEOUT_MS).unwrap();
     assert!(r.legs.is_empty());
     // heatsync took the POST: it may be in chat
-    p.posted("s1", Kick, "forsen", true);
+    p.posted("s1", Kick, "fo_one", true);
     let r = p.retry(TIMEOUT_MS).unwrap();
     assert!(r.legs.is_empty());
     // and a later "refused" word cannot turn it back into a resend
-    p.posted("s1", Kick, "forsen", false);
+    p.posted("s1", Kick, "fo_one", false);
     assert!(p.retry(TIMEOUT_MS).unwrap().legs.is_empty());
   }
 

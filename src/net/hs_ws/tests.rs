@@ -99,10 +99,10 @@ fn push_frames_become_events_and_bad_ones_become_nothing() {
     assert!(got(bad.clone()).is_empty(), "{bad}");
   }
   // a rule match: checked, bounded, and nothing at all when it lacks what a row needs
-  let hit = json!({"type": "mention:rule-match", "data": {"ruleId": 3, "pattern": "gg", "channel": "Forsen",
+  let hit = json!({"type": "mention:rule-match", "data": {"ruleId": 3, "pattern": "gg", "channel": "Fo_one",
     "platform": "twitch", "username": "bob", "snippet": "gg wp"}});
   assert!(
-    matches!(got(hit.clone()).as_slice(), [NetEvent::RuleHit(h)] if &*h.channel == "forsen" && &*h.user == "bob")
+    matches!(got(hit.clone()).as_slice(), [NetEvent::RuleHit(h)] if &*h.channel == "fo_one" && &*h.user == "bob")
   );
   for bad in [
     json!({"type": "mention:rule-match"}),
@@ -168,16 +168,16 @@ fn a_followed_channel_going_live_is_a_stream_line() {
   let mut st = State::default();
   st.gate.start(0);
   let v =
-    json!({"type": "follow:stream:online", "platform": "twitch", "channel": "Ennortix", "game": "Chess", "title": "x"});
+    json!({"type": "follow:stream:online", "platform": "twitch", "channel": "En_demo1", "game": "Chess", "title": "x"});
   assert!(dispatch(&v, &mut st, &out).is_none());
   // the followed list hears it first, then the chat gets its line
   let Ok(NetEvent::FollowChange(c)) = rx.try_recv() else { panic!("no list change") };
-  assert_eq!((&*c.key, &*c.game, &*c.name), ("ennortix", "Chess", ""));
+  assert_eq!((&*c.key, &*c.game, &*c.name), ("en_demo1", "Chess", ""));
   let Ok(NetEvent::Stream(l)) = rx.try_recv() else { panic!("no line") };
-  assert_eq!((&*l.channel, &*l.text), ("ennortix", "[ennortix] ◆ went live — Chess"));
+  assert_eq!((&*l.channel, &*l.text), ("en_demo1", "[en_demo1] ◆ went live — Chess"));
   // the room reporting the same go-live is the same line: not shown twice
-  apply(&mut st, Cmd::Join(Platform::Twitch, "ennortix".into()));
-  let room = json!({"type": "stream:online", "platform": "twitch", "channel": "ennortix", "game": "Chess"});
+  apply(&mut st, Cmd::Join(Platform::Twitch, "en_demo1".into()));
+  let room = json!({"type": "stream:online", "platform": "twitch", "channel": "en_demo1", "game": "Chess"});
   dispatch(&room, &mut st, &out);
   assert!(rx.try_recv().is_err());
   // a followed go-live inside the connect window (heatsync's catch-up of ones you just missed) still
@@ -230,7 +230,7 @@ fn follow_history_keeps_recent_switched_and_offline_rows_only() {
   let mut st = State::default();
   let now = crate::util::time::now_ms();
   let row = |ty: &str, ago: i64| {
-    json!({"type": ty, "platform": "twitch", "channel": "Ennortix", "game": "Chess", "prevGame": "Go",
+    json!({"type": ty, "platform": "twitch", "channel": "En_demo1", "game": "Chess", "prevGame": "Go",
     "time": now - ago, "color": "#00ff00", "userId": "99"})
   };
   let rows = vec![
@@ -246,8 +246,8 @@ fn follow_history_keeps_recent_switched_and_offline_rows_only() {
   let got: Vec<_> = got.iter().map(|(t, l)| (now - t, &*l.text, l.color, l.user_id.as_deref())).collect();
   assert_eq!(got.len(), 2);
   assert!(got[0].0 >= 120_000 && got[1].0 >= 60_000, "oldest first, at their own times");
-  assert_eq!((got[0].1, got[0].2, got[0].3), ("[ennortix] ◆ went offline", Some(0x00ff00), Some("99")));
-  assert_eq!(got[1].1, "[ennortix] ◆ switched to Chess");
+  assert_eq!((got[0].1, got[0].2, got[0].3), ("[en_demo1] ◆ went offline", Some(0x00ff00), Some("99")));
+  assert_eq!(got[1].1, "[en_demo1] ◆ switched to Chess");
   // bounded: 200 rows are read, no more
   let many: Vec<_> = (0..500).map(|_| row("follow:stream:offline", 1000)).collect();
   dispatch(&json!({"type": "follow:history", "events": many}), &mut st, &out);
@@ -262,8 +262,8 @@ fn the_followed_list_hears_follow_frames_and_the_snapshot_only() {
   let out = Out::Pipe(tx);
   let mut st = State::default();
   st.gate.start(0);
-  apply(&mut st, Cmd::Join(Platform::Twitch, "ennortix".into()));
-  let room = json!({"type": "stream:online", "platform": "twitch", "channel": "ennortix", "game": "Chess"});
+  apply(&mut st, Cmd::Join(Platform::Twitch, "en_demo1".into()));
+  let room = json!({"type": "stream:online", "platform": "twitch", "channel": "en_demo1", "game": "Chess"});
   dispatch(&room, &mut st, &out);
   assert!(!rx.try_iter().any(|e| matches!(e, NetEvent::FollowChange(_))), "a room's own news is not a follow");
   for bad in [json!({"platform": "twitch", "channel": "a b"}), json!({"platform": "youtube", "channel": "x"})] {
@@ -291,7 +291,7 @@ fn a_kick_removal_says_how_long() {
   let (tx, rx) = std::sync::mpsc::channel();
   let out = Out::Pipe(tx);
   let mut st = State::default();
-  let f = |action: &str, user: &str| json!({"type": "kick-moderation", "channel": "xqc", "action": action, "username": user, "durationSec": 300});
+  let f = |action: &str, user: &str| json!({"type": "kick-moderation", "channel": "x_q", "action": action, "username": user, "durationSec": 300});
   let got = |rx: &std::sync::mpsc::Receiver<NetEvent>| match rx.try_recv() {
     Ok(NetEvent::RelayClear { login, penalty, .. }) => Some((login.to_string(), penalty)),
     _ => None,
@@ -318,7 +318,7 @@ fn a_kick_timeout_with_no_length_is_not_a_ban_and_names_its_moderator() {
     }
   };
   let base = |extra: Value| {
-    let mut v = json!({"type": "kick-moderation", "channel": "xqc", "action": "timeout", "username": "bob"});
+    let mut v = json!({"type": "kick-moderation", "channel": "x_q", "action": "timeout", "username": "bob"});
     v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
     v
   };
@@ -343,7 +343,7 @@ fn a_kick_unban_names_the_person_and_the_moderator() {
   let out = Out::Pipe(tx);
   let mut st = State::default();
   let f = |user: Value, extra: Value| {
-    let mut v = json!({"type": "kick-moderation", "platform": "kick", "channel": "xqc", "action": "unban", "username": user, "timestamp": 1});
+    let mut v = json!({"type": "kick-moderation", "platform": "kick", "channel": "x_q", "action": "unban", "username": user, "timestamp": 1});
     v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
     v
   };
@@ -354,7 +354,7 @@ fn a_kick_unban_names_the_person_and_the_moderator() {
   let one = got(f(json!("Bob"), json!({"moderator": "Mod One"})));
   assert!(
     matches!(one.as_slice(), [NetEvent::RelayUnban { platform: Platform::Kick, key, login, by }]
-      if &**key == "xqc" && &**login == "bob" && &**by == "Mod One"),
+      if &**key == "x_q" && &**login == "bob" && &**by == "Mod One"),
     "an unban lifts, it is not a ban"
   );
   let bare = got(f(json!("bob"), json!({})));
@@ -375,36 +375,36 @@ fn a_kick_room_mode_frame_is_the_modes_that_moved() {
   let (tx, rx) = std::sync::mpsc::channel();
   let out = Out::Pipe(tx);
   let mut st = State::default();
-  st.rooms.insert(("kick", "xqc".into()));
+  st.rooms.insert(("kick", "x_q".into()));
   let f = |ch: &str, platform: &str, extra: Value| {
     let mut v = json!({"type": "stream:room-mode", "platform": platform, "channel": ch});
     v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
     v
   };
   assert!(
-    dispatch(&f("XQC", "kick", json!({"slow": 3, "subs": true, "emote": false, "followers": 10})), &mut st, &out)
+    dispatch(&f("X_Q", "kick", json!({"slow": 3, "subs": true, "emote": false, "followers": 10})), &mut st, &out)
       .is_none()
   );
   let got: Vec<_> = rx.try_iter().collect();
   assert!(matches!(got.as_slice(), [NetEvent::RelayModes { platform: Platform::Kick, key, sets }]
-  if &**key == "xqc" && sets == &[
+  if &**key == "x_q" && sets == &[
     Set { mode: Mode::Slow, on: Some(3) }, Set { mode: Mode::Subs, on: Some(0) },
     Set { mode: Mode::Emote, on: None }, Set { mode: Mode::Followers, on: Some(10) },
   ]));
   // off: slow 0 and followers -1
-  dispatch(&f("xqc", "kick", json!({"slow": 0, "followers": -1})), &mut st, &out);
+  dispatch(&f("x_q", "kick", json!({"slow": 0, "followers": -1})), &mut st, &out);
   let off: Vec<_> = rx.try_iter().collect();
   assert!(matches!(off.as_slice(), [NetEvent::RelayModes { sets, .. }]
     if sets == &[Set { mode: Mode::Slow, on: None }, Set { mode: Mode::Followers, on: None }]));
   // not our room, not kick, a hostile name, no modes, wrong types: nothing
-  dispatch(&f("forsen", "kick", json!({"slow": 3})), &mut st, &out);
-  dispatch(&f("xqc", "twitch", json!({"slow": 3})), &mut st, &out);
+  dispatch(&f("fo_one", "kick", json!({"slow": 3})), &mut st, &out);
+  dispatch(&f("x_q", "twitch", json!({"slow": 3})), &mut st, &out);
   dispatch(&f("x q\n", "kick", json!({"slow": 3})), &mut st, &out);
-  dispatch(&f("xqc", "kick", json!({})), &mut st, &out);
-  dispatch(&f("xqc", "kick", json!({"slow": "3", "subs": 1, "emote": null, "followers": "x"})), &mut st, &out);
+  dispatch(&f("x_q", "kick", json!({})), &mut st, &out);
+  dispatch(&f("x_q", "kick", json!({"slow": "3", "subs": 1, "emote": null, "followers": "x"})), &mut st, &out);
   assert!(rx.try_iter().next().is_none());
   // a long wait is bounded
-  dispatch(&f("xqc", "kick", json!({"slow": 9_000_000_000_i64, "followers": 9_000_000_000_i64})), &mut st, &out);
+  dispatch(&f("x_q", "kick", json!({"slow": 9_000_000_000_i64, "followers": 9_000_000_000_i64})), &mut st, &out);
   let big: Vec<_> = rx.try_iter().collect();
   assert!(matches!(big.as_slice(), [NetEvent::RelayModes { sets, .. }]
     if sets == &[Set { mode: Mode::Slow, on: Some(86_400) }, Set { mode: Mode::Followers, on: Some(129_600) }]));
@@ -423,7 +423,7 @@ fn a_kick_raid_in_is_a_raid_line_in_its_own_room_only() {
   let got: Vec<_> = rx.try_iter().collect();
   assert!(matches!(got.as_slice(), [NetEvent::Stream(l)]
       if l.tone == stream_events::Tone::Raid && &*l.text == "[alpha] ◆ Big Raider raided in with 346 viewers"));
-  dispatch(&f("forsen", "kick", json!("x"), json!(1)), &mut st, &out);
+  dispatch(&f("fo_one", "kick", json!("x"), json!(1)), &mut st, &out);
   dispatch(&f("alpha", "twitch", json!("x"), json!(1)), &mut st, &out);
   dispatch(&f("al pha\n", "kick", json!("x"), json!(1)), &mut st, &out);
   dispatch(&f("alpha", "kick", json!(""), json!(1)), &mut st, &out);
@@ -438,10 +438,10 @@ fn a_kick_delete_names_the_line() {
   let (tx, rx) = std::sync::mpsc::channel();
   let out = Out::Pipe(tx);
   let mut st = State::default();
-  let del = |id: Value| json!({"type": "kick-moderation", "channel": "xqc", "action": "delete", "messageId": id, "timestamp": 1});
+  let del = |id: Value| json!({"type": "kick-moderation", "channel": "x_q", "action": "delete", "messageId": id, "timestamp": 1});
   dispatch(&del(json!("0b1c-uuid")), &mut st, &out);
   match rx.try_recv() {
-    Ok(NetEvent::RelayDelete { key, id, .. }) => assert_eq!((&*key, &*id), ("xqc", "0b1c-uuid")),
+    Ok(NetEvent::RelayDelete { key, id, .. }) => assert_eq!((&*key, &*id), ("x_q", "0b1c-uuid")),
     _ => panic!("no delete"),
   }
   for junk in [json!("a b"), json!(""), json!(7), Value::Null] {
@@ -555,19 +555,19 @@ fn a_youtube_frame_hands_over_each_face_ahead_of_its_lines() {
 #[test]
 fn apply_validates_and_dedupes() {
   let mut st = State::default();
-  assert_eq!(apply(&mut st, Cmd::Join(Platform::Kick, "xqc".into())).len(), 1);
-  assert!(apply(&mut st, Cmd::Join(Platform::Kick, "xqc".into())).is_empty());
+  assert_eq!(apply(&mut st, Cmd::Join(Platform::Kick, "x_q".into())).len(), 1);
+  assert!(apply(&mut st, Cmd::Join(Platform::Kick, "x_q".into())).is_empty());
   assert!(apply(&mut st, Cmd::Join(Platform::Kick, "bad name".into())).is_empty());
   assert_eq!(apply(&mut st, Cmd::YtSub("@handle".into())).len(), 2, "subscribe + room join");
-  let f = apply(&mut st, Cmd::Leave(Platform::Kick, "xqc".into()));
+  let f = apply(&mut st, Cmd::Leave(Platform::Kick, "x_q".into()));
   assert_eq!((f.len(), &f[0]["type"]), (1, &json!("channel:leave")));
 }
 
 #[test]
 fn cosmetic_changed_keeps_each_id_in_its_own_namespace() {
-  let v = json!({"type": "cosmetic:changed", "ids": ["37005319", "kick_5", "yt_UC1", 7, "x"]});
+  let v = json!({"type": "cosmetic:changed", "ids": ["10000003", "kick_5", "yt_UC1", 7, "x"]});
   // a bare id refreshes the twitch chatter and a native account of that id; kick_5 only kick 5
-  assert_eq!(cosmetic_ids(&v), vec![PaintId::Native("37005319".into()), PaintId::Twitch(37005319), PaintId::Kick(5)]);
+  assert_eq!(cosmetic_ids(&v), vec![PaintId::Native("10000003".into()), PaintId::Twitch(10000003), PaintId::Kick(5)]);
   assert!(cosmetic_ids(&json!({"type": "cosmetic:changed"})).is_empty());
 }
 
@@ -715,22 +715,22 @@ fn a_typing_frame_is_a_user_id_and_nothing_else() {
 #[test]
 fn leaving_a_room_forgets_its_resume_seq() {
   let mut st = State::default();
-  for (p, c) in [(Platform::Kick, "xqc"), (Platform::Twitch, "forsen")] {
+  for (p, c) in [(Platform::Kick, "x_q"), (Platform::Twitch, "fo_one")] {
     apply(&mut st, Cmd::Join(p, c.into()));
   }
   apply(&mut st, Cmd::YtSub("@Chan".into()));
-  for ch in ["kick/xqc", "twitch/forsen", "youtube/chan"] {
+  for ch in ["kick/x_q", "twitch/fo_one", "youtube/chan"] {
     st.seqs.note(ch, 7);
   }
-  apply(&mut st, Cmd::Leave(Platform::Kick, "xqc".into()));
-  apply(&mut st, Cmd::Leave(Platform::Twitch, "forsen".into()));
+  apply(&mut st, Cmd::Leave(Platform::Kick, "x_q".into()));
+  apply(&mut st, Cmd::Leave(Platform::Twitch, "fo_one".into()));
   apply(&mut st, Cmd::YtUnsub("@Chan".into()));
   assert!(st.seqs.is_empty());
 }
 
 fn numbered(ch: &str, seq: u64) -> Value {
   let gif = "https://media.giphy.com/media/joSNxeswxuc74Juo8X/giphy.gif";
-  json!({"type": "chat:gif", "platform": "twitch", "channel": "forsen", "messageId": format!("m{seq}"),
+  json!({"type": "chat:gif", "platform": "twitch", "channel": "fo_one", "messageId": format!("m{seq}"),
     "gifs": [{"text": "[Mood Lol GIF by Giphy]", "url": gif}], "_ch": ch, "_seq": seq})
 }
 
@@ -741,15 +741,15 @@ fn every_room_kind_is_counted_for_the_resume_and_a_replayed_frame_is_not_drawn_t
   let (tx, rx) = std::sync::mpsc::channel();
   let out = Out::Pipe(tx);
   let mut st = State::default();
-  apply(&mut st, Cmd::Join(Platform::Twitch, "forsen".into()));
-  apply(&mut st, Cmd::Join(Platform::Kick, "xqc".into()));
+  apply(&mut st, Cmd::Join(Platform::Twitch, "fo_one".into()));
+  apply(&mut st, Cmd::Join(Platform::Kick, "x_q".into()));
   apply(&mut st, Cmd::YtSub("@Chan".into()));
   assert!(ack(&st).is_none(), "nothing heard, nothing to resume");
   for seq in [4, 5] {
-    dispatch(&numbered("twitch/forsen", seq), &mut st, &out);
+    dispatch(&numbered("twitch/fo_one", seq), &mut st, &out);
   }
-  let kick = json!({"type": "kick-chat-message", "_ch": "kick/xqc", "_seq": 9,
-    "data": {"id": "k1", "content": "hi", "sender": {"username": "bo", "id": 3}, "channel": "xqc"}});
+  let kick = json!({"type": "kick-chat-message", "_ch": "kick/x_q", "_seq": 9,
+    "data": {"id": "k1", "content": "hi", "sender": {"username": "bo", "id": 3}, "channel": "x_q"}});
   dispatch(&kick, &mut st, &out);
   let yt = json!({"type": "chat:origin_broadcast", "_ch": "youtube/chan", "_seq": 2});
   dispatch(&yt, &mut st, &out);
@@ -761,20 +761,20 @@ fn every_room_kind_is_counted_for_the_resume_and_a_replayed_frame_is_not_drawn_t
     .map(|c| (c["channel"].as_str().unwrap().to_owned(), c["lastSeq"].as_u64().unwrap()))
     .collect();
   got.sort();
-  assert_eq!(got, [("kick/xqc".to_owned(), 9), ("twitch/forsen".to_owned(), 5), ("youtube/chan".to_owned(), 2)]);
+  assert_eq!(got, [("kick/x_q".to_owned(), 9), ("twitch/fo_one".to_owned(), 5), ("youtube/chan".to_owned(), 2)]);
   // the server sends 4 and 5 again after the drop: heard once each, drawn once
   let drawn = |rx: &std::sync::mpsc::Receiver<NetEvent>| {
     std::iter::from_fn(|| rx.try_recv().ok()).filter(|e| matches!(e, NetEvent::Gif(_))).count()
   };
   assert_eq!(drawn(&rx), 2);
   for seq in [4, 5] {
-    dispatch(&numbered("twitch/forsen", seq), &mut st, &out);
+    dispatch(&numbered("twitch/fo_one", seq), &mut st, &out);
   }
   assert_eq!(drawn(&rx), 0, "the replay is not drawn again");
   // a late number below the highest, never heard, is a frame like any other (workers are not in strict order)
-  dispatch(&numbered("twitch/forsen", 3), &mut st, &out);
+  dispatch(&numbered("twitch/fo_one", 3), &mut st, &out);
   assert_eq!(drawn(&rx), 1);
-  assert_eq!(st.seqs.top("twitch/forsen"), Some(5));
+  assert_eq!(st.seqs.top("twitch/fo_one"), Some(5));
 }
 
 #[test]
@@ -782,13 +782,13 @@ fn a_numbered_frame_from_a_room_we_are_not_in_takes_no_slot_and_a_restarted_coun
   let (tx, rx) = std::sync::mpsc::channel();
   let out = Out::Pipe(tx);
   let mut st = State::default();
-  apply(&mut st, Cmd::Join(Platform::Twitch, "forsen".into()));
-  for bad in ["twitch/other", "kick/forsen", "dm/forsen", "twitch/", "twitch/a b", "forsen"] {
+  apply(&mut st, Cmd::Join(Platform::Twitch, "fo_one".into()));
+  for bad in ["twitch/other", "kick/fo_one", "dm/fo_one", "twitch/", "twitch/a b", "fo_one"] {
     dispatch(&numbered(bad, 1), &mut st, &out);
   }
   assert!(st.seqs.is_empty());
   // a number that is not a number
-  let mut v = numbered("twitch/forsen", 1);
+  let mut v = numbered("twitch/fo_one", 1);
   v["_seq"] = json!("1");
   dispatch(&v, &mut st, &out);
   v["_seq"] = json!(-1);
@@ -796,9 +796,9 @@ fn a_numbered_frame_from_a_room_we_are_not_in_takes_no_slot_and_a_restarted_coun
   assert!(st.seqs.is_empty());
   while rx.try_recv().is_ok() {}
   // the server's count restarts after an idle room expires: far below what we heard is a new start, not a repeat
-  dispatch(&numbered("twitch/forsen", 5000), &mut st, &out);
-  dispatch(&numbered("twitch/forsen", 2), &mut st, &out);
-  assert_eq!(st.seqs.top("twitch/forsen"), Some(2));
+  dispatch(&numbered("twitch/fo_one", 5000), &mut st, &out);
+  dispatch(&numbered("twitch/fo_one", 2), &mut st, &out);
+  assert_eq!(st.seqs.top("twitch/fo_one"), Some(2));
   assert_eq!(std::iter::from_fn(|| rx.try_recv().ok()).count(), 2);
   // never more than the server takes in one ack
   for i in 0..400 {
@@ -812,11 +812,11 @@ fn a_numbered_frame_from_a_room_we_are_not_in_takes_no_slot_and_a_restarted_coun
 fn a_twitch_room_joins_and_parts_heatsyncs_irc_copy() {
   let mut st = State::default();
   let types = |f: &[Value]| f.iter().map(|f| f["type"].as_str().unwrap_or("").to_owned()).collect::<Vec<_>>();
-  let f = apply(&mut st, Cmd::Join(Platform::Twitch, "forsen".into()));
+  let f = apply(&mut st, Cmd::Join(Platform::Twitch, "fo_one".into()));
   assert_eq!(types(&f), ["channel:join", "irc:join"]);
-  assert_eq!(f[1]["channel"], "forsen");
-  assert_eq!(types(&apply(&mut st, Cmd::Leave(Platform::Twitch, "forsen".into()))), ["channel:leave", "irc:part"]);
-  assert_eq!(types(&apply(&mut st, Cmd::Join(Platform::Kick, "forsen".into()))), ["channel:join"]);
+  assert_eq!(f[1]["channel"], "fo_one");
+  assert_eq!(types(&apply(&mut st, Cmd::Leave(Platform::Twitch, "fo_one".into()))), ["channel:leave", "irc:part"]);
+  assert_eq!(types(&apply(&mut st, Cmd::Join(Platform::Kick, "fo_one".into()))), ["channel:join"]);
 }
 
 // a server copy of a twitch line hands over its refs by id; one without refs is never parsed, one for a
@@ -826,21 +826,21 @@ fn an_irc_copy_hands_over_its_refs() {
   let (tx, rx) = std::sync::mpsc::channel();
   let out = Out::Pipe(tx);
   let mut st = State::default();
-  apply(&mut st, Cmd::Join(Platform::Twitch, "forsen".into()));
+  apply(&mut st, Cmd::Join(Platform::Twitch, "fo_one".into()));
   let frame = |ch: &str, refs: Value| {
     json!({"type": "irc:message", "channel": ch, "message": {"type": "privmsg", "id": "abc", "username": "bob",
       "content": "kek hi", "hsEmotes": refs}})
   };
   let good = json!({"kek": {"url": "https://cdn.7tv.app/emote/x/1x.webp", "provider": "7tv", "zeroWidth": true},
     "evil": {"url": "https://evil.example/x.png"}});
-  dispatch(&frame("forsen", good.clone()), &mut st, &out);
+  dispatch(&frame("fo_one", good.clone()), &mut st, &out);
   let Ok(NetEvent::HsRefs { chan, id, refs }) = rx.try_recv() else { panic!("no refs") };
-  assert_eq!((&*chan, &*id), ("forsen", "abc"));
+  assert_eq!((&*chan, &*id), ("fo_one", "abc"));
   assert_eq!(&*refs, [("kek".into(), "https://cdn.7tv.app/emote/x/1x.webp".into(), true)]);
-  dispatch(&frame("xqc", good), &mut st, &out);
+  dispatch(&frame("x_q", good), &mut st, &out);
   assert!(rx.try_recv().is_err(), "not our room");
-  assert!(refless(r#"{"type":"irc:message","channel":"forsen","message":{"id":"x","content":"hi"}}"#));
-  assert!(!refless(&frame("forsen", json!({})).to_string()));
+  assert!(refless(r#"{"type":"irc:message","channel":"fo_one","message":{"id":"x","content":"hi"}}"#));
+  assert!(!refless(&frame("fo_one", json!({})).to_string()));
   assert!(!refless(r#"{"type":"kick-chat-message"}"#));
 }
 
@@ -986,14 +986,14 @@ fn a_new_sub_is_a_line_in_its_own_room_only() {
   let (tx, rx) = std::sync::mpsc::channel();
   let out = Out::Pipe(tx);
   let mut st = State::default();
-  st.rooms.insert(("twitch", "xqc".into()));
+  st.rooms.insert(("twitch", "x_q".into()));
   let sub = |ch: &str, user: &str| json!({"type": "stream:sub", "platform": "twitch", "channel": ch, "user": user});
-  assert!(dispatch(&sub("xqc", "Bob\nX"), &mut st, &out).is_none());
+  assert!(dispatch(&sub("x_q", "Bob\nX"), &mut st, &out).is_none());
   let got: Vec<_> = rx.try_iter().collect();
   assert!(matches!(got.as_slice(), [NetEvent::Stream(l)]
-    if l.tone == stream_events::Tone::Gift && &*l.text == "[xqc] ◆ Bob X subscribed"));
-  dispatch(&sub("forsen", "bob"), &mut st, &out);
-  dispatch(&sub("xqc", ""), &mut st, &out);
+    if l.tone == stream_events::Tone::Gift && &*l.text == "[x_q] ◆ Bob X subscribed"));
+  dispatch(&sub("fo_one", "bob"), &mut st, &out);
+  dispatch(&sub("x_q", ""), &mut st, &out);
   assert!(rx.try_iter().next().is_none(), "not our room, and no name, are nothing");
   assert!(st.unknown.is_empty(), "stream:sub is read now");
 }
@@ -1017,7 +1017,7 @@ fn a_twitch_poll_and_prediction_are_lines_in_their_own_room_only() {
       && &*a.text == "[alpha] ◆ poll: best pizza?   — pepperoni / cheese" && &*b.text == "[alpha] ◆ prediction: win? — yes / no"),
     "a poll and a prediction are two olive lines"
   );
-  dispatch(&frame("stream:poll", "forsen", "poll: x"), &mut st, &out);
+  dispatch(&frame("stream:poll", "fo_one", "poll: x"), &mut st, &out);
   dispatch(&frame("stream:poll", "alpha", ""), &mut st, &out);
   dispatch(&frame("stream:poll", "alpha", "x".repeat(5000).as_str()), &mut st, &out);
   let more: Vec<_> = rx.try_iter().collect();
@@ -1048,7 +1048,7 @@ fn a_hype_standing_and_a_shoutout_are_lines_in_their_own_room_only() {
     "a standing, a start and an end each say where the train is"
   );
   for bad in [
-    prog("forsen", json!(3), json!(62)),
+    prog("fo_one", json!(3), json!(62)),
     prog("alpha", json!(3), json!(101)),
     prog("alpha", json!(3), Value::Null),
     prog("alpha", json!(3), json!("9")),
@@ -1067,7 +1067,7 @@ fn a_hype_standing_and_a_shoutout_are_lines_in_their_own_room_only() {
     "a shoutout out and one in are two olive lines"
   );
   for bad in [
-    so("forsen", json!("out"), json!("x")),
+    so("fo_one", json!("out"), json!("x")),
     so("alpha", json!("sideways"), json!("x")),
     so("alpha", json!("out"), json!("")),
     so("alpha", Value::Null, json!("x")),
@@ -1150,7 +1150,7 @@ fn feed_rooms_join_and_leave_once_and_are_kept() {
 // so a youtube feed also does `channel:join` (handle lowercase, no @), and a new socket re-joins it
 #[test]
 fn a_channel_id_subscribes_by_its_page_and_keeps_its_case() {
-  const UC: &str = "UC8yh-UI81uUteMDSOwQyx1g";
+  const UC: &str = "UCexample000000000000002";
   let id = yt_sub(UC);
   assert_eq!(id["url"], format!("https://www.youtube.com/channel/{UC}/live"));
   assert_eq!(id["channelId"], UC);
@@ -1223,19 +1223,19 @@ fn a_gif_frame_for_a_room_we_are_in_becomes_one_event() {
       "gifs": [{"text": "[Mood Lol GIF by Giphy]", "url": url}]})
   };
   const GOOD: &str = "https://media.giphy.com/media/joSNxeswxuc74Juo8X/giphy.gif";
-  assert!(dispatch(&gif("forsen", "m1", GOOD), &mut st, &out).is_none());
+  assert!(dispatch(&gif("fo_one", "m1", GOOD), &mut st, &out).is_none());
   assert!(rx.try_recv().is_err(), "a room we are not in");
-  apply(&mut st, Cmd::Join(Platform::Twitch, "forsen".into()));
-  assert!(dispatch(&gif("forsen", "m1", GOOD), &mut st, &out).is_none());
+  apply(&mut st, Cmd::Join(Platform::Twitch, "fo_one".into()));
+  assert!(dispatch(&gif("fo_one", "m1", GOOD), &mut st, &out).is_none());
   let Ok(NetEvent::Gif(f)) = rx.try_recv() else { panic!("no event") };
-  assert_eq!((&*f.key, &*f.id, &*f.pic.url), ("forsen", "m1", GOOD));
+  assert_eq!((&*f.key, &*f.id, &*f.pic.url), ("fo_one", "m1", GOOD));
   assert!(rx.try_recv().is_err(), "one");
   for bad in [
-    gif("forsen", "m2", "https://evil.example/a.gif"),
-    gif("forsen", "m2", "http://media.giphy.com/a.gif"),
-    gif("forsen", "m2", "https://media.giphy.com/media/a/"),
-    gif("forsen", "", GOOD),
-    json!({"type": "chat:gif", "platform": "twitch", "channel": "forsen", "messageId": "m2"}),
+    gif("fo_one", "m2", "https://evil.example/a.gif"),
+    gif("fo_one", "m2", "http://media.giphy.com/a.gif"),
+    gif("fo_one", "m2", "https://media.giphy.com/media/a/"),
+    gif("fo_one", "", GOOD),
+    json!({"type": "chat:gif", "platform": "twitch", "channel": "fo_one", "messageId": "m2"}),
   ] {
     assert!(dispatch(&bad, &mut st, &out).is_none());
   }
@@ -1250,18 +1250,18 @@ fn a_chat_refs_frame_becomes_picks_and_junk_is_nothing() {
   let out = Out::Pipe(tx);
   let mut st = State::default();
   let refs = |p: &str, id: &str| {
-    json!({"type": "chat:refs", "platform": p, "channel": "forsen", "messageId": id,
+    json!({"type": "chat:refs", "platform": p, "channel": "fo_one", "messageId": id,
       "refs": {"YEPPERS": {"p": "7tv", "id": "01FNXTBTSR0001BCZZ99DVHQN2"}}})
   };
   assert!(dispatch(&refs("twitch", "m1"), &mut st, &out).is_none());
   let Ok(NetEvent::Picks(f)) = rx.try_recv() else { panic!("no event") };
-  assert_eq!((&*f.key, &*f.id, &*f.picks[0].0), ("forsen", "m1", "YEPPERS"));
+  assert_eq!((&*f.key, &*f.id, &*f.picks[0].0), ("fo_one", "m1", "YEPPERS"));
   assert!(rx.try_recv().is_err(), "one");
   for bad in [
     refs("mixer", "m2"),
     refs("twitch", ""),
-    json!({"type": "chat:refs", "platform": "twitch", "channel": "forsen", "messageId": "m2", "refs": {}}),
-    json!({"type": "chat:refs", "platform": "twitch", "channel": "forsen", "messageId": "m2"}),
+    json!({"type": "chat:refs", "platform": "twitch", "channel": "fo_one", "messageId": "m2", "refs": {}}),
+    json!({"type": "chat:refs", "platform": "twitch", "channel": "fo_one", "messageId": "m2"}),
   ] {
     assert!(dispatch(&bad, &mut st, &out).is_none());
   }
@@ -1269,7 +1269,7 @@ fn a_chat_refs_frame_becomes_picks_and_junk_is_nothing() {
 }
 
 fn origin(sid: &str) -> Cmd {
-  Cmd::Origin("forsen".into(), "gg".into(), sid.into(), Vec::new())
+  Cmd::Origin("fo_one".into(), "gg".into(), sid.into(), Vec::new())
 }
 
 // a leg's picks told ahead of its line only go on a signed-in socket, and never wait: a stale telling helps nobody
@@ -1279,7 +1279,7 @@ fn a_pick_told_ahead_goes_at_once_on_a_signed_in_socket_and_is_never_held() {
   let cmd = |p| {
     Cmd::Pending(
       p,
-      "forsen".into(),
+      "fo_one".into(),
       "hi catJAM".into(),
       vec![Vouch { name: "catJAM".into(), url: url.into(), provider: "7tv" }],
     )
@@ -1342,21 +1342,21 @@ fn a_kick_rooms_day_of_celebrations_is_history_in_that_room() {
   let (tx, rx) = std::sync::mpsc::channel();
   let out = Out::Pipe(tx);
   let mut st = State::default();
-  st.rooms.insert(("kick", "xqc".into()));
+  st.rooms.insert(("kick", "x_q".into()));
   let sub = |id: &str, at: i64, who: &str| {
     json!({"type": "kick-sub-event", "platform": "kick", "channel": "someoneelse", "id": id, "timestamp": at,
       "username": who, "eventType": "renewal", "months": 3, "message": format!("{who} resubscribed for 3 months!")})
   };
-  let kicks = json!({"type": "kick-kicks-event", "platform": "kick", "channel": "xqc", "id": "kn-2", "timestamp": 2000,
+  let kicks = json!({"type": "kick-kicks-event", "platform": "kick", "channel": "x_q", "id": "kn-2", "timestamp": 2000,
     "username": "amy", "amount": 500, "giftName": "rage", "message": "gg"});
-  let frame = json!({"type": "kick-notices-backfill", "channel": "XQC",
+  let frame = json!({"type": "kick-notices-backfill", "channel": "X_Q",
     "notices": [sub("kn-1", 1000, "Bob"), kicks, {"type": "chat-thing"}, "nope", 7, sub("kn-3", 3000, "a b")]});
   assert!(dispatch(&frame, &mut st, &out).is_none());
   let got: Vec<_> = rx.try_iter().collect();
   let [NetEvent::Relay { platform, key, msgs, history }] = got.as_slice() else {
     panic!("one history batch, got {} events", got.len())
   };
-  assert_eq!((*platform, &**key, *history), (Platform::Kick, "xqc", true));
+  assert_eq!((*platform, &**key, *history), (Platform::Kick, "x_q", true));
   assert_eq!(
     msgs.iter().map(|m| (&*m.id, m.ts, &*m.login)).collect::<Vec<_>>(),
     [("kn-1", 1000, "bob"), ("kn-2", 2000, "amy")],
@@ -1367,17 +1367,17 @@ fn a_kick_rooms_day_of_celebrations_is_history_in_that_room() {
   assert!(st.unknown.is_empty(), "the frame is read");
   // not a room we are in, no channel, no list, an empty list: nothing
   for f in [
-    json!({"type": "kick-notices-backfill", "channel": "forsen", "notices": [sub("kn-4", 1, "bob")]}),
+    json!({"type": "kick-notices-backfill", "channel": "fo_one", "notices": [sub("kn-4", 1, "bob")]}),
     json!({"type": "kick-notices-backfill", "notices": [sub("kn-4", 1, "bob")]}),
-    json!({"type": "kick-notices-backfill", "channel": "xqc", "notices": "x"}),
-    json!({"type": "kick-notices-backfill", "channel": "xqc", "notices": []}),
+    json!({"type": "kick-notices-backfill", "channel": "x_q", "notices": "x"}),
+    json!({"type": "kick-notices-backfill", "channel": "x_q", "notices": []}),
   ] {
     assert!(dispatch(&f, &mut st, &out).is_none());
   }
   assert!(rx.try_iter().next().is_none());
   // the server keeps 100 a room: a longer list is read to the hundredth
   let many: Vec<_> = (0..300).map(|i| sub(&format!("kn-m{i}"), i, "bob")).collect();
-  dispatch(&json!({"type": "kick-notices-backfill", "channel": "xqc", "notices": many}), &mut st, &out);
+  dispatch(&json!({"type": "kick-notices-backfill", "channel": "x_q", "notices": many}), &mut st, &out);
   let got: Vec<_> = rx.try_iter().collect();
   assert!(matches!(got.as_slice(), [NetEvent::Relay { msgs, .. }] if msgs.len() == 100));
 }
@@ -1424,7 +1424,7 @@ fn a_rooms_offline_update_raid_gift_and_redeem_frames_wait_at_the_room_gate() {
     ("stream:sub-gift", json!({"user": "Bob", "count": 5})),
     ("stream:redeem", json!({"user": "Bob", "title": "hydrate"})),
   ] {
-    dispatch(&f(ty, "forsen", extra), &mut st, &out);
+    dispatch(&f(ty, "fo_one", extra), &mut st, &out);
   }
   assert!(seen(&rx).is_empty());
   // a hostile channel name is no room
@@ -1457,12 +1457,12 @@ fn spike_follow_colour_pin_and_held_end_frames_become_their_events() {
   assert!(matches!(e.as_slice(), [NetEvent::FollowColors(c)] if c.len() == 1 && &*c[0].0 == "alpha"));
   assert!(got(json!({"type": "follow:colors", "colors": {}})).is_empty());
   let pin = json!({"id": "1", "content": "hello"});
-  let e = got(json!({"type": "pin:set", "platform": "kick", "channel": "XQC", "pin": pin}));
-  assert!(matches!(e.as_slice(), [NetEvent::Pin { key, pin: Some(_), .. }] if &**key == "xqc"));
-  let e = got(json!({"type": "pin:clear", "platform": "kick", "channel": "xqc"}));
+  let e = got(json!({"type": "pin:set", "platform": "kick", "channel": "X_Q", "pin": pin}));
+  assert!(matches!(e.as_slice(), [NetEvent::Pin { key, pin: Some(_), .. }] if &**key == "x_q"));
+  let e = got(json!({"type": "pin:clear", "platform": "kick", "channel": "x_q"}));
   assert!(matches!(e.as_slice(), [NetEvent::Pin { pin: None, .. }]));
-  assert!(got(json!({"type": "pin:set", "platform": "kick", "channel": "xqc"})).is_empty(), "a set with no pin");
-  assert!(got(json!({"type": "pin:clear", "platform": "mixer", "channel": "xqc"})).is_empty());
+  assert!(got(json!({"type": "pin:set", "platform": "kick", "channel": "x_q"})).is_empty(), "a set with no pin");
+  assert!(got(json!({"type": "pin:clear", "platform": "mixer", "channel": "x_q"})).is_empty());
   let e = got(
     json!({"type": "automod:update", "msgId": "abc-123", "broadcasterLogin": "Alpha", "status": "approved", "modLogin": "Mod"}),
   );
@@ -1483,11 +1483,11 @@ fn backfill_feed_whisper_settings_and_shutdown_frames_become_their_events() {
   };
   let line = |id: &str, text: &str| json!({"id": id, "content": text, "username": "bo"});
   let (end, e) = got(
-    json!({"type": "kick-chat-backfill", "channel": "xqc", "messages": [line("k1", "one"), line("k2", "two"), "junk", 7]}),
+    json!({"type": "kick-chat-backfill", "channel": "x_q", "messages": [line("k1", "one"), line("k2", "two"), "junk", 7]}),
   );
   assert!(end.is_none());
   assert!(
-    matches!(e.as_slice(), [NetEvent::Relay { key, msgs, history: true, .. }] if &**key == "xqc" && msgs.len() == 2),
+    matches!(e.as_slice(), [NetEvent::Relay { key, msgs, history: true, .. }] if &**key == "x_q" && msgs.len() == 2),
     "history, the junk entries skipped"
   );
   assert!(got(json!({"type": "kick-chat-backfill", "channel": "x q", "messages": []})).1.is_empty());
@@ -1537,7 +1537,7 @@ fn a_hype_train_is_two_lines_in_its_own_room_only() {
       && &*a.text == "[alpha] ◆ hype train — level 2" && &*b.text == "[alpha] ◆ hype train ended — level 4"),
     "x"
   );
-  dispatch(&frame("stream:hype-start", "forsen", json!(3)), &mut st, &out);
+  dispatch(&frame("stream:hype-start", "fo_one", json!(3)), &mut st, &out);
   dispatch(&frame("stream:hype-start", "alpha", json!(99_999_999_999u64)), &mut st, &out);
   dispatch(&frame("stream:hype-end", "alpha", json!("x")), &mut st, &out);
   let more: Vec<_> = rx.try_iter().collect();

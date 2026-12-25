@@ -14,18 +14,18 @@ const DOG: &str = "https://cdn.7tv.app/emote/60ae958e229664e8667aea39/1x.webp";
 
 fn app() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
-  app.on_grant(Platform::Twitch, Some("mellen".into()));
+  let mut app = App::new(net, vec!["fo_one".into()], false);
+  app.on_grant(Platform::Twitch, Some("me_dev".into()));
   (app, rx)
 }
 
 fn me() -> crate::net::auth::Me {
   crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: Some(1),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -55,7 +55,7 @@ fn a_signed_out_save_and_rename_ships_the_real_name_and_files_it_for_a_ticket() 
   assert_eq!(text, "zzcatLol hi zzcatLol");
   assert_eq!(yours.len(), 1);
   assert_eq!((&*yours[0].0, &*yours[0].1), ("zzcatLol", CAT));
-  let to = [(Platform::Twitch, Box::<str>::from("forsen"))];
+  let to = [(Platform::Twitch, Box::<str>::from("fo_one"))];
   app.mint_ticket(&to, &text, &Registry::default(), &yours, "hsc-1");
   let asked: Vec<_> =
     cmds(&mut rx).into_iter().filter_map(|c| if let Cmd::Mint(a) = c { Some(a) } else { None }).collect();

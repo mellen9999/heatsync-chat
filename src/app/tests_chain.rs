@@ -19,7 +19,7 @@ fn line(id: &str, who: &str, parent: &str, root: &str) -> Message {
 
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(900, 600);
@@ -29,7 +29,7 @@ fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
 }
 
 fn say(app: &mut App, m: Message) {
-  app.on_chat("forsen", Chat::Msg(m));
+  app.on_chat("fo_one", Chat::Msg(m));
 }
 
 fn bodies(app: &App) -> Vec<String> {

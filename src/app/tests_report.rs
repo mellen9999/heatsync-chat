@@ -14,15 +14,15 @@ type Asked = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 // signed in as a viewer with the feed up: bob's post 00004a and the viewer's own 00004b
 fn boot(signed_in: bool) -> (App, Asked) {
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.set = Settings::default();
   if signed_in {
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
       twitch: None,
       twitch_id: None,
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -43,7 +43,7 @@ fn boot(signed_in: bool) -> (App, Asked) {
   };
   let feed = app.tabs.iter().position(|t| t.kind == Kind::Feed).expect("a feed tab");
   app.select(feed);
-  let posts = vec![post("00004a", "bob"), post("00004b", "mellen")];
+  let posts = vec![post("00004a", "bob"), post("00004b", "me_dev")];
   app.on_net(NetEvent::Feed(Page { view: Default::default(), page: 1, posts, more: false }));
   app.redraw();
   while asked.try_recv().is_ok() {}

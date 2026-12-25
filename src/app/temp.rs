@@ -147,16 +147,16 @@ mod tests {
 
   fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(720, 300);
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -171,8 +171,8 @@ mod tests {
     app.open_look(&Spec::from_line(s).unwrap());
   }
 
-  fn forsen(app: &App) -> usize {
-    app.tabs.iter().position(|t| &*t.name == "forsen").unwrap()
+  fn fo_one(app: &App) -> usize {
+    app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap()
   }
 
   // a click on the newest line of the active tab, away from the name at its left
@@ -187,19 +187,19 @@ mod tests {
   fn a_click_on_a_went_live_line_opens_its_channel_as_the_temp_tab_or_its_own_tab() {
     use crate::model::stream_events::Line;
     let (mut app, _rx) = boot();
-    let f = forsen(&app);
+    let f = fo_one(&app);
     app.select(f);
-    app.on_stream(Line::went_live(Platform::Twitch, "xqc", "just chatting"));
+    app.on_stream(Line::went_live(Platform::Twitch, "x_q", "just chatting"));
     assert!(click_last(&mut app));
     let t = &app.tabs[app.active];
-    assert!(t.temp && &*t.name == "xqc", "{}", t.name);
-    assert!(!saved(&app).iter().any(|l| l.contains("xqc")), "a look is never saved");
-    // the same line in xqc's own tab is that tab's: the click is an ordinary one
+    assert!(t.temp && &*t.name == "x_q", "{}", t.name);
+    assert!(!saved(&app).iter().any(|l| l.contains("x_q")), "a look is never saved");
+    // the same line in x_q's own tab is that tab's: the click is an ordinary one
     assert!(!click_last(&mut app));
     // a channel with a tab of its own opens that tab, no temp tab
-    app.on_stream(Line::went_live(Platform::Twitch, "forsen", ""));
+    app.on_stream(Line::went_live(Platform::Twitch, "fo_one", ""));
     assert!(click_last(&mut app));
-    assert_eq!(app.active, forsen(&app));
+    assert_eq!(app.active, fo_one(&app));
     assert!(app.temp_at().is_some(), "the temp tab stays till the next look");
     // any other line is not one
     app.say("hello");
@@ -220,15 +220,15 @@ mod tests {
   #[test]
   fn with_the_setting_off_a_went_live_click_only_opens_and_its_own_channel_stays_unhandled() {
     let (mut app, mut rx) = boot();
-    let f = forsen(&app);
+    let f = fo_one(&app);
     app.select(f);
-    live_line(&mut app, Platform::Twitch, "xqc");
+    live_line(&mut app, Platform::Twitch, "x_q");
     assert!(click_last(&mut app));
-    assert_eq!(&*app.tabs[app.active].name, "xqc");
+    assert_eq!(&*app.tabs[app.active].name, "x_q");
     assert!(played(&mut rx).is_empty(), "no play");
     // the channel's own tab gets its line (a second go-live, after a sign-off)
     app.told.clear();
-    live_line(&mut app, Platform::Twitch, "xqc");
+    live_line(&mut app, Platform::Twitch, "x_q");
     assert!(!click_last(&mut app), "its own channel's line is no one's");
     assert!(played(&mut rx).is_empty());
   }
@@ -237,17 +237,17 @@ mod tests {
   fn with_the_setting_on_a_went_live_click_also_plays_the_stream() {
     let (mut app, mut rx) = boot();
     app.set.live_click_watch = true;
-    let f = forsen(&app);
+    let f = fo_one(&app);
     app.select(f);
-    live_line(&mut app, Platform::Twitch, "xqc");
+    live_line(&mut app, Platform::Twitch, "x_q");
     assert!(click_last(&mut app));
-    assert_eq!(&*app.tabs[app.active].name, "xqc", "it opens as well");
-    assert_eq!(played(&mut rx), ["https://www.twitch.tv/xqc"]);
+    assert_eq!(&*app.tabs[app.active].name, "x_q", "it opens as well");
+    assert_eq!(played(&mut rx), ["https://www.twitch.tv/x_q"]);
     // its own channel's line: handled now, and it plays
     app.told.clear();
-    live_line(&mut app, Platform::Twitch, "xqc");
+    live_line(&mut app, Platform::Twitch, "x_q");
     assert!(click_last(&mut app));
-    assert_eq!(played(&mut rx), ["https://www.twitch.tv/xqc"]);
+    assert_eq!(played(&mut rx), ["https://www.twitch.tv/x_q"]);
     app.select(f);
     live_line(&mut app, Platform::Kick, "big");
     assert!(click_last(&mut app));
@@ -264,8 +264,8 @@ mod tests {
   #[test]
   fn a_popup_click_opens_its_channel_and_plays_only_a_went_live_one_with_the_setting_on() {
     let (mut app, mut rx) = boot();
-    app.popup_clicked(Click::Live(Platform::Twitch, "xqc".into()));
-    assert_eq!(&*app.tabs[app.active].name, "xqc");
+    app.popup_clicked(Click::Live(Platform::Twitch, "x_q".into()));
+    assert_eq!(&*app.tabs[app.active].name, "x_q");
     assert!(played(&mut rx).is_empty(), "off");
     app.set.live_click_watch = true;
     app.popup_clicked(Click::Live(Platform::Kick, "big".into()));
@@ -282,9 +282,9 @@ mod tests {
   #[test]
   fn a_popup_click_on_a_room_selects_its_tab_and_a_gone_one_is_nothing() {
     let (mut app, mut rx) = boot();
-    look(&mut app, "xqc");
-    let f = forsen(&app);
-    app.popup_clicked(Click::Room(Platform::Twitch, "forsen".into()));
+    look(&mut app, "x_q");
+    let f = fo_one(&app);
+    app.popup_clicked(Click::Room(Platform::Twitch, "fo_one".into()));
     assert_eq!(app.active, f);
     let n = app.tabs.len();
     app.popup_clicked(Click::Room(Platform::Twitch, "gone".into()));
@@ -304,29 +304,29 @@ mod tests {
   #[test]
   fn looking_makes_a_temp_tab_not_a_saved_one_and_the_next_takes_its_slot() {
     let (mut app, _rx) = boot();
-    look(&mut app, "xqc");
+    look(&mut app, "x_q");
     let t = app.temp_at().expect("a temp tab");
-    assert_eq!((&*app.tabs[t].name, app.active), ("xqc", t));
-    assert_eq!(saved(&app), ["forsen"]);
+    assert_eq!((&*app.tabs[t].name, app.active), ("x_q", t));
+    assert_eq!(saved(&app), ["fo_one"]);
     let n = app.tabs.len();
     look(&mut app, "big");
     assert_eq!(app.tabs.len(), n, "one slot");
     assert_eq!(&*app.tabs[app.temp_at().unwrap()].name, "big");
-    assert!(app.tabs.iter().all(|t| &*t.name != "xqc"));
-    assert_eq!(saved(&app), ["forsen"]);
+    assert!(app.tabs.iter().all(|t| &*t.name != "x_q"));
+    assert_eq!(saved(&app), ["fo_one"]);
   }
 
   #[test]
   fn a_saved_tab_that_covers_it_is_selected_and_the_temp_one_too() {
     let (mut app, _rx) = boot();
     let n = app.tabs.len() + 1;
-    look(&mut app, "xqc");
-    let f = forsen(&app);
+    look(&mut app, "x_q");
+    let f = fo_one(&app);
     app.select(0);
-    look(&mut app, "forsen kick:forsen-k");
-    assert_eq!((app.active, app.tabs.iter().filter(|t| t.temp).count()), (f, 1), "forsen covers a merged spec's leg");
-    assert!(app.tabs.iter().filter(|t| &*t.name == "forsen").count() == 1);
-    look(&mut app, "xqc");
+    look(&mut app, "fo_one kick:fo_one-k");
+    assert_eq!((app.active, app.tabs.iter().filter(|t| t.temp).count()), (f, 1), "fo_one covers a merged spec's leg");
+    assert!(app.tabs.iter().filter(|t| &*t.name == "fo_one").count() == 1);
+    look(&mut app, "x_q");
     assert_eq!(app.active, app.temp_at().unwrap(), "asking again goes to the temp tab");
     assert_eq!(app.tabs.len(), n);
   }
@@ -334,36 +334,36 @@ mod tests {
   #[test]
   fn keep_by_slash_and_by_menu_save_it() {
     let (mut app, _rx) = boot();
-    look(&mut app, "xqc");
+    look(&mut app, "x_q");
     app.chan_cmd(ChanCmd::Keep);
     assert!(app.temp_at().is_none());
-    assert_eq!(saved(&app), ["forsen", "xqc"]);
+    assert_eq!(saved(&app), ["fo_one", "x_q"]);
     // keep with nothing temporary says so
     app.chan_cmd(ChanCmd::Keep);
     // the menu's keep
     look(&mut app, "big");
     let i = app.temp_at().unwrap();
     app.keep_tab(i);
-    assert_eq!(saved(&app), ["forsen", "xqc", "big"]);
+    assert_eq!(saved(&app), ["fo_one", "x_q", "big"]);
     // keep only works on the active temp tab: /keep elsewhere does nothing
     look(&mut app, "small");
-    let f = forsen(&app);
+    let f = fo_one(&app);
     app.select(f);
     app.chan_cmd(ChanCmd::Keep);
     assert!(app.temp_at().is_some());
-    assert_eq!(saved(&app), ["forsen", "xqc", "big"]);
+    assert_eq!(saved(&app), ["fo_one", "x_q", "big"]);
   }
 
   #[test]
   fn adding_what_the_temp_tab_holds_keeps_that_tab() {
     let (mut app, _rx) = boot();
-    look(&mut app, "xqc");
+    look(&mut app, "x_q");
     let t = app.temp_at().unwrap();
     app.tabs[t].unread = true;
     let n = app.tabs.len();
-    app.add_tab(&Spec::from_line("xqc").unwrap());
+    app.add_tab(&Spec::from_line("x_q").unwrap());
     assert_eq!((app.tabs.len(), app.temp_at()), (n, None));
-    assert_eq!(saved(&app), ["forsen", "xqc"]);
+    assert_eq!(saved(&app), ["fo_one", "x_q"]);
     // a different spec sharing a leg replaces it
     look(&mut app, "big");
     app.add_tab(&Spec::from_line("big kick:big").unwrap());
@@ -375,45 +375,45 @@ mod tests {
   fn a_send_keeps_it_only_once_it_got_through() {
     use crate::net::irc::Chat;
     let (mut app, mut rx) = boot();
-    look(&mut app, "xqc");
+    look(&mut app, "x_q");
     app.line.set_text("hello".into());
     app.send();
     assert!(
-      std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Cmd::Send { ref chan, .. } if &**chan == "xqc")),
+      std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Cmd::Send { ref chan, .. } if &**chan == "x_q")),
       "the send goes out unchanged"
     );
     assert!(app.temp_at().is_some(), "sent is not delivered");
     // a refusal keeps nothing
-    app.on_chat("xqc", Chat::Lock(crate::model::lock::Cause::Subs));
+    app.on_chat("x_q", Chat::Lock(crate::model::lock::Cause::Subs));
     assert!(app.temp_at().is_some());
     // another channel getting a line through is not this tab
-    app.on_chat("forsen", Chat::Sent);
+    app.on_chat("fo_one", Chat::Sent);
     assert!(app.temp_at().is_some());
-    app.on_chat("xqc", Chat::Sent);
+    app.on_chat("x_q", Chat::Sent);
     assert!(app.temp_at().is_none());
-    assert_eq!(saved(&app), ["forsen", "xqc"]);
+    assert_eq!(saved(&app), ["fo_one", "x_q"]);
   }
 
   #[test]
   fn it_never_reaches_the_file_or_the_account() {
     let (mut app, mut rx) = boot();
-    look(&mut app, "xqc");
+    look(&mut app, "x_q");
     app.save_tabs();
     app.tab_sync_push();
-    assert_eq!(saved(&app), ["forsen"]);
-    assert_eq!(app.channel_specs().iter().map(|s| s.label()).collect::<Vec<_>>(), ["forsen"]);
-    assert!(app.other_specs(None).iter().all(|s| s.label() != "xqc"), "not in /share either");
+    assert_eq!(saved(&app), ["fo_one"]);
+    assert_eq!(app.channel_specs().iter().map(|s| s.label()).collect::<Vec<_>>(), ["fo_one"]);
+    assert!(app.other_specs(None).iter().all(|s| s.label() != "x_q"), "not in /share either");
     let sent: Vec<String> = std::iter::from_fn(|| rx.try_recv().ok())
       .filter_map(|c| if let Cmd::Hs(HsCmd::TabSync(l)) = c { Some(format!("{l:?}")) } else { None })
       .collect();
-    assert!(sent.iter().all(|s| !s.contains("xqc")), "{sent:?}");
+    assert!(sent.iter().all(|s| !s.contains("x_q")), "{sent:?}");
     // the account's list landing keeps it too
     let f = crate::model::tabsync::frame(&serde_json::json!({"type": "multichat:config", "rev": 9, "channels": [
-      {"id": "forsen", "twitch": "forsen"}, {"id": "big", "twitch": "big"}]}))
+      {"id": "fo_one", "twitch": "fo_one"}, {"id": "big", "twitch": "big"}]}))
     .unwrap();
     app.on_net(crate::net::NetEvent::TabSync(f));
     assert!(app.temp_at().is_some());
-    assert_eq!(saved(&app), ["forsen", "big"]);
+    assert_eq!(saved(&app), ["fo_one", "big"]);
     // closing it drops it: nothing saved, nothing sent
     while rx.try_recv().is_ok() {}
     let before = saved(&app);
@@ -426,8 +426,8 @@ mod tests {
   #[test]
   fn its_name_is_underlined_and_a_saved_tab_is_not() {
     let (mut app, _rx) = boot();
-    look(&mut app, "xqc");
-    let f = forsen(&app);
+    look(&mut app, "x_q");
+    let f = fo_one(&app);
     app.select(0);
     let white_row = |app: &mut App, i: usize| {
       app.bar_dirty = true;

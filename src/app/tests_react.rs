@@ -40,11 +40,11 @@ fn boot(posts: Vec<crate::model::post::Post>) -> (App, Asked, usize) {
 
 fn log_in(app: &mut App) {
   app.me = Some(crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
     twitch: None,
     twitch_id: None,
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],

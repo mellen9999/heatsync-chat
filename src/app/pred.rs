@@ -280,7 +280,7 @@ mod tests {
 
   fn app() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into(), "kick:xqc".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into(), "kick:x_q".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(720, 400);
@@ -326,7 +326,7 @@ mod tests {
   }
 
   fn last_text(app: &App) -> Option<String> {
-    let t = app.tabs.iter().position(|t| t.name.contains("forsen")).unwrap();
+    let t = app.tabs.iter().position(|t| t.name.contains("fo_one")).unwrap();
     app.tabs[t]
       .view
       .last_msg()
@@ -337,27 +337,27 @@ mod tests {
   #[test]
   fn a_new_open_prediction_is_a_line_once_and_never_for_the_first_look() {
     let (mut app, _rx) = app();
-    go(&mut app, "forsen");
+    go(&mut app, "fo_one");
     // already open when the tab was first asked: not news
-    app.on_pred("forsen".into(), Ok(answer("ACTIVE", 10_000)));
+    app.on_pred("fo_one".into(), Ok(answer("ACTIVE", 10_000)));
     assert!(last_text(&app).is_none());
     // same one again, locked: still nothing
-    app.on_pred("forsen".into(), Ok(answer("LOCKED", 40_000)));
+    app.on_pred("fo_one".into(), Ok(answer("LOCKED", 40_000)));
     assert!(last_text(&app).is_none());
     // none, then a new open one: a line, in the ext's words
-    app.on_pred("forsen".into(), Ok(None));
+    app.on_pred("fo_one".into(), Ok(None));
     let mut next = answer("ACTIVE", 1_000).unwrap();
     next.id = "e2".into();
-    app.on_pred("forsen".into(), Ok(Some(next.clone())));
+    app.on_pred("fo_one".into(), Ok(Some(next.clone())));
     assert_eq!(last_text(&app).as_deref(), Some(" ◆ new prediction up — boss down?"));
     // asked again with the same id: no second line
     let before = app.tabs[0].view.msgs().count();
-    app.on_pred("forsen".into(), Ok(Some(next.clone())));
+    app.on_pred("fo_one".into(), Ok(Some(next.clone())));
     assert_eq!(app.tabs[0].view.msgs().count(), before);
     // the toggle gates the line
     app.set.ev_pred = false;
     next.id = "e3".into();
-    app.on_pred("forsen".into(), Ok(Some(next)));
+    app.on_pred("fo_one".into(), Ok(Some(next)));
     assert_eq!(app.tabs[0].view.msgs().count(), before);
   }
 
@@ -366,12 +366,12 @@ mod tests {
     let (mut app, mut rx) = app();
     let now = Instant::now();
     // the kick tab: no twitch channel, no ask, no wake
-    go(&mut app, "xqc");
+    go(&mut app, "x_q");
     assert!(app.pred_due(now).is_none());
     app.pred_tick(now);
     assert_eq!(pending(&mut rx), 0);
     // a twitch tab: asked once, then not again while it is out
-    go(&mut app, "forsen");
+    go(&mut app, "fo_one");
     assert!(app.pred_due(now).is_some_and(|t| t <= now));
     app.pred_tick(now);
     assert_eq!(pending(&mut rx), 1);
@@ -379,7 +379,7 @@ mod tests {
     app.pred_tick(now);
     assert_eq!(pending(&mut rx), 0, "one in flight per channel");
     // nothing live: the slow look, 45s on
-    app.on_pred("forsen".into(), Ok(None));
+    app.on_pred("fo_one".into(), Ok(None));
     assert_eq!(app.pred_due(now), Some(now + pred::IDLE_EVERY));
     // the window hidden: nothing to wait for
     app.occluded = true;
@@ -393,11 +393,11 @@ mod tests {
   #[test]
   fn a_live_prediction_shows_a_banner_that_opens_the_view() {
     let (mut app, mut rx) = app();
-    go(&mut app, "forsen");
+    go(&mut app, "fo_one");
     let now = Instant::now();
     app.pred_tick(now);
     pending(&mut rx);
-    app.on_pred("forsen".into(), Ok(answer("ACTIVE", 30_000)));
+    app.on_pred("fo_one".into(), Ok(answer("ACTIVE", 30_000)));
     assert_eq!(app.pred_due(now), Some(now + pred::LIVE_EVERY), "15s while one is up");
     app.redraw();
     assert_eq!(app.pred_bar.h, app.res.text.line_px as i32, "the banner takes a row");
@@ -405,7 +405,7 @@ mod tests {
     assert!(b.body.starts_with("boss down? · yes 75% vs no 25%") && b.tail.ends_with('s') || b.tail.contains(':'));
     assert!(app.pred_bar.sec.is_some(), "the clock is running");
     // locked: no clock, still a banner
-    app.on_pred("forsen".into(), Ok(answer("LOCKED", 130_000)));
+    app.on_pred("fo_one".into(), Ok(answer("LOCKED", 130_000)));
     app.redraw();
     assert_eq!(app.pred_banner(now_ms()).unwrap().tail, "locked");
     assert!(app.pred_bar.sec.is_none());
@@ -414,7 +414,7 @@ mod tests {
     app.pointer = (a.x + 5, a.y + 2);
     assert!(app.pred_click());
     let s = app.screen.as_ref().unwrap();
-    assert_eq!((s.page(), &*s.of), (Page::Pred, "forsen"));
+    assert_eq!((s.page(), &*s.of), (Page::Pred, "fo_one"));
     assert_eq!(pending(&mut rx), 1, "opening asks for a fresh answer");
     let rows = shown(&app);
     assert_eq!(rows[0], "boss down? | locked");
@@ -425,7 +425,7 @@ mod tests {
     app.redraw();
     assert_eq!(app.pred_bar.h, 0, "the view replaces the banner");
     // r asks again, esc closes
-    app.on_pred("forsen".into(), Ok(None));
+    app.on_pred("fo_one".into(), Ok(None));
     assert!(app.pred_key(&Key::Character("r")));
     assert_eq!(pending(&mut rx), 1);
     assert_eq!(shown(&app)[0], "no prediction right now");
@@ -437,10 +437,10 @@ mod tests {
   #[test]
   fn an_ended_prediction_names_its_winner_and_has_no_banner() {
     let (mut app, _rx) = app();
-    go(&mut app, "forsen");
+    go(&mut app, "fo_one");
     let mut p = answer("RESOLVED", 60_000).unwrap();
     p.outcomes[1].won = true;
-    app.on_pred("forsen".into(), Ok(Some(p)));
+    app.on_pred("fo_one".into(), Ok(Some(p)));
     app.redraw();
     assert_eq!(app.pred_bar.h, 0);
     app.pred_here();
@@ -453,7 +453,7 @@ mod tests {
   #[test]
   fn a_closed_tab_is_not_kept_and_the_view_needs_twitch() {
     let (mut app, mut rx) = app();
-    go(&mut app, "xqc");
+    go(&mut app, "x_q");
     app.pred_here();
     assert!(app.screen.is_none());
     // an answer for a channel no tab holds is dropped
@@ -462,11 +462,11 @@ mod tests {
     assert_eq!(pending(&mut rx), 0);
   }
 
-  // a live open prediction on the forsen tab, banner painted
+  // a live open prediction on the fo_one tab, banner painted
   fn up(app: &mut App, id: &str) {
     let mut p = answer("ACTIVE", 30_000).unwrap();
     p.id = id.into();
-    app.on_pred("forsen".into(), Ok(Some(p)));
+    app.on_pred("fo_one".into(), Ok(Some(p)));
     app.redraw();
   }
 
@@ -479,7 +479,7 @@ mod tests {
   #[test]
   fn the_x_closes_that_prediction_only_and_a_new_one_shows() {
     let (mut app, mut rx) = app();
-    go(&mut app, "forsen");
+    go(&mut app, "fo_one");
     up(&mut app, "e1");
     assert!(app.pred_bar.h > 0);
     std::iter::from_fn(|| rx.try_recv().ok()).for_each(drop);
@@ -500,7 +500,7 @@ mod tests {
   #[test]
   fn a_click_on_the_rest_still_opens_the_view_and_the_view_still_shows_a_closed_one() {
     let (mut app, _rx) = app();
-    go(&mut app, "forsen");
+    go(&mut app, "fo_one");
     up(&mut app, "e1");
     let a = app.pred_area();
     app.pointer = (a.x + 5, a.y + 2);
@@ -523,7 +523,7 @@ mod tests {
   #[test]
   fn space_x_closes_the_banner_when_no_pin_is_up_and_x_on_a_locked_one_too() {
     let (mut app, _rx) = app();
-    go(&mut app, "forsen");
+    go(&mut app, "fo_one");
     up(&mut app, "e1");
     app.leader_key(Key::Character("x"));
     app.redraw();
@@ -533,7 +533,7 @@ mod tests {
     // a locked one closes the same way
     let mut p = answer("LOCKED", 130_000).unwrap();
     p.id = "e5".into();
-    app.on_pred("forsen".into(), Ok(Some(p)));
+    app.on_pred("fo_one".into(), Ok(Some(p)));
     app.redraw();
     assert!(app.pred_bar.h > 0);
     app.leader_key(Key::Character("x"));
@@ -544,7 +544,7 @@ mod tests {
   #[test]
   fn the_x_lights_up_white_under_the_pointer() {
     let (mut app, _rx) = app();
-    go(&mut app, "forsen");
+    go(&mut app, "fo_one");
     up(&mut app, "e1");
     let a = app.pred_area();
     let r = pred_bar::hide_rect(&mut app.res.text, a);

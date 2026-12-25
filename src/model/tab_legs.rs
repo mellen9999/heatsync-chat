@@ -1,7 +1,7 @@
 // the channels a chat tab holds, one rule for every app (shared/tab-legs.ts, vendored as tab-legs.vectors.json). a
 // tab has primary legs (the synced entry's `twitch`, `kick`, `youtube`) and may carry `more`: an ordered array of
 // extra legs, each an object with exactly one key of twitch | kick | youtube valued like that platform's primary
-// (`{"twitch": "xqc"}`). a tab is at most MAX_LEGS legs in all and at most MAX_YOUTUBE_LEGS of them youtube. an extra
+// (`{"twitch": "x_q"}`). a tab is at most MAX_LEGS legs in all and at most MAX_YOUTUBE_LEGS of them youtube. an extra
 // is always asked for by a person: it is never guessed, healed or judged. in a /m/ link the extras follow the
 // primaries as `t2:<login>`, `k2:<slug>`, `y2:<id>`; a parser that only knows t, k and y skips the codes it does not
 // know, so an old client opens the same link as the tab's primaries
@@ -14,7 +14,7 @@ pub const MAX_YOUTUBE_LEGS: usize = 2;
 
 const ORDER: [Platform; 3] = [Platform::Twitch, Platform::Kick, Platform::Youtube];
 
-// one leg as the entry holds it: its platform, what two legs are compared by (`twitch:xqc`), the value as stored
+// one leg as the entry holds it: its platform, what two legs are compared by (`twitch:x_q`), the value as stored
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Leg {
   pub platform: Platform,

@@ -218,16 +218,16 @@ mod tests {
 
   #[tokio::test]
   async fn the_preview_asks_the_sites_endpoint_with_the_token_and_the_bare_rule() {
-    let body = r#"{"hits":2,"samples":[{"platform":"twitch","channel":"xqc","username":"bob","display_name":null,"message":"pog","message_id":"m","timestamp":"t"}],"hours":24,"exact":true}"#;
+    let body = r#"{"hits":2,"samples":[{"platform":"twitch","channel":"x_q","username":"bob","display_name":null,"message":"pog","message_id":"m","timestamp":"t"}],"hours":24,"exact":true}"#;
     let (base, got) = serve(reply("200 OK", body)).await;
-    let rule = mrules::parse_add("pog #xqc").unwrap();
+    let rule = mrules::parse_add("pog #x_q").unwrap();
     let p = peek(&client(), &base, "tok", &rule).await.unwrap();
     assert_eq!((p.hits, p.hours, p.exact, p.samples.len()), (2, 24, true, 1));
     let req = got.await.unwrap();
     assert!(req.starts_with("POST /api/mention-rules/preview HTTP/1.1"), "{req}");
     assert!(req.to_ascii_lowercase().contains("authorization: bearer tok"), "{req}");
     let sent: Value = serde_json::from_str(req.split_once("\r\n\r\n").unwrap().1).unwrap();
-    assert_eq!(sent, json!({"rule_type": "word", "pattern": "pog", "channels": ["xqc"]}));
+    assert_eq!(sent, json!({"rule_type": "word", "pattern": "pog", "channels": ["x_q"]}));
   }
 
   #[tokio::test]

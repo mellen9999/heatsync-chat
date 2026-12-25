@@ -1303,11 +1303,11 @@ mod tests {
 
   fn me() -> Me {
     Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(42),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -1326,7 +1326,7 @@ mod tests {
     assert_eq!(seventv_id(Some(42), true), Some(42));
     assert_eq!(seventv_id(Some(42), false), None);
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.set.paints = false;
     app.on_net(NetEvent::Me(Some(me())));
     assert_eq!(asked(&mut rx), [None], "paints off: no id leaves");
@@ -1342,7 +1342,7 @@ mod tests {
   #[test]
   fn logged_in_as_is_said_once_per_login() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let said = |app: &App| app.tabs[app.active].view.msgs().filter(|m| m.body.contains("logged in as")).count();
     for _ in 0..5 {
       app.on_net(NetEvent::Me(Some(me())));

@@ -306,11 +306,11 @@ mod tests {
   #[test]
   fn the_first_line_with_an_id_says_whose_a_name_is() {
     let mut c = Chatters::default();
-    assert!(!c.heard(&msg(Platform::Twitch, "ennortix", 1, "")), "no id, nothing learned");
-    assert_eq!(c.twitch_id("ennortix"), None);
-    assert!(c.heard(&msg(Platform::Twitch, "ennortix", 1, "37005319")), "first id");
-    assert!(!c.heard(&msg(Platform::Twitch, "ennortix", 1, "37005319")), "already known");
-    assert_eq!(c.twitch_id("EnnorTix"), Some(37005319));
+    assert!(!c.heard(&msg(Platform::Twitch, "en_demo1", 1, "")), "no id, nothing learned");
+    assert_eq!(c.twitch_id("en_demo1"), None);
+    assert!(c.heard(&msg(Platform::Twitch, "en_demo1", 1, "10000003")), "first id");
+    assert!(!c.heard(&msg(Platform::Twitch, "en_demo1", 1, "10000003")), "already known");
+    assert_eq!(c.twitch_id("En_deMo1"), Some(10000003));
     // kick's numbers are not twitch ids
     c.heard(&msg(Platform::Kick, "bob", 1, "5"));
     assert_eq!(c.twitch_id("bob"), None);
@@ -318,12 +318,12 @@ mod tests {
 
   #[test]
   fn names_are_found_with_their_punctuation_left_out() {
-    assert_eq!(spans("mellen"), [("mellen", false)]);
-    assert_eq!(spans("@mellen"), [("@mellen", true)]);
-    assert_eq!(spans("(mellen)"), [("mellen", false)]);
-    assert_eq!(spans("mellen,"), [("mellen", false)]);
-    assert_eq!(spans("hey,@mellen!"), [("hey", false), ("@mellen", true)]);
-    assert_eq!(spans("mellen's"), [("mellen", false)]);
+    assert_eq!(spans("me_dev"), [("me_dev", false)]);
+    assert_eq!(spans("@me_dev"), [("@me_dev", true)]);
+    assert_eq!(spans("(me_dev)"), [("me_dev", false)]);
+    assert_eq!(spans("me_dev,"), [("me_dev", false)]);
+    assert_eq!(spans("hey,@me_dev!"), [("hey", false), ("@me_dev", true)]);
+    assert_eq!(spans("me_dev's"), [("me_dev", false)]);
     assert_eq!(spans("a.b.cde"), [("cde", false)]);
   }
 
@@ -335,7 +335,7 @@ mod tests {
     assert_eq!(names(&"a".repeat(25)).len(), 1);
     assert!(names("mel-len").is_empty(), "a dash is no name byte");
     assert!(names("a@bcd").is_empty());
-    assert!(names("@@mellen").is_empty());
+    assert!(names("@@me_dev").is_empty());
     assert!(names("mellén").is_empty(), "ascii names only");
     assert!(names("").is_empty() && names("...").is_empty());
   }

@@ -11,7 +11,7 @@
 // (mention_text). a line never goes nowhere
 //
 // a leg is a channel, not a platform: a tab's primaries keep their platform name as their id (`twitch`), an extra
-// channel is its leg key (`twitch:forsen`, model::tab_legs::leg_key). every rule runs on those ids; the order is the
+// channel is its leg key (`twitch:fo_one`, model::tab_legs::leg_key). every rule runs on those ids; the order is the
 // tab's own (twitch, kick, youtube, then the extras as written). `skip` names a platform (every leg of it sits out) or
 // one leg; `live` and `reply` name legs
 use std::collections::BTreeMap;
@@ -23,7 +23,7 @@ use super::message::Platform;
 // the three platform names, a primary's id and the order the primaries come in
 const ORDER: [&str; 3] = ["twitch", "kick", "youtube"];
 
-// the platform a leg id belongs to (`twitch:forsen` -> `twitch`)
+// the platform a leg id belongs to (`twitch:fo_one` -> `twitch`)
 pub fn platform_of(id: &str) -> &str {
   id.split(':').next().unwrap_or(id)
 }

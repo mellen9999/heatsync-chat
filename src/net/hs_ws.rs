@@ -493,7 +493,7 @@ fn ack(st: &State) -> Option<Value> {
   (!acks.is_empty()).then(|| json!({"type": "ack:channels", "channels": acks}))
 }
 
-// `twitch/forsen`: a room this socket joined (a youtube room is named by its lowercase handle without the @)
+// `twitch/fo_one`: a room this socket joined (a youtube room is named by its lowercase handle without the @)
 fn in_room(st: &State, ch: &str) -> bool {
   ch.split_once('/')
     .is_some_and(|(p, k)| ["twitch", "kick", "youtube"].iter().any(|r| *r == p && st.rooms.contains(&(r, k.into()))))

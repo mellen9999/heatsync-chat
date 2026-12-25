@@ -172,7 +172,7 @@ mod tests {
 
   #[test]
   fn only_a_plain_room_id_goes_to_the_watch_route() {
-    assert!(room_id("22484632") && room_id(&"9".repeat(20)));
+    assert!(room_id("10000001") && room_id(&"9".repeat(20)));
     for bad in ["", "abc", "12 3", "12\"}", "-5", "1.5", "١٢٣", &"9".repeat(21)] {
       assert!(!room_id(bad), "{bad:?}");
     }

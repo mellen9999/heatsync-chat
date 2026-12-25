@@ -254,7 +254,7 @@ mod tests {
   use serde_json::json;
 
   fn frame() -> Value {
-    json!({"type": "automod:hold", "broadcasterId": "22484632", "broadcasterLogin": "Forsen",
+    json!({"type": "automod:hold", "broadcasterId": "10000001", "broadcasterLogin": "Fo_one",
       "msgId": "8f0c3b6e-1d2a-4c1e-9b7a-2f3e4d5c6b7a", "senderId": "77", "senderLogin": "bob",
       "senderName": "Bob", "text": "hello\nthere", "heldAt": "2026-11-03T12:00:00Z",
       "reason": "automod", "category": "swearing", "level": 2, "terms": null})
@@ -264,7 +264,7 @@ mod tests {
   fn a_hold_reads_like_the_ext() {
     let now = parse_iso("2026-11-03T12:05:00Z").unwrap();
     let h = hold(&frame(), now).unwrap();
-    assert_eq!((&*h.id, &*h.chan, &*h.sender_id), ("8f0c3b6e-1d2a-4c1e-9b7a-2f3e4d5c6b7a", "forsen", "77"));
+    assert_eq!((&*h.id, &*h.chan, &*h.sender_id), ("8f0c3b6e-1d2a-4c1e-9b7a-2f3e4d5c6b7a", "fo_one", "77"));
     assert_eq!((&*h.sender_name, &*h.text, &*h.why), ("Bob", "hello there", "swearing (level 2)"));
     assert_eq!(h.held_at, now - 5 * 60_000);
     let mut v = frame();
@@ -308,13 +308,13 @@ mod tests {
 
   #[test]
   fn updates_and_backlogs() {
-    let u = json!({"broadcasterLogin": "forsen", "msgId": "abc", "status": "approved", "modLogin": "Mod1"});
-    assert_eq!(update(&u), Some(("forsen".into(), "abc".into(), End::Allowed(Some("mod1".into())))));
-    let u = json!({"broadcasterLogin": "forsen", "msgId": "abc", "status": "denied", "modLogin": null});
+    let u = json!({"broadcasterLogin": "fo_one", "msgId": "abc", "status": "approved", "modLogin": "Mod1"});
+    assert_eq!(update(&u), Some(("fo_one".into(), "abc".into(), End::Allowed(Some("mod1".into())))));
+    let u = json!({"broadcasterLogin": "fo_one", "msgId": "abc", "status": "denied", "modLogin": null});
     assert_eq!(update(&u).unwrap().2.text(), "denied");
-    let u = json!({"broadcasterLogin": "forsen", "msgId": "abc", "status": "weird"});
+    let u = json!({"broadcasterLogin": "fo_one", "msgId": "abc", "status": "weird"});
     assert_eq!(update(&u).unwrap().2, End::Expired);
-    assert!(update(&json!({"broadcasterLogin": "forsen"})).is_none());
+    assert!(update(&json!({"broadcasterLogin": "fo_one"})).is_none());
     let many: Vec<Value> = (0..150).map(|_| frame()).collect();
     assert_eq!(pending(&json!({"ok": true, "pending": many}), 1).len(), MAX_PENDING);
     assert!(pending(&json!({"ok": true}), 1).is_empty());

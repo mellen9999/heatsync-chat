@@ -260,8 +260,8 @@ mod tests {
   fn req(platform: Platform, verb: Verb) -> Req {
     Req {
       platform,
-      chan: "forsen".into(),
-      room: Some("22484632".into()),
+      chan: "fo_one".into(),
+      room: Some("10000001".into()),
       verb,
       login: "bob".into(),
       user_id: Some("77".into()),
@@ -274,15 +274,15 @@ mod tests {
 
   #[test]
   fn twitch_body_names_ids() {
-    let b = body(&req(Platform::Twitch, Verb::Timeout(600)), "22484632", Some("77"));
+    let b = body(&req(Platform::Twitch, Verb::Timeout(600)), "10000001", Some("77"));
     assert_eq!(b["platform"], "twitch");
     assert_eq!(b["action"], "timeout");
-    assert_eq!(b["broadcaster_id"], "22484632");
+    assert_eq!(b["broadcaster_id"], "10000001");
     assert_eq!(b["target_user_id"], "77");
     assert_eq!(b["duration_seconds"], 600);
     assert_eq!(b["reason"], "spam");
     assert!(b.get("message_id").is_none());
-    let d = body(&req(Platform::Twitch, Verb::Delete), "22484632", None);
+    let d = body(&req(Platform::Twitch, Verb::Delete), "10000001", None);
     assert_eq!(d["action"], "delete_message");
     assert_eq!(d["message_id"], "abc");
   }
@@ -291,7 +291,7 @@ mod tests {
   fn kick_body_names_the_slug_and_login() {
     let b = body(&req(Platform::Kick, Verb::Purge), "", None);
     assert_eq!(b["platform"], "kick");
-    assert_eq!(b["channel"], "forsen");
+    assert_eq!(b["channel"], "fo_one");
     assert_eq!(b["target_login"], "bob");
     // kick's shortest timeout is a minute
     assert_eq!(b["duration_seconds"], 60);
@@ -304,7 +304,7 @@ mod tests {
     let d = body(&req(Platform::Kick, Verb::Delete), "", None);
     assert_eq!(
       (d["action"].as_str(), d["channel"].as_str(), d["message_id"].as_str()),
-      (Some("delete_message"), Some("forsen"), Some("abc"))
+      (Some("delete_message"), Some("fo_one"), Some("abc"))
     );
     assert!(d.get("target_login").is_none() && d.get("duration_seconds").is_none());
     // a ban names the person, no message and no duration

@@ -37,7 +37,7 @@ mod tests {
 
   #[test]
   fn only_a_show_message_is_a_request() {
-    for bad in [&b"hello\n"[..], b"\xff\xfe", b"", b"open xqc\nshow\n"] {
+    for bad in [&b"hello\n"[..], b"\xff\xfe", b"", b"open x_q\nshow\n"] {
       assert_eq!(decode(bad), None, "{bad:?}");
     }
     // control bytes, empty lines and noise are dropped, not trusted
@@ -56,7 +56,7 @@ mod tests {
 
   #[test]
   fn a_message_round_trips() {
-    let o: Vec<Box<str>> = vec!["xqc".into(), "kick:amouranth".into()];
+    let o: Vec<Box<str>> = vec!["x_q".into(), "kick:am_sample".into()];
     assert_eq!(decode(encode(&o).as_bytes()).unwrap(), o);
     assert!(decode(encode(&[]).as_bytes()).unwrap().is_empty());
   }

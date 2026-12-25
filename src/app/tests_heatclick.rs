@@ -27,17 +27,17 @@ fn boot() -> (App, Asked) {
 
 // a login clears the feed to read it again, so the posts are put back after it
 fn posts(app: &mut App) {
-  app.feed.posts = vec![post("00004c", "bob"), post("00004d", "mellen")];
+  app.feed.posts = vec![post("00004c", "bob"), post("00004d", "me_dev")];
   app.feed.loaded = true;
 }
 
 fn login(app: &mut App) {
   app.on_net(NetEvent::Me(Some(crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
     twitch: None,
     twitch_id: Some(77),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],

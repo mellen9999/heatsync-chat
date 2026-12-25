@@ -6,11 +6,11 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 fn boot() -> App {
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
-  let f = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let f = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(f);
   app.mode = Mode::Insert;
   app

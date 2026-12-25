@@ -132,14 +132,14 @@ fn fill(app: &mut App, tab: usize, n: usize, seed: u64) {
 // a window with a full pane on two channels, the emote catalogue loaded, the first frame drawn
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.set.vi = false;
   app.resized(W, H);
-  catalogue(&mut app, "forsen");
-  let f = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
-  let x = app.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
+  catalogue(&mut app, "fo_one");
+  let f = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+  let x = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
   fill(&mut app, f, ROWS, 7);
   fill(&mut app, x, ROWS, 9);
   app.select(f);
@@ -186,7 +186,7 @@ fn run(name: &str) -> Vec<Cost> {
   let (mut app, mut rx) = boot();
   let me = Subject {
     platform: Platform::Twitch,
-    chan: "forsen".into(),
+    chan: "fo_one".into(),
     login: "ann".into(),
     nick: "ann".into(),
     user_id: "1".into(),
@@ -195,7 +195,7 @@ fn run(name: &str) -> Vec<Cost> {
     own: false,
     paint: None,
   };
-  let x = app.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
+  let x = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
   let mut out = Vec::new();
   match name {
     "send a line" => {
@@ -208,7 +208,7 @@ fn run(name: &str) -> Vec<Cost> {
       // the echo comes back from the room: the line is drawn when it lands
       let mut own = Fake::new(3).message(5000);
       own.body = "hello chat this is a test message".into();
-      app.on_chat("forsen", Chat::Msg(own));
+      app.on_chat("fo_one", Chat::Msg(own));
       let e = settle_from(&mut app, t0);
       c.add(e);
       c.ms = e.ms;
@@ -548,7 +548,7 @@ mod slow {
     if room {
       let mut set: crate::emotes::Set = (0..990).map(|i| (format!("Po{i:03}Room").into(), emote(1000 + i))).collect();
       set.insert(word.into(), emote(99_999));
-      app.res.emotes.set(Some("forsen"), Provider::SevenTv, set);
+      app.res.emotes.set(Some("fo_one"), Provider::SevenTv, set);
     }
     let mut net = Slow { late: Vec::new(), ready: HashMap::new(), only: (!room).then_some(word), buried, rx };
     let start = Instant::now();

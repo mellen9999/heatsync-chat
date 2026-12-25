@@ -178,12 +178,12 @@ mod tests {
   #[test]
   fn a_reply_finds_its_parent_in_the_history() {
     let raw = [
-      "@id=p1;display-name=MarwN1 :marwn1!marwn1@marwn1.tmi.twitch.tv PRIVMSG #xqc :what set is that",
-      "@id=r1;display-name=oredokzx;reply-parent-msg-id=p1 :oredokzx!o@o.tmi.twitch.tv PRIVMSG #xqc :@MarwN1 30th",
-      "@id=r2;display-name=x;reply-parent-msg-id=gone :x!x@x.tmi.twitch.tv PRIVMSG #xqc :@y hi",
+      "@id=p1;display-name=MarwN1 :marwn1!marwn1@marwn1.tmi.twitch.tv PRIVMSG #x_q :what set is that",
+      "@id=r1;display-name=oredokzx;reply-parent-msg-id=p1 :oredokzx!o@o.tmi.twitch.tv PRIVMSG #x_q :@MarwN1 30th",
+      "@id=r2;display-name=x;reply-parent-msg-id=gone :x!x@x.tmi.twitch.tv PRIVMSG #x_q :@y hi",
     ]
     .map(String::from);
-    let ev = events(&raw, "xqc", &Value::Null);
+    let ev = events(&raw, "x_q", &Value::Null);
     let reply = |i: usize| match &ev[i] {
       Chat::Msg(m) => (m.reply_to.as_deref(), m.reply_text.as_deref()),
       _ => panic!(),
@@ -243,7 +243,7 @@ mod tests {
   // reads the same picks its live copy did, and a pick taken down since is marked (the reader: text)
   #[test]
   fn a_history_line_keeps_the_emotes_its_sender_shipped() {
-    let line = |id: &str, text: &str| format!("@id={id};display-name=A :a!a@a.tmi.twitch.tv PRIVMSG #xqc :{text}");
+    let line = |id: &str, text: &str| format!("@id={id};display-name=A :a!a@a.tmi.twitch.tv PRIVMSG #x_q :{text}");
     let raw = [line("m1", "KEKW Mine Old"), line("m2", "KEKW"), line("m3", "Wide Moving Over0"), line("m4", "x")];
     let refs = serde_json::json!({
       "m1": {
@@ -267,7 +267,7 @@ mod tests {
       },
       "nobody": { "KEKW": { "p": "7tv", "id": "01ABD" } },
     });
-    let ev = events(&raw, "xqc", &refs);
+    let ev = events(&raw, "x_q", &refs);
     let of = |i: usize| match &ev[i] {
       Chat::Msg(m) => {
         let mut p: Vec<(String, String, bool)> =
@@ -298,7 +298,7 @@ mod tests {
     );
     assert!(of(3).is_empty(), "nothing malformed, off the allowlist or of an unknown provider is kept: {:?}", of(3));
     for junk in [Value::Null, serde_json::json!([1]), serde_json::json!("x"), serde_json::json!({ "m1": [1] })] {
-      let ev = events(&raw, "xqc", &junk);
+      let ev = events(&raw, "x_q", &junk);
       assert_eq!(ev.len(), 4, "a record we cannot read costs no history");
       assert!(matches!(&ev[0], Chat::Msg(m) if m.x.as_ref().is_none_or(|x| x.picks.is_empty())));
     }

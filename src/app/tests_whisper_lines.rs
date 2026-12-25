@@ -8,7 +8,7 @@ use serde_json::json;
 
 fn app() -> App {
   let (net, _rx) = Net::tap();
-  App::new(net, vec!["forsen".into()], false)
+  App::new(net, vec!["fo_one".into()], false)
 }
 
 fn dm(id: u32, from: &str, text: &str) -> Whisper {

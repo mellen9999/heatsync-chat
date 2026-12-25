@@ -19,11 +19,11 @@ fn headless_account_settings() {
   let mut app = App::new(net, Vec::new(), false);
   app.canvas.resize(640, 240);
   app.me = Some(crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
     twitch: None,
     twitch_id: None,
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -60,35 +60,35 @@ fn headless_account_settings() {
 #[test]
 fn headless_tab_sides() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(640, 240);
   app.relayout_body();
-  let (forsen, xqc) = (0..app.tabs.len()).fold((0, 0), |(f, x), i| match &*app.tabs[i].name {
-    "forsen" => (i, x),
-    "xqc" => (f, i),
+  let (fo_one, x_q) = (0..app.tabs.len()).fold((0, 0), |(f, x), i| match &*app.tabs[i].name {
+    "fo_one" => (i, x),
+    "x_q" => (f, i),
     _ => (f, x),
   });
   for n in 0..30 {
-    app.on_chat("forsen", Chat::Msg(Message::system(0, Platform::Twitch, format!("line {n}"))));
+    app.on_chat("fo_one", Chat::Msg(Message::system(0, Platform::Twitch, format!("line {n}"))));
   }
   for side in [Side::Bottom, Side::Right, Side::Top, Side::Left] {
-    app.select(forsen);
+    app.select(fo_one);
     app.side_to(side);
     app.redraw();
     let (bar, body) = (app.bar(), app.body());
     assert_eq!(bar.w * bar.h + body.w * body.h, 640 * 240, "{side:?}: bar + body tile the window");
     assert!(app.chat_area().intersect(bar).is_empty() && app.input_area().intersect(bar).is_empty());
-    assert_eq!(app.tabs[forsen].view.width, body.w, "{side:?}: the chat is as wide as the body");
+    assert_eq!(app.tabs[fo_one].view.width, body.w, "{side:?}: the chat is as wide as the body");
     assert!(app.bar_hits.iter().all(|r| bar.intersect(*r) == *r || r.is_empty()), "{side:?}: hits in the bar");
-    let p = app.bar_map.iter().position(|&i| i == xqc).unwrap();
+    let p = app.bar_map.iter().position(|&i| i == x_q).unwrap();
     let r = app.bar_hits[p];
     app.pointer = (r.x + 2, r.y + 2);
     app.click();
-    assert_eq!(app.active, xqc, "{side:?}: a click picks the tab");
+    assert_eq!(app.active, x_q, "{side:?}: a click picks the tab");
   }
-  app.select(forsen);
+  app.select(fo_one);
   app.redraw();
   crate::bench::dump(&app.canvas);
 }
@@ -100,18 +100,18 @@ fn headless_img_view() {
   use crate::images::decode::{Decoded, Frame};
   use winit::window::CursorIcon;
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(640, 400);
   app.relayout_body();
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   let mut m = Message::system(0, Platform::Twitch, "look https://heatsync.org/uploads/cat.png");
   m.kind = crate::model::message::Kind::Chat;
   m.nick = "bob".into();
   m.login = "bob".into();
-  app.on_chat("forsen", Chat::Msg(m));
+  app.on_chat("fo_one", Chat::Msg(m));
   // every picture asked for lands as a 400x300 blue block
   let land = |app: &mut App, asked: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>| {
     for _ in 0..3 {
@@ -314,12 +314,12 @@ fn headless_tab_mode() {
 #[test]
 fn headless_preview_card() {
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(640, 400);
   app.relayout_body();
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   let link = "https://www.reddit.com/r/rust/comments/1c0rgn3/x/";
   for _ in 0..2 {
@@ -327,7 +327,7 @@ fn headless_preview_card() {
     m.kind = crate::model::message::Kind::Chat;
     m.nick = "bob".into();
     m.login = "bob".into();
-    app.on_chat("forsen", Chat::Msg(m));
+    app.on_chat("fo_one", Chat::Msg(m));
   }
   app.redraw();
   let wanted: Vec<_> = std::iter::from_fn(|| asked.try_recv().ok())
@@ -350,12 +350,12 @@ fn headless_preview_card() {
   });
   assert_eq!(hit.as_deref(), Some(link), "the card opens the post");
   // a chat-log permalink quotes the line: the speaker in their color
-  let log = "https://heatsync.org/search/logs/twitch/zubatlel/2026-11-03?m=f6dd6ca7-86c2-487e-9324-d39b7109281a";
+  let log = "https://heatsync.org/search/logs/twitch/zu_demo1/2026-11-03?m=f6dd6ca7-86c2-487e-9324-d39b7109281a";
   let mut m = Message::system(0, Platform::Twitch, log);
   m.kind = crate::model::message::Kind::Chat;
   m.nick = "bob".into();
   m.login = "bob".into();
-  app.on_chat("forsen", Chat::Msg(m));
+  app.on_chat("fo_one", Chat::Msg(m));
   app.redraw();
   let v = serde_json::json!({"message": {"display_name": "Nightbot", "message": "quoted words",
     "timestamp": "2026-11-03T01:00:34.985Z", "color": "#00ff00"}});
@@ -372,19 +372,19 @@ fn headless_video_still() {
   use crate::images::decode::{Decoded, Frame};
   use winit::window::CursorIcon;
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(640, 400);
   app.relayout_body();
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   let link = "https://youtu.be/dQw4w9WgXcQ";
   let mut m = Message::system(0, Platform::Twitch, format!("watch {link}"));
   m.kind = crate::model::message::Kind::Chat;
   m.nick = "bob".into();
   m.login = "bob".into();
-  app.on_chat("forsen", Chat::Msg(m));
+  app.on_chat("fo_one", Chat::Msg(m));
   for _ in 0..3 {
     app.redraw();
     let wanted: Vec<_> = std::iter::from_fn(|| asked.try_recv().ok())
@@ -441,7 +441,7 @@ fn headless_feed_media() {
   for t in &mut app.tabs {
     t.view.resize(720);
   }
-  let op = parse(&serde_json::json!({"base36_id": "00004a", "username": "mellen9", "content": "porn test",
+  let op = parse(&serde_json::json!({"base36_id": "00004a", "username": "me_dev9", "content": "porn test",
     "has_media": true, "media_count": "1", "media": [], "media_type": "image", "media_held": ["nsfw"]}))
   .unwrap();
   let re =
@@ -647,7 +647,7 @@ fn headless_feed_engage() {
   use crate::model::post::parse;
   use crate::net::social::{self, Page};
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.set = Settings::default();
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
@@ -664,8 +664,8 @@ fn headless_feed_engage() {
   };
   let (theirs, mine, old) = (
     post("00004a", "bob", now - 5000),
-    post("00004b", "mellen", now - 60_000),
-    post("00004c", "mellen", now - 3_600_000),
+    post("00004b", "me_dev", now - 60_000),
+    post("00004c", "me_dev", now - 3_600_000),
   );
   let cmds = |asked: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>| {
     std::iter::from_fn(|| asked.try_recv().ok()).collect::<Vec<_>>()
@@ -699,11 +699,11 @@ fn headless_feed_engage() {
   app.close_pop();
   // log in
   app.me = Some(crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
     twitch: None,
     twitch_id: None,
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -827,7 +827,7 @@ fn headless_feed_engage() {
   app.on_net(NetEvent::Posted { res: Err(500), key: None });
   assert_eq!(app.line.text, "/re yes");
   // op to feed on a chat line: the box gets /op @name: words
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   app.line.take();
   let mut m = Message::system(now_ms(), Platform::Twitch, "x");
@@ -836,7 +836,7 @@ fn headless_feed_engage() {
   m.nick = "Carol".into();
   m.login = "carol".into();
   m.body = "this is   news".into();
-  app.on_chat("forsen", Chat::Msg(m));
+  app.on_chat("fo_one", Chat::Msg(m));
   app.redraw();
   app.tabs[app.active].view.select_start(&mut app.res, 300);
   app.open_line_menu((10, 10));
@@ -853,11 +853,11 @@ fn headless_hidden_paints_follow_the_account() {
   use crate::cosmetics::id::PaintId;
   use serde_json::json;
   let me = || crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
     twitch: None,
     twitch_id: None,
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -915,7 +915,7 @@ fn headless_hidden_paints_follow_the_account() {
 // a settings screen in a short window, drawn: the list is far taller than the room
 fn tall_settings() -> App {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.canvas.resize(640, 240);
   app.relayout_body();
   app.open_screen(screen::Page::Settings);

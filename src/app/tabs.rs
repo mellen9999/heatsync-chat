@@ -431,7 +431,7 @@ impl App {
     let ids = t.ids.clone();
     t.send.retain(|k| !k.contains(':') || ids.iter().any(|l| **l == *k));
     // a feed the tab no longer has takes its lines with it (the view stays when the first feed's key does:
-    // `xqc kick:xqc` edited to `kick:xqc` keeps the kick lines, not the twitch ones). an extra channel taken off a
+    // `x_q kick:x_q` edited to `kick:x_q` keeps the kick lines, not the twitch ones). an extra channel taken off a
     // platform the tab still reads takes only its own lines. every kept line is numbered again for the new legs
     let gone: Vec<&(Platform, Box<str>)> = old.iter().filter(|o| !new.contains(o)).collect();
     let t = &self.tabs[i];

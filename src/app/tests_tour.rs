@@ -35,7 +35,7 @@ fn typed(app: &mut App, s: &'static str) {
 fn first_channel(app: &mut App) {
   app.first_run();
   assert!(app.form.is_some());
-  typed(app, "forsen");
+  typed(app, "fo_one");
   named(app, NamedKey::Enter);
 }
 
@@ -99,7 +99,7 @@ fn the_first_channel_of_a_new_install_starts_the_tour_once() {
 #[test]
 fn an_account_with_channels_or_a_saved_tab_never_gets_it() {
   crate::store::remove("tour");
-  let (mut app, _rx) = boot(&["forsen"]);
+  let (mut app, _rx) = boot(&["fo_one"]);
   app.first_run();
   assert!(app.tour.is_none() && app.form.is_none());
   assert!(!seen());
@@ -183,7 +183,7 @@ fn space_on_a_card_without_switches_does_nothing() {
 
 #[test]
 fn slash_tour_brings_it_back_from_the_first_card() {
-  let (mut app, _rx) = boot(&["forsen"]);
+  let (mut app, _rx) = boot(&["fo_one"]);
   crate::model::tour::mark_seen();
   app.local(Local::Tour);
   assert_eq!(at(&app), Some(0));
@@ -204,7 +204,7 @@ fn the_slash_command_and_the_help_both_name_it() {
 
 #[test]
 fn the_buttons_work_with_the_mouse_too() {
-  let (mut app, _rx) = boot(&["forsen"]);
+  let (mut app, _rx) = boot(&["fo_one"]);
   app.local(Local::Tour);
   app.redraw();
   let g = app.tour_geo().unwrap();
@@ -224,7 +224,7 @@ fn the_buttons_work_with_the_mouse_too() {
 
 #[test]
 fn every_card_draws_and_the_card_covers_the_chat() {
-  let (mut app, _rx) = boot(&["forsen"]);
+  let (mut app, _rx) = boot(&["fo_one"]);
   app.local(Local::Tour);
   for i in 0..CARDS.len() {
     app.redraw();
@@ -241,7 +241,7 @@ fn every_card_draws_and_the_card_covers_the_chat() {
 
 #[test]
 fn the_cards_point_at_the_real_bar_box_and_buttons_and_the_last_points_at_nothing() {
-  let (mut app, _rx) = boot(&["forsen"]);
+  let (mut app, _rx) = boot(&["fo_one"]);
   app.local(Local::Tour);
   let yellow = |app: &App| {
     let a = app.chat_area();
@@ -275,7 +275,7 @@ fn the_cards_point_at_the_real_bar_box_and_buttons_and_the_last_points_at_nothin
   crate::store::remove("tour");
 }
 
-// some chat behind the card: a few plain lines in #forsen
+// some chat behind the card: a few plain lines in #fo_one
 fn feed(app: &mut App, n: usize) {
   for i in 0..n {
     let mut m =
@@ -284,7 +284,7 @@ fn feed(app: &mut App, n: usize) {
     m.login = "bob".into();
     m.nick = "bob".into();
     m.id = format!("m{i}").into();
-    app.on_chat("forsen", Chat::Msg(m));
+    app.on_chat("fo_one", Chat::Msg(m));
   }
   app.redraw();
 }
@@ -314,7 +314,7 @@ fn chat_has(app: &mut App, rgb: u32) -> bool {
 
 #[test]
 fn the_look_card_comes_first_and_the_chat_stays_on_screen_behind_it() {
-  let (mut app, _rx) = boot(&["forsen"]);
+  let (mut app, _rx) = boot(&["fo_one"]);
   feed(&mut app, 8);
   app.local(Local::Tour);
   app.redraw();
@@ -332,7 +332,7 @@ fn the_look_card_comes_first_and_the_chat_stays_on_screen_behind_it() {
 
 #[test]
 fn stripes_switch_the_real_setting_and_the_chat_behind_changes_at_once() {
-  let (mut app, _rx) = boot(&["forsen"]);
+  let (mut app, _rx) = boot(&["fo_one"]);
   feed(&mut app, 8);
   app.local(Local::Tour);
   app.redraw();
@@ -357,7 +357,7 @@ fn stripes_switch_the_real_setting_and_the_chat_behind_changes_at_once() {
 
 #[test]
 fn text_size_is_a_two_way_switch_on_the_zoom_and_any_other_size_reads_off() {
-  let (mut app, _rx) = boot(&["forsen"]);
+  let (mut app, _rx) = boot(&["fo_one"]);
   feed(&mut app, 4);
   app.local(Local::Tour);
   typed(&mut app, "j");
@@ -400,7 +400,7 @@ fn the_look_card_keys_move_and_skip_and_nothing_else_changes() {
 
 #[test]
 fn done_keeps_the_look_that_was_picked() {
-  let (mut app, _rx) = boot(&["forsen"]);
+  let (mut app, _rx) = boot(&["fo_one"]);
   feed(&mut app, 4);
   app.local(Local::Tour);
   named(&mut app, NamedKey::Space);

@@ -15,7 +15,7 @@ type Asked = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 
 fn boot() -> (App, Asked) {
   let (net, asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -109,9 +109,9 @@ fn a_failure_says_why_r_asks_again_and_a_stale_answer_is_dropped() {
 
 fn streams() -> Got {
   let v = json!({"streams": [
-    {"platform": "twitch", "username": "stintik", "displayName": "Stintik", "viewerCount": 7780, "heat": 537,
+    {"platform": "twitch", "username": "st_demo", "displayName": "St_demo", "viewerCount": 7780, "heat": 537,
      "category": "Just Chatting", "title": "hi"},
-    {"platform": "youtube", "username": "ucx", "displayName": "Yt", "viewerCount": 5, "channelId": "UCstEtN0pgOmCf02EdXsGChw"},
+    {"platform": "youtube", "username": "ucx", "displayName": "Yt", "viewerCount": 5, "channelId": "UCexample000000000000001"},
     {"platform": "kick", "username": "a/b", "displayName": "Odd", "viewerCount": 1},
   ]});
   Got { rows: crate::model::browse::top(&v).unwrap() }
@@ -125,18 +125,18 @@ fn top_lists_the_hottest_live_and_enter_opens_the_stream_as_a_tab() {
   let sent = asks(&mut asked);
   assert_eq!(sent[0].1, Ask::Top);
   app.on_net(NetEvent::Browse { id: sent[0].0, res: Ok(streams()) });
-  assert_eq!(rows(&app)[0], "   7780 Stintik|537° · twitch · Just Chatting · hi");
+  assert_eq!(rows(&app)[0], "   7780 St_demo|537° · twitch · Just Chatting · hi");
   app.on_key(Key::Named(NamedKey::Enter), None);
   assert!(app.screen.is_none(), "the screen closes");
   let open = app.tabs[app.active].sources.clone();
-  assert_eq!(open, vec![(Platform::Twitch, "stintik".into())], "the stream is the tab you are on");
+  assert_eq!(open, vec![(Platform::Twitch, "st_demo".into())], "the stream is the tab you are on");
   // a youtube stream opens by its channel; one with no name to open does nothing
   run(&mut app, "/top");
   let id = asks(&mut asked)[0].0;
   app.on_net(NetEvent::Browse { id, res: Ok(streams()) });
   app.on_key(Key::Character("j"), Some("j"));
   app.on_key(Key::Named(NamedKey::Enter), None);
-  assert_eq!(app.tabs[app.active].sources, vec![(Platform::Youtube, "UCstEtN0pgOmCf02EdXsGChw".into())]);
+  assert_eq!(app.tabs[app.active].sources, vec![(Platform::Youtube, "UCexample000000000000001".into())]);
   run(&mut app, "/top");
   let id = asks(&mut asked)[0].0;
   app.on_net(NetEvent::Browse { id, res: Ok(streams()) });
@@ -176,13 +176,13 @@ fn search_asks_the_archive_with_the_words_and_enter_opens_the_speaker() {
   let sent = asks(&mut asked);
   assert_eq!(sent[0].1, Ask::Search("hello world".into()));
   assert_eq!(app.browse.title(), "archive · hello world");
-  let v = json!({"results": [{"platform": "twitch", "channel": "syncro", "username": "xxipwnage", "display_name": "xXiPwnage",
+  let v = json!({"results": [{"platform": "twitch", "channel": "sy_one", "username": "x_example", "display_name": "x_eXample",
     "message": "hello there", "timestamp": crate::util::time::utc_iso(now_ms() - 3_600_000)}]});
   let got = Got { rows: crate::model::browse::archive(&v, now_ms()).unwrap() };
   app.on_net(NetEvent::Browse { id: sent[0].0, res: Ok(got) });
-  assert_eq!(rows(&app), [" 1h syncro xXiPwnage|hello there"].map(String::from));
+  assert_eq!(rows(&app), [" 1h sy_one x_eXample|hello there"].map(String::from));
   app.on_key(Key::Named(NamedKey::Enter), None);
-  assert!(matches!(&app.overlay, Some(Overlay::Card(c)) if &*c.who.login == "xxipwnage" && &*c.who.chan == "syncro"));
+  assert!(matches!(&app.overlay, Some(Overlay::Card(c)) if &*c.who.login == "x_example" && &*c.who.chan == "sy_one"));
 }
 
 #[test]
@@ -191,13 +191,13 @@ fn search_posts_lists_posts_and_enter_opens_the_thread() {
   run(&mut app, "/searchposts the app");
   let sent = asks(&mut asked);
   assert_eq!(sent[0].1, Ask::Posts("the app".into()));
-  let v = json!({"results": [{"base36_id": "00007c", "display_name": "wollip", "content": "posting from the app.",
+  let v = json!({"results": [{"base36_id": "00007c", "display_name": "wo_one", "content": "posting from the app.",
     "created_at": crate::util::time::utc_iso(now_ms() - 86_400_000)}]});
   app.on_net(NetEvent::Browse {
     id: sent[0].0,
     res: Ok(Got { rows: crate::model::browse::posts(&v, now_ms()).unwrap() }),
   });
-  assert_eq!(rows(&app), [" 1d wollip|posting from the app."].map(String::from));
+  assert_eq!(rows(&app), [" 1d wo_one|posting from the app."].map(String::from));
   app.on_key(Key::Named(NamedKey::Enter), None);
   assert!(app.screen.is_none());
   let opened = std::iter::from_fn(|| asked.try_recv().ok())

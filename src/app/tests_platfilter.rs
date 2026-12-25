@@ -11,7 +11,7 @@ fn app_of(tabs: &[&str]) -> App {
   a.dpi = 1.0;
   a.res.set_scale(a.scale());
   a.resized(720, 400);
-  a.mentions.set(["mellen"]);
+  a.mentions.set(["me_dev"]);
   a.set.mention_volume = crate::model::settings::Volume::V0;
   a.set.title_flash = true;
   a.focused = false;
@@ -20,7 +20,7 @@ fn app_of(tabs: &[&str]) -> App {
 
 fn app() -> App {
   let _ = std::fs::remove_dir_all(store::folder());
-  app_of(&["forsen kick:xqc", "pokimane"])
+  app_of(&["fo_one kick:x_q", "po_demo1"])
 }
 
 fn said(p: Platform, who: &str, body: &str) -> Message {
@@ -30,11 +30,11 @@ fn said(p: Platform, who: &str, body: &str) -> Message {
 }
 
 fn say_twitch(a: &mut App, who: &str, body: &str) {
-  a.on_chat("forsen", Chat::Msg(said(Platform::Twitch, who, body)));
+  a.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, who, body)));
 }
 
 fn say_kick(a: &mut App, who: &str, body: &str) {
-  a.on_relay(Platform::Kick, "xqc", vec![said(Platform::Kick, who, body)], false);
+  a.on_relay(Platform::Kick, "x_q", vec![said(Platform::Kick, who, body)], false);
 }
 
 // the merged tab's place (the built-in tabs come first)
@@ -43,7 +43,7 @@ fn at(a: &App, name: &str) -> usize {
 }
 
 fn shown(a: &App) -> usize {
-  a.tabs[at(a, "forsen")].view.found()
+  a.tabs[at(a, "fo_one")].view.found()
 }
 
 fn menu(a: &mut App, tab: usize) -> Vec<String> {
@@ -51,7 +51,7 @@ fn menu(a: &mut App, tab: usize) -> Vec<String> {
 }
 
 fn pick(a: &mut App, label: &str) {
-  let i = at(a, "forsen");
+  let i = at(a, "fo_one");
   a.edit_pick(i, label);
 }
 
@@ -59,13 +59,13 @@ fn pick(a: &mut App, label: &str) {
 fn the_edit_panel_offers_a_show_row_per_feed_on_a_merged_tab_only() {
   let mut a = app();
   let m = {
-    let i = at(&a, "forsen");
+    let i = at(&a, "fo_one");
     menu(&mut a, i)
   };
   assert!(m.contains(&"show twitch: on".to_string()) && m.contains(&"show kick: on".to_string()), "{m:?}");
   assert!(!m.iter().any(|l| l.contains("youtube")), "a feed the tab lacks has no row: {m:?}");
   let single = {
-    let i = at(&a, "pokimane");
+    let i = at(&a, "po_demo1");
     menu(&mut a, i)
   };
   assert!(!single.iter().any(|l| l.starts_with("show ")), "a one-feed tab has no filter: {single:?}");
@@ -81,7 +81,7 @@ fn a_hidden_platform_is_not_drawn_and_comes_back() {
   assert_eq!(shown(&a), 1, "the kick line is gone from the tab");
   assert!(
     {
-      let i = at(&a, "forsen");
+      let i = at(&a, "fo_one");
       menu(&mut a, i)
     }
     .contains(&"show kick: off".to_string())
@@ -97,10 +97,10 @@ fn a_hidden_platform_is_not_drawn_and_comes_back() {
 fn notices_are_never_filtered() {
   let mut a = app();
   pick(&mut a, "show kick: on");
-  let f = at(&a, "forsen");
+  let f = at(&a, "fo_one");
   a.tabs[f].view.push(Message::system(now_ms(), Platform::Kick, "somebody was timed out"));
-  assert!(a.tabs[at(&a, "forsen")].view.msgs().any(|m| &*m.body == "somebody was timed out"));
-  assert_eq!(a.tabs[at(&a, "forsen")].view.len(), 1);
+  assert!(a.tabs[at(&a, "fo_one")].view.msgs().any(|m| &*m.body == "somebody was timed out"));
+  assert_eq!(a.tabs[at(&a, "fo_one")].view.len(), 1);
 }
 
 #[test]
@@ -109,11 +109,11 @@ fn the_last_feed_showing_cannot_be_hidden() {
   pick(&mut a, "show kick: on");
   pick(&mut a, "show twitch: on");
   let m = {
-    let i = at(&a, "forsen");
+    let i = at(&a, "fo_one");
     menu(&mut a, i)
   };
   assert!(m.contains(&"show twitch: on".to_string()), "twitch is still on: {m:?}");
-  assert!(a.tabs[at(&a, "forsen")].view.msgs().any(|m| m.body.contains("at least one")), "it says why");
+  assert!(a.tabs[at(&a, "fo_one")].view.msgs().any(|m| m.body.contains("at least one")), "it says why");
 }
 
 #[test]
@@ -121,27 +121,27 @@ fn a_hidden_line_does_not_ping_or_light_the_tab() {
   let mut a = app();
   pick(&mut a, "show kick: on");
   a.close_tab_menu();
-  a.active = at(&a, "pokimane");
-  let f = at(&a, "forsen");
+  a.active = at(&a, "po_demo1");
+  let f = at(&a, "fo_one");
   a.tabs[f].unread = false;
   a.flash = None;
-  say_kick(&mut a, "bob", "hey @mellen");
+  say_kick(&mut a, "bob", "hey @me_dev");
   assert!(a.flash.is_none(), "no title flash");
   assert!(!a.tabs[f].unread, "the tab stays quiet");
   let mentions = a.tabs.iter().find(|t| t.kind == Kind::Mentions).unwrap();
   assert_eq!(mentions.view.msgs().count(), 0, "nothing in the mentions tab");
-  say_twitch(&mut a, "ann", "hey @mellen");
+  say_twitch(&mut a, "ann", "hey @me_dev");
   assert!(a.flash.is_some() && a.tabs[f].unread, "a shown platform still pings");
 }
 
 #[test]
 fn the_choice_is_kept_between_runs_and_wears_a_mark() {
   let mut a = app();
-  assert!(!a.tab_filtered(at(&a, "forsen")));
+  assert!(!a.tab_filtered(at(&a, "fo_one")));
   pick(&mut a, "show kick: on");
-  assert!(a.tab_filtered(at(&a, "forsen")) && !a.tab_filtered(at(&a, "pokimane")));
-  let mut b = app_of(&["forsen kick:xqc", "pokimane"]);
-  assert!(b.tab_filtered(at(&a, "forsen")));
+  assert!(a.tab_filtered(at(&a, "fo_one")) && !a.tab_filtered(at(&a, "po_demo1")));
+  let mut b = app_of(&["fo_one kick:x_q", "po_demo1"]);
+  assert!(b.tab_filtered(at(&a, "fo_one")));
   say_kick(&mut b, "bob", "hi");
   assert_eq!(shown(&b), 0, "a restart keeps it");
 }
@@ -168,11 +168,11 @@ fn the_filtered_tab_is_marked_in_the_bar() {
 #[test]
 fn an_unreadable_file_hides_nothing() {
   let _ = std::fs::remove_dir_all(store::folder());
-  let _ = store::write("platforms", "forsen kick:xqc\t7\n\0\0garbage\nforsen kick:xqc\tzz\n");
-  let mut a = app_of(&["forsen kick:xqc"]);
+  let _ = store::write("platforms", "fo_one kick:x_q\t7\n\0\0garbage\nfo_one kick:x_q\tzz\n");
+  let mut a = app_of(&["fo_one kick:x_q"]);
   say_kick(&mut a, "bob", "hi");
   assert_eq!(shown(&a), 1);
-  assert!(!a.tab_filtered(at(&a, "forsen")));
+  assert!(!a.tab_filtered(at(&a, "fo_one")));
 }
 
 #[test]
@@ -180,13 +180,13 @@ fn editing_a_tab_keeps_what_it_hid_for_the_feeds_that_stay() {
   let mut a = app();
   pick(&mut a, "show kick: on");
   a.close_tab_menu();
-  let spec = crate::model::chan::Spec::from_line("forsen kick:xqc yt:@abcdef").unwrap();
-  let f = at(&a, "forsen");
+  let spec = crate::model::chan::Spec::from_line("fo_one kick:x_q yt:@abcdef").unwrap();
+  let f = at(&a, "fo_one");
   a.edit_tab(f, &spec);
-  assert!(a.tab_filtered(at(&a, "forsen")));
+  assert!(a.tab_filtered(at(&a, "fo_one")));
   assert!(
     {
-      let i = at(&a, "forsen");
+      let i = at(&a, "fo_one");
       menu(&mut a, i)
     }
     .contains(&"show kick: off".to_string())

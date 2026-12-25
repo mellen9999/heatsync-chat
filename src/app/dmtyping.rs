@@ -97,7 +97,7 @@ mod tests {
   // signed in, the whispers tab up, a dm from amy (77) in the list
   fn boot() -> App {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.canvas.resize(720, 360);

@@ -52,7 +52,7 @@ fn names(world: &Value, key: &str) -> Vec<String> {
 // the room of a case: every name in room is held (an overlay when the case's zeroWidth says so)
 fn the_box(world: &Value) -> App {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);

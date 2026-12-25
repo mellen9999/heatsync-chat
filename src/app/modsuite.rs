@@ -102,8 +102,8 @@ mod tests {
   #[test]
   fn a_mod_warns_shouts_out_and_shields_from_the_box() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.select(tab);
     let typed = |app: &mut App, s: &str| {
       app.line.set_text(s.into());
@@ -112,27 +112,27 @@ mod tests {
     typed(&mut app, "/warn bob spam");
     assert!(asked(&mut rx).is_empty(), "logged out");
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
     });
     typed(&mut app, "/so bob");
     assert!(asked(&mut rx).is_empty(), "not a mod");
-    app.on_chat("forsen", Chat::Mod(true));
+    app.on_chat("fo_one", Chat::Mod(true));
     typed(&mut app, "/warn @Bob stop it");
     typed(&mut app, "/so bob");
     typed(&mut app, "/shield");
     assert_eq!(
       asked(&mut rx),
-      ["forsen Warn { user: \"bob\", reason: \"stop it\" }", "forsen Shoutout(\"bob\")", "forsen Shield(None)",]
+      ["fo_one Warn { user: \"bob\", reason: \"stop it\" }", "fo_one Shoutout(\"bob\")", "fo_one Shield(None)",]
     );
-    app.on_net(NetEvent::Suite { chan: "forsen".into(), cmd: Cmd::Shield(None), res: Err(Fail::Relink) });
+    app.on_net(NetEvent::Suite { chan: "fo_one".into(), cmd: Cmd::Shield(None), res: Err(Fail::Relink) });
     assert_eq!(asked(&mut rx), ["relink modsuite"]);
-    app.on_net(NetEvent::Suite { chan: "forsen".into(), cmd: Cmd::Shield(None), res: Ok(Some(true)) });
+    app.on_net(NetEvent::Suite { chan: "fo_one".into(), cmd: Cmd::Shield(None), res: Ok(Some(true)) });
   }
 }

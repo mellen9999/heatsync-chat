@@ -250,8 +250,8 @@ mod tests {
   fn the_hottest_streams_list_who_watches_and_what_is_on_and_open_as_rooms() {
     let v = json!({"streams": [
       {"platform": "youtube", "username": "ucabc", "displayName": "Big Yt", "title": "a\u{1b}live  show", "category": "",
-       "viewerCount": 75730, "channelId": "UCstEtN0pgOmCf02EdXsGChw", "heat": 439},
-      {"platform": "twitch", "username": "Stintik", "displayName": "Stintik", "title": "hi", "category": "Just Chatting",
+       "viewerCount": 75730, "channelId": "UCexample000000000000001", "heat": 439},
+      {"platform": "twitch", "username": "St_demo", "displayName": "St_demo", "title": "hi", "category": "Just Chatting",
        "viewerCount": 7780, "heat": 5},
       {"platform": "kick", "username": "k/x", "displayName": "Kx", "viewerCount": 3},
       {"platform": "myspace", "username": "x", "viewerCount": 9},
@@ -261,10 +261,10 @@ mod tests {
     let lines: Vec<String> = r.iter().map(|r| format!("{}|{}", r.a, r.b)).collect();
     assert_eq!(
       lines,
-      ["  75730 Big Yt|439° · youtube · a live show", "   7780 Stintik|twitch · Just Chatting · hi", "      3 Kx|kick"]
+      ["  75730 Big Yt|439° · youtube · a live show", "   7780 St_demo|twitch · Just Chatting · hi", "      3 Kx|kick"]
     );
-    assert_eq!(r[0].act, Act::Room(Platform::Youtube, "UCstEtN0pgOmCf02EdXsGChw".into()));
-    assert_eq!(r[1].act, Act::Room(Platform::Twitch, "stintik".into()));
+    assert_eq!(r[0].act, Act::Room(Platform::Youtube, "UCexample000000000000001".into()));
+    assert_eq!(r[1].act, Act::Room(Platform::Twitch, "st_demo".into()));
     assert_eq!(r[2].act, Act::None, "a name with a slash opens nothing");
   }
 
@@ -295,7 +295,7 @@ mod tests {
   fn the_archive_lists_each_line_with_how_long_ago_and_where_and_opens_the_speaker() {
     let at = |ago: i64| crate::util::time::utc_iso(NOW - ago);
     let v = json!({"results": [
-      {"platform": "twitch", "channel": "syncro", "username": "xxipwnage", "display_name": "xXiPwnage",
+      {"platform": "twitch", "channel": "sy_one", "username": "x_example", "display_name": "x_eXample",
        "message": "HELLO  FROM\u{1b} THE OTHER SIDE", "timestamp": at(3 * 3_600_000)},
       {"platform": "kick", "channel": "a", "username": "b/c", "display_name": "Odd", "message": "hi", "timestamp": at(30_000)},
       {"platform": "twitch", "channel": "x", "username": "u", "display_name": "U", "message": "  ", "timestamp": at(0)},
@@ -303,8 +303,8 @@ mod tests {
     ]});
     let r = archive(&v, NOW).unwrap();
     let lines: Vec<String> = r.iter().map(|r| format!("{}|{}", r.a, r.b)).collect();
-    assert_eq!(lines, [" 3h syncro xXiPwnage|HELLO FROM THE OTHER SIDE", "    a Odd|hi"]);
-    assert_eq!(r[0].act, Act::Who(Platform::Twitch, "syncro".into(), "xxipwnage".into()));
+    assert_eq!(lines, [" 3h sy_one x_eXample|HELLO FROM THE OTHER SIDE", "    a Odd|hi"]);
+    assert_eq!(r[0].act, Act::Who(Platform::Twitch, "sy_one".into(), "x_example".into()));
     assert_eq!(r[1].act, Act::None);
     for bad in [json!(null), json!({"results": 1}), json!({"error": "x"})] {
       assert!(archive(&bad, NOW).is_none() && posts(&bad, NOW).is_none(), "{bad}");
@@ -314,7 +314,7 @@ mod tests {
   #[test]
   fn posts_list_who_said_what_and_open_their_thread() {
     let v = json!({"results": [
-      {"base36_id": "00007c", "display_name": "wollip", "username": "wollip", "content": "posting\nfrom the app.",
+      {"base36_id": "00007c", "display_name": "wo_one", "username": "wo_one", "content": "posting\nfrom the app.",
        "created_at": crate::util::time::utc_iso(NOW - 2 * 86_400_000)},
       {"base36_id": "../x", "display_name": "bad", "content": "no"},
       {"base36_id": "00007d", "display_name": "", "username": "", "content": "no name"},
@@ -322,7 +322,7 @@ mod tests {
     ]});
     let r = posts(&v, NOW).unwrap();
     assert_eq!(r.len(), 1);
-    assert_eq!((r[0].a.as_str(), r[0].b.as_str()), (" 2d wollip", "posting from the app."));
+    assert_eq!((r[0].a.as_str(), r[0].b.as_str()), (" 2d wo_one", "posting from the app."));
     assert_eq!(r[0].act, Act::Post("00007c".into()));
   }
 

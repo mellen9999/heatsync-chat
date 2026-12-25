@@ -234,11 +234,11 @@ mod tests {
 
   fn me(packs: &[&str]) -> crate::net::auth::Me {
     crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: packs.iter().map(|&p| p.into()).collect(),
@@ -254,13 +254,13 @@ mod tests {
 
   fn app(packs: &[&str]) -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>, usize) {
     let (net, asked) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
     super::super::modseed::mod_buttons_decided();
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(720, 400);
     app.me = Some(me(packs));
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.select(tab);
     (app, asked, tab)
   }
@@ -290,15 +290,15 @@ mod tests {
   #[test]
   fn a_room_you_moderate_is_watched_and_its_holds_are_allowed_from_the_row() {
     let (mut app, mut asked, tab) = app(&["base", "automod"]);
-    app.on_chat("forsen", Chat::Room { id: "22484632".into(), modes: Vec::new() });
+    app.on_chat("fo_one", Chat::Room { id: "10000001".into(), modes: Vec::new() });
     assert!(watches(&mut asked).is_empty(), "not a mod there (yet)");
-    app.on_chat("forsen", Chat::Mod(true));
-    assert_eq!(watches(&mut asked), vec![("forsen".into(), "22484632".into())]);
+    app.on_chat("fo_one", Chat::Mod(true));
+    assert_eq!(watches(&mut asked), vec![("fo_one".into(), "10000001".into())]);
     app.held_sweep();
     assert!(watches(&mut asked).is_empty(), "renewed every half hour, not on every look");
     // the watch hands back what is still held; a replay of it over the socket is the same row
-    let h = hold("aaa-1", "forsen", 60_000);
-    app.on_net(NetEvent::HeldWatched { chan: "forsen".into(), res: Ok(vec![h.clone()]) });
+    let h = hold("aaa-1", "fo_one", 60_000);
+    app.on_net(NetEvent::HeldWatched { chan: "fo_one".into(), res: Ok(vec![h.clone()]) });
     app.on_net(NetEvent::Held(Box::new(h)));
     let rows = |app: &mut App| app.tabs[tab].chat().len();
     assert_eq!(rows(&mut app), 1);
@@ -312,29 +312,29 @@ mod tests {
     let acts: Vec<_> = std::iter::from_fn(|| asked.try_recv().ok())
       .filter_map(|c| if let Cmd::Held(HeldCmd::Act(ch, id, a)) = c { Some((ch, id, a)) } else { None })
       .collect();
-    assert_eq!(acts, vec![("forsen".into(), "aaa-1".into(), true)]);
+    assert_eq!(acts, vec![("fo_one".into(), "aaa-1".into(), true)]);
     assert_eq!(state(&mut app, tab), Some(State::Busy));
     assert!(button(&mut app, tab, true).is_none(), "no second press while it is asked");
-    app.on_net(NetEvent::HeldActed { chan: "forsen".into(), id: "aaa-1".into(), allow: true, res: Ok(()) });
+    app.on_net(NetEvent::HeldActed { chan: "fo_one".into(), id: "aaa-1".into(), allow: true, res: Ok(()) });
     assert_eq!(state(&mut app, tab), Some(State::Ended(End::Allowed(None))));
     // the server's push names who did it
-    let end = End::Allowed(Some("mellen".into()));
-    app.on_net(NetEvent::HeldEnd { chan: "forsen".into(), id: "aaa-1".into(), end: end.clone() });
+    let end = End::Allowed(Some("me_dev".into()));
+    app.on_net(NetEvent::HeldEnd { chan: "fo_one".into(), id: "aaa-1".into(), end: end.clone() });
     assert_eq!(state(&mut app, tab), Some(State::Ended(end)));
     // settled: the next backlog doesn't bring it back
-    app.on_net(NetEvent::HeldWatched { chan: "forsen".into(), res: Ok(vec![hold("aaa-1", "forsen", 60_000)]) });
+    app.on_net(NetEvent::HeldWatched { chan: "fo_one".into(), res: Ok(vec![hold("aaa-1", "fo_one", 60_000)]) });
     assert_eq!(rows(&mut app), 1);
   }
 
   #[test]
   fn a_failed_press_says_why_and_offers_the_buttons_again_and_an_hour_lapses_it() {
     let (mut app, _asked, tab) = app(&["base", "automod"]);
-    app.on_chat("forsen", Chat::Room { id: "22484632".into(), modes: Vec::new() });
-    app.on_chat("forsen", Chat::Mod(true));
-    app.on_net(NetEvent::Held(Box::new(hold("bbb-2", "forsen", held::EXPIRE_MS - 1000))));
+    app.on_chat("fo_one", Chat::Room { id: "10000001".into(), modes: Vec::new() });
+    app.on_chat("fo_one", Chat::Mod(true));
+    app.on_net(NetEvent::Held(Box::new(hold("bbb-2", "fo_one", held::EXPIRE_MS - 1000))));
     app.held_act("bbb-2", false);
     let fail = Err(Fail::Other("http 502".into()));
-    app.on_net(NetEvent::HeldActed { chan: "forsen".into(), id: "bbb-2".into(), allow: false, res: fail });
+    app.on_net(NetEvent::HeldActed { chan: "fo_one".into(), id: "bbb-2".into(), allow: false, res: fail });
     assert_eq!(state(&mut app, tab), Some(State::Failed("action failed".into())));
     assert!(button(&mut app, tab, false).is_some(), "deny again");
     // twitch's hour runs out
@@ -343,18 +343,18 @@ mod tests {
     assert_eq!(state(&mut app, tab), Some(State::Ended(End::Expired)));
     assert!(button(&mut app, tab, true).is_none());
     // a hold already past its hour, or in a room we don't moderate, gets no row
-    app.on_net(NetEvent::Held(Box::new(hold("ccc-3", "forsen", held::EXPIRE_MS))));
-    app.on_net(NetEvent::Held(Box::new(hold("ddd-4", "xqc", 0))));
-    let xqc = app.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
+    app.on_net(NetEvent::Held(Box::new(hold("ccc-3", "fo_one", held::EXPIRE_MS))));
+    app.on_net(NetEvent::Held(Box::new(hold("ddd-4", "x_q", 0))));
+    let x_q = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
     assert_eq!(state(&mut app, tab), Some(State::Ended(End::Expired)));
-    assert!(state(&mut app, xqc).is_none());
+    assert!(state(&mut app, x_q).is_none());
   }
 
   #[test]
   fn without_the_permission_nothing_is_asked_and_you_are_told_how_once() {
     let (mut app, mut asked, tab) = app(&["base"]);
-    app.on_chat("forsen", Chat::Room { id: "22484632".into(), modes: Vec::new() });
-    app.on_chat("forsen", Chat::Mod(true));
+    app.on_chat("fo_one", Chat::Room { id: "10000001".into(), modes: Vec::new() });
+    app.on_chat("fo_one", Chat::Mod(true));
     app.held_sweep();
     assert!(watches(&mut asked).is_empty());
     let said = |app: &mut App| app.tabs[tab].chat().len();
@@ -366,7 +366,7 @@ mod tests {
     app.held.told = false;
     app.held_sweep();
     assert_eq!(watches(&mut asked).len(), 1);
-    app.on_net(NetEvent::HeldWatched { chan: "forsen".into(), res: Err(Fail::Relink) });
+    app.on_net(NetEvent::HeldWatched { chan: "fo_one".into(), res: Err(Fail::Relink) });
     app.held.watched.clear();
     app.held_sweep();
     assert!(watches(&mut asked).is_empty(), "blocked until the login is checked again");

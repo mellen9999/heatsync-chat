@@ -692,11 +692,11 @@ mod tests {
         "match": { "type": "keyword", "value": "gg" } }])
       .to_string()
     };
-    assert!(f.set_rules_text(&rule("#ff0000", "forsen")));
+    assert!(f.set_rules_text(&rule("#ff0000", "fo_one")));
     let at = |f: &Filters, chan: &str| f.judge(&line("a", "gg"), chan, 0, &HashSet::new(), &mut Box::from(""));
-    assert_eq!(mark_slot(at(&f, "forsen")), 0, "red");
-    assert_eq!(at(&f, "forsen") & MARKED, MARKED);
-    assert_eq!(at(&f, "xqc"), 0, "another channel: no mark");
+    assert_eq!(mark_slot(at(&f, "fo_one")), 0, "red");
+    assert_eq!(at(&f, "fo_one") & MARKED, MARKED);
+    assert_eq!(at(&f, "x_q"), 0, "another channel: no mark");
     // a rule with no colour of its own is the plain highlight
     assert_eq!(mark_slot(MARKED), 5, "cyan");
     // every palette colour comes back as itself
@@ -706,9 +706,9 @@ mod tests {
     // the sound is the rule's, for a said line in its channel only
     assert!(f.set_rules_text(&rule("#ff0000", "all").replace("\"color\"", "\"sound\":\"chime\",\"color\"")));
     let sound = |f: &Filters, m: &Message, c: &str| f.rule_cue(m, c).sound.map(|s| s.0);
-    assert_eq!(sound(&f, &line("a", "gg"), "xqc"), Some(Voice::Preset(Preset::Chime)));
-    assert_eq!(sound(&f, &line("a", "hi"), "xqc"), None);
-    assert_eq!(sound(&f, &Message::system(0, Platform::Twitch, "gg"), "xqc"), None);
+    assert_eq!(sound(&f, &line("a", "gg"), "x_q"), Some(Voice::Preset(Preset::Chime)));
+    assert_eq!(sound(&f, &line("a", "hi"), "x_q"), None);
+    assert_eq!(sound(&f, &Message::system(0, Platform::Twitch, "gg"), "x_q"), None);
   }
 
   #[test]

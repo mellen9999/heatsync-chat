@@ -196,11 +196,11 @@ mod tests {
     assert_eq!(url, format!("https://h/api/channel/{uc}/emotes?platform=youtube"));
     assert_eq!(asked, [Provider::SevenTv, Provider::Bttv]);
     // a youtube tab opened by @handle has no channel id to ask by yet (handle_url); a twitch channel asks the providers
-    assert!(at(Platform::Youtube, "@some.one").is_none() && at(Platform::Twitch, "forsen").is_none());
-    for bad in ["", "..", "a/b", "a?b", "a b", "a#b", "a%2f", "XQC"] {
+    assert!(at(Platform::Youtube, "@some.one").is_none() && at(Platform::Twitch, "fo_one").is_none());
+    for bad in ["", "..", "a/b", "a?b", "a b", "a#b", "a%2f", "X_Q"] {
       assert!(at(Platform::Kick, bad).is_none() && at(Platform::Youtube, bad).is_none(), "{bad}");
     }
-    assert_ne!(leg_key(&(Platform::Kick, "xqc".into())), leg_key(&(Platform::Youtube, "xqc".into())));
+    assert_ne!(leg_key(&(Platform::Kick, "x_q".into())), leg_key(&(Platform::Youtube, "x_q".into())));
   }
 
   #[test]

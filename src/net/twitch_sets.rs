@@ -104,11 +104,11 @@ mod tests {
     );
   }
 
-  // nl_kripp's krippBird comes back as yours; twitch's globals stay globals; a hostile row is dropped
+  // nl_demo1's kr_exBird comes back as yours; twitch's globals stay globals; a hostile row is dropped
   #[tokio::test]
   async fn a_set_answer_is_your_emotes_by_name_with_twitchs_own_picture() {
     let body = r#"{"data":[
-      {"id":"29174","name":"krippBird","emote_type":"subscriptions","emote_set_id":"19194"},
+      {"id":"29174","name":"kr_exBird","emote_type":"subscriptions","emote_set_id":"19194"},
       {"id":"25","name":"Kappa","emote_type":"globals","emote_set_id":"0"},
       {"id":"../../x","name":"Evil","emote_type":"subscriptions"},
       {"id":"emotesv2_ab12","name":"bad name","emote_type":"subscriptions"}
@@ -117,8 +117,8 @@ mod tests {
     let sets: Vec<Box<str>> = vec!["0".into(), "19194".into()];
     let got = read(&client(), &base, "tok", "appid", &sets).await.unwrap();
     let names: Vec<&str> = got.keys().map(|k| &**k).collect();
-    assert_eq!(names, ["krippBird"]);
-    assert_eq!(&*got["krippBird"].url, "https://static-cdn.jtvnw.net/emoticons/v2/29174/default/dark/1.0");
+    assert_eq!(names, ["kr_exBird"]);
+    assert_eq!(&*got["kr_exBird"].url, "https://static-cdn.jtvnw.net/emoticons/v2/29174/default/dark/1.0");
     let req = asked.lock().unwrap()[0].to_lowercase();
     assert!(req.starts_with("get /chat/emotes/set?emote_set_id=0&emote_set_id=19194 "), "{req}");
     assert!(req.contains("authorization: bearer tok") && req.contains("client-id: appid"), "{req}");

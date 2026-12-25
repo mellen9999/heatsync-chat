@@ -5,14 +5,14 @@ use crate::model::settings::Side;
 
 fn boot(side: Side, h: i32) -> App {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(640, h);
   app.set.tab_side = side;
   app.set.filter_bar = true;
   app.relayout_body();
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   for _ in 0..3 {
     app.redraw();

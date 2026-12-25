@@ -148,7 +148,7 @@ fn heatsync_native_solid_paint_colors_the_name() {
     "glow": null, "effects": [{"id": "twirl", "speed": 1}]});
     let paint = P::from_hs(&spec).unwrap();
     // a real history line, through the real irc parser
-    let raw = "@flags;subscriber=1;first-msg=0;rm-received-ts=1793376500527;display-name=ennortix;emotes;color=#FF0000;turbo=0;tmi-sent-ts=1793376500347;user-type;mod=0;badge-info=subscriber/55;user-id=37005319;badges=subscriber/2048,ewc-2026-diamond/1;id=2f3d789f;room-id=29795919;historical=1 :ennortix!ennortix@ennortix.tmi.twitch.tv PRIVMSG #nl_kripp :watching the mentalist while gaming Ratting";
+    let raw = "@flags;subscriber=1;first-msg=0;rm-received-ts=1793376500527;display-name=en_demo1;emotes;color=#FF0000;turbo=0;tmi-sent-ts=1793376500347;user-type;mod=0;badge-info=subscriber/55;user-id=10000003;badges=subscriber/2048,ewc-2026-diamond/1;id=2f3d789f;room-id=10000002;historical=1 :en_demo1!en_demo1@en_demo1.tmi.twitch.tv PRIVMSG #nl_demo1 :watching the mentalist while gaming Ratting";
     let (_, crate::net::irc::Chat::Msg(m)) = crate::net::irc::to_chat(&crate::net::irc::parse(raw).unwrap()).unwrap()
     else {
       panic!()
@@ -160,12 +160,12 @@ fn heatsync_native_solid_paint_colors_the_name() {
     let area = Rect::new(0, 0, 400, 40);
     let mut c = Canvas::new(400, 40);
     v.draw(&mut c, &mut res, area, area);
-    assert_eq!(res.cosmetics.take_wanted(), vec![crate::cosmetics::id::PaintId::Twitch(37005319)]);
+    assert_eq!(res.cosmetics.take_wanted(), vec![crate::cosmetics::id::PaintId::Twitch(10000003)]);
     res.cosmetics.put(
-      &crate::cosmetics::id::PaintId::Twitch(37005319),
+      &crate::cosmetics::id::PaintId::Twitch(10000003),
       Some(Cosmetic { paint: Some(Arc::new(paint)), badge: None, ..Default::default() }),
     );
-    v.touch_sender("37005319");
+    v.touch_sender("10000003");
     v.draw(&mut c, &mut res, area, area);
     let amber = c.px.iter().filter(|p| (*p >> 16 & 255) > 200 && (*p >> 8 & 255) > 120 && (*p & 255) < 60).count();
     let red = c.px.iter().filter(|p| (*p >> 16 & 255) > 200 && (*p >> 8 & 255) < 60 && (*p & 255) < 60).count();
@@ -181,8 +181,8 @@ fn animated_names_tick_only_while_visible() {
     "glow": null, "scene": {"weather": {"id": "petals", "tint": "#d7408c", "speed": 1, "density": 1},
     "backdrop": {"id": "synth", "tint": "#0ca43d", "speed": 1}}, "effects": [{"id": "twirl", "speed": 1}, {"id": "coin", "speed": 1}]});
   let paint = Arc::new(P::from_hs(&spec).unwrap());
-  let mut m = said("ennortix", "gg");
-  m.user_id = "37005319".into();
+  let mut m = said("en_demo1", "gg");
+  m.user_id = "10000003".into();
   let setup = |motion: bool| {
     let mut res = Res::new(1.0);
     res.arts.set_motion(motion);
@@ -194,10 +194,10 @@ fn animated_names_tick_only_while_visible() {
     let mut c = Canvas::new(400, 40);
     v.draw(&mut c, &mut res, area, area);
     res.cosmetics.put(
-      &crate::cosmetics::id::PaintId::Twitch(37005319),
+      &crate::cosmetics::id::PaintId::Twitch(10000003),
       Some(Cosmetic { paint: Some(paint.clone()), badge: None, ..Default::default() }),
     );
-    v.touch_sender("37005319");
+    v.touch_sender("10000003");
     v.draw(&mut c, &mut res, area, area);
     (res, v, c, area)
   };
@@ -236,18 +236,18 @@ fn lines_without_an_id_adopt_it_and_ask_for_the_paint() {
   let mut res = Res::new(1.0);
   let mut v = ChatView::new(10, "x".into());
   v.resize(500);
-  v.push(line(Platform::Twitch, "ennortix", ""));
+  v.push(line(Platform::Twitch, "en_demo1", ""));
   v.push(line(Platform::Twitch, "alice", ""));
-  v.push(line(Platform::Kick, "ennortix", ""));
+  v.push(line(Platform::Kick, "en_demo1", ""));
   let area = Rect::new(0, 0, 500, 200);
   let mut c = Canvas::new(500, 200);
   v.draw(&mut c, &mut res, area, area);
   assert!(res.cosmetics.take_wanted().is_empty(), "no ids, nothing to ask");
-  v.adopt_id("ennortix", "37005319");
+  v.adopt_id("en_demo1", "10000003");
   v.draw(&mut c, &mut res, area, area);
-  assert_eq!(res.cosmetics.take_wanted(), vec![crate::cosmetics::id::PaintId::Twitch(37005319)]);
+  assert_eq!(res.cosmetics.take_wanted(), vec![crate::cosmetics::id::PaintId::Twitch(10000003)]);
   let ids: Vec<&str> = v.rows.iter().map(|r| &*r.msg.user_id).collect();
-  assert_eq!(ids, vec!["37005319", "", ""]);
+  assert_eq!(ids, vec!["10000003", "", ""]);
 }
 
 #[test]
@@ -256,8 +256,8 @@ fn feed_rows_wear_animated_paints_and_the_arrow_alone_votes() {
   let spec = serde_json::json!({"v": 2, "base": {"type": "solid", "angle": 0, "stops": [{"pos": 0, "color": "#ffb000"}]},
     "glow": null, "scene": null, "effects": [{"id": "twirl", "speed": 1}]});
   let paint = Arc::new(P::from_hs(&spec).unwrap());
-  let post = crate::model::post::parse(&serde_json::json!({"base36_id": "00abc1", "username": "ennortix",
-    "user_id": "37005319", "platform": "twitch", "content": "gg", "heat": 20, "reply_count": 2}))
+  let post = crate::model::post::parse(&serde_json::json!({"base36_id": "00abc1", "username": "en_demo1",
+    "user_id": "10000003", "platform": "twitch", "content": "gg", "heat": 20, "reply_count": 2}))
   .unwrap();
   let mut res = Res::new(1.0);
   res.look.timestamps = true;
@@ -269,12 +269,12 @@ fn feed_rows_wear_animated_paints_and_the_arrow_alone_votes() {
   let area = Rect::new(0, 0, 500, 40);
   let mut c = Canvas::new(500, 40);
   v.draw(&mut c, &mut res, area, area);
-  assert_eq!(res.cosmetics.take_wanted(), vec![crate::cosmetics::id::PaintId::Twitch(37005319)]);
+  assert_eq!(res.cosmetics.take_wanted(), vec![crate::cosmetics::id::PaintId::Twitch(10000003)]);
   res.cosmetics.put(
-    &crate::cosmetics::id::PaintId::Twitch(37005319),
+    &crate::cosmetics::id::PaintId::Twitch(10000003),
     Some(Cosmetic { paint: Some(paint), badge: None, ..Default::default() }),
   );
-  v.touch_sender("37005319");
+  v.touch_sender("10000003");
   v.draw(&mut c, &mut res, area, area);
   v.draw(&mut c, &mut res, area, area);
   assert_eq!(v.next_anim, Some(TICK_SMOOTH_MS), "a painted feed name ticks while on screen");
@@ -682,17 +682,17 @@ fn a_stream_line_s_name_answers_the_pointer_and_a_notice_does_not() {
   };
   let mut ev = Message::system(0, Platform::Twitch, "");
   ev.kind = Kind::Event;
-  ev.login = "xqc".into();
-  ev.nick = "xQc".into();
+  ev.login = "x_q".into();
+  ev.nick = "x_q".into();
   ev.x = Some(Box::new(crate::model::message::Extra {
-    tail: vec![crate::model::message::Seg { text: " switched to forsen".into(), ink: theme::cyan(), bold: false }]
+    tail: vec![crate::model::message::Seg { text: " switched to fo_one".into(), ink: theme::cyan(), bold: false }]
       .into(),
     ..Default::default()
   }));
   let got = hits(ev, &mut res);
   assert!(!got.is_empty(), "the streamer's name is hoverable");
   assert!(got.iter().all(|h| h.mention.is_none()), "names in its words are not people");
-  assert!(hits(Message::system(0, Platform::Twitch, "xqc was timed out"), &mut res).is_empty());
+  assert!(hits(Message::system(0, Platform::Twitch, "x_q was timed out"), &mut res).is_empty());
 }
 
 #[test]
@@ -754,7 +754,7 @@ fn names_in_words_wear_their_color_and_answer_the_pointer() {
 fn a_reply_shows_its_parents_words_on_one_line() {
   let mut res = Res::new(1.0);
   let mut m = said("bob", "lol");
-  m.reply_to = Some("wollip".into());
+  m.reply_to = Some("wo_one".into());
   m.reply_text = Some("short one".into());
   let text = |l: &Laid| l.layout.lines().map(|ln| ln.text_range()).collect::<Vec<_>>();
   let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
@@ -776,7 +776,7 @@ fn a_reply_headers_name_is_a_mention() {
   v.zebra = false;
   v.resize(700);
   let mut m = said("bob", "lol");
-  m.reply_to = Some("NL_Kripp".into());
+  m.reply_to = Some("NL_Demo1".into());
   v.push(m);
   let area = Rect::new(0, 0, 700, 200);
   let mut c = Canvas::new(700, 200);
@@ -796,12 +796,12 @@ fn a_reply_headers_name_is_a_mention() {
     seen
   };
   // unknown: white, and a lookup is asked for
-  assert_eq!(ids(&mut v, &mut res), vec![("nl_kripp".into(), theme::fg())]);
-  assert_eq!(res.chatters.take_wanted(), vec![(Platform::Twitch, "nl_kripp".into())]);
-  res.chatters.learned(Platform::Twitch, "nl_kripp", theme::cyan(), None);
-  v.touch_person(Platform::Twitch, "nl_kripp");
+  assert_eq!(ids(&mut v, &mut res), vec![("nl_demo1".into(), theme::fg())]);
+  assert_eq!(res.chatters.take_wanted(), vec![(Platform::Twitch, "nl_demo1".into())]);
+  res.chatters.learned(Platform::Twitch, "nl_demo1", theme::cyan(), None);
+  v.touch_person(Platform::Twitch, "nl_demo1");
   v.draw(&mut c, &mut res, area, area);
-  assert_eq!(ids(&mut v, &mut res), vec![("nl_kripp".into(), theme::cyan())]);
+  assert_eq!(ids(&mut v, &mut res), vec![("nl_demo1".into(), theme::cyan())]);
 }
 
 #[test]
@@ -812,7 +812,7 @@ fn a_reply_headers_line_answers_a_click_with_the_replys_id_and_the_words_below_i
   v.resize(700);
   let mut m = said("bob", "lol");
   m.id = "r1".into();
-  m.reply_to = Some("wollip".into());
+  m.reply_to = Some("wo_one".into());
   m.reply_text = Some("short one".into());
   v.push(m);
   v.push(said("amy", "plain"));
@@ -833,12 +833,12 @@ fn a_reply_headers_line_answers_a_click_with_the_replys_id_and_the_words_below_i
 #[test]
 fn a_channel_owner_answers_the_pointer_by_bare_name_without_speaking() {
   let mut res = Res::new(1.0);
-  res.chatters.host(Platform::Twitch, "nl_kripp");
-  assert_eq!(res.chatters.take_wanted(), vec![(Platform::Twitch, "nl_kripp".into())]);
+  res.chatters.host(Platform::Twitch, "nl_demo1");
+  assert_eq!(res.chatters.take_wanted(), vec![(Platform::Twitch, "nl_demo1".into())]);
   let mut v = ChatView::new(10, "c".into());
   v.zebra = false;
   v.resize(700);
-  v.push(said("bob", "gg nl_kripp"));
+  v.push(said("bob", "gg nl_demo1"));
   let area = Rect::new(0, 0, 700, 200);
   let mut c = Canvas::new(700, 200);
   v.draw(&mut c, &mut res, area, area);
@@ -848,12 +848,12 @@ fn a_channel_owner_answers_the_pointer_by_bare_name_without_speaking() {
       .find_map(|x| (0..200).find_map(|y| v.who_at(area, x, y, res)?.mention))
       .map(|n| (n.login, n.color))
   };
-  assert_eq!(hit(&mut v, &mut res), Some(("nl_kripp".into(), theme::fg())));
+  assert_eq!(hit(&mut v, &mut res), Some(("nl_demo1".into(), theme::fg())));
   // their color lands from the lookup
-  res.chatters.learned(Platform::Twitch, "nl_kripp", theme::cyan(), None);
-  v.touch_person(Platform::Twitch, "nl_kripp");
+  res.chatters.learned(Platform::Twitch, "nl_demo1", theme::cyan(), None);
+  v.touch_person(Platform::Twitch, "nl_demo1");
   v.draw(&mut c, &mut res, area, area);
-  assert_eq!(hit(&mut v, &mut res), Some(("nl_kripp".into(), theme::cyan())));
+  assert_eq!(hit(&mut v, &mut res), Some(("nl_demo1".into(), theme::cyan())));
 }
 
 #[test]
@@ -1057,8 +1057,8 @@ fn a_stream_line_of_another_platform_wears_its_tag_off_a_merged_tab() {
   let live = |p: Platform| {
     let mut m = Message::system(1, p, "");
     m.kind = Kind::Event;
-    m.login = "xqc".into();
-    m.nick = "xqc".into();
+    m.login = "x_q".into();
+    m.nick = "x_q".into();
     m
   };
   let start = |res: &mut Res, m: &Message| layout_row(res, "c", m, 0, 600, NO_OPTS).nick.start;
@@ -1199,7 +1199,7 @@ fn alert_lines_get_the_mention_fill_and_copies_keep_their_room() {
   // a copied line draws a room tag and head/tail segs around the name
   let mut x = plain("c", "hi");
   x.x = Some(Box::new(Extra {
-    chan: "forsen".into(),
+    chan: "fo_one".into(),
     head: Box::new([Seg { text: ">>1 ".into(), ink: theme::yellow(), bold: true }]),
     tail: Box::new([Seg { text: " 5".into(), ink: theme::fg(), bold: false }]),
     edge: 0,
@@ -1218,7 +1218,7 @@ fn alert_lines_get_the_mention_fill_and_copies_keep_their_room() {
 #[test]
 fn home_in_a_chat_puts_the_oldest_line_at_the_top_of_the_view_not_above_it() {
   let mut res = Res::new(1.0);
-  let mut v = ChatView::new(200, "forsen".into());
+  let mut v = ChatView::new(200, "fo_one".into());
   v.zebra = false;
   v.resize(400);
   for i in 0..60 {
@@ -1236,7 +1236,7 @@ fn home_in_a_chat_puts_the_oldest_line_at_the_top_of_the_view_not_above_it() {
   assert!(ink(&c, 80, 100), "and the view is full below it");
   assert!(v.at_oldest(&mut res, 100), "the top asks for older lines");
   // a short list never leaves the tail
-  let mut short = ChatView::new(200, "forsen".into());
+  let mut short = ChatView::new(200, "fo_one".into());
   short.resize(400);
   short.push(plain("a", "one"));
   short.take_paint(&mut res, 100);
@@ -1247,7 +1247,7 @@ fn home_in_a_chat_puts_the_oldest_line_at_the_top_of_the_view_not_above_it() {
 #[test]
 fn a_chat_read_at_its_top_never_scrolls_out_above_it_as_the_ring_trims() {
   let mut res = Res::new(1.0);
-  let mut v = ChatView::new(40, "forsen".into());
+  let mut v = ChatView::new(40, "fo_one".into());
   v.zebra = false;
   v.resize(400);
   for i in 0..40 {
@@ -1566,7 +1566,7 @@ fn event_rows_wear_their_color() {
 fn a_heatsync_send_wears_its_tag() {
   let mut res = Res::new(1.0);
   res.look.tags = false;
-  let mut m = said("mellen", "gg");
+  let mut m = said("me_dev", "gg");
   let plain = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
   assert_eq!(plain.nick.start, 0, "no tag");
   m.extra().origin = true;
@@ -1600,7 +1600,7 @@ fn kick_lines_wear_sub_art_by_nearest_month_and_words_for_roles() {
   let mut res = Res::new(1.0);
   res.badges.set_kick("c", vec![(1, "https://files.kick.com/a/1".into()), (6, "https://files.kick.com/a/6".into())]);
   res.badges.route_kick([("c", "c")]);
-  let m = relayed(Platform::Kick, &[("moderator", "1"), ("subscriber", "7"), ("og", "1"), ("trainwreckstv", "1")]);
+  let m = relayed(Platform::Kick, &[("moderator", "1"), ("subscriber", "7"), ("og", "1"), ("tr_examplestv", "1")]);
   let at = |res: &mut Res, m: &Message, chan: &str| {
     let l = layout_row(res, chan, m, 0, 400, NO_OPTS);
     (l.boxes.len(), l.nick.start)
@@ -2140,9 +2140,9 @@ fn a_kick_sub_wears_it_and_the_bar_follows_the_badge() {
 fn a_reply_to_a_sub_shows_the_badge_before_the_parent() {
   let mut res = Res::new(1.0);
   let mut m = said("amy", "lol");
-  m.reply_to = Some("wollip".into());
+  m.reply_to = Some("wo_one".into());
   m.reply_text = Some("short one".into());
-  res.chatters.learned(Platform::Twitch, "wollip", theme::cyan(), Some(PaintId::Twitch(7)));
+  res.chatters.learned(Platform::Twitch, "wo_one", theme::cyan(), Some(PaintId::Twitch(7)));
   assert!(badge_ids(&mut res, &m).is_empty());
   subbed(&mut res, PaintId::Twitch(7), 25);
   let want = sub_id(&mut res, 24);
@@ -2772,7 +2772,7 @@ fn brand_rows_each_wear_their_fill_and_plain_chat_none() {
     .into();
     m
   };
-  let mut mention = said("amy", "hey @mellen check https://a.example/x");
+  let mut mention = said("amy", "hey @me_dev check https://a.example/x");
   mention.flags |= flag::ALERT;
   mention.color = theme::magenta();
   let mut first = said("newbie", "hi chat");

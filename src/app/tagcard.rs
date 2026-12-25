@@ -128,11 +128,11 @@ mod tests {
   #[test]
   fn resting_on_a_tag_asks_once_and_shows_its_card() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(720, 400);
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.select(tab);
     let mut m = Message::system(now_ms(), Platform::Twitch, "check #rust out https://x.example/a#frag");
     m.kind = crate::model::message::Kind::Chat;

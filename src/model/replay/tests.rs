@@ -4,7 +4,7 @@ use serde_json::json;
 const START: i64 = 1_798_000_200_000;
 
 fn vod() -> Vod {
-  Vod { id: "1".into(), channel: "forsen".into(), start: START, duration: 3_600_000, broadcast: true }
+  Vod { id: "1".into(), channel: "fo_one".into(), start: START, duration: 3_600_000, broadcast: true }
 }
 
 fn wire(t: i64, text: &str) -> Value {
@@ -12,7 +12,7 @@ fn wire(t: i64, text: &str) -> Value {
 }
 
 fn bucket(lines: Vec<Value>) -> Option<Bucket> {
-  parse_bucket(&json!({"v": 1, "lines": lines, "events": [], "saved": {"day": true}}), "forsen", START)
+  parse_bucket(&json!({"v": 1, "lines": lines, "events": [], "saved": {"day": true}}), "fo_one", START)
 }
 
 #[test]
@@ -22,7 +22,7 @@ fn a_vod_is_named_by_id_or_link() {
   assert_eq!(got("v123"), Some(("123".into(), None)));
   assert_eq!(got("https://www.twitch.tv/videos/123?t=1h2m3s"), Some(("123".into(), Some(3723))));
   assert_eq!(got("twitch.tv/videos/123?filter=a&t=90s"), Some(("123".into(), Some(90))));
-  for bad in ["", "abc", "https://evil.example/videos/1", "twitch.tv/forsen", "twitch.tv/videos/", "1234567890123456"] {
+  for bad in ["", "abc", "https://evil.example/videos/1", "twitch.tv/fo_one", "twitch.tv/videos/", "1234567890123456"] {
     assert_eq!(got(bad), None, "{bad}");
   }
 }
@@ -43,9 +43,9 @@ fn times_read_both_ways() {
 #[test]
 fn the_vod_answer_is_checked() {
   let v =
-    json!({"channel_login": "Forsen", "created_at": "2026-12-22T10:00:00Z", "duration_seconds": 90, "type": "archive"});
+    json!({"channel_login": "Fo_one", "created_at": "2026-12-22T10:00:00Z", "duration_seconds": 90, "type": "archive"});
   let got = parse_vod(&v, "5").unwrap();
-  assert_eq!((&*got.channel, got.duration, got.broadcast), ("forsen", 90_000, true));
+  assert_eq!((&*got.channel, got.duration, got.broadcast), ("fo_one", 90_000, true));
   assert!(
     !parse_vod(&json!({"channel": "a", "started_at": "2026-12-22T10:00:00Z", "type": "highlight"}), "5")
       .unwrap()
@@ -58,7 +58,7 @@ fn the_vod_answer_is_checked() {
 #[test]
 fn a_bucket_path_is_the_five_minute_mark() {
   let b = bucket_start(parse_iso("2026-12-22T15:43:10Z").unwrap());
-  assert_eq!(bucket_path("forsen", b), "/api/replay/twitch/forsen/2026-12-22T15:40Z");
+  assert_eq!(bucket_path("fo_one", b), "/api/replay/twitch/fo_one/2026-12-22T15:40Z");
 }
 
 #[test]
@@ -80,7 +80,7 @@ fn lines_carry_their_stamp_emotes_badges_and_flags() {
 fn events_sit_among_the_lines() {
   let v = json!({"v": 1, "saved": {"day": true}, "lines": [wire(START + 2000, "after")],
     "events": [[START + 1000, "redeem", "al", "Al", "hydrate", "now", 500]]});
-  let b = parse_bucket(&v, "forsen", START).unwrap();
+  let b = parse_bucket(&v, "fo_one", START).unwrap();
   assert_eq!(b.lines[0].kind, Kind::System);
   assert_eq!(b.lines[0].notice(), Notice::Redeem);
   assert_eq!(&*b.lines[0].body, "0:01 Al redeemed hydrate (500) — now");

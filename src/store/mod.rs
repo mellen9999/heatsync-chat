@@ -415,13 +415,13 @@ mod tests {
   #[test]
   fn a_run_with_its_own_channels_leaves_the_saved_tabs_alone() {
     fresh();
-    let one: [Box<str>; 1] = ["forsen".into()];
+    let one: [Box<str>; 1] = ["fo_one".into()];
     save_tabs(&one);
     pin_tabs();
-    save_tabs(&["xqc".into(), "kick:somebody".into()]);
+    save_tabs(&["x_q".into(), "kick:somebody".into()]);
     assert_eq!(load_tabs(), one, "pinned: not overwritten");
     // a damaged saved file is still kept, with its good lines written back, in a pinned run too
-    write("tabs", "forsen\nnope:::\n").unwrap();
+    write("tabs", "fo_one\nnope:::\n").unwrap();
     salvage_tabs(&one, 1);
     assert_eq!(load_tabs(), one);
     assert!(path_of("tabs.bak").unwrap().exists());
@@ -430,36 +430,36 @@ mod tests {
   #[test]
   fn extra_channels_ride_a_second_file_and_the_first_stays_the_old_format() {
     let d = fresh();
-    let tabs: Vec<Box<str>> = vec!["forsen +xqc +kick:x".into(), "kick:a yt:@b".into(), "solo".into()];
+    let tabs: Vec<Box<str>> = vec!["fo_one +x_q +kick:x".into(), "kick:a yt:@b".into(), "solo".into()];
     save_tabs(&tabs);
     assert_eq!(
       std::fs::read_to_string(d.join("tabs")).unwrap(),
-      "forsen\nkick:a yt:@b\nsolo\n",
+      "fo_one\nkick:a yt:@b\nsolo\n",
       "an older build's file"
     );
-    assert_eq!(std::fs::read_to_string(d.join("tabs.more")).unwrap(), "forsen\t+xqc +kick:x\n");
+    assert_eq!(std::fs::read_to_string(d.join("tabs.more")).unwrap(), "fo_one\t+x_q +kick:x\n");
     assert_eq!(load_tabs(), tabs);
     // an older build edits the tab: its extras name a line that is gone, and wait
-    write("tabs", "forsen2\nkick:a yt:@b\nsolo\n").unwrap();
-    assert_eq!(load_tabs()[0].as_ref(), "forsen2");
+    write("tabs", "fo_one2\nkick:a yt:@b\nsolo\n").unwrap();
+    assert_eq!(load_tabs()[0].as_ref(), "fo_one2");
     // none left: the file goes
     save_tabs(&["solo".into()]);
     assert!(!d.join("tabs.more").exists());
     assert_eq!(load_tabs(), ["solo".into()] as [Box<str>; 1]);
     // a torn extras file is not a tab
-    write("tabs.more", "garbage\nforsen\tnot-extras\n").unwrap();
-    write("tabs", "forsen\n").unwrap();
-    assert_eq!(load_tabs(), ["forsen".into()] as [Box<str>; 1]);
+    write("tabs.more", "garbage\nfo_one\tnot-extras\n").unwrap();
+    write("tabs", "fo_one\n").unwrap();
+    assert_eq!(load_tabs(), ["fo_one".into()] as [Box<str>; 1]);
     assert_eq!(primary_of("a kick:b +c"), "a kick:b");
   }
 
   #[test]
   fn tabs_with_junk_keep_the_original_and_write_back_the_good_ones() {
     let d = fresh();
-    write("tabs", "forsen\nnope:::\nkick:xqc\n").unwrap();
-    let good: Vec<Box<str>> = vec!["forsen".into(), "kick:xqc".into()];
+    write("tabs", "fo_one\nnope:::\nkick:x_q\n").unwrap();
+    let good: Vec<Box<str>> = vec!["fo_one".into(), "kick:x_q".into()];
     salvage_tabs(&good, 1);
-    assert_eq!(std::fs::read_to_string(d.join("tabs.bak")).unwrap(), "forsen\nnope:::\nkick:xqc\n");
+    assert_eq!(std::fs::read_to_string(d.join("tabs.bak")).unwrap(), "fo_one\nnope:::\nkick:x_q\n");
     assert_eq!(load_tabs(), good);
     assert_eq!(take_notes(), ["1 line in your tabs file wasn't usable; saved a copy as tabs.bak"]);
   }

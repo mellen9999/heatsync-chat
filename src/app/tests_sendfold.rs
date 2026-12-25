@@ -14,8 +14,8 @@ use crate::util::time::set_now;
 
 const FILE: &str = include_str!("../model/send-fold.vectors.json");
 const T0: i64 = 1_800_000_000_000;
-const KEYS: [&str; 3] = ["forsen", "xqc", "@lofi"];
-const ME: [&str; 3] = ["mellen", "mellen2", "@mellenpvp"];
+const KEYS: [&str; 3] = ["fo_one", "x_q", "@lofi"];
+const ME: [&str; 3] = ["me_dev", "me_dev2", "@me_devpvp"];
 const STRANGER: [&str; 3] = ["amy", "amy", "@amy"];
 
 fn leg_of(s: &str) -> usize {
@@ -108,7 +108,7 @@ impl Run {
     for p in case["room"].as_array().expect("room is a list") {
       room[leg_of(p.as_str().expect("a room names platforms"))] = true;
     }
-    let tab = [room[0].then_some("forsen"), room[1].then_some("kick:xqc"), room[2].then_some("yt:@lofi")]
+    let tab = [room[0].then_some("fo_one"), room[1].then_some("kick:x_q"), room[2].then_some("yt:@lofi")]
       .into_iter()
       .flatten()
       .collect::<Vec<_>>()
@@ -136,7 +136,7 @@ impl Run {
 
   fn login(&self, l: &Line) -> &'static str {
     let names = if l.stranger { STRANGER } else { ME };
-    if self.plain && !l.stranger { ["mellen", "mellen", "@mellen"][l.leg] } else { names[l.leg] }
+    if self.plain && !l.stranger { ["me_dev", "me_dev", "@me_dev"][l.leg] } else { names[l.leg] }
   }
 
   fn message(&mut self, l: &Line) -> Message {

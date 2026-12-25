@@ -22,7 +22,7 @@ use crate::net::emote_ops::EmoteCmd;
 use std::collections::BTreeMap;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
-const ROOMS: [&str; 2] = ["forsen", "lirik"];
+const ROOMS: [&str; 2] = ["fo_one", "li_ex"];
 const NAMES: [&str; 5] = ["Wlol", "OnlyA", "OnlyB", "Mine2", "Glob2"];
 const MESSAGES: usize = 40;
 
@@ -98,17 +98,17 @@ fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, rx) = Net::tap();
   let mut app = App::new(net, ROOMS.iter().map(|t| (*t).into()).collect(), false);
   app.me = Some(Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: Some(1),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
   });
-  app.res.emotes.set(Some("forsen"), Provider::SevenTv, set(&[("Wlol", "AW"), ("OnlyA", "AONLY")]));
-  app.res.emotes.set(Some("lirik"), Provider::SevenTv, set(&[("Wlol", "BW"), ("OnlyB", "BONLY")]));
+  app.res.emotes.set(Some("fo_one"), Provider::SevenTv, set(&[("Wlol", "AW"), ("OnlyA", "AONLY")]));
+  app.res.emotes.set(Some("li_ex"), Provider::SevenTv, set(&[("Wlol", "BW"), ("OnlyB", "BONLY")]));
   app.res.emotes.set(None, Provider::SevenTv, set(&[("Wlol", "GLOB"), ("Glob2", "GLOB2")]));
   app.res.senders.lookup(1, "Wlol", 0);
   (app, rx)
@@ -128,7 +128,7 @@ fn own(app: &mut App, mine: &Urls) {
 // the row a sent line comes back as: your own line, wearing the picks the room was told
 fn row(app: &mut App, chan: &str, text: &str, vouched: &Urls) -> Vec<Option<String>> {
   let mut m = Message::system(now_ms(), Platform::Twitch, text);
-  (m.kind, m.user_id, m.login) = (MsgKind::Chat, "1".into(), "mellen".into());
+  (m.kind, m.user_id, m.login) = (MsgKind::Chat, "1".into(), "me_dev".into());
   m.flags |= flag::OWN;
   if !vouched.is_empty() {
     m.extra().picks = vouched.iter().map(|(n, u)| (n.as_str().into(), u.as_str().into(), false)).collect();
@@ -521,7 +521,7 @@ fn a_pick_ends_when_its_word_leaves_the_box_however_the_name_comes_back() {
     let model = Model::new();
     own(&mut app, &model.mine);
     app.mode = Mode::Insert;
-    let i = app.tabs.iter().position(|t| &*t.view.channel == "forsen").unwrap();
+    let i = app.tabs.iter().position(|t| &*t.view.channel == "fo_one").unwrap();
     app.activate(i);
     // your own Wlol, picked over the room's: tab offers one Wlol, so it is put in on purpose (a clicked emote, a favorite)
     let rec = app.pick_of("Wlol", &url7("MINE"));
@@ -555,7 +555,7 @@ fn an_undo_brings_a_deleted_pick_back() {
     let model = Model::new();
     own(&mut app, &model.mine);
     app.mode = Mode::Insert;
-    let i = app.tabs.iter().position(|t| &*t.view.channel == "forsen").unwrap();
+    let i = app.tabs.iter().position(|t| &*t.view.channel == "fo_one").unwrap();
     app.activate(i);
     let rec = app.pick_of("Wlol", &url7("MINE"));
     app.insert_pick("Wlol", rec);
@@ -596,7 +596,7 @@ fn a_letter_typed_against_a_picked_word_ends_its_pick() {
   let model = Model::new();
   own(&mut app, &model.mine);
   app.mode = Mode::Insert;
-  let i = app.tabs.iter().position(|t| &*t.view.channel == "forsen").unwrap();
+  let i = app.tabs.iter().position(|t| &*t.view.channel == "fo_one").unwrap();
   app.activate(i);
   let rec = app.pick_of("Wlol", &url7("MINE"));
   app.insert_pick("Wlol", rec);

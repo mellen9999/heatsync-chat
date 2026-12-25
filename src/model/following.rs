@@ -329,7 +329,7 @@ mod tests {
   }
 
   fn frame(ty: &str, ch: &str) -> Value {
-    json!({"type": ty, "platform": "twitch", "channel": ch, "displayName": "Ennortix", "game": "Chess", "title": "x"})
+    json!({"type": ty, "platform": "twitch", "channel": ch, "displayName": "En_demo1", "game": "Chess", "title": "x"})
   }
 
   #[test]
@@ -338,10 +338,10 @@ mod tests {
     f.replace(parse(Some(&json!([live("twitch", "a", 10), live("kick", "b", 20)]))));
     let ch = |k, v: Value| Change::from_frame(k, &v).unwrap();
     // a go-live adds a row (no audience yet, so it sorts last); a repeat changes nothing
-    assert!(f.change(ch(Kind::Online, frame("follow:stream:online", "ennortix"))));
-    assert!(!f.change(ch(Kind::Online, frame("follow:stream:online", "ennortix"))));
+    assert!(f.change(ch(Kind::Online, frame("follow:stream:online", "en_demo1"))));
+    assert!(!f.change(ch(Kind::Online, frame("follow:stream:online", "en_demo1"))));
     assert_eq!(f.rows().len(), 3);
-    assert_eq!(&*f.rows()[2].name, "Ennortix");
+    assert_eq!(&*f.rows()[2].name, "En_demo1");
     // a game switch updates the row, but never adds one
     let mut sw = frame("follow:stream:update", "a");
     sw["game"] = json!("Go");
@@ -350,8 +350,8 @@ mod tests {
     assert!(!f.change(ch(Kind::Update, frame("follow:stream:update", "stranger"))));
     assert_eq!(f.rows().len(), 3);
     // sign-off removes it; for a leg of a merged row only that leg goes
-    assert!(f.change(ch(Kind::Offline, frame("follow:stream:offline", "ennortix"))));
-    assert!(!f.change(ch(Kind::Offline, frame("follow:stream:offline", "ennortix"))));
+    assert!(f.change(ch(Kind::Offline, frame("follow:stream:offline", "en_demo1"))));
+    assert!(!f.change(ch(Kind::Offline, frame("follow:stream:offline", "en_demo1"))));
     let mut g = Follows::default();
     g.replace(parse(Some(&json!([{"platform": "twitch", "username": "t", "platformUsernames": {"kick": "k"}}]))));
     assert!(g.change(ch(Kind::Offline, frame("follow:stream:offline", "t"))));

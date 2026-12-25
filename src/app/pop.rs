@@ -748,10 +748,10 @@ mod tests {
   use super::*;
 
   fn me(platform: &str, twitch: bool, kick: bool, youtube: bool) -> Me {
-    let n = |on: bool| on.then(|| "mellen".into());
+    let n = |on: bool| on.then(|| "me_dev".into());
     Me {
       platform: platform.into(),
-      username: "mellen".into(),
+      username: "me_dev".into(),
       twitch: n(twitch),
       twitch_id: None,
       names: vec![],
@@ -768,7 +768,7 @@ mod tests {
   #[test]
   fn kick_only_account_offers_twitch_and_youtube() {
     let m = me("kick", false, true, false);
-    assert_eq!(account_head(&m), "logged in as mellen (kick)");
+    assert_eq!(account_head(&m), "logged in as me_dev (kick)");
     assert_eq!(labels(&m), ["link twitch", "link youtube", "log out"]);
     assert_eq!(account_rows(&m, false)[0].0, Act::Link(Provider::Twitch));
   }
@@ -789,7 +789,7 @@ mod tests {
 
   #[test]
   fn head_without_a_known_platform() {
-    assert_eq!(account_head(&me("", true, false, false)), "logged in as mellen");
+    assert_eq!(account_head(&me("", true, false, false)), "logged in as me_dev");
   }
 
   fn who(platform: Platform, own: bool, noted: bool) -> Option<Who> {

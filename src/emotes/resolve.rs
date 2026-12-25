@@ -302,7 +302,7 @@ mod tests {
     let mut w = World::new();
     w.emotes.set(Some("c"), crate::emotes::Provider::SevenTv, [("MANOFSTEEL".into(), cdn("MAN"))].into());
     w.senders.set_me(Some(7));
-    w.senders.set_names(Some("mellen"), Some("mellen"), Some("@mellen"));
+    w.senders.set_names(Some("me_dev"), Some("me_dev"), Some("@me_dev"));
     let line = |p, who: &str, folded: bool| {
       let mut m = plain("k1", "MANOFSTEEL");
       (m.platform, m.login, m.nick) = (p, who.into(), who.into());
@@ -312,8 +312,8 @@ mod tests {
     let got = |w: &mut World, m: &Message| drawn(w, m, "MANOFSTEEL");
     assert_eq!(got(&mut w, &line(Platform::Twitch, "bob", false)).as_deref(), Some("MAN"));
     for (p, who, whose) in [
-      (Platform::Kick, "mellen", "your kick line"),
-      (Platform::Youtube, "@mellen", "your youtube line"),
+      (Platform::Kick, "me_dev", "your kick line"),
+      (Platform::Youtube, "@me_dev", "your youtube line"),
       (Platform::Kick, "bob", "a stranger's kick line"),
       (Platform::Youtube, "@bob", "a stranger's youtube line"),
     ] {
@@ -328,8 +328,8 @@ mod tests {
     let mut w = World::new();
     w.emotes.set(Some("c"), crate::emotes::Provider::SevenTv, [("MANOFSTEEL".into(), cdn("MAN"))].into());
     w.senders.set_me(Some(7));
-    w.senders.set_names(Some("mellen"), Some("mellen"), Some("@mellen"));
-    for (p, who) in [(Platform::Kick, "mellen"), (Platform::Youtube, "@mellen"), (Platform::Kick, "bob")] {
+    w.senders.set_names(Some("me_dev"), Some("me_dev"), Some("@me_dev"));
+    for (p, who) in [(Platform::Kick, "me_dev"), (Platform::Youtube, "@me_dev"), (Platform::Kick, "bob")] {
       let mut m = plain("k1", "MANOFSTEEL");
       (m.platform, m.login, m.nick) = (p, who.into(), who.into());
       assert_eq!(drawn(&mut w, &m, "MANOFSTEEL"), None, "{p:?} {who}");

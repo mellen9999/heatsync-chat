@@ -275,15 +275,15 @@ mod tests {
   #[test]
   fn status_shows_twitchs_modes_and_a_mod_changes_them() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(720, 400);
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.select(tab);
     app.status_here();
-    assert!(shown(&app).contains(&"not known yet: still joining forsen".to_owned()));
-    assert_eq!(asked(&mut rx), ["info forsen"]);
+    assert!(shown(&app).contains(&"not known yet: still joining fo_one".to_owned()));
+    assert_eq!(asked(&mut rx), ["info fo_one"]);
     // joining: every mode; then one change
     let on = |mode, on| Set { mode, on };
     let all = vec![
@@ -293,11 +293,11 @@ mod tests {
       on(Mode::Slow, None),
       on(Mode::Followers, Some(10)),
     ];
-    app.on_chat("forsen", Chat::Room { id: "22484632".into(), modes: all });
-    app.on_chat("forsen", Chat::Room { id: "22484632".into(), modes: vec![on(Mode::Slow, Some(30))] });
+    app.on_chat("fo_one", Chat::Room { id: "10000001".into(), modes: all });
+    app.on_chat("fo_one", Chat::Room { id: "10000001".into(), modes: vec![on(Mode::Slow, Some(30))] });
     app.on_net(NetEvent::StreamInfo {
-      chan: "forsen".into(),
-      info: Some(Info { name: "forsen".into(), live: None, title: "hi".into(), ..Info::default() }),
+      chan: "fo_one".into(),
+      info: Some(Info { name: "fo_one".into(), live: None, title: "hi".into(), ..Info::default() }),
     });
     app.status_refresh();
     let rows = shown(&app);
@@ -312,31 +312,31 @@ mod tests {
     assert!(asked(&mut rx).is_empty());
     // a mod: enter flips emote-only on, l steps slow mode up
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
     });
-    app.on_chat("forsen", Chat::Mod(true));
+    app.on_chat("fo_one", Chat::Mod(true));
     app.status_refresh();
     assert!(shown(&app).contains(&"blocked terms".to_owned()));
     app.status_pick(Target::Mode(Mode::Emote), None);
-    assert_eq!(asked(&mut rx), ["forsen emote-only on"]);
+    assert_eq!(asked(&mut rx), ["fo_one emote-only on"]);
     app.status_pick(Target::Mode(Mode::Slow), Some(true));
     assert!(asked(&mut rx).is_empty(), "one change at a time");
-    app.on_net(NetEvent::ModesDone { chan: "forsen".into(), set: on(Mode::Emote, Some(0)), res: Ok(()) });
-    assert!(app.modes["forsen"].emote);
+    app.on_net(NetEvent::ModesDone { chan: "fo_one".into(), set: on(Mode::Emote, Some(0)), res: Ok(()) });
+    assert!(app.modes["fo_one"].emote);
     app.status_pick(Target::Mode(Mode::Slow), Some(true));
-    assert_eq!(asked(&mut rx), ["forsen slow mode on (60s)"]);
-    app.on_net(NetEvent::ModesDone { chan: "forsen".into(), set: on(Mode::Slow, Some(60)), res: Err(Fail::Relink) });
+    assert_eq!(asked(&mut rx), ["fo_one slow mode on (60s)"]);
+    app.on_net(NetEvent::ModesDone { chan: "fo_one".into(), set: on(Mode::Slow, Some(60)), res: Err(Fail::Relink) });
     assert_eq!(asked(&mut rx), ["relink mod"]);
     // youtube's permission is never opened for them
     app.on_net(NetEvent::ModesDone {
-      chan: "forsen".into(),
+      chan: "fo_one".into(),
       set: on(Mode::Slow, Some(60)),
       res: Err(Fail::YtPermission),
     });
@@ -345,6 +345,6 @@ mod tests {
     app.close_screen();
     app.line.set_text("/slowoff".into());
     app.send();
-    assert_eq!(asked(&mut rx), ["forsen slow mode off"]);
+    assert_eq!(asked(&mut rx), ["fo_one slow mode off"]);
   }
 }

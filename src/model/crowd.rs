@@ -87,10 +87,10 @@ mod tests {
 
   #[test]
   fn only_a_twitch_or_kick_room_of_plain_characters_is_asked() {
-    assert!(askable(Platform::Twitch, "forsen") && askable(Platform::Kick, "x-q_c9"));
+    assert!(askable(Platform::Twitch, "fo_one") && askable(Platform::Kick, "x-q_c9"));
     for bad in ["", "a b", "a/b", "../x", "a?x=1", &"x".repeat(65)] {
       assert!(!askable(Platform::Twitch, bad), "{bad}");
     }
-    assert!(!askable(Platform::Youtube, "forsen"));
+    assert!(!askable(Platform::Youtube, "fo_one"));
   }
 }

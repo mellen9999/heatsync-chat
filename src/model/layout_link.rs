@@ -176,7 +176,7 @@ fn unescape(s: &str) -> String {
 }
 
 // what was pasted or typed -> the layout inside it. a heatsync.org/m/ link (query, fragment and a
-// trailing slash ignored) or a bare layout like `t:xqc+k:foo`. None when it is neither
+// trailing slash ignored) or a bare layout like `t:x_q+k:foo`. None when it is neither
 pub fn extract(input: &str) -> Option<String> {
   let t = input.trim();
   if t.is_empty() || t.len() > MAX_INPUT || t.contains(char::is_whitespace) {
@@ -272,7 +272,7 @@ pub fn fresh(spec: &Spec, have: &[Spec]) -> Option<Spec> {
 mod tests {
   use super::*;
 
-  const UC: &str = "UC8yh-UI81uUteMDSOwQyx1g";
+  const UC: &str = "UCexample000000000000002";
 
   fn tab(t: &str, k: &str, y: &str) -> Tab {
     Tab { twitch: t.into(), kick: k.into(), youtube: y.into(), more: Vec::new() }
@@ -285,10 +285,10 @@ mod tests {
   #[test]
   fn parses_simulcast_and_solo_tabs() {
     assert_eq!(
-      parse("t:xqc,k:xqc+t:asmongold+k:trainwreckstv"),
-      vec![tab("xqc", "xqc", ""), tab("asmongold", "", ""), tab("", "trainwreckstv", "")]
+      parse("t:x_q,k:x_q+t:as_exgold+k:tr_examplestv"),
+      vec![tab("x_q", "x_q", ""), tab("as_exgold", "", ""), tab("", "tr_examplestv", "")]
     );
-    assert_eq!(parse("t:caedrel,k:absi,y:lofigirl"), vec![tab("caedrel", "absi", "lofigirl")]);
+    assert_eq!(parse("t:ca_demo,k:absi,y:lofigirl"), vec![tab("ca_demo", "absi", "lofigirl")]);
   }
 
   #[test]
@@ -303,13 +303,13 @@ mod tests {
 
   #[test]
   fn twitch_and_kick_lowercase() {
-    assert_eq!(parse("t:XQC,k:ABSI"), vec![tab("xqc", "absi", "")]);
+    assert_eq!(parse("t:X_Q,k:ABSI"), vec![tab("x_q", "absi", "")]);
     assert_eq!(parse("k:some-streamer"), vec![tab("", "some-streamer", "")]);
   }
 
   #[test]
   fn lowercases_and_dedupes_identical_tabs() {
-    assert_eq!(parse("t:XQC+t:xqc+t:Asmon"), vec![tab("xqc", "", ""), tab("asmon", "", "")]);
+    assert_eq!(parse("t:X_Q+t:x_q+t:As_ex"), vec![tab("x_q", "", ""), tab("as_ex", "", "")]);
   }
 
   #[test]
@@ -338,16 +338,16 @@ mod tests {
 
   #[test]
   fn builds_the_canonical_order() {
-    let l = build(&[sp("xqc", "xqc", ""), sp("", "foo", "@lofigirl")]);
-    assert_eq!(l, "t:xqc,k:xqc+k:foo,y:lofigirl");
+    let l = build(&[sp("x_q", "x_q", ""), sp("", "foo", "@lofigirl")]);
+    assert_eq!(l, "t:x_q,k:x_q+k:foo,y:lofigirl");
     assert_eq!(parse(&l).len(), 2);
   }
 
   #[test]
   fn build_only_carries_youtube_that_was_typed() {
     // a twitch-only tab shares as twitch-only: our tabs have no guessed youtube legs
-    assert_eq!(build(&[sp("caedrel", "", "")]), "t:caedrel");
-    assert_eq!(build(&[sp("", "", "@Kripp")]), "y:kripp");
+    assert_eq!(build(&[sp("ca_demo", "", "")]), "t:ca_demo");
+    assert_eq!(build(&[sp("", "", "@Kr_ex")]), "y:kr_ex");
   }
 
   #[test]
@@ -368,12 +368,12 @@ mod tests {
     assert_eq!(build(&specs).matches('+').count(), 7);
     assert_eq!(build(&[Spec::default()]), "");
     assert_eq!(link(&[]), None);
-    assert_eq!(link(&[sp("xqc", "", "")]).as_deref(), Some("https://heatsync.org/m/t:xqc"));
+    assert_eq!(link(&[sp("x_q", "", "")]).as_deref(), Some("https://heatsync.org/m/t:x_q"));
   }
 
   #[test]
   fn build_then_parse_round_trips() {
-    let specs = [sp("forsen", "forsen", "@fors"), sp("", "xqc", ""), sp("a_b", "", "")];
+    let specs = [sp("fo_one", "fo_one", "@fors"), sp("", "x_q", ""), sp("a_b", "", "")];
     let back = to_specs(&parse(&build(&specs)));
     assert_eq!(back, (specs.to_vec(), 0));
   }
@@ -381,15 +381,15 @@ mod tests {
   #[test]
   fn extracts_from_links_and_bare_layouts() {
     for s in [
-      "https://heatsync.org/m/t:xqc+k:foo",
-      "http://www.heatsync.org/m/t:xqc+k:foo/",
-      "HTTPS://HeatSync.org/m/t:xqc+k:foo?utm=1#x",
-      "heatsync.org/m/t:xqc+k:foo",
-      "/m/t:xqc+k:foo",
-      "t:xqc+k:foo",
-      "https://heatsync.org/m/t%3Axqc%2Bk%3Afoo",
+      "https://heatsync.org/m/t:x_q+k:foo",
+      "http://www.heatsync.org/m/t:x_q+k:foo/",
+      "HTTPS://HeatSync.org/m/t:x_q+k:foo?utm=1#x",
+      "heatsync.org/m/t:x_q+k:foo",
+      "/m/t:x_q+k:foo",
+      "t:x_q+k:foo",
+      "https://heatsync.org/m/t%3Ax_q%2Bk%3Afoo",
     ] {
-      assert_eq!(extract(s).as_deref().map(parse), Some(parse("t:xqc+k:foo")), "{s}");
+      assert_eq!(extract(s).as_deref().map(parse), Some(parse("t:x_q+k:foo")), "{s}");
     }
   }
 
@@ -397,14 +397,14 @@ mod tests {
   fn refuses_other_hosts_schemes_and_junk() {
     for s in [
       "",
-      "https://evil.example/m/t:xqc",
-      "https://heatsync.org.evil.example/m/t:xqc",
-      "https://heatsync.org/x/t:xqc",
+      "https://evil.example/m/t:x_q",
+      "https://heatsync.org.evil.example/m/t:x_q",
+      "https://heatsync.org/x/t:x_q",
       "https://heatsync.org/m/",
       "https://heatsync.org",
-      "javascript://heatsync.org/m/t:xqc",
-      "t:xqc k:foo",
-      "xqc",
+      "javascript://heatsync.org/m/t:x_q",
+      "t:x_q k:foo",
+      "x_q",
       "x:bad",
       "%",
       "t%",
@@ -418,8 +418,8 @@ mod tests {
 
   #[test]
   fn channel_ids_open_here_exactly_and_ride_back_into_a_link() {
-    let (specs, skipped) = to_specs(&parse(&format!("t:xqc,y:{UC}+y:{UC}+k:foo")));
-    assert_eq!(specs, vec![sp("xqc", "", UC), sp("", "", UC), sp("", "foo", "")]);
+    let (specs, skipped) = to_specs(&parse(&format!("t:x_q,y:{UC}+y:{UC}+k:foo")));
+    assert_eq!(specs, vec![sp("x_q", "", UC), sp("", "", UC), sp("", "foo", "")]);
     assert_eq!(skipped, 0);
     assert_eq!(build(&[sp("", "", UC)]), format!("y:{UC}"), "case kept");
   }
@@ -433,12 +433,12 @@ mod tests {
 
   #[test]
   fn fresh_drops_what_is_open_and_keeps_the_rest() {
-    let have = [sp("xqc", "", "")];
-    assert_eq!(fresh(&sp("xqc", "xqc", ""), &have), Some(sp("", "xqc", "")));
-    assert_eq!(fresh(&sp("xqc", "", ""), &have), None);
-    assert_eq!(fresh(&sp("asmon", "", ""), &have), Some(sp("asmon", "", "")));
+    let have = [sp("x_q", "", "")];
+    assert_eq!(fresh(&sp("x_q", "x_q", ""), &have), Some(sp("", "x_q", "")));
+    assert_eq!(fresh(&sp("x_q", "", ""), &have), None);
+    assert_eq!(fresh(&sp("as_ex", "", ""), &have), Some(sp("as_ex", "", "")));
     assert_eq!(fresh(&sp("live", "", ""), &have), None);
-    assert_eq!(fresh(&sp("", "", "@kripp"), &[sp("", "", "@kripp")]), None);
+    assert_eq!(fresh(&sp("", "", "@kr_ex"), &[sp("", "", "@kr_ex")]), None);
   }
 }
 

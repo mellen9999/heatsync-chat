@@ -11,11 +11,11 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 fn me() -> crate::net::auth::Me {
   crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: Some(1),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -34,9 +34,9 @@ fn emote(id: &str) -> Emote {
 // also pinned zqPogAway (held nowhere here, an overlay) and a twitch emote this login cannot use
 fn app() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.me = Some(me());
-  app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("zqPog".into(), emote("ROOM"))].into());
+  app.res.emotes.set(Some("fo_one"), Provider::SevenTv, [("zqPog".into(), emote("ROOM"))].into());
   app.res.emotes.set(
     None,
     Provider::SevenTv,

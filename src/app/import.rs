@@ -322,11 +322,11 @@ mod tests {
 
   fn me() -> crate::net::auth::Me {
     crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
       twitch: None,
       twitch_id: None,
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -335,7 +335,7 @@ mod tests {
 
   fn app() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, asked) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(520, 420);
@@ -347,14 +347,14 @@ mod tests {
     Follow { login: login.into(), name: name.into(), live, id: "".into() }
   }
 
-  // live first then a to z, as the net side hands them over; forsen is a tab already
+  // live first then a to z, as the net side hands them over; fo_one is a tab already
   fn got() -> Got {
     Got {
       rows: vec![
         follow("bigfish", "BigFish", true),
         follow("midfish", "", true),
         follow("amy", "Amy", false),
-        follow("forsen", "", false),
+        follow("fo_one", "", false),
         follow("zed", "", false),
       ],
       truncated: false,
@@ -409,7 +409,7 @@ mod tests {
         "[ ] amy (Amy) | ",
         "[ ] zed | ",
       ],
-      "forsen has a tab, so it is not offered"
+      "fo_one has a tab, so it is not offered"
     );
     assert_eq!(app.import.title(), "import follows · 4 to add · 2 live now");
     // the mouse picks a row too; a filter keeps the matches
@@ -475,7 +475,7 @@ mod tests {
     assert_eq!(app.import.msg, "nothing added — those are already in your tabs");
     assert_eq!(app.tabs.len(), n);
     // every follow already open
-    app.on_net(NetEvent::Import(Ok(Got { rows: vec![follow("forsen", "", true)], truncated: false })));
+    app.on_net(NetEvent::Import(Ok(Got { rows: vec![follow("fo_one", "", true)], truncated: false })));
     assert_eq!(texts(&app), ["every channel you follow is already here | "]);
     app.on_net(NetEvent::Import(Ok(Got { rows: vec![], truncated: false })));
     assert_eq!(texts(&app), ["you don't follow anyone on twitch yet | "]);
@@ -563,7 +563,7 @@ mod tests {
     sent(&mut asked);
     assert_eq!(texts(&app)[0], "log in with twitch to import your follows, sorted by who's live | ");
     app.toggle_import();
-    app.on_grant(Platform::Twitch, Some("mellen".into()));
+    app.on_grant(Platform::Twitch, Some("me_dev".into()));
     app.toggle_import();
     // the sign-in is not a heatsync login, and the ask still goes out: the net side reads at twitch with it
     assert_eq!(asks(&mut asked), 1);
@@ -587,7 +587,7 @@ mod tests {
     assert_eq!(texts(&app)[0], "add selected | 2 picked");
     // a kick sign-in has no follows read: it is told to log in, as before
     app.on_grant(Platform::Twitch, None);
-    app.on_grant(Platform::Kick, Some("mellen".into()));
+    app.on_grant(Platform::Kick, Some("me_dev".into()));
     app.import_reset();
     app.import_ask();
     assert_eq!(texts(&app)[0], "log in with twitch to import your follows, sorted by who's live | ");

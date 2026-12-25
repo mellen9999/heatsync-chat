@@ -12,7 +12,7 @@ type Asked = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 
 fn boot() -> (App, Asked) {
   let (net, asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -22,11 +22,11 @@ fn boot() -> (App, Asked) {
 
 fn login(app: &mut App) {
   app.on_net(NetEvent::Me(Some(crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
     twitch: None,
     twitch_id: Some(77),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -42,8 +42,8 @@ fn ops(asked: &mut Asked) -> Vec<Op> {
 
 fn view(state: &str, unread: u32, hits: usize) -> View {
   let hit = |i: usize| {
-    json!({"platform": "kick", "channel": "xqc", "username": format!("bob{i}"), "display_name": format!("Bob{i}"),
-      "snippet": "hey mellen", "matched_at": crate::util::time::utc_iso(crate::util::time::now_ms() - 3 * 3_600_000), "url": "/logs/kick/xqc?m=1"})
+    json!({"platform": "kick", "channel": "x_q", "username": format!("bob{i}"), "display_name": format!("Bob{i}"),
+      "snippet": "hey me_dev", "matched_at": crate::util::time::utc_iso(crate::util::time::now_ms() - 3 * 3_600_000), "url": "/logs/kick/x_q?m=1"})
   };
   let hits: Vec<_> = (0..hits).map(hit).collect();
   crate::model::ownname::read(&json!({"state": state, "on": true, "unread": unread, "seen": 0, "hits": hits})).unwrap()
@@ -95,7 +95,7 @@ fn the_list_shows_each_line_and_looking_at_it_marks_them_seen() {
   app.on_net(NetEvent::OwnName(Ok(view("done", 2, 2))));
   app.list_open(ListKind::Named);
   assert!(matches!(ops(&mut asked).as_slice(), [Op::Load, Op::Seen]), "opened: read again, and the count restarts");
-  assert_eq!(rows(&app), ["Bob0: hey mellen|kick xqc · 3h", "Bob1: hey mellen|kick xqc · 3h"].map(|s| s.to_owned()));
+  assert_eq!(rows(&app), ["Bob0: hey me_dev|kick x_q · 3h", "Bob1: hey me_dev|kick x_q · 3h"].map(|s| s.to_owned()));
   // a line that lands while it is open is seen at once
   app.on_net(NetEvent::OwnName(Ok(view("done", 1, 3))));
   assert!(matches!(ops(&mut asked).as_slice(), [Op::Seen]));

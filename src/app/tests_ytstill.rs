@@ -7,18 +7,18 @@ use crate::net::Cmd;
 
 fn boot(body: &str) -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(640, 400);
   app.relayout_body();
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   let mut m = Message::system(0, Platform::Twitch, body);
   m.kind = Kind::Chat;
   m.nick = "bob".into();
   m.login = "bob".into();
-  app.on_chat("forsen", Chat::Msg(m));
+  app.on_chat("fo_one", Chat::Msg(m));
   for _ in 0..3 {
     app.redraw();
     let wanted: Vec<_> = std::iter::from_fn(|| asked.try_recv().ok())

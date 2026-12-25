@@ -16,7 +16,7 @@ fn post(id: &str, user: &str, anon: bool) -> crate::model::post::Post {
 // the feed tab up on the new view: two named posts and one anonymous, more pages behind them
 fn boot() -> App {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.set = Settings::default();
   app.dpi = 1.0;
   app.res.set_scale(app.scale());

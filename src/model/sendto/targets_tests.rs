@@ -126,7 +126,7 @@ fn toggling_writes_every_joined_leg_and_never_leaves_nowhere() {
 
 #[test]
 fn the_target_key_steps_one_leg_at_a_time_and_wraps() {
-  let linked = ["twitch", "kick", "youtube", "twitch:forsen"];
+  let linked = ["twitch", "kick", "youtube", "twitch:fo_one"];
   let mut t = Targets::default();
   let mut seen = Vec::new();
   for _ in 0..5 {
@@ -134,15 +134,15 @@ fn the_target_key_steps_one_leg_at_a_time_and_wraps() {
     t = Targets::only(&linked, &next);
     seen.push(t.resolve(&linked, &[], &[], None));
   }
-  assert_eq!(seen, [["kick"], ["youtube"], ["twitch:forsen"], ["twitch"], ["kick"]]);
+  assert_eq!(seen, [["kick"], ["youtube"], ["twitch:fo_one"], ["twitch"], ["kick"]]);
   assert_eq!(Targets::default().next_leg(&["kick"], &[], &[]), None, "one leg has nothing to step to");
 }
 
 #[test]
 fn written_back_in_the_exts_shape_keeping_other_keys() {
   let mut e = json!({"id": "a", "sendTargets": {"twitch": true, "future": 1}}).as_object().unwrap().clone();
-  from(json!({"twitch": false, "kick": true, "twitch:forsen": true})).write(&mut e);
-  assert_eq!(e["sendTargets"], json!({"twitch": false, "kick": true, "twitch:forsen": true, "future": 1}));
+  from(json!({"twitch": false, "kick": true, "twitch:fo_one": true})).write(&mut e);
+  assert_eq!(e["sendTargets"], json!({"twitch": false, "kick": true, "twitch:fo_one": true, "future": 1}));
   let mut e = json!({"id": "a"}).as_object().unwrap().clone();
   Targets::default().write(&mut e);
   assert!(!e.contains_key("sendTargets"), "untouched writes nothing");
@@ -164,19 +164,19 @@ fn a_reply_to_a_leg_you_cannot_send_on_steps_aside_for_one_you_can() {
 
 #[test]
 fn a_reply_in_a_platform_with_two_channels_goes_to_that_channel_alone() {
-  let linked = ["twitch", "twitch:forsen", "kick"];
-  let all = from(json!({"twitch": true, "twitch:forsen": true, "kick": true}));
-  assert_eq!(all.resolve(&linked, &[], &[], None), ["twitch", "kick", "twitch:forsen"]);
-  assert_eq!(all.resolve(&linked, &[], &[], Some("twitch:forsen")), ["twitch:forsen"]);
+  let linked = ["twitch", "twitch:fo_one", "kick"];
+  let all = from(json!({"twitch": true, "twitch:fo_one": true, "kick": true}));
+  assert_eq!(all.resolve(&linked, &[], &[], None), ["twitch", "kick", "twitch:fo_one"]);
+  assert_eq!(all.resolve(&linked, &[], &[], Some("twitch:fo_one")), ["twitch:fo_one"]);
   assert_eq!(all.resolve(&linked, &[], &[], Some("twitch")), ["twitch"]);
   // kick has one channel: its reply still joins the legs chosen
-  assert_eq!(all.resolve(&linked, &[], &[], Some("kick")), ["twitch", "kick", "twitch:forsen"]);
+  assert_eq!(all.resolve(&linked, &[], &[], Some("kick")), ["twitch", "kick", "twitch:fo_one"]);
 }
 
 #[test]
 fn a_platform_in_skip_is_every_leg_of_it_and_a_leg_id_is_that_leg() {
-  let linked = ["twitch", "twitch:forsen", "kick"];
+  let linked = ["twitch", "twitch:fo_one", "kick"];
   assert_eq!(Targets::default().resolve(&linked, &["twitch"], &[], None), ["kick"]);
-  let both = from(json!({"twitch": true, "twitch:forsen": true}));
-  assert_eq!(both.resolve(&linked, &["twitch:forsen"], &[], None), ["twitch"]);
+  let both = from(json!({"twitch": true, "twitch:fo_one": true}));
+  assert_eq!(both.resolve(&linked, &["twitch:fo_one"], &[], None), ["twitch"]);
 }

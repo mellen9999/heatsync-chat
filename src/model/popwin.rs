@@ -1,5 +1,5 @@
 // where each popped-out tab's window sat last time: its size and, where the window system lets an app say it, its
-// place. the tab is named by its saved feeds line (`forsen kick:xqc`), the file is one small `line \t x \t y \t w \t h`
+// place. the tab is named by its saved feeds line (`fo_one kick:x_q`), the file is one small `line \t x \t y \t w \t h`
 // per tab (`-` for a place the system never told us). a bad row, an absurd number or a stranger's tab is dropped
 // or pulled in range on read: the worst a hostile file can do is open a window of a sane size
 use crate::model::chan::Spec;
@@ -127,37 +127,37 @@ mod tests {
   #[test]
   fn a_tab_remembers_its_window_and_asks_nothing_twice() {
     let mut b = Book::default();
-    assert_eq!(b.get("forsen"), None);
-    assert!(b.put("forsen", geo(10, 20, 500, 700)));
-    assert_eq!(b.get("forsen"), Some(geo(10, 20, 500, 700)));
-    assert!(!b.put("forsen", geo(10, 20, 500, 700)), "the same place is no change: no save");
-    assert!(b.put("forsen", geo(11, 20, 500, 700)));
+    assert_eq!(b.get("fo_one"), None);
+    assert!(b.put("fo_one", geo(10, 20, 500, 700)));
+    assert_eq!(b.get("fo_one"), Some(geo(10, 20, 500, 700)));
+    assert!(!b.put("fo_one", geo(10, 20, 500, 700)), "the same place is no change: no save");
+    assert!(b.put("fo_one", geo(11, 20, 500, 700)));
   }
 
   #[test]
   fn it_survives_a_save_and_a_read_including_a_place_the_system_never_told() {
     let mut b = Book::default();
-    b.put("forsen kick:xqc", Geo { x: None, y: None, w: 480, h: 640 });
-    b.put("xqc", geo(-5, 7, 300, 200));
+    b.put("fo_one kick:x_q", Geo { x: None, y: None, w: 480, h: 640 });
+    b.put("x_q", geo(-5, 7, 300, 200));
     let back = Book::parse(&b.render());
-    assert_eq!(back.get("forsen kick:xqc"), Some(Geo { x: None, y: None, w: 480, h: 640 }));
-    assert_eq!(back.get("xqc"), Some(geo(-5, 7, 300, 200)));
+    assert_eq!(back.get("fo_one kick:x_q"), Some(Geo { x: None, y: None, w: 480, h: 640 }));
+    assert_eq!(back.get("x_q"), Some(geo(-5, 7, 300, 200)));
   }
 
   #[test]
   fn absurd_sizes_and_places_are_pulled_in_range() {
     let g = Geo { x: Some(i32::MAX), y: Some(i32::MIN), w: 1, h: u32::MAX }.clamped();
     assert_eq!((g.x, g.y, g.w, g.h), (Some(32_000), Some(-32_000), MIN.0, MAX_SIDE));
-    let b = Book::parse("xqc\t0\t0\t0\t99999999\n");
-    assert_eq!(b.get("xqc").map(|g| (g.w, g.h)), Some((MIN.0, MAX_SIDE)));
+    let b = Book::parse("x_q\t0\t0\t0\t99999999\n");
+    assert_eq!(b.get("x_q").map(|g| (g.w, g.h)), Some((MIN.0, MAX_SIDE)));
   }
 
   #[test]
   fn a_hostile_file_keeps_only_real_rows() {
-    let junk = "not a tab line!!\t1\t1\t400\t400\nxqc\tx\t1\t400\t400\nxqc\t1\t1\t400\n\t1\t1\t400\t400\nforsen\t1\t1\t400\t400\n";
+    let junk = "not a tab line!!\t1\t1\t400\t400\nx_q\tx\t1\t400\t400\nx_q\t1\t1\t400\n\t1\t1\t400\t400\nfo_one\t1\t1\t400\t400\n";
     let b = Book::parse(junk);
-    assert_eq!(b.get("forsen"), Some(geo(1, 1, 400, 400)));
-    assert_eq!(b.get("xqc"), None);
+    assert_eq!(b.get("fo_one"), Some(geo(1, 1, 400, 400)));
+    assert_eq!(b.get("x_q"), None);
     assert_eq!(b.render().lines().count(), 1);
     assert!(!Book::default().put(&"a".repeat(LINE_MAX + 1), Geo::first()));
   }
@@ -182,13 +182,13 @@ mod tests {
   #[test]
   fn an_edited_tab_takes_its_window_along_and_stale_ones_leave() {
     let mut b = Book::default();
-    b.put("xqc", geo(1, 2, 400, 400));
+    b.put("x_q", geo(1, 2, 400, 400));
     b.put("gone", geo(3, 4, 400, 400));
-    b.rename("xqc", "xqc kick:xqc");
-    assert_eq!(b.get("xqc"), None);
-    assert_eq!(b.get("xqc kick:xqc"), Some(geo(1, 2, 400, 400)));
-    assert!(b.keep_only(["xqc kick:xqc"]));
+    b.rename("x_q", "x_q kick:x_q");
+    assert_eq!(b.get("x_q"), None);
+    assert_eq!(b.get("x_q kick:x_q"), Some(geo(1, 2, 400, 400)));
+    assert!(b.keep_only(["x_q kick:x_q"]));
     assert_eq!(b.get("gone"), None);
-    assert!(!b.keep_only(["xqc kick:xqc"]));
+    assert!(!b.keep_only(["x_q kick:x_q"]));
   }
 }

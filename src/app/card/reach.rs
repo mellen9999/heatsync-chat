@@ -78,7 +78,7 @@ mod tests {
   #[test]
   fn a_dm_or_whisper_to_a_kick_chatter_goes_through_the_account_behind_them() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let asked = |rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>| {
       std::iter::from_fn(|| rx.try_recv().ok()).filter(|c| matches!(c, Cmd::Social(social::Cmd::Card { .. }))).count()
     };
@@ -110,7 +110,7 @@ mod tests {
   #[test]
   fn a_failed_lookup_says_why_and_ends_the_wait() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.act(Act::Dm, Some(who(Platform::Kick, "kim")), None);
     app.on_net(NetEvent::Card { platform: Platform::Kick, login: "kim".into(), res: Err(500) });
     assert!(app.cards.reach.is_none());

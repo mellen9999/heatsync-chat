@@ -222,8 +222,8 @@ mod tests {
     assert_eq!((r.method, r.path.as_str()), (Method::POST, "/api/user/emotes/removed/77/restore"));
     let r = request(&Op::Apply(9));
     assert_eq!((r.method, r.path.as_str()), (Method::POST, "/api/user/sets/9/apply"));
-    let r = request(&Op::Import("forsen".into()));
-    assert_eq!(r.body, Some(json!({"channel": "forsen"})));
+    let r = request(&Op::Import("fo_one".into()));
+    assert_eq!(r.body, Some(json!({"channel": "fo_one"})));
     assert_eq!(request(&Op::Undo).path, "/api/user/emotes/undo");
     assert_eq!(request(&Op::Redo).path, "/api/user/emotes/redo");
     let (s, u) = (request(&Op::Share), request(&Op::Unshare));
@@ -252,8 +252,8 @@ mod tests {
       Ok(Got::Changed("set applied: 12 emotes (your old ones are in removed)".into()))
     );
     assert_eq!(
-      answer(Op::Import("forsen".into()), &json!({"imported": 96})),
-      Ok(Got::Changed("imported 96 from forsen".into()))
+      answer(Op::Import("fo_one".into()), &json!({"imported": 96})),
+      Ok(Got::Changed("imported 96 from fo_one".into()))
     );
   }
 

@@ -25,7 +25,7 @@ pub(super) struct Seqs {
   rooms: HashMap<Box<str>, Mark>,
 }
 
-// a frame's room (`twitch/forsen`, `kick/xqc`, `youtube/<handle>`) and its number, when it names both
+// a frame's room (`twitch/fo_one`, `kick/x_q`, `youtube/<handle>`) and its number, when it names both
 pub(super) fn of(v: &serde_json::Value) -> Option<(&str, u64)> {
   let ch = v.get("_ch")?.as_str()?;
   let (plat, key) = ch.split_once('/')?;

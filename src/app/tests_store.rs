@@ -6,7 +6,7 @@ use super::*;
 #[test]
 fn a_set_aside_file_and_a_failed_save_reach_the_chat() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   let _ = store::take_notes();
   let said = |app: &App| app.tabs[app.active].view.last_msg().map(|m| m.body.to_string());
   store::write("settings", "not a settings file\n").unwrap();
@@ -33,12 +33,12 @@ fn a_set_aside_file_and_a_failed_save_reach_the_chat() {
 #[test]
 fn the_test_window_keeps_only_real_mod_actions() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], true);
+  let mut app = App::new(net, vec!["fo_one".into()], true);
   app.on_chat(FLOOD_TAB, Chat::ClearUser { login: "bob".into(), secs: Some(600) });
-  app.on_chat("forsen", Chat::ClearUser { login: "zed".into(), secs: Some(60) });
+  app.on_chat("fo_one", Chat::ClearUser { login: "zed".into(), secs: Some(60) });
   store::flush();
   let file = store::read("modlog").unwrap_or_default();
-  assert!(file.contains("forsen \u{b7} zed timed out"), "a real channel is kept: {file:?}");
+  assert!(file.contains("fo_one \u{b7} zed timed out"), "a real channel is kept: {file:?}");
   assert!(!file.contains("flood \u{b7}"), "made-up rows are not: {file:?}");
 }
 
@@ -47,12 +47,12 @@ fn the_test_window_keeps_only_real_mod_actions() {
 #[test]
 fn the_test_window_writes_no_chat_log_for_its_made_up_channel() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], true);
+  let mut app = App::new(net, vec!["fo_one".into()], true);
   app.chatlog.set(true);
   app.on_chat(FLOOD_TAB, Chat::ClearUser { login: "bob".into(), secs: Some(600) });
-  app.on_chat("forsen", Chat::ClearUser { login: "zed".into(), secs: Some(60) });
+  app.on_chat("fo_one", Chat::ClearUser { login: "zed".into(), secs: Some(60) });
   app.chatlog.flush();
   let dir = store::logs_dir().unwrap().join("twitch");
-  assert!(dir.join("forsen").exists(), "a real channel is logged");
+  assert!(dir.join("fo_one").exists(), "a real channel is logged");
   assert!(!dir.join("flood").exists(), "the made-up one is not");
 }

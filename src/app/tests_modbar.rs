@@ -16,7 +16,7 @@ type Rx = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 
 fn boot() -> (App, Rx) {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen kick:xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one kick:x_q".into()], false);
   // the strip tests are about the mod buttons: the copy and reply cells (on by default) have their own tests below
   app.set.hover_reply = false;
   app.own_wait.off();
@@ -24,12 +24,12 @@ fn boot() -> (App, Rx) {
   app.res.set_scale(app.scale());
   app.resized(560, 300);
   app.on_net(NetEvent::Me(Some(Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: None,
-    names: vec!["mellen".into()],
-    kick: Some("mellen_k".into()),
+    names: vec!["me_dev".into()],
+    kick: Some("me_dev_k".into()),
     youtube: None,
     packs: vec![],
   })));
@@ -59,9 +59,9 @@ fn mods(rx: &mut Rx) -> Vec<crate::net::modact::Req> {
 // a twitch room we moderate with one line of bob's at the bottom, the pointer resting on it
 fn on_bob(buttons: &str) -> (App, Rx) {
   let (mut app, rx) = boot();
-  app.on_chat("forsen", Chat::Mod(true));
+  app.on_chat("fo_one", Chat::Mod(true));
   app.set.mod_buttons = modbar::parse(buttons).0;
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "bob", "m1")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "bob", "m1")));
   app.redraw();
   rest(&mut app);
   (app, rx)
@@ -86,7 +86,7 @@ fn again(app: &mut App) -> crate::ui::mod_bar::Bar {
   // each time a new line of his: a feed never hands over the same one twice
   LAST.set(LAST.get() + 1);
   let id = newest();
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "bob", &id)));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "bob", &id)));
   app.redraw();
   rest(app);
   bar(app).expect("on bob")
@@ -113,7 +113,7 @@ fn hidden_unless_a_mod_has_picked_buttons_and_the_line_is_someones() {
   // not a mod here: nothing, though buttons are picked
   let (mut app, _rx) = boot();
   app.set.mod_buttons = modbar::parse("ban x").0;
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "bob", "m1")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "bob", "m1")));
   app.redraw();
   rest(&mut app);
   assert!(bar(&app).is_none());
@@ -136,11 +136,11 @@ fn hidden_unless_a_mod_has_picked_buttons_and_the_line_is_someones() {
   assert!(bar(&app).is_none());
   // an event line has no person; our own line is not for banning
   let (mut app, _rx) = on_bob("ban");
-  app.on_chat("forsen", Chat::Msg(Message::system(now_ms(), Platform::Twitch, "bob was timed out")));
+  app.on_chat("fo_one", Chat::Msg(Message::system(now_ms(), Platform::Twitch, "bob was timed out")));
   app.redraw();
   rest(&mut app);
   assert!(bar(&app).is_none(), "the newest line is an event");
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "mellen", "m3")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "me_dev", "m3")));
   app.redraw();
   rest(&mut app);
   assert!(bar(&app).is_none(), "our own line");
@@ -150,7 +150,7 @@ fn hidden_unless_a_mod_has_picked_buttons_and_the_line_is_someones() {
 fn a_line_without_an_id_gets_no_delete() {
   let (mut app, _rx) = on_bob("x 1m");
   assert_eq!(labels(&app), ["x", "1m"]);
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "amy", "")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "amy", "")));
   app.redraw();
   rest(&mut app);
   assert_eq!(labels(&app), ["1m"]);
@@ -160,21 +160,21 @@ fn a_line_without_an_id_gets_no_delete() {
 fn kick_has_no_purge() {
   let (mut app, _rx) = boot();
   app.set.mod_buttons = modbar::parse("purge 1m").0;
-  // we moderate xqc on kick (our line wears the badge) and forsen on twitch
-  let mut me = said(Platform::Kick, "mellen-k", "k0");
+  // we moderate x_q on kick (our line wears the badge) and fo_one on twitch
+  let mut me = said(Platform::Kick, "me-dev-k", "k0");
   me.badges = vec![("moderator".into(), "1".into())].into();
-  app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "xqc".into(), msgs: vec![me], history: false });
-  app.on_chat("forsen", Chat::Mod(true));
+  app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "x_q".into(), msgs: vec![me], history: false });
+  app.on_chat("fo_one", Chat::Mod(true));
   app.on_net(NetEvent::Relay {
     platform: Platform::Kick,
-    key: "xqc".into(),
+    key: "x_q".into(),
     msgs: vec![said(Platform::Kick, "bob", "k1")],
     history: false,
   });
   app.redraw();
   rest(&mut app);
   assert_eq!(labels(&app), ["1m"], "kick's shortest timeout is a minute");
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "bob", "m1")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "bob", "m1")));
   app.redraw();
   rest(&mut app);
   assert_eq!(labels(&app), ["1m", "purge"]);
@@ -190,7 +190,7 @@ fn a_click_runs_the_line_menus_action_and_leaves_the_line_alone() {
   app.click();
   let got = mods(&mut rx);
   assert_eq!(got.len(), 1);
-  assert_eq!((got[0].verb, &*got[0].login, &*got[0].chan), (Verb::Timeout(600), "bob", "forsen"));
+  assert_eq!((got[0].verb, &*got[0].login, &*got[0].chan), (Verb::Timeout(600), "bob", "fo_one"));
   assert!(app.card().is_none() && app.pop().is_none(), "the line's own click stays out");
   // delete goes by the line's id (the status line may have moved the chat: look again)
   let b = again(&mut app);
@@ -245,7 +245,7 @@ fn the_file_keeps_only_known_buttons() {
 fn headless_modbar_look() {
   let (mut app, _rx) = on_bob("x 1m 10m 1h 24h 7d purge ban unban");
   for i in 0..4 {
-    app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "amy", &format!("a{i}"))));
+    app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "amy", &format!("a{i}"))));
   }
   app.redraw();
   let a = app.chat_area();
@@ -259,7 +259,7 @@ fn headless_modbar_look() {
   assert_eq!(app.canvas.px[(r.y + 1) as usize * app.canvas.w as usize + r.x as usize + 1] & 0xffffff, theme::fg());
   crate::bench::dump(&app.canvas);
   // a line arriving while the strip shows scrolls the chat: no ghost of the strip is left behind
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "cy", "z9")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "cy", "z9")));
   app.redraw();
   let b2 = bar(&app).expect("on a line");
   let mut seen = 0;
@@ -281,7 +281,7 @@ fn headless_modbar_look() {
 fn on_bob_replying() -> (App, Rx) {
   let (mut app, rx) = boot();
   app.set.hover_reply = true;
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "bob", "m1")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "bob", "m1")));
   app.redraw();
   rest(&mut app);
   (app, rx)
@@ -296,7 +296,7 @@ fn the_reply_button_is_on_unless_turned_off_and_wants_a_line_it_can_answer() {
   assert!(Settings::default().hover_reply, "on by default, like the site");
   // off: nothing on the line, mod room or not
   let (mut app, _rx) = boot();
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "bob", "m1")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "bob", "m1")));
   app.redraw();
   rest(&mut app);
   assert!(bar(&app).is_none());
@@ -305,23 +305,23 @@ fn the_reply_button_is_on_unless_turned_off_and_wants_a_line_it_can_answer() {
   rest(&mut app);
   assert_eq!(labels(&app), ["\u{29c9}", "\u{21aa}"]);
   // our own line can be answered too (the line menu offers it)
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "mellen", "m2")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "me_dev", "m2")));
   app.redraw();
   rest(&mut app);
   assert_eq!(labels(&app), ["\u{29c9}", "\u{21aa}"]);
   // a line with no platform id has nothing to reply to but its words can be copied; an event line is nobody's
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "amy", "")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "amy", "")));
   app.redraw();
   rest(&mut app);
   assert_eq!(labels(&app), ["\u{29c9}"], "copy alone");
   let b = bar(&app).unwrap();
   assert_eq!(b.rect.right(), app.rows_area().right() - 4, "alone it sits at the far right");
-  app.on_chat("forsen", Chat::Msg(Message::system(now_ms(), Platform::Twitch, "bob was timed out")));
+  app.on_chat("fo_one", Chat::Msg(Message::system(now_ms(), Platform::Twitch, "bob was timed out")));
   app.redraw();
   rest(&mut app);
   assert!(bar(&app).is_none());
   // switched back off while showing: it goes
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "bob", "m3")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "bob", "m3")));
   app.redraw();
   rest(&mut app);
   assert!(bar(&app).is_some());
@@ -335,9 +335,9 @@ fn the_button_is_drawn_over_the_row_without_moving_anything_else() {
   let (mut app, _rx) = boot();
   app.set.hover_reply = true;
   for i in 0..4 {
-    app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "amy", &format!("a{i}"))));
+    app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "amy", &format!("a{i}"))));
   }
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "bob", "m1")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "bob", "m1")));
   app.redraw();
   let a = app.chat_area();
   // the pointer far from any line: the chat as it is without the button
@@ -445,7 +445,7 @@ fn it_sits_beside_the_mod_buttons_and_each_clicks_alone() {
   assert!(mods(&mut rx).is_empty());
   assert_eq!(replies(&app), Some((newest().into(), "bob".into())));
   // in a room we moderate the pair shows on our own line (no mod buttons there) and alone
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "mellen", "m2")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "me_dev", "m2")));
   app.redraw();
   rest(&mut app);
   assert_eq!(labels(&app), ["\u{29c9}", "\u{21aa}"]);
@@ -477,7 +477,7 @@ fn copies(rx: &mut Rx) -> Vec<(String, String)> {
 // a line as the wire brings it: a signed-out sender's ticket and the dup-bypass char on its end
 fn ticketed(id: &str) -> Message {
   let raw =
-    format!("@id={id};display-name=bob :bob!bob@bob PRIVMSG #forsen :okayga \u{E0100}\u{E0133}\u{E0169} \u{E0000}");
+    format!("@id={id};display-name=bob :bob!bob@bob PRIVMSG #fo_one :okayga \u{E0100}\u{E0133}\u{E0169} \u{E0000}");
   match crate::net::irc::to_chat(&crate::net::irc::parse(&raw).unwrap()).unwrap().1 {
     Chat::Msg(m) => m,
     _ => panic!("a message"),
@@ -489,7 +489,7 @@ fn the_copy_button_copies_what_the_menus_copy_message_does_clean_and_says_so() {
   let (mut app, mut rx) = on_bob_replying();
   // heatsync has no picks for the ticket: the line draws plain at once instead of waiting
   app.on_net(NetEvent::Ticket(12345, crate::net::tickets::Answer::Missing));
-  app.on_chat("forsen", Chat::Msg(ticketed("t1")));
+  app.on_chat("fo_one", Chat::Msg(ticketed("t1")));
   app.redraw();
   rest(&mut app);
   let b = bar(&app).expect("on the ticketed line");
@@ -510,7 +510,7 @@ fn the_copy_button_copies_what_the_menus_copy_message_does_clean_and_says_so() {
 #[test]
 fn copy_stays_on_a_line_without_an_id_and_the_switch_takes_both_away() {
   let (mut app, mut rx) = on_bob_replying();
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "amy", "")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "amy", "")));
   app.redraw();
   rest(&mut app);
   let b = bar(&app).expect("copy alone");
@@ -523,12 +523,12 @@ fn copy_stays_on_a_line_without_an_id_and_the_switch_takes_both_away() {
   // an empty line has nothing to copy
   let mut empty = said(Platform::Twitch, "amy", "");
   empty.body = "".into();
-  app.on_chat("forsen", Chat::Msg(empty));
+  app.on_chat("fo_one", Chat::Msg(empty));
   app.redraw();
   rest(&mut app);
   assert!(bar(&app).is_none());
   // the one switch takes both away, mod buttons or not
-  app.on_chat("forsen", Chat::Msg(said(Platform::Twitch, "bob", "m9")));
+  app.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, "bob", "m9")));
   app.redraw();
   rest(&mut app);
   assert_eq!(labels(&app), ["\u{29c9}", "\u{21aa}"]);

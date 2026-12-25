@@ -792,11 +792,11 @@ async fn session(
 mod tests {
   use super::*;
 
-  const PRIV: &str = "@badge-info=;badges=moderator/1;color=#0000FF;display-name=Xqc;emotes=25:6-10/1902:12-16;first-msg=1;id=abc-123;login=xqc;tmi-sent-ts=1700000000000 :xqc!xqc@xqc.tmi.twitch.tv PRIVMSG #forsen :hello Kappa Keepo";
+  const PRIV: &str = "@badge-info=;badges=moderator/1;color=#0000FF;display-name=X_q;emotes=25:6-10/1902:12-16;first-msg=1;id=abc-123;login=x_q;tmi-sent-ts=1700000000000 :x_q!x_q@x_q.tmi.twitch.tv PRIVMSG #fo_one :hello Kappa Keepo";
 
   #[test]
   fn userstate_badges_say_if_we_moderate() {
-    let st = |b: &str| format!("@badges={b};color=#fff;display-name=Me :tmi.twitch.tv USERSTATE #forsen");
+    let st = |b: &str| format!("@badges={b};color=#fff;display-name=Me :tmi.twitch.tv USERSTATE #fo_one");
     for (b, want) in [("moderator/1,subscriber/6", true), ("broadcaster/1", true), ("subscriber/6", false), ("", false)]
     {
       let raw = st(b);
@@ -809,10 +809,10 @@ mod tests {
   // a real history line: valueless tags (`flags`, `emotes`) sit around the ones we read
   #[test]
   fn valueless_tags_do_not_hide_the_user_id() {
-    let raw = "@flags;subscriber=1;first-msg=0;rm-received-ts=1793376500527;display-name=ennortix;emotes;color=#FF0000;turbo=0;tmi-sent-ts=1793376500347;user-type;mod=0;badge-info=subscriber/55;user-id=37005319;badges=subscriber/2048,ewc-2026-diamond/1;id=2f3d789f;room-id=29795919;historical=1 :ennortix!ennortix@ennortix.tmi.twitch.tv PRIVMSG #nl_kripp :watching the mentalist";
+    let raw = "@flags;subscriber=1;first-msg=0;rm-received-ts=1793376500527;display-name=en_demo1;emotes;color=#FF0000;turbo=0;tmi-sent-ts=1793376500347;user-type;mod=0;badge-info=subscriber/55;user-id=10000003;badges=subscriber/2048,ewc-2026-diamond/1;id=2f3d789f;room-id=10000002;historical=1 :en_demo1!en_demo1@en_demo1.tmi.twitch.tv PRIVMSG #nl_demo1 :watching the mentalist";
     let l = parse(raw).unwrap();
     let (_, Chat::Msg(m)) = to_chat(&l).unwrap() else { panic!() };
-    assert_eq!(&*m.user_id, "37005319");
+    assert_eq!(&*m.user_id, "10000003");
   }
 
   // every tag is the server's word (and /api/recent-messages goes through the same parser): names and ids are cut
@@ -820,7 +820,7 @@ mod tests {
   fn hostile_names_and_ids_are_clamped() {
     let long = "é".repeat(400);
     let raw = format!(
-      "@display-name={long};id={long};reply-parent-display-name={long};login=xqc :xqc!xqc@xqc.tmi.twitch.tv PRIVMSG #forsen :hi"
+      "@display-name={long};id={long};reply-parent-display-name={long};login=x_q :x_q!x_q@x_q.tmi.twitch.tv PRIVMSG #fo_one :hi"
     );
     let l = parse(&raw).unwrap();
     let (_, Chat::Msg(m)) = to_chat(&l).unwrap() else { panic!() };
@@ -839,7 +839,7 @@ mod tests {
     m.x.as_deref().cloned().unwrap_or_default()
   }
 
-  const HEAD: &str = ":bob!bob@bob.tmi.twitch.tv PRIVMSG #forsen :hello";
+  const HEAD: &str = ":bob!bob@bob.tmi.twitch.tv PRIVMSG #fo_one :hello";
 
   // shared chat: a line from the partner's room names it; the same line in its own room only carries its id
   #[test]
@@ -858,7 +858,7 @@ mod tests {
     let m = msg_of(&format!("@room-id=1;source-room-id=2;source-id={} {HEAD}", "a".repeat(129)));
     assert_eq!(&*extra(&m).source, "", "a source id is a uuid, not a page");
     // a shared-chat sub rides the same tags
-    let raw = "@room-id=111;source-room-id=222;msg-id=sharedchatnotice;source-msg-id=resub;system-msg=x\\sresubbed :tmi.twitch.tv USERNOTICE #forsen";
+    let raw = "@room-id=111;source-room-id=222;msg-id=sharedchatnotice;source-msg-id=resub;system-msg=x\\sresubbed :tmi.twitch.tv USERNOTICE #fo_one";
     assert_eq!(&*extra(&msg_of(raw)).shared, "222");
   }
 
@@ -911,11 +911,11 @@ mod tests {
   fn parses_privmsg() {
     let l = parse(PRIV).unwrap();
     assert_eq!(l.command, "PRIVMSG");
-    assert_eq!(l.nick, Some("xqc"));
-    assert_eq!(l.params, vec!["#forsen", "hello Kappa Keepo"]);
+    assert_eq!(l.nick, Some("x_q"));
+    assert_eq!(l.params, vec!["#fo_one", "hello Kappa Keepo"]);
     let (ch, Chat::Msg(m)) = to_chat(&l).unwrap() else { panic!() };
-    assert_eq!(&*ch, "forsen");
-    assert_eq!(&*m.nick, "Xqc");
+    assert_eq!(&*ch, "fo_one");
+    assert_eq!(&*m.nick, "X_q");
     assert_eq!(m.ts, 1700000000000);
     assert!(m.has(flag::FIRST));
     assert_eq!(m.emotes.len(), 2);
@@ -976,8 +976,8 @@ mod tests {
     let (tx, rx) = std::sync::mpsc::channel();
     let out = Out::Pipe(tx);
     let mut pending: VecDeque<Sent> = VecDeque::new();
-    pending.push_back(Sent { chan: "xqc".into(), text: "hello chat".into(), reply: None });
-    pending.push_back(Sent { chan: "forsen".into(), text: "x".repeat(300), reply: None });
+    pending.push_back(Sent { chan: "x_q".into(), text: "hello chat".into(), reply: None });
+    pending.push_back(Sent { chan: "fo_one".into(), text: "x".repeat(300), reply: None });
     unsure(&out, &mut pending);
     assert!(pending.is_empty());
     let lines: Vec<(Box<str>, String)> = rx
@@ -988,7 +988,7 @@ mod tests {
       })
       .collect();
     assert_eq!(lines.len(), 2);
-    assert_eq!(&*lines[0].0, "xqc");
+    assert_eq!(&*lines[0].0, "x_q");
     assert_eq!(lines[0].1, "twitch dropped, so this may not have sent: hello chat");
     assert!(lines[1].1.len() < 120, "a long line is cut: {}", lines[1].1.len());
   }
@@ -1005,9 +1005,9 @@ mod tests {
   #[test]
   fn a_reply_carries_its_parents_words() {
     let raw =
-      "@reply-parent-display-name=wollip;reply-parent-msg-body=is\\sthis\\son;id=1 :b!b@b PRIVMSG #c :@wollip yes";
+      "@reply-parent-display-name=wo_one;reply-parent-msg-body=is\\sthis\\son;id=1 :b!b@b PRIVMSG #c :@wo_one yes";
     let (_, Chat::Msg(m)) = to_chat(&parse(raw).unwrap()).unwrap() else { panic!() };
-    assert_eq!((m.reply_to.as_deref(), m.reply_text.as_deref()), (Some("wollip"), Some("is this on")));
+    assert_eq!((m.reply_to.as_deref(), m.reply_text.as_deref()), (Some("wo_one"), Some("is this on")));
     let long = format!("@reply-parent-display-name=w;reply-parent-msg-body={} :b!b@b PRIVMSG #c :x", "a".repeat(5000));
     let (_, Chat::Msg(m)) = to_chat(&parse(&long).unwrap()).unwrap() else { panic!() };
     assert_eq!(m.reply_text.map(|t| t.len()), Some(REPLY_TEXT), "bounded");
@@ -1132,18 +1132,18 @@ mod tests {
   #[test]
   fn send_line_is_one_command() {
     assert_eq!(
-      privmsg("forsen", "hi\r\nJOIN #x", None, &mut Dupes::default(), None).as_deref(),
-      Some("PRIVMSG #forsen :hi  JOIN #x")
+      privmsg("fo_one", "hi\r\nJOIN #x", None, &mut Dupes::default(), None).as_deref(),
+      Some("PRIVMSG #fo_one :hi  JOIN #x")
     );
     assert_eq!(
-      privmsg("forsen", "yo", Some("abc-1"), &mut Dupes::default(), None).as_deref(),
-      Some("@reply-parent-msg-id=abc-1 PRIVMSG #forsen :yo")
+      privmsg("fo_one", "yo", Some("abc-1"), &mut Dupes::default(), None).as_deref(),
+      Some("@reply-parent-msg-id=abc-1 PRIVMSG #fo_one :yo")
     );
     assert_eq!(
-      privmsg("forsen", "yo", Some("a b;x=1"), &mut Dupes::default(), None).as_deref(),
-      Some("PRIVMSG #forsen :yo")
+      privmsg("fo_one", "yo", Some("a b;x=1"), &mut Dupes::default(), None).as_deref(),
+      Some("PRIVMSG #fo_one :yo")
     );
-    assert_eq!(privmsg("forsen", "   ", None, &mut Dupes::default(), None), None);
+    assert_eq!(privmsg("fo_one", "   ", None, &mut Dupes::default(), None), None);
     assert_eq!(privmsg("Bad Chan", "x", None, &mut Dupes::default(), None), None);
   }
 

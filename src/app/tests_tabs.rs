@@ -14,10 +14,10 @@ use winit::keyboard::NamedKey;
 fn headless_stream_everywhere() {
   use crate::model::stream_events::{Line, Tone};
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
   let tab = |app: &App, n: &str| app.tabs.iter().position(|t| &*t.name == n).unwrap();
-  let (forsen, xqc) = (tab(&app, "forsen"), tab(&app, "xqc"));
-  app.select(forsen);
+  let (fo_one, x_q) = (tab(&app, "fo_one"), tab(&app, "x_q"));
+  app.select(fo_one);
   let line = |ch: &str| Line {
     platform: Platform::Twitch,
     channel: ch.into(),
@@ -31,22 +31,22 @@ fn headless_stream_everywhere() {
     train: None,
   };
   let n = |app: &App, i: usize| app.tabs[i].view.len();
-  let before = (n(&app, forsen), n(&app, xqc));
+  let before = (n(&app, fo_one), n(&app, x_q));
   // followed, no tab: both tabs get it, neither turns yellow
-  app.on_stream(line("ennortix"));
-  assert_eq!((n(&app, forsen), n(&app, xqc)), (before.0 + 1, before.1 + 1));
-  assert!(!app.tabs[xqc].event && !app.tabs[xqc].unread, "someone else's news lights no tab");
+  app.on_stream(line("en_demo1"));
+  assert_eq!((n(&app, fo_one), n(&app, x_q)), (before.0 + 1, before.1 + 1));
+  assert!(!app.tabs[x_q].event && !app.tabs[x_q].unread, "someone else's news lights no tab");
   // a tabbed channel: everywhere too, and its own tab turns yellow
-  app.on_stream(line("xqc"));
-  assert_eq!(n(&app, forsen), before.0 + 2);
-  assert!(app.tabs[xqc].event && !app.tabs[forsen].event);
+  app.on_stream(line("x_q"));
+  assert_eq!(n(&app, fo_one), before.0 + 2);
+  assert!(app.tabs[x_q].event && !app.tabs[fo_one].event);
   // drawn like the ext: name in its color, `◆ verb` in the tone, the game white, a stripe at the left
   app.on_stream(Line {
     color: Some(0x00ff00),
     tone: Tone::Switch,
     verb: "◆ switched to ".into(),
     game: "Chess".into(),
-    ..line("forsen")
+    ..line("fo_one")
   });
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
@@ -67,15 +67,15 @@ fn headless_stream_everywhere() {
 fn headless_mention_flash() {
   use crate::model::message::Kind;
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   // silent: a test never plays the ping
   app.set.mention_volume = crate::model::settings::Volume::V0;
   app.set.title_flash = true;
-  app.mentions.set(["mellen"]);
+  app.mentions.set(["me_dev"]);
   let line = |app: &mut App, who: &str| {
     let mut m = Message::system(1, Platform::Twitch, "x");
-    (m.kind, m.login, m.nick, m.body) = (Kind::Chat, who.into(), who.into(), "hi @mellen".into());
-    app.scan_mention(Platform::Twitch, "forsen", &mut m);
+    (m.kind, m.login, m.nick, m.body) = (Kind::Chat, who.into(), who.into(), "hi @me_dev".into());
+    app.scan_mention(Platform::Twitch, "fo_one", &mut m);
   };
   line(&mut app, "bob");
   assert!(app.flash.is_none(), "focused: you saw it");
@@ -209,21 +209,21 @@ fn headless_feed_thread_click() {
 #[test]
 fn headless_line_menu_and_r() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);
   for t in &mut app.tabs {
     t.view.resize(720);
   }
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   let mut m = Message::system(now_ms(), Platform::Twitch, "hello there");
   m.kind = crate::model::message::Kind::Chat;
   m.id = "abc".into();
   m.nick = "bob".into();
   m.login = "bob".into();
-  app.on_chat("forsen", Chat::Msg(m));
+  app.on_chat("fo_one", Chat::Msg(m));
   app.redraw();
   let area = app.chat_area();
   // the newest line sits at the bottom of the chat
@@ -241,21 +241,21 @@ fn headless_line_menu_and_r() {
 fn headless_overlay_on_emoji() {
   use crate::emotes::{Emote, Provider};
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(420, 200);
   for t in &mut app.tabs {
     t.view.resize(420);
   }
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   let url = "https://cdn.7tv.app/emote/fog/1x.webp";
   let fog = Emote { url: url.into(), w: 28, h: 28, zero_width: true, season: None, cw: 0 };
-  app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("fog0".into(), fog)].into());
+  app.res.emotes.set(Some("fo_one"), Provider::SevenTv, [("fog0".into(), fog)].into());
   let mut m = Message::system(now_ms(), Platform::Twitch, "🏙  fog0 and 🏙 alone");
   (m.kind, m.id, m.nick, m.login) = (crate::model::message::Kind::Chat, "e1".into(), "bob".into(), "bob".into());
-  app.on_chat("forsen", Chat::Msg(m));
+  app.on_chat("fo_one", Chat::Msg(m));
   app.redraw();
   // the fog: a see-through gray band over the lower half
   let lh = app.res.look.emote_px();
@@ -291,14 +291,14 @@ fn headless_overlay_on_emoji() {
 fn headless_stream_line_is_not_a_chat_line() {
   use crate::model::stream_events::{Line, Tone};
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);
   for t in &mut app.tabs {
     t.view.resize(720);
   }
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   let say = |app: &mut App, id: &str| {
     let mut m = Message::system(now_ms(), Platform::Twitch, "hello there");
@@ -306,15 +306,15 @@ fn headless_stream_line_is_not_a_chat_line() {
     m.id = id.into();
     m.nick = "bob".into();
     m.login = "bob".into();
-    app.on_chat("forsen", Chat::Msg(m));
+    app.on_chat("fo_one", Chat::Msg(m));
   };
   say(&mut app, "a1");
   app.on_stream(Line {
     platform: Platform::Twitch,
-    channel: "xqc".into(),
-    text: "[xqc] ◆ went live — Chess".into(),
+    channel: "x_q".into(),
+    text: "[x_q] ◆ went live — Chess".into(),
     tone: Tone::Online,
-    name: "xQc".into(),
+    name: "x_q".into(),
     color: Some(0xff0000),
     user_id: None,
     verb: "◆ went live — ".into(),
@@ -337,7 +337,7 @@ fn headless_stream_line_is_not_a_chat_line() {
     match app.pop() {
       Some(p) if id.is_none() => {
         let labels: Vec<&str> = p.menu.items.iter().map(|i| i.1.as_str()).collect();
-        assert_eq!(labels, ["hide events from xqc"], "y {y}");
+        assert_eq!(labels, ["hide events from x_q"], "y {y}");
       }
       p => assert_eq!(p.is_some(), id.is_some(), "a menu only for a picked line (y {y})"),
     }
@@ -362,14 +362,14 @@ fn headless_thread_takeover() {
   use crate::model::post::parse;
   use crate::net::social;
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);
   for t in &mut app.tabs {
     t.view.resize(720);
   }
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   let line = |t: &str| {
     let mut m = Message::system(now_ms(), Platform::Twitch, t);
@@ -378,7 +378,7 @@ fn headless_thread_takeover() {
     m.login = "bob".into();
     m
   };
-  app.on_chat("forsen", Chat::Msg(line("before")));
+  app.on_chat("fo_one", Chat::Msg(line("before")));
   let op =
     parse(&serde_json::json!({"base36_id": "00003t", "username": "alice", "user_id": "5", "content": "a thread"}))
       .unwrap();
@@ -387,7 +387,7 @@ fn headless_thread_takeover() {
   app.on_feed_live(op.clone());
   let rows = app.tabs[chat].view.len();
   assert_eq!(rows, 2, "the post is one line in the chat tab, heard once");
-  app.on_chat("forsen", Chat::Msg(line("see >>3t")));
+  app.on_chat("fo_one", Chat::Msg(line("see >>3t")));
   app.redraw();
   while asked.try_recv().is_ok() {}
   let area = app.chat_area();
@@ -415,7 +415,7 @@ fn headless_thread_takeover() {
     .any(|c| matches!(c, Cmd::Social(social::Cmd::Thread { ref id }) if &**id == "00003t"));
   assert!(fetched);
   app.on_net(NetEvent::Thread { id: "00003t".into(), res: Ok((op, vec![])) });
-  app.on_chat("forsen", Chat::Msg(line("during")));
+  app.on_chat("fo_one", Chat::Msg(line("during")));
   assert_eq!(app.tabs[chat].view.len(), 2, "the thread view: the op and 'no replies yet'");
   app.redraw();
   assert!(spot(&mut app, "00003t").is_some());
@@ -438,7 +438,7 @@ fn headless_chat_logs() {
   use crate::net::social;
   use serde_json::json;
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);
@@ -446,7 +446,7 @@ fn headless_chat_logs() {
   for t in &mut app.tabs {
     t.view.resize(720);
   }
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   let line = |who: &str, t: &str| {
     let mut m = Message::system(now_ms(), Platform::Twitch, t);
@@ -456,7 +456,7 @@ fn headless_chat_logs() {
     m.id = format!("live-{t}").into();
     m
   };
-  app.on_chat("forsen", Chat::Msg(line("bob", "hello chat")));
+  app.on_chat("fo_one", Chat::Msg(line("bob", "hello chat")));
   let before = app.tabs[chat].view.len();
   // the line menu has the row; picking it opens the view
   app.tabs[chat].view.select_start(&mut app.res, 300);
@@ -479,7 +479,7 @@ fn headless_chat_logs() {
   };
   let first = asks(&mut asked);
   assert_eq!(first.len(), 1);
-  assert_eq!(first[0].path(), "/api/archive/user/twitch/bob/messages?limit=100&channel=forsen");
+  assert_eq!(first[0].path(), "/api/archive/user/twitch/bob/messages?limit=100&channel=fo_one");
   let w = Who { platform: Platform::Twitch, login: "bob".into(), nick: "bob".into(), user_id: "".into() };
   let row = |n: i64, ch: &str, html: &str| {
     json!({"message": format!("archived {n}"), "message_id": format!("m{n}"), "channel": ch,
@@ -487,7 +487,7 @@ fn headless_chat_logs() {
       "message_html": html})
   };
   let page = |from: i64, n: i64, cursor: Option<&str>| {
-    let rows: Vec<_> = (from..from + n).rev().map(|i| row(i, "forsen", "")).collect();
+    let rows: Vec<_> = (from..from + n).rev().map(|i| row(i, "fo_one", "")).collect();
     logs::parse_page(&json!({"results": rows, "next_cursor": cursor}), &w)
   };
   // a stale answer (from before something else) is ignored
@@ -503,7 +503,7 @@ fn headless_chat_logs() {
   assert_eq!(&*picked.id, "m49");
   assert_eq!(
     app.logs.as_ref().unwrap().link_of(&picked).as_deref(),
-    Some("https://heatsync.org/search/logs/twitch/forsen/2026-10-31?m=m49")
+    Some("https://heatsync.org/search/logs/twitch/fo_one/2026-10-31?m=m49")
   );
   assert!(app.logs_key(Key::Character("g")));
   let older = asks(&mut asked);
@@ -518,16 +518,16 @@ fn headless_chat_logs() {
   assert_eq!(all.len(), 1);
   assert!(all[0].channel.is_none());
   let html = "hi <img class=\"hs-archive-emote\" src=\"/e/7tv/01ABC\" alt=\"LUL\">";
-  let mut rows: Vec<_> = (0..6).rev().map(|i| row(i, if i % 2 == 0 { "forsen" } else { "xqc" }, "")).collect();
-  rows.push(json!({"message": "hi LUL", "message_html": html, "channel": "xqc", "message_id": "e1",
+  let mut rows: Vec<_> = (0..6).rev().map(|i| row(i, if i % 2 == 0 { "fo_one" } else { "x_q" }, "")).collect();
+  rows.push(json!({"message": "hi LUL", "message_html": html, "channel": "x_q", "message_id": "e1",
     "timestamp": "2026-10-31T00:00:00Z"}));
   rows.rotate_right(1);
   let p = logs::parse_page(&json!({"results": rows}), &w);
   app.on_net(NetEvent::Logs { epoch: all[0].epoch, res: Ok(p) });
   assert_eq!(app.tabs[chat].view.len(), 7 + 1);
   // live: bob in another room joins the bottom of the every-channel view, alice never does
-  app.on_chat("forsen", Chat::Msg(line("alice", "not bob")));
-  app.on_chat("forsen", Chat::Msg(line("bob", "live line")));
+  app.on_chat("fo_one", Chat::Msg(line("alice", "not bob")));
+  app.on_chat("fo_one", Chat::Msg(line("bob", "live line")));
   assert_eq!(app.tabs[chat].view.len(), 9);
   assert_eq!(app.tabs[chat].under.as_ref().unwrap().len(), before + 2, "chat keeps landing underneath");
   app.redraw();
@@ -573,8 +573,8 @@ fn headless_chat_logs() {
 #[test]
 fn headless_late_refs_land_on_their_line() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
-  let f = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let mut app = App::new(net, vec!["fo_one".into()], false);
+  let f = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   let line = |id: &str| {
     let mut m = Message::system(now_ms(), Platform::Twitch, "kek pog");
     m.kind = crate::model::message::Kind::Chat;
@@ -592,12 +592,12 @@ fn headless_late_refs_land_on_their_line() {
   // the line first, then its refs
   let mut first = line("a");
   first.hs = refs(&[("kek", "MINE")]);
-  app.on_chat("forsen", Chat::Msg(first));
-  app.on_net(NetEvent::HsRefs { chan: "forsen".into(), id: "a".into(), refs: refs(&[("kek", "OTHER"), ("pog", "P")]) });
+  app.on_chat("fo_one", Chat::Msg(first));
+  app.on_net(NetEvent::HsRefs { chan: "fo_one".into(), id: "a".into(), refs: refs(&[("kek", "OTHER"), ("pog", "P")]) });
   assert_eq!(hs(&app), Some(vec![("kek".into(), url("MINE")), ("pog".into(), url("P"))]));
   // the refs first: they wait for the line
-  app.on_net(NetEvent::HsRefs { chan: "forsen".into(), id: "b".into(), refs: refs(&[("pog", "P")]) });
-  app.on_chat("forsen", Chat::Msg(line("b")));
+  app.on_net(NetEvent::HsRefs { chan: "fo_one".into(), id: "b".into(), refs: refs(&[("pog", "P")]) });
+  app.on_chat("fo_one", Chat::Msg(line("b")));
   assert_eq!(hs(&app), Some(vec![("pog".into(), url("P"))]));
   assert_eq!(app.tabs[f].view.len(), before + 2, "never a second copy of the line");
 }
@@ -607,8 +607,8 @@ fn headless_late_refs_land_on_their_line() {
 #[test]
 fn headless_a_senders_pick_lands_on_its_line() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
-  let f = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let mut app = App::new(net, vec!["fo_one".into()], false);
+  let f = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   let line = |id: &str, who: &str, body: &str| {
     let mut m = Message::system(now_ms(), Platform::Twitch, body);
     m.kind = crate::model::message::Kind::Chat;
@@ -623,21 +623,21 @@ fn headless_a_senders_pick_lands_on_its_line() {
   };
   let used = |app: &mut App, who: &str, p| app.on_net(NetEvent::SenderUsed(who.into(), Some(p)));
   // the line first, then its vouch
-  app.on_chat("forsen", Chat::Msg(line("a", "bob", "so KEKW")));
-  app.on_chat("forsen", Chat::Msg(line("c", "carol", "KEKW")));
+  app.on_chat("fo_one", Chat::Msg(line("a", "bob", "so KEKW")));
+  app.on_chat("fo_one", Chat::Msg(line("c", "carol", "KEKW")));
   used(&mut app, "bob", pick("KEKW", "BOBS"));
   assert_eq!(picks(&app, "a"), [("KEKW".into(), url("BOBS"))]);
   assert!(picks(&app, "c").is_empty(), "carol typed hers");
   // it was that send's: bob's next KEKW is typed by hand
-  app.on_chat("forsen", Chat::Msg(line("a2", "bob", "KEKW")));
+  app.on_chat("fo_one", Chat::Msg(line("a2", "bob", "KEKW")));
   assert!(picks(&app, "a2").is_empty());
   // the vouch first: it waits for the line that names its word
   used(&mut app, "bob", pick("Pog", "P"));
-  app.on_chat("forsen", Chat::Msg(line("b0", "bob", "no emote here")));
-  app.on_chat("forsen", Chat::Msg(line("b", "bob", "Pog")));
+  app.on_chat("fo_one", Chat::Msg(line("b0", "bob", "no emote here")));
+  app.on_chat("fo_one", Chat::Msg(line("b", "bob", "Pog")));
   assert!(picks(&app, "b0").is_empty());
   assert_eq!(picks(&app, "b"), [("Pog".into(), url("P"))]);
-  app.on_chat("forsen", Chat::Msg(line("b2", "bob", "Pog")));
+  app.on_chat("fo_one", Chat::Msg(line("b2", "bob", "Pog")));
   assert!(picks(&app, "b2").is_empty(), "taken once");
   // a second vouch for a word that line already has a pick for is some other line's: it waits
   used(&mut app, "bob", pick("Pog", "LATER"));
@@ -646,10 +646,10 @@ fn headless_a_senders_pick_lands_on_its_line() {
   // a line too old to be the vouch's send is left alone: the vouch waits for the next one
   let mut old = line("o", "dan", "KEKW");
   old.ts = now_ms() - 60_000;
-  app.on_chat("forsen", Chat::Msg(old));
+  app.on_chat("fo_one", Chat::Msg(old));
   used(&mut app, "dan", pick("KEKW", "DANS"));
   assert!(picks(&app, "o").is_empty());
-  app.on_chat("forsen", Chat::Msg(line("o2", "dan", "KEKW")));
+  app.on_chat("fo_one", Chat::Msg(line("o2", "dan", "KEKW")));
   assert_eq!(picks(&app, "o2"), [("KEKW".into(), url("DANS"))]);
 }
 
@@ -658,9 +658,9 @@ fn headless_a_senders_pick_lands_on_its_line() {
 #[test]
 fn headless_tab_menu_is_edit_watch_remove() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.canvas.resize(720, 360);
-  let flood = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let flood = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   let menu_of = |app: &mut App, i: usize| {
     app.close_tab_menu();
     app.bar_dirty = true;
@@ -707,9 +707,9 @@ fn headless_tab_menu_is_edit_watch_remove() {
 #[test]
 fn headless_tab_menu_watches_each_channel() {
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen kick:xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one kick:x_q".into()], false);
   app.canvas.resize(720, 360);
-  let i = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let i = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   let open = |app: &mut App| {
     app.close_tab_menu();
     app.bar_dirty = true;
@@ -734,7 +734,7 @@ fn headless_tab_menu_watches_each_channel() {
   let played: Vec<_> = std::iter::from_fn(|| asked.try_recv().ok())
     .filter_map(|c| if let Cmd::Play(u) = c { Some(u) } else { None })
     .collect();
-  assert_eq!(played, vec![crate::model::video::stream(crate::model::message::Platform::Kick, "xqc").unwrap().into()]);
+  assert_eq!(played, vec![crate::model::video::stream(crate::model::message::Platform::Kick, "x_q").unwrap().into()]);
 }
 
 // the edit panel moves a channel one place along the channels, as tab mode's JK does: a button only where
@@ -742,7 +742,7 @@ fn headless_tab_menu_watches_each_channel() {
 #[test]
 fn headless_edit_panel_moves_a_channel() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc".into(), "pokimane".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q".into(), "po_demo1".into()], false);
   app.canvas.resize(720, 360);
   let at = |app: &App, n: &str| app.tabs.iter().position(|t| &*t.name == n).unwrap();
   let acts_of = |app: &mut App, n: &str| {
@@ -750,21 +750,21 @@ fn headless_edit_panel_moves_a_channel() {
     app.edit_labels(i)
   };
   let moves = |l: &[String]| l.iter().filter(|x| x.starts_with("move")).cloned().collect::<Vec<_>>();
-  assert_eq!(moves(&acts_of(&mut app, "forsen")), ["move right"], "the first has nowhere to go left");
-  assert_eq!(moves(&acts_of(&mut app, "xqc")), ["move left", "move right"]);
-  assert_eq!(moves(&acts_of(&mut app, "pokimane")), ["move left"], "nor the last right");
+  assert_eq!(moves(&acts_of(&mut app, "fo_one")), ["move right"], "the first has nowhere to go left");
+  assert_eq!(moves(&acts_of(&mut app, "x_q")), ["move left", "move right"]);
+  assert_eq!(moves(&acts_of(&mut app, "po_demo1")), ["move left"], "nor the last right");
   // a column strip says up and down
   app.set.tab_side = crate::model::settings::Side::Left;
-  assert_eq!(moves(&acts_of(&mut app, "xqc")), ["move up", "move down"]);
+  assert_eq!(moves(&acts_of(&mut app, "x_q")), ["move up", "move down"]);
   // press move up on the middle one: it swaps with the one before, the active tab follows what it was
-  app.select(at(&app, "xqc"));
+  app.select(at(&app, "x_q"));
   let order =
     |app: &App| app.tabs.iter().filter(|t| t.kind == Kind::Chat).map(|t| t.name.to_string()).collect::<Vec<_>>();
-  assert_eq!(order(&app), ["forsen", "xqc", "pokimane"]);
-  let i = at(&app, "xqc");
+  assert_eq!(order(&app), ["fo_one", "x_q", "po_demo1"]);
+  let i = at(&app, "x_q");
   app.edit_pick(i, "move up");
-  assert_eq!(order(&app), ["xqc", "forsen", "pokimane"]);
-  assert_eq!(&*app.tabs[app.active].name, "xqc", "the open tab stays the open tab");
+  assert_eq!(order(&app), ["x_q", "fo_one", "po_demo1"]);
+  assert_eq!(&*app.tabs[app.active].name, "x_q", "the open tab stays the open tab");
   // a built-in tab has no move rows
   let mentions = app.tabs.iter().position(|t| t.kind == Kind::Mentions).unwrap();
   app.close_tab_menu();
@@ -781,47 +781,47 @@ fn headless_tab_sync() {
   use crate::net::hs_ws::Cmd as HsCmd;
   use serde_json::json;
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
   app.me = Some(crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: Some(1),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
   });
   app.hs_authed = true;
-  let xqc = app.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
-  app.tabs[xqc].view.push(Message::system(0, Platform::Twitch, "kept"));
-  let kept = app.tabs[xqc].view.len();
+  let x_q = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
+  app.tabs[x_q].view.push(Message::system(0, Platform::Twitch, "kept"));
+  let kept = app.tabs[x_q].view.len();
   while asked.try_recv().is_ok() {}
   let names = |app: &App| app.channel_specs().iter().map(|s| s.label()).collect::<Vec<_>>();
   let push = |app: &mut App, v: serde_json::Value| app.on_net(NetEvent::TabSync(frame(&v).unwrap()));
   push(
     &mut app,
     json!({"type": "multichat:config", "rev": 5, "channels": [
-      {"id": "xqc", "twitch": "xqc", "sendTargets": {"twitch": true}},
-      {"id": "trainwreckstv", "kick": "trainwreckstv"},
+      {"id": "x_q", "twitch": "x_q", "sendTargets": {"twitch": true}},
+      {"id": "tr_examplestv", "kick": "tr_examplestv"},
       {"id": "yt-1", "youtube": "https://www.youtube.com/c/someone"},
       {"id": "yt-2", "youtube": "lofigirl"},
     ]}),
   );
-  assert_eq!(names(&app), ["xqc", "trainwreckstv", "lofigirl"]);
-  let xqc = app.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
-  assert_eq!(app.tabs[xqc].view.len(), kept, "an open tab keeps its lines");
+  assert_eq!(names(&app), ["x_q", "tr_examplestv", "lofigirl"]);
+  let x_q = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
+  assert_eq!(app.tabs[x_q].view.len(), kept, "an open tab keeps its lines");
   let cmds: Vec<Cmd> = std::iter::from_fn(|| asked.try_recv().ok()).collect();
-  assert!(cmds.iter().any(|c| matches!(c, Cmd::Part(k) if &**k == "forsen")), "forsen left");
-  assert!(cmds.iter().any(|c| matches!(c, Cmd::Hs(HsCmd::Join(Platform::Kick, k)) if &**k == "trainwreckstv")));
+  assert!(cmds.iter().any(|c| matches!(c, Cmd::Part(k) if &**k == "fo_one")), "fo_one left");
+  assert!(cmds.iter().any(|c| matches!(c, Cmd::Hs(HsCmd::Join(Platform::Kick, k)) if &**k == "tr_examplestv")));
   assert!(!cmds.iter().any(|c| matches!(c, Cmd::Hs(HsCmd::TabSync(_)))), "the account's own list is not sent back");
   assert_eq!(
     crate::store::load_tabs(),
-    ["xqc".into(), "kick:trainwreckstv".into(), "yt:@lofigirl".into()] as [Box<str>; 3]
+    ["x_q".into(), "kick:tr_examplestv".into(), "yt:@lofigirl".into()] as [Box<str>; 3]
   );
   // a list read before that one, landing after it, is dropped
-  push(&mut app, json!({"type": "multichat:config", "rev": 4, "channels": [{"id": "forsen", "twitch": "forsen"}]}));
-  assert_eq!(names(&app), ["xqc", "trainwreckstv", "lofigirl"]);
+  push(&mut app, json!({"type": "multichat:config", "rev": 4, "channels": [{"id": "fo_one", "twitch": "fo_one"}]}));
+  assert_eq!(names(&app), ["x_q", "tr_examplestv", "lofigirl"]);
   // a tab closed here goes up, with what the other client stored riding along
   let lofi = app.tabs.iter().position(|t| &*t.name == "lofigirl").unwrap();
   app.remove_tab(lofi);
@@ -831,15 +831,15 @@ fn headless_tab_sync() {
   assert_eq!(
     sent,
     [vec![
-      json!({"id": "xqc", "twitch": "xqc", "sendTargets": {"twitch": true}}),
-      json!({"id": "trainwreckstv", "kick": "trainwreckstv"}),
+      json!({"id": "x_q", "twitch": "x_q", "sendTargets": {"twitch": true}}),
+      json!({"id": "tr_examplestv", "kick": "tr_examplestv"}),
       json!({"id": "yt-1", "youtube": "https://www.youtube.com/c/someone"}),
     ]]
   );
   // logged out: the account's lists no longer reach the tabs
   app.on_net(NetEvent::Me(None));
   push(&mut app, json!({"type": "multichat:config", "rev": 9, "channels": []}));
-  assert_eq!(names(&app), ["xqc", "trainwreckstv"]);
+  assert_eq!(names(&app), ["x_q", "tr_examplestv"]);
 }
 
 // a live channel's tab carries a red dot (ext data-live): the poll asks for the open twitch and kick
@@ -849,20 +849,20 @@ fn headless_tab_sync() {
 fn headless_live_tab_has_a_red_dot() {
   use crate::model::stream_events::{Line, Tone};
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc kick:xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q kick:x_q".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 300);
   let tab = |app: &App, n: &str| app.tabs.iter().position(|t| &*t.name == n).unwrap();
-  let (forsen, xqc) = (tab(&app, "forsen"), tab(&app, "xqc"));
+  let (fo_one, x_q) = (tab(&app, "fo_one"), tab(&app, "x_q"));
   app.live_tick(Instant::now());
   let ask = std::iter::from_fn(|| asked.try_recv().ok()).find_map(|c| match c {
     Cmd::LiveDots(t, k) => Some((t, k)),
     _ => None,
   });
   let (tw, kk) = ask.expect("asked");
-  assert_eq!(tw, vec![Box::<str>::from("forsen"), "xqc".into()]);
-  assert_eq!(kk, vec![Box::<str>::from("xqc")]);
+  assert_eq!(tw, vec![Box::<str>::from("fo_one"), "x_q".into()]);
+  assert_eq!(kk, vec![Box::<str>::from("x_q")]);
   // red pixels inside a tab's rect, in the tab bar
   let red = |app: &mut App, i: usize| {
     app.bar_dirty = true;
@@ -874,12 +874,12 @@ fn headless_live_tab_has_a_red_dot() {
       .filter(|&(x, y)| app.canvas.px[(y * app.canvas.w + x) as usize] & 0xffffff == crate::ui::theme::red())
       .count()
   };
-  assert_eq!((red(&mut app, forsen), red(&mut app, xqc)), (0, 0));
+  assert_eq!((red(&mut app, fo_one), red(&mut app, x_q)), (0, 0));
   // live on kick only: the merged tab lights
-  app.on_net(NetEvent::LiveDots { twitch: (tw.clone(), Some(vec![])), kick: (kk.clone(), Some(vec!["xqc".into()])) });
-  assert!(red(&mut app, xqc) > 4 && red(&mut app, forsen) == 0);
+  app.on_net(NetEvent::LiveDots { twitch: (tw.clone(), Some(vec![])), kick: (kk.clone(), Some(vec!["x_q".into()])) });
+  assert!(red(&mut app, x_q) > 4 && red(&mut app, fo_one) == 0);
   // centered on the tab's line, like the ext: as many red rows above the middle as below
-  let at = (0..app.tabs.len()).filter(|&j| app.visible(j)).position(|j| j == xqc).unwrap();
+  let at = (0..app.tabs.len()).filter(|&j| app.visible(j)).position(|j| j == x_q).unwrap();
   let r = app.bar_hits[at];
   let rows: Vec<i32> = (r.y..r.bottom())
     .filter(|&y| {
@@ -891,14 +891,14 @@ fn headless_live_tab_has_a_red_dot() {
   crate::bench::dump(&app.canvas);
   // no answer: the dot stays
   app.on_net(NetEvent::LiveDots { twitch: (tw.clone(), None), kick: (kk.clone(), None) });
-  assert!(red(&mut app, xqc) > 4);
-  // forsen goes live on the socket: now, not at the next poll; then signs off
+  assert!(red(&mut app, x_q) > 4);
+  // fo_one goes live on the socket: now, not at the next poll; then signs off
   let line = |tone| Line {
     platform: Platform::Twitch,
-    channel: "forsen".into(),
+    channel: "fo_one".into(),
     text: "".into(),
     tone,
-    name: "forsen".into(),
+    name: "fo_one".into(),
     color: None,
     user_id: None,
     verb: "◆ went live".into(),
@@ -906,16 +906,16 @@ fn headless_live_tab_has_a_red_dot() {
     train: None,
   };
   app.on_stream(line(Tone::Online));
-  assert!(red(&mut app, forsen) > 4);
+  assert!(red(&mut app, fo_one) > 4);
   app.on_stream(line(Tone::Offline));
-  assert_eq!(red(&mut app, forsen), 0);
+  assert_eq!(red(&mut app, fo_one), 0);
 }
 
 // the tab under the pointer is reversed like the active one, and lets go when the pointer leaves
 #[test]
 fn headless_tab_hover_reverses_the_tab() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 200);
@@ -948,46 +948,46 @@ fn headless_tab_hover_reverses_the_tab() {
 #[test]
 fn headless_last_read_line() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
   let tab = |app: &App, n: &str| app.tabs.iter().position(|t| &*t.name == n).unwrap();
-  let (forsen, xqc) = (tab(&app, "forsen"), tab(&app, "xqc"));
-  app.select(forsen);
+  let (fo_one, x_q) = (tab(&app, "fo_one"), tab(&app, "x_q"));
+  app.select(fo_one);
   let say = |app: &mut App, i: usize| {
     let mut m = Message::system(1, Platform::Twitch, "x");
     (m.kind, m.login, m.nick, m.body) = (crate::model::message::Kind::Chat, "bob".into(), "bob".into(), "hi".into());
     app.tabs[i].view.push(m);
   };
-  say(&mut app, forsen);
-  app.select(xqc);
-  say(&mut app, forsen);
-  assert!(app.tabs[forsen].view.has_read_line(), "left at the bottom: a line under what was read");
-  app.select(forsen);
+  say(&mut app, fo_one);
+  app.select(x_q);
+  say(&mut app, fo_one);
+  assert!(app.tabs[fo_one].view.has_read_line(), "left at the bottom: a line under what was read");
+  app.select(fo_one);
   // the window going away marks the tab on screen
-  app.tabs[forsen].view.clear_read();
+  app.tabs[fo_one].view.clear_read();
   app.mark_read();
-  say(&mut app, forsen);
-  assert!(app.tabs[forsen].view.has_read_line());
+  say(&mut app, fo_one);
+  assert!(app.tabs[fo_one].view.has_read_line());
   // off: no new marks, and a mark already there is dropped
   app.set.read_line = false;
   app.applied(crate::model::schema::Fx::ReadLine);
-  assert!(!app.tabs[forsen].view.has_read_line());
+  assert!(!app.tabs[fo_one].view.has_read_line());
   app.mark_read();
-  say(&mut app, forsen);
-  assert!(!app.tabs[forsen].view.has_read_line());
+  say(&mut app, fo_one);
+  assert!(!app.tabs[fo_one].view.has_read_line());
 }
 
 // with vi off, a picked line still has a way out: esc, or a click on empty chat
 #[test]
 fn headless_esc_and_empty_click_let_a_picked_line_go_without_vi() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);
   for t in &mut app.tabs {
     t.view.resize(720);
   }
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   app.set.vi = false;
   let mut m = Message::system(now_ms(), Platform::Twitch, "hello there");
@@ -995,7 +995,7 @@ fn headless_esc_and_empty_click_let_a_picked_line_go_without_vi() {
   m.id = "a1".into();
   m.nick = "bob".into();
   m.login = "bob".into();
-  app.on_chat("forsen", Chat::Msg(m));
+  app.on_chat("fo_one", Chat::Msg(m));
   app.redraw();
   let area = app.chat_area();
   // click the newest line: picked, still typing
@@ -1013,35 +1013,35 @@ fn headless_esc_and_empty_click_let_a_picked_line_go_without_vi() {
   assert!(app.tabs[chat].view.selected().is_none(), "a click on nothing lets it go");
 }
 
-// `xqc kick:xqc` edited to `kick:xqc`: the view stays (its key is still `xqc`) but the twitch lines go
+// `x_q kick:x_q` edited to `kick:x_q`: the view stays (its key is still `x_q`) but the twitch lines go
 #[test]
 fn a_feed_edited_out_of_a_tab_takes_its_lines() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["xqc kick:xqc".into()], false);
+  let mut app = App::new(net, vec!["x_q kick:x_q".into()], false);
   let said = |p: Platform, body: &str| {
     let mut m = Message::system(1, p, body);
     m.kind = crate::model::message::Kind::Chat;
     m.login = "bob".into();
     m
   };
-  let i = app.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
+  let i = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
   let v = app.tabs[i].chat();
   v.push(said(Platform::Twitch, "from twitch"));
   v.push(said(Platform::Kick, "from kick"));
-  let spec = crate::model::chan::Spec::parse("", "xqc", "").unwrap();
+  let spec = crate::model::chan::Spec::parse("", "x_q", "").unwrap();
   app.edit_tab(i, &spec);
   let bodies = app.tabs[i].view.bodies();
   assert!(bodies.iter().any(|b| b == "from kick"), "{bodies:?}");
   assert!(!bodies.iter().any(|b| b == "from twitch"), "{bodies:?}");
 }
 
-// a kick-only tab is named `kick:xqc` but lays its lines out under `xqc`: its sub art has to reach them
+// a kick-only tab is named `kick:x_q` but lays its lines out under `x_q`: its sub art has to reach them
 #[test]
 fn a_kick_only_tab_wears_its_channels_sub_art() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["kick:xqc".into()], false);
-  app.on_net(NetEvent::KickBadges("xqc".into(), vec![(1, "https://files.kick.com/a/1".into())]));
-  let i = app.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
+  let mut app = App::new(net, vec!["kick:x_q".into()], false);
+  app.on_net(NetEvent::KickBadges("x_q".into(), vec![(1, "https://files.kick.com/a/1".into())]));
+  let i = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
   let room = app.tabs[i].view.channel.clone();
   assert_eq!(app.res.badges.kick_sub(&room, 3), Some("https://files.kick.com/a/1"));
   app.remove_tab(i);
@@ -1054,22 +1054,22 @@ fn a_kick_only_tab_wears_its_channels_sub_art() {
 #[test]
 fn headless_edit_form_follows_its_tab() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["xqc".into(), "forsen".into(), "shroud".into()], false);
+  let mut app = App::new(net, vec!["x_q".into(), "fo_one".into(), "sh_one".into()], false);
   app.canvas.resize(720, 360);
   let at = |app: &App, n: &str| app.tabs.iter().position(|t| &*t.name == n);
   let legs = |app: &App, n: &str| at(app, n).map(|i| app.tabs[i].sources.len());
-  // forsen open in the form, then the tab before it is closed: forsen moved down one place
-  app.open_form(Some(at(&app, "forsen").unwrap()));
-  app.remove_tab(at(&app, "xqc").unwrap());
-  app.form.as_mut().unwrap().fields[1].set_text("forsen".into());
+  // fo_one open in the form, then the tab before it is closed: fo_one moved down one place
+  app.open_form(Some(at(&app, "fo_one").unwrap()));
+  app.remove_tab(at(&app, "x_q").unwrap());
+  app.form.as_mut().unwrap().fields[1].set_text("fo_one".into());
   app.form_key(Key::Named(NamedKey::Enter), None);
   assert!(app.form.is_none(), "saving closes the form");
-  assert_eq!(legs(&app, "forsen"), Some(2), "forsen is the tab that took the kick leg");
-  assert_eq!(legs(&app, "shroud"), Some(1), "no other tab was touched");
-  assert_eq!(app.tabs.iter().filter(|t| &*t.name == "forsen").count(), 1, "nothing was added");
+  assert_eq!(legs(&app, "fo_one"), Some(2), "fo_one is the tab that took the kick leg");
+  assert_eq!(legs(&app, "sh_one"), Some(1), "no other tab was touched");
+  assert_eq!(app.tabs.iter().filter(|t| &*t.name == "fo_one").count(), 1, "nothing was added");
   // the tab being edited is closed while the form is open: the form goes with it
-  app.open_form(Some(at(&app, "shroud").unwrap()));
-  app.remove_tab(at(&app, "shroud").unwrap());
+  app.open_form(Some(at(&app, "sh_one").unwrap()));
+  app.remove_tab(at(&app, "sh_one").unwrap());
   assert!(app.form.is_none(), "a form for a gone tab closes");
 }
 
@@ -1078,29 +1078,29 @@ fn headless_edit_form_follows_its_tab() {
 //   cargo test --release headless_tab_labels
 #[test]
 fn headless_tab_labels() {
-  const UC: &str = "UC8yh-UI81uUteMDSOwQyx1g";
+  const UC: &str = "UCexample000000000000002";
   let (net, _asked) = Net::tap();
-  let lines = ["forsen", "kick:slug", "yt:@drdisrespect", &format!("yt:{UC}"), "mix kick:other yt:@mixyt"];
+  let lines = ["fo_one", "kick:slug", "yt:@dr_example_1", &format!("yt:{UC}"), "mix kick:other yt:@mixyt"];
   let mut app = App::new(net, lines.iter().map(|l| (*l).into()).collect(), false);
   let names: Vec<_> = app.tabs.iter().filter(|t| !t.sources.is_empty()).map(|t| t.name.to_string()).collect();
-  assert_eq!(names, ["forsen", "slug", "drdisrespect", UC, "mix"]);
+  assert_eq!(names, ["fo_one", "slug", "dr_example_1", UC, "mix"]);
   let saved: Vec<_> = app.tabs.iter().filter(|t| !t.sources.is_empty()).map(|t| spec_of(t).line()).collect();
   assert_eq!(saved, lines, "what is saved keeps its prefixes");
   // /tab takes the bare name and every prefixed form
-  for q in ["slug", "kick:slug", "drdisrespect", "yt:@drdisrespect", "@drdisrespect", "other", "yt:@mixyt"] {
+  for q in ["slug", "kick:slug", "dr_example_1", "yt:@dr_example_1", "@dr_example_1", "other", "yt:@mixyt"] {
     let want = app.tabs.iter().position(|t| spec_of(t).answers_to(q)).unwrap();
     app.select(0);
     app.goto_tab(q);
     assert_eq!(app.active, want, "{q}");
   }
   // a twitch and a kick tab of one name: the summary opens the tab asked for
-  app.add_tab(&Spec::from_line("kick:forsen").unwrap());
-  let (tw, ki) = (app.tabs.iter().position(|t| &*t.name == "forsen").unwrap(), app.tabs.len() - 1);
+  app.add_tab(&Spec::from_line("kick:fo_one").unwrap());
+  let (tw, ki) = (app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap(), app.tabs.len() - 1);
   assert_ne!(tw, ki);
-  assert_eq!((&*app.tabs[tw].name, &*app.tabs[ki].name), ("forsen", "forsen"));
+  assert_eq!((&*app.tabs[tw].name, &*app.tabs[ki].name), ("fo_one", "fo_one"));
   app.tabs[ki].stats.ended = true;
   app.summary_open(ki);
   assert_eq!(app.screen.as_ref().unwrap().of_tab, app.tabs[ki].uid);
   app.summary_refresh();
-  assert_eq!(app.screen.as_ref().unwrap().title, "forsen stream ended", "the kick tab's count, not the twitch tab's");
+  assert_eq!(app.screen.as_ref().unwrap().title, "fo_one stream ended", "the kick tab's count, not the twitch tab's");
 }

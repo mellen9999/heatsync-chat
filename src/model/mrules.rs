@@ -345,7 +345,7 @@ mod tests {
   #[test]
   fn the_servers_list_is_read() {
     let mut a = rule(7);
-    a["channels"] = json!(["Forsen", "#xqc"]);
+    a["channels"] = json!(["Fo_one", "#x_q"]);
     a["platforms"] = json!(["twitch", "kick"]);
     a["enabled"] = json!(false);
     let mut b = rule(9);
@@ -357,7 +357,7 @@ mod tests {
     assert_eq!(got[0].id, 7);
     assert_eq!(&*got[0].pattern, "gg");
     assert_eq!(got[0].ty, Ty::Word);
-    assert_eq!(got[0].channels, ["forsen".into(), "xqc".into()] as [Box<str>; 2]);
+    assert_eq!(got[0].channels, ["fo_one".into(), "x_q".into()] as [Box<str>; 2]);
     assert_eq!(got[0].platforms, [Platform::Twitch, Platform::Kick]);
     assert!(!got[0].on && !got[0].dormant);
     assert!(got[1].dormant && got[1].on && got[1].ty == Ty::Regex);
@@ -408,7 +408,7 @@ mod tests {
     assert_eq!(list(&json!({"rules": [lots]})).unwrap()[0].channels.len(), MAX_CHANNELS);
     // channels / platforms of the wrong type mean none
     let mut wrong = rule(8);
-    wrong["channels"] = json!("forsen");
+    wrong["channels"] = json!("fo_one");
     wrong["platforms"] = json!({"a": 1});
     let r = &list(&json!({"rules": [wrong]})).unwrap()[0];
     assert!(r.channels.is_empty() && r.platforms.is_empty());
@@ -427,21 +427,21 @@ mod tests {
   #[test]
   fn a_rule_match_frame_is_checked() {
     let frame = json!({"type": "mention:rule-match", "data": {
-      "ruleId": 7, "pattern": "gg", "channel": "Forsen", "platform": "twitch", "username": "bob",
+      "ruleId": 7, "pattern": "gg", "channel": "Fo_one", "platform": "twitch", "username": "bob",
       "snippet": "gg wp", "url": "https://heatsync.org/x"}});
     let h = hit(&frame).unwrap();
     assert_eq!(
       h,
       Hit {
         pattern: "gg".into(),
-        channel: "forsen".into(),
+        channel: "fo_one".into(),
         platform: Platform::Twitch,
         user: "bob".into(),
         snippet: "gg wp".into()
       }
     );
     // flat, as the server's other pushes are
-    let flat = json!({"type": "mention:rule-match", "pattern": "gg", "channel": "xqc", "platform": "kick",
+    let flat = json!({"type": "mention:rule-match", "pattern": "gg", "channel": "x_q", "platform": "kick",
       "username": "al", "snippet": "hi"});
     assert_eq!(hit(&flat).unwrap().platform, Platform::Kick);
     // no snippet, no channel, no name, a platform we don't have: nothing to show
@@ -489,15 +489,15 @@ mod tests {
     // a bare "word" / "regex" is itself a word
     assert_eq!((ok("regex").ty, ok("regex").pattern.as_str()), (Ty::Word, "regex"));
     // trailing #channels narrow it; # and case are dropped, repeats folded
-    let c = ok("gg #Forsen #xqc #forsen");
+    let c = ok("gg #Fo_one #x_q #fo_one");
     assert_eq!(c.pattern, "gg");
-    assert_eq!(c.channels, ["forsen", "xqc"]);
-    assert_eq!(ok("phrase big news #xqc").pattern, "big news");
+    assert_eq!(c.channels, ["fo_one", "x_q"]);
+    assert_eq!(ok("phrase big news #x_q").pattern, "big news");
     // a # inside the pattern is the pattern's
     assert_eq!(ok("c#").pattern, "c#");
     assert_eq!(ok("##hashtag").pattern, "##hashtag");
     // refused, with the reason in plain words
-    for t in ["", "   ", "#forsen", "#a #b"] {
+    for t in ["", "   ", "#fo_one", "#a #b"] {
       assert_eq!(parse_add(t), Err("type a word or phrase"), "{t:?}");
     }
     assert_eq!(parse_add(&"x".repeat(MAX_PATTERN + 1)), Err(t("mod.mrules.too_long")));
@@ -510,8 +510,8 @@ mod tests {
 
   #[test]
   fn the_body_is_what_the_server_wants() {
-    let b = parse_add("regex ^hi #xqc").unwrap();
-    assert_eq!(b.json(), json!({"rule_type": "regex", "pattern": "^hi", "channels": ["xqc"], "notify_via": ["web"]}));
+    let b = parse_add("regex ^hi #x_q").unwrap();
+    assert_eq!(b.json(), json!({"rule_type": "regex", "pattern": "^hi", "channels": ["x_q"], "notify_via": ["web"]}));
     // no channels: null, every channel (the ext sends null so an edit can clear them)
     assert_eq!(parse_add("gg").unwrap().json()["channels"], Value::Null);
   }
@@ -531,9 +531,9 @@ mod tests {
 
   fn answer() -> Value {
     json!({"hits": 3, "hours": 24, "exact": true, "samples": [
-      {"platform": "twitch", "channel": "xqc", "username": "bob", "display_name": "Bob",
+      {"platform": "twitch", "channel": "x_q", "username": "bob", "display_name": "Bob",
        "message": "pog that was insane", "message_id": "m1", "timestamp": "2026-11-29T01:02:03Z"},
-      {"platform": "kick", "channel": "forsen", "username": "al", "display_name": null,
+      {"platform": "kick", "channel": "fo_one", "username": "al", "display_name": null,
        "message": "pog", "message_id": null, "timestamp": "2026-11-29T01:02:04Z"}]})
   }
 
@@ -546,7 +546,7 @@ mod tests {
     assert_eq!((&*p.samples[0].who, &*p.samples[1].who), ("Bob", "al"));
     assert_eq!(
       (&*p.samples[0].platform, &*p.samples[0].channel, &*p.samples[0].said),
-      ("twitch", "xqc", "pog that was insane")
+      ("twitch", "x_q", "pog that was insane")
     );
     // nothing caught: no samples, and a count that is a floor says so
     let none = peek(&json!({"hits": 0, "samples": [], "hours": 24, "exact": false})).unwrap();
@@ -613,15 +613,15 @@ mod tests {
   fn the_preview_body_is_the_sites_bare_rule() {
     // a line tried on a rule: the rule's type and pattern, the line cut at the server's bound
     let long = "x".repeat(1200);
-    let v = parse_add("regex ^hi #xqc").unwrap().test_json(&long);
+    let v = parse_add("regex ^hi #x_q").unwrap().test_json(&long);
     assert_eq!(v["rule_type"], "regex");
     assert_eq!(v["pattern"], "^hi");
     assert_eq!(v["case_sensitive"], false);
     assert_eq!(v["message"].as_str().map(str::len), Some(1000));
     assert!(v.get("channels").is_none(), "a try has no channels");
     // the server's schema is strict: a type, a pattern, channels. no delivery list (that is for a saved rule)
-    let b = parse_add("regex ^hi #xqc #Forsen").unwrap();
-    assert_eq!(b.peek_json(), json!({"rule_type": "regex", "pattern": "^hi", "channels": ["xqc", "forsen"]}));
+    let b = parse_add("regex ^hi #x_q #Fo_one").unwrap();
+    assert_eq!(b.peek_json(), json!({"rule_type": "regex", "pattern": "^hi", "channels": ["x_q", "fo_one"]}));
     // no channels: the key is left out, as the site leaves it out
     assert_eq!(parse_add("gg").unwrap().peek_json(), json!({"rule_type": "word", "pattern": "gg"}));
   }
@@ -630,23 +630,23 @@ mod tests {
   fn a_row_says_what_where_and_whether() {
     let mut r = list(&json!({"rules": [rule(1)]})).unwrap().remove(0);
     assert_eq!(describe(&r), ("gg".into(), "word · everywhere".into()));
-    r.channels = vec!["forsen".into(), "xqc".into()];
+    r.channels = vec!["fo_one".into(), "x_q".into()];
     r.platforms = vec![Platform::Twitch, Platform::Kick];
     r.ty = Ty::Regex;
-    assert_eq!(describe(&r).1, "regex · #forsen #xqc · t k");
+    assert_eq!(describe(&r).1, "regex · #fo_one #x_q · t k");
     r.on = false;
-    assert_eq!(describe(&r).1, "regex · #forsen #xqc · t k · off");
+    assert_eq!(describe(&r).1, "regex · #fo_one #x_q · t k · off");
     r.on = true;
     r.dormant = true;
-    assert_eq!(describe(&r).1, "regex · #forsen #xqc · t k · over your limit, not firing");
+    assert_eq!(describe(&r).1, "regex · #fo_one #x_q · t k · over your limit, not firing");
   }
 
   #[test]
   fn what_alerts_caught_while_away_reads_to_a_bound() {
     let v = json!({ "hits": [
-      { "id": 9, "rule_id": 2, "platform": "twitch", "channel": "Forsen", "username": "amy", "snippet": "hi there",
+      { "id": 9, "rule_id": 2, "platform": "twitch", "channel": "Fo_one", "username": "amy", "snippet": "hi there",
         "matched_at": "2026-12-18T05:00:00Z" },
-      { "id": "8", "platform": "kick", "channel": "xqc", "username": "bob", "snippet": "yo", "matched_at": "2026-12-18T04:00:00Z" },
+      { "id": "8", "platform": "kick", "channel": "x_q", "username": "bob", "snippet": "yo", "matched_at": "2026-12-18T04:00:00Z" },
       { "id": 7, "platform": "tiktok", "channel": "x", "username": "c", "snippet": "no", "matched_at": "2026-12-18T04:00:00Z" },
       { "id": 6, "platform": "twitch", "channel": "x", "username": "c", "snippet": "no time", "matched_at": "soon" },
       { "id": 0, "platform": "twitch", "channel": "x", "username": "c", "snippet": "no id", "matched_at": "2026-12-18T04:00:00Z" },
@@ -658,7 +658,7 @@ mod tests {
     let got = away_hits(&v);
     let ids: Vec<u64> = got.iter().map(|g| g.0).collect();
     assert_eq!(ids, [9, 8]);
-    assert_eq!((&*got[0].2.channel, &*got[0].2.user, &*got[0].2.snippet), ("forsen", "amy", "hi there"));
+    assert_eq!((&*got[0].2.channel, &*got[0].2.user, &*got[0].2.snippet), ("fo_one", "amy", "hi there"));
     assert!(got[0].1 > got[1].1);
     for bad in [json!(null), json!({}), json!({ "hits": "x" })] {
       assert!(away_hits(&bad).is_empty());

@@ -132,34 +132,34 @@ mod tests {
   fn a_leg_tells_the_room_its_picks_ahead_with_its_own_exact_words() {
     let url = format!("https://cdn.7tv.app/emote/{ID7}/1x.webp");
     let picks = [pick("catJAM", &url)];
-    let tw = pending_frame(false, "forsen", "hi catJAM", &picks).unwrap();
+    let tw = pending_frame(false, "fo_one", "hi catJAM", &picks).unwrap();
     assert_eq!(tw["type"], "chat:pending_refs");
-    assert_eq!((tw["text"].as_str(), tw["channel"].as_str()), (Some("hi catJAM"), Some("forsen")));
+    assert_eq!((tw["text"].as_str(), tw["channel"].as_str()), (Some("hi catJAM"), Some("fo_one")));
     assert_eq!(tw["refs"]["catJAM"], json!({"p": "7tv", "id": ID7}));
     assert!(tw.get("platform").is_none(), "twitch is the default");
-    assert_eq!(pending_frame(true, "xqc", "hi catJAM", &picks).unwrap()["platform"], "kick");
+    assert_eq!(pending_frame(true, "x_q", "hi catJAM", &picks).unwrap()["platform"], "kick");
     // nothing to say: no pick in the words, no words, a room the server would refuse
-    assert!(pending_frame(false, "forsen", "hi", &picks).is_none());
-    assert!(pending_frame(false, "forsen", "", &picks).is_none());
+    assert!(pending_frame(false, "fo_one", "hi", &picks).is_none());
+    assert!(pending_frame(false, "fo_one", "", &picks).is_none());
     assert!(pending_frame(false, "a b", "hi catJAM", &picks).is_none());
-    assert!(pending_frame(false, "forsen", "hi catJAM", &[]).is_none());
+    assert!(pending_frame(false, "fo_one", "hi catJAM", &[]).is_none());
   }
 
   #[test]
   fn the_frame_has_the_sites_shape_and_refs_only_for_words_in_the_line() {
     let url = format!("https://cdn.7tv.app/emote/{ID7}/1x.webp");
     let picks = [pick("catJAM", &url), pick("gone", &url)];
-    let f = frame("forsen", "hi catJAM", "hsc-1", &picks).unwrap();
+    let f = frame("fo_one", "hi catJAM", "hsc-1", &picks).unwrap();
     assert_eq!(
       f,
-      json!({"type": "chat:origin_tag", "text": "hi catJAM", "channel": "forsen", "sendId": "hsc-1",
+      json!({"type": "chat:origin_tag", "text": "hi catJAM", "channel": "fo_one", "sendId": "hsc-1",
              "refs": {"catJAM": {"p": "7tv", "id": ID7}}})
     );
-    let bare = frame("forsen", "hi", "hsc-1", &picks).unwrap();
+    let bare = frame("fo_one", "hi", "hsc-1", &picks).unwrap();
     assert!(bare.get("refs").is_none(), "no pick in the line, no refs key");
-    let part = frame("forsen", "catJAMs", "hsc-1", &picks).unwrap();
+    let part = frame("fo_one", "catJAMs", "hsc-1", &picks).unwrap();
     assert!(part.get("refs").is_none(), "a pick is a whole word");
-    let over = frame("forsen", "hi catJAM0", "hsc-1", &picks).unwrap();
+    let over = frame("fo_one", "hi catJAM0", "hsc-1", &picks).unwrap();
     assert_eq!(
       over["refs"],
       json!({"catJAM": {"p": "7tv", "id": ID7}}),
@@ -170,8 +170,8 @@ mod tests {
   #[test]
   fn a_filed_twitch_line_has_the_posts_shape() {
     assert_eq!(
-      file_body("Forsen", "abc-123", "hsc-9"),
-      json!({"platform": "twitch", "channel": "forsen", "message_id": "abc-123", "origin": "heatsync", "send_id": "hsc-9"})
+      file_body("Fo_one", "abc-123", "hsc-9"),
+      json!({"platform": "twitch", "channel": "fo_one", "message_id": "abc-123", "origin": "heatsync", "send_id": "hsc-9"})
     );
   }
 
@@ -189,14 +189,14 @@ mod tests {
 
   #[test]
   fn what_the_server_would_reject_is_not_sent() {
-    assert!(frame("forsen", "", "hsc-1", &[]).is_none());
-    assert!(frame("forsen", &"a".repeat(501), "hsc-1", &[]).is_none());
-    assert!(frame("forsen", &"a".repeat(500), "hsc-1", &[]).is_some());
+    assert!(frame("fo_one", "", "hsc-1", &[]).is_none());
+    assert!(frame("fo_one", &"a".repeat(501), "hsc-1", &[]).is_none());
+    assert!(frame("fo_one", &"a".repeat(500), "hsc-1", &[]).is_some());
     assert!(frame("", "hi", "hsc-1", &[]).is_none());
     assert!(frame(&"a".repeat(65), "hi", "hsc-1", &[]).is_none());
     assert!(frame("@yt.handle", "hi", "hsc-1", &[]).is_none(), "a youtube handle is no channel to the server");
-    assert!(frame("forsen", "hi", "bad id", &[]).is_none());
-    assert!(frame("forsen", "hi", &"a".repeat(65), &[]).is_none());
+    assert!(frame("fo_one", "hi", "bad id", &[]).is_none());
+    assert!(frame("fo_one", "hi", &"a".repeat(65), &[]).is_none());
   }
 
   #[test]
@@ -204,7 +204,7 @@ mod tests {
     let picks: Vec<Vouch> =
       (0..60).map(|i| pick(&format!("e{i}"), &format!("https://cdn.7tv.app/emote/{ID7}/1x.webp"))).collect();
     let text = picks.iter().map(|p| &*p.name).collect::<Vec<_>>().join(" ");
-    let f = frame("forsen", &text, "hsc-1", &picks).unwrap();
+    let f = frame("fo_one", &text, "hsc-1", &picks).unwrap();
     let n = f["refs"].as_object().unwrap().len();
     assert!(n <= MAX_REFS, "{n}");
     assert!(serde_json::to_string(&f["refs"]).unwrap().len() <= MAX_REFS_JSON);

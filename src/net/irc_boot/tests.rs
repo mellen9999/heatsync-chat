@@ -71,7 +71,7 @@ fn creds() -> Option<Creds> {
 async fn a_logged_in_boot_connects_once_signed_in_and_never_read_only() {
   let (url, mut socks) = fake_twitch().await;
   let (tx, out) = boot(url);
-  tx.send(Cmd::Join("forsen".into())).unwrap();
+  tx.send(Cmd::Join("fo_one".into())).unwrap();
   tx.send(Cmd::Login(creds())).unwrap();
   assert_eq!(socks.recv().await.unwrap(), "PASS oauth:tok");
   sleep(Duration::from_secs(3)).await;
@@ -108,8 +108,8 @@ async fn a_boot_login_lands_before_the_first_connect_so_nothing_is_lost_or_caugh
   let mut chans = BTreeSet::new();
   let mut c = None;
   let (otx, _orx) = std::sync::mpsc::channel();
-  tx.send(Cmd::Join("forsen".into())).unwrap();
+  tx.send(Cmd::Join("fo_one".into())).unwrap();
   tx.send(Cmd::Login(creds())).unwrap();
   assert!(boot_wait(&mut rx, &mut chans, &mut c, &Out::Pipe(otx), BOOT_WAIT).await);
-  assert!(c.is_some() && chans.contains("forsen"), "identity and joins are in before the first connect");
+  assert!(c.is_some() && chans.contains("fo_one"), "identity and joins are in before the first connect");
 }

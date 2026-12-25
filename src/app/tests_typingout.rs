@@ -27,7 +27,7 @@ fn dm(id: &str, name: &str, via: Via) -> Whisper {
 // from bob (9) whose thread is not listed, and a twitch whisper from cat (31)
 fn boot() -> (App, Asked) {
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);

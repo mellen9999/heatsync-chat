@@ -821,8 +821,8 @@ mod tests {
     let (tx, rx) = std::sync::mpsc::channel();
     let (cmd, cmd_rx) = mpsc::unbounded_channel();
     tokio::spawn(run(http.clone(), cmd_rx, cmd.clone(), Out::Pipe(tx.clone())));
-    // a big room: xqc's (the room id, not a person's)
-    cmd.send(Cmd::Personal(Some(vec![71092938]))).unwrap();
+    // a big room: x_q's (the room id, not a person's)
+    cmd.send(Cmd::Personal(Some(vec![10000004]))).unwrap();
     let gate = std::sync::Arc::new(tokio::sync::Semaphore::new(2));
     let mut store = Personal::default();
     store.set_on(true);

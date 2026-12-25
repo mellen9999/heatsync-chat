@@ -1086,7 +1086,7 @@ mod tests {
   fn the_clock_row_steps_the_three_stored_keys() {
     use crate::model::settings::TimeFmt;
     let (net, _asked) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.set = Settings::default();
     app.res.apply_look(&app.set);
     app.open_screen(Page::Settings);
@@ -1132,7 +1132,7 @@ mod tests {
     assert!(!targets.iter().any(|t| matches!(t, Target::Def(d) if d.id == "ping_file")), "no row for the file");
     assert!(!lines.iter().any(|l| matches!(l, L::Tint { .. })), "no dim row waiting on custom either");
     let (net, _asked) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.set = Settings::default();
     app.open_screen(Page::Settings);
     let at = {
@@ -1205,7 +1205,7 @@ mod tests {
   #[test]
   fn reset_asks_first_then_restores_the_defaults_and_keeps_the_lists() {
     let (net, _asked) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     crate::model::filter::edit(|f| _ = f.block("troll"));
     app.set = Settings::default();
     app.set.zebra = true;

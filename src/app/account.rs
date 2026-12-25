@@ -184,11 +184,11 @@ mod tests {
 
   fn me(twitch: Option<&str>, kick: Option<&str>) -> Me {
     Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
       twitch: twitch.map(Into::into),
       twitch_id: None,
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: kick.map(Into::into),
       youtube: None,
       packs: vec![],
@@ -229,11 +229,11 @@ mod tests {
   #[test]
   fn out_a_send_only_sign_in_shows_who_you_send_as_and_how_to_leave_it() {
     let mut sa = SendAs::default();
-    sa.set(Platform::Twitch, Some("mellen_tv".into()));
+    sa.set(Platform::Twitch, Some("me_dev_tv".into()));
     let (lines, marks) = rows(None, &sa, &Privacy::default());
     assert_eq!(lines.len(), marks.len());
     let t = text(&lines);
-    assert!(t.contains(&"sending as mellen_tv on twitch | no account".to_owned()), "{t:?}");
+    assert!(t.contains(&"sending as me_dev_tv on twitch | no account".to_owned()), "{t:?}");
     assert!(t.contains(&"send with kick | no account".to_owned()), "{t:?}");
     assert!(marks.iter().any(|m| matches!(m, Target::Account(Step::DeviceOut(Platform::Twitch)))));
     assert!(!marks.iter().any(|m| matches!(m, Target::Account(Step::Device(Provider::Twitch)))));
@@ -241,11 +241,11 @@ mod tests {
 
   #[test]
   fn in_it_names_you_on_each_platform_and_offers_to_link_the_rest_and_to_log_out() {
-    let m = me(Some("mellen_tv"), None);
+    let m = me(Some("me_dev_tv"), None);
     let (lines, marks) = rows(Some(&m), &SendAs::default(), &Privacy::default());
     assert_eq!(lines.len(), marks.len());
     let t = text(&lines);
-    assert!(t.contains(&"heatsync | mellen".to_owned()) && t.contains(&"twitch | mellen_tv".to_owned()));
+    assert!(t.contains(&"heatsync | me_dev".to_owned()) && t.contains(&"twitch | me_dev_tv".to_owned()));
     assert!(t.contains(&"kick | not linked · enter links it".to_owned()));
     let steps: Vec<Step> =
       marks.iter().filter_map(|t| if let Target::Account(s) = t { Some(*s) } else { None }).collect();
@@ -271,7 +271,7 @@ mod tests {
     let mut m = me(None, None);
     m.platform = "kick".into();
     let (lines, _) = rows(Some(&m), &SendAs::default(), &Privacy::default());
-    assert!(text(&lines).contains(&"kick | mellen".to_owned()), "{:?}", text(&lines));
+    assert!(text(&lines).contains(&"kick | me_dev".to_owned()), "{:?}", text(&lines));
   }
 
   // a 401 while signed in checks the login (once); signed out there is nothing to check
@@ -282,7 +282,7 @@ mod tests {
     while rx.try_recv().is_ok() {}
     app.on_bookmarked("p1".into(), true, Err(401));
     assert!(std::iter::from_fn(|| rx.try_recv().ok()).all(|c| !matches!(c, crate::net::Cmd::Unauthorized)));
-    app.me = Some(me(Some("mellen"), None));
+    app.me = Some(me(Some("me_dev"), None));
     app.on_bookmarked("p1".into(), true, Err(401));
     assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, crate::net::Cmd::Unauthorized)));
     app.on_bookmarked("p1".into(), true, Err(500));
@@ -295,7 +295,7 @@ mod tests {
     use crate::net::Cmd;
     let (net, mut rx) = crate::net::Net::tap();
     let mut app = crate::app::App::new(net, vec![], false);
-    app.me = Some(me(Some("mellen"), None));
+    app.me = Some(me(Some("me_dev"), None));
     let mut asked = |app: &mut crate::app::App| {
       let any = std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Cmd::Unauthorized));
       let _ = app;

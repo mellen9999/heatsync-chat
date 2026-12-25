@@ -226,7 +226,7 @@ mod tests {
       (Kind::Chat, id.into(), "bob".into(), "Bob".into(), "42".into(), 0x00ff00);
     m.body = body.into();
     m.flags = flag::ALERT | flag::NEW | flag::FIRST | flag::OWN;
-    m.x = Some(Box::new(Extra { chan: "forsen".into(), ..Extra::default() }));
+    m.x = Some(Box::new(Extra { chan: "fo_one".into(), ..Extra::default() }));
     m
   }
 
@@ -239,51 +239,51 @@ mod tests {
 
   #[test]
   fn a_line_comes_back_as_history_with_what_it_needs_to_draw() {
-    let mut m = mention("a", "hi @mellen Kappa ok");
+    let mut m = mention("a", "hi @me_dev Kappa ok");
     m.emotes = vec![(10u32..15, "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0".into())].into();
     m.hs = vec![("catJAM".into(), "https://cdn.heatsync.org/uploads/a.webp".into(), true)].into();
     m.badges = vec![("subscriber".into(), "12".into())].into();
-    m.reply_to = Some("wollip".into());
+    m.reply_to = Some("wo_one".into());
     m.reply_text = Some("is this on".into());
     // the sender's pick for a word of the line: it keeps the picture it was sent with
     let pick: HsEmote = ("ok".into(), "https://cdn.7tv.app/emote/p/1x.webp".into(), false);
     m.extra().picks = vec![pick.clone()].into();
-    let back = rows(decode(&encode("mellen", NOW, [m.clone()].iter()), "mellen", NOW + 5000));
+    let back = rows(decode(&encode("me_dev", NOW, [m.clone()].iter()), "me_dev", NOW + 5000));
     let b = &back[0];
     assert_eq!(b.x.as_ref().map(|x| x.picks.to_vec()), Some(vec![pick]));
     assert_eq!(
       (&*b.id, &*b.login, &*b.nick, &*b.user_id, b.color, &*b.body),
       ("a", "bob", "Bob", "42", 0x00ff00, &*m.body)
     );
-    assert_eq!(b.x.as_ref().map(|x| &*x.chan), Some("forsen"));
+    assert_eq!(b.x.as_ref().map(|x| &*x.chan), Some("fo_one"));
     assert_eq!((b.emotes.clone(), b.hs.clone(), b.badges.clone()), (m.emotes, m.hs, m.badges));
-    assert_eq!((b.reply_to.as_deref(), b.reply_text.as_deref()), (Some("wollip"), Some("is this on")));
+    assert_eq!((b.reply_to.as_deref(), b.reply_text.as_deref()), (Some("wo_one"), Some("is this on")));
     assert_eq!(b.flags, flag::ALERT | flag::HISTORY, "the red edge stays; first / new / own do not; it is history");
   }
 
   #[test]
   fn only_the_newest_500_are_kept_oldest_first() {
     let all: Vec<Message> = (0..600).map(|i| mention(&i.to_string(), "x")).collect();
-    let back = rows(decode(&encode("mellen", NOW, all.iter()), "mellen", NOW));
+    let back = rows(decode(&encode("me_dev", NOW, all.iter()), "me_dev", NOW));
     assert_eq!(back.len(), KEEP);
     assert_eq!((&*back[0].id, &*back[KEEP - 1].id), ("100", "599"));
   }
 
   #[test]
   fn another_account_a_stale_file_and_junk_are_not_restored() {
-    let file = encode("mellen", NOW, [mention("a", "x")].iter());
+    let file = encode("me_dev", NOW, [mention("a", "x")].iter());
     assert!(matches!(decode(&file, "someone", NOW), Read::NotYours));
     assert!(matches!(decode(&file, "", NOW), Read::NotYours), "signed out has no owner");
-    assert!(matches!(decode(&file, "mellen", NOW + MAX_AGE_MS + 1), Read::Stale));
-    assert!(matches!(decode(&file, "mellen", NOW - MAX_AGE_MS - 1), Read::Stale), "a clock-skewed future stamp");
-    assert!(matches!(decode("not json\n", "mellen", NOW), Read::Bad));
-    assert!(matches!(decode("", "mellen", NOW), Read::Bad));
-    assert!(matches!(decode("{\"v\":2,\"owner\":\"mellen\",\"ts\":1}\n", "mellen", NOW), Read::Bad));
+    assert!(matches!(decode(&file, "me_dev", NOW + MAX_AGE_MS + 1), Read::Stale));
+    assert!(matches!(decode(&file, "me_dev", NOW - MAX_AGE_MS - 1), Read::Stale), "a clock-skewed future stamp");
+    assert!(matches!(decode("not json\n", "me_dev", NOW), Read::Bad));
+    assert!(matches!(decode("", "me_dev", NOW), Read::Bad));
+    assert!(matches!(decode("{\"v\":2,\"owner\":\"me_dev\",\"ts\":1}\n", "me_dev", NOW), Read::Bad));
   }
 
   #[test]
   fn hostile_lines_are_dropped_or_cut_down_never_trusted() {
-    let head = json!({"v": 1, "owner": "mellen", "ts": NOW}).to_string();
+    let head = json!({"v": 1, "owner": "me_dev", "ts": NOW}).to_string();
     let good = row(&mention("ok", "héllo"));
     let with = |k: &str, v: Value| {
       let mut r = good.clone();
@@ -301,7 +301,7 @@ mod tests {
       "{broken".into(),
     ];
     let file = format!("{head}\n{}\n{good}\n", lines.join("\n"));
-    let Read::Rows { rows, junk } = decode(&file, "mellen", NOW) else { panic!() };
+    let Read::Rows { rows, junk } = decode(&file, "me_dev", NOW) else { panic!() };
     assert_eq!((rows.len(), junk), (1, lines.len()));
     // a bad url, a range inside a character, backwards, past the end, an odd word: each is dropped alone
     let mut r = good.clone();
@@ -328,10 +328,10 @@ mod tests {
 
   #[test]
   fn lines_past_the_cap_are_not_read() {
-    let head = json!({"v": 1, "owner": "mellen", "ts": NOW}).to_string();
+    let head = json!({"v": 1, "owner": "me_dev", "ts": NOW}).to_string();
     let good = row(&mention("a", "x")).to_string();
     let file = format!("{head}\n{}", format!("{good}\n").repeat(KEEP + 50));
-    let Read::Rows { rows, .. } = decode(&file, "mellen", NOW) else { panic!() };
+    let Read::Rows { rows, .. } = decode(&file, "me_dev", NOW) else { panic!() };
     assert_eq!(rows.len(), KEEP);
   }
 }

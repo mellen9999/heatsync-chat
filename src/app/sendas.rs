@@ -155,16 +155,16 @@ mod tests {
   #[test]
   fn a_signed_out_send_files_its_picks_for_a_ticket_and_a_signed_in_one_does_not() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
-    let to = [(Platform::Twitch, Box::<str>::from("forsen")), (Platform::Kick, "xqc".into())];
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    let to = [(Platform::Twitch, Box::<str>::from("fo_one")), (Platform::Kick, "x_q".into())];
     let picks = picked("zzcatLol", "60ae958e229664e8667aea38");
     app.mint_ticket(&to, "zzcatLol hi", &picks, &[], "hsc-1");
     assert!(asked(&mut rx).is_empty(), "no sign-in at all: nothing to say as");
-    app.on_grant(Platform::Twitch, Some("mellen".into()));
+    app.on_grant(Platform::Twitch, Some("me_dev".into()));
     app.mint_ticket(&to, "zzcatLol hi", &picks, &[], "hsc-1");
     let got = asked(&mut rx);
     assert_eq!(got.len(), 1);
-    assert_eq!((&*got[0].send, got[0].who.iter().map(|w| &**w).collect::<Vec<_>>()), ("hsc-1", vec!["twitch:mellen"]));
+    assert_eq!((&*got[0].send, got[0].who.iter().map(|w| &**w).collect::<Vec<_>>()), ("hsc-1", vec!["twitch:me_dev"]));
     assert_eq!(
       got[0].picks,
       [Pick { name: "zzcatLol".into(), provider: "7tv", id: "60ae958e229664e8667aea38".into() }]
@@ -192,8 +192,8 @@ mod tests {
   #[test]
   fn with_share_emotes_off_a_signed_out_send_files_nothing() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
-    let to = [(Platform::Twitch, Box::<str>::from("forsen"))];
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    let to = [(Platform::Twitch, Box::<str>::from("fo_one"))];
     let picks = picked("zzcatLol", "60ae958e229664e8667aea38");
     app.on_grant(Platform::Twitch, Some("amy".into()));
     let d = crate::model::schema::def("share_emotes").unwrap();
@@ -213,12 +213,12 @@ mod tests {
   #[test]
   fn a_send_only_sign_in_opens_the_box_and_names_who_it_sends_as() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     assert!(!app.can_send());
     assert!(!app.hint().contains("sending as"));
-    app.on_grant(Platform::Twitch, Some("mellen".into()));
+    app.on_grant(Platform::Twitch, Some("me_dev".into()));
     assert!(app.can_send());
-    assert!(app.hint().starts_with("sending as mellen on twitch"), "{}", app.hint());
+    assert!(app.hint().starts_with("sending as me_dev on twitch"), "{}", app.hint());
     app.on_grant(Platform::Twitch, None);
     assert!(!app.can_send());
   }

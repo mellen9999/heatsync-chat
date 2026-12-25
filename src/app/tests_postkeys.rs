@@ -28,7 +28,7 @@ fn mk(id: &str, user: &str, at: i64) -> crate::model::post::Post {
 #[test]
 fn headless_post_keys() {
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.set = Settings::default();
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
@@ -118,18 +118,18 @@ fn headless_post_keys() {
 #[test]
 fn signed_in_a_post_keeps_no_key() {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.me = Some(crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
     twitch: None,
     twitch_id: None,
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
   });
   app.pending_post = Some(("feed".into(), String::new()));
-  app.on_net(NetEvent::Posted { res: Ok(mk("00004b", "mellen", 0)), key: Some(key(1)) });
+  app.on_net(NetEvent::Posted { res: Ok(mk("00004b", "me_dev", 0)), key: Some(key(1)) });
   assert!(app.post_keys.get("00004b").is_none());
 }

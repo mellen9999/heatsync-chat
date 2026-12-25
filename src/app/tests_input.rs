@@ -19,18 +19,18 @@ fn amber(c: &crate::ui::canvas::Canvas) -> usize {
 // twitch line from a chatter with a heatsync paint -> paint fetched -> stored -> looked up by the renderer -> amber pixels
 #[test]
 #[ignore]
-fn live_app_paints_ennortix() {
+fn live_app_paints_en_demo1() {
   let _ = rustls::crypto::ring::default_provider().install_default();
   let (tx, rx) = std::sync::mpsc::channel();
   let net = Net::spawn_out(Out::Pipe(tx));
-  let mut app = App::new(net, vec!["nl_kripp yt:@kripparrian".into()], false);
+  let mut app = App::new(net, vec!["nl_demo1 yt:@kr_exarrian".into()], false);
   app.dpi = std::env::var("HSC_PROBE_DPI").ok().and_then(|v| v.parse().ok()).unwrap_or(1.5);
   app.res.set_scale(app.scale());
   app.canvas.resize(420, 800);
   for t in &mut app.tabs {
     t.view.resize(420);
   }
-  let id = PaintId::Twitch(37005319);
+  let id = PaintId::Twitch(10000003);
   let deadline = Instant::now() + Duration::from_secs(25);
   let (mut stored, mut line, mut sent) = (false, None::<(Box<str>, Message)>, false);
   let mut px = 0;
@@ -81,7 +81,7 @@ fn live_app_paints_ennortix() {
     seen = seen.max(app.tabs[app.active].view.animated_names());
     app.tabs[app.active].view.scroll_by(-400, &mut app.res);
   }
-  assert!(seen > 0, "no painted ennortix line anywhere in the history");
+  assert!(seen > 0, "no painted en_demo1 line anywhere in the history");
   let n = app.tabs[app.active].view.len();
   eprintln!("rows {n} amber px {px} has paint: {:?}", app.res.cosmetics.get(&id).map(|c| c.paint.is_some()));
   if let Some(path) = std::env::var_os("HSC_DUMP") {
@@ -90,8 +90,8 @@ fn live_app_paints_ennortix() {
     c.px.iter().for_each(|p| out.extend([(p >> 16) as u8, (p >> 8) as u8, *p as u8]));
     let _ = std::fs::write(path, out);
   }
-  assert!(stored, "ennortix paint never stored under {id:?}");
-  assert!(sent, "no ennortix line came through the tab");
+  assert!(stored, "en_demo1 paint never stored under {id:?}");
+  assert!(sent, "no en_demo1 line came through the tab");
   let painted = app.tabs[app.active].view.animated_names();
   assert!(painted > 0 && px > 30, "paint stored but the renderer shows none (painted names {painted}, amber px {px})");
 }
@@ -372,14 +372,14 @@ fn headless_input_chips() {
 fn headless_line_menu() {
   use crate::app::pop::Act;
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);
   for t in &mut app.tabs {
     t.view.resize(720);
   }
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   let mut m = Message::system(now_ms(), Platform::Twitch, "x");
   m.kind = crate::model::message::Kind::Chat;
@@ -388,7 +388,7 @@ fn headless_line_menu() {
   m.nick = "Bob".into();
   m.color = 0x00ff00;
   m.body = "hello\tthere".into();
-  app.on_chat("forsen", Chat::Msg(m));
+  app.on_chat("fo_one", Chat::Msg(m));
   app.redraw();
   let labels = |app: &App| app.pop().map(|p| p.menu.items.iter().map(|r| r.1.clone()).collect::<Vec<_>>());
   let open = |app: &mut App| {
@@ -404,9 +404,9 @@ fn headless_line_menu() {
   let at = |l: &str| rows.iter().position(|r| r == l);
   assert_eq!(at("copy link"), at("copy message").map(|i| i + 1), "{rows:?}");
   let sel = app.tabs[app.active].view.selected().cloned().unwrap();
-  let day = crate::model::logs::permalink(Platform::Twitch, "forsen", "1", sel.ts).unwrap();
+  let day = crate::model::logs::permalink(Platform::Twitch, "fo_one", "1", sel.ts).unwrap();
   assert_eq!(app.link_of(&sel).as_deref(), Some(day.as_str()));
-  assert!(day.starts_with("https://heatsync.org/search/logs/twitch/forsen/") && day.ends_with("?m=1"));
+  assert!(day.starts_with("https://heatsync.org/search/logs/twitch/fo_one/") && day.ends_with("?m=1"));
   // copy → input: the words, flat, a space after
   app.act(Act::Quote, None, None);
   assert_eq!(app.line.text, "hello there ");
@@ -584,7 +584,7 @@ fn headless_suggest() {
 #[test]
 fn words_past_the_limit_draw_red() {
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
@@ -608,11 +608,11 @@ fn words_past_the_limit_draw_red() {
 fn the_counter_wakes_near_the_cap_yellow_then_red() {
   use crate::ui::theme::{red, yellow};
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "kick:xqc yt:@kripparrian".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "kick:x_q yt:@kr_exarrian".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
-  let first = app.tabs.iter().position(|t| t.name.as_ref() == "forsen").unwrap();
+  let first = app.tabs.iter().position(|t| t.name.as_ref() == "fo_one").unwrap();
   app.active = first;
   let typed = |app: &mut App, t: String| {
     app.line.set_text(t);
@@ -647,7 +647,7 @@ fn the_counter_wakes_near_the_cap_yellow_then_red() {
   typed(&mut app, "€".repeat(300));
   assert_eq!((inked(&app, yellow()), inked(&app, red())), (0, 0));
   // a merged tab that sends to youtube too counts against its 200
-  let merged = app.tabs.iter().position(|t| t.name.as_ref() != "forsen" && !t.sources.is_empty()).unwrap();
+  let merged = app.tabs.iter().position(|t| t.name.as_ref() != "fo_one" && !t.sources.is_empty()).unwrap();
   app.active = merged;
   assert!(app.toggle_send(crate::model::message::Platform::Youtube), "youtube switched on beside kick");
   typed(&mut app, "a".repeat(190));
@@ -661,7 +661,7 @@ fn the_counter_wakes_near_the_cap_yellow_then_red() {
 #[test]
 fn one_long_word_wraps_and_its_end_shows() {
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
@@ -680,7 +680,7 @@ fn an_overlay_typed_after_an_emoji_stacks_on_it_in_the_box() {
   use crate::emotes::{Emote, Provider};
   use crate::images::decode::{Decoded, Frame};
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
@@ -721,7 +721,7 @@ fn an_overlay_typed_after_an_emoji_stacks_on_it_in_the_box() {
 fn an_emoji_with_a_0_typed_after_an_emoji_or_emote_stacks_in_the_box() {
   use crate::emotes::{Emote, Provider};
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
@@ -815,7 +815,7 @@ fn a_command_that_starts_longer_ones_still_runs_on_enter() {
 fn the_thread_mentions_and_whisper_hints_stay_on_one_line_at_420() {
   use crate::model::message::{Kind as MsgKind, Message};
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(420, 700);
@@ -843,13 +843,13 @@ fn the_thread_mentions_and_whisper_hints_stay_on_one_line_at_420() {
   app.on_whispers(vec![w], false);
   assert_eq!(height(&mut app), one, "whispers to someone: {}", app.hint());
   // a thread
-  let i = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let i = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(i);
   for (id, parent) in [("a", ""), ("b", "a")] {
     let mut m = Message::system(crate::util::time::now_ms(), Platform::Twitch, "words");
     (m.kind, m.id, m.login, m.nick) = (MsgKind::Chat, id.into(), "zed".into(), "zed".into());
     m.extra().parent = parent.into();
-    app.on_chat("forsen", Chat::Msg(m));
+    app.on_chat("fo_one", Chat::Msg(m));
   }
   app.select_start();
   app.chain_key();
@@ -862,7 +862,7 @@ fn the_thread_mentions_and_whisper_hints_stay_on_one_line_at_420() {
 #[test]
 fn the_box_grows_to_four_lines_as_you_type_and_shrinks_back() {
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(420, 700);
@@ -890,7 +890,7 @@ fn the_box_grows_to_four_lines_as_you_type_and_shrinks_back() {
 
 // the tab form with focus on one of its buttons: text keys, paste and ime have no field to land in
 fn on_button() -> App {
-  let mut app = App::new(Net::tap().0, vec!["forsen".into()], false);
+  let mut app = App::new(Net::tap().0, vec!["fo_one".into()], false);
   app.resized(700, 300);
   app.redraw();
   let mut f = crate::model::chan::Form::new(None, &crate::model::chan::Spec::default());
@@ -925,8 +925,8 @@ fn editing_keys_on_a_form_button_change_nothing_and_do_not_panic() {
 #[test]
 fn paste_and_ime_on_a_form_button_land_nowhere_and_do_not_panic() {
   let mut app = on_button();
-  app.on_pasted(false, Ok(crate::util::clip::Paste::Text("forsen".into())));
-  app.on_ime(winit::event::Ime::Commit("forsen".into()));
+  app.on_pasted(false, Ok(crate::util::clip::Paste::Text("fo_one".into())));
+  app.on_ime(winit::event::Ime::Commit("fo_one".into()));
   let f = app.form.as_ref().expect("form stays open");
   assert!(f.fields.iter().all(|l| l.text.is_empty()));
 }
@@ -935,7 +935,7 @@ fn paste_and_ime_on_a_form_button_land_nowhere_and_do_not_panic() {
 fn overlay_box() -> App {
   use crate::emotes::{Emote, Provider};
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
@@ -1100,7 +1100,7 @@ fn the_tab_cycle_passes_an_emote_named_with_a_0() {
   use crate::emotes::{Emote, Provider};
   for names in [&["test", "test0", "test1", "testing"][..], &["test0", "test1", "testing"][..]] {
     let (net, _asked) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(520, 300);

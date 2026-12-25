@@ -23,7 +23,7 @@ fn page(view: View, posts: Vec<crate::model::post::Post>) -> NetEvent {
 // the feed tab up, signed out, with a following list of one post
 fn boot() -> (App, Asked) {
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.set = Settings::default();
   app.dpi = 1.0;
   app.res.set_scale(app.scale());

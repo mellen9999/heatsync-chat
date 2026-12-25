@@ -36,8 +36,8 @@ fn an_unconfirmed_send_is_told_and_only_the_missing_leg_goes_again() {
   assert_eq!(first.len(), 3);
   let id = first[0].2.clone();
   // twitch echoes; the kick POST was refused (it never went out); youtube's went through
-  app.on_chat("forsen", Chat::Msg(own(Twitch, "gg")));
-  leg(&mut app, &id, Kick, "xqc", false);
+  app.on_chat("fo_one", Chat::Msg(own(Twitch, "gg")));
+  leg(&mut app, &id, Kick, "x_q", false);
   leg(&mut app, &id, Youtube, "@abc", true);
   // nothing is told before the timeout, and there is nothing to retry yet
   app.resend_tick(now_ms());
@@ -52,7 +52,7 @@ fn an_unconfirmed_send_is_told_and_only_the_missing_leg_goes_again() {
   assert!(app.global_key(Key::Named(NamedKey::Enter)));
   assert_eq!(out(&mut rx), vec![(Kick, "gg".to_string(), id)]);
   // its echo comes: nothing is left to retry
-  app.on_relay(Kick, "xqc", vec![own(Kick, "gg")], false);
+  app.on_relay(Kick, "x_q", vec![own(Kick, "gg")], false);
   app.on_relay(Youtube, "@abc", vec![own(Youtube, "gg")], false);
   assert!(!app.retry_send());
 }
@@ -62,10 +62,10 @@ fn a_leg_whose_post_may_have_landed_is_never_posted_again() {
   let (mut app, mut rx) = boot();
   type_and_send(&mut app, "hello");
   let id = out(&mut rx)[0].2.clone();
-  app.on_chat("forsen", Chat::Msg(own(Twitch, "hello")));
+  app.on_chat("fo_one", Chat::Msg(own(Twitch, "hello")));
   app.on_relay(Youtube, "@abc", vec![own(Youtube, "hello")], false);
   // kick took the POST and never echoed it
-  leg(&mut app, &id, Kick, "xqc", true);
+  leg(&mut app, &id, Kick, "x_q", true);
   app.resend_tick(now_ms() + LATER);
   assert_eq!(notices(&app, "may be in chat"), 1);
   assert!(app.retry_send());
@@ -77,7 +77,7 @@ fn a_twitch_leg_that_never_echoed_goes_again() {
   let (mut app, mut rx) = boot();
   type_and_send(&mut app, "hi");
   let id = out(&mut rx)[0].2.clone();
-  app.on_relay(Kick, "xqc", vec![own(Kick, "hi")], false);
+  app.on_relay(Kick, "x_q", vec![own(Kick, "hi")], false);
   leg(&mut app, &id, Youtube, "@abc", false);
   app.resend_tick(now_ms() + LATER);
   assert!(app.retry_send());
@@ -99,7 +99,7 @@ fn a_send_with_no_login_says_log_in_once_and_stays_retryable() {
   let (mut app, mut rx) = boot();
   type_and_send(&mut app, "gg");
   let id = out(&mut rx)[0].2.clone();
-  for (p, c) in [(Twitch, "forsen"), (Kick, "xqc"), (Youtube, "@abc")] {
+  for (p, c) in [(Twitch, "fo_one"), (Kick, "x_q"), (Youtube, "@abc")] {
     held(&mut app, &id, p, c, Why::Out);
   }
   assert_eq!(notices(&app, "sign in with twitch to send, no account needed"), 1, "said once, not once per feed");
@@ -110,7 +110,7 @@ fn a_send_with_no_login_says_log_in_once_and_stays_retryable() {
   std::thread::sleep(std::time::Duration::from_millis(3));
   type_and_send(&mut app, "again");
   let id2 = out(&mut rx)[0].2.clone();
-  held(&mut app, &id2, Twitch, "forsen", Why::Out);
+  held(&mut app, &id2, Twitch, "fo_one", Why::Out);
   assert_eq!(notices(&app, "sign in with twitch to send, no account needed"), 2);
   // alt-enter: the latest send goes out again, every leg, under its own id
   app.mods = ModifiersState::ALT;
@@ -127,7 +127,7 @@ fn a_held_leg_names_its_own_platform_sign_in_and_youtube_needs_the_account() {
   let (mut app, mut rx) = boot();
   type_and_send(&mut app, "gg");
   let id = out(&mut rx)[0].2.clone();
-  held(&mut app, &id, Kick, "xqc", Why::Out);
+  held(&mut app, &id, Kick, "x_q", Why::Out);
   assert_eq!(notices(&app, "sign in with kick to send, no account needed"), 1);
   std::thread::sleep(std::time::Duration::from_millis(3));
   type_and_send(&mut app, "again");
@@ -144,11 +144,11 @@ fn a_send_while_the_login_is_being_checked_says_so_plainly() {
   let (mut app, mut rx) = boot();
   type_and_send(&mut app, "gg");
   let id = out(&mut rx)[0].2.clone();
-  held(&mut app, &id, Twitch, "forsen", Why::Checking);
+  held(&mut app, &id, Twitch, "fo_one", Why::Checking);
   assert_eq!(notices(&app, "still checking your login"), 1);
   assert_eq!(notices(&app, "log in"), 0);
   assert_eq!(notices(&app, "not sent"), 1);
-  app.on_relay(Kick, "xqc", vec![own(Kick, "gg")], false);
+  app.on_relay(Kick, "x_q", vec![own(Kick, "gg")], false);
   app.on_relay(Youtube, "@abc", vec![own(Youtube, "gg")], false);
   app.resend_tick(now_ms() + LATER);
   assert_eq!(notices(&app, "never confirmed"), 0, "it already said it, and said alt-enter");
@@ -162,17 +162,17 @@ fn a_send_while_the_login_is_being_checked_says_so_plainly() {
 #[test]
 fn a_send_only_sign_in_is_confirmed_by_its_own_echo() {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
-  app.on_grant(Twitch, Some("mellen".into()));
-  app.live_mark(Twitch, "forsen", true);
+  app.on_grant(Twitch, Some("me_dev".into()));
+  app.live_mark(Twitch, "fo_one", true);
   app.redraw();
   while rx.try_recv().is_ok() {}
   type_and_send(&mut app, "gg");
   assert_eq!(out(&mut rx).len(), 1);
-  app.on_chat("forsen", Chat::Msg(own(Twitch, "gg")));
+  app.on_chat("fo_one", Chat::Msg(own(Twitch, "gg")));
   app.resend_tick(now_ms() + LATER);
   assert_eq!(notices(&app, "never confirmed"), 0);
   assert!(!app.retry_send());
@@ -187,12 +187,12 @@ fn a_send_only_sign_in_is_confirmed_by_its_own_echo() {
 #[test]
 fn a_failed_post_comes_back_only_to_the_tab_it_left_from() {
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
   let at = |app: &App, name: &str| app.tabs.iter().position(|t| &*t.name == name).unwrap();
-  let (a, b) = (at(&app, "forsen"), at(&app, "xqc"));
+  let (a, b) = (at(&app, "fo_one"), at(&app, "x_q"));
   app.select(a);
   type_and_send(&mut app, "/op the old words");
   assert_eq!(app.line.text, "");

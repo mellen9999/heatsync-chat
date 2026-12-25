@@ -7,7 +7,7 @@ use winit::keyboard::{Key, NamedKey};
 
 fn boot() -> App {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -127,7 +127,7 @@ fn every_tab_keeps_its_own_text() {
 #[test]
 fn the_gifs_tab_comes_back_asking() {
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.resized(720, 400);
   app.toggle_picker();
   app.picker_tab(Some(Tab::Gifs));

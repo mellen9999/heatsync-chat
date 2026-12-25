@@ -37,7 +37,7 @@ pub struct Preview {
   pub media: Option<Box<str>>,
   // moderation categories of the media (held unless the viewer's switch is on)
   pub flagged: Box<[Box<str>]>,
-  // a quoted line's `twitch/forsen`, the speaker's color (0 = none set), when (ms)
+  // a quoted line's `twitch/fo_one`, the speaker's color (0 = none set), when (ms)
   pub place: Box<str>,
   pub color: u32,
   pub ts: i64,
@@ -283,11 +283,11 @@ mod tests {
 
   #[test]
   fn chat_log_permalinks_quote_the_line() {
-    let u = "https://heatsync.org/search/logs/twitch/Zubatlel/2026-11-03?m=f6dd6ca7-86c2-487e-9324-d39b7109281a";
-    assert_eq!(log_parts(u), Some(("twitch", "zubatlel".into(), "f6dd6ca7-86c2-487e-9324-d39b7109281a".into())));
+    let u = "https://heatsync.org/search/logs/twitch/Zu_demo1/2026-11-03?m=f6dd6ca7-86c2-487e-9324-d39b7109281a";
+    assert_eq!(log_parts(u), Some(("twitch", "zu_demo1".into(), "f6dd6ca7-86c2-487e-9324-d39b7109281a".into())));
     assert_eq!(
       ask(u),
-      "https://heatsync.org/api/archive/message/twitch/zubatlel?id=f6dd6ca7-86c2-487e-9324-d39b7109281a"
+      "https://heatsync.org/api/archive/message/twitch/zu_demo1?id=f6dd6ca7-86c2-487e-9324-d39b7109281a"
     );
     assert!(log_parts("https://heatsync.org/logs/kick/a/2026-01-01?x=1&m=abc").is_some());
     for bad in [
@@ -303,7 +303,7 @@ mod tests {
     let v = json!({"message": {"display_name": "Nightbot", "username": "nightbot", "message": "hi\nthere",
       "timestamp": "2026-11-03T01:00:34.985Z", "color": "#7C7CE1", "message_html": "<img>"}});
     let p = parse(u, &v).unwrap();
-    assert_eq!((p.kind, &*p.author, &*p.title, &*p.place), (Kind::Line, "Nightbot", "hithere", "twitch/zubatlel"));
+    assert_eq!((p.kind, &*p.author, &*p.title, &*p.place), (Kind::Line, "Nightbot", "hithere", "twitch/zu_demo1"));
     assert_eq!(p.color, 0x7c7ce1);
     assert!(p.ts > 0);
     assert!(parse(u, &json!({"error": "Not found"})).is_none());

@@ -7,11 +7,11 @@ use winit::keyboard::{Key, NamedKey};
 
 fn me(twitch: &str) -> crate::net::auth::Me {
   crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
     twitch: Some(twitch.into()),
     twitch_id: Some(1),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -20,7 +20,7 @@ fn me(twitch: &str) -> crate::net::auth::Me {
 
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -28,13 +28,13 @@ fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
 }
 
 fn tab_menu(app: &mut App) -> Vec<String> {
-  let i = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let i = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.edit_labels(i)
 }
 
 // open the edit panel, walk to the button by its label, enter
 fn pick(app: &mut App, label: &str) {
-  let i = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let i = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.edit_pick(i, label);
 }
 
@@ -52,11 +52,11 @@ fn channel_tools_in_the_tab_menu_follow_who_you_are_in_that_room() {
   let m = tab_menu(&mut app);
   assert!(!m.contains(&"announce…".to_owned()) && !m.contains(&"poll…".to_owned()), "{m:?}");
   // a moderator: announce only
-  app.on_chat("forsen", crate::net::irc::Chat::Mod(true));
+  app.on_chat("fo_one", crate::net::irc::Chat::Mod(true));
   let m = tab_menu(&mut app);
   assert!(m.contains(&"announce…".to_owned()) && !m.contains(&"poll…".to_owned()), "{m:?}");
   // the broadcaster: all three
-  app.me = Some(me("forsen"));
+  app.me = Some(me("fo_one"));
   let m = tab_menu(&mut app);
   assert!(m.contains(&"announce…".to_owned()) && m.contains(&"poll…".to_owned()), "{m:?}");
   assert!(m.contains(&"prediction…".to_owned()));
@@ -94,7 +94,7 @@ fn share_layout_and_clear_lines_are_commands() {
 #[test]
 fn the_account_screen_imports_follows_and_sets_a_color() {
   let (mut app, _rx) = boot();
-  app.me = Some(me("mellen"));
+  app.me = Some(me("me_dev"));
   let go = |app: &mut App, step: Step| {
     app.account_open();
     let s = app.screen.as_mut().unwrap();

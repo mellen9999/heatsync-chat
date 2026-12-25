@@ -537,13 +537,13 @@ mod tests {
   #[test]
   fn your_inventory_is_suggested_only_while_its_switch_is_on() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -560,11 +560,11 @@ mod tests {
 
   pub(super) fn signed_in(app: &mut App) {
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -594,7 +594,7 @@ mod tests {
   #[test]
   fn sub_emotes_tab_complete() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let url = "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_x/default/dark/1.0";
     let e = crate::emotes::Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set_subs([("delloreat".into(), e)].into());
@@ -604,35 +604,35 @@ mod tests {
     assert_eq!(app.box_url("delloreat").as_deref(), Some(url));
   }
 
-  // nl_kripp's room: typed all lowercase, your sub emote of that exact name comes first, ahead of the room's 7tv
-  // emote that only starts with it (krippbird gave krippBirdge alone)
+  // nl_demo1's room: typed all lowercase, your sub emote of that exact name comes first, ahead of the room's 7tv
+  // emote that only starts with it (kr_exbird gave kr_exBirdge alone)
   #[test]
   fn a_lowercase_word_tabs_to_your_sub_emote_of_that_name_before_a_longer_room_emote() {
     use crate::emotes::Provider;
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["nl_kripp".into()], false);
+    let mut app = App::new(net, vec!["nl_demo1".into()], false);
     let e = |u: &str| crate::emotes::Emote { url: u.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     let sub = "https://static-cdn.jtvnw.net/emoticons/v2/emotesv2_bird/default/dark/1.0";
     app.res.emotes.set(
-      Some("nl_kripp"),
+      Some("nl_demo1"),
       Provider::SevenTv,
-      [("krippBirdge".into(), e("https://cdn.7tv.app/emote/B1/1x.webp"))].into(),
+      [("kr_exBirdge".into(), e("https://cdn.7tv.app/emote/B1/1x.webp"))].into(),
     );
     // a twitch login with no heatsync account: the list comes off twitch (net/twitch_sets.rs), not the account
-    app.on_net(crate::net::NetEvent::TwitchSubEmotes([("krippBird".into(), e(sub))].into()));
-    let names: Vec<String> = app.candidates("krippbird", false).iter().map(|p| p.name.to_string()).collect();
-    assert_eq!(names.first().map(String::as_str), Some("krippBird"), "{names:?}");
-    assert!(names.iter().any(|n| n == "krippBirdge"), "{names:?}");
-    app.line.insert("krippbird");
+    app.on_net(crate::net::NetEvent::TwitchSubEmotes([("kr_exBird".into(), e(sub))].into()));
+    let names: Vec<String> = app.candidates("kr_exbird", false).iter().map(|p| p.name.to_string()).collect();
+    assert_eq!(names.first().map(String::as_str), Some("kr_exBird"), "{names:?}");
+    assert!(names.iter().any(|n| n == "kr_exBirdge"), "{names:?}");
+    app.line.insert("kr_exbird");
     app.tab_complete(false);
-    assert_eq!(app.line.text.trim_end(), "krippBird");
+    assert_eq!(app.line.text.trim_end(), "kr_exBird");
   }
 
   // a follower emote is tab-completed in its own room and nowhere else
   #[test]
   fn follower_emotes_tab_complete_in_their_room_only() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let url = "https://static-cdn.jtvnw.net/emoticons/v2/9/static/dark/3.0";
     let e = crate::emotes::Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set_followers("elsewhere", [("ChanHey".into(), e.clone())].into());
@@ -640,7 +640,7 @@ mod tests {
       app.candidates("ChanHey", false).iter().all(|p| &*p.name != "ChanHey"),
       "another room's is plain text here"
     );
-    app.res.emotes.set_followers("forsen", [("ChanHey".into(), e)].into());
+    app.res.emotes.set_followers("fo_one", [("ChanHey".into(), e)].into());
     let c = app.candidates("ChanHey", false);
     assert!(
       c.iter().any(|p| &*p.name == "ChanHey" && p.what == "your follower emote · this room only"),
@@ -655,7 +655,7 @@ mod tests {
   fn tab_opens_the_emote_list_only_when_the_setting_is_on() {
     use winit::keyboard::{Key, NamedKey};
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     signed_in(&mut app);
     let rows: Vec<_> = ["zzlistA", "zzlistB"]
       .iter()
@@ -704,7 +704,7 @@ mod tests {
   #[test]
   fn first_tab_searches_the_catalogs_with_or_without_a_colon() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     // more local matches than the cycle's lookahead, so only the first-tab ask can reach the catalogs
     let rows: Vec<_> = ["zzcatHere"]
       .into_iter()
@@ -732,27 +732,27 @@ mod tests {
     }
   }
 
-  // the route's real answer for `vincearrive` (tests/fixtures) goes through the real parse and the real cycle:
+  // the route's real answer for `vi_exarrive` (tests/fixtures) goes through the real parse and the real cycle:
   // signed out, lowercase typed, no such emote in the room, the exact name is the first pick
   #[test]
   fn a_lowercase_word_tabs_to_the_catalogs_exact_emote() {
     use crate::net::NetEvent;
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     crate::heatsync::content::set_shown([]);
-    app.line.insert("say vincearrive");
+    app.line.insert("say vi_exarrive");
     app.tab_complete(false);
     let epoch = match asked(&mut rx).as_slice() {
-      [Cmd::Catalog { q, epoch, stv: true, .. }] if &**q == "vincearrive" => *epoch,
-      _ => panic!("one catalog ask for vincearrive"),
+      [Cmd::Catalog { q, epoch, stv: true, .. }] if &**q == "vi_exarrive" => *epoch,
+      _ => panic!("one catalog ask for vi_exarrive"),
     };
     let v: serde_json::Value =
-      serde_json::from_str(include_str!("../../tests/fixtures/emote_search_vincearrive.json")).unwrap();
+      serde_json::from_str(include_str!("../../tests/fixtures/emote_search_vi_exarrive.json")).unwrap();
     app.on_net(NetEvent::Catalog { epoch, stv: Some(crate::model::catalog::parse_7tv(&v)), ffz: None, bttv: None });
     let c = app.complete.as_ref().expect("the cycle is open");
     let names: Vec<&str> = c.matches.iter().map(|p| &*p.name).collect();
-    assert_eq!(names.first(), Some(&"VinceArrive"), "{names:?}");
-    assert_eq!(app.line.text, "say VinceArrive ");
+    assert_eq!(names.first(), Some(&"Vi_exArrive"), "{names:?}");
+    assert_eq!(app.line.text, "say Vi_exArrive ");
   }
 
   // IDK means an emote here; the catalogs hold another IDK. tab never offers the look-alike (the name typed
@@ -764,7 +764,7 @@ mod tests {
     use crate::model::catalog::Rec;
     use crate::net::NetEvent;
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     signed_in(&mut app);
     let url = |id: &str| format!("https://cdn.7tv.app/emote/{id}/1x.webp");
     let e = |id: &str| Emote { url: url(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
@@ -816,7 +816,7 @@ mod tests {
   fn catalog_tab_search_cycle_and_the_pick_is_added_on_send() {
     use crate::net::NetEvent;
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     signed_in(&mut app);
     app.line.insert("say zzcat");
     app.tab_complete(false);
@@ -849,7 +849,7 @@ mod tests {
     assert_eq!(app.box_url("zzcat").as_deref(), Some("https://cdn.7tv.app/emote/A2/1x.webp"));
     assert!(app.complete.as_ref().unwrap().tip().unwrap().starts_with("1/3 zzcat · catalog · 7tv"));
     // chat never sees it: the render path only knows the channel's sets and senders' inventories
-    assert!(app.res.emotes.channel("forsen", "zzcat").is_none() && app.res.emotes.global("zzcat").is_none());
+    assert!(app.res.emotes.channel("fo_one", "zzcat").is_none() && app.res.emotes.global("zzcat").is_none());
     assert!(app.res.senders.peek(1, "zzcat", now_ms()).is_none());
     // cycle on: the catalog is exhausted (a short page), so it wraps and asks nothing
     app.tab_complete(false);
@@ -895,7 +895,7 @@ mod tests {
       .collect();
     assert_eq!(
       vouched,
-      [(crate::model::message::Platform::Twitch, "forsen".to_string(), vec![("zzcatLol".to_string(), "7tv")])]
+      [(crate::model::message::Platform::Twitch, "fo_one".to_string(), vec![("zzcatLol".to_string(), "7tv")])]
     );
     assert!(app.line.picks.is_empty(), "the picks left with their message");
     app.line.insert("zzcatLol");
@@ -913,7 +913,7 @@ mod tests {
   fn a_sent_pick_skips_owned_blocked_and_logged_out() {
     use crate::emotes::block::Scope;
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let url = |i: &str| format!("https://cdn.7tv.app/emote/{i}/1x.webp");
     let mut picks = crate::model::catalog::Registry::default();
     for (n, i) in [("aaown", "1"), ("aablk", "2"), ("aaok", "3")] {
@@ -957,7 +957,7 @@ mod tests {
     use crate::emotes::{Emote, Provider};
     use crate::net::NetEvent;
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let e = |i: &str| Emote {
       url: format!("https://cdn.7tv.app/emote/{i}/1x.webp").into(),
       w: 28,
@@ -1013,11 +1013,11 @@ mod tests {
     use crate::emotes::{Emote, Provider};
     use crate::util::time::parse_iso;
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let e = |id: &str, season| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season, cw: 0 };
     let tagged = Some(crate::law::Season::Christmas);
     app.res.emotes.set(
-      Some("forsen"),
+      Some("fo_one"),
       Provider::SevenTv,
       [("pepe".into(), e("A", None)), ("pepeSad".into(), e("B", tagged)), ("pepeXmas".into(), e("C", None))].into(),
     );
@@ -1046,10 +1046,10 @@ mod tests {
     use crate::emotes::{Emote, Provider};
     use crate::util::time::parse_iso;
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(
-      Some("forsen"),
+      Some("fo_one"),
       Provider::SevenTv,
       [("cat".into(), e("A")), ("catXmas".into(), e("B")), ("catJAM".into(), e("C"))].into(),
     );
@@ -1069,9 +1069,9 @@ mod tests {
     use crate::model::settings::ColonList;
     use crate::model::suggest::Kind;
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let e = Emote { url: url7("CATJAM").into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
-    app.res.emotes.set(Some("forsen"), Provider::Ffz, [("catJAM".into(), e)].into());
+    app.res.emotes.set(Some("fo_one"), Provider::Ffz, [("catJAM".into(), e)].into());
     let names = |app: &App, colon: Option<ColonList>| -> Vec<String> {
       app.candidates_in(":cat", false, colon).iter().map(|p| p.name.to_string()).collect()
     };
@@ -1101,9 +1101,9 @@ mod tests {
     use crate::emotes::{Emote, Provider};
     use crate::model::settings::ColonList;
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
-    app.res.emotes.set(Some("forsen"), Provider::Ffz, [("catJAM".into(), e("CATJAM"))].into());
+    app.res.emotes.set(Some("fo_one"), Provider::Ffz, [("catJAM".into(), e("CATJAM"))].into());
     let list = |app: &App, colon: Option<ColonList>, w: &str| -> Vec<String> {
       app.candidates_in(w, false, colon).iter().map(|p| p.name.to_string()).collect()
     };
@@ -1119,7 +1119,7 @@ mod tests {
     assert_eq!(list(&app, colon, ":ca")[0], "catJAM", "no emoji of that exact name: the emoji stay last");
     // the room's emote of that exact name keeps the lead; the emoji of the name follows it
     app.res.emotes.set(
-      Some("forsen"),
+      Some("fo_one"),
       Provider::Ffz,
       [("cat".into(), e("CAT")), ("catJAM".into(), e("CATJAM"))].into(),
     );
@@ -1134,7 +1134,7 @@ mod tests {
   fn everywhere(app: &mut App, name: &str, own: bool) {
     use crate::emotes::{Emote, Provider};
     let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
-    app.res.emotes.set(Some("forsen"), Provider::Ffz, [(name.into(), e("CHANFFZ"))].into());
+    app.res.emotes.set(Some("fo_one"), Provider::Ffz, [(name.into(), e("CHANFFZ"))].into());
     app.res.emotes.set(None, Provider::SevenTv, [(name.into(), e("GLOBAL7"))].into());
     if own {
       let row = serde_json::json!({"custom_name": name, "url": url7("INV"), "width": 32, "height": 32,
@@ -1150,7 +1150,7 @@ mod tests {
   #[test]
   fn the_chip_shows_what_sends_pick_then_channel_then_yours_then_globals() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     signed_in(&mut app);
     w_everywhere(&mut app, true);
     let chip = |app: &App| app.box_url("W").map(|u| u.to_string());
@@ -1165,7 +1165,7 @@ mod tests {
       .map(|p| (p.what, p.pic.as_ref().unwrap().url.to_string()))
       .collect();
     assert_eq!(copies, [("channel · ffz users", url7("CHANFFZ"))], "tab's W is the one typing it sends, once");
-    app.res.emotes.set(Some("forsen"), crate::emotes::Provider::Ffz, Default::default());
+    app.res.emotes.set(Some("fo_one"), crate::emotes::Provider::Ffz, Default::default());
     assert_eq!(chip(&app), Some(url7("INV")), "the channel has none: yours");
     app.res.senders.stale(1, Some("W"));
     assert_eq!(chip(&app), Some(url7("GLOBAL7")), "then the globals");
@@ -1179,17 +1179,17 @@ mod tests {
   fn the_chip_and_the_row_that_comes_back_are_the_same_picture() {
     use crate::model::message::{Kind, Message, Platform, flag};
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     signed_in(&mut app);
     w_everywhere(&mut app, true);
     let row = |app: &mut App, pick: Option<&str>| {
       let mut m = Message::system(now_ms(), Platform::Twitch, "W");
-      (m.kind, m.user_id, m.login) = (Kind::Chat, "1".into(), "mellen".into());
+      (m.kind, m.user_id, m.login) = (Kind::Chat, "1".into(), "me_dev".into());
       m.flags |= flag::OWN;
       if let Some(u) = pick {
         m.extra().picks = vec![("W".into(), u.into(), false)].into();
       }
-      crate::emotes::resolve::find_word(&mut app.res.sources(), "forsen", &m, 0, 1, "W").map(|f| f.0.to_string())
+      crate::emotes::resolve::find_word(&mut app.res.sources(), "fo_one", &m, 0, 1, "W").map(|f| f.0.to_string())
     };
     let chip = app.box_url("W").map(|u| u.to_string());
     assert_eq!(chip, Some(url7("CHANFFZ")));
@@ -1206,7 +1206,7 @@ mod tests {
   #[test]
   fn tab_offers_the_one_wide_and_a_picture_put_in_on_purpose_is_vouched() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     signed_in(&mut app);
     everywhere(&mut app, "Wide", true);
     app.line.insert("Wide");
@@ -1254,11 +1254,11 @@ mod tests {
     use crate::emotes::{Emote, Provider};
     use crate::model::message::{Kind, Message, Platform};
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     signed_in(&mut app);
     let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(
-      Some("forsen"),
+      Some("fo_one"),
       Provider::SevenTv,
       [("zorp".into(), e("Z1")), ("zorpRoom".into(), e("Z2"))].into(),
     );
@@ -1286,7 +1286,7 @@ mod tests {
   fn echo_of(body: &str) -> crate::model::message::Message {
     use crate::model::message::{Kind as MsgKind, Message, Platform};
     let mut m = Message::system(crate::util::time::now_ms(), Platform::Twitch, "x");
-    (m.kind, m.login, m.nick, m.body) = (MsgKind::Chat, "mellen".into(), "mellen".into(), body.into());
+    (m.kind, m.login, m.nick, m.body) = (MsgKind::Chat, "me_dev".into(), "me_dev".into(), body.into());
     m
   }
 
@@ -1300,34 +1300,34 @@ mod tests {
   fn the_echo_of_your_line_wears_the_pick_you_made_in_it() {
     use crate::model::message::Platform;
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     signed_in(&mut app);
-    app.mentions.set(["mellen"]);
+    app.mentions.set(["me_dev"]);
     app.line.picks.track(&hit("W", "PICK"));
     app.line.insert("W");
     app.send();
     let _ = asked(&mut rx);
     let mut echo = echo_of("W");
-    app.hs_origin(Platform::Twitch, "forsen", &mut echo);
+    app.hs_origin(Platform::Twitch, "fo_one", &mut echo);
     assert_eq!(picked(&echo), ["W=https://cdn.7tv.app/emote/PICK/1x.webp"]);
     // the same word typed by hand next (no pick this time): its echo is the room's
     app.line.insert("W");
     app.send();
     let _ = asked(&mut rx);
     let mut plain = echo_of("W");
-    app.hs_origin(Platform::Twitch, "forsen", &mut plain);
+    app.hs_origin(Platform::Twitch, "fo_one", &mut plain);
     assert!(picked(&plain).is_empty(), "a hand-typed word is the room's");
     // somebody else saying W has no send of ours behind it
     let mut other = echo_of("W");
     (other.login, other.nick) = ("amy".into(), "amy".into());
-    app.hs_origin(Platform::Twitch, "forsen", &mut other);
+    app.hs_origin(Platform::Twitch, "fo_one", &mut other);
     assert!(picked(&other).is_empty());
   }
 
   #[test]
   fn rule_7_a_pick_joins_the_inventory_without_holding_the_message() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     signed_in(&mut app);
     // no W of mine: the pick is an add, the line goes, the room is vouched
     app.line.picks.track(&hit("W", "PICK"));

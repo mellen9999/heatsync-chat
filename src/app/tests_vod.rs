@@ -10,7 +10,7 @@ type Asked = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 
 fn boot() -> (App, Asked) {
   let (net, asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -40,7 +40,7 @@ fn shown(app: &App) -> Vec<String> {
 fn open(app: &mut App, asked: &mut Asked, kind: &str) -> Option<(u32, i64)> {
   run(app, "/vod https://www.twitch.tv/videos/42");
   assert!(matches!(social_asks(asked).as_slice(), [social::Cmd::Vod(id)] if &**id == "42"));
-  let facts = json!({"channel_login": "forsen", "created_at": "2026-12-22T10:00:00Z", "duration_seconds": 3600,
+  let facts = json!({"channel_login": "fo_one", "created_at": "2026-12-22T10:00:00Z", "duration_seconds": 3600,
     "type": kind});
   app.on_net(NetEvent::Vod { id: "42".into(), res: Ok(parse_vod(&facts, "42").unwrap()) });
   social_asks(asked).into_iter().find_map(|c| match c {
@@ -53,7 +53,7 @@ fn land(app: &mut App, epoch: u32, bucket: i64) {
   let start = app.replay.as_ref().unwrap().r.vod.start;
   let line = json!([start, "bob", "Bob", null, [], "from the vod", null, null, 0, "a"]);
   let body = json!({"v": 1, "lines": [line], "events": [], "saved": {"day": true}});
-  app.on_net(NetEvent::VodChat { epoch, bucket, res: parse_bucket(&body, "forsen", start) });
+  app.on_net(NetEvent::VodChat { epoch, bucket, res: parse_bucket(&body, "fo_one", start) });
 }
 
 #[test]

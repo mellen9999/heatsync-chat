@@ -212,7 +212,7 @@ mod tests {
 
   #[test]
   fn channels_are_checked_like_the_server() {
-    assert_eq!(channel("#Forsen").as_deref(), Ok("forsen"));
+    assert_eq!(channel("#Fo_one").as_deref(), Ok("fo_one"));
     assert!(channel("a/b").is_err() && channel("").is_err() && channel(&"x".repeat(51)).is_err());
     assert!(channel(&"x".repeat(50)).is_ok());
   }

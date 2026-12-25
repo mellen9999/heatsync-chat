@@ -37,12 +37,12 @@ fn boot(tabs: &[&str]) -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, rx) = Net::tap();
   let mut app = App::new(net, tabs.iter().map(|t| (*t).into()).collect(), false);
   app.me = Some(Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: Some(1),
-    names: vec!["mellen".into()],
-    kick: Some("mellenk".into()),
+    names: vec!["me_dev".into()],
+    kick: Some("me_devk".into()),
     youtube: None,
     packs: vec![],
   });
@@ -51,45 +51,45 @@ fn boot(tabs: &[&str]) -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
 
 #[test]
 fn a_tab_asks_for_each_of_its_channels_streamers_sets_once_and_stops_when_the_channel_leaves() {
-  let (mut app, mut rx) = boot(&["forsen kick:xqc yt:@abc", "lirik"]);
-  let (tw, lirik) = (leg(Platform::Twitch, "forsen"), leg(Platform::Twitch, "lirik"));
-  let (kick, yt) = (leg(Platform::Kick, "xqc"), leg(Platform::Youtube, "@abc"));
+  let (mut app, mut rx) = boot(&["fo_one kick:x_q yt:@abc", "li_ex"]);
+  let (tw, li_ex) = (leg(Platform::Twitch, "fo_one"), leg(Platform::Twitch, "li_ex"));
+  let (kick, yt) = (leg(Platform::Kick, "x_q"), leg(Platform::Youtube, "@abc"));
   assert_eq!(
     asked(&mut rx),
-    [(kick.clone(), true), (tw.clone(), true), (lirik.clone(), true), (yt.clone(), true)],
+    [(kick.clone(), true), (tw.clone(), true), (li_ex.clone(), true), (yt.clone(), true)],
     "every channel of every tab, as the app opens"
   );
   // a new tab: its channel alone
-  app.add_tab(&Spec::from_line("kick:trainwreckstv").unwrap());
-  assert_eq!(asked(&mut rx), [(leg(Platform::Kick, "trainwreckstv"), true)]);
+  app.add_tab(&Spec::from_line("kick:tr_examplestv").unwrap());
+  assert_eq!(asked(&mut rx), [(leg(Platform::Kick, "tr_examplestv"), true)]);
   // a closed tab's channel is let go, and an answer that comes after is nobody's
-  let i = app.tabs.iter().position(|t| &*t.view.channel == "lirik").unwrap();
+  let i = app.tabs.iter().position(|t| &*t.view.channel == "li_ex").unwrap();
   app.remove_tab(i);
-  assert_eq!(asked(&mut rx), [(lirik.clone(), false)]);
-  app.on_net(NetEvent::OwnerEmotes(lirik, set(&[("W", "LATE")])));
-  assert!(app.res.emotes.owner_on("lirik", Platform::Twitch, "W").is_none());
+  assert_eq!(asked(&mut rx), [(li_ex.clone(), false)]);
+  app.on_net(NetEvent::OwnerEmotes(li_ex, set(&[("W", "LATE")])));
+  assert!(app.res.emotes.owner_on("li_ex", Platform::Twitch, "W").is_none());
   // a leg taken off a tab goes the same way; the legs that stay are not asked again
-  let i = app.tabs.iter().position(|t| &*t.view.channel == "forsen").unwrap();
-  app.edit_tab(i, &Spec::from_line("forsen yt:@abc").unwrap());
+  let i = app.tabs.iter().position(|t| &*t.view.channel == "fo_one").unwrap();
+  app.edit_tab(i, &Spec::from_line("fo_one yt:@abc").unwrap());
   assert_eq!(asked(&mut rx), [(kick, false)]);
 }
 
 #[test]
 fn the_streamers_emote_is_the_rooms_in_the_row_the_box_tab_and_the_picker() {
-  let (mut app, _rx) = boot(&["forsen kick:xqc yt:@abc"]);
-  app.res.emotes.set(Some("forsen"), Provider::Ffz, set(&[("W", "CHANFFZ")]));
+  let (mut app, _rx) = boot(&["fo_one kick:x_q yt:@abc"]);
+  app.res.emotes.set(Some("fo_one"), Provider::Ffz, set(&[("W", "CHANFFZ")]));
   app.res.emotes.set(None, Provider::SevenTv, set(&[("W", "GLOBAL7")]));
   let mine = serde_json::json!([{"custom_name": "W", "url": url7("MINE"), "width": 32, "height": 32,
     "added_at": "2026-10-30T22:26:51.099Z"}]);
   app.res.senders.lookup(1, "W", 0);
   app.res.senders.put(1, crate::heatsync::senders::parse_set(&mine));
-  app.on_net(NetEvent::OwnerEmotes(leg(Platform::Twitch, "forsen"), set(&[("W", "OWNER"), ("Only", "ONLY")])));
-  app.on_net(NetEvent::OwnerEmotes(leg(Platform::Kick, "xqc"), set(&[("W", "KICKOWNER")])));
+  app.on_net(NetEvent::OwnerEmotes(leg(Platform::Twitch, "fo_one"), set(&[("W", "OWNER"), ("Only", "ONLY")])));
+  app.on_net(NetEvent::OwnerEmotes(leg(Platform::Kick, "x_q"), set(&[("W", "KICKOWNER")])));
   let row = |app: &mut App, p: Platform, word: &str| {
     let mut m = Message::system(now_ms(), p, word);
     (m.kind, m.user_id, m.login) = (MsgKind::Chat, "7".into(), "bob".into());
     let n = word.len();
-    crate::emotes::resolve::find_word(&mut app.res.sources(), "forsen", &m, 0, n, word).map(|f| f.0.to_string())
+    crate::emotes::resolve::find_word(&mut app.res.sources(), "fo_one", &m, 0, n, word).map(|f| f.0.to_string())
   };
   // a line reads its own platform's streamer: over the channel's ffz, 7tv and bttv, and nobody else's
   assert_eq!(row(&mut app, Platform::Twitch, "W"), Some(url7("OWNER")));
@@ -123,36 +123,36 @@ fn the_streamers_emote_is_the_rooms_in_the_row_the_box_tab_and_the_picker() {
 
 #[test]
 fn a_streamer_changing_their_emotes_reads_the_set_again() {
-  let (mut app, mut rx) = boot(&["forsen kick:xqc yt:@abc"]);
-  app.on_net(NetEvent::Chat("forsen".into(), Chat::Room { id: "22484632".into(), modes: Default::default() }));
+  let (mut app, mut rx) = boot(&["fo_one kick:x_q yt:@abc"]);
+  app.on_net(NetEvent::Chat("fo_one".into(), Chat::Room { id: "10000001".into(), modes: Default::default() }));
   asked(&mut rx);
   let mut stale = |app: &mut App, ids: Vec<u64>, chans: Vec<Leg>| {
     app.on_net(NetEvent::SendersStale { ids, chans, ver: None, removed: None });
     asked(&mut rx)
   };
-  assert_eq!(stale(&mut app, vec![22484632], vec![]), [(leg(Platform::Twitch, "forsen"), true)]);
+  assert_eq!(stale(&mut app, vec![10000001], vec![]), [(leg(Platform::Twitch, "fo_one"), true)]);
   // kick and youtube accounts come by name, as the server spells them: lowercase, no `@`
-  assert_eq!(stale(&mut app, vec![], vec![leg(Platform::Kick, "xqc")]), [(leg(Platform::Kick, "xqc"), true)]);
+  assert_eq!(stale(&mut app, vec![], vec![leg(Platform::Kick, "x_q")]), [(leg(Platform::Kick, "x_q"), true)]);
   assert_eq!(stale(&mut app, vec![], vec![leg(Platform::Youtube, "abc")]), [(leg(Platform::Youtube, "@abc"), true)]);
   // someone who is no channel here: nothing is read
-  assert_eq!(stale(&mut app, vec![5], vec![leg(Platform::Kick, "forsen"), leg(Platform::Youtube, "xqc")]), []);
+  assert_eq!(stale(&mut app, vec![5], vec![leg(Platform::Kick, "fo_one"), leg(Platform::Youtube, "x_q")]), []);
 }
 
 // a streamer who changed their emotes while the heatsync socket was down told nobody here. when it comes
 // back every set already read is read again; one still being asked for the first time is left to that ask
 #[test]
 fn the_socket_coming_back_reads_the_sets_it_has_again() {
-  let (mut app, mut rx) = boot(&["forsen kick:xqc", "lirik"]);
+  let (mut app, mut rx) = boot(&["fo_one kick:x_q", "li_ex"]);
   asked(&mut rx);
   app.on_net(NetEvent::HsUp);
   assert_eq!(asked(&mut rx), [], "nothing has answered yet: the first asks are still out");
-  app.on_net(NetEvent::OwnerEmotes(leg(Platform::Twitch, "forsen"), set(&[("W", "OWNER")])));
-  app.on_net(NetEvent::OwnerEmotes(leg(Platform::Kick, "xqc"), Set::new()));
+  app.on_net(NetEvent::OwnerEmotes(leg(Platform::Twitch, "fo_one"), set(&[("W", "OWNER")])));
+  app.on_net(NetEvent::OwnerEmotes(leg(Platform::Kick, "x_q"), Set::new()));
   app.on_net(NetEvent::HsUp);
   assert_eq!(
     asked(&mut rx),
-    [(leg(Platform::Kick, "xqc"), true), (leg(Platform::Twitch, "forsen"), true)],
-    "the two that answered, an empty set included; lirik's first ask is still its own"
+    [(leg(Platform::Kick, "x_q"), true), (leg(Platform::Twitch, "fo_one"), true)],
+    "the two that answered, an empty set included; li_ex's first ask is still its own"
   );
 }
 
@@ -170,24 +170,24 @@ fn rooms_asked(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<(Leg, 
 // in a twitch + kick tab drew the twitch channel's emote of a name, and a kick-only tab drew no 7tv at all
 #[test]
 fn a_kick_line_draws_its_own_channels_7tv_emotes_and_never_the_twitch_channels() {
-  let (mut app, mut rx) = boot(&["forsen kick:xqc", "kick:trainwreckstv"]);
-  let (xqc, train) = (leg(Platform::Kick, "xqc"), leg(Platform::Kick, "trainwreckstv"));
-  assert_eq!(rooms_asked(&mut rx), [(train.clone(), true), (xqc.clone(), true)], "each kick channel, as the app opens");
-  app.res.emotes.set(Some("forsen"), Provider::SevenTv, set(&[("KW", "TWITCH7"), ("TwOnly", "TWONLY")]));
+  let (mut app, mut rx) = boot(&["fo_one kick:x_q", "kick:tr_examplestv"]);
+  let (x_q, train) = (leg(Platform::Kick, "x_q"), leg(Platform::Kick, "tr_examplestv"));
+  assert_eq!(rooms_asked(&mut rx), [(train.clone(), true), (x_q.clone(), true)], "each kick channel, as the app opens");
+  app.res.emotes.set(Some("fo_one"), Provider::SevenTv, set(&[("KW", "TWITCH7"), ("TwOnly", "TWONLY")]));
   let row = |app: &mut App, room: &str, p: Platform, word: &str| {
     let mut m = Message::system(now_ms(), p, word);
     (m.kind, m.user_id, m.login) = (MsgKind::Chat, "7".into(), "bob".into());
     crate::emotes::resolve::find_word(&mut app.res.sources(), room, &m, 0, word.len(), word).map(|f| f.0.to_string())
   };
-  assert_eq!(row(&mut app, "forsen", Platform::Kick, "KW"), None, "the kick channel has not answered: a word");
+  assert_eq!(row(&mut app, "fo_one", Platform::Kick, "KW"), None, "the kick channel has not answered: a word");
   app.on_net(NetEvent::LegEmotes(
-    xqc.clone(),
+    x_q.clone(),
     vec![(Provider::SevenTv, set(&[("KW", "KICK7"), ("KickOnly", "KONLY")]))],
   ));
-  assert_eq!(row(&mut app, "forsen", Platform::Kick, "KW"), Some(url7("KICK7")));
-  assert_eq!(row(&mut app, "forsen", Platform::Kick, "TwOnly"), None, "the twitch channel's emote, a kick line");
-  assert_eq!(row(&mut app, "forsen", Platform::Twitch, "KW"), Some(url7("TWITCH7")));
-  assert_eq!(row(&mut app, "forsen", Platform::Twitch, "KickOnly"), None, "the kick channel's emote, a twitch line");
+  assert_eq!(row(&mut app, "fo_one", Platform::Kick, "KW"), Some(url7("KICK7")));
+  assert_eq!(row(&mut app, "fo_one", Platform::Kick, "TwOnly"), None, "the twitch channel's emote, a kick line");
+  assert_eq!(row(&mut app, "fo_one", Platform::Twitch, "KW"), Some(url7("TWITCH7")));
+  assert_eq!(row(&mut app, "fo_one", Platform::Twitch, "KickOnly"), None, "the kick channel's emote, a twitch line");
   // a kick-only tab: the box, tab and the picker read the kick channel
   app.on_net(NetEvent::LegEmotes(train.clone(), vec![(Provider::SevenTv, set(&[("TrainW", "TRAIN7")]))]));
   app.active = app.tabs.iter().position(|t| t.sources.contains(&train)).unwrap();
@@ -201,13 +201,13 @@ fn a_kick_line_draws_its_own_channels_7tv_emotes_and_never_the_twitch_channels()
   app.close_picker();
   // nothing pushes a change to these: the socket coming back reads the ones that answered again
   app.on_net(NetEvent::HsUp);
-  assert_eq!(rooms_asked(&mut rx), [(train.clone(), true), (xqc.clone(), true)]);
+  assert_eq!(rooms_asked(&mut rx), [(train.clone(), true), (x_q.clone(), true)]);
   // a closed tab's channel is let go, and an answer that comes after is nobody's
   let i = app.active;
   app.remove_tab(i);
   assert_eq!(rooms_asked(&mut rx), [(train.clone(), false)]);
   app.on_net(NetEvent::LegEmotes(train, vec![(Provider::SevenTv, set(&[("TrainW", "LATE")]))]));
-  assert!(app.res.emotes.legs_read() == [xqc]);
+  assert!(app.res.emotes.legs_read() == [x_q]);
 }
 
 // a youtube tab opened by `@handle` has no channel id: 7tv and bttv were never asked, so its lines drew
@@ -242,21 +242,21 @@ fn a_youtube_tab_opened_by_handle_asks_for_its_channels_emotes_when_its_feed_con
 #[test]
 fn a_recalled_line_keeps_a_copy_you_chose_and_never_carries_one_channels_emote_into_another() {
   use crate::model::catalog::Rec;
-  let (mut app, _rx) = boot(&["forsen", "lirik"]);
-  app.res.emotes.set(Some("forsen"), Provider::SevenTv, set(&[("KW", "FORSEN7")]));
-  app.res.emotes.set(Some("lirik"), Provider::SevenTv, set(&[("KW", "LIRIK7")]));
+  let (mut app, _rx) = boot(&["fo_one", "li_ex"]);
+  app.res.emotes.set(Some("fo_one"), Provider::SevenTv, set(&[("KW", "FO_ONE7")]));
+  app.res.emotes.set(Some("li_ex"), Provider::SevenTv, set(&[("KW", "LI_EX7")]));
   let tab = |app: &App, ch: &str| app.tabs.iter().position(|t| &*t.view.channel == ch).unwrap();
   let pick = |id: &str| Rec { url: url7(id).into(), zero_width: false, provider: "7tv" };
-  // tab's first answer in forsen's channel is forsen's KW
-  app.active = tab(&app, "forsen");
+  // tab's first answer in fo_one's channel is fo_one's KW
+  app.active = tab(&app, "fo_one");
   app.line.insert("KW");
-  app.line.picks.put("KW", Some(pick("FORSEN7")));
+  app.line.picks.put("KW", Some(pick("FO_ONE7")));
   app.send();
   assert!(app.line.text.is_empty(), "sent");
-  app.active = tab(&app, "lirik");
+  app.active = tab(&app, "li_ex");
   app.line.older();
   assert_eq!((app.line.text.as_str(), app.line.picks.is_empty()), ("KW", true));
-  assert_eq!(app.box_url("KW").as_deref(), Some(&*url7("LIRIK7")), "in lirik's channel the word is lirik's");
+  assert_eq!(app.box_url("KW").as_deref(), Some(&*url7("LI_EX7")), "in li_ex's channel the word is li_ex's");
   app.line.newer();
   // a copy picked on purpose: not what the word sends here
   app.line.insert("KW again");
@@ -266,11 +266,11 @@ fn a_recalled_line_keeps_a_copy_you_chose_and_never_carries_one_channels_emote_i
   assert_eq!(app.line.text, "KW again");
   assert_eq!(app.box_url("KW").as_deref(), Some(&*url7("CHOSEN")), "the line comes back as it was sent");
   // it goes where you go, as a pick does, and an edit of the word ends it
-  app.active = tab(&app, "forsen");
+  app.active = tab(&app, "fo_one");
   assert_eq!(app.box_url("KW").as_deref(), Some(&*url7("CHOSEN")));
   app.line.newer();
   assert!(app.line.picks.is_empty(), "back to an empty draft");
-  assert_eq!(app.box_url("KW").as_deref(), Some(&*url7("FORSEN7")), "typed fresh, the name is the room's");
+  assert_eq!(app.box_url("KW").as_deref(), Some(&*url7("FO_ONE7")), "typed fresh, the name is the room's");
 }
 
 // an emote in the message box is an emote: a right-click acts on the picture drawn there, as on a chat
@@ -281,12 +281,12 @@ fn a_right_click_on_an_emote_in_the_box_acts_on_the_picture_it_shows() {
   use crate::model::catalog::Rec;
   use crate::model::settings::RightClick;
   use crate::net::emote_ops::EmoteCmd;
-  let (mut app, mut rx) = boot(&["forsen"]);
+  let (mut app, mut rx) = boot(&["fo_one"]);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);
   app.set.right_click = RightClick::Instant;
-  app.res.emotes.set(Some("forsen"), Provider::SevenTv, set(&[("KW", "ROOM7")]));
+  app.res.emotes.set(Some("fo_one"), Provider::SevenTv, set(&[("KW", "ROOM7")]));
   let mine = serde_json::json!([{"custom_name": "KW", "url": url7("MINE"), "width": 28, "height": 28,
     "added_at": "2026-10-30T22:26:51.099Z"}]);
   app.res.senders.lookup(1, "KW", 0);
@@ -354,19 +354,19 @@ fn a_right_click_on_an_emote_in_the_box_acts_on_the_picture_it_shows() {
 // must mark it, or the box keeps the old picture while enter ships the new one
 #[test]
 fn a_set_that_changes_under_a_word_in_the_box_redraws_the_box() {
-  let (mut app, _rx) = boot(&["forsen"]);
+  let (mut app, _rx) = boot(&["fo_one"]);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);
-  app.res.emotes.stamp("forsen", Default::default());
-  app.res.emotes.set(Some("forsen"), Provider::SevenTv, set(&[("KW", "ROOM7")]));
+  app.res.emotes.stamp("fo_one", Default::default());
+  app.res.emotes.set(Some("fo_one"), Provider::SevenTv, set(&[("KW", "ROOM7")]));
   app.line.insert("hi KW ");
   app.line.chips.insert("KW".into());
   app.input_dirty = true;
   app.redraw();
   assert!(!app.input_dirty, "the box is drawn");
 
-  app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, set(&[("KW", "NEWER")])));
+  app.on_net(NetEvent::Emotes(Some("fo_one".into()), Provider::SevenTv, set(&[("KW", "NEWER")])));
   assert!(app.input_dirty, "the room's set changed: the box is drawn again");
   assert_eq!(app.box_url("KW").as_deref(), Some(&*url7("NEWER")));
   app.redraw();
@@ -382,7 +382,7 @@ fn a_set_that_changes_under_a_word_in_the_box_redraws_the_box() {
   app.line.take();
   app.input_dirty = true;
   app.redraw();
-  app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, set(&[("KW", "ROOM7")])));
+  app.on_net(NetEvent::Emotes(Some("fo_one".into()), Provider::SevenTv, set(&[("KW", "ROOM7")])));
   assert!(!app.input_dirty);
 }
 
@@ -391,24 +391,24 @@ fn a_set_that_changes_under_a_word_in_the_box_redraws_the_box() {
 #[test]
 fn heatsyncs_flags_hide_a_rooms_bttv_emote_until_the_switch_is_on() {
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   crate::model::adult::confirm().unwrap();
   app.set.show_nsfw = false;
   app.applied(crate::model::schema::Fx::Content);
   let dog = Emote { url: "https://cdn.betterttv.net/emote/B1/1x.webp".into(), ..set(&[("x", "x")])["x"].clone() };
   let cat = Emote { url: "https://cdn.betterttv.net/emote/B2/1x.webp".into(), ..dog.clone() };
   app.on_net(NetEvent::Emotes(
-    Some("forsen".into()),
+    Some("fo_one".into()),
     Provider::Bttv,
     [("Dog".into(), dog), ("Cat".into(), cat)].into(),
   ));
-  let drawn = |app: &App| app.res.emotes.channel_on("forsen", Platform::Twitch, "Dog").is_some();
-  let cat_drawn = |app: &App| app.res.emotes.channel_on("forsen", Platform::Twitch, "Cat").is_some();
+  let drawn = |app: &App| app.res.emotes.channel_on("fo_one", Platform::Twitch, "Dog").is_some();
+  let cat_drawn = |app: &App| app.res.emotes.channel_on("fo_one", Platform::Twitch, "Cat").is_some();
   assert!(!drawn(&app) && !cat_drawn(&app), "heatsync has not said what is flagged yet: both stay words");
   let copy = serde_json::json!({"emotes": [
     {"name": "Dog", "provider": "bttv", "url": "https://cdn.betterttv.net/emote/B1/1x", "cw_cats": ["sexual"]},
   ]});
-  app.on_net(NetEvent::EmoteFlags("forsen".into(), crate::emotes::providers::flags(&copy)));
+  app.on_net(NetEvent::EmoteFlags("fo_one".into(), crate::emotes::providers::flags(&copy)));
   assert!(!drawn(&app), "heatsync's scanner flagged it: the word stays a word");
   assert!(cat_drawn(&app), "and the one it did not flag is let go");
   app.set.show_nsfw = true;

@@ -22,18 +22,18 @@ fn frame(app: &mut App, v: serde_json::Value) {
 }
 
 fn row(user: &str, id: &str, text: &str) -> serde_json::Value {
-  json!({"type": "user-log", "data": {"platform": "twitch", "channel": "forsen", "username": user,
+  json!({"type": "user-log", "data": {"platform": "twitch", "channel": "fo_one", "username": user,
     "display_name": user, "message": text, "message_id": id, "timestamp": "2026-11-10T12:00:00.000Z"}})
 }
 
 #[test]
 fn a_persons_logs_take_their_new_lines_live() {
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   let mut m = Message::system(crate::util::time::now_ms(), Platform::Twitch, "hello");
   m.kind = MsgKind::Chat;
@@ -66,11 +66,11 @@ fn a_persons_logs_take_their_new_lines_live() {
 #[test]
 fn removed_lines_leave_an_open_log() {
   let (net, mut asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
-  let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(chat);
   let mut m = Message::system(crate::util::time::now_ms(), Platform::Twitch, "hello");
   m.kind = MsgKind::Chat;
@@ -86,7 +86,7 @@ fn removed_lines_leave_an_open_log() {
     r["data"]["channel"] = json!(ch);
     r
   };
-  for (n, ch, id) in [(1, "forsen", "a"), (2, "forsen", "b"), (3, "xqc", "c"), (4, "forsen", "d")] {
+  for (n, ch, id) in [(1, "fo_one", "a"), (2, "fo_one", "b"), (3, "x_q", "c"), (4, "fo_one", "d")] {
     frame(&mut app, at(n, ch, id));
   }
   let shown = |app: &App| {
@@ -103,7 +103,7 @@ fn removed_lines_leave_an_open_log() {
   frame(&mut app, gone(json!({"platform": "kick", "username": "bob", "ids": ["b"]})));
   frame(&mut app, gone(json!({"platform": "twitch", "username": "bob", "after": "garbage"})));
   assert_eq!(shown(&app), "line b,line c,line d", "another person, another platform, a bound that cannot be read");
-  frame(&mut app, gone(json!({"platform": "twitch", "username": "bob", "channel": "xqc"})));
+  frame(&mut app, gone(json!({"platform": "twitch", "username": "bob", "channel": "x_q"})));
   assert_eq!(shown(&app), "line b,line d", "by channel");
   // a window, both bounds exclusive: 12:00:02 is the edge of it and stays
   frame(

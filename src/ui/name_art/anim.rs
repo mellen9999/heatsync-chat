@@ -696,9 +696,9 @@ mod tests {
   fn build(f: &Fx, motion: bool) -> (AnimArt, Scratch) {
     let mut text = Text::new(1.0);
     let w =
-      text.layout("mellen", &[Span { range: 0..6, ink: Ink(theme::fg()), bold: true }], &[], 1e5).full_width().ceil()
+      text.layout("me_dev", &[Span { range: 0..6, ink: Ink(theme::fg()), bold: true }], &[], 1e5).full_width().ceil()
         as i32;
-    (AnimArt::build(&mut text, "mellen", w, f, motion, 0xffffff), Scratch::new())
+    (AnimArt::build(&mut text, "me_dev", w, f, motion, 0xffffff), Scratch::new())
   }
 
   // every effect, alone: a deterministic frame at a fixed t, and it moves over the loop
@@ -880,8 +880,8 @@ mod tests {
     let f = fx(json!([{"id": "twirl", "speed": 1}]), json!(null));
     let mut text = Text::new(1.0);
     let spans = [Span { range: 0..8, ink: Ink(theme::fg()), bold: true }];
-    let w = text.layout("ennortix", &spans, &[], 1e5).full_width().ceil() as i32;
-    let art = AnimArt::build(&mut text, "ennortix", w, &f, true, 0xffffff);
+    let w = text.layout("en_demo1", &spans, &[], 1e5).full_width().ceil() as i32;
+    let art = AnimArt::build(&mut text, "en_demo1", w, &f, true, 0xffffff);
     assert_eq!(art.boxes.len(), 8, "one cell per glyph");
     let mut sc = Scratch::new();
     let rest = art.render(None, &mut sc).to_vec();
@@ -918,7 +918,7 @@ mod tests {
 
   // the real paint of one chatter (twirl + coin) through the same parse the app uses
   #[test]
-  fn ennortix_as_served_splits_into_glyph_cells() {
+  fn en_demo1_as_served_splits_into_glyph_cells() {
     let v = json!({"v":2,"base":{"type":"solid","angle":0,"stops":[{"pos":0,"color":"#ffb000"}]},"glow":null,
       "scene":{"weather":{"id":"petals","tint":"#d7408c","speed":1,"density":1},"backdrop":{"id":"synth","tint":"#0ca43d","speed":1}},
       "effects":[{"id":"twirl","speed":1},{"id":"coin","speed":1}]});
@@ -926,7 +926,7 @@ mod tests {
     let fx = paint.fx.unwrap();
     assert!(fx.split);
     let (art, mut sc) = build(&fx, true);
-    assert_eq!(art.boxes.len(), 6, "mellen: one cell per letter");
+    assert_eq!(art.boxes.len(), 6, "me_dev: one cell per letter");
     let rest = art.render(None, &mut sc).to_vec();
     let px = art.render(Some(0.60 * 3.6), &mut sc).to_vec();
     let w = art.w as usize;

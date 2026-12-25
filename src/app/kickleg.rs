@@ -47,14 +47,14 @@ mod tests {
 
   fn boot(entries: Value) -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, rx) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -82,25 +82,25 @@ mod tests {
   #[test]
   fn a_guessed_leg_is_asked_once_and_a_typed_one_never() {
     let (mut app, mut rx) = boot(json!([
-      {"id": "xqc", "twitch": "xqc", "kick": "xqc"},
+      {"id": "x_q", "twitch": "x_q", "kick": "x_q"},
       {"id": "sxb", "twitch": "sxb", "kick": "sxb", "kickExplicit": true},
       {"id": "gamer", "twitch": "gamer", "kick": "gamer_k"}
     ]));
-    assert_eq!(asked(&mut rx), [Box::from("xqc")]);
+    assert_eq!(asked(&mut rx), [Box::from("x_q")]);
     app.ask_guessed_kicks();
     assert!(asked(&mut rx).is_empty(), "once a run");
   }
 
   #[test]
   fn a_conclusive_no_takes_the_leg_off_and_the_account_hears_it() {
-    let (mut app, mut rx) = boot(json!([{"id": "xqc", "twitch": "xqc", "kick": "xqc", "sendTargets": {"kick": true}}]));
+    let (mut app, mut rx) = boot(json!([{"id": "x_q", "twitch": "x_q", "kick": "x_q", "sendTargets": {"kick": true}}]));
     let _ = asked(&mut rx);
-    app.on_kick_leg("xqc", None);
-    assert_eq!(kicks(&app, "xqc"), ["xqc"], "a maybe keeps it");
-    app.on_kick_leg("xqc", Some(true));
-    assert_eq!(kicks(&app, "xqc"), ["xqc"], "a streamer keeps it");
-    app.on_kick_leg("xqc", Some(false));
-    assert!(kicks(&app, "xqc").is_empty());
+    app.on_kick_leg("x_q", None);
+    assert_eq!(kicks(&app, "x_q"), ["x_q"], "a maybe keeps it");
+    app.on_kick_leg("x_q", Some(true));
+    assert_eq!(kicks(&app, "x_q"), ["x_q"], "a streamer keeps it");
+    app.on_kick_leg("x_q", Some(false));
+    assert!(kicks(&app, "x_q").is_empty());
     let sent = std::iter::from_fn(|| rx.try_recv().ok()).find_map(|c| match c {
       Cmd::Hs(crate::net::hs_ws::Cmd::TabSync(l)) => Some(l),
       _ => None,
@@ -113,9 +113,9 @@ mod tests {
 
   #[test]
   fn a_leg_typed_here_is_marked_so_no_client_judges_it() {
-    let (mut app, mut rx) = boot(json!([{"id": "xqc", "twitch": "xqc"}]));
-    let i = app.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
-    app.edit_tab(i, &crate::model::chan::Spec::from_line("xqc kick:xqc").unwrap());
+    let (mut app, mut rx) = boot(json!([{"id": "x_q", "twitch": "x_q"}]));
+    let i = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
+    app.edit_tab(i, &crate::model::chan::Spec::from_line("x_q kick:x_q").unwrap());
     let l = std::iter::from_fn(|| rx.try_recv().ok())
       .filter_map(|c| match c {
         Cmd::Hs(crate::net::hs_ws::Cmd::TabSync(l)) => Some(l),
@@ -129,8 +129,8 @@ mod tests {
 
   #[test]
   fn a_leg_made_explicit_meanwhile_is_not_dropped_by_a_late_no() {
-    let (mut app, _rx) = boot(json!([{"id": "xqc", "twitch": "xqc", "kick": "xqc", "kickExplicit": true}]));
-    app.on_kick_leg("xqc", Some(false));
-    assert_eq!(kicks(&app, "xqc"), ["xqc"]);
+    let (mut app, _rx) = boot(json!([{"id": "x_q", "twitch": "x_q", "kick": "x_q", "kickExplicit": true}]));
+    app.on_kick_leg("x_q", Some(false));
+    assert_eq!(kicks(&app, "x_q"), ["x_q"]);
   }
 }

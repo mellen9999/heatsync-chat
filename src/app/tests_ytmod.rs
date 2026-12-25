@@ -23,16 +23,16 @@ fn boot_tab(tab: &str) -> (App, Rx) {
   app.res.set_scale(app.scale());
   app.resized(520, 300);
   app.on_net(NetEvent::Me(Some(Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: None,
-    names: vec!["mellen".into()],
-    kick: Some("mellen_k".into()),
-    youtube: Some("mellenyt".into()),
+    names: vec!["me_dev".into()],
+    kick: Some("me_dev_k".into()),
+    youtube: Some("me_devyt".into()),
     packs: vec![],
   })));
-  app.on_chat("forsen", Chat::Mod(true));
+  app.on_chat("fo_one", Chat::Mod(true));
   app.redraw();
   while rx.try_recv().is_ok() {}
   (app, rx)
@@ -40,7 +40,7 @@ fn boot_tab(tab: &str) -> (App, Rx) {
 
 // twitch, kick and youtube merged in one tab: the usual
 fn boot() -> (App, Rx) {
-  boot_tab("forsen kick:xqc yt:@abc")
+  boot_tab("fo_one kick:x_q yt:@abc")
 }
 
 fn yt_only() -> (App, Rx) {
@@ -55,7 +55,7 @@ fn live(app: &mut App) {
 
 // our own line there wears the moderator badge: the room is ours
 fn modded(app: &mut App) {
-  let mut me = line(Platform::Youtube, "@mellenyt", "me1", "UCmellenmellenmellenmell", "hi", 1);
+  let mut me = line(Platform::Youtube, "@me_devyt", "me1", "UCme_devme_devme_devmell", "hi", 1);
   me.badges = vec![("moderator".into(), "1".into())].into();
   app.on_net(NetEvent::Relay { platform: Platform::Youtube, key: "@abc".into(), msgs: vec![me], history: false });
 }
@@ -85,7 +85,7 @@ fn yt(app: &mut App, login: &str, id: &str, body: &str, age_s: i64) {
 fn twitch(app: &mut App, login: &str, id: &str, body: &str, age_s: i64) {
   let mut m = line(Platform::Twitch, login, id, "77", body, age_s);
   m.nick = login.into();
-  app.on_chat("forsen", Chat::Msg(m));
+  app.on_chat("fo_one", Chat::Msg(m));
 }
 
 fn typed(app: &mut App, s: &str) {
@@ -125,8 +125,8 @@ fn a_live_youtube_we_moderate_joins_every_command_like_twitch_and_kick() {
   assert_eq!(
     who(&got),
     [
-      (Platform::Twitch, "forsen".into(), "bob".into(), Verb::Ban),
-      (Platform::Kick, "xqc".into(), "bob".into(), Verb::Ban),
+      (Platform::Twitch, "fo_one".into(), "bob".into(), Verb::Ban),
+      (Platform::Kick, "x_q".into(), "bob".into(), Verb::Ban),
       (Platform::Youtube, "@abc".into(), "@bob".into(), Verb::Ban),
     ]
   );
@@ -204,7 +204,7 @@ fn a_youtube_not_live_or_not_ours_is_left_out_and_said_while_twitch_and_kick_run
   assert!(has(&app, NOT_READY));
   // our line there without the badge: unmodded again
   ready(&mut app);
-  let m = line(Platform::Youtube, "@mellenyt", "me2", "UCmellenmellenmellenmell", "hi", 0);
+  let m = line(Platform::Youtube, "@me_devyt", "me2", "UCme_devme_devme_devmell", "hi", 0);
   app.on_net(NetEvent::Relay { platform: Platform::Youtube, key: "@abc".into(), msgs: vec![m], history: false });
   typed(&mut app, "/ban bob");
   assert_eq!(platforms(&mut rx), both);
@@ -216,7 +216,7 @@ fn a_youtube_not_live_or_not_ours_is_left_out_and_said_while_twitch_and_kick_run
   typed(&mut app, "/ban bob");
   assert_eq!(platforms(&mut rx), both);
   // a tab with no youtube says nothing of it, and sends what it always did
-  let (mut app, mut rx) = boot_tab("forsen kick:xqc");
+  let (mut app, mut rx) = boot_tab("fo_one kick:x_q");
   typed(&mut app, "/ban bob");
   assert_eq!(platforms(&mut rx), both);
   assert!(!lines(&app).iter().any(|l| l.contains("youtube")));
@@ -332,7 +332,7 @@ fn nuke_leaves_youtube_out_and_says_so_only_when_youtube_lines_matched() {
   yt(&mut app, "@bob", "y2", "buy again", 3);
   app.redraw();
   let (head, reqs) = nuke(&mut app, &mut rx);
-  assert_eq!(head.as_deref(), Some("delete 1 message matching \"buy\" in #forsen?"));
+  assert_eq!(head.as_deref(), Some("delete 1 message matching \"buy\" in #fo_one?"));
   assert_eq!(
     reqs.iter().map(|r| (r.platform, r.msg_id.as_deref())).collect::<Vec<_>>(),
     [(Platform::Twitch, Some("t1"))]
@@ -358,7 +358,7 @@ fn nuke_leaves_youtube_out_and_says_so_only_when_youtube_lines_matched() {
   assert_eq!(reqs.len(), 1);
   assert!(!has(&app, skipped));
   // a tab with no youtube says nothing of it
-  let (mut app, mut rx) = boot_tab("forsen kick:xqc");
+  let (mut app, mut rx) = boot_tab("fo_one kick:x_q");
   twitch(&mut app, "bob", "t1", "buy", 5);
   app.redraw();
   let (_, reqs) = nuke(&mut app, &mut rx);

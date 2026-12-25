@@ -96,8 +96,8 @@ mod tests {
   #[test]
   fn a_joined_room_needs_no_ask() {
     let mut r = Rooms::default();
-    assert!(r.seat("77", "forsen"));
-    assert_eq!(r.login("77"), Some("forsen"));
+    assert!(r.seat("77", "fo_one"));
+    assert_eq!(r.login("77"), Some("fo_one"));
     assert!(r.take_wanted().is_empty());
   }
 
@@ -108,9 +108,9 @@ mod tests {
     assert!(!r.put("5", None));
     assert_eq!(r.login("5"), None);
     assert_eq!(r.take_wanted().len(), 1, "one ask, not two");
-    r.seat("6", "xqc");
+    r.seat("6", "x_q");
     assert!(!r.put("6", None));
-    assert_eq!(r.login("6"), Some("xqc"));
+    assert_eq!(r.login("6"), Some("x_q"));
   }
 
   #[test]

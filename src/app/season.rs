@@ -199,10 +199,10 @@ mod tests {
 
   fn app() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
     app.res.emotes.set(
-      Some("forsen"),
+      Some("fo_one"),
       Provider::SevenTv,
       [("KEKW".into(), e("A")), ("Pog".into(), e("B")), ("Zed".into(), e("Z"))].into(),
     );
@@ -269,11 +269,11 @@ mod tests {
   fn a_room_with_no_names_yet_is_not_counted_as_warmed() {
     let (mut app, mut rx) = app();
     let ms = parse_iso(DEC).unwrap();
-    app.res.emotes.drop_channel("forsen");
+    app.res.emotes.drop_channel("fo_one");
     app.warm_variants_at(ms);
     assert!(asked(&mut rx).is_empty());
     let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
-    app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("KEKW".into(), e("A"))].into());
+    app.res.emotes.set(Some("fo_one"), Provider::SevenTv, [("KEKW".into(), e("A"))].into());
     app.warm_variants_at(ms + 1000);
     assert_eq!(asked(&mut rx).len(), 1, "its names arrived: now it is asked");
   }
@@ -333,11 +333,11 @@ mod tests {
     use crate::net::NetEvent;
     let (mut app, mut rx) = app();
     app.on_net(NetEvent::Me(Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(42),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -370,11 +370,11 @@ mod tests {
     app.on_net(NetEvent::Personal(Ev::Set("s".into(), own)));
     asked(&mut rx);
     app.on_net(NetEvent::Me(Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(42),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -386,7 +386,7 @@ mod tests {
   fn a_lowercase_word_finds_the_santa_copy_of_the_rooms_capitalised_name() {
     let (mut app, _rx) = app();
     let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
-    app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("Okayga".into(), e("P"))].into());
+    app.res.emotes.set(Some("fo_one"), Provider::SevenTv, [("Okayga".into(), e("P"))].into());
     let v = |n: &str| Variant { name: n.into(), url: url7("S").into(), zero_width: false };
     app
       .res
@@ -401,7 +401,7 @@ mod tests {
   fn typing_a_word_asks_for_the_copies_of_what_it_could_finish_to_before_any_tab() {
     let (mut app, mut rx) = app();
     let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
-    app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("Okayga".into(), e("P"))].into());
+    app.res.emotes.set(Some("fo_one"), Provider::SevenTv, [("Okayga".into(), e("P"))].into());
     let ms = parse_iso(DEC).unwrap();
     app.line.insert("ok");
     app.prewarm_word_at(ms);
@@ -422,7 +422,7 @@ mod tests {
     for answer_before_tab in [true, false] {
       let (mut app, _rx) = app();
       let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
-      app.res.emotes.set(Some("forsen"), Provider::SevenTv, [("Okayga".into(), e("P"))].into());
+      app.res.emotes.set(Some("fo_one"), Provider::SevenTv, [("Okayga".into(), e("P"))].into());
       let v = |n: &str| Variant { name: n.into(), url: url7("S").into(), zero_width: false };
       let found = vec![("okayga".into(), Some(v("okayga"))), ("Okayga".into(), Some(v("Okayga")))];
       if app.season_at(now_ms()).is_none() {
@@ -453,13 +453,13 @@ mod tests {
   fn a_tab_pressed_before_the_rooms_set_lands_takes_the_offer_when_it_does() {
     use crate::net::NetEvent;
     let (mut app, _rx) = app();
-    app.res.emotes.drop_channel("forsen");
-    app.res.emotes.stamp("forsen", Default::default());
+    app.res.emotes.drop_channel("fo_one");
+    app.res.emotes.stamp("fo_one", Default::default());
     app.line.insert("okayga");
     app.tab_complete(false);
     assert_eq!(app.line.text, "okayga", "nothing local to put in the box yet");
     let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
-    app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, [("Okayga".into(), e("P"))].into()));
+    app.on_net(NetEvent::Emotes(Some("fo_one".into()), Provider::SevenTv, [("Okayga".into(), e("P"))].into()));
     assert_eq!(app.line.text, "Okayga ", "the tab lands on the set's emote the moment it is here");
     assert_eq!(app.complete.as_ref().map(|c| c.at), Some(0));
     if app.season_at(now_ms()).is_none() {
@@ -476,8 +476,8 @@ mod tests {
   fn a_catalog_pick_in_the_box_gives_way_to_the_rooms_emote_when_its_set_lands() {
     use crate::net::NetEvent;
     let (mut app, _rx) = app();
-    app.res.emotes.drop_channel("forsen");
-    app.res.emotes.stamp("forsen", Default::default());
+    app.res.emotes.drop_channel("fo_one");
+    app.res.emotes.stamp("fo_one", Default::default());
     let rec = |id: &str| crate::model::catalog::Rec { url: url7(id).into(), zero_width: false, provider: "7tv" };
     let catalog = Pick { name: "okayga".into(), what: "x", emote: true, code: None, pic: Some(rec("Q")), mark: None };
     app.line.insert("okayga");
@@ -494,7 +494,7 @@ mod tests {
     app.show_pick();
     assert_eq!(app.line.text, "okayga ");
     let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
-    app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, [("Okayga".into(), e("P"))].into()));
+    app.on_net(NetEvent::Emotes(Some("fo_one".into()), Provider::SevenTv, [("Okayga".into(), e("P"))].into()));
     assert_eq!(app.line.text, "Okayga ", "the room's emote is in the box");
     let c = app.complete.as_ref().unwrap();
     assert_eq!((c.at, &*c.matches[0].name), (0, "Okayga"));
@@ -511,7 +511,7 @@ mod tests {
     app.tab_complete(false);
     let before = app.complete.as_ref().map(|c| (c.at, c.matches.len()));
     let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
-    app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, [("Zebra".into(), e("ZB"))].into()));
+    app.on_net(NetEvent::Emotes(Some("fo_one".into()), Provider::SevenTv, [("Zebra".into(), e("ZB"))].into()));
     assert_eq!(app.complete.as_ref().map(|c| c.at), before.map(|b| b.0));
   }
 
@@ -520,13 +520,13 @@ mod tests {
   fn a_colon_list_with_nothing_to_show_fills_when_the_rooms_set_lands() {
     use crate::net::NetEvent;
     let (mut app, _rx) = app();
-    app.res.emotes.drop_channel("forsen");
-    app.res.emotes.stamp("forsen", Default::default());
+    app.res.emotes.drop_channel("fo_one");
+    app.res.emotes.stamp("fo_one", Default::default());
     app.line.insert(":okayg");
     app.sync_suggest();
     assert!(app.sug.list.is_none(), "nothing to list yet");
     let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
-    app.on_net(NetEvent::Emotes(Some("forsen".into()), Provider::SevenTv, [("Okayga".into(), e("P"))].into()));
+    app.on_net(NetEvent::Emotes(Some("fo_one".into()), Provider::SevenTv, [("Okayga".into(), e("P"))].into()));
     app.sync_suggest();
     let list = app.sug.list.as_ref().expect("the list is made again");
     assert!(list.items.iter().any(|p| &*p.name == "Okayga"));
@@ -538,11 +538,11 @@ mod tests {
   fn a_held_copy_of_the_fetched_picture_leads_the_plain_copies_of_its_name() {
     let (mut app, _rx) = app();
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],

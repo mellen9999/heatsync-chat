@@ -103,7 +103,7 @@ mod tests {
 
   #[test]
   fn a_push_names_one_line_and_junk_names_none() {
-    let ok = json!({"type": "chat:origin", "platform": "kick", "channel": "Xqc", "messageId": "m1", "sendId": "s9", "origin": "heatsync"});
+    let ok = json!({"type": "chat:origin", "platform": "kick", "channel": "X_q", "messageId": "m1", "sendId": "s9", "origin": "heatsync"});
     assert_eq!(ids(frame(&ok)), [("m1".into(), "s9".into())]);
     let mut bad = ok.clone();
     bad["platform"] = "yt".into();

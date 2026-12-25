@@ -253,18 +253,18 @@ mod tests {
 
   #[test]
   fn a_tabs_read_time_is_an_entry_id_and_a_real_time() {
-    assert_eq!(tab_seen("forsen", &json!(1_760_000_000_000u64)), Some(("forsen".into(), 1_760_000_000_000)));
+    assert_eq!(tab_seen("fo_one", &json!(1_760_000_000_000u64)), Some(("fo_one".into(), 1_760_000_000_000)));
     assert_eq!(tab_seen("yt-1760", &json!(5)), Some(("yt-1760".into(), 5)));
     assert_eq!(tab_seen("a", &json!(u64::MAX)).map(|t| t.1), Some(MAX_MS as i64));
     for (tab, at) in [
       ("", json!(5)),
       ("x\ny", json!(5)),
       (&"a".repeat(65), json!(5)),
-      ("forsen", json!(0)),
-      ("forsen", json!(-4)),
-      ("forsen", json!("5")),
-      ("forsen", json!(1.5)),
-      ("forsen", json!(null)),
+      ("fo_one", json!(0)),
+      ("fo_one", json!(-4)),
+      ("fo_one", json!("5")),
+      ("fo_one", json!(1.5)),
+      ("fo_one", json!(null)),
     ] {
       assert_eq!(tab_seen(tab, &at), None, "{tab:?} {at}");
     }

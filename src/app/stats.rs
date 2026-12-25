@@ -124,11 +124,11 @@ mod tests {
   #[test]
   fn a_tab_counts_live_lines_and_the_summary_reads_them() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(720, 400);
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.select(tab);
     let line = |nick: &str, body: &str, flags: u16| {
       let mut m = Message::system(now_ms(), Platform::Twitch, body);
@@ -139,12 +139,12 @@ mod tests {
     app.summary_here();
     assert!(matches!(&app.screen.as_ref().unwrap().shown[0], L::Row { a, .. } if a.starts_with("no chat counted yet")));
     app.close_screen();
-    app.tally(tab, "forsen", &line("Bob", "hi", 0));
-    app.tally(tab, "forsen", &line("Bob", "hey @mellen", flag::ALERT));
-    app.tally(tab, "forsen", &line("Amy", "old", flag::HISTORY));
+    app.tally(tab, "fo_one", &line("Bob", "hi", 0));
+    app.tally(tab, "fo_one", &line("Bob", "hey @me_dev", flag::ALERT));
+    app.tally(tab, "fo_one", &line("Amy", "old", flag::HISTORY));
     app.summary_here();
     let s = app.screen.as_ref().unwrap();
-    assert_eq!(s.title, "forsen stream summary");
+    assert_eq!(s.title, "fo_one stream summary");
     assert!(
       matches!(&s.shown[0], L::Row { a, .. } if a == "2 msgs · 1 chatters · 1 mentions · 2/s peak"),
       "history isn't counted"
@@ -152,10 +152,10 @@ mod tests {
     assert!(s.shown.iter().any(|l| matches!(l, L::Row { a, b, .. } if a == "Bob" && b == "2")));
     app.redraw();
     // offline: the recap; live again: a fresh count
-    app.stats_stream(Platform::Twitch, "forsen", false);
+    app.stats_stream(Platform::Twitch, "fo_one", false);
     app.summary_refresh();
-    assert_eq!(app.screen.as_ref().unwrap().title, "forsen stream ended");
-    app.stats_stream(Platform::Twitch, "forsen", true);
+    assert_eq!(app.screen.as_ref().unwrap().title, "fo_one stream ended");
+    app.stats_stream(Platform::Twitch, "fo_one", true);
     assert!(app.tabs[tab].stats.stats.is_none());
   }
 }

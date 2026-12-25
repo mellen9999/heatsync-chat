@@ -123,7 +123,7 @@ mod tests {
 
   fn me() -> Mentions {
     let mut m = Mentions::default();
-    m.set(["Mellen", "mellen9999", "mellen"]);
+    m.set(["Me_dev", "me_dev9999", "me_dev"]);
     m
   }
 
@@ -147,10 +147,10 @@ mod tests {
   #[test]
   fn an_at_name_needs_the_same_boundary_as_a_bare_one() {
     let m = me();
-    for t in ["@mellen,", "@mellen:", "(@mellen)", "hi @mellen", "@mellen"] {
+    for t in ["@me_dev,", "@me_dev:", "(@me_dev)", "hi @me_dev", "@me_dev"] {
       assert!(m.hit(&line("bob", t)), "{t}");
     }
-    for t in ["@mellenfoo", "@mellen_9", "@mellen9", "@mellené"] {
+    for t in ["@me_devfoo", "@me_dev_9", "@me_dev9", "@me_devé"] {
       assert!(!m.hit(&line("bob", t)), "{t}");
     }
   }
@@ -168,38 +168,38 @@ mod tests {
   #[test]
   fn whole_words_and_at_signs() {
     let m = me();
-    assert!(m.hit(&line("bob", "hey MELLEN how are you")));
-    assert!(m.hit(&line("bob", "mellen, hi")));
-    assert!(m.hit(&line("bob", "@Mellen9999")));
-    assert!(!m.hit(&line("bob", "@mellenfan lol")));
+    assert!(m.hit(&line("bob", "hey ME_DEV how are you")));
+    assert!(m.hit(&line("bob", "me_dev, hi")));
+    assert!(m.hit(&line("bob", "@Me_dev9999")));
+    assert!(!m.hit(&line("bob", "@me_devfan lol")));
     // a bare name inside a longer word is not you
-    assert!(!m.hit(&line("bob", "mellens cat")));
-    assert!(!m.hit(&line("bob", "nomellen")));
-    assert!(!m.hit(&line("bob", "mellen_x")));
-    assert!(m.hit(&line("bob", "(mellen)")));
+    assert!(!m.hit(&line("bob", "me_devs cat")));
+    assert!(!m.hit(&line("bob", "nome_dev")));
+    assert!(!m.hit(&line("bob", "me_dev_x")));
+    assert!(m.hit(&line("bob", "(me_dev)")));
     assert!(!m.hit(&line("bob", "hello world")));
   }
 
   #[test]
   fn not_yourself_not_system_replies_count() {
     let m = me();
-    assert!(!m.hit(&line("mellen9999", "@mellen test")));
-    assert!(!m.hit(&Message::system(1, Platform::Twitch, "mellen was timed out")));
+    assert!(!m.hit(&line("me_dev9999", "@me_dev test")));
+    assert!(!m.hit(&Message::system(1, Platform::Twitch, "me_dev was timed out")));
     let mut r = line("bob", "yeah agreed");
     assert!(!m.hit(&r));
-    r.reply_to = Some("Mellen".into());
+    r.reply_to = Some("Me_dev".into());
     assert!(m.hit(&r));
     r.reply_to = Some("someoneelse".into());
     assert!(!m.hit(&r));
     // no names yet (logged out): nothing pings
-    assert!(!Mentions::default().hit(&line("bob", "@mellen")));
+    assert!(!Mentions::default().hit(&line("bob", "@me_dev")));
   }
 
   #[test]
   fn a_youtube_handle_is_you_with_or_without_the_at() {
     let mut m = Mentions::default();
-    m.set(["@YtGuy", "mellen"]);
-    assert!(m.is_me("@ytguy") && m.is_me("YTGUY") && m.is_me("@MELLEN"));
+    m.set(["@YtGuy", "me_dev"]);
+    assert!(m.is_me("@ytguy") && m.is_me("YTGUY") && m.is_me("@ME_DEV"));
     assert!(!m.is_me("@") && !m.is_me("") && !m.is_me("@@ytguy") && !m.is_me("@bob"));
     let mut yt = line("@YtGuy", "@ytguy hi");
     yt.platform = Platform::Youtube;
@@ -281,8 +281,8 @@ mod tests {
   #[test]
   fn non_ascii_text_is_safe() {
     let m = me();
-    assert!(m.hit(&line("bob", "こんにちは mellen です")));
+    assert!(m.hit(&line("bob", "こんにちは me_dev です")));
     assert!(!m.hit(&line("bob", "日本語だけ")));
-    assert!(m.hit(&line("bob", "é@mellen")));
+    assert!(m.hit(&line("bob", "é@me_dev")));
   }
 }

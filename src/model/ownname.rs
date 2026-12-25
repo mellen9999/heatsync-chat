@@ -120,8 +120,8 @@ mod tests {
   use serde_json::json;
 
   fn row(extra: Value) -> Value {
-    let mut r = json!({"platform": "kick", "channel": "xqc", "username": "bob", "display_name": "Bob",
-      "snippet": "hey mellen", "matched_at": "2026-12-20T10:00:00.000Z", "url": "/logs/kick/xqc?m=1"});
+    let mut r = json!({"platform": "kick", "channel": "x_q", "username": "bob", "display_name": "Bob",
+      "snippet": "hey me_dev", "matched_at": "2026-12-20T10:00:00.000Z", "url": "/logs/kick/x_q?m=1"});
     r.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
     r
   }
@@ -134,8 +134,8 @@ mod tests {
     assert_eq!((v.state, v.unread, v.seen), (State::Done, 2, 1_760_000_000_000));
     assert_eq!(v.hits.len(), 1);
     let h = &v.hits[0];
-    assert_eq!((h.platform, &*h.channel, &*h.name, &*h.snippet), (Platform::Kick, "xqc", "Bob", "hey mellen"));
-    assert_eq!(h.url.as_deref(), Some("https://heatsync.org/logs/kick/xqc?m=1"));
+    assert_eq!((h.platform, &*h.channel, &*h.name, &*h.snippet), (Platform::Kick, "x_q", "Bob", "hey me_dev"));
+    assert_eq!(h.url.as_deref(), Some("https://heatsync.org/logs/kick/x_q?m=1"));
     assert!(h.at > 1_700_000_000_000);
   }
 

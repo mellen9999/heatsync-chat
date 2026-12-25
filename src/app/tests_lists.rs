@@ -9,7 +9,7 @@ use winit::keyboard::{Key, NamedKey};
 
 fn boot() -> App {
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -217,7 +217,7 @@ fn a_block_from_another_device_is_listed_and_freed_through_the_account() {
   use crate::emotes::block::Entry;
   use crate::net::emote_ops::EmoteCmd;
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.me = Some(crate::net::auth::Me {
     username: "m".into(),
     platform: "twitch".into(),

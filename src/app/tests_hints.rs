@@ -9,11 +9,11 @@ use winit::keyboard::{Key, ModifiersState};
 
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
-  let f = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let f = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(f);
   for (i, (who, body)) in
     [("ann", "plain words"), ("bob", "watch https://youtu.be/dQw4w9WgXcQ now"), ("cy", "hi @ann")].iter().enumerate()
@@ -89,7 +89,7 @@ fn a_letter_presses_its_place_and_any_other_key_leaves() {
 #[test]
 fn nothing_to_press_says_so() {
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -231,11 +231,11 @@ fn a_storm_of_input_never_panics() {
         }
         14 => {
           app.on_net(crate::net::NetEvent::Me(Some(crate::net::auth::Me {
-            username: "mellen".into(),
+            username: "me_dev".into(),
             platform: "twitch".into(),
-            twitch: Some("mellen".into()),
+            twitch: Some("me_dev".into()),
             twitch_id: None,
-            names: vec!["mellen".into()],
+            names: vec!["me_dev".into()],
             kick: None,
             youtube: None,
             packs: vec![],

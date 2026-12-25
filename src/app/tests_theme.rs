@@ -9,11 +9,11 @@ use crate::util::time::now_ms;
 
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
-  let f = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let f = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(f);
   let mut line = |i: i64, who: &str, color: u32, body: &str, mark: u16, kind: MsgKind| {
     let mut m = Message::system(i, Platform::Twitch, "");
@@ -202,11 +202,11 @@ fn the_account_theme_comes_in_and_a_pick_goes_up_once() {
   let mut app = App::new(net, Vec::new(), false);
   app.canvas.resize(640, 240);
   app.me = Some(crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
     twitch: None,
     twitch_id: None,
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],

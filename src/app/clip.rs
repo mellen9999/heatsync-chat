@@ -198,7 +198,7 @@ mod tests {
 
   fn room() -> (App, Rx) {
     let (net, rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.mode = Mode::Insert;
     app.mods = ModifiersState::CONTROL;
     (app, rx)
@@ -254,11 +254,11 @@ mod tests {
     assert_eq!(said(&app), "log in to upload (ctrl-l)");
     assert!(sent(&mut rx).is_empty() && !app.uploading);
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -333,7 +333,7 @@ mod tests {
   #[test]
   fn s_copies_the_picked_posts_link_and_the_menu_offers_it() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.canvas.resize(720, 360);

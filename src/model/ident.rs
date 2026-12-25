@@ -86,7 +86,7 @@ mod tests {
   fn a_person_is_named_by_the_rule_of_their_platform() {
     use super::super::message::Platform::{Kick, Twitch, Youtube};
     for (p, name, ok) in [
-      (Twitch, "forsen_2", true),
+      (Twitch, "fo_one_2", true),
       (Twitch, "some-name", false),
       (Twitch, "a.b", false),
       (Kick, "some-name", true),
@@ -107,12 +107,12 @@ mod tests {
   // (the word, does each rule take it) for the rules that differ only by case, dash and length
   #[test]
   fn twitch_names_take_either_case_but_rooms_only_lowercase() {
-    assert!(twitch_login("Forsen_2") && twitch_room("forsen_2"));
+    assert!(twitch_login("Fo_one_2") && twitch_room("fo_one_2"));
     assert!(twitch_login("a") && twitch_room("a"));
     assert!(twitch_login(&"a".repeat(25)) && twitch_room(&"a".repeat(25)));
     assert!(!twitch_login(&"a".repeat(26)) && !twitch_room(&"a".repeat(26)));
     assert!(!twitch_login("") && !twitch_room(""));
-    assert!(twitch_login("Forsen") && !twitch_room("Forsen"), "a room is lowercase");
+    assert!(twitch_login("Fo_one") && !twitch_room("Fo_one"), "a room is lowercase");
     for no in ["a b", "a-b", "a.b", "@a", "#a", "a\n", "ä", "a/b"] {
       assert!(!twitch_login(no) && !twitch_room(no), "{no:?}");
     }
@@ -127,27 +127,27 @@ mod tests {
 
   #[test]
   fn youtube_handles_are_3_to_30_with_dots_and_dashes() {
-    assert!(yt_handle("Kripp.arrian-1_x") && yt_handle("abc"));
+    assert!(yt_handle("Kr_ex.arrian-1_x") && yt_handle("abc"));
     assert!(!yt_handle("ab") && !yt_handle(&"a".repeat(31)) && !yt_handle("a b c") && !yt_handle("@abc"));
   }
 
   #[test]
   fn archive_rooms_and_chatter_logins_run_to_50() {
     assert!(room_key("some-one_2") && room_key(&"a".repeat(50)));
-    assert!(!room_key(&"a".repeat(51)) && !room_key("") && !room_key("Forsen") && !room_key("a.b"));
+    assert!(!room_key(&"a".repeat(51)) && !room_key("") && !room_key("Fo_one") && !room_key("a.b"));
     assert!(chatter_login("Some-One_2") && chatter_login(&"a".repeat(50)));
     assert!(!chatter_login(&"a".repeat(51)) && !chatter_login("") && !chatter_login("a b") && !chatter_login("a/b"));
   }
 
   #[test]
   fn archive_names_allow_dots_up_to_40() {
-    assert!(archive_login("kripp.arrian-1_x") && archive_login(&"a".repeat(40)));
+    assert!(archive_login("kr_ex.arrian-1_x") && archive_login(&"a".repeat(40)));
     assert!(!archive_login(&"a".repeat(41)) && !archive_login("") && !archive_login("@a") && !archive_login("a b"));
   }
 
   #[test]
   fn relay_keys_allow_handles_and_dots() {
-    assert!(relay_key("forsen") && relay_key("@yt.handle-1") && relay_key(&"a".repeat(100)));
+    assert!(relay_key("fo_one") && relay_key("@yt.handle-1") && relay_key(&"a".repeat(100)));
     assert!(
       !relay_key("") && !relay_key(&"a".repeat(101)) && !relay_key("a b") && !relay_key("a/b") && !relay_key("a#b")
     );

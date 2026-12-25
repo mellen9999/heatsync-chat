@@ -1,5 +1,5 @@
 // which platforms a merged tab hides (ext main.js platformFilters, device-local: never synced). the tab is
-// named by its saved feeds line (`forsen kick:xqc`), its choice is a few bits, and the file is one small
+// named by its saved feeds line (`fo_one kick:x_q`), its choice is a few bits, and the file is one small
 // `line \t bits` per tab. a bad line, a stranger's tab or a choice that would hide every feed is dropped on
 // read: the worst a hostile file can do is show you everything
 use std::collections::BTreeMap;
@@ -117,10 +117,10 @@ mod tests {
   #[test]
   fn a_flip_hides_one_feed_and_flips_back() {
     let mut f = PlatFilter::default();
-    assert!(f.flip("forsen kick:xqc", Platform::Kick, TK));
-    assert_eq!(f.hidden("forsen kick:xqc", TK), bit(Platform::Kick));
-    assert!(f.flip("forsen kick:xqc", Platform::Kick, TK));
-    assert_eq!(f.hidden("forsen kick:xqc", TK), 0);
+    assert!(f.flip("fo_one kick:x_q", Platform::Kick, TK));
+    assert_eq!(f.hidden("fo_one kick:x_q", TK), bit(Platform::Kick));
+    assert!(f.flip("fo_one kick:x_q", Platform::Kick, TK));
+    assert_eq!(f.hidden("fo_one kick:x_q", TK), 0);
     assert!(f.render().is_empty(), "back at the default keeps nothing");
   }
 
@@ -139,16 +139,16 @@ mod tests {
   #[test]
   fn a_single_feed_tab_and_a_feed_it_lacks_refuse() {
     let mut f = PlatFilter::default();
-    assert!(!f.flip("forsen", Platform::Twitch, 1));
+    assert!(!f.flip("fo_one", Platform::Twitch, 1));
     assert!(!f.flip("a kick:b", Platform::Youtube, TK));
   }
 
   #[test]
   fn a_hostile_file_shows_everything_it_cannot_trust() {
-    let hostile = "a kick:b\t3\nforsen\t1\nnot a tab\t2\na kick:b\tx\na kick:b yt:@c\t300\n\t1\nbad:thing kick:b\t1\na kick:b\t99999999999\n";
+    let hostile = "a kick:b\t3\nfo_one\t1\nnot a tab\t2\na kick:b\tx\na kick:b yt:@c\t300\n\t1\nbad:thing kick:b\t1\na kick:b\t99999999999\n";
     let f = PlatFilter::parse(hostile);
     assert_eq!(f.hidden("a kick:b", TK), 0, "every feed hidden reads as none");
-    assert_eq!(f.hidden("forsen", 1), 0, "a lone feed has no filter");
+    assert_eq!(f.hidden("fo_one", 1), 0, "a lone feed has no filter");
     assert_eq!(f.hidden("a kick:b yt:@c", TKY), 0);
   }
 

@@ -6,7 +6,7 @@ use crate::util::sound::{Preset, Voice};
 
 fn app() -> App {
   let (net, _rx) = Net::tap();
-  let mut a = App::new(net, vec!["forsen".into()], false);
+  let mut a = App::new(net, vec!["fo_one".into()], false);
   a.set = Settings::default();
   a.set.mention_volume = Volume::V0;
   a

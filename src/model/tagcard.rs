@@ -151,7 +151,7 @@ mod tests {
 
   #[test]
   fn tags_read_like_the_ext() {
-    assert_eq!(tags("go #forsen and #Rust_2 now"), ["#forsen=forsen", "#Rust_2=Rust_2"]);
+    assert_eq!(tags("go #fo_one and #Rust_2 now"), ["#fo_one=fo_one", "#Rust_2=Rust_2"]);
     assert_eq!(tags("#ab."), ["#ab=ab"]);
     // too short or long, a digit first
     assert!(tags("#a #1abc &#39 #").is_empty());

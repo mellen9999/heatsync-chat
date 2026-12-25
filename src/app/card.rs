@@ -379,23 +379,23 @@ mod tests {
   #[test]
   fn a_kick_or_youtube_chatter_with_no_account_can_still_be_followed_from_the_card() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let has = |r: Vec<String>| r.iter().any(|l| l == t("app.card.follow"));
     let none = || Info::default();
     assert!(has(rows(&app, Platform::Kick, "123", none())), "signed out: kept on this device");
     assert!(!has(rows(&app, Platform::Twitch, "55", none())), "no id to keep it under: no row");
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
     });
     assert!(has(rows(&app, Platform::Kick, "123", none())));
-    assert!(has(rows(&app, Platform::Youtube, "UC8yh-UI81uUteMDSOwQyx1g", none())));
+    assert!(has(rows(&app, Platform::Youtube, "UCexample000000000000002", none())));
     assert!(!has(rows(&app, Platform::Twitch, "55", none())), "twitch ids are not shadowed here");
     assert!(!has(rows(&app, Platform::Kick, "", none())), "no id on the line");
   }
@@ -420,7 +420,7 @@ mod tests {
   #[test]
   fn a_card_lists_the_persons_pages() {
     let (net, _rx) = Net::tap();
-    let app = App::new(net, vec!["forsen".into()], false);
+    let app = App::new(net, vec!["fo_one".into()], false);
     let acts = |app: &App, info: Info| -> Vec<Act> {
       let who = Subject {
         platform: Platform::Kick,

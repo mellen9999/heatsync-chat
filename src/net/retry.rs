@@ -413,13 +413,13 @@ mod tests {
     let (tx, _rx) = std::sync::mpsc::channel();
     let out = Out::Pipe(tx);
     let open = Open::default();
-    let w = open.join("xqc");
+    let w = open.join("x_q");
     let calls = std::cell::Cell::new(0);
     let quiet = AtomicI64::new(0);
     let got: Option<()> = until_with(
       &out,
       &quiet,
-      "xqc's emotes",
+      "x_q's emotes",
       u32::MAX,
       || w.alive(),
       |_| Duration::from_millis(1),
@@ -427,7 +427,7 @@ mod tests {
       || {
         calls.set(calls.get() + 1);
         if calls.get() == 2 {
-          open.part("xqc");
+          open.part("x_q");
         }
         async { Err("down".into()) }
       },
@@ -440,13 +440,13 @@ mod tests {
   #[test]
   fn reopening_a_tab_hands_over_to_the_newer_ask() {
     let open = Open::default();
-    let old = open.join("xqc");
+    let old = open.join("x_q");
     assert!(old.alive());
-    open.part("xqc");
-    let new = open.join("xqc");
+    open.part("x_q");
+    let new = open.join("x_q");
     assert!(!old.alive(), "the first ask is over once the tab was closed and opened again");
     assert!(new.alive());
     assert!(open.watch("nobody").is_none());
-    assert!(open.watch("xqc").is_some_and(|w| w.alive()));
+    assert!(open.watch("x_q").is_some_and(|w| w.alive()));
   }
 }

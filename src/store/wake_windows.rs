@@ -215,7 +215,7 @@ mod tests {
 
   #[test]
   fn the_pipe_name_is_plain() {
-    assert_eq!(pipe_name("mellen"), "\\\\.\\pipe\\heatsync-chat-mellen");
+    assert_eq!(pipe_name("me_dev"), "\\\\.\\pipe\\heatsync-chat-me_dev");
     assert_eq!(pipe_name("a b\\c/d"), "\\\\.\\pipe\\heatsync-chat-abcd");
     assert_eq!(pipe_name(""), "\\\\.\\pipe\\heatsync-chat-user");
     assert!(pipe_name(&"x".repeat(500)).len() < 80);
@@ -229,8 +229,8 @@ mod tests {
     assert!(bind().is_none(), "a second server on the same name is refused");
     let (tx, rx) = mpsc::channel();
     serve(l, move |o| tx.send(o).is_ok());
-    assert!(ping(&chans(&["xqc", "kick:amouranth"])));
-    assert_eq!(rx.recv_timeout(Duration::from_secs(2)).unwrap(), chans(&["xqc", "kick:amouranth"]));
+    assert!(ping(&chans(&["x_q", "kick:am_sample"])));
+    assert_eq!(rx.recv_timeout(Duration::from_secs(2)).unwrap(), chans(&["x_q", "kick:am_sample"]));
     assert!(ping(&[]));
     assert!(rx.recv_timeout(Duration::from_secs(2)).unwrap().is_empty());
     // a client that says nothing holds the pipe for one deadline, then the next visitor is served
@@ -245,7 +245,7 @@ mod tests {
     use std::io::Write;
     let path = pipe_name(&std::env::var("USERNAME").unwrap_or_default());
     let big = format!("show\n{}", "open x\n".repeat(2000));
-    for bad in [&b"hello\n"[..], b"\xff\xfe", b"", big.as_bytes(), b"open xqc\nshow\n"] {
+    for bad in [&b"hello\n"[..], b"\xff\xfe", b"", big.as_bytes(), b"open x_q\nshow\n"] {
       if let Ok(mut f) = std::fs::OpenOptions::new().read(true).write(true).open(&path) {
         let _ = f.write_all(bad);
       }

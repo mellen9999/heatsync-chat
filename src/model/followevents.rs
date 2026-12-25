@@ -229,8 +229,8 @@ mod tests {
 
   #[test]
   fn a_twitch_login_stays_bare_and_any_other_platform_is_namespaced() {
-    assert_eq!(key(Platform::Twitch, "KaiCenat").as_deref(), Some("kaicenat"));
-    assert_eq!(key(Platform::Kick, "Trainwreck").as_deref(), Some("kick/trainwreck"));
+    assert_eq!(key(Platform::Twitch, "Ka_Demo1").as_deref(), Some("ka_demo1"));
+    assert_eq!(key(Platform::Kick, "Tr_example").as_deref(), Some("kick/tr_example"));
     assert_eq!(key(Platform::Youtube, "@Handle").as_deref(), Some("youtube/handle"));
     for bad in ["", "a b", &"x".repeat(26), "a/b", "with-dash"] {
       assert_eq!(key(Platform::Twitch, bad), None, "{bad}");
@@ -285,7 +285,7 @@ mod tests {
     assert_eq!(device_parse("not json"), Channels::default());
     let many = json!((0..DEVICE_MAX + 5).map(|i| format!("c{i}")).collect::<Vec<_>>()).to_string();
     assert_eq!(device_parse(&many).list.len(), DEVICE_MAX);
-    assert_eq!(split_key("xqc"), Some((Platform::Twitch, "xqc")));
+    assert_eq!(split_key("x_q"), Some((Platform::Twitch, "x_q")));
     assert_eq!(split_key("kick/b"), Some((Platform::Kick, "b")));
     assert_eq!(split_key("tiktok/b"), None);
   }
@@ -324,11 +324,11 @@ mod tests {
 
   #[test]
   fn the_checklist_keeps_listed_channels_the_follows_lack_and_a_search_narrows_it() {
-    let follows = vec![("xqc".to_owned(), "xQc".to_owned()), ("forsen".to_owned(), "Forsen".to_owned())];
-    let r = rows(&follows, &["kick/trainwreck".to_owned(), "xqc".to_owned()]);
-    assert_eq!(r.iter().map(|r| r.key.as_str()).collect::<Vec<_>>(), ["forsen", "kick/trainwreck", "xqc"]);
-    assert_eq!(filter(&r, "XQ").len(), 1);
-    assert_eq!(filter(&r, "kick train").len(), 1);
+    let follows = vec![("x_q".to_owned(), "x_q".to_owned()), ("fo_one".to_owned(), "Fo_one".to_owned())];
+    let r = rows(&follows, &["kick/tr_example".to_owned(), "x_q".to_owned()]);
+    assert_eq!(r.iter().map(|r| r.key.as_str()).collect::<Vec<_>>(), ["fo_one", "kick/tr_example", "x_q"]);
+    assert_eq!(filter(&r, "X_Q").len(), 1);
+    assert_eq!(filter(&r, "kick tr_ex").len(), 1);
     assert_eq!(filter(&r, "").len(), 3);
   }
 }

@@ -6,12 +6,12 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 fn boot() -> App {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(640, 400);
   app.relayout_body();
-  let i = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let i = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(i);
   for _ in 0..3 {
     app.redraw();
@@ -58,12 +58,12 @@ fn the_menu_removes_the_tab_at_once_and_esc_closes_it_untouched() {
   alt_m(&mut app);
   key(&mut app, Key::Named(NamedKey::Escape));
   assert!(app.tab_menu().is_none());
-  assert!(app.tabs.iter().any(|t| &*t.name == "forsen"), "esc changed nothing");
+  assert!(app.tabs.iter().any(|t| &*t.name == "fo_one"), "esc changed nothing");
   alt_m(&mut app);
   key(&mut app, Key::Character("j"));
   key(&mut app, Key::Character("j"));
   key(&mut app, Key::Named(NamedKey::Enter));
-  assert!(!app.tabs.iter().any(|t| &*t.name == "forsen"), "remove is instant");
+  assert!(!app.tabs.iter().any(|t| &*t.name == "fo_one"), "remove is instant");
 }
 
 #[test]

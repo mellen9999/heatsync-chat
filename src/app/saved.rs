@@ -293,16 +293,16 @@ mod tests {
 
   fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, mut rx) = crate::net::Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(720, 400);
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
       twitch: None,
       twitch_id: None,
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -403,7 +403,7 @@ mod tests {
     assert!(app.feed.marks.get("a1") && app.feed.marks.get("b2"));
     // restart: a new app on the same config folder
     let (net, _rx) = crate::net::Net::tap();
-    let again = App::new(net, vec!["forsen".into()], false);
+    let again = App::new(net, vec!["fo_one".into()], false);
     assert_eq!(ids(&again), ["b2", "a1"], "newest first, as the ext keeps them");
     // the list screen reads them back by id
     let (mut app, mut rx) = out();
@@ -443,7 +443,7 @@ mod tests {
     app.on_saved_gone(&["a1".into()]);
     assert_eq!(ids(&app), ["b2"]);
     let (net, _rx) = crate::net::Net::tap();
-    assert_eq!(ids(&App::new(net, vec!["forsen".into()], false)), ["b2"], "and the file");
+    assert_eq!(ids(&App::new(net, vec!["fo_one".into()], false)), ["b2"], "and the file");
   }
 
   #[test]
@@ -511,7 +511,7 @@ mod tests {
     app.on_saved_merged(&["a1".into(), "b2".into()]);
     assert_eq!(ids(&app), ["c3"]);
     let (net, _rx) = crate::net::Net::tap();
-    assert_eq!(ids(&App::new(net, vec!["forsen".into()], false)), ["c3"]);
+    assert_eq!(ids(&App::new(net, vec!["fo_one".into()], false)), ["c3"]);
     // signed in, a press goes to the account again
     tap(&mut app, "d4");
     assert!(matches!(sent(&mut rx).as_slice(), [Cmd::Social(social::Cmd::Bookmark { id, on: true })] if &**id == "d4"));

@@ -9,18 +9,18 @@ use crate::net::auth::Me;
 
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen kick:xqc yt:@abc".into()], false);
+  let mut app = App::new(net, vec!["fo_one kick:x_q yt:@abc".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
   app.on_net(NetEvent::Me(Some(Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: None,
-    names: vec!["mellen".into()],
-    kick: Some("mellen_k".into()),
-    youtube: Some("mellenyt".into()),
+    names: vec!["me_dev".into()],
+    kick: Some("me_dev_k".into()),
+    youtube: Some("me_devyt".into()),
     packs: vec![],
   })));
   app.redraw();
@@ -40,7 +40,7 @@ fn line(p: Platform, login: &str, id: &str, badges: &[&str]) -> Message {
 
 fn relay(app: &mut App, m: Message) {
   let (platform, key) =
-    if m.platform == Platform::Kick { (Platform::Kick, "xqc") } else { (Platform::Youtube, "@abc") };
+    if m.platform == Platform::Kick { (Platform::Kick, "x_q") } else { (Platform::Youtube, "@abc") };
   app.on_net(NetEvent::Relay { platform, key: key.into(), msgs: vec![m], history: false });
 }
 
@@ -56,34 +56,34 @@ fn mods(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<crate::net::m
 #[test]
 fn our_own_badge_says_whether_we_moderate_a_kick_room() {
   let (mut app, _rx) = boot();
-  assert!(!app.can_mod(Platform::Kick, "xqc"));
+  assert!(!app.can_mod(Platform::Kick, "x_q"));
   // someone else's moderator badge is not ours
   relay(&mut app, line(Platform::Kick, "bob", "1", &["moderator"]));
-  assert!(!app.can_mod(Platform::Kick, "xqc"));
+  assert!(!app.can_mod(Platform::Kick, "x_q"));
   // our line (kick folds `_` into `-`) with the badge
-  relay(&mut app, line(Platform::Kick, "mellen-k", "2", &["moderator"]));
-  assert!(app.can_mod(Platform::Kick, "xqc"));
+  relay(&mut app, line(Platform::Kick, "me-dev-k", "2", &["moderator"]));
+  assert!(app.can_mod(Platform::Kick, "x_q"));
   // not youtube (it has its own room and role), and the twitch room of the same tab is its own question
   assert!(!app.can_mod(Platform::Youtube, "@abc"));
-  assert!(!app.can_mod(Platform::Twitch, "forsen"));
+  assert!(!app.can_mod(Platform::Twitch, "fo_one"));
   // a later line without the badge: we were unmodded
-  relay(&mut app, line(Platform::Kick, "mellen-k", "3", &["subscriber"]));
-  assert!(!app.can_mod(Platform::Kick, "xqc"));
+  relay(&mut app, line(Platform::Kick, "me-dev-k", "3", &["subscriber"]));
+  assert!(!app.can_mod(Platform::Kick, "x_q"));
   // our own channel is ours before any line
-  assert!(app.can_mod(Platform::Kick, "mellen-k"));
+  assert!(app.can_mod(Platform::Kick, "me-dev-k"));
   // logging out takes it all
   app.on_net(NetEvent::Me(None));
-  assert!(!app.can_mod(Platform::Kick, "mellen-k"));
+  assert!(!app.can_mod(Platform::Kick, "me-dev-k"));
 }
 
 #[test]
 fn a_kick_lines_actions_become_kick_requests() {
   let (mut app, mut rx) = boot();
-  relay(&mut app, line(Platform::Kick, "mellen-k", "2", &["broadcaster"]));
+  relay(&mut app, line(Platform::Kick, "me-dev-k", "2", &["broadcaster"]));
   let bob = line(Platform::Kick, "bob", "m1", &[]);
   relay(&mut app, bob.clone());
   let who = app.subject_of(&bob).expect("a kick line has a person");
-  assert_eq!((who.platform, &*who.chan), (Platform::Kick, "xqc"));
+  assert_eq!((who.platform, &*who.chan), (Platform::Kick, "x_q"));
   // the menu offers delete + timeouts + ban + unban, no purge or blocked terms
   let rows: Vec<String> = app.person_rows(&who).into_iter().map(|r| r.1).collect();
   assert!(rows.iter().any(|r| r == "delete message") && rows.iter().any(|r| r == "timeout 10m"));
@@ -93,7 +93,7 @@ fn a_kick_lines_actions_become_kick_requests() {
   app.mod_run(Verb::Timeout(600), vec![who], None);
   let got = mods(&mut rx);
   assert_eq!(got.len(), 2);
-  assert!(got.iter().all(|r| r.platform == Platform::Kick && &*r.chan == "xqc" && r.room.is_none()));
+  assert!(got.iter().all(|r| r.platform == Platform::Kick && &*r.chan == "x_q" && r.room.is_none()));
   assert_eq!((got[0].verb, got[0].msg_id.as_deref()), (Verb::Delete, Some("m1")));
   assert_eq!((got[1].verb, &*got[1].login), (Verb::Timeout(600), "bob"));
 }
@@ -117,7 +117,7 @@ fn a_youtube_lines_actions_become_youtube_requests() {
   // someone else's badge is not ours; our line with one is
   relay(&mut app, line(Platform::Youtube, "bob", "y0", &["moderator"]));
   assert!(!app.can_mod(Platform::Youtube, "@abc"));
-  relay(&mut app, line(Platform::Youtube, "mellenyt", "y1", &["moderator"]));
+  relay(&mut app, line(Platform::Youtube, "me_devyt", "y1", &["moderator"]));
   assert!(app.can_mod(Platform::Youtube, "@abc") && app.can_mod(Platform::Youtube, "@ABC"));
   let mut bob = line(Platform::Youtube, "bob", "y2", &[]);
   bob.user_id = "UCabcdefghijklmnopqrstuv".into();
@@ -140,10 +140,10 @@ fn a_youtube_lines_actions_become_youtube_requests() {
   assert_eq!((got[0].msg_ts, got[0].msg_text.as_deref()), (Some(ts), Some("buy followers")));
   assert_eq!((got[1].verb, got[1].msg_ts), (Verb::Timeout(600), None));
   // our line without the badge: unmodded
-  relay(&mut app, line(Platform::Youtube, "mellenyt", "y3", &[]));
+  relay(&mut app, line(Platform::Youtube, "me_devyt", "y3", &[]));
   assert!(!app.can_mod(Platform::Youtube, "@abc"));
   // our own channel is ours before any line
-  assert!(app.can_mod(Platform::Youtube, "@mellenyt"));
+  assert!(app.can_mod(Platform::Youtube, "@me_devyt"));
 }
 
 // the line menu opens with the mod rows (line_rows puts them first); a room you don't mod has none
@@ -155,7 +155,7 @@ fn the_split_keeps_mod_rows_apart_from_a_persons_own() {
   let who = app.subject_of(&bob).expect("person");
   let (mods, own) = app.person_split(&who);
   assert!(mods.is_empty() && !own.is_empty(), "not a mod here: only the person's own rows");
-  relay(&mut app, line(Platform::Kick, "mellen-k", "2", &["broadcaster"]));
+  relay(&mut app, line(Platform::Kick, "me-dev-k", "2", &["broadcaster"]));
   let (mods, own) = app.person_split(&who);
   let m: Vec<&str> = mods.iter().map(|r| r.1.as_str()).collect();
   assert!(m.contains(&"delete message") && m.contains(&"ban"), "{m:?}");
@@ -174,7 +174,7 @@ fn the_line_menus_rows_are_drawn_in_their_actions_colour() {
   app.select(chat);
   let bob = line(Platform::Kick, "bob", "m1", &[]);
   relay(&mut app, bob);
-  relay(&mut app, line(Platform::Kick, "mellen-k", "2", &["broadcaster"]));
+  relay(&mut app, line(Platform::Kick, "me-dev-k", "2", &["broadcaster"]));
   app.redraw();
   app.row_mode();
   // the pick starts on the newest line (ours): one up is bob's

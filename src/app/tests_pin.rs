@@ -13,18 +13,18 @@ use winit::keyboard::Key;
 
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen kick:xqc yt:@abc".into()], false);
+  let mut app = App::new(net, vec!["fo_one kick:x_q yt:@abc".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
   app.on_net(NetEvent::Me(Some(Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: None,
-    names: vec!["mellen".into()],
-    kick: Some("mellen_k".into()),
-    youtube: Some("mellenyt".into()),
+    names: vec!["me_dev".into()],
+    kick: Some("me_dev_k".into()),
+    youtube: Some("me_devyt".into()),
     packs: vec![],
   })));
   app.redraw();
@@ -70,31 +70,31 @@ fn pick(app: &mut App, id: &str) {
 #[test]
 fn only_the_owner_or_a_twitch_mod_may_pin_and_kick_mods_may_not() {
   let (mut app, _rx) = boot();
-  assert!(!app.can_pin(Platform::Twitch, "forsen"));
-  assert!(!app.can_pin(Platform::Kick, "xqc"));
+  assert!(!app.can_pin(Platform::Twitch, "fo_one"));
+  assert!(!app.can_pin(Platform::Kick, "x_q"));
   // a twitch mod of the room
-  app.on_chat("forsen", Chat::Mod(true));
-  assert!(app.can_pin(Platform::Twitch, "forsen"));
+  app.on_chat("fo_one", Chat::Mod(true));
+  assert!(app.can_pin(Platform::Twitch, "fo_one"));
   // our own channels: kick folds `_` into `-`
-  assert!(app.can_pin(Platform::Twitch, "mellen"));
-  assert!(app.can_pin(Platform::Kick, "mellen-k"));
+  assert!(app.can_pin(Platform::Twitch, "me_dev"));
+  assert!(app.can_pin(Platform::Kick, "me-dev-k"));
   // a kick moderator badge on our line is not enough: the server refuses kick mods
-  let mut mine = line(Platform::Kick, "mellen-k", "k1");
+  let mut mine = line(Platform::Kick, "me-dev-k", "k1");
   mine.badges = vec![("moderator".into(), "1".into())].into();
-  app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "xqc".into(), msgs: vec![mine], history: false });
-  assert!(app.can_mod(Platform::Kick, "xqc"));
-  assert!(!app.can_pin(Platform::Kick, "xqc"));
+  app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "x_q".into(), msgs: vec![mine], history: false });
+  assert!(app.can_mod(Platform::Kick, "x_q"));
+  assert!(!app.can_pin(Platform::Kick, "x_q"));
   assert!(!app.can_pin(Platform::Youtube, "@abc"));
   app.on_net(NetEvent::Me(None));
-  assert!(!app.can_pin(Platform::Twitch, "forsen"));
+  assert!(!app.can_pin(Platform::Twitch, "fo_one"));
 }
 
 #[test]
 fn a_mods_line_menu_pins_and_a_pinned_line_offers_unpin() {
   let (mut app, mut rx) = boot();
-  app.on_chat("forsen", Chat::Mod(true));
-  app.on_chat("forsen", Chat::Msg(line(Platform::Twitch, "bob", "t1")));
-  app.on_chat("forsen", Chat::Msg(line(Platform::Twitch, "amy", "t2")));
+  app.on_chat("fo_one", Chat::Mod(true));
+  app.on_chat("fo_one", Chat::Msg(line(Platform::Twitch, "bob", "t1")));
+  app.on_chat("fo_one", Chat::Msg(line(Platform::Twitch, "amy", "t2")));
   app.redraw();
   pick(&mut app, "t1");
   app.line_menu_key();
@@ -102,17 +102,17 @@ fn a_mods_line_menu_pins_and_a_pinned_line_offers_unpin() {
   assert!(rows.iter().any(|r| r == "pin message") && !rows.iter().any(|r| r == "unpin"), "{rows:?}");
   app.pin_selected(true);
   match pins(&mut rx).as_slice() {
-    [Op::Set { platform: Platform::Twitch, chan, msg_id }] => assert_eq!((&**chan, &**msg_id), ("forsen", "t1")),
+    [Op::Set { platform: Platform::Twitch, chan, msg_id }] => assert_eq!((&**chan, &**msg_id), ("fo_one", "t1")),
     _ => panic!("one pin request"),
   }
   // the room now holds t1's pin: that line offers unpin, the other still offers pin
-  app.on_net(NetEvent::Pin { platform: Platform::Twitch, key: "forsen".into(), pin: Some(pin_of("t1")) });
+  app.on_net(NetEvent::Pin { platform: Platform::Twitch, key: "fo_one".into(), pin: Some(pin_of("t1")) });
   app.close_pop();
   app.line_menu_key();
   let rows: Vec<String> = app.pop().unwrap().menu.items.iter().map(|r| r.1.clone()).collect();
   assert!(rows.iter().any(|r| r == "unpin") && !rows.iter().any(|r| r == "pin message"), "{rows:?}");
   app.pin_selected(false);
-  assert!(matches!(pins(&mut rx).as_slice(), [Op::Clear { platform: Platform::Twitch, chan }] if &**chan == "forsen"));
+  assert!(matches!(pins(&mut rx).as_slice(), [Op::Clear { platform: Platform::Twitch, chan }] if &**chan == "fo_one"));
   app.close_pop();
   pick(&mut app, "t2");
   app.line_menu_key();
@@ -125,28 +125,28 @@ fn no_pin_row_for_a_non_mod_a_kick_mod_a_youtube_line_or_a_line_without_an_id() 
   let (mut app, _rx) = boot();
   let t = line(Platform::Twitch, "bob", "t1");
   assert_eq!(app.pin_menu(&t), None, "not a mod");
-  app.on_chat("forsen", Chat::Mod(true));
+  app.on_chat("fo_one", Chat::Mod(true));
   assert_eq!(app.pin_menu(&t), Some(false));
   assert_eq!(app.pin_menu(&line(Platform::Twitch, "bob", "")), None, "no id to pin");
   assert_eq!(app.pin_menu(&line(Platform::Youtube, "bob", "y1")), None);
   // kick: moderator is not enough
-  let mut mine = line(Platform::Kick, "mellen-k", "k1");
+  let mut mine = line(Platform::Kick, "me-dev-k", "k1");
   mine.badges = vec![("broadcaster".into(), "1".into())].into();
-  app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "xqc".into(), msgs: vec![mine], history: false });
+  app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "x_q".into(), msgs: vec![mine], history: false });
   assert_eq!(app.pin_menu(&line(Platform::Kick, "bob", "k2")), None);
 }
 
 #[test]
 fn the_bar_x_asks_a_pinner_and_just_hides_for_everyone_else() {
   let (mut app, mut rx) = boot();
-  app.on_net(NetEvent::Pin { platform: Platform::Twitch, key: "forsen".into(), pin: Some(pin_of("t1")) });
+  app.on_net(NetEvent::Pin { platform: Platform::Twitch, key: "fo_one".into(), pin: Some(pin_of("t1")) });
   // not a mod: a local hide, nothing asked, nothing sent
   app.pin_x();
   assert!(app.pop().is_none() && pins(&mut rx).is_empty());
   assert!(app.pin_bar.pins.current(&app.tabs[app.active].sources).is_none(), "hidden here");
   // a mod: asked first, esc cancels without a request
-  app.on_chat("forsen", Chat::Mod(true));
-  app.on_net(NetEvent::Pin { platform: Platform::Twitch, key: "forsen".into(), pin: Some(pin_of("t2")) });
+  app.on_chat("fo_one", Chat::Mod(true));
+  app.on_net(NetEvent::Pin { platform: Platform::Twitch, key: "fo_one".into(), pin: Some(pin_of("t2")) });
   app.pin_x();
   let rows: Vec<String> = app.pop().unwrap().menu.items.iter().map(|r| r.1.clone()).collect();
   assert_eq!(rows, ["yes, unpin", "cancel"]);
@@ -156,7 +156,7 @@ fn the_bar_x_asks_a_pinner_and_just_hides_for_everyone_else() {
   // y says yes
   app.pin_x();
   app.pop_key(Key::Character("y"));
-  assert!(matches!(pins(&mut rx).as_slice(), [Op::Clear { platform: Platform::Twitch, chan }] if &**chan == "forsen"));
+  assert!(matches!(pins(&mut rx).as_slice(), [Op::Clear { platform: Platform::Twitch, chan }] if &**chan == "fo_one"));
   // enter on the first row says yes too
   app.pin_x();
   app.pop_key(Key::Named(winit::keyboard::NamedKey::Enter));
@@ -166,7 +166,7 @@ fn the_bar_x_asks_a_pinner_and_just_hides_for_everyone_else() {
 #[test]
 fn every_answer_says_the_exts_words() {
   let (mut app, mut rx) = boot();
-  let done = |set, res| Done { platform: Platform::Twitch, chan: "forsen".into(), set, res };
+  let done = |set, res| Done { platform: Platform::Twitch, chan: "fo_one".into(), set, res };
   app.on_pin_done(done(true, Ok(Some(pin_of("t1")))));
   assert_eq!(said(&app), "pinned");
   assert!(app.pin_bar.pins.current(&app.tabs[app.active].sources).is_some(), "the answer repaints the bar");
@@ -202,7 +202,7 @@ fn a_youtube_pin_frame_shows_and_its_x_only_hides() {
     app.on_net(ev);
   }
   assert!(app.pin_bar.pins.current(&app.tabs[app.active].sources).is_some_and(|p| &*p.text == "welcome"));
-  app.on_chat("forsen", Chat::Mod(true));
+  app.on_chat("fo_one", Chat::Mod(true));
   app.pin_x();
   assert!(app.pop().is_none() && pins(&mut rx).is_empty());
   assert!(app.pin_bar.pins.current(&app.tabs[app.active].sources).is_none(), "hidden here");

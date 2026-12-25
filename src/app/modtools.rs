@@ -412,29 +412,29 @@ mod tests {
   #[test]
   fn a_mod_flips_shield_sets_automod_and_settles_unban_requests() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(720, 400);
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.select(tab);
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
     });
     app.tools_here();
     assert!(app.screen.is_none(), "not a mod");
-    app.on_chat("forsen", Chat::Mod(true));
+    app.on_chat("fo_one", Chat::Mod(true));
     app.tools_here();
-    assert_eq!(asked(&mut rx), ["forsen load"]);
+    assert_eq!(asked(&mut rx), ["fo_one load"]);
     // the permission is missing: offer it
-    app.on_net(NetEvent::Tools { chan: "forsen".into(), res: Err(Fail::Relink) });
+    app.on_net(NetEvent::Tools { chan: "fo_one".into(), res: Err(Fail::Relink) });
     app.tools_pick(Target::Allow, None);
     assert_eq!(asked(&mut rx), ["relink modsuite"]);
     app.tools_pick(Target::Retry, None);
@@ -448,7 +448,7 @@ mod tests {
       unbans: Some(vec![unban("u1", "bob"), unban("u2", "amy")]),
       chatters: Some((3, vec!["amy".into(), "bob".into(), "zed".into()])),
     };
-    app.on_net(NetEvent::Tools { chan: "forsen".into(), res: Ok(Got::Loaded(Box::new(loaded))) });
+    app.on_net(NetEvent::Tools { chan: "fo_one".into(), res: Ok(Got::Loaded(Box::new(loaded))) });
     let r = rows(&app);
     assert!(r.contains(&"shield mode [false]".to_owned()));
     assert!(r.contains(&"overall | 2".to_owned()));
@@ -456,14 +456,14 @@ mod tests {
     assert!(r.contains(&"bob: sorry".to_owned()));
     assert!(r.contains(&"# chatters · 3".to_owned()));
     app.redraw();
-    assert_eq!(asked(&mut rx), ["forsen load"]);
+    assert_eq!(asked(&mut rx), ["fo_one load"]);
     app.tools_pick(Target::Shield, None);
     app.tools_pick(Target::Level(0), Some(true));
-    assert_eq!(asked(&mut rx), ["forsen shield true"], "one ask at a time");
-    app.on_net(NetEvent::Tools { chan: "forsen".into(), res: Ok(Got::Shield(true)) });
+    assert_eq!(asked(&mut rx), ["fo_one shield true"], "one ask at a time");
+    app.on_net(NetEvent::Tools { chan: "fo_one".into(), res: Ok(Got::Shield(true)) });
     app.tools_pick(Target::Level(0), Some(true));
-    assert_eq!(asked(&mut rx), ["forsen level 0 3"]);
-    app.on_net(NetEvent::Tools { chan: "forsen".into(), res: Ok(Got::Levels([Some(3); 9])) });
+    assert_eq!(asked(&mut rx), ["fo_one level 0 3"]);
+    app.on_net(NetEvent::Tools { chan: "fo_one".into(), res: Ok(Got::Levels([Some(3); 9])) });
     // deny amy: x asks, y confirms
     let at =
       app.screen.as_ref().unwrap().mt.as_ref().unwrap().lines("").1.iter().position(|t| matches!(t, Target::Unban(1)));
@@ -471,8 +471,8 @@ mod tests {
     assert!(app.tools_key(&Key::Character("x")));
     assert!(rows(&app).contains(&"deny amy?  y yes · n no".to_owned()));
     assert!(app.tools_key(&Key::Character("y")));
-    assert_eq!(asked(&mut rx), ["forsen resolve u2 false"]);
-    app.on_net(NetEvent::Tools { chan: "forsen".into(), res: Ok(Got::Resolved("u2".into(), false)) });
+    assert_eq!(asked(&mut rx), ["fo_one resolve u2 false"]);
+    app.on_net(NetEvent::Tools { chan: "fo_one".into(), res: Ok(Got::Resolved("u2".into(), false)) });
     assert!(rows(&app).contains(&"# unban requests · 1 pending".to_owned()));
     assert_eq!(app.screen.as_ref().unwrap().mt.as_ref().unwrap().msg, "denied amy");
     // a filter narrows requests and chatters
@@ -490,11 +490,11 @@ mod tests {
     let tab = app.tabs.iter().position(|t| &*t.name == chan).unwrap();
     app.select(tab);
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -520,11 +520,11 @@ mod tests {
   #[test]
   fn an_open_mod_screen_reads_again_quietly_when_another_copy_saves() {
     use crate::net::pushed::Panel;
-    let (mut app, mut rx) = ready("forsen");
+    let (mut app, mut rx) = ready("fo_one");
     for p in [Panel::Automod, Panel::Unban] {
       app.on_net(NetEvent::ModPanel(p));
-      assert_eq!(asked(&mut rx), ["forsen load"], "{p:?}");
-      app.on_net(NetEvent::Tools { chan: "forsen".into(), res: Err(Fail::Other) });
+      assert_eq!(asked(&mut rx), ["fo_one load"], "{p:?}");
+      app.on_net(NetEvent::Tools { chan: "fo_one".into(), res: Err(Fail::Other) });
       let s = app.screen.as_ref().unwrap();
       assert_eq!(s.mt.as_ref().unwrap().view, View::Ready, "a failed quiet read changes nothing on screen");
       assert!(s.mt.as_ref().unwrap().msg.is_empty(), "and says nothing");
@@ -543,7 +543,7 @@ mod tests {
     assert!(rows(&app).contains(&"deny amy?  y yes · n no".to_owned()));
     asked(&mut rx);
     app.on_net(NetEvent::ModPanel(Panel::Unban));
-    assert_eq!(asked(&mut rx), ["forsen load"]);
+    assert_eq!(asked(&mut rx), ["fo_one load"]);
     let unban =
       |id: &str, who: &str| Unban { id: id.into(), login: who.into(), name: who.into(), text: "sorry".into(), at: 0 };
     let loaded = Loaded {
@@ -552,7 +552,7 @@ mod tests {
       unbans: Some(vec![unban("u1", "bob")]),
       chatters: Some((1, vec!["zed".into()])),
     };
-    app.on_net(NetEvent::Tools { chan: "forsen".into(), res: Ok(Got::Loaded(Box::new(loaded))) });
+    app.on_net(NetEvent::Tools { chan: "fo_one".into(), res: Ok(Got::Loaded(Box::new(loaded))) });
     let r = rows(&app);
     assert!(r.contains(&"shield mode [true]".to_owned()) && r.contains(&"overall | 3".to_owned()));
     assert!(r.contains(&"# unban requests · 1 pending".to_owned()));
@@ -560,12 +560,12 @@ mod tests {
     assert!(app.screen.as_ref().unwrap().mt.as_ref().unwrap().confirm.is_none());
     // a frame while a change of ours is in flight waits for it, then asks once
     app.tools_pick(Target::Shield, None);
-    assert_eq!(asked(&mut rx), ["forsen shield false"]);
+    assert_eq!(asked(&mut rx), ["fo_one shield false"]);
     app.on_net(NetEvent::ModPanel(Panel::Automod));
     app.on_net(NetEvent::ModPanel(Panel::Unban));
     assert!(asked(&mut rx).is_empty(), "one ask at a time");
-    app.on_net(NetEvent::Tools { chan: "forsen".into(), res: Ok(Got::Shield(false)) });
-    assert_eq!(asked(&mut rx), ["forsen load"], "once, when the change landed");
+    app.on_net(NetEvent::Tools { chan: "fo_one".into(), res: Ok(Got::Shield(false)) });
+    assert_eq!(asked(&mut rx), ["fo_one load"], "once, when the change landed");
     // no mod screen open: nothing is asked
     app.close_screen();
     asked(&mut rx);

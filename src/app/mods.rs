@@ -606,20 +606,20 @@ mod tests {
 
   fn room() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.select(tab);
     app.me = Some(crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("mellen".into()),
+      twitch: Some("me_dev".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
     });
-    app.on_chat("forsen", Chat::Mod(true));
+    app.on_chat("fo_one", Chat::Mod(true));
     (app, rx)
   }
 
@@ -632,27 +632,27 @@ mod tests {
   // as an ordinary mod request (the net sends it to the platform with that sign-in)
   fn device_room(signed_in: bool) -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
     let (net, rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.select(tab);
     assert!(app.me.is_none());
     if signed_in {
-      app.on_grant(Platform::Twitch, Some("mellen".into()));
+      app.on_grant(Platform::Twitch, Some("me_dev".into()));
     }
-    app.on_chat("forsen", Chat::Mod(true));
+    app.on_chat("fo_one", Chat::Mod(true));
     (app, rx)
   }
 
   #[test]
   fn a_send_only_sign_in_moderates_where_the_room_says_we_do_and_a_bare_app_does_not() {
     let (mut app, mut rx) = device_room(true);
-    assert!(app.can_mod(Platform::Twitch, "forsen"));
+    assert!(app.can_mod(Platform::Twitch, "fo_one"));
     assert!(!app.can_mod(Platform::Youtube, "@abc"), "youtube moderation is heatsync's");
     typed(&mut app, "/ban bob");
     assert_eq!(bans(&mut rx), [("bob".to_owned(), None)]);
     // nothing signed in at all: the same words as ever, and nothing goes
     let (mut app, mut rx) = device_room(false);
-    assert!(!app.can_mod(Platform::Twitch, "forsen"));
+    assert!(!app.can_mod(Platform::Twitch, "fo_one"));
     typed(&mut app, "/ban bob");
     assert!(bans(&mut rx).is_empty());
     let said = app.tabs[app.active].view.msgs().next_back().map(|m| m.body.to_string()).unwrap_or_default();
@@ -665,7 +665,7 @@ mod tests {
     while rx.try_recv().is_ok() {}
     app.on_mod_done(Done {
       platform: Platform::Twitch,
-      chan: "forsen".into(),
+      chan: "fo_one".into(),
       verb: Verb::Ban,
       login: "bob".into(),
       msg_id: None,
@@ -681,7 +681,7 @@ mod tests {
     while rx.try_recv().is_ok() {}
     app.on_mod_done(Done {
       platform: Platform::Youtube,
-      chan: "forsen".into(),
+      chan: "fo_one".into(),
       verb: Verb::Ban,
       login: "bob".into(),
       msg_id: None,

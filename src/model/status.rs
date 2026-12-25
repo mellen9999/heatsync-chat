@@ -67,13 +67,13 @@ mod tests {
 
   #[test]
   fn reads_twitchs_answer() {
-    let v = json!({"data": {"user": {"displayName": "forsen", "stream": {"type": "live", "viewersCount": 12345,
+    let v = json!({"data": {"user": {"displayName": "fo_one", "stream": {"type": "live", "viewersCount": 12345,
       "createdAt": "2026-11-03T10:00:00Z", "game": {"name": "Just\nChatting"}},
       "broadcastSettings": {"title": "hi", "language": "en"}}}});
     let i = parse(&v).unwrap();
-    assert_eq!((&*i.name, &*i.title, &*i.game, &*i.lang), ("forsen", "hi", "Just Chatting", "en"));
+    assert_eq!((&*i.name, &*i.title, &*i.game, &*i.lang), ("fo_one", "hi", "Just Chatting", "en"));
     assert_eq!(i.live.map(|l| l.0), Some(12345));
-    let off = json!({"data": {"user": {"displayName": "forsen", "stream": null, "broadcastSettings": {"title": "x"}}}});
+    let off = json!({"data": {"user": {"displayName": "fo_one", "stream": null, "broadcastSettings": {"title": "x"}}}});
     assert_eq!(parse(&off).unwrap().live, None);
     assert!(parse(&json!({"data": {"user": null}})).is_none());
     assert!(parse(&json!("junk")).is_none());
@@ -81,8 +81,8 @@ mod tests {
 
   #[test]
   fn heatsyncs_live_lookup_stands_in_when_twitchs_gql_is_gone() {
-    let live = parse_server(&json!({"isLive": true, "exists": true, "viewerCount": 1234, "title": "a title", "gameName": "chess", "displayName": "Forsen"})).unwrap();
-    assert_eq!((live.live, &*live.name, &*live.game, &*live.lang), (Some((1234, 0)), "Forsen", "chess", ""));
+    let live = parse_server(&json!({"isLive": true, "exists": true, "viewerCount": 1234, "title": "a title", "gameName": "chess", "displayName": "Fo_one"})).unwrap();
+    assert_eq!((live.live, &*live.name, &*live.game, &*live.lang), (Some((1234, 0)), "Fo_one", "chess", ""));
     assert_eq!(parse_server(&json!({"isLive": false})).unwrap().live, None);
     // no such channel, and junk
     assert!(parse_server(&json!({"isLive": false, "exists": false})).is_none());

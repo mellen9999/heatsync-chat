@@ -26,38 +26,38 @@ fn said(plat: Platform, id: &str, nick: &str, color: u32, body: &str) -> Message
 
 pub(super) fn scene() -> App {
   let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec!["xqc".into(), "kaicenat".into(), "forsen".into()], false);
+  let mut app = App::new(net, vec!["x_q".into(), "ka_demo1".into(), "fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(900, 640);
   app.relayout_body();
   let t = |app: &App, n: &str| app.tabs.iter().position(|t| &*t.name == n).unwrap();
-  let (xqc, kai) = (t(&app, "xqc"), t(&app, "kaicenat"));
+  let (x_q, kai) = (t(&app, "x_q"), t(&app, "ka_demo1"));
   app.select(kai);
   let tw = Platform::Twitch;
-  app.on_chat("kaicenat", Chat::Msg(said(tw, "1", "averycool", 0xffff00, "Kai")));
-  app.on_chat("kaicenat", Chat::Msg(said(tw, "2", "idk_82o1", 0xff00ff, "!followage")));
+  app.on_chat("ka_demo1", Chat::Msg(said(tw, "1", "averycool", 0xffff00, "Kai")));
+  app.on_chat("ka_demo1", Chat::Msg(said(tw, "2", "idk_82o1", 0xff00ff, "!followage")));
   let mut r = said(tw, "3", "Fossabot", 0x8888ff, "@idk_82o1 has been following for 2 years");
   r.reply_to = Some("idk_82o1".into());
   r.reply_text = Some("!followage".into());
-  app.on_chat("kaicenat", Chat::Msg(r));
-  app.on_chat("kaicenat", Chat::Msg(said(tw, "4", "averycool", 0xffff00, "Meeeeee")));
+  app.on_chat("ka_demo1", Chat::Msg(r));
+  app.on_chat("ka_demo1", Chat::Msg(said(tw, "4", "averycool", 0xffff00, "Meeeeee")));
   let mut sub = Message::system(now_ms(), tw, "★ tico_xo subscribed at Tier 1. They've subscribed for 19 months!");
   sub.extra().notice = Notice::Sub;
-  app.on_chat("kaicenat", Chat::Msg(sub));
+  app.on_chat("ka_demo1", Chat::Msg(sub));
   let mut first = said(tw, "5", "newbie", 0x00ff00, "hi first time here");
   first.flags |= flag::FIRST;
-  app.on_chat("kaicenat", Chat::Msg(first));
-  let mut me = said(tw, "6", "bob", 0x00ffff, "@mellen look at this");
+  app.on_chat("ka_demo1", Chat::Msg(first));
+  let mut me = said(tw, "6", "bob", 0x00ffff, "@me_dev look at this");
   me.flags |= flag::ALERT;
-  app.on_chat("kaicenat", Chat::Msg(me));
+  app.on_chat("ka_demo1", Chat::Msg(me));
   app.on_chat(
-    "kaicenat",
+    "ka_demo1",
     Chat::Msg(said(Platform::Kick, "7", "bmac2525", 0x00ff00, "prob a break. until a new contract")),
   );
-  app.on_chat("kaicenat", Chat::Msg(said(tw, "8", "sun_tres", 0xff8700, "yo chat")));
-  app.on_chat("xqc", Chat::Msg(said(tw, "9", "x", 0xff0000, "unread in xqc")));
-  let _ = xqc;
+  app.on_chat("ka_demo1", Chat::Msg(said(tw, "8", "sun_tres", 0xff8700, "yo chat")));
+  app.on_chat("x_q", Chat::Msg(said(tw, "9", "x", 0xff0000, "unread in x_q")));
+  let _ = x_q;
   for t in &mut app.tabs {
     t.view.resize(900);
   }
@@ -185,7 +185,7 @@ fn add(actor: Option<&str>) -> serde_json::Value {
 
 #[test]
 fn a_7tv_row_reads_white_words_on_a_yellow_label_and_no_empty_name_head() {
-  let app = edit_room("kick:xqc", "xqc", add(None));
+  let app = edit_room("kick:x_q", "x_q", add(None));
   let px = olive_rows(&app);
   assert!(!px.is_empty(), "the row is olive");
   assert!(count(&px, yellow) > 0, "the label is yellow");
@@ -205,17 +205,17 @@ fn a_7tv_row_reads_white_words_on_a_yellow_label_and_no_empty_name_head() {
 
 #[test]
 fn a_7tv_row_names_its_editor_on_a_black_cutout() {
-  let app = edit_room("kick:xqc", "xqc", add(Some("Ed")));
+  let app = edit_room("kick:x_q", "x_q", add(Some("Ed")));
   let px = olive_rows(&app);
   assert!(count(&px, black) > 0, "the editor's name sits on a cutout");
   assert!(count(&px, yellow) > 0, "the label is yellow");
-  let bare = olive_rows(&edit_room("kick:xqc", "xqc", add(None)));
+  let bare = olive_rows(&edit_room("kick:x_q", "x_q", add(None)));
   assert!(count(&px, white) > count(&bare, white), "the editor's name is drawn, white, on top of the emote's");
 }
 
 #[test]
 fn a_7tv_row_wears_no_platform_mark_in_any_tab() {
-  for (spec, key) in [("kick:xqc", "xqc"), ("forsen", "forsen")] {
+  for (spec, key) in [("kick:x_q", "x_q"), ("fo_one", "fo_one")] {
     let px = olive_rows(&edit_room(spec, key, add(None)));
     let marks: [(&str, Is); 3] =
       [("T", |r, _, b| b > r + 0x10), ("K", |r, g, _| g > r + 0x30), ("Y", |r, g, _| r > g + 0x30)];

@@ -9,7 +9,7 @@ type Asked = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 
 fn boot() -> (App, Asked) {
   let (net, asked) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -19,11 +19,11 @@ fn boot() -> (App, Asked) {
 
 fn login(app: &mut App) {
   app.on_net(NetEvent::Me(Some(crate::net::auth::Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
     twitch: None,
     twitch_id: Some(77),
-    names: vec!["mellen".into()],
+    names: vec!["me_dev".into()],
     kick: None,
     youtube: None,
     packs: vec![],
@@ -96,7 +96,7 @@ fn signed_out_a_follow_is_kept_on_the_device_sends_nothing_and_survives_a_restar
   assert!(s.iter().any(|l| l.contains("#irl #gaming")), "newest first, once each: {s:?}");
   // restart: a new app on the same config folder
   let (net, _rx) = crate::net::Net::tap();
-  let again = App::new(net, vec!["forsen".into()], false);
+  let again = App::new(net, vec!["fo_one".into()], false);
   assert_eq!(again.local_tags.newest(), ["irl", "gaming"]);
   run(&mut app, "/untag gaming");
   run(&mut app, "/tags");
@@ -137,7 +137,7 @@ fn a_login_moves_the_device_tags_oldest_first_and_only_what_the_account_took_lea
   app.on_tags_merged(&["gaming".into(), "irl".into()]);
   assert_eq!(app.local_tags.oldest(), [Box::<str>::from("speedrun")]);
   let (net, _rx) = crate::net::Net::tap();
-  assert_eq!(App::new(net, vec!["forsen".into()], false).local_tags.oldest(), [Box::<str>::from("speedrun")]);
+  assert_eq!(App::new(net, vec!["fo_one".into()], false).local_tags.oldest(), [Box::<str>::from("speedrun")]);
   // signed in, a press goes to the account again
   run(&mut app, "/tag music");
   assert_eq!(asks(&mut asked), [Op::Follow("music".into())]);

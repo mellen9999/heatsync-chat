@@ -85,8 +85,8 @@ mod tests {
 
   #[test]
   fn sub_pages() {
-    assert_eq!(sub_page(Platform::Twitch, "forsen").as_deref(), Some("https://www.twitch.tv/subs/forsen"));
-    assert_eq!(sub_page(Platform::Kick, "xqc").as_deref(), Some("https://kick.com/xqc"));
+    assert_eq!(sub_page(Platform::Twitch, "fo_one").as_deref(), Some("https://www.twitch.tv/subs/fo_one"));
+    assert_eq!(sub_page(Platform::Kick, "x_q").as_deref(), Some("https://kick.com/x_q"));
     assert_eq!(
       sub_page(Platform::Youtube, "@lofi").as_deref(),
       Some("https://www.youtube.com/@lofi?sub_confirmation=1")
@@ -148,7 +148,7 @@ mod tests {
 
   #[test]
   fn stream_pages() {
-    assert_eq!(stream(Platform::Twitch, "xqc").as_deref(), Some("https://www.twitch.tv/xqc"));
+    assert_eq!(stream(Platform::Twitch, "x_q").as_deref(), Some("https://www.twitch.tv/x_q"));
     assert_eq!(stream(Platform::Kick, "some-one").as_deref(), Some("https://kick.com/some-one"));
     assert_eq!(stream(Platform::Youtube, "@h.x").as_deref(), Some("https://www.youtube.com/@h.x/live"));
     assert_eq!(stream(Platform::Youtube, "UCabc").as_deref(), Some("https://www.youtube.com/channel/UCabc/live"));

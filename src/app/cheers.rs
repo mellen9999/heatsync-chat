@@ -48,20 +48,20 @@ mod tests {
   #[test]
   fn the_first_cheer_line_of_a_room_asks_once_and_a_plain_line_never_does() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     let _ = asked(&mut rx);
-    app.ask_cheers("Forsen", &cheer(0));
+    app.ask_cheers("Fo_one", &cheer(0));
     assert!(asked(&mut rx).is_empty());
-    app.ask_cheers("Forsen", &cheer(100));
-    app.ask_cheers("Forsen", &cheer(100));
-    assert_eq!(asked(&mut rx), ["forsen".into()]);
+    app.ask_cheers("Fo_one", &cheer(100));
+    app.ask_cheers("Fo_one", &cheer(100));
+    assert_eq!(asked(&mut rx), ["fo_one".into()]);
     // the answer: nothing usable waits, art draws what is on screen again
-    app.on_net(NetEvent::Cheermotes { room: "forsen".into(), art: None });
-    app.ask_cheers("Forsen", &cheer(100));
+    app.on_net(NetEvent::Cheermotes { room: "fo_one".into(), art: None });
+    app.ask_cheers("Fo_one", &cheer(100));
     assert!(asked(&mut rx).is_empty(), "an empty answer backs off");
     let mut other = cheer(100);
     other.platform = Platform::Kick;
-    app.ask_cheers("xqc", &other);
+    app.ask_cheers("x_q", &other);
     assert!(asked(&mut rx).is_empty(), "twitch only");
   }
 }

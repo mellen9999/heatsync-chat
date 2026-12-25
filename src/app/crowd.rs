@@ -121,7 +121,7 @@ mod tests {
   #[test]
   fn the_crowds_names_stay_out_of_their_channels_tab_and_the_switch_takes_it_back() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
     // the crowd asks sent so far, as (platform, room, threshold), by room
     let mut asks = || {
       let mut got: Vec<(Platform, String, u32)> = vec![];
@@ -140,30 +140,30 @@ mod tests {
     assert!(asks().is_empty(), "off: nothing is asked");
     app.set.community_mutes = true;
     app.crowd_tick(t0);
-    assert_eq!(asks(), [(Platform::Twitch, "forsen".into(), 25), (Platform::Twitch, "xqc".into(), 25)]);
+    assert_eq!(asks(), [(Platform::Twitch, "fo_one".into(), 25), (Platform::Twitch, "x_q".into(), 25)]);
     app.crowd_tick(t0 + Duration::from_secs(60));
     assert!(asks().is_empty(), "once in ten minutes");
     app.crowd_tick(t0 + EVERY + Duration::from_secs(1));
     assert_eq!(asks().len(), 2, "then again");
-    app.on_chat("forsen", crate::net::irc::Chat::Msg(said("troll", "spam")));
-    app.on_chat("forsen", crate::net::irc::Chat::Msg(said("amy", "hi")));
-    app.on_chat("xqc", crate::net::irc::Chat::Msg(said("troll", "spam too")));
-    app.on_crowd(Platform::Twitch, "forsen".into(), Some(["troll".into()].into()));
-    assert_eq!(shown(&app, "forsen"), ["hi"], "the crowd's name is quiet where the crowd muted it");
-    assert_eq!(shown(&app, "xqc"), ["spam too"], "and nowhere else");
+    app.on_chat("fo_one", crate::net::irc::Chat::Msg(said("troll", "spam")));
+    app.on_chat("fo_one", crate::net::irc::Chat::Msg(said("amy", "hi")));
+    app.on_chat("x_q", crate::net::irc::Chat::Msg(said("troll", "spam too")));
+    app.on_crowd(Platform::Twitch, "fo_one".into(), Some(["troll".into()].into()));
+    assert_eq!(shown(&app, "fo_one"), ["hi"], "the crowd's name is quiet where the crowd muted it");
+    assert_eq!(shown(&app, "x_q"), ["spam too"], "and nowhere else");
     // a failed ask keeps the list; a line of yours is never hidden
-    app.on_crowd(Platform::Twitch, "forsen".into(), None);
-    assert_eq!(shown(&app, "forsen"), ["hi"]);
+    app.on_crowd(Platform::Twitch, "fo_one".into(), None);
+    assert_eq!(shown(&app, "fo_one"), ["hi"]);
     let mut own = said("troll", "mine");
     own.flags |= crate::model::message::flag::OWN;
-    app.on_chat("forsen", crate::net::irc::Chat::Msg(own));
-    assert_eq!(shown(&app, "forsen"), ["hi", "mine"]);
+    app.on_chat("fo_one", crate::net::irc::Chat::Msg(own));
+    assert_eq!(shown(&app, "fo_one"), ["hi", "mine"]);
     // off: every list drops at the next look, and the lines are back
     app.set.community_mutes = false;
     app.crowd_tick(t0 + EVERY * 2);
-    assert_eq!(shown(&app, "forsen"), ["spam", "hi", "mine"]);
+    assert_eq!(shown(&app, "fo_one"), ["spam", "hi", "mine"]);
     // an answer that lands after the switch went off is nobody's
-    app.on_crowd(Platform::Twitch, "forsen".into(), Some(["amy".into()].into()));
-    assert_eq!(shown(&app, "forsen").len(), 3);
+    app.on_crowd(Platform::Twitch, "fo_one".into(), Some(["amy".into()].into()));
+    assert_eq!(shown(&app, "fo_one").len(), 3);
   }
 }

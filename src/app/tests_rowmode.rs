@@ -5,7 +5,7 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 fn boot() -> App {
   let (net, _rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen".into(), "xqc".into()], false);
+  let mut app = App::new(net, vec!["fo_one".into(), "x_q".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(720, 400);
@@ -41,7 +41,7 @@ fn alt_brackets_step_the_tabs_and_wrap() {
 #[test]
 fn alt_r_picks_a_line_and_its_keys_stay_out_of_the_box() {
   let mut app = boot();
-  let f = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let f = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(f);
   for i in 0..3 {
     let mut m = Message::system(i + 1, Platform::Twitch, "");
@@ -68,7 +68,7 @@ fn alt_r_picks_a_line_and_its_keys_stay_out_of_the_box() {
 #[test]
 fn row_mode_g_and_home_jump_to_the_first_line_and_shift_g_and_end_to_the_last() {
   let mut app = boot();
-  let f = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let f = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(f);
   for i in 0..5 {
     let mut m = Message::system(i + 1, Platform::Twitch, "");
@@ -94,7 +94,7 @@ fn row_mode_g_and_home_jump_to_the_first_line_and_shift_g_and_end_to_the_last() 
 #[test]
 fn home_and_end_reach_the_list_from_an_empty_box_and_move_the_caret_otherwise() {
   let mut app = boot();
-  let f = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let f = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   app.select(f);
   for i in 0..60 {
     let mut m = Message::system(i + 1, Platform::Twitch, "");

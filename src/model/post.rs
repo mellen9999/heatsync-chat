@@ -507,8 +507,8 @@ mod tests {
     v["platform"] = json!("twitch");
     assert_eq!(parse(&v).unwrap().paint, Some(PaintId::Twitch(7)));
     assert_eq!(&*message(&parse(&v).unwrap(), None, false).user_id, "7");
-    v["user_id"] = json!(37005319);
-    assert_eq!(parse(&v).unwrap().paint, Some(PaintId::Twitch(37005319)));
+    v["user_id"] = json!(10000003);
+    assert_eq!(parse(&v).unwrap().paint, Some(PaintId::Twitch(10000003)));
     // the same number on kick or as a native account is not the twitch chatter
     v["user_id"] = json!("7");
     v["platform"] = json!("kick");
@@ -637,9 +637,9 @@ mod tests {
   #[test]
   fn a_posts_7tv_avif_ref_draws_as_its_webp() {
     // a real feed post's shape: the server stores the emote under its avif url, and the app only decodes webp
-    let v = json!({"base36_id": "00abc2", "username": "u", "content": "forsenLaughingAtYou\nhttps://heatsync.org/x",
-      "emote_refs": {"forsenLaughingAtYou": {"url": "https://cdn.7tv.app/emote/01FAPXA3FR0004HKF2ZK1PS3QN/1x.avif",
-        "name": "forsenLaughingAtYou", "provider": "7tv", "zeroWidth": false}}});
+    let v = json!({"base36_id": "00abc2", "username": "u", "content": "fo_oneLaughingAtYou\nhttps://heatsync.org/x",
+      "emote_refs": {"fo_oneLaughingAtYou": {"url": "https://cdn.7tv.app/emote/01FAPXA3FR0004HKF2ZK1PS3QN/1x.avif",
+        "name": "fo_oneLaughingAtYou", "provider": "7tv", "zeroWidth": false}}});
     let p = parse(&v).unwrap();
     assert_eq!(&*p.refs[0].1, "https://cdn.7tv.app/emote/01FAPXA3FR0004HKF2ZK1PS3QN/1x.webp");
   }

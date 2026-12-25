@@ -10,21 +10,21 @@ use winit::keyboard::{Key, NamedKey};
 
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
-  let mut app = App::new(net, vec!["forsen kick:xqc yt:@abc".into()], false);
+  let mut app = App::new(net, vec!["fo_one kick:x_q yt:@abc".into()], false);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
   app.on_net(NetEvent::Me(Some(Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: None,
-    names: vec!["mellen".into()],
-    kick: Some("mellen_k".into()),
+    names: vec!["me_dev".into()],
+    kick: Some("me_dev_k".into()),
     youtube: None,
     packs: vec![],
   })));
-  app.on_chat("forsen", Chat::Mod(true));
+  app.on_chat("fo_one", Chat::Mod(true));
   app.redraw();
   while rx.try_recv().is_ok() {}
   (app, rx)
@@ -40,11 +40,11 @@ fn line(p: Platform, id: &str, body: &str, age_s: i64) -> Message {
 }
 
 fn twitch(app: &mut App, m: Message) {
-  app.on_chat("forsen", Chat::Msg(m));
+  app.on_chat("fo_one", Chat::Msg(m));
 }
 
 fn kick(app: &mut App, m: Message) {
-  app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "xqc".into(), msgs: vec![m], history: false });
+  app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "x_q".into(), msgs: vec![m], history: false });
 }
 
 fn said(app: &App) -> String {
@@ -82,7 +82,7 @@ fn it_picks_recent_standing_lines_with_the_term_from_both_platforms_once_each() 
   twitch(&mut app, line(Platform::Twitch, "t4", "buy gone", 2));
   app.tabs[app.active].chat().clear_msg("t4");
   typed(&mut app, "/nuke buy");
-  assert_eq!(head(&app).as_deref(), Some("delete 2 messages matching \"buy\" in #forsen?"));
+  assert_eq!(head(&app).as_deref(), Some("delete 2 messages matching \"buy\" in #fo_one?"));
   let rows: Vec<String> = app.pop().unwrap().menu.items.iter().map(|r| r.1.clone()).collect();
   assert_eq!(rows, ["delete", "cancel"]);
   // enter on "nuke": one paced job with a delete for each of the two lines, in the right rooms
@@ -93,7 +93,7 @@ fn it_picks_recent_standing_lines_with_the_term_from_both_platforms_once_each() 
   assert_eq!(term, "buy");
   let rooms: Vec<(Platform, String, String)> =
     reqs.iter().map(|r| (r.platform, r.chan.to_string(), r.msg_id.as_deref().unwrap_or("").to_string())).collect();
-  assert_eq!(rooms, [(Platform::Twitch, "forsen".into(), "t1".into()), (Platform::Kick, "xqc".into(), "k1".into())]);
+  assert_eq!(rooms, [(Platform::Twitch, "fo_one".into(), "t1".into()), (Platform::Kick, "x_q".into(), "k1".into())]);
   assert!(reqs.iter().all(|r| r.verb == crate::model::modcmd::Verb::Delete));
   assert_eq!(said(&app), "deleting 2 messages\u{2026}");
 }
@@ -106,7 +106,7 @@ fn a_longer_window_reaches_further_back_and_one_line_reads_singular() {
   assert_eq!(said(&app), "/nuke: no messages matching \"buy\" in the last 30s");
   assert!(app.pop().is_none() && nukes(&mut rx).is_empty());
   typed(&mut app, "/nuke BUY 200");
-  assert_eq!(head(&app).as_deref(), Some("delete 1 message matching \"BUY\" in #forsen?"));
+  assert_eq!(head(&app).as_deref(), Some("delete 1 message matching \"BUY\" in #fo_one?"));
   // esc: nothing goes
   app.pop_key(Key::Named(NamedKey::Escape));
   assert!(nukes(&mut rx).is_empty());
@@ -119,7 +119,7 @@ fn more_than_a_hundred_keeps_the_oldest_hundred_and_says_so() {
     twitch(&mut app, line(Platform::Twitch, &format!("m{i}"), "spam spam", 10));
   }
   typed(&mut app, "/nuke spam");
-  assert_eq!(head(&app).as_deref(), Some("delete 100+ (capped from 130) messages matching \"spam\" in #forsen?"));
+  assert_eq!(head(&app).as_deref(), Some("delete 100+ (capped from 130) messages matching \"spam\" in #fo_one?"));
   app.pop_key(Key::Named(NamedKey::Enter));
   let (reqs, _) = nukes(&mut rx).remove(0);
   assert_eq!(reqs.len(), 100);
@@ -145,9 +145,9 @@ fn the_ext_errors_in_the_ext_order() {
   yt.dpi = 1.0;
   yt.resized(520, 300);
   yt.me = Some(Me {
-    username: "mellen".into(),
+    username: "me_dev".into(),
     platform: "twitch".into(),
-    twitch: Some("mellen".into()),
+    twitch: Some("me_dev".into()),
     twitch_id: None,
     names: vec![],
     kick: None,
@@ -166,7 +166,7 @@ fn the_summary_counts_what_landed_and_kick_lines_go_grey() {
   kick(&mut app, line(Platform::Kick, "k1", "buy", 3));
   app.redraw();
   let done = |ok: Vec<(Platform, Box<str>, Box<str>)>, fail| NukeDone { term: "buy".into(), total: 3, ok, fail };
-  app.on_nuke_done(done(vec![(Platform::Kick, "xqc".into(), "k1".into())], Some(Fail::Other("rate".into()))));
+  app.on_nuke_done(done(vec![(Platform::Kick, "x_q".into(), "k1".into())], Some(Fail::Other("rate".into()))));
   assert_eq!(said(&app), "delete failed: rate");
   let all: Vec<String> = app.tabs[app.active].view.msgs().map(|m| m.body.to_string()).collect();
   assert!(all.iter().any(|b| b == "deleted 1/3 matching \"buy\""), "{all:?}");

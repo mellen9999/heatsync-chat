@@ -138,11 +138,11 @@ mod tests {
 
   fn me() -> crate::net::auth::Me {
     crate::net::auth::Me {
-      username: "mellen".into(),
+      username: "me_dev".into(),
       platform: "twitch".into(),
-      twitch: Some("forsen".into()),
+      twitch: Some("fo_one".into()),
       twitch_id: Some(1),
-      names: vec!["mellen".into()],
+      names: vec!["me_dev".into()],
       kick: None,
       youtube: None,
       packs: vec![],
@@ -161,8 +161,8 @@ mod tests {
   #[test]
   fn the_commands_reach_the_net_with_their_shapes() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.select(tab);
     typed(&mut app, "/vip bob");
     assert!(asked(&mut rx).is_empty(), "logged out");
@@ -184,16 +184,16 @@ mod tests {
     assert_eq!(
       asked(&mut rx),
       [
-        "forsen Announce { color: \"blue\", text: \"hello\" }",
-        "forsen Vip(\"bob\", false)",
-        "forsen Mod(\"bob\", true)",
+        "fo_one Announce { color: \"blue\", text: \"hello\" }",
+        "fo_one Vip(\"bob\", false)",
+        "fo_one Mod(\"bob\", true)",
         " Color(\"orange_red\")",
-        "forsen Poll { title: \"best\", choices: [\"a\", \"b\"], secs: 60 }",
-        "forsen Prediction { title: \"win?\", outcomes: [\"yes\", \"no\"], secs: 120 }",
-        "forsen EndPoll",
-        "forsen Lock",
-        "forsen Resolve(2)",
-        "forsen Cancel",
+        "fo_one Poll { title: \"best\", choices: [\"a\", \"b\"], secs: 60 }",
+        "fo_one Prediction { title: \"win?\", outcomes: [\"yes\", \"no\"], secs: 120 }",
+        "fo_one EndPoll",
+        "fo_one Lock",
+        "fo_one Resolve(2)",
+        "fo_one Cancel",
       ]
     );
   }
@@ -201,24 +201,24 @@ mod tests {
   #[test]
   fn announce_needs_mod_and_a_twitch_tab() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["xqc".into()], false);
-    let tab = app.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
+    let mut app = App::new(net, vec!["x_q".into()], false);
+    let tab = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
     app.select(tab);
     app.me = Some(me());
     typed(&mut app, "/announce hi");
-    assert!(asked(&mut rx).is_empty(), "not a mod in xqc");
-    app.on_chat("xqc", Chat::Mod(true));
+    assert!(asked(&mut rx).is_empty(), "not a mod in x_q");
+    app.on_chat("x_q", Chat::Mod(true));
     typed(&mut app, "/announce hi");
-    assert_eq!(asked(&mut rx), ["xqc Announce { color: \"primary\", text: \"hi\" }"]);
+    assert_eq!(asked(&mut rx), ["x_q Announce { color: \"primary\", text: \"hi\" }"]);
   }
 
   #[test]
   fn a_missing_permission_asks_for_the_right_pack() {
     let (net, mut rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
+    let mut app = App::new(net, vec!["fo_one".into()], false);
     app.me = Some(me());
     let relink = |app: &mut App, cmd: Cmd| {
-      app.on_net(NetEvent::Chan { chan: "forsen".into(), cmd, res: Err(Oops(Fail::Relink, "".into())) })
+      app.on_net(NetEvent::Chan { chan: "fo_one".into(), cmd, res: Err(Oops(Fail::Relink, "".into())) })
     };
     relink(&mut app, Cmd::Color("red".into()));
     relink(&mut app, Cmd::Vip("bob".into(), true));
@@ -230,15 +230,15 @@ mod tests {
   #[test]
   fn answers_read_plainly() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
-    let tab = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    let tab = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
     app.select(tab);
     let go = |app: &mut App, cmd: Cmd, res: Result<Done, Oops>| {
-      app.on_net(NetEvent::Chan { chan: "forsen".into(), cmd, res });
+      app.on_net(NetEvent::Chan { chan: "fo_one".into(), cmd, res });
       said(app)
     };
-    assert_eq!(go(&mut app, Cmd::Vip("bob".into(), true), Ok(Done::Plain)), "bob is now a vip in forsen");
-    assert_eq!(go(&mut app, Cmd::Mod("bob".into(), false), Ok(Done::Plain)), "bob is no longer a moderator in forsen");
+    assert_eq!(go(&mut app, Cmd::Vip("bob".into(), true), Ok(Done::Plain)), "bob is now a vip in fo_one");
+    assert_eq!(go(&mut app, Cmd::Mod("bob".into(), false), Ok(Done::Plain)), "bob is no longer a moderator in fo_one");
     assert_eq!(
       go(&mut app, Cmd::Vip("bob".into(), true), Err(Fail::NotMod.into())),
       "only the broadcaster can do this"
@@ -254,9 +254,9 @@ mod tests {
   #[test]
   fn the_broadcaster_is_you_in_your_own_room() {
     let (net, _rx) = Net::tap();
-    let mut app = App::new(net, vec!["forsen".into()], false);
-    assert!(!app.is_caster("forsen"));
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    assert!(!app.is_caster("fo_one"));
     app.me = Some(me());
-    assert!(app.is_caster("Forsen") && !app.is_caster("xqc"));
+    assert!(app.is_caster("Fo_one") && !app.is_caster("x_q"));
   }
 }

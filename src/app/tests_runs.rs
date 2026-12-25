@@ -8,27 +8,27 @@ use winit::keyboard::{Key, NamedKey};
 
 fn app() -> App {
   let (net, _rx) = Net::tap();
-  let mut a = App::new(net, vec!["forsen".into()], false);
+  let mut a = App::new(net, vec!["fo_one".into()], false);
   a.dpi = 1.0;
   a.res.set_scale(a.scale());
   a.resized(720, 400);
-  let i = a.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
+  let i = a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   a.select(i);
   a
 }
 
 fn out(a: &mut App, who: &str) {
-  a.on_chat("forsen", Chat::ClearUser { login: who.into(), secs: Some(60) });
+  a.on_chat("fo_one", Chat::ClearUser { login: who.into(), secs: Some(60) });
 }
 
 fn ban(a: &mut App, who: &str) {
-  a.on_chat("forsen", Chat::ClearUser { login: who.into(), secs: None });
+  a.on_chat("fo_one", Chat::ClearUser { login: who.into(), secs: None });
 }
 
 fn say(a: &mut App, who: &str, body: &str) {
   let mut m = Message::system(now_ms(), Platform::Twitch, "x");
   (m.kind, m.login, m.nick, m.body, m.id) = (MsgKind::Chat, who.into(), who.into(), body.into(), body.into());
-  a.on_chat("forsen", Chat::Msg(m));
+  a.on_chat("fo_one", Chat::Msg(m));
 }
 
 fn bodies(a: &App) -> Vec<String> {
@@ -149,18 +149,18 @@ fn a_storm_stays_one_bounded_row() {
 #[test]
 fn a_kick_removal_folds_the_same_way() {
   let (net, _rx) = Net::tap();
-  let mut a = App::new(net, vec!["kick:xqc".into()], false);
+  let mut a = App::new(net, vec!["kick:x_q".into()], false);
   a.resized(720, 400);
   for who in ["a", "b"] {
     a.on_net(NetEvent::RelayClear {
       platform: Platform::Kick,
-      key: "xqc".into(),
+      key: "x_q".into(),
       login: who.into(),
       penalty: crate::model::runs::Penalty::Timeout(Some(30)),
       by: "".into(),
     });
   }
-  let i = a.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
+  let i = a.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
   assert_eq!(a.tabs[i].view.bodies(), ["▸ 2 people timed out"]);
 }
 
@@ -169,9 +169,9 @@ fn a_kick_removal_folds_the_same_way() {
 #[test]
 fn a_kick_unban_lifts_the_grey_and_says_so() {
   let (net, _rx) = Net::tap();
-  let mut a = App::new(net, vec!["kick:xqc".into()], false);
+  let mut a = App::new(net, vec!["kick:x_q".into()], false);
   a.resized(720, 400);
-  let i = a.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
+  let i = a.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
   let mut line = |id: &str, login: &str| {
     let mut m = Message::system(1, Platform::Kick, "hi");
     (m.id, m.login, m.nick, m.kind) = (id.into(), login.into(), login.into(), MsgKind::Chat);
@@ -182,19 +182,19 @@ fn a_kick_unban_lifts_the_grey_and_says_so() {
   line("c", "cat");
   a.on_net(NetEvent::RelayClear {
     platform: Platform::Kick,
-    key: "xqc".into(),
+    key: "x_q".into(),
     login: "bob".into(),
     penalty: crate::model::runs::Penalty::Ban,
     by: "".into(),
   });
-  a.on_net(NetEvent::RelayDelete { platform: Platform::Kick, key: "xqc".into(), id: "b".into() });
+  a.on_net(NetEvent::RelayDelete { platform: Platform::Kick, key: "x_q".into(), id: "b".into() });
   let grey = |a: &App| {
     a.tabs[i].view.msgs().filter(|m| m.kind == MsgKind::Chat).map(|m| m.has(flag::CLEARED)).collect::<Vec<_>>()
   };
   assert_eq!(grey(&a), [true, true, false]);
   a.on_net(NetEvent::RelayUnban {
     platform: Platform::Kick,
-    key: "xqc".into(),
+    key: "x_q".into(),
     login: "bob".into(),
     by: "modman".into(),
   });
@@ -211,18 +211,18 @@ fn a_kick_unban_lifts_the_grey_and_says_so() {
 fn a_kick_mode_change_is_one_row_per_mode() {
   use crate::model::modes::{Mode, Set};
   let (net, _rx) = Net::tap();
-  let mut a = App::new(net, vec!["kick:xqc".into()], false);
+  let mut a = App::new(net, vec!["kick:x_q".into()], false);
   a.resized(720, 400);
   a.on_net(NetEvent::RelayModes {
     platform: Platform::Kick,
-    key: "xqc".into(),
+    key: "x_q".into(),
     sets: vec![
       Set { mode: Mode::Slow, on: Some(30) },
       Set { mode: Mode::Subs, on: Some(0) },
       Set { mode: Mode::Followers, on: None },
     ],
   });
-  let i = a.tabs.iter().position(|t| &*t.name == "xqc").unwrap();
+  let i = a.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
   let b = a.tabs[i].view.bodies();
   assert_eq!(b.iter().map(|s| &**s).collect::<Vec<_>>(), ["slow mode on (30s)", "subs-only on", "followers-only off"]);
 }

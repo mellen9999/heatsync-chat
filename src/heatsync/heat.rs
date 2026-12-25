@@ -161,10 +161,10 @@ mod tests {
 
   #[test]
   fn logins_are_heatsyncs_shape() {
-    for ok in ["a", "ennortix", "user_01", &"x".repeat(25)] {
+    for ok in ["a", "en_demo1", "user_01", &"x".repeat(25)] {
       assert!(valid_login(ok), "{ok}");
     }
-    for bad in ["", "Ennortix", "a b", "a-b", "é", &"x".repeat(26), "a\n"] {
+    for bad in ["", "En_demo1", "a b", "a-b", "é", &"x".repeat(26), "a\n"] {
       assert!(!valid_login(bad), "{bad:?}");
     }
   }

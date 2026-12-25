@@ -431,8 +431,8 @@ mod tests {
 
   #[test]
   fn the_copys_address_takes_a_twitch_login_and_nothing_else() {
-    assert_eq!(kept_url("https://h", "forsen_1").unwrap(), "https://h/api/channel/forsen_1/emotes");
-    for bad in ["", "..", "a/b", "a?b", "Forsen", "x-qc", "a b", "a%2f", "aaaaaaaaaaaaaaaaaaaaaaaaaa"] {
+    assert_eq!(kept_url("https://h", "fo_one_1").unwrap(), "https://h/api/channel/fo_one_1/emotes");
+    for bad in ["", "..", "a/b", "a?b", "Fo_one", "x-qc", "a b", "a%2f", "aaaaaaaaaaaaaaaaaaaaaaaaaa"] {
       assert!(kept_url("https://h", bad).is_none(), "{bad}");
     }
   }
@@ -521,13 +521,13 @@ mod tests {
   #[test]
   fn kick_takes_the_channel_and_globals_but_not_emoji_or_sub_only() {
     let v = json!([
-      {"slug": "xqc", "emotes": [{"id": 1153261, "name": "xqcLK", "subscribers_only": false}, {"id": 9, "name": "xqcSub", "subscribers_only": true}]},
+      {"slug": "x_q", "emotes": [{"id": 1153261, "name": "x_qLK", "subscribers_only": false}, {"id": 9, "name": "x_qSub", "subscribers_only": true}]},
       {"name": "Global", "emotes": [{"id": 37245, "name": "peepoDJ", "subscribers_only": false}, {"id": "7", "name": "strId"}, {"id": 8, "name": "has space"}]},
       {"name": "Emojis", "emotes": [{"id": 1730752, "name": "emojiAngel", "subscribers_only": false}]},
     ]);
     let s = kick(&v);
     assert_eq!(&*s["peepoDJ"].url, "https://files.kick.com/emotes/37245/fullsize");
-    assert!(s.contains_key("xqcLK"));
+    assert!(s.contains_key("x_qLK"));
     assert_eq!(s.len(), 2, "{:?}", s.keys());
   }
 
