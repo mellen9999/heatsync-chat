@@ -824,7 +824,7 @@
  "keys.chat.08": "pick a line",
  "keys.chat.09": "filter this tab (the bar at the top)",
  "keys.chat.10": "next, previous match",
- "keys.chat.11": "hide the pinned line (your channel or a twitch mod: unpin for everyone)",
+ "keys.chat.11": "hide the pinned line (your channel or a twitch mod: unpin for everyone); with no pin up: hide the prediction banner (or click its ×)",
  "keys.chat.12": "this twitch channel's prediction (also /predictions, or click its banner)",
  "keys.chat.13": "tab mode: move, reorder, close tabs from the keys",
  "keys.chat.14": "watch this channel's stream (mpv, else the browser)",

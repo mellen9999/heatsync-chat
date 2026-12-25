@@ -682,7 +682,9 @@ impl App {
       "]" => self.select(self.step_tab(self.active, false)),
       "[" => self.select(self.step_tab(self.active, true)),
       "s" => self.streamer_reveal(),
-      "x" => self.pin_x(),
+      // the pin's × first; with none up, the prediction banner's
+      "x" if self.pin_bar.h > 0 => self.pin_x(),
+      "x" => self.pred_x(),
       "p" => self.pred_here(),
       "t" => self.rover_open(),
       "w" => self.watch_here(),

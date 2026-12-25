@@ -820,7 +820,7 @@
  "keys.chat.08": "chọn một dòng",
  "keys.chat.09": "lọc tab này (thanh ở trên cùng)",
  "keys.chat.10": "kết quả kế tiếp, trước đó",
- "keys.chat.11": "ẩn dòng đã ghim (kênh của bạn hoặc mod twitch: bỏ ghim cho mọi người)",
+ "keys.chat.11": "ẩn dòng đã ghim (kênh của bạn hoặc mod twitch: bỏ ghim cho mọi người); khi không có dòng ghim: ẩn banner dự đoán (hoặc bấm ×)",
  "keys.chat.12": "dự đoán của kênh twitch này (cũng là /predictions, hoặc bấm biểu ngữ của nó)",
  "keys.chat.13": "chế độ tab: di chuyển, sắp xếp, đóng tab bằng phím",
  "keys.chat.14": "xem luồng của kênh này (mpv, nếu không thì trình duyệt)",

@@ -19,8 +19,9 @@ use crate::ui::canvas::Rect;
 use crate::ui::{pred_bar, sheet::L};
 use crate::util::time::now_ms;
 
-// the prediction banner's last paint: its text and clock, the width, line height, and the pin bar above it
-type Sig = (Option<(String, String)>, i32, i32, i32);
+// the prediction banner's last paint: its text and clock, the width, line height, the pin bar above it, and
+// whether the pointer was on its ×
+type Sig = (Option<(String, String)>, i32, i32, i32, bool);
 
 // predictions per twitch channel, the banner's height (0 = none) and what it last drew, and when its
 // clock next reads differently
@@ -92,7 +93,12 @@ impl App {
       return None;
     }
     let chan = self.twitch_here()?;
-    pred::banner(self.pred_bar.preds.get(&chan)?.shown(now)?, now)
+    let p = self.pred_bar.preds.get(&chan)?.shown(now)?;
+    // closed with the ×: this one stays gone, the next prediction (a new id) shows
+    if self.pred_bar.preds.closed(&p.id) {
+      return None;
+    }
+    pred::banner(p, now)
   }
 
   pub(super) fn pred_area(&self) -> Rect {
@@ -115,10 +121,12 @@ impl App {
       self.body().w,
       self.res.text.line_px as i32,
       self.pin_bar.h,
+      b.is_some() && self.over_pred_x(),
     );
     if sig == self.pred_bar.sig {
       return None;
     }
+    let sig_hover = sig.4;
     self.pred_bar.sig = sig;
     let old = self.pred_bar.h;
     self.pred_bar.h = if b.is_some() { self.res.text.line_px as i32 } else { 0 };
@@ -126,7 +134,7 @@ impl App {
     self.canvas.fill(area, crate::ui::theme::bg());
     let bar = self.pred_area();
     if let Some(b) = &b {
-      pred_bar::draw(&mut self.canvas, &mut self.res.text, bar, b);
+      pred_bar::draw(&mut self.canvas, &mut self.res.text, bar, b, sig_hover);
     }
     if self.pred_bar.h != old
       && let Some(t) = self.tabs.get_mut(self.active)
@@ -136,14 +144,48 @@ impl App {
     Some(area)
   }
 
-  // true when the click landed on the banner
+  // the pointer is on the row's × cell (callers check a banner is up)
+  fn over_pred_x(&mut self) -> bool {
+    let (x, y) = self.pointer;
+    let area = Rect { h: self.res.text.line_px as i32, ..self.pred_area() };
+    pred_bar::hide_rect(&mut self.res.text, area).contains(x, y)
+  }
+
+  // the pointer moved: the × lights up while it is on it
+  pub(super) fn pred_hover(&mut self) -> bool {
+    let changed = self.pred_bar.h > 0 && self.over_pred_x() != self.pred_bar.sig.4;
+    if changed {
+      self.wake();
+    }
+    changed
+  }
+
+  // true when the click landed on the banner: the × closes it, the rest opens the view
   pub(super) fn pred_click(&mut self) -> bool {
     let (x, y) = self.pointer;
     if self.pred_bar.h == 0 || !self.pred_area().contains(x, y) {
       return false;
     }
-    self.pred_here();
+    if self.over_pred_x() {
+      self.pred_x();
+    } else {
+      self.pred_here();
+    }
     true
+  }
+
+  // the ×, or space x with no pin up: close this prediction's banner (this id only; a bet is never touched,
+  // /predictions and the view still show it). kept in memory for this run, like the pin's ×
+  pub(super) fn pred_x(&mut self) {
+    let now = now_ms();
+    if self.pred_banner(now).is_none() {
+      return;
+    }
+    let Some(chan) = self.twitch_here() else { return };
+    if let Some(id) = self.pred_bar.preds.get(&chan).and_then(|e| e.shown(now)).map(|p| p.id.clone()) {
+      self.pred_bar.preds.close(&id);
+      self.wake();
+    }
   }
 
   // /predictions, space p, the banner
@@ -418,5 +460,100 @@ mod tests {
     app.on_pred("gone".into(), Ok(answer("ACTIVE", 0)));
     assert!(app.pred_bar.preds.get("gone").is_none());
     assert_eq!(pending(&mut rx), 0);
+  }
+
+  // a live open prediction on the forsen tab, banner painted
+  fn up(app: &mut App, id: &str) {
+    let mut p = answer("ACTIVE", 30_000).unwrap();
+    p.id = id.into();
+    app.on_pred("forsen".into(), Ok(Some(p)));
+    app.redraw();
+  }
+
+  fn on_x(app: &mut App) {
+    let a = app.pred_area();
+    let x = pred_bar::hide_rect(&mut app.res.text, a);
+    app.pointer = (x.x + x.w / 2, x.y + x.h / 2);
+  }
+
+  #[test]
+  fn the_x_closes_that_prediction_only_and_a_new_one_shows() {
+    let (mut app, mut rx) = app();
+    go(&mut app, "forsen");
+    up(&mut app, "e1");
+    assert!(app.pred_bar.h > 0);
+    std::iter::from_fn(|| rx.try_recv().ok()).for_each(drop);
+    on_x(&mut app);
+    assert!(app.pred_click(), "the click is the banner's");
+    assert!(app.screen.is_none(), "the x does not open the view");
+    app.redraw();
+    assert_eq!(app.pred_bar.h, 0, "the banner is gone");
+    // asked again, same prediction: still closed
+    up(&mut app, "e1");
+    assert_eq!(app.pred_bar.h, 0);
+    // a different prediction shows
+    up(&mut app, "e2");
+    assert_eq!(app.pred_bar.h, app.res.text.line_px as i32);
+    assert!(rx.try_recv().is_err(), "closing a banner sends nothing: no bet is touched");
+  }
+
+  #[test]
+  fn a_click_on_the_rest_still_opens_the_view_and_the_view_still_shows_a_closed_one() {
+    let (mut app, _rx) = app();
+    go(&mut app, "forsen");
+    up(&mut app, "e1");
+    let a = app.pred_area();
+    app.pointer = (a.x + 5, a.y + 2);
+    assert!(app.pred_click());
+    assert_eq!(app.screen.as_ref().unwrap().page(), Page::Pred);
+    app.close_screen();
+    app.redraw();
+    // closed, then opened by space p: the whole view is there
+    on_x(&mut app);
+    assert!(app.pred_click());
+    app.redraw();
+    assert_eq!(app.pred_bar.h, 0);
+    app.pred_here();
+    assert!(shown(&app)[0].starts_with("boss down? | "));
+    app.close_screen();
+    app.redraw();
+    assert_eq!(app.pred_bar.h, 0, "leaving the view does not bring it back");
+  }
+
+  #[test]
+  fn space_x_closes_the_banner_when_no_pin_is_up_and_x_on_a_locked_one_too() {
+    let (mut app, _rx) = app();
+    go(&mut app, "forsen");
+    up(&mut app, "e1");
+    app.leader_key(Key::Character("x"));
+    app.redraw();
+    assert_eq!(app.pred_bar.h, 0);
+    // nothing up: nothing happens
+    app.leader_key(Key::Character("x"));
+    // a locked one closes the same way
+    let mut p = answer("LOCKED", 130_000).unwrap();
+    p.id = "e5".into();
+    app.on_pred("forsen".into(), Ok(Some(p)));
+    app.redraw();
+    assert!(app.pred_bar.h > 0);
+    app.leader_key(Key::Character("x"));
+    app.redraw();
+    assert_eq!(app.pred_bar.h, 0);
+  }
+
+  #[test]
+  fn the_x_lights_up_white_under_the_pointer() {
+    let (mut app, _rx) = app();
+    go(&mut app, "forsen");
+    up(&mut app, "e1");
+    let a = app.pred_area();
+    let r = pred_bar::hide_rect(&mut app.res.text, a);
+    let at = |app: &App| app.canvas.px[((r.y + 1) * app.canvas.w + r.x + 1) as usize];
+    assert_eq!(at(&app), crate::ui::theme::bg());
+    on_x(&mut app);
+    assert!(app.pred_hover(), "the move asks for a repaint");
+    app.redraw();
+    assert_eq!(at(&app), crate::ui::theme::fg(), "white under the pointer");
+    assert!(!app.pred_hover(), "no change, no repaint");
   }
 }

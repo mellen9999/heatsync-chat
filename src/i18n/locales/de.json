@@ -824,7 +824,7 @@
  "keys.chat.08": "eine Zeile wählen",
  "keys.chat.09": "diesen Tab filtern (die Leiste oben)",
  "keys.chat.10": "nächster, vorheriger Treffer",
- "keys.chat.11": "die angeheftete Zeile ausblenden (dein Kanal oder twitch-Mod: für alle lösen)",
+ "keys.chat.11": "die angeheftete Zeile ausblenden (dein Kanal oder twitch-Mod: für alle lösen); ohne angeheftete Zeile: das Prediction-Banner ausblenden (oder auf das × klicken)",
  "keys.chat.12": "die Prediction dieses twitch-Kanals (auch /predictions oder Klick aufs Banner)",
  "keys.chat.13": "tab-Modus: Tabs per Tastatur bewegen, umsortieren, schließen",
  "keys.chat.14": "den Stream dieses Kanals schauen (mpv, sonst Browser)",

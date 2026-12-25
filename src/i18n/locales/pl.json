@@ -828,7 +828,7 @@
  "keys.chat.08": "wybierz linię",
  "keys.chat.09": "filtruj tę kartę (pasek u góry)",
  "keys.chat.10": "następny, poprzedni wynik",
- "keys.chat.11": "ukryj przypiętą linię (twój kanał lub mod twitch: odepnij dla wszystkich)",
+ "keys.chat.11": "ukryj przypiętą linię (twój kanał lub mod twitch: odepnij dla wszystkich); bez przypiętej linii: ukrywa baner predykcji (lub kliknij ×)",
  "keys.chat.12": "predykcja tego kanału twitch (także /predictions lub klik w baner)",
  "keys.chat.13": "tryb kart: przesuwaj, zmieniaj kolejność i zamykaj karty z klawiatury",
  "keys.chat.14": "oglądaj stream tego kanału (mpv, a jak nie, przeglądarka)",

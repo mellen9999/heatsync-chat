@@ -820,7 +820,7 @@
  "keys.chat.08": "pilih satu baris",
  "keys.chat.09": "tapis tab ini (bar di atas)",
  "keys.chat.10": "padanan seterusnya, sebelumnya",
- "keys.chat.11": "sorok baris semat (saluran anda atau mod twitch: nyahsemat untuk semua)",
+ "keys.chat.11": "sorok baris semat (saluran anda atau mod twitch: nyahsemat untuk semua); tanpa baris disemat: sembunyikan sepanduk ramalan (atau klik ×)",
  "keys.chat.12": "ramalan saluran twitch ini (juga /predictions, atau klik sepanduknya)",
  "keys.chat.13": "mod tab: gerak, susun semula, tutup tab dari kekunci",
  "keys.chat.14": "tonton strim saluran ini (mpv, jika tiada pelayar)",

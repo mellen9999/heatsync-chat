@@ -824,7 +824,7 @@
  "keys.chat.08": "scegli una riga",
  "keys.chat.09": "filtra questo tab (la barra in alto)",
  "keys.chat.10": "corrispondenza successiva, precedente",
- "keys.chat.11": "nascondi la riga fissata (il tuo canale o un mod twitch: rimuovi per tutti)",
+ "keys.chat.11": "nascondi la riga fissata (il tuo canale o un mod twitch: rimuovi per tutti); senza riga fissata: nasconde il banner della previsione (o clicca sulla ×)",
  "keys.chat.12": "la predizione di questo canale twitch (anche /predictions, o clicca il suo banner)",
  "keys.chat.13": "modalità tab: sposta, riordina, chiudi i tab da tastiera",
  "keys.chat.14": "guarda lo stream di questo canale (mpv, altrimenti il browser)",

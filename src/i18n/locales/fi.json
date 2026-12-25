@@ -824,7 +824,7 @@
  "keys.chat.08": "valitse rivi",
  "keys.chat.09": "suodata tämä välilehti (yläpalkki)",
  "keys.chat.10": "seuraava, edellinen osuma",
- "keys.chat.11": "piilota kiinnitetty rivi (oma kanavasi tai twitch-modi: irrota kaikilta)",
+ "keys.chat.11": "piilota kiinnitetty rivi (oma kanavasi tai twitch-modi: irrota kaikilta); ilman kiinnitettyä riviä: piilota ennustebanneri (tai napsauta ×)",
  "keys.chat.12": "tämän twitch-kanavan ennuste (myös /predictions, tai klikkaa banneria)",
  "keys.chat.13": "välilehtitila: siirrä, järjestä, sulje välilehtiä näppäimillä",
  "keys.chat.14": "katsele tämän kanavan streamia (mpv, muuten selain)",

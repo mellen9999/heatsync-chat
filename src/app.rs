@@ -1202,6 +1202,7 @@ impl App {
     self.tip_hover();
     self.input_hover();
     self.jump_hover();
+    self.pred_hover();
     self.modbar_hover();
     self.chat_hover();
     self.hold_pointer();

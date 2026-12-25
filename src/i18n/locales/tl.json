@@ -824,7 +824,7 @@
  "keys.chat.08": "pumili ng linya",
  "keys.chat.09": "i-filter ang tab na ito (ang bar sa itaas)",
  "keys.chat.10": "susunod, nakaraang tugma",
- "keys.chat.11": "itago ang naka-pin na linya (channel mo o twitch mod: i-unpin para sa lahat)",
+ "keys.chat.11": "itago ang naka-pin na linya (channel mo o twitch mod: i-unpin para sa lahat); kapag walang naka-pin na linya: itago ang prediction banner (o i-click ang ×)",
  "keys.chat.12": "ang prediction ng twitch channel na ito (pati /predictions, o i-click ang banner nito)",
  "keys.chat.13": "tab mode: ilipat, ayusin, isara ang mga tab gamit ang keys",
  "keys.chat.14": "panoorin ang stream ng channel na ito (mpv, o browser)",

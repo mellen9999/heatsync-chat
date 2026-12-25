@@ -824,7 +824,7 @@
  "keys.chat.08": "elegir una línea",
  "keys.chat.09": "filtrar esta pestaña (la barra de arriba)",
  "keys.chat.10": "coincidencia siguiente, anterior",
- "keys.chat.11": "ocultar la línea fijada (tu canal o un mod de twitch: desfijar para todos)",
+ "keys.chat.11": "ocultar la línea fijada (tu canal o un mod de twitch: desfijar para todos); sin línea fijada: oculta el banner de la predicción (o haz clic en su ×)",
  "keys.chat.12": "la predicción de este canal de twitch (también /predictions, o clic en su banner)",
  "keys.chat.13": "modo pestañas: mover, reordenar, cerrar pestañas con el teclado",
  "keys.chat.14": "ver el stream de este canal (mpv, si no el navegador)",

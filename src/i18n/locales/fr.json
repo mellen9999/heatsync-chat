@@ -824,7 +824,7 @@
  "keys.chat.08": "choisir une ligne",
  "keys.chat.09": "filtrer cet onglet (la barre en haut)",
  "keys.chat.10": "résultat suivant, précédent",
- "keys.chat.11": "masquer la ligne épinglée (ta chaîne ou mod twitch : désépingler pour tous)",
+ "keys.chat.11": "masquer la ligne épinglée (ta chaîne ou mod twitch : désépingler pour tous); sans ligne épinglée : masque la bannière de prédiction (ou clique sur son ×)",
  "keys.chat.12": "la prédiction de cette chaîne twitch (aussi /predictions, ou clique sur sa bannière)",
  "keys.chat.13": "mode onglet : déplacer, réordonner, fermer les onglets au clavier",
  "keys.chat.14": "regarder le stream de cette chaîne (mpv, sinon le navigateur)",

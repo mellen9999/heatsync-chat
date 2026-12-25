@@ -828,7 +828,7 @@
  "keys.chat.08": "vybrať riadok",
  "keys.chat.09": "filtrovať túto kartu (lišta hore)",
  "keys.chat.10": "ďalšia, predchádzajúca zhoda",
- "keys.chat.11": "skryť pripnutý riadok (tvoj kanál alebo twitch mod: odopnúť pre všetkých)",
+ "keys.chat.11": "skryť pripnutý riadok (tvoj kanál alebo twitch mod: odopnúť pre všetkých); bez pripnutého riadku: skryje banner predikcie (alebo kliknite na ×)",
  "keys.chat.12": "predikcia tohto twitch kanála (aj /predictions, alebo klikni na jej banner)",
  "keys.chat.13": "režim kariet: presúvať, zoraďovať, zatvárať karty klávesmi",
  "keys.chat.14": "sledovať stream tohto kanála (mpv, inak prehliadač)",

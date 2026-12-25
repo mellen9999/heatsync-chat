@@ -824,7 +824,7 @@
  "keys.chat.08": "escolher uma linha",
  "keys.chat.09": "filtrar este separador (a barra no topo)",
  "keys.chat.10": "resultado seguinte, anterior",
- "keys.chat.11": "ocultar a linha afixada (o teu canal ou mod da twitch: desafixar para todos)",
+ "keys.chat.11": "ocultar a linha afixada (o teu canal ou mod da twitch: desafixar para todos); sem linha afixada: oculta o banner da previsão (ou clica no ×)",
  "keys.chat.12": "a previsão deste canal da twitch (também /predictions, ou clica no banner)",
  "keys.chat.13": "modo separador: mover, reordenar, fechar separadores com o teclado",
  "keys.chat.14": "ver a stream deste canal (mpv, senão o browser)",

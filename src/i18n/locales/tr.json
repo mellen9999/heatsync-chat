@@ -824,7 +824,7 @@
  "keys.chat.08": "bir satır seç",
  "keys.chat.09": "bu sekmeyi filtrele (üstteki çubuk)",
  "keys.chat.10": "sonraki, önceki eşleşme",
- "keys.chat.11": "sabitlenmiş satırı gizle (kanalın veya twitch modu: herkes için sabitlemeyi kaldır)",
+ "keys.chat.11": "sabitlenmiş satırı gizle (kanalın veya twitch modu: herkes için sabitlemeyi kaldır); sabitli satır yokken: tahmin bannerını gizler (veya × işaretine tıkla)",
  "keys.chat.12": "bu twitch kanalının tahmini (ayrıca /predictions, veya banner'a tıkla)",
  "keys.chat.13": "sekme modu: sekmeleri tuşlarla gez, sırala, kapat",
  "keys.chat.14": "bu kanalın yayınını izle (mpv, yoksa tarayıcı)",

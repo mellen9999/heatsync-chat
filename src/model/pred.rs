@@ -3,7 +3,7 @@
 // public web gql answers this without a login; every field is bounded and a junk answer reads as nothing.
 // polls have no public query (the ext only sees them in twitch's own page traffic), so there are none here
 use crate::i18n::{f, t, tn};
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
@@ -15,6 +15,8 @@ pub const MAX_OUTCOMES: usize = 10;
 const MAX_TITLE: usize = 140;
 const MAX_NAME: usize = 60;
 const MAX_ID: usize = 64;
+// closed banners remembered (a prediction lives minutes: the last few is plenty)
+const CLOSED_KEEP: usize = 20;
 // the ext shows an ended prediction for 5 minutes
 const SHOW_ENDED_MS: i64 = 300_000;
 // the ext's default window when twitch omits it
@@ -323,6 +325,8 @@ pub struct Preds {
   map: HashMap<Box<str>, Entry>,
   // per channel: the id of the prediction last seen (None = none), present once the channel has been asked
   told: HashMap<Box<str>, Option<Box<str>>>,
+  // ids whose banner the viewer closed (oldest first, the last CLOSED_KEEP); the view still shows them
+  closed: VecDeque<Box<str>>,
 }
 
 impl Preds {
@@ -361,6 +365,21 @@ impl Preds {
       Ok(p) => (e.pred, e.failed) = (Some(p), 0),
       Err(()) => e.failed = e.failed.saturating_add(1),
     }
+  }
+
+  // the viewer closed this prediction's banner (only the banner: bets and the view are untouched)
+  pub fn close(&mut self, id: &str) {
+    if self.closed(id) {
+      return;
+    }
+    if self.closed.len() >= CLOSED_KEEP {
+      self.closed.pop_front();
+    }
+    self.closed.push_back(id.into());
+  }
+
+  pub fn closed(&self, id: &str) -> bool {
+    self.closed.iter().any(|c| **c == *id)
   }
 
   // a theme changed: each outcome's ink takes the new palette
@@ -580,5 +599,21 @@ mod tests {
     // closed tabs are forgotten
     ps.keep(|c| c == "b");
     assert!(ps.get("a").is_none());
+  }
+
+  #[test]
+  fn closed_banners_are_remembered_by_id_and_capped() {
+    let mut preds = Preds::default();
+    assert!(!preds.closed("a"));
+    preds.close("a");
+    preds.close("a");
+    assert!(preds.closed("a") && !preds.closed("b"));
+    assert_eq!(preds.closed.len(), 1, "one id once");
+    for i in 0..CLOSED_KEEP {
+      preds.close(&format!("p{i}"));
+    }
+    assert_eq!(preds.closed.len(), CLOSED_KEEP);
+    assert!(!preds.closed("a"), "the oldest falls off");
+    assert!(preds.closed(&format!("p{}", CLOSED_KEEP - 1)));
   }
 }

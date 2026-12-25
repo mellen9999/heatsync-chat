@@ -824,7 +824,7 @@
  "keys.chat.08": "velg en linje",
  "keys.chat.09": "filtrer denne fanen (linjen øverst)",
  "keys.chat.10": "neste, forrige treff",
- "keys.chat.11": "skjul den festede linjen (kanalen din eller twitch-mod: løsne for alle)",
+ "keys.chat.11": "skjul den festede linjen (kanalen din eller twitch-mod: løsne for alle); uten festet linje: skjul prediksjonsbanneret (eller klikk på ×)",
  "keys.chat.12": "denne twitch-kanalens prediction (også /predictions, eller klikk banneret)",
  "keys.chat.13": "fanemodus: flytt, omorganiser, lukk faner med tastene",
  "keys.chat.14": "se denne kanalens stream (mpv, ellers nettleseren)",

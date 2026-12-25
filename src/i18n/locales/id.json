@@ -820,7 +820,7 @@
  "keys.chat.08": "pilih baris",
  "keys.chat.09": "filter tab ini (bar di atas)",
  "keys.chat.10": "cocok berikutnya, sebelumnya",
- "keys.chat.11": "sembunyikan baris tersemat (channel-mu atau mod twitch: lepas untuk semua)",
+ "keys.chat.11": "sembunyikan baris tersemat (channel-mu atau mod twitch: lepas untuk semua); tanpa baris yang disematkan: sembunyikan banner prediksi (atau klik ×)",
  "keys.chat.12": "prediksi channel twitch ini (juga /predictions, atau klik bannernya)",
  "keys.chat.13": "mode tab: pindah, urutkan, tutup tab dari keyboard",
  "keys.chat.14": "tonton stream channel ini (mpv, atau browser)",

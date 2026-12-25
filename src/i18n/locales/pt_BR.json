@@ -824,7 +824,7 @@
  "keys.chat.08": "escolher uma linha",
  "keys.chat.09": "filtrar esta aba (a barra no topo)",
  "keys.chat.10": "próxima, anterior ocorrência",
- "keys.chat.11": "ocultar a linha fixada (seu canal ou mod da twitch: desafixa para todos)",
+ "keys.chat.11": "ocultar a linha fixada (seu canal ou mod da twitch: desafixa para todos); sem linha fixada: oculta o banner da previsão (ou clique no ×)",
  "keys.chat.12": "a previsão deste canal da twitch (também /predictions, ou clique no banner)",
  "keys.chat.13": "modo aba: mover, reordenar, fechar abas pelo teclado",
  "keys.chat.14": "assistir a stream deste canal (mpv, senão o navegador)",

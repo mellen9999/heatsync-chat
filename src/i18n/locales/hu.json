@@ -824,7 +824,7 @@
  "keys.chat.08": "válassz egy sort",
  "keys.chat.09": "e tab szűrése (a felső sáv)",
  "keys.chat.10": "következő, előző találat",
- "keys.chat.11": "a kitűzött sor elrejtése (a te csatornád vagy twitch mod: levétel mindenkinek)",
+ "keys.chat.11": "a kitűzött sor elrejtése (a te csatornád vagy twitch mod: levétel mindenkinek); kitűzött sor nélkül: elrejti a jóslat-bannert (vagy kattints a ×-re)",
  "keys.chat.12": "e twitch csatorna predikciója (/predictions is, vagy kattints a szalagjára)",
  "keys.chat.13": "tab mód: tabok mozgatása, rendezése, zárása billentyűvel",
  "keys.chat.14": "e csatorna adásának nézése (mpv, különben a böngésző)",

@@ -824,7 +824,7 @@
  "keys.chat.08": "kies een regel",
  "keys.chat.09": "filter deze tab (de balk bovenaan)",
  "keys.chat.10": "volgende, vorige treffer",
- "keys.chat.11": "verberg de vastgezette regel (jouw kanaal of een twitch-mod: voor iedereen losmaken)",
+ "keys.chat.11": "verberg de vastgezette regel (jouw kanaal of een twitch-mod: voor iedereen losmaken); zonder vastgezette regel: verberg de voorspellingsbanner (of klik op de ×)",
  "keys.chat.12": "voorspelling van dit twitch-kanaal (ook /predictions, of klik op de banner)",
  "keys.chat.13": "tabmodus: tabs verplaatsen, herordenen, sluiten met toetsen",
  "keys.chat.14": "kijk naar de stream van dit kanaal (mpv, anders de browser)",

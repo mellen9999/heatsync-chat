@@ -824,7 +824,7 @@
  "keys.chat.08": "välj en rad",
  "keys.chat.09": "filtrera den här fliken (raden högst upp)",
  "keys.chat.10": "nästa, föregående träff",
- "keys.chat.11": "dölj den fästa raden (din kanal eller twitch-mod: lossa för alla)",
+ "keys.chat.11": "dölj den fästa raden (din kanal eller twitch-mod: lossa för alla); utan fästad rad: dölj förutsägelsebanderollen (eller klicka på ×)",
  "keys.chat.12": "den här twitch-kanalens prediction (även /predictions, eller klicka på bannern)",
  "keys.chat.13": "flikläge: flytta, ordna om, stäng flikar med tangenterna",
  "keys.chat.14": "titta på den här kanalens stream (mpv, annars webbläsaren)",

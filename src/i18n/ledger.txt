@@ -914,7 +914,7 @@ keys.chat.07	092fde7e	bda4dbc9
 keys.chat.08	1994616b	c303a7a2
 keys.chat.09	f8721a34	01ad89df
 keys.chat.10	6820401c	4c919251
-keys.chat.11	ddbc026e	6f6c874e
+keys.chat.11	7921cf12	81031af9
 keys.chat.12	a9715648	32376ae6
 keys.chat.13	a883eaf2	2e2bcf61
 keys.chat.14	188285e9	40d7795e

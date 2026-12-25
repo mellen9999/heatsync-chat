@@ -828,7 +828,7 @@
  "keys.chat.08": "vybrat řádek",
  "keys.chat.09": "filtrovat tento tab (lišta nahoře)",
  "keys.chat.10": "další, předchozí shoda",
- "keys.chat.11": "skrýt připnutý řádek (tvůj kanál nebo twitch mod: odepnout pro všechny)",
+ "keys.chat.11": "skrýt připnutý řádek (tvůj kanál nebo twitch mod: odepnout pro všechny); bez připnutého řádku: skryje banner predikce (nebo klikněte na ×)",
  "keys.chat.12": "predikce tohoto twitch kanálu (také /predictions, nebo klikni na banner)",
  "keys.chat.13": "režim tabů: přesouvat, řadit, zavírat taby z klávesnice",
  "keys.chat.14": "sledovat stream tohoto kanálu (mpv, jinak prohlížeč)",
