@@ -1683,6 +1683,8 @@
  "settings.ev_redeem.tip": "有人兑换频道积分奖励时显示一行",
  "settings.ev_sub.label": "礼物订阅潮",
  "settings.ev_sub.tip": "有人批量赠送订阅时显示一行",
+ "settings.filter_bar.label": "显示聊天筛选框",
+ "settings.filter_bar.tip": "聊天标签顶部的筛选框，始终显示。关闭时按 ctrl-f 调出，保留了筛选就会一直显示",
  "settings.filter_rules.label": "过滤规则",
  "settings.filter_rules.tip": "按词、用户、徽章等隐藏或高亮消息的规则。第一条隐藏规则优先。enter 打开列表：a 添加（hide spoilers），x 移除",
  "settings.first_glow.label": "首条消息高亮",

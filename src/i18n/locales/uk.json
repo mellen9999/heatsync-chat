@@ -1703,6 +1703,8 @@
  "settings.ev_redeem.tip": "рядок, коли хтось обмінює нагороду за channel points",
  "settings.ev_sub.label": "подарункові бомби",
  "settings.ev_sub.tip": "рядок, коли хтось дарує пачку subs",
+ "settings.filter_bar.label": "показувати поле фільтра чату",
+ "settings.filter_bar.tip": "поле фільтра вгорі вкладки чату, завжди. вимкнено: ctrl-f викликає його, а збережений фільтр тримає його на виду",
  "settings.filter_rules.label": "правила фільтрів",
  "settings.filter_rules.tip": "правила, що ховають чи підсвічують рядки за словом, користувачем, значком тощо. перше приховування виграє. enter відкриває список: a додає (hide spoilers), x видаляє",
  "settings.first_glow.label": "сяйво першого повідомлення",

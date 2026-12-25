@@ -1703,6 +1703,8 @@
  "settings.ev_redeem.tip": "linie când cineva răscumpără o recompensă cu puncte de canal",
  "settings.ev_sub.label": "bombe de sub-uri",
  "settings.ev_sub.tip": "o linie când cineva dăruiește un lot de sub-uri",
+ "settings.filter_bar.label": "arată caseta de filtru a chatului",
+ "settings.filter_bar.tip": "caseta de filtru din partea de sus a unui tab de chat, mereu. oprit, ctrl-f o aduce și un filtru păstrat o ține la vedere",
  "settings.filter_rules.label": "reguli de filtrare",
  "settings.filter_rules.tip": "reguli care ascund sau evidențiază linii, după cuvânt sau după utilizator, insignă și altele. prima ascundere câștigă. enter deschide lista: a adaugă (hide spoilers), x elimină",
  "settings.first_glow.label": "strălucire primul mesaj",

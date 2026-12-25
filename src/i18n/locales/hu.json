@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "sor, amikor valaki channel point jutalmat vált be",
  "settings.ev_sub.label": "sub bombák",
  "settings.ev_sub.tip": "sor, amikor valaki egy csomag subot ajándékoz",
+ "settings.filter_bar.label": "a chat szűrődoboz mutatása",
+ "settings.filter_bar.tip": "a szűrődoboz a chat fül tetején, mindig. kikapcsolva a ctrl-f előhozza, a megtartott szűrő pedig látható marad",
  "settings.filter_rules.label": "szűrőszabályok",
  "settings.filter_rules.tip": "sorokat elrejtő vagy kiemelő szabályok, szó, felhasználó, jelvény és más alapján. az első elrejtés nyer. enter megnyitja a listát: a hozzáad (hide spoilers), x eltávolít",
  "settings.first_glow.label": "első üzenet ragyogás",

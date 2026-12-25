@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "biri kanal puanı ödülü kullanınca satır",
  "settings.ev_sub.label": "hediye sub yağmuru",
  "settings.ev_sub.tip": "biri bir sürü sub hediye edince satır",
+ "settings.filter_bar.label": "sohbet filtre kutusunu göster",
+ "settings.filter_bar.tip": "sohbet sekmesinin üstündeki filtre kutusu, hep. kapalıyken ctrl-f onu getirir ve tutulan bir filtre onu açık tutar",
  "settings.filter_rules.label": "filtre kuralları",
  "settings.filter_rules.tip": "satırları kelimeye veya kullanıcı, rozet vb. göre gizleyen veya vurgulayan kurallar. ilk gizleme kazanır. enter listeyi açar: a ekler (hide spoilers), x kaldırır",
  "settings.first_glow.label": "ilk mesaj ışıltısı",

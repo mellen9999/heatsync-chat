@@ -1703,6 +1703,8 @@
  "settings.ev_redeem.tip": "שורה כשמישהו ממש תגמול channel point",
  "settings.ev_sub.label": "gift bombs",
  "settings.ev_sub.tip": "שורה כשמישהו מעניק חבילת subs",
+ "settings.filter_bar.label": "הצג את תיבת הסינון של הצ'אט",
+ "settings.filter_bar.tip": "תיבת הסינון בראש לשונית צ'אט, תמיד. כבוי, ctrl-f מציג אותה ומסנן שנשמר משאיר אותה על המסך",
  "settings.filter_rules.label": "כללי סינון",
  "settings.filter_rules.tip": "כללים שמסתירים או מדגישים שורות, לפי מילה או לפי משתמש, תג ועוד. ההסתרה הראשונה מנצחת. enter פותח את הרשימה: a מוסיף (hide spoilers), x מסיר",
  "settings.first_glow.label": "זוהר הודעה ראשונה",

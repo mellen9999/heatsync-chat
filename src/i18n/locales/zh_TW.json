@@ -1683,6 +1683,8 @@
  "settings.ev_redeem.tip": "有人兌換頻道點數獎勵時顯示一行",
  "settings.ev_sub.label": "贈訂炸彈",
  "settings.ev_sub.tip": "有人批量贈送訂閱時顯示一行",
+ "settings.filter_bar.label": "顯示聊天篩選框",
+ "settings.filter_bar.tip": "聊天分頁頂部的篩選框，一律顯示。關閉時按 ctrl-f 叫出，保留了篩選就會一直顯示",
  "settings.filter_rules.label": "過濾規則",
  "settings.filter_rules.tip": "隱藏或醒目標示行的規則，依詞、使用者、徽章等。第一個隱藏規則優先。enter 開啟清單：a 新增（hide spoilers），x 移除",
  "settings.first_glow.label": "首訊息發光",

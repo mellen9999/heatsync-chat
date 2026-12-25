@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "कोई चैनल-पॉइंट इनाम रिडीम करे तो लाइन",
  "settings.ev_sub.label": "गिफ़्ट बम",
  "settings.ev_sub.tip": "कोई एक साथ कई sub गिफ़्ट करे तो लाइन",
+ "settings.filter_bar.label": "चैट फ़िल्टर बॉक्स दिखाएँ",
+ "settings.filter_bar.tip": "चैट टैब के ऊपर का फ़िल्टर बॉक्स, हमेशा। बंद होने पर ctrl-f उसे लाता है और रखा हुआ फ़िल्टर उसे दिखाए रखता है",
  "settings.filter_rules.label": "फ़िल्टर नियम",
  "settings.filter_rules.tip": "लाइनें छिपाने या हाइलाइट करने के नियम, शब्द से या यूज़र, बैज आदि से। पहला hide जीतता है। enter से सूची खुलती है: a जोड़ता है (hide spoilers), x हटाता है",
  "settings.first_glow.label": "पहले संदेश की चमक",

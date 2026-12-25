@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "linha quando alguém resgata uma recompensa de pontos do canal",
  "settings.ev_sub.label": "gift bombs",
  "settings.ev_sub.tip": "uma linha quando alguém oferece um lote de subs",
+ "settings.filter_bar.label": "mostrar a caixa de filtro do chat",
+ "settings.filter_bar.tip": "a caixa de filtro no topo de um separador de chat, sempre. desligado, ctrl-f traz-a e um filtro mantido deixa-a à vista",
  "settings.filter_rules.label": "regras de filtro",
  "settings.filter_rules.tip": "regras que ocultam ou destacam linhas, por palavra ou por utilizador, badge e mais. o primeiro hide ganha. enter abre a lista: a adiciona (hide spoilers), x remove",
  "settings.first_glow.label": "brilho da primeira mensagem",

@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "rad när någon löser in en channel point-belöning",
  "settings.ev_sub.label": "gåvobomber",
  "settings.ev_sub.tip": "en rad när någon skänker ett gäng subs",
+ "settings.filter_bar.label": "visa chattens filterruta",
+ "settings.filter_bar.tip": "filterrutan överst i en chattflik, alltid. av hämtar ctrl-f fram den och ett kvarhållet filter håller den framme",
  "settings.filter_rules.label": "filterregler",
  "settings.filter_rules.tip": "regler som döljer eller markerar rader, efter ord eller användare, märke med mera. första dölj vinner. enter öppnar listan: a lägger till (hide spoilers), x tar bort",
  "settings.first_glow.label": "förstameddelande-glow",

@@ -1703,6 +1703,8 @@
  "settings.ev_redeem.tip": "linia, gdy ktoś wykupuje nagrodę za punkty kanału",
  "settings.ev_sub.label": "paczki subów",
  "settings.ev_sub.tip": "linia, gdy ktoś podarowuje paczkę subów",
+ "settings.filter_bar.label": "pokazuj pole filtra czatu",
+ "settings.filter_bar.tip": "pole filtra na górze karty czatu, zawsze. wyłączone, ctrl-f je przywołuje, a zachowany filtr trzyma je na wierzchu",
  "settings.filter_rules.label": "reguły filtrów",
  "settings.filter_rules.tip": "reguły ukrywające lub wyróżniające linie, po słowie lub po użytkowniku, odznace i innych. wygrywa pierwsze ukrycie. enter otwiera listę: a dodaje (hide spoilery), x usuwa",
  "settings.first_glow.label": "poświata pierwszej wiadomości",

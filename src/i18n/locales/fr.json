@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "ligne quand quelqu'un échange une récompense de points de chaîne",
  "settings.ev_sub.label": "subs offerts en masse",
  "settings.ev_sub.tip": "une ligne quand quelqu'un offre un lot de subs",
+ "settings.filter_bar.label": "afficher la zone de filtre du chat",
+ "settings.filter_bar.tip": "la zone de filtre en haut d'un onglet de chat, en permanence. éteint, ctrl-f la fait apparaître et un filtre gardé la maintient affichée",
  "settings.filter_rules.label": "règles de filtre",
  "settings.filter_rules.tip": "règles qui masquent ou surlignent des lignes, par mot ou par utilisateur, badge et plus. le premier masquage l'emporte. entrée ouvre la liste : a ajoute (hide spoilers), x retire",
  "settings.first_glow.label": "halo premier message",

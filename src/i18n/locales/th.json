@@ -1683,6 +1683,8 @@
  "settings.ev_redeem.tip": "แสดงบรรทัดเมื่อมีคนแลกรางวัลด้วยพอยต์ช่อง",
  "settings.ev_sub.label": "แจกซับรัวๆ",
  "settings.ev_sub.tip": "แสดงบรรทัดเมื่อมีคนแจกซับเป็นชุด",
+ "settings.filter_bar.label": "แสดงช่องกรองแชท",
+ "settings.filter_bar.tip": "ช่องกรองที่ด้านบนของแท็บแชท แสดงตลอด ถ้าปิด ctrl-f จะเรียกขึ้นมา และตัวกรองที่เก็บไว้จะทำให้แสดงอยู่",
  "settings.filter_rules.label": "กฎกรอง",
  "settings.filter_rules.tip": "กฎซ่อนหรือไฮไลต์ข้อความ ตามคำ หรือผู้ใช้ แบดจ์ และอื่นๆ กฎซ่อนอันแรกชนะ enter เปิดรายการ: a เพิ่ม (hide spoilers) x ลบ",
  "settings.first_glow.label": "เรืองแสงข้อความแรก",

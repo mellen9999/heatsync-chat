@@ -10,6 +10,7 @@ fn boot(side: Side, h: i32) -> App {
   app.res.set_scale(app.scale());
   app.canvas.resize(640, h);
   app.set.tab_side = side;
+  app.set.filter_bar = true;
   app.relayout_body();
   let chat = app.tabs.iter().position(|t| &*t.name == "forsen").unwrap();
   app.select(chat);

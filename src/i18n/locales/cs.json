@@ -1703,6 +1703,8 @@
  "settings.ev_redeem.tip": "řádek, když někdo uplatní odměnu za channel pointy",
  "settings.ev_sub.label": "gift bomby",
  "settings.ev_sub.tip": "řádek, když někdo daruje várku subů",
+ "settings.filter_bar.label": "ukazovat pole filtru chatu",
+ "settings.filter_bar.tip": "pole filtru nahoře v tabu chatu, pořád. vypnuto ho ctrl-f vyvolá a zůstane, dokud je filtr uložený",
  "settings.filter_rules.label": "pravidla filtrů",
  "settings.filter_rules.tip": "pravidla, která skrývají nebo zvýrazňují řádky podle slova, uživatele, odznaku a dalších. první skrytí vyhrává. enter otevře seznam: a přidá (hide spoilers), x odebere",
  "settings.first_glow.label": "záře první zprávy",

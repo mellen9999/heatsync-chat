@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "rivi kun joku lunastaa kanavapistepalkinnon",
  "settings.ev_sub.label": "lahjasubipommit",
  "settings.ev_sub.tip": "rivi kun joku lahjoittaa erän subeja",
+ "settings.filter_bar.label": "näytä chatin suodatinkenttä",
+ "settings.filter_bar.tip": "suodatinkenttä chat-välilehden yläreunassa, aina. pois päältä ctrl-f tuo sen esiin ja pidetty suodatin pitää sen näkyvissä",
  "settings.filter_rules.label": "suodatussäännöt",
  "settings.filter_rules.tip": "säännöt jotka piilottavat tai korostavat rivejä sanan, käyttäjän, badgen ym. mukaan. ensimmäinen piilotus voittaa. enter avaa listan: a lisää (hide spoilers), x poistaa",
  "settings.first_glow.label": "ensimmäisen viestin hehku",

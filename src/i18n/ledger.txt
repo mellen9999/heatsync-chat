@@ -1808,6 +1808,8 @@ settings.feed_op.label	4c2edfdc	a4bb0820
 settings.feed_op.tip	77e6cc3a	9f7d41f7
 settings.feed_re.label	fdcadebf	4a57d06c
 settings.feed_re.tip	21f2e7e8	083194f3
+settings.filter_bar.label	fed63036	7d7c3c91
+settings.filter_bar.tip	1df8b352	94f49a45
 settings.filter_rules.label	a56f7d90	235e1ec1
 settings.filter_rules.tip	6ff2732c	11f21299
 settings.first_glow.label	6b10e660	2c7fe366

@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "linje når noen løser inn en channel point-belønning",
  "settings.ev_sub.label": "gavebomber",
  "settings.ev_sub.tip": "en linje når noen gir bort en pakke subs",
+ "settings.filter_bar.label": "vis chatfilterboksen",
+ "settings.filter_bar.tip": "filterboksen øverst i en chatfane, alltid. av henter ctrl-f den frem, og et beholdt filter holder den framme",
  "settings.filter_rules.label": "filterregler",
  "settings.filter_rules.tip": "regler som skjuler eller fremhever linjer, etter ord eller etter bruker, merke og mer. første skjul vinner. enter åpner listen: a legger til (hide spoilers), x fjerner",
  "settings.first_glow.label": "første-melding-glød",

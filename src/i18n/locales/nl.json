@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "regel wanneer iemand een channel point-beloning inwisselt",
  "settings.ev_sub.label": "cadeausub-bommen",
  "settings.ev_sub.tip": "een regel wanneer iemand een reeks subs cadeau geeft",
+ "settings.filter_bar.label": "toon het chatfilterveld",
+ "settings.filter_bar.tip": "het filterveld bovenin een chattab, altijd. uit haalt ctrl-f het tevoorschijn en een bewaard filter houdt het zichtbaar",
  "settings.filter_rules.label": "filterregels",
  "settings.filter_rules.tip": "regels die regels verbergen of markeren, op woord of op gebruiker, badge en meer. de eerste verberg-regel wint. enter opent de lijst: a voegt toe (hide spoilers), x verwijdert",
  "settings.first_glow.label": "eerste-bericht-glow",

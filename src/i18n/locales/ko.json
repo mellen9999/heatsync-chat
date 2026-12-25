@@ -1683,6 +1683,8 @@
  "settings.ev_redeem.tip": "누군가 채널 포인트 리워드를 리딤하면 줄 표시",
  "settings.ev_sub.label": "선물 구독 폭탄",
  "settings.ev_sub.tip": "누군가 구독을 여러 개 선물하면 줄 표시",
+ "settings.filter_bar.label": "채팅 필터 상자 표시",
+ "settings.filter_bar.tip": "채팅 탭 맨 위의 필터 상자를 항상 표시. 끄면 ctrl-f로 불러오고, 남겨 둔 필터가 있으면 계속 보임",
  "settings.filter_rules.label": "필터 규칙",
  "settings.filter_rules.tip": "단어나 사용자, 배지 등으로 줄을 숨기거나 강조하는 규칙. 처음 일치한 숨김이 우선. enter로 목록 열기: a 추가 (hide spoilers), x 제거",
  "settings.first_glow.label": "첫 메시지 글로우",

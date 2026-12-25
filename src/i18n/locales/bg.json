@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "ред, когато някой осребри награда с channel points",
  "settings.ev_sub.label": "подарени subs на куп",
  "settings.ev_sub.tip": "ред, когато някой подари куп subs",
+ "settings.filter_bar.label": "показвай кутията за филтър на чата",
+ "settings.filter_bar.tip": "кутията за филтър най-горе в таба на чата, винаги. изключена, ctrl-f я показва и тя остава, докато има запазен филтър",
  "settings.filter_rules.label": "правила за филтри",
  "settings.filter_rules.tip": "правила, които скриват или подчертават редове, по дума или по потребител, значка и други. първото скриване печели. enter отваря списъка: a добавя (hide spoilers), x маха",
  "settings.first_glow.label": "блясък на първо съобщение",

@@ -73,6 +73,13 @@ impl App {
       && self.img_view.is_none()
       && self.tabs.get(self.active).is_some_and(|t| t.under.is_none())
       && self.logs_shown().is_none()
+      && self.find_shown()
+  }
+
+  // off by default the bar takes no row until it is wanted: the keys are on it, or a filter is up (a kept one, or a
+  // pattern being typed), so nobody loses lines to a filter they cannot see
+  fn find_shown(&self) -> bool {
+    self.set.filter_bar || self.bar_find() || self.find_on()
   }
 
   pub(super) fn find_area(&self) -> Rect {

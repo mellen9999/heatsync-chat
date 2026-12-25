@@ -1683,6 +1683,8 @@
  "settings.ev_redeem.tip": "baris bila seseorang menebus ganjaran channel point",
  "settings.ev_sub.label": "bom hadiah",
  "settings.ev_sub.tip": "baris bila seseorang menghadiahkan sekumpulan sub",
+ "settings.filter_bar.label": "tunjuk kotak tapis sembang",
+ "settings.filter_bar.tip": "kotak tapis di atas tab sembang, sentiasa. bila mati, ctrl-f memunculkannya dan tapisan yang disimpan mengekalkannya",
  "settings.filter_rules.label": "peraturan penapis",
  "settings.filter_rules.tip": "peraturan yang menyorok atau menyerlahkan baris, mengikut perkataan atau pengguna, lencana dan lain-lain. sorok pertama menang. enter buka senarai: a tambah (hide spoilers), x buang",
  "settings.first_glow.label": "cahaya mesej pertama",

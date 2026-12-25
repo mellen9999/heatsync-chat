@@ -1683,6 +1683,8 @@
  "settings.ev_redeem.tip": "baris saat seseorang menukar hadiah poin channel",
  "settings.ev_sub.label": "bom hadiah",
  "settings.ev_sub.tip": "baris saat seseorang menghadiahkan sekumpulan sub",
+ "settings.filter_bar.label": "tampilkan kotak filter chat",
+ "settings.filter_bar.tip": "kotak filter di atas tab chat, selalu. saat mati, ctrl-f memunculkannya dan filter yang dipertahankan membuatnya tetap tampil",
  "settings.filter_rules.label": "aturan filter",
  "settings.filter_rules.tip": "aturan yang menyembunyikan atau menyorot baris, berdasarkan kata atau user, lencana dan lainnya. hide pertama menang. enter membuka daftar: a menambah (hide spoilers), x menghapus",
  "settings.first_glow.label": "kilau pesan pertama",

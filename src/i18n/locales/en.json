@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "line when someone redeems a channel-point reward",
  "settings.ev_sub.label": "gift bombs",
  "settings.ev_sub.tip": "a line when someone gifts a batch of subs",
+ "settings.filter_bar.label": "show the chat filter box",
+ "settings.filter_bar.tip": "the filter box at the top of a chat tab, always. off, ctrl-f brings it up and a kept filter keeps it up",
  "settings.filter_rules.label": "filter rules",
  "settings.filter_rules.tip": "rules that hide or highlight lines, by word or by user, badge and more. the first hide wins. enter opens the list: a adds (hide spoilers), x removes",
  "settings.first_glow.label": "first-message glow",

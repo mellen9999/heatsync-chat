@@ -1733,6 +1733,8 @@
  "settings.ev_redeem.tip": "سطر عندما يستبدل أحدهم مكافأة بنقاط القناة",
  "settings.ev_sub.label": "حزم الهدايا",
  "settings.ev_sub.tip": "سطر عندما يهدي أحدهم دفعة اشتراكات",
+ "settings.filter_bar.label": "إظهار مربع تصفية الدردشة",
+ "settings.filter_bar.tip": "مربع التصفية أعلى تبويب الدردشة، دائمًا. عند الإيقاف يفتحه ctrl-f ويبقى ظاهرًا ما دامت هناك تصفية محفوظة",
  "settings.filter_rules.label": "قواعد الفلاتر",
  "settings.filter_rules.tip": "قواعد تخفي أو تميّز الأسطر، بالكلمة أو المستخدم أو الشارة وغيرها. أول إخفاء يغلب. enter يفتح القائمة: a يضيف (hide spoilers)، x يزيل",
  "settings.first_glow.label": "توهّج أول رسالة",

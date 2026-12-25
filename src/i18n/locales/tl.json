@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "linya kapag may nag-redeem ng channel-point reward",
  "settings.ev_sub.label": "mga gift bomb",
  "settings.ev_sub.tip": "isang linya kapag may nag-gift ng maraming sub",
+ "settings.filter_bar.label": "ipakita ang filter box ng chat",
+ "settings.filter_bar.tip": "ang filter box sa itaas ng isang chat tab, palagi. kapag naka-off, inilalabas ito ng ctrl-f at pinananatili itong nakikita ng filter na itinago",
  "settings.filter_rules.label": "mga filter rule",
  "settings.filter_rules.tip": "mga rule na nagtatago o nagha-highlight ng linya, ayon sa salita o user, badge at iba pa. ang unang hide ang mananaig. enter para buksan ang listahan: a magdagdag (hide spoilers), x mag-alis",
  "settings.first_glow.label": "glow sa unang mensahe",

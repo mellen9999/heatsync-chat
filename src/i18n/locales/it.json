@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "riga quando qualcuno riscatta una ricompensa a punti canale",
  "settings.ev_sub.label": "gift bomb",
  "settings.ev_sub.tip": "una riga quando qualcuno regala un gruppo di sub",
+ "settings.filter_bar.label": "mostra la casella del filtro chat",
+ "settings.filter_bar.tip": "la casella del filtro in cima a una scheda chat, sempre. spenta, ctrl-f la fa comparire e un filtro mantenuto la tiene visibile",
  "settings.filter_rules.label": "regole filtro",
  "settings.filter_rules.tip": "regole che nascondono o evidenziano righe, per parola o per utente, badge e altro. vince il primo nascondi. enter apre la lista: a aggiunge (hide spoilers), x rimuove",
  "settings.first_glow.label": "alone primo messaggio",

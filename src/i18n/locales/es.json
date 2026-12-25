@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "línea cuando alguien canjea una recompensa de puntos del canal",
  "settings.ev_sub.label": "subs de regalo masivos",
  "settings.ev_sub.tip": "una línea cuando alguien regala un lote de subs",
+ "settings.filter_bar.label": "mostrar el cuadro de filtro del chat",
+ "settings.filter_bar.tip": "el cuadro de filtro arriba de una pestaña de chat, siempre. apagado, ctrl-f lo trae y un filtro guardado lo mantiene a la vista",
  "settings.filter_rules.label": "reglas de filtro",
  "settings.filter_rules.tip": "reglas que ocultan o destacan líneas, por palabra o por usuario, insignia y más. gana el primer ocultar. enter abre la lista: a añade (hide spoilers), x quita",
  "settings.first_glow.label": "brillo de primera mensaje",

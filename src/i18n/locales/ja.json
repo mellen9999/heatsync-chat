@@ -1683,6 +1683,8 @@
  "settings.ev_redeem.tip": "誰かがチャンネルポイントのリワードを交換した時の行",
  "settings.ev_sub.label": "ギフトボム",
  "settings.ev_sub.tip": "誰かがサブをまとめてギフトした時の行",
+ "settings.filter_bar.label": "チャットのフィルタ欄を表示",
+ "settings.filter_bar.tip": "チャットタブ上部のフィルタ欄を常に表示。オフなら ctrl-f で出て、残したフィルタがある間は出たまま",
  "settings.filter_rules.label": "フィルタルール",
  "settings.filter_rules.tip": "単語、ユーザー、バッジなどで行を非表示かハイライトするルール。最初の非表示が優先。enter でリストを開く: a 追加 (hide spoilers)、x 削除",
  "settings.first_glow.label": "初発言の発光",

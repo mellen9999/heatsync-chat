@@ -236,7 +236,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 102] = [
+pub static DEFS: [Def; 103] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -372,6 +372,18 @@ pub static DEFS: [Def; 102] = [
     ctl: pill!(zebra),
     fx: Fx::Look,
     wire: Wire::Bool("zebra"),
+  },
+  Def {
+    id: "filter_bar",
+    cmd: None,
+    cat: Cat::Display,
+    section: "chat messages",
+    label: "show the chat filter box",
+    tip: "the filter box at the top of a chat tab, always. off, ctrl-f brings it up and a kept filter keeps it up",
+    alias: "filter search find bar chatFilterBar",
+    ctl: pill!(filter_bar),
+    fx: Fx::None,
+    wire: Wire::None,
   },
   Def {
     id: "readable",

@@ -1703,6 +1703,8 @@
  "settings.ev_redeem.tip": "riadok, keď niekto uplatní odmenu za channel pointy",
  "settings.ev_sub.label": "hromadné dary",
  "settings.ev_sub.tip": "riadok, keď niekto daruje dávku subov",
+ "settings.filter_bar.label": "zobrazovať pole filtra chatu",
+ "settings.filter_bar.tip": "pole filtra hore v karte chatu, stále. vypnuté ho ctrl-f vyvolá a uložený filter ho nechá na očiach",
  "settings.filter_rules.label": "pravidlá filtrov",
  "settings.filter_rules.tip": "pravidlá, ktoré skrývajú alebo zvýrazňujú riadky podľa slova alebo podľa používateľa, odznaku a ďalších. vyhráva prvé skrytie. enter otvorí zoznam: a pridá (hide spoilers), x odstráni",
  "settings.first_glow.label": "žiara prvej správy",

@@ -46,7 +46,16 @@ fn shown(app: &App) -> usize {
   app.tabs[app.active].view.found()
 }
 
+// the box shown always (the switch on): what the tests below read
 fn chatty() -> App {
+  let mut app = quiet();
+  app.set.filter_bar = true;
+  app.redraw();
+  app
+}
+
+// the switch as it ships (off): the bar takes no row until it is wanted
+fn quiet() -> App {
   let (mut app, _rx) = boot();
   say(&mut app, "1", "bob", "foo is here");
   say(&mut app, "2", "alice", "FOOOD time");
@@ -187,4 +196,78 @@ fn a_regex_in_the_bar_paints_for_a_look() {
   assert!(lit(a.x + 2, a.x + 80), "the query");
   assert!(lit(a.right() - 80, a.right() - 1), "the count");
   crate::bench::dump(&app.canvas);
+}
+
+// the box is a row nobody asked for: off by default, and the chat has it
+#[test]
+fn the_bar_is_hidden_by_default_and_the_chat_takes_the_row() {
+  let mut app = quiet();
+  assert!(!app.set.filter_bar);
+  assert_eq!(app.find.h, 0);
+  assert_eq!(app.find_area().h, 0);
+  let top = app.chat_area().y;
+  app.set.filter_bar = true;
+  app.redraw();
+  assert!(app.find.h > 0 && app.chat_area().y == top + app.find.h, "on, the row is back");
+  // flipping it off takes effect at once, on the next frame
+  app.set.filter_bar = false;
+  app.redraw();
+  assert_eq!(app.find.h, 0);
+  assert_eq!(app.chat_area().y, top);
+}
+
+#[test]
+fn ctrl_f_and_slash_bring_it_up_with_the_keys_and_a_kept_filter_keeps_it_there() {
+  let mut app = quiet();
+  let all = shown(&app);
+  assert_eq!(all, 3);
+  assert_eq!(app.find.h, 0);
+  // ctrl-f anywhere
+  app.mods = winit::keyboard::ModifiersState::CONTROL;
+  app.on_key(Key::Character("f"), None);
+  app.mods = winit::keyboard::ModifiersState::empty();
+  app.redraw();
+  assert!(app.bar_find() && app.find.h > 0, "ctrl-f shows it and gives it the keys");
+  assert_eq!(app.find_area().h, app.find.h);
+  // esc clears and hides it again
+  app.find_key(Key::Named(NamedKey::Escape), None);
+  app.redraw();
+  assert!(!app.bar_find() && app.find.h == 0, "esc hides it");
+  // `/` in vi normal mode; leaving with nothing typed hides it
+  open(&mut app);
+  app.redraw();
+  assert!(app.bar_find() && app.find.h > 0, "/ shows it");
+  app.find_key(Key::Named(NamedKey::Enter), None);
+  app.redraw();
+  assert!(!app.bar_find() && app.find.h == 0, "an empty filter leaves with the keys");
+  // a kept filter stays shown, so the missing lines are explained
+  open(&mut app);
+  type_in(&mut app, "foo");
+  app.find_key(Key::Named(NamedKey::Enter), None);
+  app.redraw();
+  assert!(!app.bar_find() && app.find_on());
+  assert!(app.find.h > 0, "kept filter: the bar stays after the keys leave");
+  assert_eq!(shown(&app), 2, "bob and alice, not carol");
+  // esc clears the filter and the bar goes
+  assert!(app.find_clear());
+  app.redraw();
+  assert_eq!(app.find.h, 0);
+  assert_eq!(shown(&app), all);
+}
+
+#[test]
+fn a_click_on_the_hidden_bar_finds_nothing_and_the_mentions_tab_follows_the_switch() {
+  let mut app = quiet();
+  app.pointer = (app.body().x + 20, app.body().y + 2);
+  assert!(!app.find_click() && !app.bar_find());
+  let men = app.tab_of(crate::model::tabs::Kind::Mentions).unwrap();
+  app.select(men);
+  app.redraw();
+  assert_eq!(app.find.h, 0);
+  open(&mut app);
+  app.redraw();
+  assert!(app.find.h > 0, "the mentions search comes up on /");
+  app.find_key(Key::Named(NamedKey::Escape), None);
+  app.redraw();
+  assert_eq!(app.find.h, 0);
 }

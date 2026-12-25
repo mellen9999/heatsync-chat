@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "zeile, wenn jemand eine Kanalpunkte-Belohnung einlöst",
  "settings.ev_sub.label": "gift-bomben",
  "settings.ev_sub.tip": "eine Zeile, wenn jemand einen Schwung Subs verschenkt",
+ "settings.filter_bar.label": "Chat-Filterfeld zeigen",
+ "settings.filter_bar.tip": "das Filterfeld oben im Chat-Tab, immer. aus holt ctrl-f es hervor und ein behaltener Filter hält es sichtbar",
  "settings.filter_rules.label": "filterregeln",
  "settings.filter_rules.tip": "regeln, die Zeilen ausblenden oder hervorheben, nach Wort oder nach Nutzer, Badge und mehr. die erste Ausblenden-Regel gewinnt. enter öffnet die Liste: a fügt hinzu (hide spoilers), x entfernt",
  "settings.first_glow.label": "Erstmaliger-Chatter-Glow",

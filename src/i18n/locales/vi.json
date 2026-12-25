@@ -1683,6 +1683,8 @@
  "settings.ev_redeem.tip": "dòng khi ai đó đổi phần thưởng điểm kênh",
  "settings.ev_sub.label": "gift bomb",
  "settings.ev_sub.tip": "một dòng khi ai đó tặng một loạt sub",
+ "settings.filter_bar.label": "hiện ô lọc chat",
+ "settings.filter_bar.tip": "ô lọc ở đầu tab chat, luôn luôn. khi tắt, ctrl-f gọi nó ra và bộ lọc đã giữ sẽ giữ nó hiện",
  "settings.filter_rules.label": "quy tắc lọc",
  "settings.filter_rules.tip": "quy tắc ẩn hoặc làm nổi bật dòng, theo từ hoặc theo người dùng, huy hiệu và hơn nữa. quy tắc ẩn đầu tiên thắng. enter mở danh sách: a thêm (hide spoilers), x gỡ",
  "settings.first_glow.label": "phát sáng tin đầu",

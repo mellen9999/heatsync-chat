@@ -224,6 +224,9 @@ pub struct Settings {
   pub timestamp_seconds: bool,
   // the #444444 stripe on every other row. default off, like twitch, 7tv and ffz
   pub zebra: bool,
+  // the filter box at the top of a chat tab is always shown. default off: it takes a row nobody asked for; ctrl-f
+  // (or `/` in vi normal mode) brings it up, and a kept filter keeps it up. local until the site names the key
+  pub filter_bar: bool,
   // lift dim name colors until they read on black (ext hs_readable_names). default on
   pub readable: bool,
   // [T] [K] [Y] on merged and non-twitch tabs (ext showPlatformBadges). default on
@@ -387,6 +390,7 @@ impl Default for Settings {
       language: Language::Auto,
       timestamp_seconds: false,
       zebra: false,
+      filter_bar: false,
       readable: true,
       platform_tags: true,
       avatars: false,
@@ -928,6 +932,7 @@ mod tests {
         language: Language::Auto,
         timestamp_seconds: false,
         zebra: false,
+        filter_bar: false,
         readable: true,
         platform_tags: true,
         avatars: false,

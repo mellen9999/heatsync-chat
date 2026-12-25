@@ -1693,6 +1693,8 @@
  "settings.ev_redeem.tip": "γραμμή όταν κάποιος εξαργυρώνει ανταμοιβή channel points",
  "settings.ev_sub.label": "gift bombs",
  "settings.ev_sub.tip": "γραμμή όταν κάποιος δωρίζει πακέτο subs",
+ "settings.filter_bar.label": "εμφάνιση του πλαισίου φίλτρου του chat",
+ "settings.filter_bar.tip": "το πλαίσιο φίλτρου στο πάνω μέρος μιας καρτέλας chat, πάντα. όταν είναι κλειστό, το ctrl-f το εμφανίζει και ένα φίλτρο που κρατήθηκε το κρατά ορατό",
  "settings.filter_rules.label": "κανόνες φίλτρου",
  "settings.filter_rules.tip": "κανόνες που κρύβουν ή επισημαίνουν γραμμές, ανά λέξη ή χρήστη, badge και άλλα. κερδίζει το πρώτο hide. το enter ανοίγει τη λίστα: a προσθέτει (hide spoilers), x αφαιρεί",
  "settings.first_glow.label": "λάμψη πρώτου μηνύματος",
