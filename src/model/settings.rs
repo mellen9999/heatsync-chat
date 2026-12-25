@@ -293,7 +293,7 @@ pub struct Settings {
   pub feed_op: bool,
   pub feed_mop: bool,
   pub feed_re: bool,
-  // a whisper or dm while you are on another tab: a toast line (ext whisperToast, default on)
+  // a whisper or dm while you are on another tab: a toast line (default on, this device only: the extension retired whisperToast 12-22)
   pub whisper_toast: bool,
   // inline pictures under chat lines. default on, like the ext (mediaEmbedsEnabled)
   pub media: bool,

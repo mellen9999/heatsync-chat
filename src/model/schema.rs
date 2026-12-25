@@ -383,7 +383,7 @@ pub static DEFS: [Def; 103] = [
     alias: "filter search find bar chatFilterBar",
     ctl: pill!(filter_bar),
     fx: Fx::None,
-    wire: Wire::None,
+    wire: Wire::Bool("chatFilterBar"),
   },
   Def {
     id: "readable",
@@ -1056,7 +1056,8 @@ pub static DEFS: [Def; 103] = [
     alias: "whisperToast dm popup",
     ctl: pill!(whisper_toast),
     fx: Fx::None,
-    wire: Wire::Bool("whisperToast"),
+    // whisperToast left the shared catalog 12-22 (the site and the extension always show a row): this device's switch
+    wire: Wire::None,
   },
   Def {
     id: "ev_online",
