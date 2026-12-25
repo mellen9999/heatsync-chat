@@ -52,6 +52,12 @@ impl Variants {
     self.known.iter().filter(move |((s, _), _)| *s == season).filter_map(|(_, v)| v.as_ref())
   }
 
+  // is `url` the season's own picture of `name`, in any season, kept or not in force now? a pick of it is the line's
+  // pick only: toggling the setting or the season ending never makes it a saved emote
+  pub fn holds(&self, name: &str, url: &str) -> bool {
+    self.known.iter().any(|((_, n), v)| &**n == name && v.as_ref().is_some_and(|v| &*v.url == url))
+  }
+
   // the names nothing is known about yet (and not asked a minute ago), in asks of at most `BATCH`
   pub fn due<'a>(&mut self, season: Season, names: impl IntoIterator<Item = &'a str>, now: i64) -> Vec<Vec<Box<str>>> {
     let mut seen = HashSet::new();

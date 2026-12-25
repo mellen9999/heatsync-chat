@@ -336,7 +336,8 @@ impl App {
       return;
     }
     let d = crate::emotes::draft::Draft { leg: None, legs: Vec::new(), chan: "", ..self.draft() };
-    let adds = self.pick_adds(&d, "", d.told(&self.res.blocked, text, picks));
+    let saves = self.to_save(picks, d.told(&self.res.blocked, text, picks));
+    let adds = self.pick_adds(&d, "", saves);
     for cmd in adds {
       self.net.send(Cmd::Emote(cmd));
     }

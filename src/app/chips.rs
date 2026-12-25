@@ -29,9 +29,13 @@ impl App {
   }
 
   // the platform a line written now resolves against (the emote law: of the feeds it goes to, twitch, else
-  // kick, else youtube). None where the box writes no chat line: a post, a reply, a whisper
+  // kick, else youtube). None where the box writes no chat line: a post, a reply, a whisper, a /w /dm /r line
   pub(super) fn leg(&self) -> Option<Platform> {
     if self.feedish() || self.edit.is_some() || matches!(self.kind(), Kind::Whispers | Kind::Mentions) {
+      return None;
+    }
+    // a /w, /dm or /r line goes to a person, not a room: it reads no room, in tab, the picker and the box
+    if self.line.text.trim_start().starts_with('/') && crate::model::whisper::command(&self.line.text).is_some() {
       return None;
     }
     let legs = self.legs();

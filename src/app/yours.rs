@@ -131,8 +131,12 @@ impl App {
 
   // no account: a catalog pick that went out in a line is kept on this device (the account's own add is the same step
   // signed in). a platform's emote, a word you only typed and a recent are never saved
-  pub(super) fn save_sent(&mut self, told: Vec<(Box<str>, crate::model::catalog::Rec)>) {
-    for (name, rec) in told {
+  pub(super) fn save_sent(&mut self, told: Vec<(Box<str>, crate::model::catalog::Rec, bool)>) {
+    for (name, rec, plain) in told {
+      // the plain copy a season copy stood beside joins only a name nothing here answers yet
+      if plain && self.draft().word(None, &name).is_some() {
+        continue;
+      }
       if let (Saved::Kept, Some(word)) = self.res.yours.save(&name, &rec.url, rec.zero_width, true) {
         self.say(Say::AddOk.line(&word, None));
         self.yours_changed();

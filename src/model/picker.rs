@@ -1230,4 +1230,19 @@ mod tests {
       (0..p.len()).filter_map(|i| p.item(i)).filter(|i| i.sec == Sec::Recent).map(|i| &*i.url).collect();
     assert_eq!(recent, [u("A", "2x")]);
   }
+
+  // holiday emotes first: a season copy sent in december is a recent picture. the picker lists no season pictures
+  // (they are in no held set), so on nov 1 and jan 1 the recent is absent with the season: nothing seasonal is
+  // offered again, whatever the setting says. a pin (a favorite) is the person's own and is a different list
+  #[test]
+  fn a_december_season_copy_is_no_recent_in_january() {
+    let u = |id: &str| format!("https://cdn.7tv.app/emote/{id}/1x.webp");
+    let mut r = Recents::default();
+    assert!(r.bump("oh", &u("XMAS")));
+    let item =
+      |sec, id: &str| Item { sec, name: "oh".into(), url: u(id).into(), w: 28, h: 28, verdict: Verdict::Unjudged };
+    let p = Picker::new(vec![item(Sec::Mine, "PLAIN")], Vec::new(), Vec::new(), &r);
+    let recent = (0..p.len()).filter_map(|i| p.item(i)).filter(|i| i.sec == Sec::Recent).count();
+    assert_eq!(recent, 0, "the season's picture is not held here: nothing seasonal comes back as a recent");
+  }
 }

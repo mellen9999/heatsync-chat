@@ -375,6 +375,9 @@ impl Rec {
 pub struct Registry {
   order: Vec<Box<str>>,
   map: HashMap<Box<str>, Rec>,
+  // a pick that is the season's own picture of its name carries the plain copy it stood beside in the offer: what a
+  // send saves in its place (never the season's own). none = nothing is saved
+  plains: HashMap<Box<str>, Rec>,
 }
 
 impl Registry {
@@ -405,20 +408,35 @@ impl Registry {
   // so a tab step that was only passed can leave the name as it found it
   pub fn put(&mut self, name: &str, rec: Option<Rec>) -> Option<Rec> {
     self.order.retain(|n| &**n != name);
+    self.plains.remove(name);
     let Some(rec) = rec else { return self.map.remove(name) };
     self.order.push(name.into());
     let was = self.map.insert(name.into(), rec);
     while self.order.len() > REGISTRY_CAP {
       let old = self.order.remove(0);
       self.map.remove(&old);
+      self.plains.remove(&old);
     }
     was
+  }
+
+  // the plain copy a season pick of `name` stood beside (set right after the pick is put)
+  pub fn set_plain(&mut self, name: &str, plain: Option<Rec>) {
+    match plain {
+      Some(p) if self.map.contains_key(name) => self.plains.insert(name.into(), p),
+      _ => self.plains.remove(name),
+    };
+  }
+
+  pub fn plain(&self, name: &str) -> Option<&Rec> {
+    self.plains.get(name)
   }
 
   // only the picks `keep` says yes to stay
   pub fn retain(&mut self, mut keep: impl FnMut(&str, &Rec) -> bool) {
     self.map.retain(|n, r| keep(n, r));
     self.order.retain(|n| self.map.contains_key(n));
+    self.plains.retain(|n, _| self.map.contains_key(n));
   }
 
   // a pick whose word is no longer in the box is over: typing the name again is a hand-typed word
@@ -430,6 +448,7 @@ impl Registry {
     let held = |n: &str| text.split(' ').any(|w| w == n || crate::emotes::overlay_base(w) == Some(n));
     self.map.retain(|n, _| held(n));
     self.order.retain(|n| self.map.contains_key(n));
+    self.plains.retain(|n, _| self.map.contains_key(n));
   }
 
   #[cfg(test)]

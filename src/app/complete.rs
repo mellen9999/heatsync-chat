@@ -398,40 +398,72 @@ impl App {
       return Vec::new();
     }
     let told = self.told_picks(text, picks);
+    // what is saved: the season's own picture of a name is the line's pick only, and the plain copy it stood beside
+    // takes its place (an add, never a swap); a plain pick is saved as it stands
+    let saves = self.to_save(picks, told.clone());
     if self.me.is_none() {
       // no account: the pick is kept on this device, and a ticket carries it (mint_ticket)
-      self.save_sent(told);
+      self.save_sent(saves);
       return Vec::new();
     }
     let vouches = told
       .iter()
       .map(|(name, rec)| Vouch { name: name.clone(), url: rec.url.clone(), provider: rec.provider })
       .collect();
-    let adds = self.pick_adds(&self.draft(), self.draft_room(), told);
+    let adds = self.pick_adds(&self.draft(), self.draft_room(), saves);
     for cmd in adds {
       self.net.send(Cmd::Emote(cmd));
     }
     vouches
   }
 
+  // the picks of a line as they are to be saved, each `(name, picture, plain)`. the season's own picture of a name
+  // (holiday emotes first, kept for any season: toggling or the season ending changes nothing) is never saved: the
+  // plain copy it stood beside is (`plain`: an add only, never a swap of what you own), and none known = nothing
+  pub(super) fn to_save(
+    &self,
+    picks: &crate::model::catalog::Registry,
+    told: Vec<(Box<str>, crate::model::catalog::Rec)>,
+  ) -> Vec<(Box<str>, crate::model::catalog::Rec, bool)> {
+    let v = &self.res.variants;
+    told
+      .into_iter()
+      .filter_map(|(name, rec)| {
+        if !v.holds(&name, &rec.url) {
+          return Some((name, rec, false));
+        }
+        let plain =
+          picks.plain(&name).filter(|p| !v.holds(&name, &p.url) && !self.res.blocked.contains(&name, &p.url))?;
+        Some((name, plain.clone(), true))
+      })
+      .collect()
+  }
+
   // what the picks of a sent line ask of your inventory, read in the room `d` and `chan` name (none: a dm, a post):
   // a pick that is already yours, already the room's, already a global, or a name twitch marks itself is nothing;
-  // one not yet yours is an add; another emote you own under that name is swapped for it
+  // one not yet yours is an add; another emote you own under that name is swapped for it. the season's own picture of
+  // a name (holiday emotes first) is the line's pick only: never an add or a swap, whatever the setting says by now
   pub(super) fn pick_adds(
     &self,
     d: &crate::emotes::draft::Draft,
     chan: &str,
-    told: Vec<(Box<str>, crate::model::catalog::Rec)>,
+    told: Vec<(Box<str>, crate::model::catalog::Rec, bool)>,
   ) -> Vec<EmoteCmd> {
     let res = &self.res;
     let mut adds = Vec::new();
-    for (name, rec) in told {
+    for (name, rec, plain) in told {
       let owned = d.me.and_then(|id| res.senders.peek(id, &name, d.now)).map(|e| &*e.url);
       let here = |e: Option<&crate::emotes::Emote>| e.is_some_and(|e| e.url == rec.url);
       let room = d.leg.is_some_and(|p| here(res.emotes.channel_on(chan, p, &name)));
       // twitch draws its own emote of a name wherever it goes: never a heatsync emote under it
       let twitch = res.emotes.twitch_global(&name).is_some() || res.emotes.sub(chan, &name).is_some();
-      if room || twitch || owned == Some(&*rec.url) || (owned.is_none() && here(res.emotes.global(&name))) {
+      // the plain copy a season copy stood beside is only ever an add: a name you own is left as it is
+      if room
+        || twitch
+        || owned == Some(&*rec.url)
+        || (owned.is_none() && here(res.emotes.global(&name)))
+        || (plain && owned.is_some())
+      {
         continue;
       }
       let (url, zero_width) = (rec.url, rec.zero_width);
@@ -465,7 +497,14 @@ impl App {
       self.line.picks.put(&name, was);
     }
     if let Some(rec) = pic {
+      // the season's own picture of the name stands before the plain copy it is offered beside: the one a send saves
+      let v = &self.res.variants;
+      let plain = v.holds(&pick, &rec.url).then(|| {
+        let next = c.matches.iter().skip(c.at + 1);
+        next.filter(|m| m.name == pick).filter_map(|m| m.pic.clone()).find(|p| !v.holds(&pick, &p.url))
+      });
       c.passed = Some((pick.clone(), self.line.picks.put(&pick, Some(rec))));
+      self.line.picks.set_plain(&pick, plain.flatten());
     }
     self.line.replace(c.start..c.end, &pick);
     c.end = c.start + pick.len();
@@ -519,7 +558,7 @@ mod tests {
     assert!(!has(&app));
   }
 
-  fn signed_in(app: &mut App) {
+  pub(super) fn signed_in(app: &mut App) {
     app.me = Some(crate::net::auth::Me {
       username: "mellen".into(),
       platform: "twitch".into(),
@@ -532,7 +571,7 @@ mod tests {
     });
   }
 
-  fn hit(name: &str, id: &str) -> crate::model::catalog::Hit {
+  pub(super) fn hit(name: &str, id: &str) -> crate::model::catalog::Hit {
     crate::model::catalog::Hit {
       name: name.into(),
       url: format!("https://cdn.7tv.app/emote/{id}/1x.webp").into(),
@@ -545,7 +584,7 @@ mod tests {
     Page { hits, more }
   }
 
-  fn asked(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<Cmd> {
+  pub(super) fn asked(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<Cmd> {
     std::iter::from_fn(|| rx.try_recv().ok())
       .filter(|c| matches!(c, Cmd::Catalog { .. } | Cmd::Emote(_) | Cmd::Hs(_) | Cmd::Send { .. }))
       .collect()
@@ -1328,3 +1367,6 @@ mod tests {
     );
   }
 }
+
+#[cfg(test)]
+mod tests_season;
