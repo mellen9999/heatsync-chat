@@ -104,7 +104,7 @@ cargo build --release
 ./target/release/heatsync-chat
 ```
 
-- `cargo test --release` runs the tests, including the one that keeps this readme honest
+- `HSC_PARITY_SKIP_OK=1 cargo test --release` runs the tests, including the one that keeps this readme honest (the variable skips the one check that needs the heatsync site's source)
 - `--bench` draws without a window and exits 1 if a frame is over budget
 - `git config core.hooksPath .githooks` turns on the pre-commit checks
 

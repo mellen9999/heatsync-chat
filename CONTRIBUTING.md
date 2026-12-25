@@ -4,7 +4,7 @@ heatsync-chat is twitch, kick and youtube chat in one native window, with heatsy
 
 ## build and test
 
-needs a current stable rust.
+needs what the readme's [build it](README.md#build-it) lists: a current stable rust, and on linux `pkg-config` and fontconfig's headers.
 
 ```sh
 cargo build --release
@@ -38,7 +38,7 @@ one test compares the brand tokens with the heatsync site checkout and fails if 
 
 `CHANGELOG.md` has one section per tag, newest first. a release needs its `## <version> · <date>` section landed first: `packaging/release.sh` refuses without it. it also refuses a lock that holds a crate with a known vulnerability (`sh scripts/audit.sh`, which CI runs on every push and once a week).
 
-## licence
+## license
 
 MIT. by contributing you agree your work is released under the repo's [LICENSE](LICENSE).
 
