@@ -33,7 +33,8 @@ impl ChatView {
       if !m.kind.said() || look & filter::MUTED != 0 {
         continue;
       }
-      let laid = layout_row(res, &self.channel, m, look, self.width, opts!(self));
+      let w = self.lay_w(res);
+      let laid = layout_row(res, &self.channel, m, look, w, opts!(self));
       let (ox, oy) = ((area.x + MARK_W) as f32 + theme::PAD_X, top as f32);
       let mut ranges: Vec<Range<usize>> = Vec::new();
       if !laid.nick.is_empty() {

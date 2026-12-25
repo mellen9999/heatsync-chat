@@ -36,7 +36,7 @@ impl App {
       return None;
     }
     let (x, y) = self.pointer;
-    let area = self.chat_area();
+    let area = self.rows_area();
     if !area.contains(x, y) || self.jump_covers(x, y) || self.logs_shown().is_some() || self.replay_shown().is_some() {
       return None;
     }
@@ -88,7 +88,7 @@ impl App {
       return None;
     }
     let mut dirty = None;
-    let area = self.chat_area();
+    let area = self.rows_area();
     // the chat under a strip that moved or went comes back
     if let Some((b, _)) = old.filter(|o| new.is_none_or(|n| n.0 != o.0))
       && let Some(t) = self.tabs.get_mut(self.active)
@@ -109,7 +109,7 @@ impl App {
   // it. the strip is forgotten and the chat repainted where its ghost is
   pub(super) fn modbar_shifted(&mut self, shift: i32) -> Option<Rect> {
     let (b, _) = self.modbar.shown.take()?;
-    let ghost = Rect::new(b.rect.x, b.rect.y - shift, b.rect.w, b.rect.h).intersect(self.chat_area());
+    let ghost = Rect::new(b.rect.x, b.rect.y - shift, b.rect.w, b.rect.h).intersect(self.rows_area());
     (!ghost.is_empty()).then_some(ghost)
   }
 

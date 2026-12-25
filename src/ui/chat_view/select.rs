@@ -31,7 +31,8 @@ pub(super) type Span = ((usize, usize), (usize, usize));
 impl ChatView {
   pub(super) fn laid(&mut self, i: usize, res: &mut Res) -> Laid {
     let r = &self.rows[i];
-    layout_row(res, &self.channel, &r.msg, r.look, self.width, opts!(self))
+    let w = self.lay_w(res);
+    layout_row(res, &self.channel, &r.msg, r.look, w, opts!(self))
   }
 
   // the first and last visible row's index

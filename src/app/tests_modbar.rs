@@ -315,7 +315,7 @@ fn the_reply_button_is_on_unless_turned_off_and_wants_a_line_it_can_answer() {
   rest(&mut app);
   assert_eq!(labels(&app), ["\u{29c9}"], "copy alone");
   let b = bar(&app).unwrap();
-  assert_eq!(b.rect.right(), app.chat_area().right() - 4, "alone it sits at the far right");
+  assert_eq!(b.rect.right(), app.rows_area().right() - 4, "alone it sits at the far right");
   app.on_chat("forsen", Chat::Msg(Message::system(now_ms(), Platform::Twitch, "bob was timed out")));
   app.redraw();
   rest(&mut app);
@@ -430,7 +430,7 @@ fn it_sits_beside_the_mod_buttons_and_each_clicks_alone() {
   for i in 1..b.n {
     assert!(b.cell[i - 1].right() < b.cell[i].x, "cells apart: nothing overlaps");
   }
-  assert_eq!(b.rect.right(), app.chat_area().right() - 4, "the strip ends at the right, reply on the far edge");
+  assert_eq!(b.rect.right(), app.rows_area().right() - 4, "the strip ends at the right, reply on the far edge");
   assert_eq!(b.idx[b.n - 1], crate::ui::mod_bar::REPLY);
   // the mod button still does its job and starts no reply
   over(&mut app, b, "10m");

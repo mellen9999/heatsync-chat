@@ -64,6 +64,9 @@ impl App {
 
   // the left button went down
   pub(super) fn press(&mut self) {
+    if self.bar_press() {
+      return;
+    }
     let (x, y) = self.pointer;
     let n = self.picking.clicks.press(Instant::now(), (x, y), self.slop());
     self.picking.drag = None;
@@ -219,6 +222,7 @@ impl App {
 
   // the window lost focus with a button maybe held: the release may never come, so the drag ends here, its pick kept
   pub(super) fn drag_cancel(&mut self) {
+    self.bar_cancel();
     self.picking.drag = None;
     self.picking.due = None;
     self.picking.clicks.reset();
@@ -226,6 +230,9 @@ impl App {
 
   // the left button came up
   pub(super) fn release(&mut self) {
+    if self.bar_release() {
+      return;
+    }
     let Some(d) = self.picking.drag.take() else { return };
     self.picking.due = None;
     match (d.to, d.live) {

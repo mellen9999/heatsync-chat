@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use super::canvas::{Canvas, Rect};
 use super::input_bar::underline;
 use super::res::{EMOTE_PX, Res};
+use super::scrollbar::{self, Bar};
 use super::text::{Ink, Span, Text};
 use super::theme;
 use crate::i18n::t;
@@ -26,6 +27,9 @@ pub struct Geo {
   // the provider chips under the filter row (emotes tab only; zero height elsewhere)
   pub chips: Rect,
   pub grid: Rect,
+  // the scrollbar's lane, right of the grid: kept whether or not the bar shows, so the cells never rewrap when
+  // the list outgrows the view
+  pub bar: Rect,
   pub foot: Rect,
   pub m: Metrics,
 }
@@ -34,9 +38,12 @@ pub fn geo(area: Rect, line: i32, ih: i32, min_w: i32, max_w: i32, chips: bool) 
   let search = Rect::new(area.x, area.y, area.w, line);
   let foot = Rect::new(area.x, area.bottom() - line, area.w, line);
   let chips = Rect::new(area.x, search.bottom() + 1, area.w, if chips { line } else { 0 });
-  let grid = Rect::new(area.x, chips.bottom(), area.w, (area.h - 2 * line - 1 - chips.h).max(0));
+  let lane = scrollbar::lane(line).min(area.w);
+  let rows_h = (area.h - 2 * line - 1 - chips.h).max(0);
+  let grid = Rect::new(area.x, chips.bottom(), area.w - lane, rows_h);
+  let bar = Rect::new(grid.right(), grid.y, lane, rows_h);
   let m = Metrics { w: grid.w, head: line, ih, min_w, max_w, gap: GAP };
-  Geo { search, chips, grid, foot, m }
+  Geo { search, chips, grid, bar, foot, m }
 }
 
 pub fn geo_of(area: Rect, res: &Res, tab: Tab) -> Geo {
@@ -76,7 +83,7 @@ struct Anim {
 }
 
 // what the last full paint looked like; same key + a due animation = repaint only the anims
-type Key = (u64, usize, i32, Focus, usize, [i32; 4], usize, usize, u32);
+type Key = (u64, usize, i32, Focus, usize, [i32; 4], usize, usize, u32, bool);
 
 // per-picker paint memory
 #[derive(Default)]
@@ -90,6 +97,8 @@ pub struct View {
   pub tabs: [Rect; 3],
   // the chips: 7tv, bttv, ffz, hs, exact, here (zero width = not drawn)
   pub chips: [Rect; 6],
+  // the scrollbar as last drawn, and whether the pointer is on its thumb
+  pub bar: scrollbar::Slot,
 }
 
 impl View {
@@ -194,6 +203,7 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
     preedit.len(),
     res.images.bytes(),
     p.rev(),
+    p.view.bar.hot,
   );
   let now = Instant::now();
   if p.view.key == Some(key) && !p.view.anims.is_empty() {
@@ -413,6 +423,10 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
   let l = text.layout(&t, &spans, &[], 100_000.0);
   c.fill(g.foot, theme::bg());
   text.draw(&l, c, ox, g.foot.y as f32, g.foot, |_, _| {});
+  let bar = Bar::new(g.bar, p.content_h(g.m), g.grid.h, p.scroll);
+  if let Some(b) = &bar {
+    scrollbar::draw(c, b, p.view.bar.hot);
+  }
   p.view = View {
     key: Some(key),
     anims,
@@ -420,6 +434,7 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
     due: next.map(|ms| now + Duration::from_millis(ms.max(ANIM_MIN_MS) as u64)),
     tabs,
     chips,
+    bar: scrollbar::Slot { bar, hot: p.view.bar.hot },
   };
   Some(area)
 }
@@ -558,5 +573,33 @@ mod tests {
     let r = draw(&mut c, &mut res, area, &mut p, "").unwrap();
     assert!(r.w <= 32 && r.h <= 32, "{r:?}");
     assert!(p.view.next_anim().is_some());
+  }
+
+  // the lane is the grid's right edge whether or not the list overflows (the cells never rewrap when it does); the
+  // bar shows only when the cells are taller than the grid
+  #[test]
+  fn the_scrollbar_lane_is_kept_and_the_bar_shows_only_on_overflow() {
+    let mut res = Res::new(1.0);
+    let area = Rect::new(0, 0, 400, 300);
+    let g = geo_of(area, &res, Tab::Emotes);
+    assert_eq!((g.grid.right(), g.bar.right(), g.bar.w), (g.bar.x, 400, 6));
+    let mut c = Canvas::new(400, 300);
+    let mut few = Picker::new(Vec::new(), Vec::new(), (0..3).map(|n| item(n, 28)).collect(), &Recents::default());
+    draw(&mut c, &mut res, area, &mut few, "");
+    assert!(few.view.bar.bar.is_none(), "three emotes fit");
+    let mut many = Picker::new(Vec::new(), Vec::new(), (0..3000).map(|n| item(n, 28)).collect(), &Recents::default());
+    draw(&mut c, &mut res, area, &mut many, "");
+    let b = many.view.bar.bar.expect("three thousand do not");
+    assert_eq!(b.track, g.bar);
+    assert_eq!(c.px[((b.thumb.y + 2) * 400 + b.thumb.x + 2) as usize], theme::dim());
+    assert_eq!(c.px[((b.track.bottom() - 2) * 400 + b.thumb.x + 2) as usize], theme::bg(), "the track is not drawn");
+    // hover is white, and it is a repaint of its own (the key moved)
+    many.view.bar.hot = true;
+    assert!(draw(&mut c, &mut res, area, &mut many, "").is_some());
+    assert_eq!(c.px[((b.thumb.y + 2) * 400 + b.thumb.x + 2) as usize], theme::fg());
+    // scrolled to the end, the thumb is at the track's end
+    many.scroll_by(100_000_000, g.m, g.grid.h);
+    draw(&mut c, &mut res, area, &mut many, "");
+    assert_eq!(many.view.bar.bar.unwrap().thumb.bottom(), g.bar.bottom());
   }
 }

@@ -368,11 +368,12 @@ impl App {
     } else {
       let (canvas, res) = (&mut self.canvas, &mut self.res);
       let add = |d: Option<Rect>, r: Rect| Some(d.map_or(r, |d| union(d, r)));
-      let (mut full, mut animated, mut ghost) = (false, None, 0);
+      let (mut full, mut animated, mut ghost, mut painted) = (false, None, 0, false);
       if let Some(t) = self.tabs.get_mut(self.active) {
         let paint = t.view.take_paint(res, area.h);
         // under the look card a paint is never a blit: the card would be carried up with the scrolled lines
         let paint = if see { Paint::Full } else { paint };
+        painted = !matches!(paint, Paint::Nothing);
         match paint {
           Paint::Nothing => {}
           Paint::Full => {
@@ -412,6 +413,11 @@ impl App {
         && let Some(t) = self.tabs.get_mut(self.active)
       {
         t.view.draw(&mut self.canvas, &mut self.res, area, r);
+      }
+      if self.tabs.get(self.active).is_some()
+        && let Some(r) = self.sync_bar(painted)
+      {
+        dirty = add(dirty, r);
       }
       if let Some(r) = self.sync_modbar(full, animated) {
         dirty = add(dirty, r);

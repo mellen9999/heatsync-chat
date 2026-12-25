@@ -240,17 +240,20 @@ pub(super) fn blit_on_emoji(
 impl ChatView {
   // draw rows bottom-up into `area`, touching only pixels inside `clip`
   pub fn draw(&mut self, c: &mut Canvas, res: &mut Res, area: Rect, clip: Rect) {
+    // the scrollbar's lane at the right edge is not the rows': they fill and wrap short of it
+    let area = Rect::new(area.x, area.y, self.lay_w(res), area.h);
     let clip = clip.intersect(area);
     c.fill(clip, theme::bg());
     self.anims.retain(|a| a.rect.intersect(clip).is_empty());
     self.name_anims.retain(|a| a.rect.intersect(clip).is_empty());
     if self.rows.is_empty() && !self.empty.is_empty() {
       let spans = [Span { range: 0..self.empty.len(), ink: Ink(theme::dim()), bold: false }];
-      let l = res.text.layout(&self.empty, &spans, &[], (self.width - MARK_W) as f32 - 2.0 * theme::PAD_X);
+      let avail = (self.lay_w(res) - MARK_W) as f32 - 2.0 * theme::PAD_X;
+      let l = res.text.layout(&self.empty, &spans, &[], avail);
       res.text.draw(&l, c, (area.x + MARK_W) as f32 + theme::PAD_X, area.y as f32, clip, |_, _| {});
       return;
     }
-    let (w, zebra) = (self.width, self.zebra && res.look.zebra);
+    let (w, zebra) = (self.lay_w(res), self.zebra && res.look.zebra);
     let mut bottom = self.edge(area, res);
     let o = opts!(self);
     let mut drawn_lo = self.rows.len();

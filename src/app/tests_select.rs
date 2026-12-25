@@ -102,7 +102,7 @@ fn a_press_that_moves_a_few_px_is_a_pick_not_a_click() {
 #[test]
 fn a_drag_across_lines_copies_them_whole_and_in_part() {
   let (mut app, mut rx) = room();
-  let (x0, right) = (text_x(&app), app.chat_area().right() - 2);
+  let (x0, right) = (text_x(&app), app.rows_area().right() - 2);
   let (top, bottom) = (row_y(&app, 2), row_y(&app, 0));
   // from the start of the first line to the end of the last: every line, as the hover copy button copies it
   drag(&mut app, (x0 - 2, top), (right, bottom));
@@ -199,7 +199,7 @@ fn dragging_past_the_top_scrolls_and_the_pick_keeps_its_lines() {
     app.on_chat("forsen", Chat::Msg(said("bob", &format!("line {n}"))));
   }
   app.redraw();
-  let (x, y) = (app.chat_area().right() - 2, row_y(&app, 0));
+  let (x, y) = (app.rows_area().right() - 2, row_y(&app, 0));
   app.picking.clicks.reset();
   move_to(&mut app, x, y);
   app.press();

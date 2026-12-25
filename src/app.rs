@@ -114,6 +114,7 @@ mod rover;
 mod rulesound;
 mod saved;
 mod screen;
+mod scrollbar;
 mod season;
 mod select;
 mod sendas;
@@ -1308,6 +1309,7 @@ impl App {
         }
         self.modbar_leave();
         self.hold_leave();
+        self.bar_leave();
       }
       WindowEvent::MouseWheel { delta, .. } => {
         self.hide_tip();

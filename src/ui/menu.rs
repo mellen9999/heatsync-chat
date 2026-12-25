@@ -2,6 +2,7 @@
 // the active row is reversed (white bg, black text). no motion
 use super::canvas::{Canvas, Rect};
 use super::input_bar::underline_in;
+use super::scrollbar::{self, Bar};
 use super::text::{Ink, Span, Text};
 use super::theme;
 
@@ -32,6 +33,8 @@ pub struct Menu<T> {
   ink: Option<fn(&T) -> Option<u32>>,
   // a word in an action row that is not the action (the person's name): dim, not bold
   extra: Option<String>,
+  // the scrollbar as last drawn (px), and whether the pointer is on its thumb
+  pub bar: scrollbar::Slot,
 }
 
 // where `key` sits in `label`, case apart: the stretch to underline
@@ -56,6 +59,7 @@ impl<T: Copy> Menu<T> {
       hot: None,
       ink: None,
       extra: None,
+      bar: Default::default(),
     }
   }
 
@@ -149,8 +153,18 @@ impl<T: Copy> Menu<T> {
     if self.max_scroll == 0 || !self.rect.contains(x, y) {
       return false;
     }
-    self.scroll = (self.scroll - px).clamp(0, self.max_scroll);
+    self.pan(px);
     true
+  }
+
+  // move the rows by `px` (> 0 toward the first row): the wheel's way, and the scrollbar's
+  pub fn pan(&mut self, px: i32) {
+    self.scroll = (self.scroll - px).clamp(0, self.max_scroll);
+  }
+
+  // how far the rows are scrolled
+  pub fn offset(&self) -> i32 {
+    self.scroll
   }
 
   pub fn chosen(&self) -> Option<T> {
@@ -190,6 +204,9 @@ impl<T: Copy> Menu<T> {
     let h = (rows_h + head_h + self.foot_h + 2).min(bounds.h.max(0));
     let view_h = (h - head_h - self.foot_h - 2).max(0);
     self.max_scroll = (rows_h - view_h).max(0);
+    // a menu that scrolls grows by the scrollbar's lane, so the bar never sits on a row's words
+    let lane = if self.max_scroll > 0 { scrollbar::lane(line) } else { 0 };
+    let w = (w + lane).min(bounds.w);
     if self.reveal {
       self.reveal = false;
       let (top, bottom) = (self.at as i32 * line, (self.at as i32 + 1) * line);
@@ -211,7 +228,8 @@ impl<T: Copy> Menu<T> {
       let row = Rect::new(x + 1, y + 1, w - 2, line);
       text.draw(&l, c, (row.x + PAD) as f32, row.y as f32, row, |_, _| {});
     }
-    let view = Rect::new(x + 1, y + 1 + head_h, w - 2, view_h);
+    let view = Rect::new(x + 1, y + 1 + head_h, w - 2 - lane, view_h);
+    self.bar.bar = Bar::new(Rect::new(view.right(), view.y, lane, view_h), rows_h, view_h, self.scroll);
     for (i, words) in foot_lines.iter().enumerate() {
       let l = text.layout(words, &[Span { range: 0..words.len(), ink: Ink(theme::dim()), bold: false }], &[], 1000.0);
       let row = Rect::new(x + 1, view.bottom() + i as i32 * line, w - 2, line);
@@ -225,7 +243,7 @@ impl<T: Copy> Menu<T> {
       );
     }
     for (i, (_, label)) in self.items.iter().enumerate() {
-      let full = Rect::new(x + 1, view.y + i as i32 * line - self.scroll, w - 2, line);
+      let full = Rect::new(x + 1, view.y + i as i32 * line - self.scroll, view.w, line);
       let row = full.intersect(view);
       if row.is_empty() {
         continue;
@@ -242,6 +260,9 @@ impl<T: Copy> Menu<T> {
       if let Some(u) = self.hot.and_then(|h| h(&self.items[i].0)).and_then(|k| key_at(label, k)) {
         underline_in(c, &l, u, (full.x + PAD) as f32, full.y as f32, row, ink);
       }
+    }
+    if let Some(b) = &self.bar.bar {
+      scrollbar::draw(c, b, self.bar.hot);
     }
     r
   }
@@ -374,5 +395,32 @@ mod tests {
     assert_eq!(m.row_at(20, 15, 20), None);
     assert_eq!(m.row_at(20, 31, 20), Some(0));
     assert_eq!(m.row_at(20, 51, 20), Some(1));
+  }
+
+  // a menu taller than its room grows by the scrollbar's lane and shows a bar; one that fits shows none
+  #[test]
+  fn a_menu_taller_than_its_room_shows_a_bar_beside_its_rows() {
+    use crate::ui::text::Text;
+    let mut text = Text::new(1.0);
+    let line = text.line_px as i32;
+    let rows = |n: usize| (0..n).map(|i| (i, format!("row {i}"))).collect::<Vec<_>>();
+    let mut short = Menu::new(rows(3), (0, 0));
+    let mut c = Canvas::new(300, 10 * line);
+    let fit = short.draw(&mut c, &mut text, Rect::new(0, 0, 300, 10 * line));
+    assert!(short.bar.bar.is_none());
+    let mut long = Menu::new(rows(40), (0, 0));
+    let r = long.draw(&mut c, &mut text, Rect::new(0, 0, 300, 10 * line));
+    let b = long.bar.bar.expect("40 rows do not fit 10 lines");
+    assert_eq!(r.h, 10 * line, "as tall as the room");
+    assert_eq!(b.track.right(), r.right() - 1, "inside the border, on the right");
+    assert!(r.w >= fit.w + b.track.w, "the lane is extra width, not taken from the words");
+    assert_eq!(c.px[((b.thumb.y + 1) * 300 + b.thumb.x + 1) as usize], theme::dim());
+    // the wheel and the bar move the same rows
+    assert_eq!(long.offset(), 0);
+    long.pan(-3 * line);
+    assert_eq!(long.offset(), 3 * line);
+    long.pan(-100_000);
+    long.draw(&mut c, &mut text, Rect::new(0, 0, 300, 10 * line));
+    assert_eq!(long.bar.bar.unwrap().thumb.bottom(), b.track.bottom());
   }
 }

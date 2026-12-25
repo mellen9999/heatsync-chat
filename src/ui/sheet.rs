@@ -2,6 +2,7 @@
 // and the key map. the picked row is reversed (white bg, black text); a switch shows as [on] / [off]
 // with [on] reversed. square, no motion. the caller owns the lines and the state; this only draws
 use super::canvas::{Canvas, Rect};
+use super::scrollbar::{self, Bar};
 use super::text::{Ink, Span, Text};
 use super::theme;
 use crate::i18n::t;
@@ -32,6 +33,8 @@ pub struct State {
   max: usize,
   // wheel pixels not yet worth a line
   carry: i32,
+  // the scrollbar as last drawn (in rows), and whether the pointer is on its thumb
+  pub bar: scrollbar::Slot,
 }
 
 fn row(lines: &[L], i: usize) -> bool {
@@ -211,8 +214,13 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
   st.max = n.saturating_sub(fit);
   st.scroll = st.scroll.min(st.max);
   st.hits.clear();
+  // the scrollbar takes its lane off the rows only while the list overflows: a row is one line whatever its width,
+  // so nothing rewraps when it comes and goes
+  let lane = if n > fit { scrollbar::lane(line).min(body.w) } else { 0 };
+  let track = Rect::new(body.right() - lane, body.y, lane, body.h);
+  st.bar.bar = Bar::new(track, n as i32, fit as i32, st.scroll as i32);
   for (k, l) in v.lines.iter().enumerate().skip(st.scroll).take(fit) {
-    let r = Rect::new(body.x, body.y + (k - st.scroll) as i32 * line, body.w, line);
+    let r = Rect::new(body.x, body.y + (k - st.scroll) as i32 * line, body.w - lane, line);
     let (a, b, pill, ink) = match l {
       L::Head(h) => {
         let h = cx.fit(h, r.w - 2 * PAD);
@@ -275,6 +283,9 @@ pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, st: &mut Stat
         cx.put(b, r.right() - PAD - w, r, if sel { theme::bg() } else { dim }, false);
       }
     }
+  }
+  if let Some(b) = &st.bar.bar {
+    scrollbar::draw(cx.c, b, st.bar.hot);
   }
   // footer: the tip, then the keys
   let tip_r = Rect::new(area.x, area.bottom() - foot, area.w, tip_lines * line);
@@ -452,5 +463,43 @@ mod tests {
       .filter(|&(x, y)| bare.px[(y * 300 + x) as usize] != long.px[(y * 300 + x) as usize])
       .count();
     assert_eq!(diff, 0, "{diff} pixels of the label changed when a long value sat beside it");
+  }
+
+  // a list taller than its window gets the bar in its own lane, never under a row's words; one that fits gets none
+  #[test]
+  fn a_long_list_has_a_scrollbar_lane_and_a_short_one_none() {
+    let mut text = Text::new(1.0);
+    let rows = |n: usize| -> Vec<L> {
+      (0..n).map(|i| L::Row { a: format!("row {i}"), b: "a value".into(), pill: None }).collect()
+    };
+    let shot = |text: &mut Text, l: &[L], st: &mut State| {
+      let v = View { title: "settings", badge: "", search: None, pick: None, lines: l, tip: "", keys: "", col: None };
+      let mut c = Canvas::new(300, 200);
+      draw(&mut c, text, Rect::new(0, 0, 300, 200), &v, st);
+      c
+    };
+    let (mut few, mut many) = (State::default(), State::default());
+    let c = shot(&mut text, &rows(3), &mut few);
+    assert!(few.bar.bar.is_none(), "it all fits: no bar");
+    let line = text.line_px as i32;
+    assert_eq!(c.px[((line + line / 2) * 300 + 299) as usize], theme::fg(), "no lane: the picked row runs to the edge");
+    let l = rows(100);
+    let c = shot(&mut text, &l, &mut many);
+    let b = many.bar.bar.expect("overflowing");
+    assert_eq!((b.track.w, b.track.right()), (6, 300), "a thin lane on the right edge");
+    assert_eq!(b.thumb.y, b.track.y, "at the top");
+    assert_eq!(c.px[((b.thumb.y + 2) * 300 + b.thumb.x + 2) as usize], theme::dim());
+    assert_eq!(c.px[((b.track.bottom() - 2) * 300 + b.thumb.x + 2) as usize], theme::bg(), "the track is not drawn");
+    // the picked row stops at the lane
+    assert_eq!(c.px[((line + line / 2) * 300 + 293) as usize], theme::fg());
+
+    // hot: white
+    many.bar.hot = true;
+    let c = shot(&mut text, &l, &mut many);
+    assert_eq!(c.px[((b.thumb.y + 2) * 300 + b.thumb.x + 2) as usize], theme::fg());
+    // scrolling moves the thumb; the end is the track's end
+    many.wheel(-100_000, line);
+    shot(&mut text, &l, &mut many);
+    assert_eq!(many.bar.bar.unwrap().thumb.bottom(), b.track.bottom());
   }
 }

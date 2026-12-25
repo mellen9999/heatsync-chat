@@ -38,7 +38,7 @@ impl ChatView {
   // row `i`'s layout, as drawn: made once and kept on the row (a touch drops it), so a pointer moving over
   // chat asks its questions of one layout instead of laying the line out again for every one
   fn ensure_laid(&mut self, i: usize, res: &mut Res) {
-    let (w, o, ch) = (self.width, opts!(self), &self.channel);
+    let (w, o, ch) = (self.lay_w(res), opts!(self), &self.channel);
     let r = &mut self.rows[i];
     if r.laid.is_none() {
       r.laid = Some(Box::new(layout_row(res, ch, &r.msg, r.look, w, o)));

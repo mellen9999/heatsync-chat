@@ -7,6 +7,7 @@ use std::sync::Arc;
 use super::canvas::Rect;
 use super::name_art::ArtKey;
 use super::res::Res;
+use super::scrollbar;
 use super::text::TextLayout;
 use super::theme;
 use crate::cosmetics::id::PaintId;
@@ -973,6 +974,12 @@ impl ChatView {
     }
   }
 
+  // the width lines wrap at: the view's own less the scrollbar's lane. the lane is kept whether or not the bar
+  // shows, so a list growing past the window never rewraps its lines
+  fn lay_w(&self, res: &Res) -> i32 {
+    self.width - scrollbar::lane(res.text.line_px as i32)
+  }
+
   pub fn resize(&mut self, width: i32) {
     let width = width.max(MIN_W);
     if width != self.width {
@@ -1051,7 +1058,7 @@ impl ChatView {
   }
 
   fn height_at(&mut self, i: usize, res: &mut Res) -> i32 {
-    let (w, o) = (self.width, opts!(self));
+    let (w, o) = (self.lay_w(res), opts!(self));
     let r = &mut self.rows[i];
     if r.hidden() {
       return 0;
@@ -1236,6 +1243,25 @@ impl ChatView {
     self.stale = true;
   }
 
+  // what the scrollbar draws: the list's height, and how far its top is above the view's top. None = it all
+  // fits (no bar). a chat counts `scroll` up from its newest line, a list read from the top counts it down.
+  // it lays nothing out (a window resize or a tab's first look would lay the whole ring): a line not measured yet
+  // counts as the mean of the measured ones (`line` before any is), and the next scroll measures them all
+  pub fn extent(&self, view_h: i32, line: i32) -> Option<(i32, i32)> {
+    let (mut sum, mut known, mut unknown) = (0i64, 0i64, 0i64);
+    for r in self.rows.iter().filter(|r| !r.hidden()) {
+      if r.height > 0 {
+        sum += i64::from(r.height);
+        known += 1;
+      } else {
+        unknown += 1;
+      }
+    }
+    let mean = if known > 0 { sum / known } else { i64::from(line) };
+    let content = (sum + unknown * mean).min(i64::from(i32::MAX / 2)) as i32;
+    (content > view_h).then(|| (content, if self.top { self.scroll } else { content - view_h - self.scroll }))
+  }
+
   // the oldest line is on screen (or every line fits): a log view asks for older ones now
   pub fn at_oldest(&mut self, res: &mut Res, view_h: i32) -> bool {
     let max = self.content_height(res);
@@ -1243,7 +1269,7 @@ impl ChatView {
   }
 
   fn content_height(&mut self, res: &mut Res) -> i32 {
-    let (w, o) = (self.width, opts!(self));
+    let (w, o) = (self.lay_w(res), opts!(self));
     let mut total = 0;
     for r in self.rows.iter_mut().filter(|r| !r.hidden()) {
       if r.height == 0 {
@@ -1260,7 +1286,7 @@ impl ChatView {
     self.lend_owed();
     let n = std::mem::take(&mut self.pending);
     let mut shift = 0;
-    let (w, o) = (self.width, opts!(self));
+    let (w, o) = (self.lay_w(res), opts!(self));
     let mut shown = 0;
     for r in self.rows.iter_mut().rev().take(n).filter(|r| !r.hidden()) {
       let laid = layout_row(res, &self.channel, &r.msg, r.look, w, o);

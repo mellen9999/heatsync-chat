@@ -2431,7 +2431,8 @@ fn a_wide_overlay_widens_its_slot() {
 
 // the rows that are one color across the whole width, top to bottom
 fn lines_of(c: &Canvas, ink: u32) -> Vec<i32> {
-  (0..c.h).filter(|&y| (0..c.w).all(|x| c.px[(y * c.w + x) as usize] == ink)).collect()
+  // up to the scrollbar's lane: the rows and what they draw stop there
+  (0..c.h).filter(|&y| (0..c.w - 6).all(|x| c.px[(y * c.w + x) as usize] == ink)).collect()
 }
 
 // a feed post's **bold** is heavier than the same word plain, and its *underline* is a rule under the run
@@ -2815,8 +2816,8 @@ fn brand_rows_each_wear_their_fill_and_plain_chat_none() {
   crate::bench::dump(&c);
   let heights: Vec<i32> = v.rows.iter().map(|r| r.height).collect();
   let mut y = area.bottom() - heights.iter().sum::<i32>();
-  // sampled in the right pad: text stops PAD_X short of the edge whatever the font's advance
-  let x = area.right() - 2;
+  // sampled in the right pad: text stops PAD_X short of the scrollbar's lane whatever the font's advance
+  let x = area.right() - 6 - 2;
   let mut bgs = Vec::new();
   for h in &heights {
     bgs.push(c.px[((y + h / 2) * c.w + x) as usize]);
@@ -3078,4 +3079,63 @@ fn a_whisper_arrow_is_drawn_big_and_the_row_keeps_its_height() {
     "the row is as tall as a plain one: {:?}",
     (row.layout.len(), plain.layout.len())
   );
+}
+
+// the rows wrap and fill short of the scrollbar's lane at the right edge, and the lane is kept whether or not the
+// bar shows: a line wraps the same with one line above it or a hundred, so nothing rewraps when the list overflows
+#[test]
+fn rows_stop_short_of_the_scrollbar_lane_whether_or_not_it_shows() {
+  let mut res = Res::new(1.0);
+  res.look.zebra = true;
+  let long = "word ".repeat(120);
+  let shot = |res: &mut Res, n: usize| {
+    let mut v = ChatView::new(200, "c".into());
+    v.glow = false;
+    v.zebra = true;
+    v.resize(400);
+    for i in 0..n {
+      v.push(plain(&format!("f{i}"), "filler"));
+    }
+    v.push(plain("long", &long));
+    let area = Rect::new(0, 0, 400, 120);
+    let mut c = Canvas::new(400, 120);
+    v.draw(&mut c, res, area, area);
+    (v.extent(120, 20), v.lay_w(res), c)
+  };
+  let (few, w_few, _) = shot(&mut res, 0);
+  let (many, w_many, _) = shot(&mut res, 100);
+  assert!(few.is_some_and(|(h, _)| h > 120), "the long line alone is taller than 120px at 394px: it wraps");
+  assert!(many.is_some());
+  assert_eq!((w_few, w_many), (394, 394), "the lane comes off the wrap width either way");
+  // a stripe fills up to the lane and no further
+  let mut v = ChatView::new(20, "c".into());
+  v.glow = false;
+  v.zebra = true;
+  v.resize(400);
+  for i in 0..6 {
+    v.push(plain(&format!("s{i}"), "short"));
+  }
+  let area = Rect::new(0, 0, 400, 120);
+  let mut c = Canvas::new(400, 120);
+  v.draw(&mut c, &mut res, area, area);
+  let stripe = (0..120usize).find(|&y| c.px[y * 400 + 390] == theme::zebra()).expect("a striped row");
+  assert_eq!(c.px[stripe * 400 + 393], theme::zebra());
+  assert_eq!(c.px[stripe * 400 + 394], theme::bg());
+  assert_eq!(c.px[stripe * 400 + 399], theme::bg());
+  // a short list has nothing to scroll; a bottom-anchored one counts its offset from the top, a list from the top
+  // counts it down
+  let mut v = ChatView::new(200, "c".into());
+  v.resize(400);
+  assert_eq!(v.extent(100, 20), None);
+  for i in 0..30 {
+    v.push(plain(&format!("g{i}"), "x"));
+  }
+  v.draw(&mut Canvas::new(400, 100), &mut res, Rect::new(0, 0, 400, 100), Rect::new(0, 0, 400, 100));
+  let (content, off) = v.extent(100, 20).unwrap();
+  assert_eq!(off, content - 100, "following: the view is at the end");
+  v.scroll_by(30, &mut res);
+  assert_eq!(v.extent(100, 20).unwrap().1, content - 130);
+  v.top = true;
+  v.scroll_to_top(&mut res);
+  assert_eq!(v.extent(100, 20).unwrap().1, 0);
 }

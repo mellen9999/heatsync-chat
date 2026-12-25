@@ -26,6 +26,8 @@ pub(super) struct Hover {
   pub(super) gear: bool,
   pub(super) keys: bool,
   pub(super) update: bool,
+  // the scrollbars' pointer side (scrollbar.rs)
+  pub(super) bar: super::scrollbar::State,
 }
 
 impl App {
@@ -35,6 +37,7 @@ impl App {
     self.pointer = (x, y);
     self.hover_dirty = true;
     self.drag_move();
+    self.bar_move();
   }
 
   // the show / hide / allow / deny word under the pointer reverses (white behind black)

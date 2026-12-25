@@ -148,7 +148,7 @@ fn edit_room(spec: &str, key: &str, body: serde_json::Value) -> App {
 
 // every pixel of the olive rows in the chat area
 fn olive_rows(app: &App) -> Vec<u32> {
-  let (c, r) = (&app.canvas, app.chat_area());
+  let (c, r) = (&app.canvas, app.rows_area());
   let probe = r.x + r.w * 3 / 4;
   (r.y..r.bottom())
     .filter(|&y| c.px[(y * c.w + probe) as usize] == theme::fill_olive())
