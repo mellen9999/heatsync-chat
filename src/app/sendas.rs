@@ -30,7 +30,7 @@ impl SendAs {
     self.twitch.as_deref().into_iter().chain(self.kick.as_deref())
   }
 
-  fn any(&self) -> bool {
+  pub(super) fn any(&self) -> bool {
     self.twitch.is_some() || self.kick.is_some()
   }
 

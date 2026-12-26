@@ -132,12 +132,20 @@ pub(super) fn leg_line(p: Platform, chan: &str, text: &str, reply: Option<&Reply
 }
 
 impl App {
-  // the feeds you are known not to send on: one a send found unlinked, or one your account is not on. none when
-  // signed out (nothing sends then, and every feed reads alike)
+  // the feeds you are known not to send on: one a send found unlinked, or one with no way to send. signed in, that
+  // is a platform your account is not on; signed out, a platform you have no sign-in to send on (youtube has none:
+  // it sends only through an account). none when signed out with no sign-in at all (nothing sends then, every feed
+  // reads alike and the send says how to log in)
   pub(super) fn unable(&self) -> Vec<&'static str> {
     [Platform::Twitch, Platform::Kick, Platform::Youtube]
       .into_iter()
-      .filter(|p| self.lapsed.contains(p) || self.me.as_ref().is_some_and(|me| me.name_on(*p).is_none()))
+      .filter(|p| {
+        self.lapsed.contains(p)
+          || match &self.me {
+            Some(me) => me.name_on(*p).is_none(),
+            None => self.sendas.any() && self.sendas.on(*p).is_none(),
+          }
+      })
       .map(Platform::name)
       .collect()
   }

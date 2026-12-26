@@ -871,3 +871,92 @@ fn nothing_that_arrives_saves_an_emote_or_vouches_one() {
     "an arrival is only drawn"
   );
 }
+
+// signed out: the same three-platform tab as `boot`, twitch and youtube live, with sign-ins made only to send
+fn boot_out(device: &[Platform]) -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
+  let (net, mut rx) = Net::tap();
+  let mut app = App::new(net, vec!["fo_one kick:x_q yt:@abc".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(520, 300);
+  app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "connected".into() });
+  app.live_mark(Platform::Twitch, "fo_one", true);
+  for p in device {
+    app.on_grant(*p, Some("me_dev".into()));
+  }
+  app.redraw();
+  while rx.try_recv().is_ok() {}
+  (app, rx)
+}
+
+fn who(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<Platform> {
+  sent(rx).into_iter().map(|s| s.0).collect()
+}
+
+// signed out with only a kick sign-in: the untouched default sits twitch and youtube out and the first line goes to
+// kick (kx-desk-default-leg), instead of bouncing off twitch
+#[test]
+fn signed_out_with_only_a_kick_sign_in_an_untouched_tab_sends_to_kick() {
+  let (mut app, mut rx) = boot_out(&[Platform::Kick]);
+  assert_eq!(lit(&app), "[K]");
+  type_and_send(&mut app, "hello");
+  assert_eq!(who(&mut rx), [Platform::Kick]);
+}
+
+#[test]
+fn signed_out_with_only_a_twitch_sign_in_an_untouched_tab_sends_to_twitch() {
+  let (mut app, mut rx) = boot_out(&[Platform::Twitch]);
+  assert_eq!(lit(&app), "[T]");
+  type_and_send(&mut app, "hello");
+  assert_eq!(who(&mut rx), [Platform::Twitch]);
+}
+
+// both sign-ins: neither sits out, so the untouched default is as ever (the first live one); both chosen = both
+// legs, and youtube (account-only) never joins them
+#[test]
+fn signed_out_with_both_sign_ins_neither_sits_out_and_youtube_always_does() {
+  let (mut app, mut rx) = boot_out(&[Platform::Twitch, Platform::Kick]);
+  assert_eq!(app.unable(), ["youtube"]);
+  type_and_send(&mut app, "one");
+  assert_eq!(who(&mut rx), [Platform::Twitch]);
+  assert!(app.toggle_send(Platform::Kick));
+  type_and_send(&mut app, "two");
+  assert_eq!(who(&mut rx), [Platform::Twitch, Platform::Kick]);
+}
+
+// no sign-in at all: nothing sits out (every feed reads alike) and the send still goes out to be held with the hint
+#[test]
+fn signed_out_with_no_sign_in_nothing_sits_out_and_the_line_goes_to_say_how_to_log_in() {
+  let (mut app, mut rx) = boot_out(&[]);
+  assert!(app.unable().is_empty());
+  type_and_send(&mut app, "hello");
+  assert_eq!(who(&mut rx), [Platform::Twitch]);
+}
+
+// a feed you picked by hand is honoured: a leg with no sign-in sits out beside a chosen one that can carry the line,
+// but chosen alone it still goes (to be held with the hint), and a leg stepped to with ctrl-n goes
+#[test]
+fn signed_out_a_feed_chosen_by_hand_is_still_honoured() {
+  let (mut app, mut rx) = boot_out(&[Platform::Kick]);
+  assert!(app.toggle_send(Platform::Twitch));
+  type_and_send(&mut app, "hand");
+  assert_eq!(who(&mut rx), [Platform::Kick], "twitch sits out beside a chosen kick that can send");
+  assert!(app.toggle_send(Platform::Kick));
+  type_and_send(&mut app, "twitch alone");
+  assert_eq!(who(&mut rx), [Platform::Twitch], "the person chose twitch only: it goes there to say how to log in");
+  let (mut app, mut rx) = boot_out(&[Platform::Twitch, Platform::Kick]);
+  app.cycle_send();
+  type_and_send(&mut app, "kick by hand");
+  assert_eq!(who(&mut rx), [Platform::Kick]);
+}
+
+// a tab on youtube alone with a kick sign-in has no leg that can send: the line goes where it is, to say how to log in
+#[test]
+fn signed_out_a_tab_with_no_leg_that_can_send_still_sends_to_say_how_to_log_in() {
+  let (net, mut rx) = Net::tap();
+  let mut app = App::new(net, vec!["fo_one yt:@abc".into()], false);
+  app.on_grant(Platform::Kick, Some("me_dev".into()));
+  while rx.try_recv().is_ok() {}
+  type_and_send(&mut app, "hello");
+  assert_eq!(who(&mut rx), [Platform::Twitch]);
+}
