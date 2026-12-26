@@ -84,6 +84,16 @@ fn cheer_art(res: &mut Res, room: &str, m: &Message, word: &str) -> Option<(Box<
   Some((hit.tier.art(rung, animated)?.into(), hit.amount))
 }
 
+// a reply's body opens with `@parent ` (twitch's reply box types it); the reply line above the row already names
+// them, so the row leaves that word out (ext: the same). only the one word naming the person replied to, in any
+// case, and only when words follow it. the body is untouched: copy, search, hover and sending read all of it
+fn lead_is_parent(m: &Message) -> bool {
+  let Some(parent) = m.reply_to.as_deref().filter(|p| !p.is_empty()) else { return false };
+  let Some(rest) = m.body.strip_prefix('@') else { return false };
+  let (name, tail) = rest.split_once(' ').unwrap_or((rest, ""));
+  name.to_lowercase() == parent.trim_start_matches('@').to_lowercase() && !tail.trim().is_empty()
+}
+
 // the words of the line at `scale` times the emote height (1 = usual). also what each word was drawn as
 #[allow(clippy::too_many_arguments)]
 fn lay_words(
@@ -126,7 +136,12 @@ fn lay_words(
   let mut waiting: Vec<(u32, u32)> = Vec::new();
   // cheer words drawn as art so far on this line
   let mut cheers = 0;
+  let lead = lead_is_parent(m);
   for (i, (a, b, word)) in crate::emotes::resolve::words(&m.body).enumerate() {
+    // the reply line says who this answers: its `@name` is not drawn, nor the one space after it
+    if lead && i == 0 {
+      continue;
+    }
     // a link folded into its picture is still a link: not a picture of the line
     if folded(fold, a, b) {
       read.push(only::Kind::Text);

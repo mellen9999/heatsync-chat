@@ -769,6 +769,53 @@ fn a_reply_shows_its_parents_words_on_one_line() {
   assert!(l.layout.lines().next().is_some_and(|ln| ln.text_range().len() > 20), "the line is filled, not emptied");
 }
 
+// the reply line names who a line answers, so the `@name ` twitch typed at the front of the words is not drawn twice
+#[test]
+fn a_reply_does_not_draw_its_leading_mention_twice() {
+  let mut res = Res::new(1.0);
+  let drawn = |res: &mut Res, parent: Option<&str>, body: &str| {
+    let mut m = said("ennortix", body);
+    m.reply_to = parent.map(Into::into);
+    m.reply_text = parent.map(|_| "the deck".into());
+    let l = layout_row(res, "c", &m, 0, 900, NO_OPTS);
+    let words = l.text.get(l.hdr.end..).unwrap_or("").trim_start_matches('\n').to_owned();
+    (l.hdr.clone(), words)
+  };
+  let (hdr, words) = drawn(&mut res, Some("deadlockb"), "@deadlockb compare it with other ai decks");
+  assert_eq!(words, "ennortix: compare it with other ai decks");
+  assert!(!hdr.is_empty(), "the reply line is still drawn");
+  // case and display name against login: the same person
+  assert_eq!(drawn(&mut res, Some("DeadlockB"), "@deadlockb hi").1, "ennortix: hi");
+  assert_eq!(drawn(&mut res, Some("deadlockb"), "@DEADLOCKB hi").1, "ennortix: hi");
+  // other names stay, in the front or after it
+  assert_eq!(drawn(&mut res, Some("deadlockb"), "@carol hi").1, "ennortix: @carol hi");
+  assert_eq!(drawn(&mut res, Some("deadlockb"), "@deadlockb ask @carol").1, "ennortix: ask @carol");
+  assert_eq!(drawn(&mut res, Some("deadlockb"), "hi @deadlockb").1, "ennortix: hi @deadlockb");
+  assert_eq!(drawn(&mut res, Some("deadlockb"), "@deadlockbx hi").1, "ennortix: @deadlockbx hi");
+  // nothing left to say: the line is not emptied
+  assert_eq!(drawn(&mut res, Some("deadlockb"), "@deadlockb").1, "ennortix: @deadlockb");
+  // no reply line, no strip
+  assert_eq!(drawn(&mut res, None, "@deadlockb hi").1, "ennortix: @deadlockb hi");
+}
+
+// the words after the cut keep their body offsets: links, placed emotes, search and copy still read the whole body
+#[test]
+fn a_cut_mention_leaves_links_emotes_and_the_body_whole() {
+  let mut res = Res::new(1.0);
+  let mut m = said("ennortix", "@deadlockb see https://example.com/x Kappa");
+  m.reply_to = Some("deadlockb".into());
+  m.emotes = Box::new([(37..42, "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0".into())]);
+  let l = layout_row(&mut res, "c", &m, 0, 900, NO_OPTS);
+  assert_eq!(l.links.len(), 1);
+  let (run, k) = l.link_runs[0].clone();
+  assert_eq!((&l.text[run], &*l.links[k].url), ("https://example.com/x", "https://example.com/x"));
+  assert_eq!(l.boxes.len(), 1);
+  assert_eq!(l.boxes[0].word, (37, 42));
+  assert_eq!(&*m.body, "@deadlockb see https://example.com/x Kappa", "the line itself is untouched");
+  // copying the whole line gives the whole body
+  assert!(super::select::line_words(&m, &l, 0..l.text.len()).contains("@deadlockb see"));
+}
+
 #[test]
 fn a_reply_headers_name_is_a_mention() {
   let mut res = Res::new(1.0);
