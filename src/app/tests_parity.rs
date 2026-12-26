@@ -425,6 +425,31 @@ fn a_whisper_is_recalled_this_run_and_never_written_to_disk() {
 }
 
 #[test]
+fn a_whisper_tab_reply_is_never_recalled_outside_it() {
+  fresh();
+  let mut app = boot();
+  app.line.insert("public one");
+  app.line.take();
+  app.line.insert("secret reply");
+  let text = app.line.take().unwrap();
+  app.line.keep_to_whispers(&text);
+  // a channel tab: up skips it
+  app.line.older();
+  assert_eq!(app.line.text, "public one");
+  app.line.older();
+  assert_eq!(app.line.text, "public one");
+  app.line.newer();
+  assert_eq!(app.line.text, "");
+  // the whispers tab offers it
+  app.line.whispering = true;
+  app.line.older();
+  assert_eq!(app.line.text, "secret reply");
+  // and it leaves the box with the tab
+  app.line.leave_whispers();
+  assert_eq!(app.line.text, "");
+}
+
+#[test]
 fn a_hostile_sent_file_is_cut_down_to_clean_lines() {
   fresh();
   let mut body = String::new();

@@ -190,6 +190,7 @@ impl App {
     if self.set.vi && key == Key::Named(NamedKey::Escape) {
       self.sync_overlays();
     }
+    let whispers = self.kind() == Kind::Whispers;
     let l = &mut self.line;
     match key {
       Key::Named(NamedKey::Escape) if self.set.vi => {
@@ -218,8 +219,14 @@ impl App {
       Key::Named(NamedKey::ArrowRight) => l.right(),
       Key::Named(NamedKey::Home) => l.home(),
       Key::Named(NamedKey::End) => l.end(),
-      Key::Named(NamedKey::ArrowUp) => l.older(),
-      Key::Named(NamedKey::ArrowDown) => l.newer(),
+      Key::Named(NamedKey::ArrowUp) => {
+        l.whispering = whispers;
+        l.older();
+      }
+      Key::Named(NamedKey::ArrowDown) => {
+        l.whispering = whispers;
+        l.newer();
+      }
       Key::Character("e") if ctrl => l.end(),
       Key::Character("w") if ctrl => l.delete_word_back(),
       Key::Character("u") if ctrl => l.clear_to_start(),
@@ -492,11 +499,13 @@ impl App {
         self.send();
       }
       Action::HistoryOlder => {
+        self.line.whispering = self.kind() == Kind::Whispers;
         self.line.older();
         Vi::settle(&mut self.line);
         self.chip_recalled();
       }
       Action::HistoryNewer => {
+        self.line.whispering = self.kind() == Kind::Whispers;
         self.line.newer();
         Vi::settle(&mut self.line);
         self.chip_recalled();

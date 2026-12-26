@@ -304,6 +304,9 @@ impl App {
     }
     self.find_clear();
     self.active = i;
+    if self.kind() != Kind::Whispers {
+      self.line.leave_whispers();
+    }
     // the "add your first channel" box has done its job once any channel is open, by whatever route
     if self.form.as_ref().is_some_and(|f| f.welcome) {
       self.close_form();

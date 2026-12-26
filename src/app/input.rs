@@ -268,6 +268,10 @@ impl App {
     if self.edit.is_some() {
       return self.edit_send();
     }
+    // however the box got here, a whisper reply is never a line in another tab
+    if self.kind() != Kind::Whispers {
+      self.line.leave_whispers();
+    }
     self.faces();
     if !self.escaped() {
       if self.ours() {
@@ -309,7 +313,7 @@ impl App {
     if self.kind() == Kind::Whispers {
       self.whisper.picks = std::mem::take(&mut self.line.picks);
       if let Some(text) = self.line.take() {
-        self.line.keep_off_disk(&text);
+        self.line.keep_to_whispers(&text);
         self.reply_whisper(slash::said(&text).into_owned());
       }
       self.whisper.picks = Default::default();

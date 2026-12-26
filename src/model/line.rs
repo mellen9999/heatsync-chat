@@ -39,6 +39,10 @@ pub struct Line {
   kept: HashMap<String, super::catalog::Registry>,
   // whispers and dms: recalled with up / down this run, never written to the sent file
   private: HashSet<String>,
+  // replies typed in the whispers tab: a plain one carries no address, so it is offered back only there
+  tab_only: HashSet<String>,
+  // the box is the whispers tab's right now (set before a recall)
+  pub whispering: bool,
   // Some(i) while browsing history; `draft` holds what was typed before
   browsing: Option<usize>,
   draft: String,
@@ -451,6 +455,8 @@ impl Line {
     self.kept.retain(|l, _| self.history.contains(l));
     self.private.remove(&msg);
     self.private.retain(|l| self.history.contains(l));
+    self.tab_only.remove(&msg);
+    self.tab_only.retain(|l| self.history.contains(l));
     Some(msg)
   }
 
@@ -475,6 +481,32 @@ impl Line {
   // the line just sent is a whisper or a dm: it stays off disk
   pub fn keep_off_disk(&mut self, line: &str) {
     self.private.insert(line.into());
+  }
+
+  // the line just sent was a reply in the whispers tab
+  pub fn keep_to_whispers(&mut self, line: &str) {
+    self.keep_off_disk(line);
+    self.tab_only.insert(line.into());
+  }
+
+  fn offered(&self, i: usize) -> bool {
+    self.whispering || !self.tab_only.contains(&self.history[i])
+  }
+
+  // another tab takes the box: a recalled whisper reply leaves it, the draft comes back
+  pub fn leave_whispers(&mut self) {
+    self.whispering = false;
+    if self.browsing.is_some_and(|i| !self.offered(i)) {
+      self.back_to_draft();
+    }
+  }
+
+  fn back_to_draft(&mut self) {
+    self.sel = None;
+    self.browsing = None;
+    self.text = std::mem::take(&mut self.draft);
+    self.picks = std::mem::take(&mut self.draft_picks);
+    self.cursor = self.text.len();
   }
 
   // what may be written to disk, oldest first
@@ -511,34 +543,27 @@ impl Line {
     self.history.clear();
     self.kept.clear();
     self.private.clear();
+    self.tab_only.clear();
   }
 
   // up: older sent message; down: newer, then back to the draft
   pub fn older(&mut self) {
     self.sel = None;
-    let i = match self.browsing {
-      None if self.history.is_empty() => return,
-      None => {
-        self.draft = std::mem::take(&mut self.text);
-        self.draft_picks = std::mem::take(&mut self.picks);
-        self.history.len() - 1
-      }
-      Some(0) => return,
-      Some(i) => i - 1,
-    };
+    let end = self.browsing.unwrap_or(self.history.len());
+    let Some(i) = (0..end).rev().find(|&i| self.offered(i)) else { return };
+    if self.browsing.is_none() {
+      self.draft = std::mem::take(&mut self.text);
+      self.draft_picks = std::mem::take(&mut self.picks);
+    }
     self.show(i);
   }
 
   pub fn newer(&mut self) {
     let Some(i) = self.browsing else { return };
-    if i + 1 < self.history.len() {
-      return self.show(i + 1);
+    match (i + 1..self.history.len()).find(|&i| self.offered(i)) {
+      Some(next) => self.show(next),
+      None => self.back_to_draft(),
     }
-    self.sel = None;
-    self.browsing = None;
-    self.text = std::mem::take(&mut self.draft);
-    self.picks = std::mem::take(&mut self.draft_picks);
-    self.cursor = self.text.len();
   }
 }
 
