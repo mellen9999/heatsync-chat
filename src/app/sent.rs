@@ -7,6 +7,8 @@ use crate::i18n::t;
 use crate::model::sent_file;
 use crate::store;
 
+const SCRUBBED: &str = "sent-scrubbed";
+
 impl App {
   // a send happened: the file follows the box's history
   pub(super) fn sent_save(&self) {
@@ -17,6 +19,12 @@ impl App {
 
   // at boot: the last run's lines come back behind anything already sent. a file that is not ours is set aside
   pub(super) fn sent_restore(&mut self) {
+    // once: a file from before whispers were kept off disk may hold some, and a plain reply can't be told
+    // from a chat line, so the whole file goes
+    if store::read(SCRUBBED).is_none() {
+      store::remove(sent_file::FILE);
+      let _ = store::write(SCRUBBED, "1\n");
+    }
     if !self.set.remember_sent {
       return store::remove(sent_file::FILE);
     }

@@ -450,6 +450,22 @@ fn a_whisper_tab_reply_is_never_recalled_outside_it() {
 }
 
 #[test]
+fn a_sent_file_from_before_is_emptied_once() {
+  fresh();
+  store::write("sent", "\"old line\"\n").unwrap();
+  assert_eq!(boot().line.sent().count(), 0);
+  assert!(store::read("sent").is_none());
+  store::write("sent", "\"new line\"\n").unwrap();
+  assert_eq!(boot().line.sent().count(), 1);
+  // a fresh install has no file: nothing to empty, and what it writes later stays
+  fresh();
+  assert_eq!(boot().line.sent().count(), 0);
+  assert!(store::read("sent").is_none());
+  store::write("sent", "\"first line\"\n").unwrap();
+  assert_eq!(boot().line.sent().count(), 1);
+}
+
+#[test]
 fn a_hostile_sent_file_is_cut_down_to_clean_lines() {
   fresh();
   let mut body = String::new();
@@ -457,6 +473,7 @@ fn a_hostile_sent_file_is_cut_down_to_clean_lines() {
     body.push_str(&format!("{}\n", json!(format!("line {i}\u{7}"))));
   }
   body.push_str("not json\n");
+  store::write("sent-scrubbed", "1\n").unwrap();
   store::write("sent", &body).unwrap();
   let app = boot();
   let sent: Vec<&str> = app.line.sent().collect();
