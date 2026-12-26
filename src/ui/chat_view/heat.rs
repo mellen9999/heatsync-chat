@@ -8,7 +8,10 @@ const LEG_ROWS: usize = 600;
 impl ChatView {
   // a line born [H] with a send id that another feed's row here already carries is that send's second copy
   pub(super) fn fold_of(&mut self, m: &Message) -> bool {
-    m.x.as_ref().is_some_and(|x| x.origin && !x.send.is_empty() && !self.sends.claim(&x.send, m.platform))
+    // a row of a platform this tab hides stands for nothing: it claims no send, so the visible copy still shows
+    m.x.as_ref().is_some_and(|x| {
+      x.origin && !x.send.is_empty() && !self.hides_platform(m.platform) && !self.sends.claim(&x.send, m.platform)
+    })
   }
 
   // a row that stands for a send (shown, not a twitch row, no twitch leg lent yet): it can take the twitch room
@@ -55,6 +58,7 @@ impl ChatView {
   // [T]/[K]/[Y] → [H] in place, the only change a mark may make; a second feed's copy of a send folds away
   pub fn flip_origin(&mut self, p: Platform, ids: &std::collections::HashMap<Box<str>, Box<str>>) -> bool {
     let mut any = false;
+    let hidden = self.hides_platform(p);
     for r in self.rows.iter_mut().filter(|r| r.msg.platform == p && r.msg.kind.said() && !r.msg.id.is_empty()) {
       let Some(sid) = ids.get(&r.msg.id) else { continue };
       // already [H] by its send id: said. [H] by your own words alone (the own-send notice) it still joins its
@@ -65,7 +69,7 @@ impl ChatView {
       let x = r.msg.extra();
       x.origin = true;
       x.send = sid.clone();
-      if !sid.is_empty() && !self.sends.claim(sid, p) {
+      if !sid.is_empty() && !hidden && !self.sends.claim(sid, p) {
         r.folded = true;
       }
       Self::touch(r);

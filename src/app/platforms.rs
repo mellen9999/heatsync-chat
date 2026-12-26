@@ -17,7 +17,7 @@ impl Tab {
 }
 
 impl App {
-  fn tab_hides(&self, i: usize) -> u8 {
+  pub(super) fn tab_hides(&self, i: usize) -> u8 {
     self.tabs.get(i).map_or(0, |t| self.plats.hidden(&t.plat_key(), linked(&t.sources)))
   }
 

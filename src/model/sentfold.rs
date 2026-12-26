@@ -17,8 +17,8 @@ struct Entry {
   // twitch puts `@name ` in front of a reply's echo
   reply: bool,
   seen: Vec<Platform>,
-  // the first copy that was drawn: its feed and room
-  shown: Option<(Platform, Box<str>)>,
+  // the copies that were drawn: each one's feed and room
+  shown: Vec<(Platform, Box<str>)>,
 }
 
 impl Entry {
@@ -46,12 +46,13 @@ impl Sent {
     if self.0.len() == MAX {
       self.0.pop_front();
     }
-    self.0.push_back(Entry { text: text.trim().into(), at: now, reply, seen: Vec::new(), shown: None });
+    self.0.push_back(Entry { text: text.trim().into(), at: now, reply, seen: Vec::new(), shown: Vec::new() });
   }
 
   // one of your lines arrived from `p` in `room`: true = a copy of a send already on screen, don't show it.
-  // `with(p, room)` says whether the first copy drawn was drawn where this one would be (a tab that carries both
-  // feeds): a copy drawn in another tab is no copy of this one's, and this one shows. a line another device of
+  // `with(p, room)` says whether a copy drawn from that feed and room was drawn where this one would be (a tab that
+  // carries both feeds and shows the first): a copy drawn in another tab, or one no tab shows, is no copy of this
+  // one's, and this one shows. a line another device of
   // yours sent to twitch and kick reaches a twitch tab and a kick tab apart, and each needs its own
   pub fn folds(
     &mut self,
@@ -71,13 +72,11 @@ impl Sent {
         continue;
       }
       e.seen.push(p);
-      return match &e.shown {
-        Some((fp, fr)) => with(*fp, fr),
-        None => {
-          e.shown = Some((p, room.into()));
-          false
-        }
-      };
+      if e.shown.iter().any(|(fp, fr)| with(*fp, fr)) {
+        return true;
+      }
+      e.shown.push((p, room.into()));
+      return false;
     }
     false
   }

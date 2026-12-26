@@ -17,14 +17,16 @@ use crate::ui::theme;
 use crate::util::time::now_ms;
 use std::time::{Duration, Instant};
 
-// whether the first copy of a send, drawn in `(fp, fr)`, was drawn in a tab that also carries `(p, key)`: only then is
-// a line of yours from `(p, key)` a copy of it. a line another device sent to twitch and kick reaches a twitch tab and
-// a kick tab apart, and a copy drawn in one is nothing the other has
+// whether a copy of a send from `(fp, fr)` was drawn in a tab that also carries `(p, key)` and shows `fp`: only then
+// is a line of yours from `(p, key)` a copy of it. a line another device sent to twitch and kick reaches a twitch tab
+// and a kick tab apart, and a copy drawn in one is nothing the other has; a tab hiding youtube draws no youtube copy
 pub(super) fn drawn_with<'a>(tabs: &'a [Tab], p: Platform, key: &'a str) -> impl Fn(Platform, &str) -> bool + 'a {
   move |fp, fr| {
-    tabs
-      .iter()
-      .any(|t| t.sources.iter().any(|s| s.0 == p && *s.1 == *key) && t.sources.iter().any(|s| s.0 == fp && *s.1 == *fr))
+    tabs.iter().any(|t| {
+      t.sources.iter().any(|s| s.0 == p && *s.1 == *key)
+        && t.sources.iter().any(|s| s.0 == fp && *s.1 == *fr)
+        && !t.view.hides_platform(fp)
+    })
   }
 }
 

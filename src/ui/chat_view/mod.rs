@@ -696,6 +696,11 @@ impl ChatView {
     }
   }
 
+  // this tab hides the platform's lines: a copy of a send from it is no copy anyone can see
+  pub fn hides_platform(&self, p: Platform) -> bool {
+    self.hide_plat & platfilter::bit(p) != 0
+  }
+
   // the platforms this tab hides changed: every line is judged again
   pub fn set_hidden_platforms(&mut self, bits: u8) {
     if self.hide_plat != bits {
