@@ -2,6 +2,16 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.84 · 2026-12-26
+
+- feat(tab): tab is instant: the globals, your own emotes and the ones you send most load their pictures in the background soon after start, so a first tab on kappa draws the picture at once. nothing is searched or loaded while you type, and a picture that failed to load in the background never stops a line from drawing it
+- feat(ui): a scrollbar on the chat, settings screens, picker and long menus, so a long list can be dragged and paged, not only wheeled
+- fix(privacy): whispers and dms you type are no longer written to the sent file, and the old sent file is emptied once, so your up-arrow history starts empty once after this update
+- fix(privacy): channel names stay out of the log
+- fix(whispers): a reply typed in the whispers tab is never recalled into another tab
+- fix(emotes): a season copy picked with tab is only that line's pick; the plain emote beside it is what gets saved, and a /w /dm /r line reads no room
+- refactor(settings): fewer rows, same saved settings
+
 ## 0.4.83 · 2026-12-25
 
 - feat(marks): heatsync plus members wear heatsync's sub badge before their name, its own art for each step from the first month to 10 years, moving from 5 years. the flame, the + mark and the flame switch are gone
