@@ -7,6 +7,9 @@ use crate::model::modcmd::Verb;
 use crate::net::Cmd;
 use crate::net::auth::Me;
 
+// kick against twitch and youtube with no account, in its own file (app.rs is at its line ceiling)
+mod kickcross;
+
 fn boot() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
   let (net, mut rx) = Net::tap();
   let mut app = App::new(net, vec!["fo_one kick:x_q yt:@abc".into()], false);
