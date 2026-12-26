@@ -1160,6 +1160,7 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
     }
   };
   let open = retry::Open::default();
+  let kick_asked = kick::Asked::default();
   let (sess_tx, sess_rx) = mpsc::unbounded_channel();
   http::on_lapse(sess_tx.clone());
   let (irc_tx, irc_rx) = mpsc::unbounded_channel();
@@ -1227,16 +1228,21 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
         if let hs_ws::Cmd::Join(Platform::Kick, slug) = &c
           && ident::relay_key(slug)
         {
-          watch("kick badges", kick::sub_art(http.clone(), slug.clone(), out.clone()), out.clone());
-          // `kick:` can't open a twitch room (no colon in a login): the two never share a key
-          let tab = open.join(&format!("kick:{slug}"));
-          watch("kick emotes", kick::emotes(http.clone(), slug.clone(), tab, out.clone()), out.clone());
+          // once per channel, not once per tab that merges it
+          if let Some(n) = kick_asked.claim(slug, crate::util::time::now_ms()) {
+            watch("kick badges", kick::sub_art(http.clone(), slug.clone(), out.clone()), out.clone());
+            // `kick:` can't open a twitch room (no colon in a login): the two never share a key
+            let tab = open.join(&format!("kick:{slug}"));
+            let ask = (kick_asked.clone(), n);
+            watch("kick emotes", kick::emotes(http.clone(), slug.clone(), tab, ask, out.clone()), out.clone());
+          }
         }
         if let Some((p, key)) = origins::room_of(&c) {
           watch("origins", origins::seed(http.clone(), p, key, out.clone()), out.clone());
         }
         if let hs_ws::Cmd::Leave(Platform::Kick, slug) = &c {
           open.part(&format!("kick:{slug}"));
+          kick_asked.forget(slug);
         }
         let _ = hs_tx.send(c);
       }

@@ -1,6 +1,7 @@
 // a fetch that fails because we're offline or a server is down is tried again with backoff, not given
 // up on until a restart. every status line lands in the chat on screen, so an outage says it once
-// (and again when it's over), not once per channel per provider
+// (and again when it's over), not once per channel per provider. one failed try that the very next one
+// fixes (a dropped connection, a busy second) says nothing: only a failure that lasts is news
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -188,7 +189,8 @@ where
         }
         let wait = wait_for(tries);
         let (now, last) = (now_ms(), last_said.load(Ordering::Relaxed));
-        if tries == 1
+        // the first failure waits and tries again unannounced; the second one is a lasting problem
+        if tries == 2
           && now - last >= QUIET_MS
           && last_said.compare_exchange(last, now, Ordering::Relaxed, Ordering::Relaxed).is_ok()
         {
@@ -239,6 +241,32 @@ mod tests {
     assert_eq!(said[1], "7tv emotes loaded");
   }
 
+  // one dropped try that the next one fixes is not worth a line in the chat, on either end
+  #[tokio::test]
+  async fn one_failed_try_that_the_retry_fixes_says_nothing() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let out = Out::Pipe(tx);
+    let calls = std::cell::Cell::new(0);
+    let quiet = AtomicI64::new(0);
+    let got = until_with(
+      &out,
+      &quiet,
+      "xqc's kick emotes",
+      u32::MAX,
+      || true,
+      |_| Duration::from_millis(1),
+      || async {},
+      || {
+        calls.set(calls.get() + 1);
+        let n = calls.get();
+        async move { if n < 2 { Err("error sending request".into()) } else { Ok(n) } }
+      },
+    )
+    .await;
+    assert_eq!(got, Some(2));
+    assert!(said(&rx).is_empty(), "no \"can't load\", no \"loaded\"");
+  }
+
   #[tokio::test]
   async fn an_outage_is_one_line_not_one_per_fetch() {
     let (tx, rx) = std::sync::mpsc::channel();
@@ -257,7 +285,7 @@ mod tests {
         || {
           tries.set(tries.get() + 1);
           let n = tries.get();
-          async move { if n < 2 { Err("down".into()) } else { Ok(()) } }
+          async move { if n < 3 { Err("down".into()) } else { Ok(()) } }
         },
       )
       .await;
