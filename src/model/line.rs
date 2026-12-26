@@ -37,6 +37,8 @@ pub struct Line {
   // the copies picked on purpose in a sent line, by its text (`keep`): a recalled line comes back with
   // them. this run only: the sent file holds the words alone
   kept: HashMap<String, super::catalog::Registry>,
+  // whispers and dms: recalled with up / down this run, never written to the sent file
+  private: HashSet<String>,
   // Some(i) while browsing history; `draft` holds what was typed before
   browsing: Option<usize>,
   draft: String,
@@ -447,6 +449,8 @@ impl Line {
     // files this send's, when it has any). a line that fell off the list takes its picks along
     self.kept.remove(&msg);
     self.kept.retain(|l, _| self.history.contains(l));
+    self.private.remove(&msg);
+    self.private.retain(|l| self.history.contains(l));
     Some(msg)
   }
 
@@ -468,7 +472,17 @@ impl Line {
     self.cursor = self.text.len();
   }
 
-  // what was sent, oldest first (the file `sent_file` keeps between runs)
+  // the line just sent is a whisper or a dm: it stays off disk
+  pub fn keep_off_disk(&mut self, line: &str) {
+    self.private.insert(line.into());
+  }
+
+  // what may be written to disk, oldest first
+  pub fn saved(&self) -> impl DoubleEndedIterator<Item = &str> {
+    self.sent().filter(|l| !self.private.contains(*l))
+  }
+
+  // what was sent, oldest first
   pub fn sent(&self) -> impl DoubleEndedIterator<Item = &str> {
     self.history.iter().map(String::as_str)
   }
@@ -496,6 +510,7 @@ impl Line {
     }
     self.history.clear();
     self.kept.clear();
+    self.private.clear();
   }
 
   // up: older sent message; down: newer, then back to the draft

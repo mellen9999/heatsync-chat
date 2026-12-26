@@ -11,7 +11,7 @@ impl App {
   // a send happened: the file follows the box's history
   pub(super) fn sent_save(&self) {
     if self.set.remember_sent {
-      store::write_later(sent_file::FILE, &sent_file::encode(self.line.sent()));
+      store::write_later(sent_file::FILE, &sent_file::encode(self.line.saved()));
     }
   }
 

@@ -409,6 +409,22 @@ fn the_sent_history_survives_a_restart_and_can_be_switched_off_and_cleared() {
 }
 
 #[test]
+fn a_whisper_is_recalled_this_run_and_never_written_to_disk() {
+  fresh();
+  // a live net, so the sends go through
+  let (mut app, _rx) = super::tests_sendto::boot();
+  for line in ["public one", "/w bob secret words", "/dm bob more secret", "/r secret reply"] {
+    app.line.insert(line);
+    app.send();
+  }
+  app.sent_save();
+  store::flush();
+  assert_eq!(app.line.sent().count(), 4, "up still brings them back this run");
+  let file = store::read("sent").unwrap_or_default();
+  assert!(!file.contains("secret"), "{file}");
+}
+
+#[test]
 fn a_hostile_sent_file_is_cut_down_to_clean_lines() {
   fresh();
   let mut body = String::new();

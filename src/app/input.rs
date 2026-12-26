@@ -275,7 +275,9 @@ impl App {
       }
       if let Some(cmd) = whisper::command(&self.line.text) {
         self.whisper.picks = std::mem::take(&mut self.line.picks);
-        self.line.take();
+        if let Some(text) = self.line.take() {
+          self.line.keep_off_disk(&text);
+        }
         self.whisper_slash(cmd);
         self.whisper.picks = Default::default();
         return self.after_send();
@@ -307,6 +309,7 @@ impl App {
     if self.kind() == Kind::Whispers {
       self.whisper.picks = std::mem::take(&mut self.line.picks);
       if let Some(text) = self.line.take() {
+        self.line.keep_off_disk(&text);
         self.reply_whisper(slash::said(&text).into_owned());
       }
       self.whisper.picks = Default::default();
