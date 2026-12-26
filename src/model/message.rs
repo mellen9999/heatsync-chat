@@ -142,8 +142,9 @@ pub struct Extra {
   pub picks: Box<[HsEmote]>,
   // the emote ticket the line carried (net::dupe::ticket): its sender's picks wait behind it at heatsync until looked up
   pub ticket: Option<u32>,
-  // your own line sent through heatsync.org (model::origin): tagged [H] in heatsync orange
-  pub origin: bool,
+  // the row stands for two or more legs of one send (your own fan-out, or copies folded into it): it wears [H] in
+  // heatsync orange. one chat's line never does, however it was sent (model::mark)
+  pub multi: bool,
   // the send id heatsync gave the line (`chat:origin`): rows of one send on several feeds share it
   pub send: Box<str>,
   // the twitch copy of this line's send folded into this row (another platform's copy stood): the row stands for

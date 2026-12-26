@@ -359,7 +359,7 @@ pub enum NetEvent {
   HsOrigin {
     platform: Platform,
     key: Box<str>,
-    ids: Vec<(Box<str>, Box<str>)>,
+    ids: Vec<crate::model::hsorigin::Named>,
   },
   // a chat-rate spike in a channel (text ready to show)
   Moment {

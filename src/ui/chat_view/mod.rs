@@ -481,6 +481,7 @@ impl ChatView {
     let folded = self.fold_of(&msg);
     self.rows.push_back(Row { seq: self.seq_back, msg, height: 0, laid: None, look, miss, folded });
     self.pending += 1;
+    self.settle_joined(heat::LEG_ROWS);
   }
 
   // a timeout or ban row: with `fold` on, it joins the timeout row just above it (that row, and only a row
@@ -618,6 +619,7 @@ impl ChatView {
     self.seq_back = base + (drop + rows.len()) as i64 - 1;
     self.selected = moved.and_then(|p| p.checked_sub(drop)).map(|p| base + (drop + p) as i64);
     self.rows = rows;
+    self.settle_joined(usize::MAX);
     self.refilter();
     self.stale = true;
   }
@@ -820,6 +822,7 @@ impl ChatView {
     while self.rows.len() > self.cap {
       self.rows.pop_back();
     }
+    self.settle_joined(usize::MAX);
     self.refilter();
     self.selected = keep.and_then(|id| self.rows.iter().find(|r| *r.msg.id == *id).map(|r| r.seq));
   }
@@ -847,11 +850,16 @@ impl ChatView {
     self.cleared_at = now_ms();
   }
 
-  // tag the recent lines `f` picks as sent through heatsync (an echo that beat the site's word)
-  pub fn mark_origin(&mut self, f: impl Fn(&Message) -> bool) -> bool {
+  // one of the recent lines `f` picks is here (every one is asked: `f` may note what it sees)
+  pub fn recent_any(&self, f: impl Fn(&Message) -> bool) -> bool {
+    self.rows.iter().rev().take(60).fold(false, |any, r| f(&r.msg) | any)
+  }
+
+  // the recent lines `f` picks stand for two or more legs of one send now (a copy of it folded into them): [H]
+  pub fn mark_legs(&mut self, f: impl Fn(&Message) -> bool) -> bool {
     let mut any = false;
-    for r in self.rows.iter_mut().rev().take(60).filter(|r| !r.msg.x.as_ref().is_some_and(|x| x.origin) && f(&r.msg)) {
-      r.msg.extra().origin = true;
+    for r in self.rows.iter_mut().rev().take(60).filter(|r| !r.msg.x.as_ref().is_some_and(|x| x.multi) && f(&r.msg)) {
+      r.msg.extra().multi = true;
       Self::touch(r);
       any = true;
     }

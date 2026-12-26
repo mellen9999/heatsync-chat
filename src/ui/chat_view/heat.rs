@@ -1,17 +1,39 @@
-// the heatsync mark on rows already here: a line heatsync says it sent flips to [H], and one send on two
-// feeds is one row
+// the heatsync mark on rows already here: a line heatsync names by its send id joins that send, one send on two
+// feeds is one row, and that row (only that one) wears [H]
 use super::*;
 
 // how far back a standing row is looked for (the ext's LEG_SCAN_ROWS)
-const LEG_ROWS: usize = 600;
+pub(super) const LEG_ROWS: usize = 600;
 
 impl ChatView {
-  // a line born [H] with a send id that another feed's row here already carries is that send's second copy
+  // a line born with a send id that another feed's row here already carries is that send's second copy
   pub(super) fn fold_of(&mut self, m: &Message) -> bool {
     // a row of a platform this tab hides stands for nothing: it claims no send, so the visible copy still shows
-    m.x.as_ref().is_some_and(|x| {
-      x.origin && !x.send.is_empty() && !self.hides_platform(m.platform) && !self.sends.claim(&x.send, m.platform)
-    })
+    m.x
+      .as_ref()
+      .is_some_and(|x| !x.send.is_empty() && !self.hides_platform(m.platform) && !self.sends.claim(&x.send, m.platform))
+  }
+
+  // every send another feed's copy folded into since the last call: the row that stands for it stands for two legs,
+  // and wears [H]. `back` rows are looked through, newest first. nothing joined (almost always) costs nothing
+  pub(super) fn settle_joined(&mut self, back: usize) -> bool {
+    let mut changed = false;
+    for sid in self.sends.take_joined() {
+      let standing =
+        |r: &&mut Row| !r.folded && r.msg.kind.said() && r.msg.x.as_deref().is_some_and(|x| *x.send == *sid);
+      let mut any = false;
+      for r in self.rows.iter_mut().rev().take(back).filter(standing) {
+        let x = r.msg.extra();
+        if !x.multi {
+          x.multi = true;
+          Self::touch(r);
+          any = true;
+        }
+      }
+      self.stale |= any;
+      changed |= any;
+    }
+    changed
   }
 
   // a row that stands for a send (shown, not a twitch row, no twitch leg lent yet): it can take the twitch room
@@ -54,27 +76,33 @@ impl ChatView {
     any
   }
 
-  // heatsync says these lines (message id → send id) went through heatsync: the rows here for them flip
-  // [T]/[K]/[Y] → [H] in place, the only change a mark may make; a second feed's copy of a send folds away
-  pub fn flip_origin(&mut self, p: Platform, ids: &std::collections::HashMap<Box<str>, Box<str>>) -> bool {
+  // heatsync says these lines (message id → send id) are copies of a send: the rows here for them join it, and a
+  // second feed's copy of a send folds away into the first. a row wears [H] only once a second leg folded into it
+  // (the seed after the rows came: the folded ones flip, a line seen on one leg stays its platform's)
+  // a line the server says went to two or more chats (`legs`) is [H] whatever this tab reads, and stays so: a later
+  // re-announce only ever raises the count
+  pub fn flip_origin(&mut self, p: Platform, ids: &std::collections::HashMap<Box<str>, (Box<str>, u8)>) -> bool {
     let mut any = false;
     let hidden = self.hides_platform(p);
     for r in self.rows.iter_mut().filter(|r| r.msg.platform == p && r.msg.kind.said() && !r.msg.id.is_empty()) {
-      let Some(sid) = ids.get(&r.msg.id) else { continue };
-      // already [H] by its send id: said. [H] by your own words alone (the own-send notice) it still joins its
-      // send here, or it never claims it and another feed's copy stands beside it
-      if r.msg.x.as_ref().is_some_and(|x| x.origin && (!x.send.is_empty() || sid.is_empty())) {
+      let Some((sid, legs)) = ids.get(&r.msg.id) else { continue };
+      if *legs >= 2 && !r.msg.x.as_ref().is_some_and(|x| x.multi) {
+        r.msg.extra().multi = true;
+        Self::touch(r);
+        any = true;
+      }
+      // already in its send (from its own frame, or a push said it before)
+      if sid.is_empty() || r.msg.x.as_ref().is_some_and(|x| !x.send.is_empty()) {
         continue;
       }
-      let x = r.msg.extra();
-      x.origin = true;
-      x.send = sid.clone();
-      if !sid.is_empty() && !hidden && !self.sends.claim(sid, p) {
+      r.msg.extra().send = sid.clone();
+      if !hidden && !self.sends.claim(sid, p) {
         r.folded = true;
+        Self::touch(r);
+        any = true;
       }
-      Self::touch(r);
-      any = true;
     }
+    any |= self.settle_joined(usize::MAX);
     self.stale |= any;
     any
   }

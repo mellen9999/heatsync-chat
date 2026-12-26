@@ -1,6 +1,7 @@
 // the one platform mark: [T] [K] [Y] [H], or [?] when a platform name is one we do not know. a row's mark is a
-// pure function of its own data: [H] when the line is known to have gone through heatsync, else the platform
-// it was said on. every surface asks here; none spells a letter or a colour itself
+// pure function of its own data: [H] when the row stands for two or more legs of one send (or is a heatsync-only
+// line, which names Mark::Heatsync itself), else the platform it was said on, signed in or not, sent through
+// heatsync or not. every surface asks here; none spells a letter or a colour itself
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::message::{Message, Platform, flag};
@@ -29,9 +30,9 @@ impl From<Platform> for Mark {
 static WARNED: AtomicBool = AtomicBool::new(false);
 
 impl Mark {
-  // a row's mark: [H] once it is known to be a heatsync send, else where it was said
+  // a row's mark: [H] once it stands for two or more legs of one send, else the one chat it was said in
   pub fn of(m: &Message) -> Mark {
-    if m.x.as_ref().is_some_and(|x| x.origin) { Mark::Heatsync } else { m.platform.into() }
+    if m.x.as_ref().is_some_and(|x| x.multi) { Mark::Heatsync } else { m.platform.into() }
   }
 
   // the mark a row wears, if it wears one. a status line (`Message::status`, the app's own words about what you
@@ -119,8 +120,10 @@ mod tests {
   fn a_mark_is_its_rows_own_data() {
     let mut m = Message::system(1, Platform::Kick, "");
     assert_eq!(Mark::of(&m), Mark::Kick);
-    m.extra().origin = true;
-    assert_eq!(Mark::of(&m), Mark::Heatsync, "origin upgrades it");
+    m.extra().send = "S".into();
+    assert_eq!(Mark::of(&m), Mark::Kick, "a send id alone says nothing of how many chats it went to");
+    m.extra().multi = true;
+    assert_eq!(Mark::of(&m), Mark::Heatsync, "two legs of one send upgrade it");
     assert_eq!(Mark::named("heatsync"), Mark::Heatsync);
     assert_eq!(Mark::named("yt"), Mark::Unknown, "an alias is not a platform here");
     assert_eq!(Mark::Unknown.tag(), "[?]");
@@ -140,7 +143,7 @@ mod tests {
     assert_eq!(Mark::worn(&m), None);
     let mut said = Message::system(1, Platform::Twitch, "added MeN to slot 12");
     assert_eq!(Mark::worn(&said), Some(Mark::Twitch), "the same words from a platform keep its mark");
-    said.extra().origin = true;
+    said.extra().multi = true;
     assert_eq!(Mark::worn(&said), Some(Mark::Heatsync));
   }
 }

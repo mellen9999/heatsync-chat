@@ -108,7 +108,17 @@ impl App {
     if !history {
       let (sent, mine, tabs) = (&mut self.sentfold, &self.mentions, &self.tabs);
       let now = now_ms();
-      msgs.retain(|m| !(m.kind.said() && mine.mine(m) && sent.folds(now, p, key, &m.body, drawn_with(tabs, p, key))));
+      let mut gone = Vec::new();
+      msgs.retain(|m| {
+        let folds = m.kind.said() && mine.mine(m) && sent.folds(now, p, key, &m.body, drawn_with(tabs, p, key));
+        if folds {
+          gone.push(m.clone());
+        }
+        !folds
+      });
+      for m in &gone {
+        self.legs_joined(p, key, m);
+      }
     }
     for m in &mut msgs {
       if history {
@@ -133,13 +143,16 @@ impl App {
     self.relay_show(p, key, msgs, history);
   }
 
-  // your own line, sent through heatsync.org: tagged [H]; anyone's line heatsync names by its id: [H], or its picture
+  // your own line, sent from here: the picks it carried, and [H] when it went to two or more chats. anyone's line
+  // heatsync names by its id: the send it is a copy of (a second leg folding into it makes it [H]), or its picture
   pub(super) fn hs_origin(&self, p: Platform, key: &str, m: &mut Message) {
     if !m.kind.said() {
       return;
     }
     if self.mentions.mine(m) && self.origins.sent(m.ts, &m.body, m.reply_to.is_some()) {
-      m.extra().origin = true;
+      if self.origins.fanned(m.ts, &m.body, m.reply_to.is_some()) {
+        m.extra().multi = true;
+      }
       // what you picked in a line you sent from here is on its echo from the first frame
       let picks = self.origins.picks_of(m.ts, &m.body, m.reply_to.is_some());
       if !picks.is_empty() {
@@ -149,9 +162,14 @@ impl App {
     if !m.id.is_empty()
       && let Some(sid) = self.heat.get(p, key, &m.id)
     {
-      let x = m.extra();
-      x.origin = true;
-      x.send = sid.into();
+      // the send it is a copy of; and [H] at once when the server said it went to two or more chats, even in a
+      // tab that reads one of them
+      if !sid.is_empty() {
+        m.extra().send = sid.into();
+      }
+      if self.heat.legs(p, key, &m.id) >= 2 {
+        m.extra().multi = true;
+      }
     }
     // a gif-keyboard line whose picture was named before the line came is born with it
     if p == Platform::Twitch
@@ -188,18 +206,36 @@ impl App {
   // for both legs, so it reads its words in the twitch room (emotes::resolve room_platform). only the tabs that
   // have this twitch feed: a tab with no twitch leg never had the copy, and draws its row as its own platform's
   fn lend_twitch_room(&mut self, ch: &str, twitch: &Message) {
-    use crate::model::origin::unreply;
+    use crate::model::origin::same_words;
     let me = &self.mentions;
-    let words = twitch.body.trim();
-    // the same words: a youtube copy of a reply opens with its own `@name`, twitch's echo with the parent's
-    let same = |b: &str| {
-      let b = b.trim();
-      b == words || unreply(words).is_some_and(|w| b == w || unreply(b) == Some(w)) || unreply(b) == Some(words)
-    };
     let mut any = false;
     for i in self.tabs_with(Platform::Twitch, ch) {
       for v in self.tabs[i].views() {
-        any |= v.lend_twitch(|m| m.kind.said() && me.mine(m) && (m.ts - twitch.ts).abs() < RACE_MS && same(&m.body));
+        any |= v.lend_twitch(|m| {
+          m.kind.said() && me.mine(m) && (m.ts - twitch.ts).abs() < RACE_MS && same_words(&twitch.body, &m.body)
+        });
+      }
+    }
+    if any {
+      self.wake();
+    }
+  }
+
+  // a copy of your send from `p` folded away into the row another feed already drew: that row stands for two legs
+  // of one send now, and wears [H]. only the tabs that carry this feed, as the fold itself (`drawn_with`)
+  pub(super) fn legs_joined(&mut self, p: Platform, key: &str, copy: &Message) {
+    use crate::model::origin::same_words;
+    let me = &self.mentions;
+    let mut any = false;
+    for i in self.tabs_with(p, key) {
+      for v in self.tabs[i].views() {
+        any |= v.mark_legs(|m| {
+          m.platform != p
+            && m.kind.said()
+            && me.mine(m)
+            && (m.ts - copy.ts).abs() < crate::model::sentfold::WINDOW_MS
+            && same_words(&copy.body, &m.body)
+        });
       }
     }
     if any {
@@ -233,17 +269,19 @@ impl App {
     }
   }
 
-  // the room's seed or a push: the lines already on screen flip to [H], later ones are born so
-  pub(super) fn on_hs_origin(&mut self, p: Platform, key: &str, ids: Vec<(Box<str>, Box<str>)>) {
+  // the room's seed or a push: the lines already on screen join their send (a second leg folding in makes the row
+  // [H]), and one the server says went to two or more chats flips at once; later lines are born so
+  pub(super) fn on_hs_origin(&mut self, p: Platform, key: &str, ids: Vec<crate::model::hsorigin::Named>) {
     let mut set = std::collections::HashMap::with_capacity(ids.len());
-    for (id, sid) in ids {
-      self.heat.note(p, key, &id, &sid);
+    for (id, sid, legs) in ids {
+      self.heat.note(p, key, &id, &sid, legs);
       if !sid.is_empty() {
         self.pending.filed(p, key, &sid);
       }
-      set.insert(id, sid);
+      // what the map holds now: a re-announce with a lower number than an earlier one changes nothing
+      set.insert(id.clone(), (sid, self.heat.legs(p, key, &id)));
     }
-    let named: Vec<(Box<str>, Box<str>)> = set.iter().map(|(i, s)| (i.clone(), s.clone())).collect();
+    let named: Vec<(Box<str>, Box<str>)> = set.iter().map(|(i, (s, _))| (i.clone(), s.clone())).collect();
     let mut any = false;
     for v in self.tabs.iter_mut().flat_map(Tab::views) {
       any |= v.flip_origin(p, &set);
@@ -254,18 +292,18 @@ impl App {
     }
   }
 
-  // heatsync.org says you sent this: remember it, and tag an echo that already landed
+  // heatsync.org says you sent this: remember it, and which feed's echo already landed. the line says nothing of how
+  // many chats it went to, so no row wears [H] for it: a second feed's copy folding in does (`legs_joined`)
   fn on_origin(&mut self, text: Box<str>) {
     let now = now_ms();
     let me = &self.mentions;
-    let mut any = false;
     // the feed whose echo already landed (the site's send can go to several feeds, ext retroFoldOwnEchoes), and
     // the room it landed in
     let landed: std::cell::RefCell<Option<(Platform, Box<str>)>> = Default::default();
     for t in self.tabs.iter_mut() {
       let sources = t.sources.clone();
       for v in t.views() {
-        any |= v.mark_origin(|m| {
+        v.recent_any(|m| {
           let hit = m.kind.said() && now - m.ts < RACE_MS && me.mine(m) && {
             let body = m.body.trim();
             body == text.trim() || (m.reply_to.is_some() && crate::model::origin::unreply(body) == Some(text.trim()))
@@ -285,9 +323,6 @@ impl App {
     }
     self.origins.note(now, text.clone());
     self.own_wait_words(&text);
-    if any {
-      self.wake();
-    }
   }
 
   // lines for every tab carrying that channel: history at the top, live at the bottom
@@ -451,6 +486,7 @@ impl App {
         self.note_own(ch, &m);
         self.file_own_twitch(ch, &m);
         if self.echo_folded(Platform::Twitch, ch, &m) {
+          self.legs_joined(Platform::Twitch, ch, &m);
           self.lend_twitch_room(ch, &m);
           return;
         }

@@ -206,10 +206,10 @@ mod tests {
     assert_eq!(last(&app), "fo_one \u{b7} cat's timeout was lifted \u{b7} by modman");
   }
 
-  // your own line sent through heatsync.org wears [H], whether its echo lands before or after the site's
-  // word; someone else saying the same words does not
+  // the site's word of a line you sent (one chat's) never makes it [H], before or after its echo; it is [H] once
+  // the send's second leg folds into the row. someone else saying the same words never is
   #[test]
-  fn a_line_sent_through_heatsync_is_tagged() {
+  fn a_line_sent_through_heatsync_is_tagged_only_when_two_legs_folded() {
     use crate::model::message::{Kind as MsgKind, Message, Platform};
     use crate::net::irc::Chat;
     use crate::net::{Net, NetEvent};
@@ -222,18 +222,20 @@ mod tests {
       Chat::Msg(m)
     };
     let i = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
-    let tagged = |app: &App| app.tabs[i].view.last_msg().unwrap().x.as_ref().is_some_and(|x| x.origin);
-    // the echo first, then the site's word
+    let tagged = |app: &App| {
+      crate::model::mark::Mark::of(app.tabs[i].view.last_msg().unwrap()) == crate::model::mark::Mark::Heatsync
+    };
+    // the echo first, then the site's word: one chat's line, its own letter
     app.on_chat("fo_one", line("me_dev", "first"));
     assert!(!tagged(&app));
     app.on_net(NetEvent::Origin("first".into()));
-    assert!(tagged(&app));
+    assert!(!tagged(&app), "the word names no second leg");
     // the word first, then the echo
     app.on_net(NetEvent::Origin("gg wp".into()));
     app.on_chat("fo_one", line("bob", "gg wp"));
     assert!(!tagged(&app), "not your line");
     app.on_chat("fo_one", line("me_dev", "gg wp"));
-    assert!(tagged(&app));
+    assert!(!tagged(&app), "one chat's line sent through heatsync is its platform's");
     app.on_chat("fo_one", line("me_dev", "something else"));
     assert!(!tagged(&app));
     // the site sent to twitch and kick: the kick copy of the same send folds into the twitch line
@@ -245,6 +247,7 @@ mod tests {
     (k.kind, k.login, k.nick) = (MsgKind::Chat, "me_dev".into(), "me_dev".into());
     app.on_net(NetEvent::Relay { platform: Platform::Kick, key: "fo_one".into(), msgs: vec![k], history: false });
     assert_eq!(app.tabs[i].view.len(), n, "one send, one line");
+    assert!(tagged(&app), "two legs folded into it: [H]");
   }
 
   // a redeem line lands only in its room's tab, headed by the redeemer, and is nobody's chat line

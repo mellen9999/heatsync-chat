@@ -69,8 +69,8 @@ fn the_ids_heatsync_names_let_go_the_lines_they_name() {
   let mut a = app();
   tw(&mut a, "t1", "me_dev", "gg");
   kick(&mut a, "k1", "me_dev", "gg");
-  a.on_net(NetEvent::HsOrigin { platform: Platform::Kick, key: "x_q".into(), ids: vec![("k1".into(), "s".into())] });
-  assert_eq!(marks(&a), [Mark::Heatsync], "the named line is drawn, as [H]");
+  a.on_net(NetEvent::HsOrigin { platform: Platform::Kick, key: "x_q".into(), ids: vec![("k1".into(), "s".into(), 0)] });
+  assert_eq!(marks(&a), [Mark::Kick], "the named line is drawn, one leg so far: [K]");
   assert!(a.own_wait.due().is_some(), "the twitch leg still waits its turn");
 }
 

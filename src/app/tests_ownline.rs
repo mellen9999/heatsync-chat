@@ -261,7 +261,7 @@ mod merged_yt {
     a.on_net(NetEvent::HsOrigin {
       platform: Platform::Twitch,
       key: "nl_kripp".into(),
-      ids: vec![("t1".into(), "S1".into())],
+      ids: vec![("t1".into(), "S1".into(), 0)],
     });
     later(&mut a, 60_000);
     assert_eq!(rows(&a), [(Platform::Twitch, "gg".to_owned())]);
@@ -276,7 +276,7 @@ mod merged_yt {
       tw(&mut a, "t1", "gg");
       yt(&mut a, "y1", "gg");
       for (p, k, id) in if first_twitch { [t, y] } else { [y, t] } {
-        a.on_net(NetEvent::HsOrigin { platform: p, key: k.into(), ids: vec![(id.into(), "S1".into())] });
+        a.on_net(NetEvent::HsOrigin { platform: p, key: k.into(), ids: vec![(id.into(), "S1".into(), 0)] });
       }
       later(&mut a, 5000);
       assert_eq!(words(&a), ["gg"], "twitch first: {first_twitch}");
@@ -292,7 +292,7 @@ mod merged_yt {
     a.on_net(NetEvent::HsOrigin {
       platform: Platform::Youtube,
       key: "@kripparrian".into(),
-      ids: vec![("y1".into(), "S1".into())],
+      ids: vec![("y1".into(), "S1".into(), 0)],
     });
     later(&mut a, 60_000);
     assert!(!words(&a).is_empty());
@@ -346,7 +346,7 @@ mod merged_yt {
     yt(&mut a, "y1", "gg");
     tw(&mut a, "t1", "gg");
     for (p, k, id) in [(Platform::Youtube, "@kripparrian", "y1"), (Platform::Twitch, "nl_kripp", "t1")] {
-      a.on_net(NetEvent::HsOrigin { platform: p, key: k.into(), ids: vec![(id.into(), "S1".into())] });
+      a.on_net(NetEvent::HsOrigin { platform: p, key: k.into(), ids: vec![(id.into(), "S1".into(), 0)] });
     }
     later(&mut a, 5000);
     assert_eq!(rows(&a), [(Platform::Twitch, "gg".to_owned())]);

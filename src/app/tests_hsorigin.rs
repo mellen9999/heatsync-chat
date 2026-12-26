@@ -1,5 +1,6 @@
-// heatsync's word that a line went through heatsync (`chat:origin`, the room's seed), for anyone's lines: keyed
-// by message id, born [H] or flipped in place, one send on two feeds one row, and never matched by words
+// heatsync's word that a line is a copy of a send (`chat:origin`, the room's seed), for anyone's lines: keyed by
+// message id, never matched by words, one send on two feeds one row. the row wears [H] once a second leg folded into
+// it; a line seen on one leg stays its platform's letter, whoever sent it and however it was sent
 use super::*;
 use crate::model::mark::Mark;
 use crate::model::message::{Kind as MsgKind, Message};
@@ -30,12 +31,18 @@ fn kick(a: &mut App, id: &str, body: &str) {
 }
 
 fn push(a: &mut App, p: Platform, key: &str, id: &str, sid: &str) {
-  a.on_net(NetEvent::HsOrigin { platform: p, key: key.into(), ids: vec![(id.into(), sid.into())] });
+  a.on_net(NetEvent::HsOrigin { platform: p, key: key.into(), ids: vec![(id.into(), sid.into(), 0)] });
 }
 
 fn marks(a: &App) -> Vec<Mark> {
   let i = a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   a.tabs[i].view.msgs().map(Mark::of).collect()
+}
+
+// the marks of the rows the tab shows (a folded copy is not one)
+fn shown_marks(a: &App) -> Vec<Mark> {
+  let i = a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+  a.tabs[i].view.shown_msgs().map(Mark::of).collect()
 }
 
 fn shown(a: &App) -> usize {
@@ -44,30 +51,75 @@ fn shown(a: &App) -> usize {
 }
 
 #[test]
-fn a_line_on_screen_flips_to_h_when_the_push_lands() {
+fn a_strangers_line_with_an_origin_id_on_one_leg_stays_its_platform() {
   let mut a = app();
   tw(&mut a, "t1", "gg");
   kick(&mut a, "k1", "gg");
   assert_eq!(marks(&a), [Mark::Twitch, Mark::Kick]);
-  push(&mut a, Platform::Kick, "x_q", "k1", "");
-  assert_eq!(marks(&a), [Mark::Twitch, Mark::Heatsync], "only the named line, only upward");
+  push(&mut a, Platform::Kick, "x_q", "k1", "S");
+  assert_eq!(marks(&a), [Mark::Twitch, Mark::Kick], "a send id on one leg is no second leg");
+  // born with the id before the line: the same
+  let mut a = app();
+  push(&mut a, Platform::Twitch, "fo_one", "t1", "S2");
+  push(&mut a, Platform::Twitch, "fo_one", "t3", "");
+  tw(&mut a, "t1", "gg");
+  tw(&mut a, "t3", "gg");
+  tw(&mut a, "t2", "gg");
+  assert_eq!(marks(&a), [Mark::Twitch, Mark::Twitch, Mark::Twitch], "by id or not, one leg is its platform's");
 }
 
 #[test]
-fn a_push_before_the_line_makes_it_born_h() {
+fn a_strangers_send_seen_on_two_legs_in_a_merged_tab_is_one_h_row() {
   let mut a = app();
-  push(&mut a, Platform::Twitch, "fo_one", "t1", "");
   tw(&mut a, "t1", "gg");
-  tw(&mut a, "t2", "gg");
-  assert_eq!(marks(&a), [Mark::Heatsync, Mark::Twitch], "by id: the same words on another line stay [T]");
+  kick(&mut a, "k1", "gg");
+  tw(&mut a, "t2", "other");
+  push(&mut a, Platform::Twitch, "fo_one", "t1", "S");
+  assert_eq!(marks(&a), [Mark::Twitch, Mark::Kick, Mark::Twitch], "one leg named: nothing to fold yet");
+  push(&mut a, Platform::Kick, "x_q", "k1", "S");
+  assert_eq!(shown(&a), 2, "the kick copy folded");
+  assert_eq!(shown_marks(&a), [Mark::Heatsync, Mark::Twitch], "the folded row, and only it, is [H]");
+  // the other order, born folded: the second leg arrives after the first is drawn
+  let mut a = app();
+  push(&mut a, Platform::Twitch, "fo_one", "t1", "S");
+  push(&mut a, Platform::Kick, "x_q", "k1", "S");
+  tw(&mut a, "t1", "gg");
+  assert_eq!(marks(&a), [Mark::Twitch], "alone so far");
+  kick(&mut a, "k1", "gg");
+  assert_eq!(shown_marks(&a), [Mark::Heatsync]);
+}
+
+#[test]
+fn a_seed_after_the_rows_flips_only_the_folded_ones() {
+  let mut a = app();
+  tw(&mut a, "t1", "one leg");
+  tw(&mut a, "t2", "two legs");
+  kick(&mut a, "k2", "two legs");
+  tw(&mut a, "t3", "plain");
+  a.on_net(NetEvent::HsOrigin {
+    platform: Platform::Twitch,
+    key: "fo_one".into(),
+    ids: vec![("t1".into(), "A".into(), 0), ("t2".into(), "B".into(), 0)],
+  });
+  a.on_net(NetEvent::HsOrigin { platform: Platform::Kick, key: "x_q".into(), ids: vec![("k2".into(), "B".into(), 0)] });
+  let i = a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+  let got: Vec<(String, Mark)> = a.tabs[i].view.shown_msgs().map(|m| (m.body.to_string(), Mark::of(m))).collect();
+  assert_eq!(
+    got,
+    [("one leg".into(), Mark::Twitch), ("two legs".into(), Mark::Heatsync), ("plain".into(), Mark::Twitch)]
+  );
+  // the same seed again (a reconnect) changes nothing
+  a.on_net(NetEvent::HsOrigin { platform: Platform::Kick, key: "x_q".into(), ids: vec![("k2".into(), "B".into(), 0)] });
+  assert_eq!(shown(&a), 3);
 }
 
 #[test]
 fn words_alone_never_make_someone_elses_line_h() {
   let mut a = app();
-  push(&mut a, Platform::Twitch, "fo_one", "t1", "");
+  push(&mut a, Platform::Twitch, "fo_one", "t1", "S");
   tw(&mut a, "t9", "same words");
-  assert_eq!(marks(&a), [Mark::Twitch]);
+  kick(&mut a, "k9", "same words");
+  assert_eq!(marks(&a), [Mark::Twitch, Mark::Kick]);
 }
 
 #[test]
@@ -132,7 +184,7 @@ fn the_seed_marks_what_it_names_and_a_born_copy_folds() {
   a.on_net(NetEvent::HsOrigin {
     platform: Platform::Twitch,
     key: "fo_one".into(),
-    ids: vec![("t1".into(), "S".into())],
+    ids: vec![("t1".into(), "S".into(), 0)],
   });
   push(&mut a, Platform::Kick, "x_q", "k1", "S");
   kick(&mut a, "k1", "gg");
@@ -378,4 +430,150 @@ fn a_tagged_youtube_row_is_drawn_when_nothing_joins_it() {
   tw(&mut a, "t1", "gfm");
   a.on_relay(Platform::Youtube, "@lofi", vec![said(Platform::Youtube, "y1", "@amy", "other")], false);
   assert_eq!(shown(&a), 2, "the test's youtube feed is on this tab: a row that does not show would prove nothing");
+}
+
+// your own sends: the letter is the chat the line is in, signed in or not (the app is signed out here). a send to
+// two or more chats is one row and wears [H], from its first echo on, whichever echoes come
+fn mine(who: &str, p: Platform, id: &str, body: &str) -> Message {
+  said(p, id, who, body)
+}
+
+fn send_to(a: &mut App, legs: &[(Platform, &str)], send: &str) {
+  let legs: Vec<(Platform, Box<str>)> = legs.iter().map(|(p, k)| (*p, (*k).into())).collect();
+  a.fan_out(&legs, "gg", None, send, &crate::model::catalog::Registry::default(), &[]);
+}
+
+#[test]
+fn a_signed_out_send_to_one_chat_wears_that_chats_letter() {
+  let mut a = app();
+  a.mentions.set(["me_dev", "me_dev2"]);
+  send_to(&mut a, &[(Platform::Twitch, "fo_one")], "hsc-1");
+  a.on_chat("fo_one", Chat::Msg(mine("me_dev", Platform::Twitch, "t1", "gg")));
+  assert_eq!(marks(&a), [Mark::Twitch], "one chat: [T], not [H]");
+  // the same on kick
+  send_to(&mut a, &[(Platform::Kick, "x_q")], "hsc-2");
+  a.on_relay(Platform::Kick, "x_q", vec![mine("me_dev2", Platform::Kick, "k1", "gg")], false);
+  assert_eq!(marks(&a).last(), Some(&Mark::Kick));
+}
+
+#[test]
+fn a_signed_out_send_to_two_chats_is_one_h_row_whatever_comes_back() {
+  for echoes in [[0, 1], [1, 0]] {
+    let mut a = app();
+    a.mentions.set(["me_dev", "me_dev2"]);
+    send_to(&mut a, &[(Platform::Twitch, "fo_one"), (Platform::Kick, "x_q")], "hsc-1");
+    for (n, leg) in echoes.into_iter().enumerate() {
+      match leg {
+        0 => a.on_chat("fo_one", Chat::Msg(mine("me_dev", Platform::Twitch, "t1", "gg"))),
+        _ => a.on_relay(Platform::Kick, "x_q", vec![mine("me_dev2", Platform::Kick, "k1", "gg")], false),
+      }
+      assert_eq!(shown(&a), 1, "{echoes:?}: one row after echo {n}");
+      assert_eq!(marks(&a)[0], Mark::Heatsync, "{echoes:?}: [H] after echo {n}, the fan-out is known here");
+    }
+  }
+  // only one echo ever comes back (the other leg failed): the send still went to two chats
+  let mut a = app();
+  a.mentions.set(["me_dev"]);
+  send_to(&mut a, &[(Platform::Twitch, "fo_one"), (Platform::Kick, "x_q")], "hsc-1");
+  a.on_chat("fo_one", Chat::Msg(mine("me_dev", Platform::Twitch, "t1", "gg")));
+  assert_eq!((shown(&a), marks(&a)[0]), (1, Mark::Heatsync));
+}
+
+// a line of yours from another device, to two chats, that heatsync announced by its words (`chat:origin_broadcast`): the
+// words say nothing of how many chats, so the row is [H] once the second leg folds into it, not before
+#[test]
+fn another_devices_send_is_h_once_a_second_leg_folds_into_it() {
+  let mut a = app();
+  a.mentions.set(["me_dev", "me_dev2"]);
+  a.on_net(NetEvent::Origin("gg".into()));
+  a.on_chat("fo_one", Chat::Msg(mine("me_dev", Platform::Twitch, "t1", "gg")));
+  assert_eq!(marks(&a), [Mark::Twitch], "one leg, so far");
+  a.on_relay(Platform::Kick, "x_q", vec![mine("me_dev2", Platform::Kick, "k1", "gg")], false);
+  assert_eq!((shown(&a), marks(&a)[0]), (1, Mark::Heatsync));
+  // sent through heatsync to ONE chat: its letter
+  let mut a = app();
+  a.mentions.set(["me_dev"]);
+  a.on_net(NetEvent::Origin("solo".into()));
+  a.on_chat("fo_one", Chat::Msg(mine("me_dev", Platform::Twitch, "t1", "solo")));
+  assert_eq!(marks(&a), [Mark::Twitch]);
+}
+
+// a line only heatsync has (a feed post shown as a chat line) names no platform chat: [H]. a post that names one wears it
+#[test]
+fn a_heatsync_only_line_wears_h() {
+  let a = app();
+  let post = |platform: &str| {
+    let v = serde_json::json!({
+      "base36_id": "00abc1", "username": "bob", "user_id": "7", "content": "hi", "platform": platform,
+      "created_at": "2026-01-02T03:04:05Z",
+    });
+    let p = crate::model::post::parse(&v).unwrap();
+    a.inline_line(&p).x.unwrap().head.last().unwrap().text.to_string()
+  };
+  assert_eq!(post("heatsync"), "[H] ");
+  assert_eq!(post("twitch"), "[T] ");
+  assert_eq!(post("kick"), "[K] ");
+}
+
+// the server's `legs` on `chat:origin` and the seed: a line whose send went to two or more chats is [H] for anyone,
+// even in a tab that reads one of them. 1 and a missing field (a server before it) change nothing; a re-announce
+// can only raise the count
+fn push_legs(a: &mut App, p: Platform, key: &str, id: &str, sid: &str, legs: u8) {
+  a.on_net(NetEvent::HsOrigin { platform: p, key: key.into(), ids: vec![(id.into(), sid.into(), legs)] });
+}
+
+fn lone() -> App {
+  let _ = std::fs::remove_dir_all(store::folder());
+  let (net, _rx) = Net::tap();
+  let mut a = App::new(net, vec!["fo_one".into()], false);
+  a.dpi = 1.0;
+  a.res.set_scale(a.scale());
+  a.resized(720, 400);
+  a
+}
+
+#[test]
+fn legs_two_makes_a_one_chat_tabs_line_h_born_or_already_there() {
+  // already on screen, then named
+  let mut a = lone();
+  tw(&mut a, "t1", "gg");
+  push_legs(&mut a, Platform::Twitch, "fo_one", "t1", "S", 2);
+  assert_eq!(marks(&a), [Mark::Heatsync], "one chat's tab, two chats' send");
+  // named first, then born
+  let mut a = lone();
+  push_legs(&mut a, Platform::Twitch, "fo_one", "t1", "S", 3);
+  tw(&mut a, "t1", "gg");
+  tw(&mut a, "t2", "gg");
+  assert_eq!(marks(&a), [Mark::Heatsync, Mark::Twitch], "by id only");
+}
+
+#[test]
+fn legs_one_or_missing_changes_nothing() {
+  for legs in [1, 0] {
+    let mut a = lone();
+    tw(&mut a, "t1", "gg");
+    push_legs(&mut a, Platform::Twitch, "fo_one", "t1", "S", legs);
+    push_legs(&mut a, Platform::Twitch, "fo_one", "t2", "", legs);
+    tw(&mut a, "t2", "gg");
+    assert_eq!(marks(&a), [Mark::Twitch, Mark::Twitch], "legs {legs}: its platform's letter");
+  }
+}
+
+#[test]
+fn a_re_announce_flips_a_shown_row_and_a_lower_number_never_takes_it_back() {
+  let mut a = lone();
+  tw(&mut a, "t1", "gg");
+  push_legs(&mut a, Platform::Twitch, "fo_one", "t1", "S", 1);
+  assert_eq!(marks(&a), [Mark::Twitch]);
+  push_legs(&mut a, Platform::Twitch, "fo_one", "t1", "S", 2);
+  assert_eq!(marks(&a), [Mark::Heatsync], "the second copy was filed: the earlier one is told");
+  push_legs(&mut a, Platform::Twitch, "fo_one", "t1", "S", 1);
+  push_legs(&mut a, Platform::Twitch, "fo_one", "t1", "S", 0);
+  assert_eq!(marks(&a), [Mark::Heatsync], "a late lower number is ignored");
+  // the seed after a reconnect says 1 again for a line a push said 2 for: a line born from it is still [H]
+  let mut a = lone();
+  push_legs(&mut a, Platform::Twitch, "fo_one", "t1", "S", 2);
+  push_legs(&mut a, Platform::Twitch, "fo_one", "t1", "S", 1);
+  tw(&mut a, "t1", "gg");
+  assert_eq!(marks(&a), [Mark::Heatsync]);
 }

@@ -1,6 +1,8 @@
-// lines you sent through heatsync.org: the site tells your other clients (`chat:origin_broadcast`, ext
-// social.js trackSentMessage(text, 'heatsync')) and the platform's echo of it wears [H] instead of
-// [T]/[K]. matched by text, only on your own lines; bounded; an echo must also be within seconds of the send
+// lines you sent: this app's own sends (words, when, send id, picks, how many chats it went to) and the lines the
+// site tells your other clients of (`chat:origin_broadcast`, ext social.js trackSentMessage(text, 'heatsync')). an
+// echo of one finds its picks and its send id here; one that went to two or more chats wears [H] (`fanned`), one that
+// went to a single chat never does. matched by text, only on your own lines; bounded; an echo must also be within
+// seconds of the send
 use std::collections::VecDeque;
 
 use super::message::HsEmote;
@@ -14,8 +16,22 @@ const MAX: usize = 64;
 // the server's own bound on the text
 const MAX_TEXT: usize = 500;
 
-// words, when, send id (empty: another device's), the picks it shipped
-type Sent = (Box<str>, i64, Box<str>, Box<[HsEmote]>);
+struct Sent {
+  words: Box<str>,
+  at: i64,
+  // empty: another device's
+  send: Box<str>,
+  picks: Box<[HsEmote]>,
+  // the chats this app sent it to; 0 = another device's, which says nothing of how many
+  legs: usize,
+}
+
+impl Sent {
+  // this echo reads as that send's words
+  fn is(&self, ts: i64, body: &str, typed: Option<&str>) -> bool {
+    (ts - self.at).abs() < ECHO_MS && (*self.words == *body || typed == Some(&*self.words))
+  }
+}
 
 #[derive(Default)]
 pub struct Origins(VecDeque<Sent>);
@@ -36,18 +52,29 @@ pub fn unreply(body: &str) -> Option<&str> {
   (at.len() > 1 && at.starts_with('@')).then(|| rest.trim())
 }
 
+// two copies of one send's words: the same, or one a reply's with a `@name ` in front (the youtube copy of a reply
+// opens with its own `@name`, twitch's echo with the parent's)
+pub fn same_words(a: &str, b: &str) -> bool {
+  let (a, b) = (a.trim(), b.trim());
+  a == b || unreply(a).is_some_and(|w| b == w || unreply(b) == Some(w)) || unreply(b) == Some(a)
+}
+
 impl Origins {
   pub fn note(&mut self, now: i64, text: Box<str>) {
-    self.note_send(now, text, "".into());
+    self.push(now, text, "".into(), 0);
   }
 
-  // a send of this app: its id too, to file its twitch echo under it (`send_of`)
-  pub fn note_send(&mut self, now: i64, text: Box<str>, send: Box<str>) {
-    self.0.retain(|(_, at, _, _)| now - at < WINDOW_MS);
+  // a send of this app to `legs` chats: its id too, to file its twitch echo under it (`send_of`)
+  pub fn note_send(&mut self, now: i64, text: Box<str>, send: Box<str>, legs: usize) {
+    self.push(now, text, send, legs);
+  }
+
+  fn push(&mut self, now: i64, words: Box<str>, send: Box<str>, legs: usize) {
+    self.0.retain(|s| now - s.at < WINDOW_MS);
     if self.0.len() == MAX {
       self.0.pop_front();
     }
-    self.0.push_back((text, now, send, Box::default()));
+    self.0.push_back(Sent { words, at: now, send, picks: Box::default(), legs });
   }
 
   // `ts`: when the line was said. an echo lands seconds after the send; the same words said natively
@@ -56,14 +83,21 @@ impl Origins {
   pub fn sent(&self, ts: i64, body: &str, reply: bool) -> bool {
     let body = body.trim();
     let typed = if reply { unreply(body) } else { None };
-    !body.is_empty()
-      && self.0.iter().any(|(t, at, _, _)| (ts - at).abs() < ECHO_MS && (**t == *body || typed == Some(&**t)))
+    !body.is_empty() && self.0.iter().any(|s| s.is(ts, body, typed))
+  }
+
+  // the echo is of a send this app made to two or more chats: one row stands for all its legs, whichever of them
+  // are in this tab, and wears [H] from the first echo. a send of another device says nothing of its legs
+  pub fn fanned(&self, ts: i64, body: &str, reply: bool) -> bool {
+    let body = body.trim();
+    let typed = if reply { unreply(body) } else { None };
+    !body.is_empty() && self.0.iter().any(|s| s.legs > 1 && s.is(ts, body, typed))
   }
 
   // the picks this app's send `send` shipped (the santa copy you chose, not the room's): its echo wears them
   pub fn picks_for(&mut self, send: &str, picks: Box<[HsEmote]>) {
-    if let Some(e) = self.0.iter_mut().rev().find(|e| &*e.2 == send) {
-      e.3 = picks;
+    if let Some(e) = self.0.iter_mut().rev().find(|e| &*e.send == send) {
+      e.picks = picks;
     }
   }
 
@@ -74,25 +108,14 @@ impl Origins {
     let typed = if reply { unreply(body) } else { None };
     // the nearest send of these words in time is the one this echo is: the same words typed again a moment later,
     // with no pick, are the room's word and wear none
-    self
-      .0
-      .iter()
-      .rev()
-      .filter(|(t, at, _, _)| (ts - at).abs() < ECHO_MS && (**t == *body || typed == Some(&**t)))
-      .min_by_key(|(_, at, _, _)| (ts - at).abs())
-      .map_or(&[], |e| &e.3)
+    self.0.iter().rev().filter(|s| s.is(ts, body, typed)).min_by_key(|s| (ts - s.at).abs()).map_or(&[], |s| &s.picks)
   }
 
   // the send id of the send of this app that `sent` finds for this echo; None for a line another device told us of
   pub fn send_of(&self, ts: i64, body: &str, reply: bool) -> Option<&str> {
     let body = body.trim();
     let typed = if reply { unreply(body) } else { None };
-    self
-      .0
-      .iter()
-      .rev()
-      .find(|(t, at, s, _)| !s.is_empty() && (ts - at).abs() < ECHO_MS && (**t == *body || typed == Some(&**t)))
-      .map(|(_, _, s, _)| &**s)
+    self.0.iter().rev().find(|s| !s.send.is_empty() && s.is(ts, body, typed)).map(|s| &*s.send)
   }
 }
 

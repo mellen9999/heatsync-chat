@@ -209,8 +209,8 @@ fn message(v: &Value) -> Option<Message> {
   // restored lines are history: they never ping, notify or flash, and are not new people
   let kept = u16::try_from(v.get("fl").and_then(Value::as_u64).unwrap_or(0) & u64::from(KEPT)).unwrap_or(0);
   m.flags = kept | flag::HISTORY;
-  let origin = v.get("o").and_then(Value::as_bool) == Some(true);
-  m.x = Some(Box::new(Extra { chan: room.into(), origin, picks: picks.into(), ..Extra::default() }));
+  let multi = v.get("o").and_then(Value::as_bool) == Some(true);
+  m.x = Some(Box::new(Extra { chan: room.into(), multi, picks: picks.into(), ..Extra::default() }));
   Some(m)
 }
 

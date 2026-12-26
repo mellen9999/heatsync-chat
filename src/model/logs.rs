@@ -253,8 +253,6 @@ pub fn parse_row(v: &Value, who: &Who) -> Option<Row> {
   if v.get("deleted_at").is_some_and(|d| !d.is_null()) {
     flags |= flag::CLEARED;
   }
-  // `origin: "heatsync"` = sent through heatsync (the row wears [H] like a live one); anything else = the platform's own
-  let origin = text(v, "origin") == Some("heatsync");
   let msg = Message {
     id: clamp(text(v, "message_id").unwrap_or(""), 100).into(),
     ts,
@@ -272,7 +270,7 @@ pub fn parse_row(v: &Value, who: &Who) -> Option<Row> {
     reply_to: None,
     reply_text: None,
     system: None,
-    x: Some(Box::new(Extra { head: Box::new([stamp(ts)]), origin, ..Extra::default() })),
+    x: Some(Box::new(Extra { head: Box::new([stamp(ts)]), ..Extra::default() })),
   };
   Some(Row { msg, channel })
 }
@@ -644,17 +642,14 @@ mod tests {
   }
 
   #[test]
-  fn a_heatsync_sent_row_wears_the_heatsync_mark() {
-    let with = |o: Value| {
+  fn a_heatsync_sent_row_wears_its_platforms_mark() {
+    use crate::model::mark::Mark;
+    // an archive row says it went through heatsync, never to how many chats: one chat's line is its platform's
+    for o in [json!("heatsync"), json!(null), json!("twitch"), json!("HEATSYNC"), json!(true), json!({"a": 1})] {
       let mut r = row(1);
-      r["origin"] = o;
-      parse_row(&r, &who()).unwrap().msg.x.unwrap().origin
-    };
-    assert!(with(json!("heatsync")));
-    for other in [json!(null), json!("twitch"), json!("HEATSYNC"), json!(true), json!({"a": 1})] {
-      assert!(!with(other.clone()), "{other}");
+      r["origin"] = o.clone();
+      assert_eq!(Mark::of(&parse_row(&r, &who()).unwrap().msg), Mark::Twitch, "{o}");
     }
-    assert!(!parse_row(&row(1), &who()).unwrap().msg.x.unwrap().origin, "no field, the platform's own mark");
   }
 
   #[test]

@@ -274,8 +274,8 @@ impl App {
     }
     self.pending.track(now_ms(), send, tracked);
     let bare = text.strip_prefix("/me ").unwrap_or(text);
-    // the line goes to heatsync too (`tell_origin`), so its echo wears [H] at once, with no push to wait for
-    self.origins.note_send(now_ms(), bare.trim().into(), send.into());
+    // its echo finds its picks and send id here, and wears [H] at once when the send went to two or more chats
+    self.origins.note_send(now_ms(), bare.trim().into(), send.into(), legs.len());
     if legs.len() > 1 {
       self.sentfold.track(now_ms(), bare, reply.is_some());
     }

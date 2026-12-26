@@ -29,7 +29,13 @@ pub(super) fn sid_of(s: Option<&Value>) -> Box<str> {
   s.and_then(Value::as_str).filter(|s| s.len() <= 128 && s.bytes().all(|b| b.is_ascii_graphic())).unwrap_or("").into()
 }
 
-// `{type:'chat:origin', platform, channel, messageId, sendId?, origin:'heatsync'}`
+// how many chats the line's send went to (`legs`): 0 when the field is missing or not a number (a server before it
+// says nothing, and nothing is assumed), else as said, at most 255
+pub(super) fn legs_of(s: Option<&Value>) -> u8 {
+  s.and_then(Value::as_u64).map_or(0, |n| n.min(u64::from(u8::MAX)) as u8)
+}
+
+// `{type:'chat:origin', platform, channel, messageId, sendId?, legs?, origin:'heatsync'}`
 pub fn frame(v: &Value) -> Option<NetEvent> {
   if v.get("origin").and_then(Value::as_str) != Some("heatsync") {
     return None;
@@ -37,17 +43,21 @@ pub fn frame(v: &Value) -> Option<NetEvent> {
   let platform = wire(v.get("platform").and_then(Value::as_str)?)?;
   let key = room(v.get("channel").and_then(Value::as_str).filter(|c| ident::relay_key(c))?);
   let id = v.get("messageId").and_then(Value::as_str).filter(|i| id_ok(i))?;
-  Some(NetEvent::HsOrigin { platform, key, ids: vec![(id.into(), sid_of(v.get("sendId")))] })
+  Some(NetEvent::HsOrigin { platform, key, ids: vec![(id.into(), sid_of(v.get("sendId")), legs_of(v.get("legs")))] })
 }
 
-// `{origins: [{message_id, origin, ts, send_id}]}`
-fn parse(v: &Value) -> Vec<(Box<str>, Box<str>)> {
+// `{origins: [{message_id, origin, ts, send_id, legs?}]}`
+fn parse(v: &Value) -> Vec<crate::model::hsorigin::Named> {
   let list = v.get("origins").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
   list
     .iter()
     .filter(|o| o.get("origin").and_then(Value::as_str) == Some("heatsync"))
     .filter_map(|o| {
-      Some((o.get("message_id").and_then(Value::as_str).filter(|i| id_ok(i))?.into(), sid_of(o.get("send_id"))))
+      Some((
+        o.get("message_id").and_then(Value::as_str).filter(|i| id_ok(i))?.into(),
+        sid_of(o.get("send_id")),
+        legs_of(o.get("legs")),
+      ))
     })
     .take(MAX_IDS)
     .collect()
@@ -96,7 +106,7 @@ mod tests {
 
   fn ids(e: Option<NetEvent>) -> Vec<(String, String)> {
     match e {
-      Some(NetEvent::HsOrigin { ids, .. }) => ids.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect(),
+      Some(NetEvent::HsOrigin { ids, .. }) => ids.iter().map(|(a, b, _)| (a.to_string(), b.to_string())).collect(),
       _ => Vec::new(),
     }
   }
@@ -127,7 +137,33 @@ mod tests {
       {"message_id": "c", "origin": "heatsync", "ts": 1},
       {"origin": "heatsync"},
     ]});
-    assert_eq!(parse(&v), [("a".into(), "s".into()), ("c".into(), "".into())]);
+    assert_eq!(parse(&v), [("a".into(), "s".into(), 0), ("c".into(), "".into(), 0)], "no legs field: 0, never assumed");
     assert!(parse(&json!({})).is_empty());
+  }
+
+  // the server's `legs` (one message sent to several chats), on a push and on the seed. missing or not a number reads
+  // as 0 (unknown), never a guess
+  #[test]
+  fn legs_are_read_as_said_and_never_guessed() {
+    let legs = |l: Option<Value>| {
+      let mut f = json!({"type": "chat:origin", "platform": "kick", "channel": "x_q", "messageId": "m1", "sendId": "s", "origin": "heatsync"});
+      if let Some(l) = l {
+        f["legs"] = l;
+      }
+      match frame(&f) {
+        Some(NetEvent::HsOrigin { ids, .. }) => ids[0].2,
+        _ => 99,
+      }
+    };
+    assert_eq!(legs(Some(json!(2))), 2);
+    assert_eq!(legs(Some(json!(3))), 3);
+    assert_eq!(legs(Some(json!(1))), 1);
+    assert_eq!(legs(None), 0, "a server before the field");
+    for junk in [json!("2"), json!(-1), json!(null), json!(2.5), json!([2]), json!(true)] {
+      assert_eq!(legs(Some(junk.clone())), 0, "{junk}");
+    }
+    assert_eq!(legs(Some(json!(1_000_000))), 255, "bounded");
+    let seed = json!({"origins": [{"message_id": "a", "origin": "heatsync", "send_id": "s", "legs": 2}]});
+    assert_eq!(parse(&seed), [("a".into(), "s".into(), 2)]);
   }
 }

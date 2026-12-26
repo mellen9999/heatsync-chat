@@ -34,9 +34,14 @@ pub fn room(chan: &str) -> Box<str> {
   bare(chan).to_ascii_lowercase().into()
 }
 
+// a line heatsync named: (message id, send id "" when none, how many chats its send went to: 0 = the server did not
+// say (a server before the `legs` field), 1 = one, 2 or more = several)
+pub type Named = (Box<str>, Box<str>, u8);
+
 #[derive(Default)]
 struct Ids {
-  map: HashMap<Box<str>, Box<str>>,
+  // message id → (send id, legs)
+  map: HashMap<Box<str>, (Box<str>, u8)>,
   order: VecDeque<Box<str>>,
 }
 
@@ -46,14 +51,16 @@ pub struct Heat {
 }
 
 impl Heat {
-  // `sid` is the send id, empty when the server gave none
-  pub fn note(&mut self, p: Platform, chan: &str, id: &str, sid: &str) {
+  // `sid` is the send id, empty when the server gave none. `legs` only ever grows: a later copy of the send being
+  // filed re-announces the earlier ones with the new count, and a late lower number never takes it back
+  pub fn note(&mut self, p: Platform, chan: &str, id: &str, sid: &str, legs: u8) {
     let key = (p, room(chan));
     if !self.rooms.contains_key(&key) && self.rooms.len() >= ROOMS {
       return;
     }
     let r = self.rooms.entry(key).or_default();
-    if r.map.insert(id.into(), sid.into()).is_none() {
+    let legs = r.map.get(id).map_or(legs, |(_, was)| legs.max(*was));
+    if r.map.insert(id.into(), (sid.into(), legs)).is_none() {
       r.order.push_back(id.into());
       if r.order.len() > IDS
         && let Some(old) = r.order.pop_front()
@@ -65,7 +72,12 @@ impl Heat {
 
   // Some(send id, "" when none) when `id` is a heatsync line in that room
   pub fn get(&self, p: Platform, chan: &str, id: &str) -> Option<&str> {
-    self.rooms.get(&(p, room(chan)))?.map.get(id).map(|s| &**s)
+    self.rooms.get(&(p, room(chan)))?.map.get(id).map(|(s, _)| &**s)
+  }
+
+  // how many chats the send of `id` went to, as the server said (0 = it did not)
+  pub fn legs(&self, p: Platform, chan: &str, id: &str) -> u8 {
+    self.rooms.get(&(p, room(chan))).and_then(|r| r.map.get(id)).map_or(0, |(_, n)| *n)
   }
 }
 
@@ -77,6 +89,9 @@ pub struct Sends {
   // sends whose twitch copy was the one that folded: the row standing for each stands for twitch's leg too
   // (ChatView::lend_owed). newest kept, bounded: a tab nobody opens never settles them
   owed: VecDeque<Box<str>>,
+  // sends another platform's copy folded into: the row standing for each stands for two legs, so it wears [H]
+  // (ChatView::settle_joined). bounded like `owed`
+  joined: VecDeque<Box<str>>,
 }
 
 const OWED: usize = 64;
@@ -88,11 +103,17 @@ impl Sends {
       return true;
     }
     if let Some(q) = self.seen.get(sid) {
-      if *q != p && p == Platform::Twitch {
-        if self.owed.len() == OWED {
-          self.owed.pop_front();
+      if *q != p {
+        if self.joined.len() == OWED {
+          self.joined.pop_front();
         }
-        self.owed.push_back(sid.into());
+        self.joined.push_back(sid.into());
+        if p == Platform::Twitch {
+          if self.owed.len() == OWED {
+            self.owed.pop_front();
+          }
+          self.owed.push_back(sid.into());
+        }
       }
       return *q == p;
     }
@@ -109,6 +130,11 @@ impl Sends {
   // the sends whose twitch copy folded since the last call, oldest first
   pub fn take_owed(&mut self) -> Vec<Box<str>> {
     self.owed.drain(..).collect()
+  }
+
+  // the sends another platform's copy folded into since the last call, oldest first
+  pub fn take_joined(&mut self) -> Vec<Box<str>> {
+    self.joined.drain(..).collect()
   }
 }
 
@@ -134,17 +160,39 @@ mod tests {
   }
 
   #[test]
+  fn a_send_is_joined_only_by_another_platforms_copy() {
+    let mut s = Sends::default();
+    assert!(s.claim("S", Platform::Kick) && s.claim("S", Platform::Kick), "one platform, however many tabs");
+    assert!(s.take_joined().is_empty(), "one leg is no join");
+    assert!(!s.claim("S", Platform::Youtube));
+    assert_eq!(s.take_joined(), [Box::<str>::from("S")], "a second leg folded in");
+    assert!(s.take_joined().is_empty(), "taken once");
+  }
+
+  #[test]
   fn ids_are_found_by_room_and_bounded() {
     let mut h = Heat::default();
-    h.note(Platform::Youtube, "@MrBeast", "a", "s1");
+    h.note(Platform::Youtube, "@MrBeast", "a", "s1", 0);
     assert_eq!(h.get(Platform::Youtube, "mrbeast", "a"), Some("s1"), "the @ and the case do not matter");
     assert_eq!(h.get(Platform::Twitch, "mrbeast", "a"), None, "another platform's room");
     for i in 0..IDS + 10 {
-      h.note(Platform::Twitch, "x", &i.to_string(), "");
+      h.note(Platform::Twitch, "x", &i.to_string(), "", 0);
     }
     assert!(
       h.get(Platform::Twitch, "x", "0").is_none() && h.get(Platform::Twitch, "x", &(IDS + 9).to_string()).is_some()
     );
+  }
+
+  #[test]
+  fn legs_only_grow() {
+    let mut h = Heat::default();
+    assert_eq!(h.legs(Platform::Twitch, "x", "a"), 0, "never named");
+    h.note(Platform::Twitch, "x", "a", "s", 1);
+    assert_eq!(h.legs(Platform::Twitch, "x", "a"), 1);
+    h.note(Platform::Twitch, "x", "a", "s", 2);
+    h.note(Platform::Twitch, "x", "a", "s", 1);
+    h.note(Platform::Twitch, "x", "a", "s", 0);
+    assert_eq!(h.legs(Platform::Twitch, "x", "a"), 2, "a late lower number is ignored");
   }
 
   #[test]

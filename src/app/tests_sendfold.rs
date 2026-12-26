@@ -164,7 +164,7 @@ impl Run {
   }
 
   fn origin(&mut self, l: &Line) {
-    let ids = vec![(l.id().into(), l.send_id().into())];
+    let ids = vec![(l.id().into(), l.send_id().into(), 0)];
     self.a.on_net(NetEvent::HsOrigin { platform: platform(l.leg), key: KEYS[l.leg].into(), ids });
   }
 
@@ -286,11 +286,31 @@ type Rows = Vec<(String, Vec<String>, String)>;
 // a line of yours from another device has waited for heatsync's word (`Run::wait_over`), as the extension's does
 // a line you sent that no platform has answered is not in the list (this app draws no local copy): rows with no legs are left out
 const PENDING_ELSEWHERE: bool = true;
+// the contract's [H] on a row standing for ONE leg is the retired "sent through heatsync" rule. the owner's rule
+// (2026-12-26): [H] is a row of two or more legs of one send (or your own fan-out to two or more, known only to the
+// app that sent it), else the chat's letter. so a one-leg row's mark is not compared: its [H] reads as its leg's letter.
+// rows of two or more legs are still compared exactly (tests_hsorigin holds the one-leg cases)
+const ONE_LEG_H_IS_RETIRED: bool = true;
 // a live line lands where it arrived, not by the platform's clock: rows compare as a set, the count still has to match
 const ARRIVAL_ORDER: bool = true;
 
+fn letter_of_one_leg(rows: &Rows) -> Rows {
+  let letter = |leg: &str| match leg {
+    "twitch" => "T",
+    "kick" => "K",
+    _ => "Y",
+  };
+  let mut rows = rows.clone();
+  for r in rows.iter_mut().filter(|r| r.0 == "H" && r.1.len() == 1) {
+    r.0 = letter(&r.1[0]).into();
+  }
+  rows
+}
+
 fn same(got: &Rows, want: &Rows) -> bool {
-  let mut want = want.clone();
+  let (got, want) =
+    if ONE_LEG_H_IS_RETIRED { (letter_of_one_leg(got), letter_of_one_leg(want)) } else { (got.clone(), want.clone()) };
+  let mut want = want;
   if PENDING_ELSEWHERE {
     want.retain(|r| !r.1.is_empty());
   }

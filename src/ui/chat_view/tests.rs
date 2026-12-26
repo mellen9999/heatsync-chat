@@ -1091,7 +1091,7 @@ fn a_row_of_a_tab_with_several_channels_wears_a_numbered_mark() {
   assert_eq!(start(&mut res, &row(Platform::Twitch, 2)), "[T2]".len(), "numbered even with platform tags off");
   assert_eq!(start(&mut res, &row(Platform::Twitch, 0)), 0, "no number, tags off: no mark");
   let mut sent = row(Platform::Twitch, 2);
-  sent.extra().origin = true;
+  sent.extra().multi = true;
   assert_eq!(start(&mut res, &sent), "[H]".len(), "[H] says nothing of which channel");
 }
 
@@ -1608,7 +1608,7 @@ fn event_rows_wear_their_color() {
   assert_eq!(count(theme::magenta()), 0);
 }
 
-// a line sent through heatsync.org wears [H] in heatsync orange even with platform tags off
+// a row of two or more legs of one send wears [H] in heatsync orange even with platform tags off
 #[test]
 fn a_heatsync_send_wears_its_tag() {
   let mut res = Res::new(1.0);
@@ -1616,7 +1616,7 @@ fn a_heatsync_send_wears_its_tag() {
   let mut m = said("me_dev", "gg");
   let plain = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
   assert_eq!(plain.nick.start, 0, "no tag");
-  m.extra().origin = true;
+  m.extra().multi = true;
   let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
   assert_eq!(l.nick.start, "[H]".len(), "the tag before the name");
   let mut v = ChatView::new(10, "c".into());
@@ -2921,11 +2921,11 @@ fn a_status_line_wears_no_mark_but_a_platform_row_and_a_heatsync_line_do() {
     assert!(width(&mut res, &said, on) > width(&mut res, &said, off), "{p:?}: a platform's own row keeps its mark");
     assert_eq!(width(&mut res, &said, off), width(&mut res, &status, off), "same words, same row without the mark");
   }
-  // a line sent through heatsync wears [H] even where platform tags are off
+  // a row of two or more legs of one send wears [H] even where platform tags are off
   let mut sent = plain("a", "hi");
-  sent.extra().origin = true;
+  sent.extra().multi = true;
   assert_eq!(layout_row(&mut res, "c", &sent, 0, 600, off).nick.start, "[H]".len(), "[H], tags off");
-  assert_eq!(layout_row(&mut res, "c", &plain("a", "hi"), 0, 600, off).nick.start, 0, "no origin, no mark");
+  assert_eq!(layout_row(&mut res, "c", &plain("a", "hi"), 0, 600, off).nick.start, 0, "one leg, no mark");
 }
 
 // M1: a feed post carries its own platform mark in its head (none for a heatsync-native post);
