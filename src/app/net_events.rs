@@ -17,6 +17,17 @@ use crate::ui::theme;
 use crate::util::time::now_ms;
 use std::time::{Duration, Instant};
 
+// whether the first copy of a send, drawn in `(fp, fr)`, was drawn in a tab that also carries `(p, key)`: only then is
+// a line of yours from `(p, key)` a copy of it. a line another device sent to twitch and kick reaches a twitch tab and
+// a kick tab apart, and a copy drawn in one is nothing the other has
+pub(super) fn drawn_with<'a>(tabs: &'a [Tab], p: Platform, key: &'a str) -> impl Fn(Platform, &str) -> bool + 'a {
+  move |fp, fr| {
+    tabs
+      .iter()
+      .any(|t| t.sources.iter().any(|s| s.0 == p && *s.1 == *key) && t.sources.iter().any(|s| s.0 == fp && *s.1 == *fr))
+  }
+}
+
 // your twitch id goes to 7tv (to find your 7tv user, for your own paint and badge) only while 7tv paints +
 // badges are on: with them off there is nothing to look up, so nothing leaves (docs/PRIVACY.md)
 pub(super) fn seventv_id(twitch_id: Option<u64>, paints: bool) -> Option<u64> {
@@ -93,9 +104,9 @@ impl App {
     }
     // your own line sent to several feeds comes back from each: one shows, the other feeds' copies fold into it
     if !history {
-      let (sent, mine) = (&mut self.sentfold, &self.mentions);
+      let (sent, mine, tabs) = (&mut self.sentfold, &self.mentions, &self.tabs);
       let now = now_ms();
-      msgs.retain(|m| !(m.kind.said() && mine.mine(m) && sent.folds(now, p, &m.body)));
+      msgs.retain(|m| !(m.kind.said() && mine.mine(m) && sent.folds(now, p, key, &m.body, drawn_with(tabs, p, key))));
     }
     for m in &mut msgs {
       if history {
@@ -246,24 +257,29 @@ impl App {
     let now = now_ms();
     let me = &self.mentions;
     let mut any = false;
-    // the feed whose echo already landed (the site's send can go to several feeds, ext retroFoldOwnEchoes)
-    let landed = std::cell::Cell::new(None);
-    for v in self.tabs.iter_mut().flat_map(Tab::views) {
-      any |= v.mark_origin(|m| {
-        let hit = m.kind.said() && now - m.ts < RACE_MS && me.mine(m) && {
-          let body = m.body.trim();
-          body == text.trim() || (m.reply_to.is_some() && crate::model::origin::unreply(body) == Some(text.trim()))
-        };
-        if hit {
-          landed.set(Some(m.platform));
-        }
-        hit
-      });
+    // the feed whose echo already landed (the site's send can go to several feeds, ext retroFoldOwnEchoes), and
+    // the room it landed in
+    let landed: std::cell::RefCell<Option<(Platform, Box<str>)>> = Default::default();
+    for t in self.tabs.iter_mut() {
+      let sources = t.sources.clone();
+      for v in t.views() {
+        any |= v.mark_origin(|m| {
+          let hit = m.kind.said() && now - m.ts < RACE_MS && me.mine(m) && {
+            let body = m.body.trim();
+            body == text.trim() || (m.reply_to.is_some() && crate::model::origin::unreply(body) == Some(text.trim()))
+          };
+          if hit && let Some((_, room)) = sources.iter().find(|s| s.0 == m.platform) {
+            *landed.borrow_mut() = Some((m.platform, room.clone()));
+          }
+          hit
+        });
+      }
     }
     // the other feeds' copies of this one send fold into the line already shown (model::sentfold)
     self.sentfold.track(now, &text, false);
-    if let Some(p) = landed.get() {
-      self.sentfold.folds(now, p, &text);
+    if let Some((p, room)) = landed.into_inner() {
+      let tabs = &self.tabs;
+      self.sentfold.folds(now, p, &room, &text, drawn_with(tabs, p, &room));
     }
     self.origins.note(now, text.clone());
     self.own_wait_words(&text);
@@ -432,7 +448,7 @@ impl App {
         // before a fold can drop it: the copy that folds is the one that knows your badges
         self.note_own(ch, &m);
         self.file_own_twitch(ch, &m);
-        if self.echo_folded(Platform::Twitch, &m) {
+        if self.echo_folded(Platform::Twitch, ch, &m) {
           self.lend_twitch_room(ch, &m);
           return;
         }

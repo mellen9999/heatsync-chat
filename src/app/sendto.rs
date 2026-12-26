@@ -2,6 +2,7 @@
 // more, model::sendto): ctrl-n and alt-t step each channel alone; alt-shift-1 .. 6 flip one in or out. the choice
 // rides in the tab's synced entry (model::sendto). this file picks the channels, builds each channel's copy of the
 // line and folds the echoes back into one row
+use super::net_events::drawn_with;
 use super::{App, Tab};
 use crate::i18n::f;
 use crate::model::live_dots::Live;
@@ -331,8 +332,10 @@ impl App {
   }
 
   // one of your own lines came back from `p`: true when it is another feed's copy of a send already shown
-  pub(super) fn echo_folded(&mut self, p: Platform, m: &Message) -> bool {
-    m.kind.said() && self.mentions.mine(m) && self.sentfold.folds(now_ms(), p, &m.body)
+  pub(super) fn echo_folded(&mut self, p: Platform, key: &str, m: &Message) -> bool {
+    m.kind.said()
+      && self.mentions.mine(m)
+      && self.sentfold.folds(now_ms(), p, key, &m.body, drawn_with(&self.tabs, p, key))
   }
 }
 

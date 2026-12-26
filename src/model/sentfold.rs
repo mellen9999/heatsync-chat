@@ -17,7 +17,8 @@ struct Entry {
   // twitch puts `@name ` in front of a reply's echo
   reply: bool,
   seen: Vec<Platform>,
-  shown: bool,
+  // the first copy that was drawn: its feed and room
+  shown: Option<(Platform, Box<str>)>,
 }
 
 impl Entry {
@@ -45,11 +46,21 @@ impl Sent {
     if self.0.len() == MAX {
       self.0.pop_front();
     }
-    self.0.push_back(Entry { text: text.trim().into(), at: now, reply, seen: Vec::new(), shown: false });
+    self.0.push_back(Entry { text: text.trim().into(), at: now, reply, seen: Vec::new(), shown: None });
   }
 
-  // one of your lines arrived from `p`: true = a copy of a send already on screen, don't show it
-  pub fn folds(&mut self, now: i64, p: Platform, body: &str) -> bool {
+  // one of your lines arrived from `p` in `room`: true = a copy of a send already on screen, don't show it.
+  // `with(p, room)` says whether the first copy drawn was drawn where this one would be (a tab that carries both
+  // feeds): a copy drawn in another tab is no copy of this one's, and this one shows. a line another device of
+  // yours sent to twitch and kick reaches a twitch tab and a kick tab apart, and each needs its own
+  pub fn folds(
+    &mut self,
+    now: i64,
+    p: Platform,
+    room: &str,
+    body: &str,
+    with: impl Fn(Platform, &str) -> bool,
+  ) -> bool {
     if super::hsorigin::broken(2) {
       return false;
     }
@@ -60,7 +71,13 @@ impl Sent {
         continue;
       }
       e.seen.push(p);
-      return std::mem::replace(&mut e.shown, true);
+      return match &e.shown {
+        Some((fp, fr)) => with(*fp, fr),
+        None => {
+          e.shown = Some((p, room.into()));
+          false
+        }
+      };
     }
     false
   }
@@ -71,13 +88,17 @@ mod tests {
   use super::*;
   use Platform::*;
 
+  fn together(_: Platform, _: &str) -> bool {
+    true
+  }
+
   #[test]
   fn one_send_to_all_feeds_shows_once() {
     let mut s = Sent::default();
     s.track(0, "gg wp", false);
-    assert!(!s.folds(100, Twitch, "gg wp"), "the first echo shows");
-    assert!(s.folds(300, Kick, "gg wp"));
-    assert!(s.folds(900, Youtube, "gg wp"));
+    assert!(!s.folds(100, Twitch, "room", "gg wp", together), "the first echo shows");
+    assert!(s.folds(300, Kick, "room", "gg wp", together));
+    assert!(s.folds(900, Youtube, "room", "gg wp", together));
   }
 
   #[test]
@@ -85,12 +106,12 @@ mod tests {
     let mut s = Sent::default();
     s.track(0, "gg", false);
     // youtube never comes back (it failed); twitch is first and kick folds
-    assert!(!s.folds(50, Twitch, "gg"));
-    assert!(s.folds(80, Kick, "gg"));
+    assert!(!s.folds(50, Twitch, "room", "gg", together));
+    assert!(s.folds(80, Kick, "room", "gg", together));
     // only one echo at all: it shows
     let mut s = Sent::default();
     s.track(0, "hi", false);
-    assert!(!s.folds(10, Kick, "hi"));
+    assert!(!s.folds(10, Kick, "room", "hi", together));
   }
 
   #[test]
@@ -98,36 +119,50 @@ mod tests {
     let mut s = Sent::default();
     s.track(0, "lol", false);
     s.track(1000, "lol", false);
-    assert!(!s.folds(1100, Twitch, "lol"));
-    assert!(s.folds(1200, Kick, "lol"));
+    assert!(!s.folds(1100, Twitch, "room", "lol", together));
+    assert!(s.folds(1200, Kick, "room", "lol", together));
     // twitch again: the second send's own echo
-    assert!(!s.folds(1300, Twitch, "lol"));
-    assert!(s.folds(1400, Kick, "lol"));
+    assert!(!s.folds(1300, Twitch, "room", "lol", together));
+    assert!(s.folds(1400, Kick, "room", "lol", together));
   }
 
   #[test]
   fn timing_is_thirty_seconds_then_it_is_a_new_line() {
     let mut s = Sent::default();
     s.track(0, "x", false);
-    assert!(!s.folds(WINDOW_MS - 1, Twitch, "x"));
-    assert!(s.folds(WINDOW_MS, Kick, "x"), "thirty seconds on is still the send");
-    assert!(!s.folds(WINDOW_MS + 1, Youtube, "x"), "past it, it is someone repeating you");
+    assert!(!s.folds(WINDOW_MS - 1, Twitch, "room", "x", together));
+    assert!(s.folds(WINDOW_MS, Kick, "room", "x", together), "thirty seconds on is still the send");
+    assert!(!s.folds(WINDOW_MS + 1, Youtube, "room", "x", together), "past it, it is someone repeating you");
     // nothing sent, nothing folded
-    assert!(!Sent::default().folds(0, Twitch, "x"));
+    assert!(!Sent::default().folds(0, Twitch, "room", "x", together));
   }
 
   #[test]
   fn other_words_and_a_reply_echo() {
     let mut s = Sent::default();
     s.track(0, "gg", false);
-    assert!(!s.folds(10, Twitch, "gg ez"), "other words");
-    assert!(!s.folds(20, Twitch, "gg"));
-    assert!(!s.folds(30, Kick, "@bob gg"), "a stranger's @ is not a reply echo of a plain send");
+    assert!(!s.folds(10, Twitch, "room", "gg ez", together), "other words");
+    assert!(!s.folds(20, Twitch, "room", "gg", together));
+    assert!(!s.folds(30, Kick, "room", "@bob gg", together), "a stranger's @ is not a reply echo of a plain send");
     let mut s = Sent::default();
     s.track(0, "gg", true);
-    assert!(!s.folds(10, Twitch, "@bob gg"));
-    assert!(s.folds(20, Youtube, "@bob  gg"));
-    assert!(s.folds(30, Kick, "gg"));
+    assert!(!s.folds(10, Twitch, "room", "@bob gg", together));
+    assert!(s.folds(20, Youtube, "room", "@bob  gg", together));
+    assert!(s.folds(30, Kick, "room", "gg", together));
+  }
+
+  #[test]
+  fn a_copy_drawn_in_another_tab_is_no_copy_of_this_ones() {
+    let mut s = Sent::default();
+    s.track(0, "gg", false);
+    // kick's line was drawn where twitch's will not be: twitch's shows too
+    assert!(!s.folds(10, Kick, "x_q", "gg", together));
+    assert!(!s.folds(20, Twitch, "fo_one", "gg", |p, r| (p, r) == (Twitch, "fo_one")));
+    // a tab that carries kick's room folds it
+    let mut s = Sent::default();
+    s.track(0, "gg", false);
+    assert!(!s.folds(10, Kick, "x_q", "gg", together));
+    assert!(s.folds(20, Twitch, "fo_one", "gg", |p, r| (p, r) == (Kick, "x_q")));
   }
 
   #[test]
