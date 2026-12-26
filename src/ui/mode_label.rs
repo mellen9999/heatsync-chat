@@ -38,7 +38,7 @@ pub fn segs(vi: bool, mode: Mode, selecting: bool, short: bool) -> Vec<Seg> {
 pub fn widest_px(text: &mut super::text::Text) -> f32 {
   [t("ui.mode.normal"), t("ui.mode.insert"), t("ui.mode.select")]
     .into_iter()
-    .map(|s| text.layout(s, &[], &[], f32::MAX).full_width())
+    .map(|s| text.full_label_width(s))
     .fold(0.0, f32::max)
 }
 

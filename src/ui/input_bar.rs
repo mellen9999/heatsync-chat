@@ -92,8 +92,12 @@ fn gutter(text: &mut Text, b: &Bar) -> f32 {
   }
   let w = mode_label::widest_px(text);
   // a long label (select hint) only shows over an empty box, so it may outgrow the gutter
-  let long = text.layout(&mode_label::text(b.label), &[], &[], f32::MAX).full_width();
-  (if b.line.text.is_empty() { long.max(w) } else { w }) + text.line_px * 0.5
+  let w = if b.line.text.is_empty() {
+    text.layout(&mode_label::text(b.label), &[], &[], f32::MAX).full_width().max(w)
+  } else {
+    w
+  };
+  w + text.line_px * 0.5
 }
 
 // the counter's width and the gap after it, 0 when there is none: the text keeps clear of it
@@ -162,7 +166,7 @@ fn span_rect(l: &TextLayout, range: Range<usize>, ox: f32, oy: f32) -> Option<Re
 }
 
 fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
-  let cmd = if b.label.is_empty() { 0.0 } else { text.layout("00000", &[], &[], f32::MAX).full_width() };
+  let cmd = if b.label.is_empty() { 0.0 } else { text.full_label_width("00000") };
   let room = width as f32 - 2.0 * theme::PAD_X - text.line_px * 3.0 - gutter(text, b) - cmd - count_w(text, b);
   let mut s = String::new();
   let mut spans = Vec::with_capacity(2);
@@ -247,7 +251,7 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
       spans.push(Span { range: from..at + r.len(), ink: Ink(theme::red()), bold: false });
     }
   }
-  Laid { l: text.layout(&s, &spans, &boxes, room), at, pre, runs, legs }
+  Laid { l: text.layout_memo(&s, &spans, &boxes, room), at, pre, runs, legs }
 }
 
 // the boxes of a picked stretch of the line, in layout coordinates: the text between, and each emote inside it
@@ -673,5 +677,119 @@ mod tests {
     };
     let n = (1..200).take_while(|&n| fits(None, n)).last().expect("some fit");
     assert!(fits(None, n) && !fits(Some(("460/500", theme::yellow())), n), "the counter's room is kept clear");
+  }
+
+  // height + draw of the bar as the render path does it, on a cold Text (nothing remembered) for the truth
+  fn drawn(t: &mut Text, scale: f32, b: &Bar, w: i32) -> (i32, Canvas, Rect) {
+    let h = height(t, b, w);
+    let mut c = Canvas::new(w, 200);
+    let mut imgs = Images::new(scale);
+    let (caret, _, hit) = draw(&mut c, t, &mut imgs, Rect::new(0, 200 - h, w, h), b);
+    assert!(hit.l.height().ceil() as i32 >= h, "the drawn layout is at least as tall as the measured bar");
+    (h, c, caret)
+  }
+
+  #[test]
+  fn height_and_draw_share_one_layout_per_edit() {
+    let logo = Logo::new(0);
+    for label in [&[][..], &[("insert", false)][..]] {
+      let mut t = Text::new(1.0);
+      let mut line = typed(40);
+      for n in [41, 42, 41, 90, 3] {
+        line.set_text("w".repeat(n));
+        line.cursor = line.text.len();
+        let mut b = bar(&line, &logo, None);
+        b.label = label;
+        let before = t.shaped;
+        drawn(&mut t, 1.0, &b, 300);
+        assert_eq!(t.shaped - before, 1, "{n} letters: one layout for the height and the drawing");
+        // a redraw of the same draft (a blink, a hover) shapes nothing
+        let before = t.shaped;
+        drawn(&mut t, 1.0, &b, 300);
+        assert_eq!(t.shaped, before, "{n} letters: an unchanged draft is not laid out again");
+      }
+    }
+  }
+
+  #[test]
+  fn what_is_remembered_never_answers_a_changed_draft_width_or_scale() {
+    let logo = Logo::new(0);
+    let words = "the quick brown fox jumps over the lazy dog ";
+    let mut t = Text::new(1.0);
+    let mut scale = 1.0;
+    let mut line = Line::default();
+    // (draft, width, scale): edits, a narrow window, a wide one, a zoom in and back out
+    let steps: [(&str, i32, f32); 9] = [
+      ("hi", 400, 1.0),
+      ("hi there", 400, 1.0),
+      ("hi there!", 400, 1.0),
+      ("hi there!", 120, 1.0),
+      ("hi there!", 400, 1.0),
+      ("hi there!", 400, 2.0),
+      ("hi there! hi there! hi there! hi there!", 400, 2.0),
+      ("hi there! hi there! hi there! hi there!", 400, 1.0),
+      ("", 400, 1.0),
+    ];
+    for (draft, w, sc) in steps.into_iter().chain([(words, 200, 1.0), (words, 200, 2.0), (words, 700, 2.0)]) {
+      if sc != scale {
+        t.set_scale(sc);
+        scale = sc;
+      }
+      line.set_text(draft.to_string());
+      line.cursor = line.text.len();
+      let b = bar(&line, &logo, None);
+      let (h, c, caret) = drawn(&mut t, scale, &b, w);
+      let (h0, c0, caret0) = drawn(&mut Text::new(scale), scale, &b, w);
+      assert_eq!((h, caret), (h0, caret0), "{draft:?} at {w}px x{scale}: same height and caret as a cold layout");
+      assert!(c.px == c0.px, "{draft:?} at {w}px x{scale}: same pixels as a cold layout");
+    }
+  }
+
+  // timing only (`cargo test --release -- --ignored --nocapture per_key`): the cost of one key on the
+  // input bar, as the render path pays it: edit the draft, then `height` and `draw`
+  #[test]
+  #[ignore]
+  fn per_key_cost() {
+    let logo = Logo::new(0);
+    let draft = "lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad minim veniam";
+    for (scale, vi) in [(1.0f32, false), (2.0, false), (1.0, true), (2.0, true)] {
+      let mut t = Text::new(scale);
+      let mut imgs = Images::new(scale);
+      let (w, h) = (800, 200);
+      let area = Rect::new(0, h - 120, w, 120);
+      let mut c = Canvas::new(w, h);
+      let label: &[Seg] = if vi { &[("insert", false)] } else { &[] };
+      let mut line = Line::default();
+      line.set_text(draft.to_string());
+      line.cursor = line.text.len();
+      let n = 400;
+      let (mut sum, mut hs, mut ds) = (0.0f64, 0.0f64, 0.0f64);
+      for i in 0..n + 20 {
+        // one key: type a letter or delete it, so the text differs every turn
+        let mut s = line.text.clone();
+        if i % 2 == 0 {
+          s.push('x')
+        } else {
+          s.pop();
+        }
+        line.set_text(s);
+        line.cursor = line.text.len();
+        let mut b = bar(&line, &logo, None);
+        b.label = label;
+        let t0 = std::time::Instant::now();
+        let hh = height(&mut t, &b, w);
+        let t1 = std::time::Instant::now();
+        draw(&mut c, &mut t, &mut imgs, Rect::new(0, h - hh, w, hh), &b);
+        let t2 = std::time::Instant::now();
+        if i >= 20 {
+          hs += (t1 - t0).as_secs_f64();
+          ds += (t2 - t1).as_secs_f64();
+          sum += (t2 - t0).as_secs_f64();
+        }
+      }
+      let us = |x: f64| x / n as f64 * 1e6;
+      let _ = area;
+      println!("per key {scale}x vi={vi}: {:.0}us total (height {:.0}us, draw {:.0}us)", us(sum), us(hs), us(ds));
+    }
   }
 }

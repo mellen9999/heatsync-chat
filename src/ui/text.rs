@@ -41,6 +41,7 @@ impl Default for Ink {
   }
 }
 
+#[derive(Clone, PartialEq)]
 pub struct Span {
   pub range: Range<usize>,
   pub ink: Ink,
@@ -116,6 +117,23 @@ pub struct Text {
   em: Option<i32>,
   // widths of fixed labels, same lifetime as `em` (see `label_width`)
   labels: std::collections::HashMap<&'static str, i32>,
+  // the same with trailing space counted (`full_width`), for the input bar's gutter (see `full_label_width`)
+  fulls: std::collections::HashMap<&'static str, f32>,
+  // the last layout `layout_memo` made, and exactly what it was made from
+  memo: Option<Memo>,
+  // layouts `layout_memo` really shaped (not served from its memo), for the tests
+  #[cfg(test)]
+  pub shaped: usize,
+}
+
+struct Memo {
+  text: String,
+  spans: Vec<Span>,
+  boxes: Vec<InlineBox>,
+  width: f32,
+  font_px: f32,
+  line_px: f32,
+  layout: TextLayout,
 }
 
 impl Text {
@@ -137,6 +155,10 @@ impl Text {
       han: symbols::han("en"),
       em: None,
       labels: std::collections::HashMap::new(),
+      fulls: std::collections::HashMap::new(),
+      memo: None,
+      #[cfg(test)]
+      shaped: 0,
     };
     text.warm_fallbacks();
     text
@@ -175,10 +197,69 @@ impl Text {
     w
   }
 
+  // `label_width` with trailing space counted, as `layout(..).full_width()` reports it
+  pub fn full_label_width(&mut self, label: &'static str) -> f32 {
+    if let Some(&w) = self.fulls.get(label) {
+      return w;
+    }
+    let w = self.layout(label, &[], &[], f32::MAX).full_width();
+    self.fulls.insert(label, w);
+    w
+  }
+
+  // `layout`, shaped once per distinct input: the last layout is kept with everything it was made from (text,
+  // spans, boxes, width, size), and asked again for the same input it is cloned, not shaped. one key on the
+  // message box asks twice (its height, then its drawing); the input is compared whole, so a changed draft,
+  // width, size or font can never be answered with a stale one
+  pub fn layout_memo(&mut self, text: &str, spans: &[Span], boxes: &[InlineBox], width: f32) -> TextLayout {
+    if let Some(m) = &self.memo
+      && m.text == text
+      && m.spans == spans
+      && m.boxes == boxes
+      && m.width == width
+      && m.font_px == self.font_px
+      && m.line_px == self.line_px
+    {
+      return m.layout.clone();
+    }
+    #[cfg(test)]
+    {
+      self.shaped += 1;
+    }
+    let layout = self.layout(text, spans, boxes, width);
+    match &mut self.memo {
+      // the old entry's buffers are reused
+      Some(m) => {
+        m.text.clear();
+        m.text.push_str(text);
+        m.spans.clear();
+        m.spans.extend_from_slice(spans);
+        m.boxes.clear();
+        m.boxes.extend_from_slice(boxes);
+        (m.width, m.font_px, m.line_px) = (width, self.font_px, self.line_px);
+        m.layout = layout.clone();
+      }
+      None => {
+        self.memo = Some(Memo {
+          text: text.to_owned(),
+          spans: spans.to_vec(),
+          boxes: boxes.to_vec(),
+          width,
+          font_px: self.font_px,
+          line_px: self.line_px,
+          layout: layout.clone(),
+        });
+      }
+    }
+    layout
+  }
+
   // size or font changed: what was measured is stale
   fn remeasure(&mut self) {
     self.em = None;
     self.labels.clear();
+    self.fulls.clear();
+    self.memo = None;
   }
 
   // the family text is set in now; None = the system monospace
