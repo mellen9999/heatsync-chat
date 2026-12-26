@@ -4,6 +4,7 @@
 // id (`hsn-<kind>-<ms>-<post>`), so it survives the mentions file (model::mention_file) and enter finds
 // its post without a side table
 use crate::i18n::{f, t};
+use crate::util::one_line;
 use serde_json::Value;
 
 use super::mark::Mark;
@@ -65,10 +66,6 @@ pub struct Item {
   pub text: Box<str>,
 }
 
-fn clean(s: &str, max: usize) -> String {
-  crate::util::blank(s).take(max).collect::<String>().trim().to_string()
-}
-
 fn valid_post(s: &str) -> bool {
   (1..=8).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphanumeric())
 }
@@ -95,7 +92,7 @@ fn plus_text(v: &Value) -> Option<String> {
 pub fn parse(v: &Value, at: i64) -> Option<Item> {
   // the envelope's own `type` shadows the notification's, so the kind is the only word that says what it is
   let kind = v.get("kind").and_then(Value::as_str)?;
-  let content = clean(v.get("content").and_then(Value::as_str).unwrap_or(""), MAX_TEXT);
+  let content = one_line(v.get("content").and_then(Value::as_str).unwrap_or(""), MAX_TEXT);
   let anon = v.get("from_username").and_then(Value::as_str) == Some("Anonymous");
   let post = v.get("message_id").and_then(Value::as_str).filter(|s| valid_post(s)).map(Box::<str>::from);
   let (what, text, post) = match kind {
@@ -183,7 +180,7 @@ pub fn message(it: &Item) -> Message {
 // a row read back from the mentions file: its id says what it was, `text` is what it said (bounded here)
 pub fn restore(id: &str, text: &str) -> Option<Message> {
   let (what, at, post) = split(id)?;
-  Some(build(what, at, post, &clean(text, MAX_TEXT)))
+  Some(build(what, at, post, &one_line(text, MAX_TEXT)))
 }
 
 // does an id look like one of these rows' (a file line is held to the rest in `restore`)

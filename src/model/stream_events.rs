@@ -204,13 +204,13 @@ pub fn history(now: i64, v: &serde_json::Value) -> Vec<(i64, Line)> {
 }
 
 pub fn clean(s: &str) -> Box<str> {
-  crate::util::blank(s).take(MAX_GAME).collect::<String>().trim().into()
+  crate::util::one_line(s, MAX_GAME).into()
 }
 
 // what a viewer typed with a redeem (kick's `user_input`, the frame's `input`): the ext and the site cut it at 500
 const MAX_TYPED: usize = 500;
 fn typed_words(s: &str) -> Box<str> {
-  crate::util::blank(s).take(MAX_TYPED).collect::<String>().trim().into()
+  crate::util::one_line(s, MAX_TYPED).into()
 }
 
 // a whole line the server worded (a poll, a prediction): cleaned and capped, longer than a game name

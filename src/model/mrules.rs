@@ -4,6 +4,7 @@
 // with POST / PUT {enabled} / DELETE, and `mention-rules:changed` says another client changed it. every byte
 // that comes back is hostile: counts, lengths and shapes are held to the server's own bounds here
 use crate::i18n::t;
+use crate::util::one_line;
 use serde_json::{Value, json};
 
 use super::message::Platform;
@@ -101,10 +102,6 @@ pub struct Body {
 }
 
 // control bytes become spaces, the ends are trimmed, at most `max` characters
-fn clean(s: &str, max: usize) -> String {
-  crate::util::blank(s).take(max).collect::<String>().trim().to_owned()
-}
-
 // a room name as the server keeps them: lowercase, no `#`, nothing that could be a space or a control
 fn channel(s: &str) -> Option<Box<str>> {
   let c = s.trim().trim_start_matches('#').to_lowercase();
@@ -134,7 +131,7 @@ fn letter(p: Platform) -> &'static str {
 fn rule(v: &Value) -> Option<Rule> {
   let id = v.get("id")?.as_u64().filter(|&i| i > 0)?;
   let ty = Ty::parse(v.get("rule_type")?.as_str()?)?;
-  let pattern = clean(v.get("pattern")?.as_str().filter(|p| p.chars().count() <= MAX_PATTERN)?, MAX_PATTERN);
+  let pattern = one_line(v.get("pattern")?.as_str().filter(|p| p.chars().count() <= MAX_PATTERN)?, MAX_PATTERN);
   if pattern.is_empty() {
     return None;
   }
@@ -168,13 +165,13 @@ pub fn list(v: &Value) -> Option<Vec<Rule>> {
 pub fn hit(v: &Value) -> Option<Hit> {
   let b = v.get("data").filter(|d| d.is_object()).unwrap_or(v);
   let s = |k: &str| b.get(k).and_then(Value::as_str);
-  let snippet = clean(s("snippet")?, MAX_SNIPPET);
-  let user = clean(s("username")?, MAX_USER);
+  let snippet = one_line(s("snippet")?, MAX_SNIPPET);
+  let user = one_line(s("username")?, MAX_USER);
   if snippet.is_empty() || user.is_empty() {
     return None;
   }
   Some(Hit {
-    pattern: clean(s("pattern").unwrap_or(""), MAX_PATTERN).into(),
+    pattern: one_line(s("pattern").unwrap_or(""), MAX_PATTERN).into(),
     channel: channel(s("channel")?)?,
     platform: platform(s("platform")?)?,
     user: user.into(),
@@ -200,9 +197,9 @@ pub fn away_hits(v: &Value) -> Vec<(u64, i64, Hit)> {
 
 fn sample(v: &Value) -> Option<Sample> {
   let s = |k: &str| v.get(k).and_then(Value::as_str);
-  let name = |k: &str| s(k).map(|n| clean(n, MAX_USER)).filter(|n| !n.is_empty());
+  let name = |k: &str| s(k).map(|n| one_line(n, MAX_USER)).filter(|n| !n.is_empty());
   let on = s("platform").filter(|p| platform(p).is_some())?;
-  let said = Some(clean(s("message")?, MAX_SAMPLE)).filter(|m| !m.is_empty())?;
+  let said = Some(one_line(s("message")?, MAX_SAMPLE)).filter(|m| !m.is_empty())?;
   Some(Sample {
     platform: on.into(),
     channel: channel(s("channel")?)?,
@@ -234,7 +231,7 @@ fn chan_token(t: &str) -> Option<&str> {
 // what is typed on the add row: `[word|phrase|regex] <pattern> [#channel ...]`. more than one word is a phrase,
 // one is a word; trailing `#channel`s narrow the rule to those rooms
 pub fn parse_add(text: &str) -> Result<Body, &'static str> {
-  let mut rest = clean(text, text.len().min(4 * MAX_PATTERN + 1000));
+  let mut rest = one_line(text, text.len().min(4 * MAX_PATTERN + 1000));
   let mut channels: Vec<String> = Vec::new();
   loop {
     let (head, last) = rest.rsplit_once(char::is_whitespace).unwrap_or(("", rest.as_str()));
@@ -307,7 +304,7 @@ impl Body {
 
 // the server's `error` for a refusal, short and plain
 pub fn said(v: &Value) -> Option<String> {
-  let e = clean(v.get("error")?.as_str()?, MAX_SAID);
+  let e = one_line(v.get("error")?.as_str()?, MAX_SAID);
   (!e.is_empty()).then_some(e)
 }
 

@@ -3,6 +3,7 @@
 // and `POST /api/own-name/seen {}` is "I looked". the switch is the account's `ownNameAlerts` (account screen,
 // privacy). every byte that comes back is hostile: the view is rebuilt field by field and bounded, and a link only
 // ever goes to heatsync.org
+use crate::util::one_line;
 use serde_json::Value;
 
 use super::message::Platform;
@@ -73,10 +74,6 @@ pub struct View {
 }
 
 // control bytes become spaces, the ends are trimmed, at most `max` characters
-fn clean(s: &str, max: usize) -> String {
-  crate::util::blank(s).take(max).collect::<String>().trim().to_owned()
-}
-
 // a site-relative address only, so a link can never leave heatsync.org: `/x`, not `//host` or `/\host`
 fn url(s: &str) -> Option<Box<str>> {
   let ok = s.len() <= MAX_URL
@@ -90,12 +87,12 @@ fn url(s: &str) -> Option<Box<str>> {
 
 fn hit(h: &Value) -> Option<Hit> {
   let s = |k: &str| h.get(k).and_then(Value::as_str);
-  let name = clean(s("display_name").filter(|n| !n.trim().is_empty()).or(s("username")).unwrap_or(""), MAX_NAME);
+  let name = one_line(s("display_name").filter(|n| !n.trim().is_empty()).or(s("username")).unwrap_or(""), MAX_NAME);
   Some(Hit {
     platform: Platform::from_name(s("platform")?)?,
-    channel: clean(s("channel").unwrap_or(""), MAX_CHANNEL).into(),
+    channel: one_line(s("channel").unwrap_or(""), MAX_CHANNEL).into(),
     name: name.into(),
-    snippet: clean(s("snippet").unwrap_or(""), MAX_SNIPPET).into(),
+    snippet: one_line(s("snippet").unwrap_or(""), MAX_SNIPPET).into(),
     at: crate::util::time::parse_iso(s("matched_at")?)?,
     url: s("url").and_then(url),
   })

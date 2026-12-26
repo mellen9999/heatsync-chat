@@ -39,6 +39,11 @@ pub fn strip(s: &str) -> impl Iterator<Item = char> + '_ {
   s.chars().filter(|c| !c.is_control())
 }
 
+// text from outside as one trimmed line of at most `max` chars
+pub fn one_line(s: &str, max: usize) -> String {
+  blank(s).take(max).collect::<String>().trim().to_owned()
+}
+
 // at most `max` bytes of `s`, cut on a char boundary
 pub fn clamp(s: &str, max: usize) -> &str {
   if s.len() <= max {
