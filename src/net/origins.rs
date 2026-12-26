@@ -85,7 +85,7 @@ pub async fn seed(http: reqwest::Client, platform: Platform, chan: Box<str>, out
         out.send(NetEvent::HsOrigin { platform, key: chan, ids });
       }
     }
-    Err(e) => eprintln!("origins for {platform:?} {key}: {e}"),
+    Err(e) => eprintln!("origins for {platform:?}: {e}"),
   }
 }
 

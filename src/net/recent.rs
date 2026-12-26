@@ -113,7 +113,7 @@ pub async fn catch_up(http: reqwest::Client, chans: Vec<Box<str>>, limit: usize,
           break;
         }
         Err(e) => {
-          eprintln!("catching up on {ch}: {e}");
+          eprintln!("catching up on a channel: {e}");
           if attempt == CATCH_TRIES {
             out.status(f("net2.recent.missed", &[("channel", &ch)]));
           } else {
