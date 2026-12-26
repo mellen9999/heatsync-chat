@@ -46,6 +46,68 @@ pub fn rung(url: &str, px: u32) -> Option<String> {
   (to > now).then(|| format!("{dir}/{}{ext}", rungs[to].0))
 }
 
+// a badge's art is made 18 logical px tall and comes as whole multiples of it: twitch /1 /2 /3, ffz /1 /2 /4,
+// 7tv 1x to 4x, chatterino's name, name2x, name3x. each size's name and its height
+type Sizes = &'static [(&'static str, u32)];
+
+// where the size name sits in a badge url: (start, length, the sizes this provider has)
+fn badge_name(url: &str) -> Option<(usize, usize, Sizes)> {
+  let host = host(url)?;
+  let h = host.to_ascii_lowercase();
+  let on = |d: &str| h == d || h.strip_suffix(d).is_some_and(|p| p.ends_with('.'));
+  let end = url.find(['?', '#']).unwrap_or(url.len());
+  let path = &url[8 + host.len()..end];
+  let at = url[..end].rfind('/')? + 1;
+  let file = &url[at..end];
+  let ext = file.rfind('.');
+  if on("jtvnw.net") && path.starts_with("/badges/v1/") {
+    Some((at, file.len(), &[("1", 18), ("2", 36), ("3", 72)]))
+  } else if on("frankerfacez.com") && (path.starts_with("/badge/") || path.starts_with("/room/")) {
+    Some((at, file.len(), &[("1", 18), ("2", 36), ("4", 72)]))
+  } else if on("7tv.app") && path.starts_with("/badge/") {
+    Some((at, ext.unwrap_or(file.len()), &[("1x", 18), ("2x", 36), ("3x", 54), ("4x", 72)]))
+  } else if on("fourtf.com") && path.starts_with("/chatterino/badges/") {
+    let base = ext.unwrap_or(file.len());
+    let n = if base > 2 && matches!(&file.as_bytes()[base - 2..base], b"2x" | b"3x") { 2 } else { 0 };
+    Some((at + base - n, n, &[("", 18), ("2x", 36), ("3x", 72)]))
+  } else {
+    None
+  }
+}
+
+// which of a badge's files to draw at `px` device px: the one made at exactly that height, else the smallest
+// that is twice as tall (art shrunk by 2x or more keeps its edges, art shrunk by 1.3x smears them), else the
+// biggest it has. heights are smallest first
+pub fn badge_size(heights: &[u32], px: u32) -> usize {
+  heights
+    .iter()
+    .position(|&h| h == px)
+    .or_else(|| heights.iter().position(|&h| h >= px.saturating_mul(2)))
+    .unwrap_or(heights.len() - 1)
+}
+
+// a youtube picture's `=s<px>` is any size the host cuts it at: asked at twice what is drawn
+fn youtube_size(url: &str, px: u32) -> Option<String> {
+  let h = host(url)?.to_ascii_lowercase();
+  if !["ggpht.com", "googleusercontent.com"].iter().any(|d| h.strip_suffix(d).is_some_and(|p| p.ends_with('.'))) {
+    return None;
+  }
+  let at = url.find("=s")? + 2;
+  let digits = url[at..].bytes().take_while(u8::is_ascii_digit).count();
+  let to = px.saturating_mul(2).clamp(32, 512);
+  (digits > 0 && url[at..at + digits] != to.to_string()).then(|| format!("{}{to}{}", &url[..at], &url[at + digits..]))
+}
+
+// the file of the same badge to draw at `px` device px (`badge_size`), or None when the url is already that file
+// or is not a badge with sizes. a badge drawn at 18 takes the art made for it, 1:1; one drawn at 23 takes the
+// 54 or 72, shrunk, never the 18 stretched
+pub fn badge_rung(url: &str, px: u32) -> Option<String> {
+  let Some((at, len, sizes)) = badge_name(url) else { return youtube_size(url, px) };
+  let now = sizes.iter().position(|s| s.0 == &url[at..at + len])?;
+  let to = badge_size(&sizes.iter().map(|s| s.1).collect::<Vec<_>>(), px);
+  (to != now).then(|| format!("{}{}{}", &url[..at], sizes[to].0, &url[at + len..]))
+}
+
 // the biggest rung, like the ext's getHighResUrl: 7tv 4x, bttv 3x, ffz 4, twitch 3.0
 pub fn hires(url: &str) -> Option<String> {
   rung(url, u32::MAX)
@@ -137,6 +199,81 @@ mod tests {
     }
     // the rung swap never leaves the allowlist
     assert!(allowed(&h("https://cdn.7tv.app/emote/01ABC/1x.webp").unwrap()));
+  }
+
+  // the size a badge is fetched at, by the device px it is drawn at: the smallest file that is that tall
+  #[test]
+  fn a_badge_takes_the_file_made_for_the_size_it_is_drawn_at() {
+    let tw = |n: u32| format!("https://static-cdn.jtvnw.net/badges/v1/6ae7ce40-99e6/{n}");
+    let r = |u: &str, px| badge_rung(u, px);
+    // twitch: 18 / 36 / 72, from whichever file the list named
+    assert_eq!(r(&tw(1), 18), None);
+    assert_eq!(r(&tw(1), 19).as_deref(), Some(tw(3).as_str()), "off the made sizes: at least twice as tall");
+    assert_eq!(r(&tw(1), 23).as_deref(), Some(tw(3).as_str()));
+    assert_eq!(r(&tw(1), 36).as_deref(), Some(tw(2).as_str()), "a made size is drawn 1:1");
+    assert_eq!(r(&tw(1), 37).as_deref(), Some(tw(3).as_str()));
+    assert_eq!(r(&tw(1), 500).as_deref(), Some(tw(3).as_str()), "the biggest it has");
+    assert_eq!(r(&tw(3), 18).as_deref(), Some(tw(1).as_str()), "a 72 for an 18 drawn is the 18");
+    assert_eq!(r(&tw(2), 36), None);
+    // ffz: 1 / 2 / 4, the badge list and a room's own art
+    assert_eq!(
+      r("https://cdn.frankerfacez.com/badge/2/1", 40).as_deref(),
+      Some("https://cdn.frankerfacez.com/badge/2/4")
+    );
+    assert_eq!(
+      r("https://cdn.frankerfacez.com/room/7/mod/2", 18).as_deref(),
+      Some("https://cdn.frankerfacez.com/room/7/mod/1")
+    );
+    // 7tv: 1x to 4x, the extension and a query kept
+    assert_eq!(
+      r("https://cdn.7tv.app/badge/01ABC/2x.webp", 23).as_deref(),
+      Some("https://cdn.7tv.app/badge/01ABC/3x.webp"),
+      "46 tall or more: the 54"
+    );
+    assert_eq!(
+      r("https://cdn.7tv.app/badge/01ABC/2x.webp?v=1", 18).as_deref(),
+      Some("https://cdn.7tv.app/badge/01ABC/1x.webp?v=1")
+    );
+    assert_eq!(
+      r("https://cdn.7tv.app/badge/01ABC/2x.webp", 27).as_deref(),
+      Some("https://cdn.7tv.app/badge/01ABC/3x.webp")
+    );
+    assert_eq!(
+      r("https://cdn.7tv.app/badge/01ABC/1x.webp", 63).as_deref(),
+      Some("https://cdn.7tv.app/badge/01ABC/4x.webp")
+    );
+    // chatterino: name.png, name2x.png, name3x.png (a tall badge keeps its own shape)
+    assert_eq!(
+      r("https://fourtf.com/chatterino/badges/topd.png", 23).as_deref(),
+      Some("https://fourtf.com/chatterino/badges/topd3x.png")
+    );
+    assert_eq!(
+      r("https://fourtf.com/chatterino/badges/topd3x.png", 18).as_deref(),
+      Some("https://fourtf.com/chatterino/badges/topd.png")
+    );
+    // youtube's member art is cut at any size, twice what is drawn
+    assert_eq!(
+      r("https://yt3.ggpht.com/abc=s16-c-k-c0x00ffffff-no-rj", 23).as_deref(),
+      Some("https://yt3.ggpht.com/abc=s46-c-k-c0x00ffffff-no-rj")
+    );
+    assert_eq!(r("https://yt3.ggpht.com/abc=s64", 32), None);
+    assert_eq!(r("https://yt3.ggpht.com/abc", 32), None);
+    // one-file art (kick, bttv's svg), an emote, other hosts, junk: nothing to swap
+    for u in [
+      "https://files.kick.com/channel_subscriber_badges/1/original",
+      "https://cdn.betterttv.net/badges/developer.svg",
+      "https://cdn.7tv.app/emote/01ABC/1x.webp",
+      "https://heatsync.org/assets/badges/sub/sub-012-18.png",
+      "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0",
+      "https://evil7tv.app/badge/01ABC/1x.webp",
+      "https://cdn.7tv.app/badge/01ABC/9x.webp",
+      "https://static-cdn.jtvnw.net/badges/v1/abc/9",
+      "x",
+    ] {
+      assert_eq!(r(u, 36), None, "{u}");
+    }
+    // the swap never leaves the allowlist
+    assert!(allowed(&r(&tw(1), 36).unwrap()));
   }
 
   // chat's 1x file, asked for at a height: the smallest rung that is that tall, never the same file

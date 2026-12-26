@@ -1,0 +1,182 @@
+//! a badge is drawn from the art made for the size it is drawn at: shrunk from the 2x or 4x file, never the
+//! 18px file stretched (a text zoom or a hidpi screen made it a soft smear). pinned per provider and scale, and
+//! measured on a hard-edged badge, before (18px art stretched) against after
+
+use super::layout::layout_row;
+use super::*;
+use crate::badges::{Badge, Source, UserBadges, key};
+use crate::cosmetics::{Cosmetic, id::PaintId};
+use crate::images::decode;
+use crate::ui::res::Res;
+
+const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
+
+fn chatter() -> Message {
+  let mut m = Message::system(1, Platform::Twitch, "x");
+  m.kind = Kind::Chat;
+  m.user_id = "42".into();
+  m.nick = "bob".into();
+  m.login = "bob".into();
+  m.body = "hi".into();
+  m.badges = [("moderator".into(), "1".into())].into();
+  m
+}
+
+// a screen at `scale` where the room's moderator badge is the 18px twitch file; what the row asks the loader for
+fn asked(res: &mut Res, m: &Message) -> Vec<(Box<str>, u32)> {
+  let l = layout_row(res, "c", m, 0, 600, NO_OPTS);
+  for b in &l.boxes {
+    res.images.want(b.img);
+  }
+  res.images.take_wanted().into_iter().map(|(_, url, target)| (url, target & 0x7fff)).collect()
+}
+
+fn with_art(scale: f32) -> Res {
+  let mut res = Res::new(scale);
+  let art = |u: &str| Badge { url: u.into(), bg: None };
+  res.badges.set_twitch(
+    Some("c"),
+    [(key("moderator", "1"), art("https://static-cdn.jtvnw.net/badges/v1/6ae7ce40-99e6/1"))].into(),
+  );
+  res.badges.set_users(
+    Source::Ffz,
+    UserBadges { list: vec![art("https://cdn.frankerfacez.com/badge/2/1")], users: [(42, vec![0])].into() },
+  );
+  res.badges.set_users(
+    Source::Chatterino,
+    UserBadges { list: vec![art("https://fourtf.com/chatterino/badges/topd.png")], users: [(42, vec![0])].into() },
+  );
+  let sevent = Cosmetic { badge: Some(art("https://cdn.7tv.app/badge/B/2x.webp")), ..Default::default() };
+  res.cosmetics.seed(PaintId::Twitch(42), sevent);
+  res
+}
+
+#[test]
+fn every_badge_source_asks_for_the_file_made_for_its_drawn_size() {
+  // (scale, device px the badge is drawn at, the file each source is asked for)
+  // (scale, device px the badge is drawn at, the file asked for in the order a row wears them: twitch's own,
+  // chatterino, ffz, then 7tv last before the name)
+  let big = ["/3", "topd3x.png", "/4", "/3x.webp"];
+  let rows: [(f32, u32, [&str; 4]); 6] = [
+    (1.0, 18, ["/1", "topd.png", "/1", "/1x.webp"]),
+    (1.1, 20, big),
+    (1.25, 23, big),
+    (1.5, 27, big),
+    (2.0, 36, ["/2", "topd2x.png", "/2", "/2x.webp"]),
+    (3.0, 54, big),
+  ];
+  for (scale, px, files) in rows {
+    let mut res = with_art(scale);
+    let got = asked(&mut res, &chatter());
+    assert_eq!(got.len(), 4, "scale {scale}: {got:?}");
+    for ((url, target), want) in got.iter().zip(files) {
+      assert_eq!(*target, px, "{url} at scale {scale} is decoded to the drawn height");
+      assert!(url.ends_with(want), "scale {scale}: {url} should end {want}");
+    }
+  }
+}
+
+#[test]
+fn a_failed_big_file_falls_back_to_the_one_the_badge_came_with() {
+  let mut res = with_art(1.25);
+  let m = chatter();
+  let first = asked(&mut res, &m);
+  assert!(first[0].0.ends_with("/3"), "{first:?}");
+  let big = layout_row(&mut res, "c", &m, 0, 600, NO_OPTS).boxes[0].img;
+  assert!(res.images.loaded(big, 23, Err("404".into())), "a failure lays out again");
+  let again = layout_row(&mut res, "c", &m, 0, 600, NO_OPTS);
+  res.images.want(again.boxes[0].img);
+  let (_, url, _) = res.images.take_wanted().remove(0);
+  assert!(url.ends_with("/1"), "{url}");
+}
+
+// the heatsync sub badge, the flair and a youtube member's art: the same rule, one file per drawn size
+#[test]
+fn the_sub_badge_the_flair_and_member_art_follow_the_drawn_size() {
+  use crate::model::message::Kind as K;
+  let since = crate::util::time::now_ms() - 12 * 30 * 86_400_000 - 60_000;
+  for (scale, file) in [(1.0f32, "-18.png"), (1.25, "-72.png"), (2.0, "-36.png")] {
+    let mut res = Res::new(scale);
+    res.cosmetics.seed(PaintId::Twitch(42), Cosmetic { plus: Some(since), ..Default::default() });
+    let mut m = chatter();
+    m.badges = Box::new([]);
+    let got = asked(&mut res, &m);
+    assert!(got.iter().any(|(u, _)| u.ends_with(file)), "scale {scale}: {got:?}");
+  }
+  let mut res = Res::new(1.25);
+  let mut yt = Message::system(1, Platform::Youtube, "x");
+  yt.kind = K::Chat;
+  yt.nick = "bob".into();
+  yt.body = "hi".into();
+  yt.badges = [("member".into(), "https://yt3.ggpht.com/abc=s16-c-k".into())].into();
+  let got = asked(&mut res, &yt);
+  assert_eq!(got.len(), 1, "{got:?}");
+  assert!(got[0].0.ends_with("=s46-c-k"), "{}", got[0].0);
+}
+
+// the badge keeps its box: the same logical square before the art lands, whichever file it will come from
+#[test]
+fn the_box_is_the_badge_square_whichever_file_it_comes_from() {
+  for scale in [1.0f32, 1.25, 2.0] {
+    let mut res = with_art(scale);
+    let l = layout_row(&mut res, "c", &chatter(), 0, 600, NO_OPTS);
+    let px = res.images.px(crate::ui::res::BADGE_PX);
+    assert_eq!(l.boxes.len(), 4);
+    for b in &l.boxes {
+      assert_eq!(res.images.width(b.img, (18, 18)), px, "scale {scale}");
+    }
+  }
+}
+
+// a hard-edged badge made at `n` px: a box with a hole, edges off the pixel grid, alpha = how much of the pixel it covers
+fn cover(n: u32) -> Vec<u8> {
+  let n = n as f64;
+  let span = |i: u32, a: f64, b: f64| ((i as f64 + 1.0).min(b * n) - (i as f64).max(a * n)).clamp(0.0, 1.0);
+  let mut out = Vec::new();
+  for y in 0..n as u32 {
+    for x in 0..n as u32 {
+      let outer = span(x, 0.17, 0.83) * span(y, 0.17, 0.83);
+      let hole = span(x, 0.41, 0.59) * span(y, 0.41, 0.59);
+      let a = ((outer - hole) * 255.0).round() as u8;
+      out.extend([255, 255, 255, a]);
+    }
+  }
+  out
+}
+
+fn png(n: u32) -> Vec<u8> {
+  let mut out = Vec::new();
+  let mut e = png::Encoder::new(&mut out, n, n);
+  e.set_color(png::ColorType::Rgba);
+  e.set_depth(png::BitDepth::Eight);
+  e.write_header().unwrap().write_image_data(&cover(n)).unwrap();
+  out
+}
+
+// (mean distance from the badge drawn exactly at that size, pixels half-covered along the middle row)
+fn score(art: u32, drawn: u32) -> (f64, usize) {
+  let got = &decode::decode(&png(art), drawn).unwrap().frames[0].rgba;
+  let want = cover(drawn);
+  let err = got.chunks(4).zip(want.chunks(4)).map(|(a, b)| (a[3] as f64 - b[3] as f64).abs()).sum::<f64>()
+    / (drawn * drawn) as f64;
+  let row = (drawn / 2 * drawn * 4) as usize;
+  let soft = (0..drawn as usize).filter(|&x| (24..232).contains(&got[row + x * 4 + 3])).count();
+  (err, soft)
+}
+
+#[test]
+fn shrunk_art_is_sharper_than_the_18px_stretched() {
+  for drawn in [20, 23, 27, 30, 45] {
+    let (stretched, soft_before) = score(18, drawn);
+    // the file the loader now picks for this size
+    let art = [18, 36, 72][crate::images::url::badge_size(&[18, 36, 72], drawn)];
+    let (shrunk, soft_after) = score(art, drawn);
+    eprintln!(
+      "drawn {drawn}: 18px stretched err {stretched:.2} soft {soft_before}; {art}px shrunk err {shrunk:.2} soft {soft_after}"
+    );
+    assert!(shrunk * 2.0 < stretched, "{drawn}: {shrunk} vs {stretched}");
+    assert!(soft_after <= soft_before, "{drawn}: {soft_after} soft vs {soft_before}");
+  }
+  // 18 drawn at 18 is the file itself
+  assert_eq!(score(18, 18).0, 0.0);
+}

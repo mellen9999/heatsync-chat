@@ -1682,7 +1682,9 @@ fn a_youtube_member_wears_the_art_the_server_sent_and_nothing_without_it() {
   let with = relayed(Platform::Youtube, &[("member", art)]);
   let l = layout_row(&mut res, "c", &with, 0, 400, NO_OPTS);
   assert_eq!(l.boxes.len(), 1);
-  assert_eq!(l.boxes[0].img, res.images.id(art, crate::ui::res::BADGE_PX));
+  // asked at twice the drawn size (youtube cuts any `=s`), so it is shrunk and not stretched
+  let cut = "https://yt3.ggpht.com/abc=s36-c-k";
+  assert_eq!(l.boxes[0].img, res.images.id(cut, crate::ui::res::BADGE_PX));
   // no art (or a version that is not an allowed url): today's look, no picture
   for v in ["1", "https://evil.example/a.png"] {
     let l = layout_row(&mut res, "c", &relayed(Platform::Youtube, &[("member", v)]), 0, 400, NO_OPTS);
@@ -1960,7 +1962,7 @@ fn badge_ids(res: &mut Res, m: &Message) -> Vec<crate::images::ImgId> {
 
 // the picture a sub at step `tier` is asked for with, on this screen and these motion settings
 fn sub_url(res: &Res, tier: u32) -> String {
-  crate::cosmetics::plus::url(tier, res.images.scale() >= 1.5, res.look.animate_emotes)
+  crate::cosmetics::plus::url(tier, res.images.px(crate::ui::res::BADGE_PX), res.look.animate_emotes)
 }
 
 fn sub_id(res: &mut Res, tier: u32) -> crate::images::ImgId {

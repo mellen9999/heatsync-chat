@@ -22,9 +22,11 @@ pub fn tier(months: i64) -> u32 {
 }
 
 // the badge's picture on the site: `sub-MMM-<18|36>.<png|webp>`, MMM the step padded to 3 digits. every step
-// has the png; steps from 5 years also an animated webp. the 36px file is for a 2x screen
-pub fn url(tier: u32, hidpi: bool, animated: bool) -> String {
-  let (size, ext) = (if hidpi { 36 } else { 18 }, if animated && tier >= ANIMATED_FROM { "webp" } else { "png" });
+// has the png; steps from 5 years also an animated webp. the file is the size made for the device px the badge is
+// drawn at (18, 36 or 72: `badge_size`)
+pub fn url(tier: u32, px: u32, animated: bool) -> String {
+  let size = [18, 36, 72][crate::images::url::badge_size(&[18, 36, 72], px)];
+  let ext = if animated && tier >= ANIMATED_FROM { "webp" } else { "png" };
   format!("https://heatsync.org/assets/badges/sub/sub-{tier:03}-{size}.{ext}")
 }
 
@@ -97,18 +99,24 @@ mod tests {
   #[test]
   fn the_picture_is_named_by_step_size_and_motion() {
     let base = "https://heatsync.org/assets/badges/sub/";
-    assert_eq!(url(0, false, false), format!("{base}sub-000-18.png"));
-    assert_eq!(url(0, true, true), format!("{base}sub-000-36.png"), "the first steps have no animation");
-    assert_eq!(url(59, false, true), format!("{base}sub-059-18.png"));
-    assert_eq!(url(60, false, false), format!("{base}sub-060-18.png"), "motion off: the still");
-    assert_eq!(url(60, false, true), format!("{base}sub-060-18.webp"));
-    assert_eq!(url(60, true, true), format!("{base}sub-060-36.webp"));
-    assert_eq!(url(120, true, false), format!("{base}sub-120-36.png"));
-    assert_eq!(url(120, true, true), format!("{base}sub-120-36.webp"));
+    assert_eq!(url(0, 18, false), format!("{base}sub-000-18.png"));
+    assert_eq!(url(0, 36, true), format!("{base}sub-000-36.png"), "the first steps have no animation");
+    assert_eq!(url(59, 18, true), format!("{base}sub-059-18.png"));
+    assert_eq!(url(60, 18, false), format!("{base}sub-060-18.png"), "motion off: the still");
+    assert_eq!(url(60, 18, true), format!("{base}sub-060-18.webp"));
+    assert_eq!(url(60, 36, true), format!("{base}sub-060-36.webp"));
+    assert_eq!(url(120, 36, false), format!("{base}sub-120-36.png"));
+    assert_eq!(url(120, 36, true), format!("{base}sub-120-36.webp"));
+    // off the made sizes: the one at least twice as tall (a zoomed 23, 27, 30), else the biggest
+    for px in [19, 23, 27, 30, 40, 54, 200] {
+      assert_eq!(url(12, px, false), format!("{base}sub-012-72.png"), "{px}");
+    }
+    assert_eq!(url(12, 36, false), format!("{base}sub-012-36.png"));
+    assert_eq!(url(12, 18, false), format!("{base}sub-012-18.png"));
     // every step's address is one the image loader accepts
     for t in TIERS {
-      for (hi, an) in [(false, false), (false, true), (true, false), (true, true)] {
-        assert!(crate::images::url::allowed(&url(t, hi, an)), "{t}");
+      for (px, an) in [(18, false), (23, true), (36, false), (72, true)] {
+        assert!(crate::images::url::allowed(&url(t, px, an)), "{t}");
       }
     }
   }

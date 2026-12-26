@@ -968,6 +968,19 @@ pub(super) fn badges(
   avatar(res, m, s, ib, boxes);
 }
 
+// the badge's art at the file made for the size it is drawn at, so it is shrunk from bigger art and never
+// stretched from the 18: 18 device px takes the 1x file 1:1, a zoomed or hidpi line the 2x or 4x. while that file
+// fails, the one the badge came with is drawn
+fn badge_pic(res: &mut Res, url: &str, px: u32) -> ImgId {
+  if let Some(r) = crate::images::url::badge_rung(url, px) {
+    let id = res.images.id(&r, BADGE_PX);
+    if !res.images.failed(id) {
+      return id;
+    }
+  }
+  res.images.id(url, BADGE_PX)
+}
+
 // one badge picture at the end of the text so far, then the ext's 2px
 pub(super) fn push_badge(
   res: &mut Res,
@@ -978,7 +991,7 @@ pub(super) fn push_badge(
   boxes: &mut Vec<EmoteBox>,
 ) {
   let h = res.images.px(BADGE_PX);
-  let img = res.images.id(url, BADGE_PX);
+  let img = badge_pic(res, url, h);
   let w = res.images.width(img, (18, 18));
   ib.push(inline(boxes.len(), s.len(), w, h));
   boxes.push(EmoteBox {

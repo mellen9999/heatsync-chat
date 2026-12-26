@@ -8,7 +8,7 @@ use crate::cosmetics::id::PaintId;
 use crate::cosmetics::plus;
 use crate::heatsync::heat::bar;
 use crate::model::message::{Message, Platform};
-use crate::ui::res::Res;
+use crate::ui::res::{BADGE_PX, Res};
 use crate::ui::text::{Ink, Span};
 use parley::InlineBox;
 
@@ -55,12 +55,12 @@ pub(super) fn marks(
 
 // the heatsync sub badge at the end of `s`: for an active plus member from their first day, who someone is, so
 // no switch hides it. the same data the plus tenure always came from (`/api/paints` plus_since). the picture is
-// the site's, the step by whole months, the 36px file on a 2x screen, and from 5 years the animated one unless
+// the site's, the step by whole months, the 18, 36 or 72px file nearest the device px it is drawn at (a zoom, a 2x screen), and from 5 years the animated one unless
 // emotes are set not to move
 pub(super) fn sub(res: &mut Res, id: &PaintId, s: &str, ib: &mut Vec<InlineBox>, boxes: &mut Vec<EmoteBox>) {
   let Some(since) = res.cosmetics.plus(id) else { return };
   let tier = plus::tier(plus::months(since, crate::util::time::now_ms()));
-  let url = plus::url(tier, res.images.scale() >= 1.5, res.look.animate_emotes);
+  let url = plus::url(tier, res.images.px(BADGE_PX), res.look.animate_emotes);
   push_badge(res, &url, None, s, ib, boxes);
 }
 

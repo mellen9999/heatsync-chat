@@ -351,6 +351,8 @@ mod select;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_badge;
+#[cfg(test)]
 pub(crate) mod tests_big;
 #[cfg(test)]
 mod tests_cheer;
