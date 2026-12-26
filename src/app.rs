@@ -129,6 +129,7 @@ mod suggest;
 mod tabs;
 mod tabseen;
 mod tabsync;
+mod tabwarm;
 mod tagcard;
 mod tags;
 mod temp;
@@ -693,6 +694,7 @@ pub struct App {
   pick_due: Option<std::time::Instant>,
   // tab-complete's work started on the key: the catalog ask out, the word it was for (app/warm.rs)
   warm: warm::Warm,
+  tabwarm: tabwarm::TabWarm,
   gifs: gifs::State,
   recents: Recents,
   // how often each emote gets picked: tab ranks by it
@@ -984,6 +986,7 @@ impl App {
       picker_kept: None,
       pick_due: None,
       warm: warm::Warm::default(),
+      tabwarm: tabwarm::TabWarm::default(),
       gifs: Default::default(),
       recents: Recents::load(),
       frecency: Frecency::load(&Recents::load().names().map(Into::into).collect::<Vec<Box<str>>>(), now_ms()),
@@ -1388,6 +1391,9 @@ impl App {
     }
     if self.warm.due.is_some_and(|t| t <= now) {
       self.warm_tick();
+    }
+    if self.tabwarm.due.is_some_and(|t| t <= now) {
+      self.tabwarm_tick();
     }
     if self.top_up_due().is_some_and(|t| t <= now) {
       self.top_up_tick();

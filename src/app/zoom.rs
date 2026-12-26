@@ -31,6 +31,7 @@ impl App {
   // frames and reload at the new height (slots key on logical height, so none are orphaned)
   pub(super) fn apply_scale(&mut self) {
     self.res.set_scale(self.scale());
+    self.tabwarm_arm();
     self.relayout_all();
   }
 

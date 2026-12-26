@@ -51,6 +51,8 @@ struct Slot {
   // how many times in a row it failed, and when (ms since epoch): a failure is tried again later
   fails: u8,
   failed_ms: u64,
+  // kept ready for a first tab (`hold`): its frames survive the idle sweep and the lru, its slot is never recycled
+  held: bool,
 }
 
 pub struct Images {
@@ -164,6 +166,7 @@ impl Images {
       dims: (0, 0),
       fails: 0,
       failed_ms: 0,
+      held: false,
     };
     let id = if let Some(i) = self.free.pop() {
       let era = (self.slots[i as usize].era + 1) & ERA_MASK;
@@ -237,6 +240,35 @@ impl Images {
       s.state = State::Loading;
       self.wanted.push((id, s.url.clone(), want));
     }
+  }
+
+  // keep the picture decoded and ready, and start loading it if it is not: true when a load was started. held
+  // frames stay through the idle sweep and the lru (the caller bounds them: `held_bytes`)
+  pub fn hold(&mut self, id: ImgId) -> bool {
+    let Some(i) = self.ix(id) else { return false };
+    self.slots[i].held = true;
+    let before = self.wanted.len();
+    self.want(id);
+    self.wanted.len() > before
+  }
+
+  // let a held picture go back to the ordinary rules
+  pub fn unhold(&mut self, id: ImgId) {
+    if let Some(i) = self.ix(id) {
+      self.slots[i].held = false;
+    }
+  }
+
+  // decoded bytes the held pictures hold now
+  pub fn held_bytes(&self) -> usize {
+    let held = self.slots.iter().filter(|s| s.live && s.held);
+    held.map(|s| if let State::Ready(d) = &s.state { d.bytes() } else { 0 }).sum()
+  }
+
+  // whether the picture is decoded and in hand (a draw would find it)
+  #[cfg(test)]
+  pub fn ready(&self, id: ImgId) -> bool {
+    self.ix(id).is_some_and(|i| matches!(self.slots[i].state, State::Ready(_)))
   }
 
   // decoded size, if it ever decoded; layout reserves exactly this
@@ -381,14 +413,15 @@ impl Images {
         s.state = State::Idle;
         self.revived = true;
       }
-      if s.seen_ms + IDLE_MS < now
+      if !s.held
+        && s.seen_ms + IDLE_MS < now
         && let State::Ready(d) = &s.state
       {
         self.bytes -= d.bytes();
         s.state = State::Idle;
       }
       // nothing in it, nobody asking for a long while: the slot (and its url) go back for the next picture
-      if matches!(s.state, State::Idle | State::Failed) && s.used_ms + RECYCLE_MS < now {
+      if !s.held && matches!(s.state, State::Idle | State::Failed) && s.used_ms + RECYCLE_MS < now {
         s.live = false;
         self.by_url.remove(&(std::mem::take(&mut s.url), s.lh));
         self.free.push(i as u32);
@@ -405,7 +438,7 @@ impl Images {
       .slots
       .iter()
       .enumerate()
-      .filter(|(_, s)| matches!(s.state, State::Ready(_)) && s.last_used + 1 < self.tick)
+      .filter(|(_, s)| !s.held && matches!(s.state, State::Ready(_)) && s.last_used + 1 < self.tick)
       .map(|(i, s)| (s.last_used, i))
       .collect();
     ready.sort_unstable();
@@ -567,5 +600,40 @@ mod tests {
     im.sweep(RECYCLE_MS + 1);
     assert_eq!(im.id("https://cdn.7tv.app/emote/busy/1x.webp", 28), busy, "still loading");
     assert_eq!(im.id("https://cdn.7tv.app/emote/shown/1x.webp", 28), shown, "drawn recently");
+  }
+
+  // a held picture (one a first tab is likely to land on) keeps its decoded frames through the idle sweep and the
+  // lru, and its slot; once let go it is an ordinary picture again
+  #[test]
+  fn a_held_picture_survives_the_sweep_and_the_lru_until_it_is_let_go() {
+    let mut im = Images::new(1.0);
+    let held = im.id("https://cdn.7tv.app/emote/held/1x.webp", 28);
+    let plain = im.id("https://cdn.7tv.app/emote/plain/1x.webp", 28);
+    loaded_px(&mut im, held, 8);
+    loaded_px(&mut im, plain, 8);
+    assert!(!im.hold(held), "already decoded: no load started");
+    assert!(im.held_bytes() > 0 && im.ready(held));
+    im.tick = 5;
+    im.cap = 0;
+    im.evict();
+    assert!(im.ready(held) && !im.ready(plain), "the lru passes a held picture by");
+    loaded_px(&mut im, plain, 8);
+    im.sweep(IDLE_MS + 1);
+    assert!(im.ready(held) && !im.ready(plain), "the idle sweep drops only the plain one");
+    im.sweep(RECYCLE_MS * 2);
+    assert_eq!(im.id("https://cdn.7tv.app/emote/held/1x.webp", 28), held, "its slot is kept");
+    im.unhold(held);
+    im.sweep(RECYCLE_MS * 3);
+    assert!(!im.ready(held), "let go, it is an ordinary picture again");
+  }
+
+  // holding asks for a picture that is not here, once
+  #[test]
+  fn holding_a_picture_starts_its_load_once() {
+    let mut im = Images::new(1.0);
+    let id = im.id("https://cdn.7tv.app/emote/cold/1x.webp", 28);
+    assert!(im.hold(id), "a load was started");
+    assert!(!im.hold(id), "and not twice");
+    assert_eq!(im.take_wanted().len(), 1);
   }
 }

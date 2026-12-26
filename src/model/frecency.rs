@@ -33,6 +33,13 @@ impl Frecency {
     self.0.get(name).map_or(0.0, |&(n, t)| n * (-((now - t).max(0) as f64) / HALF_LIFE_MS).exp2())
   }
 
+  // the `n` names you reach for most, strongest first (a tie by name, so the order is the same every time)
+  pub fn top(&self, n: usize, now: i64) -> Vec<Box<str>> {
+    let mut all: Vec<(f64, &Box<str>)> = self.0.keys().map(|k| (self.score(k, now), k)).collect();
+    all.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(b.1)));
+    all.into_iter().take(n).map(|(_, k)| k.clone()).collect()
+  }
+
   fn bump_at(&mut self, name: &str, now: i64) {
     let n = self.score(name, now) + 1.0;
     self.0.insert(name.into(), (n, now));

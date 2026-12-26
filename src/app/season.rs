@@ -169,6 +169,8 @@ impl App {
   // catalogs because the first tab found nothing, asks for the season's copies of what the offer now holds and
   // takes the offer in. a tab pressed in the first seconds of a launch is the case: the room's set is not here yet
   pub(super) fn sets_landed(&mut self) {
+    // the pictures a first tab lands on are looked at again, at idle
+    self.tabwarm_arm();
     // the `:` list of the text as it stands is made again with what landed
     self.sug.at.1 = usize::MAX;
     self.input_dirty |= !self.line.text.is_empty();
