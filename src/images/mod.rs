@@ -53,6 +53,8 @@ struct Slot {
   failed_ms: u64,
   // kept ready for a first tab (`hold`): its frames survive the idle sweep and the lru, its slot is never recycled
   held: bool,
+  // a row or a chip has asked to draw it: someone is waiting on it
+  drawn: bool,
 }
 
 pub struct Images {
@@ -167,6 +169,7 @@ impl Images {
       fails: 0,
       failed_ms: 0,
       held: false,
+      drawn: false,
     };
     let id = if let Some(i) = self.free.pop() {
       let era = (self.slots[i as usize].era + 1) & ERA_MASK;
@@ -246,6 +249,10 @@ impl Images {
   // frames stay through the idle sweep and the lru (the caller bounds them: `held_bytes`)
   pub fn hold(&mut self, id: ImgId) -> bool {
     let Some(i) = self.ix(id) else { return false };
+    // a picture a row is loading, or that failed for a row, is that row's: it is left as it is
+    if matches!(self.slots[i].state, State::Loading | State::Failed) {
+      return false;
+    }
     self.slots[i].held = true;
     let before = self.wanted.len();
     self.want(id);
@@ -329,6 +336,7 @@ impl Images {
     };
     let h = self.target(&self.slots[i]);
     let s = &mut self.slots[i];
+    s.drawn = true;
     s.used_ms = now;
     s.last_used = self.tick;
     s.seen_ms = now;
@@ -375,6 +383,14 @@ impl Images {
         s.state = State::Ready(d);
         self.evict();
         relayout
+      }
+      // a warm's load that failed is nobody's failure: it is dropped, with no count and no wait, so a row that
+      // draws it asks at once as if the warm had never been (and fails or loads on its own). told to lay out again
+      // only when a row was already waiting on it
+      Err(_) if s.held => {
+        s.held = false;
+        s.state = State::Idle;
+        s.drawn
       }
       Err(_) => {
         s.state = State::Failed;
@@ -635,5 +651,43 @@ mod tests {
     assert!(im.hold(id), "a load was started");
     assert!(!im.hold(id), "and not twice");
     assert_eq!(im.take_wanted().len(), 1);
+  }
+
+  // a warm's load that fails is nobody's failure: no count, no wait, no hold; a row that draws the picture asks at
+  // once, and its own failure is recorded as any is
+  #[test]
+  fn a_warm_that_fails_leaves_nothing_for_a_row_to_trip_on() {
+    let mut im = Images::new(1.0);
+    let id = im.id("https://cdn.7tv.app/emote/down/1x.webp", 28);
+    assert!(im.hold(id));
+    let h = im.take_wanted()[0].2;
+    assert!(!im.loaded(id, h, Err("http 503".into())), "no row was waiting: no layout");
+    assert!(!im.failed(id), "not a failure");
+    assert!(!im.slots[(id & IX_MASK) as usize].held, "and not held");
+    assert!(im.frame(id).is_none());
+    let w = im.take_wanted();
+    assert_eq!(w.len(), 1, "a row's draw asks at once");
+    assert!(im.loaded(id, w[0].2, Err("http 503".into())), "its own failure is recorded as ever");
+    assert!(im.failed(id));
+    assert!(im.frame(id).is_none() && im.take_wanted().is_empty(), "and waits its schedule");
+  }
+
+  // a row that was waiting on the warm's load is told it failed, asks again, and draws it once the host answers
+  #[test]
+  fn a_row_waiting_on_a_failed_warm_asks_again_and_draws_when_the_host_answers() {
+    let mut im = Images::new(1.0);
+    let id = im.id("https://cdn.7tv.app/emote/late/1x.webp", 28);
+    assert!(im.hold(id));
+    let h = im.take_wanted()[0].2;
+    assert!(im.frame(id).is_none(), "a row draws it: loading");
+    assert!(im.loaded(id, h, Err("timeout".into())), "the row is told to lay out again");
+    assert!(!im.failed(id));
+    assert!(im.frame(id).is_none());
+    let w = im.take_wanted();
+    assert_eq!(w.len(), 1, "it asks again");
+    let px = 28;
+    let frame = decode::Frame { rgba: vec![7; (px * px * 4) as usize].into(), delay_ms: 0 };
+    im.loaded(id, w[0].2, Ok(Decoded { w: px, h: px, frames: vec![frame] }));
+    assert!(im.frame(id).is_some(), "drawn once the host answers");
   }
 }
