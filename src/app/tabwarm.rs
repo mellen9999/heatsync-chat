@@ -23,8 +23,8 @@ const USED: usize = 80;
 // files started per slice, and the pause between slices, so a few hundred small files never arrive as one burst
 const CHUNK: usize = 10;
 const GAP: Duration = Duration::from_millis(150);
-// after a set lands, before the first slice (the ext's idle timeout)
-const IDLE: Duration = Duration::from_secs(3);
+// after a set lands, before the first slice: short, so a first tab soon after start finds the globals warm; the first rows ask for their own pictures before it
+const IDLE: Duration = Duration::from_millis(800);
 // a hidden window is looked at again this often
 const HIDDEN: Duration = Duration::from_secs(1);
 // decoded bytes the held pictures may hold: an animated emote can be megabytes, and the 24MB the chat draws from
@@ -250,6 +250,30 @@ mod tests {
       }
     }
     slices
+  }
+
+  // how long after a set lands the first tab on the twitch `Kappa` finds it warm (the clock is not waited: the
+  // slice it starts in, times the pause, after the idle wait; loading a small file adds a few ms on top)
+  fn warm_at_ms(app: &mut App) -> u64 {
+    let slices = run(app);
+    let slice = slices.iter().position(|s| s.iter().any(|u| u.contains("/emoticons/v2/25/"))).expect("kappa is warmed");
+    IDLE.as_millis() as u64 + slice as u64 * GAP.as_millis() as u64
+  }
+
+  #[test]
+  fn a_global_is_warm_about_a_second_after_the_sets_land_and_two_with_80_used_names_ahead_of_it() {
+    let (mut bare, _rx) = app();
+    bare.sets_landed();
+    let bare_ms = warm_at_ms(&mut bare);
+    let (mut used, _rx) = app();
+    for i in 100..180 {
+      used.frecency.record(&format!("Gl{i:04}Kappa"), now_ms());
+    }
+    used.sets_landed();
+    let used_ms = warm_at_ms(&mut used);
+    println!("kappa warm after the sets land: {bare_ms}ms bare, {used_ms}ms with 80 used names first");
+    assert!(bare_ms <= 1000, "{bare_ms}");
+    assert!(used_ms <= 2200, "{used_ms}");
   }
 
   // before: a cold first tab puts the text in at once, and the picture waits on a load it asks for then
