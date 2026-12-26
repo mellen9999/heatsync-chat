@@ -17,6 +17,7 @@ mod seq;
 mod tags;
 
 use super::http::ws_connect;
+use super::pulse::{self, Pulse};
 use super::{NetEvent, Out, backoff, retrying, session};
 use super::{pin, pushed, relay, senders};
 use crate::cosmetics::id::PaintId;
@@ -27,8 +28,9 @@ use crate::model::runs::Penalty;
 use crate::model::stream_events::{self, Ev, Gate, Kind};
 
 const URL: &str = "wss://heatsync.org/ws?b=1";
-const HEARTBEAT: Duration = Duration::from_secs(25);
-const IDLE_LIMIT: Duration = Duration::from_secs(90);
+// the server answers each heartbeat with a pong, so a live socket is never quiet for long (pulse.rs says how
+// long a silent one lives); the server takes one heartbeat per 15s
+const HEARTBEAT: Duration = Duration::from_secs(15);
 const HANDSHAKE_LIMIT: Duration = Duration::from_secs(30);
 const STABLE: Duration = Duration::from_secs(30);
 // a `batch` of 256 chat lines or a kick backfill is the biggest legit frame
@@ -388,9 +390,11 @@ async fn session(
       let _ = pins.send((plat, c.clone()));
     }
   }
-  let mut last_rx = Instant::now();
+  let mut pulse = Pulse::new(Instant::now());
   let mut beat = interval(HEARTBEAT);
   beat.tick().await;
+  let mut look = interval(pulse::TICK);
+  look.tick().await;
   loop {
     tokio::select! {
       frame = read.next() => {
@@ -398,9 +402,9 @@ async fn session(
           Some(Ok(Ws::Text(t))) => t,
           Some(Ok(Ws::Close(f))) => return closed(f.map(|f| u16::from(f.code))),
           None | Some(Err(_)) => return End::Reconnect,
-          Some(Ok(_)) => { last_rx = Instant::now(); continue }
+          Some(Ok(_)) => { pulse.hear(Instant::now()); continue }
         };
-        last_rx = Instant::now();
+        pulse.hear(Instant::now());
         if refless(&text) {
           continue;
         }
@@ -458,11 +462,13 @@ async fn session(
           }
         }
       }
-      _ = beat.tick() => {
-        if last_rx.elapsed() > IDLE_LIMIT {
+      _ = look.tick() => {
+        if pulse.dead(Instant::now()) {
           out.status(t("net1.hs.quiet"));
           return End::Reconnect;
         }
+      }
+      _ = beat.tick() => {
         if tx.send(Ws::text(r#"{"type":"presence:heartbeat"}"#)).await.is_err() {
           return End::Reconnect;
         }

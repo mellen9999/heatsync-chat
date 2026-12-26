@@ -12,6 +12,7 @@ use tokio_tungstenite::tungstenite::Message as Ws;
 use super::dupe::{Dupes, ticket};
 use super::http::ws_connect;
 use super::joins::Joins;
+use super::pulse::{self, Check, Pulse};
 use super::{Out, Reply, backoff};
 use crate::model::chain;
 use crate::model::color;
@@ -20,9 +21,6 @@ use crate::util::clamp;
 use crate::util::time::now_ms;
 
 const URL: &str = "wss://irc-ws.chat.twitch.tv:443";
-const PING_EVERY: Duration = Duration::from_secs(60);
-// twitch pings ~every 5min; we ping every 60s, so 3min of silence = dead socket
-const SILENCE_LIMIT: Duration = Duration::from_secs(180);
 const STABLE: Duration = Duration::from_secs(30);
 const MAX_BODY: usize = 2000;
 // a display name (contract.md); a message id is a uuid, so this is generous
@@ -460,7 +458,7 @@ enum End {
 }
 
 // how many recent lines a catch-up asks for: more the longer chat was out of reach (~10 a second is a
-// busy channel), never fewer than a hundred or more than the history holds
+// busy channel; the caller adds the time a dead socket took to be noticed), never fewer than a hundred or more than the history holds
 fn catch_limit(gap: Duration) -> usize {
   (gap.as_secs() as usize).saturating_mul(10).clamp(100, super::recent::LIMIT)
 }
@@ -536,7 +534,12 @@ async fn run_at(
         out.status(connected_line(&creds));
         if let Some(since) = lost.take() {
           let chans: Vec<_> = chans.iter().cloned().collect();
-          tokio::spawn(super::recent::catch_up(http.clone(), chans, catch_limit(since.elapsed()), out.clone()));
+          tokio::spawn(super::recent::catch_up(
+            http.clone(),
+            chans,
+            catch_limit(since.elapsed() + pulse::DEAD_AFTER),
+            out.clone(),
+          ));
         }
         let end = session(ws, &mut rx, &mut chans, &mut creds, &mut pending, &mut dupes, &out).await;
         // a line still waiting on twitch's word when the socket went: say so rather than let it vanish
@@ -655,8 +658,9 @@ async fn session(
   if creds.is_none() {
     out.send(super::NetEvent::TwitchSubEmotes(Default::default()));
   }
-  let mut last_rx = Instant::now();
-  let mut tick = interval(PING_EVERY);
+  // twitch pings only every ~5min, so a quiet socket is asked (PING) and, unanswered, dropped (see pulse.rs)
+  let mut pulse = Pulse::new(Instant::now());
+  let mut tick = interval(pulse::TICK);
   tick.tick().await;
   loop {
     tokio::select! {
@@ -664,9 +668,12 @@ async fn session(
         let text = match frame {
           Some(Ok(Ws::Text(t))) => t,
           Some(Ok(Ws::Close(_))) | None | Some(Err(_)) => return End::Reconnect,
-          Some(Ok(_)) => continue,
+          Some(Ok(_)) => {
+            pulse.hear(Instant::now());
+            continue;
+          }
         };
-        last_rx = Instant::now();
+        pulse.hear(Instant::now());
         for raw in text.split("\r\n").filter(|l| !l.is_empty()) {
           if let Some(p) = raw.strip_prefix("PING") {
             if tx.send(Ws::text(format!("PONG{p}"))).await.is_err() {
@@ -776,12 +783,17 @@ async fn session(
         }
       }
       _ = tick.tick() => {
-        if last_rx.elapsed() > SILENCE_LIMIT {
-          out.status(t("net1.irc.quiet"));
-          return End::Reconnect;
-        }
-        if tx.send(Ws::text("PING :tmi.twitch.tv")).await.is_err() {
-          return End::Reconnect;
+        match pulse.check(Instant::now()) {
+          Check::Fine => {}
+          Check::Dead => {
+            out.status(t("net1.irc.quiet"));
+            return End::Reconnect;
+          }
+          Check::Ask => {
+            if tx.send(Ws::text("PING :tmi.twitch.tv")).await.is_err() {
+              return End::Reconnect;
+            }
+          }
         }
       }
     }

@@ -61,6 +61,7 @@ pub mod pin;
 pub mod pinact;
 pub mod pred;
 pub mod privacy;
+mod pulse;
 pub mod pushed;
 pub mod readall;
 mod recent;
