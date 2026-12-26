@@ -442,6 +442,54 @@ mod tests {
     }
   }
 
+  fn texts(app: &mut App, tab: usize) -> Vec<String> {
+    app.tabs[tab]
+      .chat()
+      .msgs()
+      .map(|m| match m.x.as_ref() {
+        Some(x) => format!("{}{}{}", x.head.iter().map(|s| &*s.text).collect::<String>(), m.nick, {
+          x.tail.iter().map(|s| &*s.text).collect::<String>()
+        }),
+        None => m.body.to_string(),
+      })
+      .collect()
+  }
+
+  #[test]
+  fn a_followed_channels_switch_lands_in_every_open_tab_and_the_switch_turns_it_off() {
+    let mut app = App::new(Net::tap().0, vec!["fo_one".into(), "x_q".into()], false);
+    app.active = 0;
+    let l = Line::new(Platform::Twitch, "gamesdonequick", "", None, Tone::Switch, "switched to Super Metroid");
+    app.on_stream(l.clone());
+    for name in ["fo_one", "x_q"] {
+      let tab = app.tabs.iter().position(|t| &*t.name == name).unwrap();
+      assert_eq!(texts(&mut app, tab), ["gamesdonequick ◆ switched to Super Metroid"], "{name}");
+    }
+    let mut off = App::new(Net::tap().0, vec!["fo_one".into()], false);
+    off.set.ev_game = false;
+    off.on_stream(l);
+    let tab = off.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+    assert!(texts(&mut off, tab).is_empty());
+  }
+
+  #[test]
+  fn a_hot_chat_callout_lands_in_every_open_tab_for_a_channel_you_have_a_tab_for() {
+    let mut app = App::new(Net::tap().0, vec!["fo_one".into(), "x_q".into()], false);
+    app.active = 0;
+    app.on_moment(Platform::Twitch, "x_q", "x_q chat is exploding — 24 msgs/30s (usually ~3)");
+    let tabs: Vec<usize> =
+      ["fo_one", "x_q"].iter().map(|n| app.tabs.iter().position(|t| &*t.name == *n).unwrap()).collect();
+    for &tab in &tabs {
+      assert_eq!(texts(&mut app, tab), ["[🔥] x_q chat is exploding — 24 msgs/30s (usually ~3)"], "tab {tab}");
+    }
+    // a second inside ten minutes, a channel with no tab, and the switch off: nothing more
+    app.on_moment(Platform::Twitch, "x_q", "again");
+    app.on_moment(Platform::Twitch, "stranger", "x");
+    app.set.moments = false;
+    app.on_moment(Platform::Twitch, "fo_one", "x");
+    assert_eq!(texts(&mut app, tabs[0]).len(), 1);
+  }
+
   #[test]
   fn a_hostile_channel_name_is_escaped_and_bounded() {
     let (net, _asked) = Net::tap();

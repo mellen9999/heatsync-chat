@@ -195,6 +195,26 @@ fn a_followed_channel_going_live_is_a_stream_line() {
   assert!(!got.iter().any(|e| matches!(e, NetEvent::Stream(_))), "its room speaks for it");
 }
 
+// the frame heatsync sent for a followed channel's first game (no previous one): held for the go-live that may
+// ride with it, then a line for every chat tab, whether or not you have a tab for that channel
+#[test]
+fn a_followed_first_game_switch_is_held_then_a_stream_line() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  let v = json!({"type": "follow:stream:update", "platform": "twitch", "channel": "GamesDoneQuick",
+    "game": "Super Metroid", "title": "t", "prevGame": "", "prevTitle": ""});
+  assert!(dispatch(&v, &mut st, &out).is_none());
+  let got: Vec<_> = rx.try_iter().collect();
+  assert!(!got.iter().any(|e| matches!(e, NetEvent::Stream(_))), "held for its twin");
+  let due = st.gate.next_due().expect("the wait is timed");
+  assert!(st.gate.due(due - 1).is_empty());
+  let lines = st.gate.due(due);
+  assert_eq!(lines.len(), 1);
+  assert_eq!(&*lines[0].text, "[gamesdonequick] ◆ switched to Super Metroid");
+  assert_eq!(lines[0].tone, stream_events::Tone::Switch);
+}
+
 #[test]
 fn a_frame_user_id_and_color_ride_the_line_and_hostile_ones_are_dropped() {
   let (tx, rx) = std::sync::mpsc::channel();
