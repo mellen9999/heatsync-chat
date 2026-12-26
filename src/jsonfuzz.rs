@@ -369,7 +369,6 @@ const KEYS: &[&str] = &[
   "alt",
   "avatar",
   "/data/user/login",
-  "present",
   "ver",
   "op",
   "subscription_limit",

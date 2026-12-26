@@ -1921,14 +1921,13 @@ fn sub_id(res: &mut Res, tier: u32) -> crate::images::ImgId {
   res.images.id(&url, crate::ui::res::BADGE_PX)
 }
 
-// the flame is gone: a known heatsync user, you, a kick or youtube user the server says is one, all wear nothing
-// before the name, and the heat bar still shows
+// the flame is gone: a stranger, you and a kick user all wear nothing before the name, and the heat bar still shows
 #[test]
 fn nobody_wears_a_flame_any_more() {
   let mut res = Res::new(1.0);
   let m = marked("42");
   heated(&mut res, 0, true);
-  assert_eq!(before_name(&mut res, &m), (0, 0), "known and cold: nothing");
+  assert_eq!(before_name(&mut res, &m), (0, 0), "cold: nothing");
   res.heats.put("bob", 3);
   assert_eq!(before_name(&mut res, &m), (0, 0), "under 5 has no bar: still nothing");
   res.heats.put("bob", 120);
@@ -1937,23 +1936,10 @@ fn nobody_wears_a_flame_any_more() {
   res.senders.set_me(Some(42));
   assert_eq!(before_name(&mut res, &m), (0, 0), "your own line too");
   res.senders.set_me(None);
-  // kick and youtube: vouched by heatsync, nothing drawn, and nothing asked for the sake of a mark
+  // kick: nothing drawn
   let mut k = marked("99");
   (k.platform, k.login) = (Platform::Kick, "bob".into());
-  res.presence.answer(&PaintId::Kick(99), true);
   assert_eq!(before_name(&mut res, &k), (0, 0));
-  // pixels: nothing is lit where a flame used to be
-  let lit = |res: &mut Res, m: &Message| {
-    let mut v = ChatView::new(10, "c".into());
-    v.zebra = false;
-    v.resize(400);
-    v.push(m.clone());
-    let area = Rect::new(0, 0, 400, 40);
-    let mut c = Canvas::new(400, 40);
-    v.draw(&mut c, res, area, area);
-    c.px.iter().filter(|&&p| p != 0).count()
-  };
-  assert_eq!(lit(&mut res, &m), lit(&mut Res::new(1.0), &m), "a known user's row is a stranger's row");
 }
 
 // a picked heatsync badge trails the name; unknown ids draw nothing
@@ -2287,7 +2273,7 @@ fn the_marks_come_flair_then_sub_badge_then_bar_and_flair_and_bar_only_on_twitch
   let sub = Badge { url: "https://static-cdn.jtvnw.net/badges/v1/a/1".into(), bg: None };
   res.flairs.put(42, Some(sub));
   let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
-  assert_eq!((l.boxes.len(), l.nick.start), (1, 0), "the flair is a picture, and a known user adds no flame");
+  assert_eq!((l.boxes.len(), l.nick.start), (1, 0), "the flair is a picture, and nothing else is added");
   let at = |l: &Laid| l.boxes.iter().map(|b| b.img).collect::<Vec<_>>();
   let flair = res.images.id("https://static-cdn.jtvnw.net/badges/v1/a/1", crate::ui::res::BADGE_PX);
   assert_eq!(at(&l), [flair]);

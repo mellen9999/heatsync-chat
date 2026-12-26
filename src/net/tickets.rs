@@ -17,7 +17,7 @@ const MAX_BODY: usize = 64 << 10;
 pub enum Answer {
   // the pictures the sender picked, as this app draws a pick
   Found(Box<[HsEmote]>),
-  // heatsync answered 200 with nothing to draw (a hello ticket): the sender uses heatsync, the line stays plain
+  // heatsync answered 200 with nothing to draw (a hello ticket): the line stays plain
   Empty,
   // heatsync has no such ticket (never filed, or it expired): the line is plain, and will stay so
   Missing,

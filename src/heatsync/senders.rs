@@ -90,8 +90,6 @@ struct Entry {
   set: Set,
   fetched: Option<Instant>,
   asked: Option<Instant>,
-  // heatsync said they use it (the batch's `present`, or a 200 ticket): kept for the session, never taken back
-  present: bool,
   // the switches the set was cut for (the batch's `include_*`): one turned off since may have let a flagged row in
   // that says nothing of its flag, so the set is not read until it is cut again; one turned on asks again
   cut: Cw,
@@ -150,7 +148,7 @@ impl Senders {
     if !self.map.contains_key(&id) && self.map.len() >= MAX_SENDERS {
       self.evict();
     }
-    let e = self.map.entry(id).or_insert(Entry { set: Set::new(), fetched: None, asked: None, present: false, cut: 0 });
+    let e = self.map.entry(id).or_insert(Entry { set: Set::new(), fetched: None, asked: None, cut: 0 });
     let ttl = if e.set.is_empty() { TTL_MISS } else { TTL_HIT };
     let stale = e.fetched.is_none_or(|f| now - f > ttl) || e.cut != shown_mask();
     if stale && e.asked.is_none_or(|a| now - a > INFLIGHT) {
@@ -178,30 +176,6 @@ impl Senders {
   // the case setting went off: the indexes go
   pub fn drop_fold(&mut self) {
     self.folds.get_mut().clear();
-  }
-
-  // we have seen heatsync content from `id` (a set with a row in it): a heatsync user. never asks, so a
-  // silent chatter costs no request
-  // (no mark reads it now; the detection is kept on purpose)
-  #[allow(dead_code)]
-  pub fn known(&self, id: u64) -> bool {
-    self.map.get(&id).is_some_and(|e| e.present || !e.set.is_empty())
-  }
-
-  // heatsync says `id` uses it though no set came (a signed-out ext user: the batch's `present`, or a ticket that
-  // answered 200). kept for the session. true when that is news
-  pub fn vouch(&mut self, id: u64) -> bool {
-    if !self.map.contains_key(&id) && self.map.len() >= MAX_SENDERS {
-      self.evict();
-    }
-    let e = self.map.entry(id).or_insert(Entry { set: Set::new(), fetched: None, asked: None, present: false, cut: 0 });
-    !std::mem::replace(&mut e.present, true)
-  }
-
-  // the viewer's own twitch id
-  #[allow(dead_code)]
-  pub fn is_me(&self, id: u64) -> bool {
-    self.me == Some(id)
   }
 
   // `word` as `id` owns it right now, without asking for the set (our own is fetched at login)
@@ -257,7 +231,7 @@ impl Senders {
   }
 
   fn evict(&mut self) {
-    let oldest = self.map.iter().min_by_key(|(_, e)| (e.present, e.fetched.or(e.asked))).map(|(&k, _)| k);
+    let oldest = self.map.iter().min_by_key(|(_, e)| e.fetched.or(e.asked)).map(|(&k, _)| k);
     if let Some(k) = oldest {
       self.map.remove(&k);
       self.folds.get_mut().remove(&k);
@@ -466,37 +440,6 @@ mod tests {
     assert!(s.lookup(1, "Joint", now).is_some(), "cut for less than is shown: drawn, and asked again for the rest");
     assert_eq!(s.take_wanted(), vec![1]);
     set_shown([]);
-  }
-
-  #[test]
-  fn known_means_a_set_with_a_row_and_never_asks() {
-    let mut s = Senders::default();
-    assert!(!s.known(1));
-    assert!(s.take_wanted().is_empty(), "looking does not ask");
-    s.lookup(1, "ok", T);
-    s.take_wanted();
-    assert!(!s.known(1), "asked, nothing back yet");
-    s.put(1, parse_set(&json!([])));
-    assert!(!s.known(1), "an empty set is not a heatsync user");
-    s.put(1, parse_set(&json!([row("ok")])));
-    assert!(s.known(1));
-    s.set_me(Some(1));
-    assert!(s.is_me(1) && !s.is_me(2));
-  }
-
-  #[test]
-  fn a_vouch_makes_them_known_and_no_later_answer_takes_it_back() {
-    let mut s = Senders::default();
-    assert!(s.vouch(7), "first word is news");
-    assert!(!s.vouch(7), "the second is not");
-    assert!(s.known(7) && !s.known(8));
-    assert!(s.take_wanted().is_empty(), "vouching does not ask");
-    s.lookup(7, "ok", T);
-    s.put(7, parse_set(&json!([])));
-    assert!(s.known(7), "a later answer with no set and no present does not un-know them");
-    s.put(7, parse_set(&json!([row("ok")])));
-    s.put(7, parse_set(&json!([])));
-    assert!(s.known(7));
   }
 
   #[test]

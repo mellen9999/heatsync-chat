@@ -867,23 +867,14 @@ impl App {
       }
       NetEvent::Senders(sets, cut) => {
         if self.prof {
-          eprintln!("senders {} owning {}", sets.len(), sets.iter().filter(|(_, s, _)| !s.is_empty()).count());
+          eprintln!("senders {} owning {}", sets.len(), sets.iter().filter(|(_, s)| !s.is_empty()).count());
         }
-        for (id, set, present) in sets {
-          // `present` is the whole answer for a sender with no set (a signed-out ext user): known for the session
-          let news = present && self.res.senders.vouch(id);
-          if self.res.senders.put_cut(id, set, cut) || news {
+        for (id, set) in sets {
+          if self.res.senders.put_cut(id, set, cut) {
             self.touch_sender(id);
           }
         }
         self.trim_soon();
-      }
-      NetEvent::Present(answers) => {
-        for (id, present) in answers {
-          if self.res.presence.answer(&id, present) {
-            self.touch_present(&id);
-          }
-        }
       }
       NetEvent::Me(me) => {
         // signed out: the device's own 18+ answer again
