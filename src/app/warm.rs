@@ -3,11 +3,10 @@
 //    would send; `net::catalog::warm` keeps the answer). a word is never sent while it is being typed letter by
 //    letter: only the one the caret rests on. never more than one ask out; a rest that ends while one is out is
 //    asked when it lands
-//  - once a frame, the key that changed the word starts the pictures of the first candidates tab would offer from
-//    what is here already (nothing leaves the machine)
-// a landed answer starts the pictures of its first results the same way, when it is still the word under the caret,
+// a key searches no emotes and loads no pictures: tab reads the list when pressed, and a picture not yet loaded holds
+// its square. a landed answer starts the pictures of its first results, when it is still the word under the caret,
 // so the press finds each one decoded: the box draws a chip at `EMOTE_PX`, and these ask for the file at that size.
-// the pictures of the next candidates start loading as the cycle steps too (`prefetch_ahead`)
+// the pictures of the next candidates start loading as the cycle steps (`prefetch_ahead`)
 use std::time::{Duration, Instant};
 
 use super::{App, Mode};
@@ -37,8 +36,6 @@ pub(super) struct Warm {
   asked: Box<str>,
   // the word under the caret at the last key
   word: Box<str>,
-  // a key changed the word since the last frame: its candidates' pictures start with the next one
-  local: bool,
 }
 
 impl App {
@@ -49,7 +46,6 @@ impl App {
       return;
     }
     self.warm.word = self.line.text[r].into();
-    self.warm.local = true;
     self.warm.due = Some(Instant::now() + REST);
   }
 
@@ -111,20 +107,6 @@ impl App {
     self.warm_load(first);
   }
 
-  // once a frame: what a key changed the word to, its first candidates' pictures from what is already here
-  pub(super) fn warm_frame(&mut self) {
-    if !std::mem::take(&mut self.warm.local) || self.complete.is_some() || self.mode == Mode::Normal {
-      return;
-    }
-    let r = self.line.word_around();
-    let word = &self.line.text[r.clone()];
-    if (r.start == 0 && word.starts_with('/')) || word.chars().count() < MIN_WORD {
-      return;
-    }
-    let first = self.candidates(word, false).into_iter().take(AHEAD).map(|p| (p.name, p.pic.map(|r| r.url))).collect();
-    self.warm_load(first);
-  }
-
   // load the pictures of the next candidates now: the box draws a stepped-onto candidate at the size it asks
   // for here, so the press finds it decoded
   pub(super) fn prefetch_ahead(&mut self) {
@@ -159,7 +141,7 @@ mod tests {
   use crate::emotes::{Emote, Provider};
   use crate::model::catalog::{Hit, Page, Source};
   use crate::net::Net;
-  use winit::keyboard::Key;
+  use winit::keyboard::{Key, NamedKey};
 
   type Rx = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 
@@ -366,59 +348,52 @@ mod tests {
     assert!(w[0].1.contains("zzheld0"), "{w:?}");
   }
 
-  // a word the keys changed puts its first five local candidates' pictures on the loader at the next frame, once,
-  // through the lookup the chip uses
+  // a burst of keys searches no emotes and starts no picture, however many frames pass; tab then completes from
+  // the list it reads when pressed, and the chip it lands on is asked for
   #[test]
-  fn local_candidates_warm_once_a_frame_through_the_chips_lookup() {
+  fn a_burst_of_keys_loads_nothing_and_tab_still_completes_and_draws() {
     let (mut app, mut rx) = app();
     app.dpi = 1.0;
     app.res.set_scale(app.scale());
     app.resized(720, 480);
-    let mut set: crate::emotes::Set = (0..8).map(|i| (format!("Zzfoo{i}").into(), room_emote(i))).collect();
-    set.insert("Zzqux0".into(), room_emote(20));
+    let set: crate::emotes::Set = (0..8).map(|i| (format!("Zzfoo{i}").into(), room_emote(i))).collect();
     app.res.emotes.set(Some("fo_one"), Provider::SevenTv, set);
     app.redraw();
     while rx.try_recv().is_ok() {}
     let _ = wanted(&mut app);
-    // three keys inside one frame
-    type_in(&mut app, "say Zz");
-    type_in(&mut app, "f");
-    type_in(&mut app, "oo");
-    assert!(wanted(&mut app).is_empty(), "nothing before the frame");
-    let names: Vec<_> = app.candidates("Zzfoo", false).into_iter().take(5).map(|p| p.name).collect();
-    assert_eq!(names.len(), 5);
-    let expect: Vec<_> = names.iter().map(|n| app.box_url(n).expect("the chip draws it").to_string()).collect();
-    app.redraw();
-    let asked: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok())
-      .filter_map(|c| if let Cmd::Image(id, url, h) = c { Some((id, url.to_string(), h)) } else { None })
-      .collect();
-    let urls: Vec<_> = asked.iter().map(|a| a.1.clone()).collect();
-    assert_eq!(urls, expect, "the first five, in tab's order");
-    for (id, url, h) in &asked {
-      assert_eq!(*id, app.res.images.id(url, EMOTE_PX));
-      assert_eq!(*h, app.res.images.px(EMOTE_PX));
+    for k in ["Z", "z", "f", "o", "o"] {
+      app.on_key(Key::Character(k), Some(k));
+      app.redraw();
     }
+    assert!(wanted(&mut app).is_empty(), "no picture queued by a key");
+    let sent: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+    assert!(!sent.iter().any(|c| matches!(c, Cmd::Image(..))), "no picture asked for by a key");
+    app.on_key(Key::Named(NamedKey::Tab), None);
+    assert!(app.complete.is_some(), "tab read the list when pressed");
+    assert!(app.line.text.starts_with("Zzfoo"), "{}", app.line.text);
     app.redraw();
-    assert!(rx.try_recv().is_err(), "the next frame asks for nothing: the key's work was done");
-    // a word that moves again, a frame later: asked once more
-    type_in(&mut app, " Zzqux");
-    app.redraw();
-    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Cmd::Image(..))));
+    let drawn = std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Cmd::Image(..)));
+    assert!(drawn, "the chip tab landed on is asked for");
   }
 
-  // a candidate that is blocked, or no emote, loads nothing
+  // a first tab on a word nothing has offered yet reads each set a fixed number of times, not once per candidate:
+  // a room of a few thousand answers in a few ms. best of several runs, because load only adds time
   #[test]
-  fn nothing_hidden_is_warmed_locally() {
+  fn a_first_tab_on_a_big_room_is_fast() {
     let (mut app, _rx) = app();
-    let set = (0..3).map(|i| (format!("Zzbar{i}").into(), room_emote(10 + i))).collect();
-    app.res.emotes.set(Some("fo_one"), Provider::SevenTv, set);
-    let url = app.box_url("Zzbar1");
-    app.res.blocked.block("Zzbar1", &url.expect("drawn"), Scope::Global);
-    let _ = wanted(&mut app);
-    type_in(&mut app, "say Zzbar");
-    app.warm_frame();
-    let w = wanted(&mut app);
-    assert_eq!(w.len(), 2, "{w:?}");
-    assert!(w.iter().all(|x| !x.1.contains("zzroom0011")));
+    let global = (0..1500).map(|i| (format!("Gl{i:04}Kappa").into(), room_emote(i))).collect();
+    app.res.emotes.set(None, Provider::SevenTv, global);
+    let room = (0..2500).map(|i| (format!("Po{i:04}Room").into(), room_emote(2000 + i))).collect();
+    app.res.emotes.set(Some("fo_one"), Provider::SevenTv, room);
+    let mut times = Vec::new();
+    for word in ["po", "gl", "kap", "roo", "po0", "gl1"] {
+      let t0 = Instant::now();
+      let n = app.candidates(word, false).len();
+      times.push(t0.elapsed().as_secs_f64() * 1e3);
+      assert!(n > 100, "{word}: {n} candidates");
+    }
+    let best = times.iter().copied().fold(f64::MAX, f64::min);
+    println!("first tab, 1.5k globals + 2.5k room: best {best:.1}ms of {times:.1?}");
+    assert!(best < 40.0, "{times:.1?}");
   }
 }

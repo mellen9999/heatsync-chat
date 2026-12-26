@@ -467,8 +467,6 @@ impl App {
     for t in [self.tip_next, self.input_next].into_iter().flatten() {
       self.next_anim = Some(self.next_anim.map_or(t, |n| n.min(t)));
     }
-    // what the keys of this frame changed the word to: its first candidates' pictures start before the press
-    self.warm_frame();
     for (id, url, h) in self.res.images.take_wanted() {
       // the flood's own pictures are made here, never fetched
       if self.flood.is_some() && crate::fake::is_picture(&url) {
