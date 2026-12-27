@@ -2,6 +2,20 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.85 · 2026-12-27
+
+- fix(youtube): a youtube tab whose channel is not live (not yet, ended, chat off, relay full) is asked again every 90s, then every 5 min, so it connects when the next stream starts, not only after a restart
+- fix(tabs): a chat taken out of a tab stays out on every device: it is read, kept and written with the tab list, a streamer's linked chats never fill it in, and naming it again clears it
+- fix(send): signed out with only a kick or twitch sign-in, an untouched tab sends to the feed that can send, not the first one, and youtube (account-only) never takes the default
+- fix(chat): [h] only for a send folded from two or more chats, one chat's line wears its own letter
+- fix(app): a feed the tab hides draws no copy, so your line from another device no longer folds into one nobody can see
+- fix(app): a line of yours another device sent to two feeds is drawn in each tab, the send fold only folds a copy drawn in the same tab
+- fix(chat): a reply no longer draws its leading @parent twice, the reply line already names them
+- fix(badges): drawn from the file made for the drawn size at any zoom, not stretched and soft: twitch, ffz, 7tv, chatterino, sub badge, youtube member art
+- fix(net): a dead twitch socket is noticed after ~50s, not ~4 min
+- fix(net): kick emotes are asked once per channel, and one failed try that the retry fixes says nothing
+- perf(input): one text layout per key for the input bar, reused by height and draw
+
 ## 0.4.84 · 2026-12-26
 
 - feat(tab): tab is instant: the globals, your own emotes and the ones you send most load their pictures in the background soon after start, so a first tab on kappa draws the picture at once. nothing is searched or loaded while you type, and a picture that failed to load in the background never stops a line from drawing it
