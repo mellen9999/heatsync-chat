@@ -831,9 +831,9 @@ fn headless_tab_sync() {
   assert_eq!(
     sent,
     [vec![
-      json!({"id": "x_q", "twitch": "x_q", "sendTargets": {"twitch": true}}),
-      json!({"id": "tr_examplestv", "kick": "tr_examplestv"}),
-      json!({"id": "yt-1", "youtube": "https://www.youtube.com/c/someone"}),
+      json!({"id": "x_q", "twitch": "x_q", "sendTargets": {"twitch": true}, "legsOff": []}),
+      json!({"id": "tr_examplestv", "kick": "tr_examplestv", "legsOff": []}),
+      json!({"id": "yt-1", "youtube": "https://www.youtube.com/c/someone", "legsOff": []}),
     ]]
   );
   // logged out: the account's lists no longer reach the tabs

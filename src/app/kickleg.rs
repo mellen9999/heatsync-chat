@@ -35,6 +35,8 @@ impl App {
       }
       let mut spec = spec_of(t);
       spec.kick.clear();
+      // a check took it off, not a person: it is not marked as a chat taken out on purpose
+      self.tabsync.drop_unmarked("kick");
       self.edit_tab(i, &spec);
     }
   }

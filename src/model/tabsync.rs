@@ -8,12 +8,16 @@
 // - the account's list wins: on sign-in it replaces the tabs you had, like the ext's (never merged)
 // - entries go back as they came: fields this app has no use for, and feeds it can't open, ride along
 //   untouched; an entry with nothing this app can open keeps its place in the list without a tab
+// - `legsOff` (model/legs_off.rs): the chats a person took out of a tab stay out. an edit that takes a chat out
+//   adds it, one that names it again clears it, an entry sent always carries the key, and a frame entry
+//   without it keeps ours
 use std::collections::VecDeque;
 
 use serde_json::{Map, Value, json};
 
 use crate::model::chan::{self, Spec};
 use crate::model::kick_leg;
+use crate::model::legs_off;
 use crate::model::message::Platform;
 use crate::model::sendto::Targets;
 use crate::model::tab_legs;
@@ -141,6 +145,8 @@ pub struct TabSync {
   pending: VecDeque<Vec<Value>>,
   // a change made while the socket was down: it goes up when the socket signs in again
   pub owed: bool,
+  // chats the next send takes out of a tab without marking them cleared: a check took them off, not a person
+  quiet: Vec<&'static str>,
 }
 
 impl TabSync {
@@ -149,6 +155,8 @@ impl TabSync {
     self.list = list
       .into_iter()
       .map(|raw| {
+        let mut raw = raw;
+        legs_off::normalize(&mut raw);
         let s = spec(&raw);
         let tab = has_feed(&s) && s.check(&taken).is_ok();
         if tab {
@@ -157,6 +165,16 @@ impl TabSync {
         Entry { raw, tab }
       })
       .collect();
+  }
+
+  // the chats the account says were taken out of this tab on purpose (empty when it has no entry)
+  pub fn legs_off(&self, s: &Spec) -> Vec<String> {
+    self.list.iter().find(|e| e.tab && spec(&e.raw) == *s).map(|e| legs_off::of(&e.raw)).unwrap_or_default()
+  }
+
+  // the next send takes `leg` off a tab without marking it cleared: a check dropped it, not a person
+  pub fn drop_unmarked(&mut self, leg: &'static str) {
+    self.quiet.push(leg);
   }
 
   fn values(&self) -> Vec<Value> {
@@ -193,7 +211,14 @@ impl TabSync {
       return None;
     }
     self.pending.clear();
-    self.set_list(f.list);
+    // an entry without the key is an older app's: "did not look", not "none", so it keeps ours
+    let mut list = f.list;
+    for r in list.iter_mut().filter(|r| !r.contains_key("legsOff")) {
+      if let Some(e) = self.list.iter().find(|e| text(&e.raw, "id") == text(r, "id")) {
+        legs_off::put(r, legs_off::of(&e.raw));
+      }
+    }
+    self.set_list(list);
     Some(self.tabs())
   }
 
@@ -243,7 +268,8 @@ impl TabSync {
 
   // the list to send for your channel tabs (in order), or None when the account has it already
   pub fn outbound(&mut self, tabs: &[Spec], now_ms: i64) -> Option<Vec<Value>> {
-    let next = self.build(tabs, now_ms);
+    let quiet = std::mem::take(&mut self.quiet);
+    let next = self.build(tabs, now_ms, &quiet);
     let vals: Vec<Value> = next.iter().cloned().map(Value::Object).collect();
     if vals == self.values() {
       return None;
@@ -256,7 +282,7 @@ impl TabSync {
     Some(vals)
   }
 
-  fn build(&self, tabs: &[Spec], now_ms: i64) -> Vec<Raw> {
+  fn build(&self, tabs: &[Spec], now_ms: i64, quiet: &[&str]) -> Vec<Raw> {
     let mut used = vec![false; self.list.len()];
     let mut out: Vec<Option<Raw>> = vec![None; tabs.len()];
     // the same feeds: the entry as it is
@@ -274,7 +300,7 @@ impl TabSync {
         used[i] = true;
         let others: Vec<&str> =
           self.list.iter().enumerate().filter(|e| e.0 != i).map(|e| text(&e.1.raw, "id")).collect();
-        *slot = Some(retarget(&self.list[i].raw, t, &others));
+        *slot = Some(retarget(&self.list[i].raw, t, &others, quiet));
       }
     }
     // as many tabs as entries with one: nothing was added or removed, so a tab still unpaired was edited out of
@@ -285,7 +311,7 @@ impl TabSync {
         let Some(i) = free.next() else { break };
         let others: Vec<&str> =
           self.list.iter().enumerate().filter(|e| e.0 != i).map(|e| text(&e.1.raw, "id")).collect();
-        *slot = Some(retarget(&self.list[i].raw, t, &others));
+        *slot = Some(retarget(&self.list[i].raw, t, &others, quiet));
       }
     }
     let mut res: Vec<Raw> = Vec::with_capacity(self.list.len().max(tabs.len()));
@@ -387,15 +413,22 @@ fn yt_wire(key: &str) -> String {
 // an entry's feeds changed to `t`. a leg this app can't read is left as it is; one it can is rewritten only
 // when it now means something else (so `Fo_one` and a youtube url stay as written). the id follows the ext's
 // edit: the twitch name, else the kick slug, else the old id (kept when another entry has it)
-fn retarget(raw: &Raw, t: &Spec, others: &[&str]) -> Raw {
+fn retarget(raw: &Raw, t: &Spec, others: &[&str], quiet: &[&str]) -> Raw {
   let mut r = raw.clone();
   let old = spec(raw);
+  let (mut gone, mut back) = (Vec::new(), Vec::new());
   for (k, now, was, wire) in [
     ("twitch", &t.twitch, &old.twitch, t.twitch.clone()),
     ("kick", &t.kick, &old.kick, t.kick.clone()),
     ("youtube", &t.youtube, &old.youtube, yt_wire(&t.youtube)),
   ] {
     let unreadable = truthy(raw.get(k)) && was.is_empty();
+    // a chat the tab had and no longer has is taken out on purpose; one it has is not
+    if !now.is_empty() {
+      back.push(k);
+    } else if truthy(raw.get(k)) && !unreadable {
+      gone.push(k);
+    }
     if unreadable || now == was {
       continue;
     }
@@ -417,6 +450,7 @@ fn retarget(raw: &Raw, t: &Spec, others: &[&str]) -> Raw {
   if let Some(m) = more_for(raw, t, false) {
     r.insert("more".into(), m);
   }
+  legs_off::put(&mut r, legs_off::edited(raw, &gone, &back, quiet));
   prune_targets(&mut r);
   let id = if t.twitch.is_empty() { &t.kick } else { &t.twitch };
   if !id.is_empty() && !others.contains(&id.as_str()) {
@@ -447,6 +481,7 @@ fn fresh(t: &Spec, ids: &[&str], now_ms: i64) -> Raw {
   if let Some(m) = more_for(&r, t, true) {
     r.insert("more".into(), m);
   }
+  legs_off::put(&mut r, Vec::new());
   r
 }
 
@@ -456,6 +491,14 @@ mod tests {
 
   fn sp(t: &str, k: &str, y: &str) -> Spec {
     Spec::parse(t, k, y).unwrap()
+  }
+
+  // an entry as this app sends it: the one thing it adds to what came is the key it always writes
+  fn sent(mut v: Value) -> Value {
+    if v.get("legsOff").is_none() {
+      v["legsOff"] = json!([]);
+    }
+    v
   }
 
   fn fr(list: Value, rev: Option<f64>) -> Frame {
@@ -554,13 +597,13 @@ mod tests {
     assert_eq!(s.outbound(&tabs, 0), None);
     // reordered: the entries move whole, the rider keeps its place
     let out = s.outbound(&[tabs[1].clone(), tabs[0].clone()], 0).unwrap();
-    assert_eq!(out, [list[2].clone(), list[1].clone(), list[0].clone()]);
+    assert_eq!(out, [sent(list[2].clone()), sent(list[1].clone()), sent(list[0].clone())]);
     // a new tab is the ext's add-form shape
     let out = s.outbound(&[tabs[1].clone(), tabs[0].clone(), sp("", "", "@lofi")], 9).unwrap();
-    assert_eq!(out[3], json!({"id": "yt-9", "twitch": "", "kick": "", "youtube": "lofi", "more": []}));
+    assert_eq!(out[3], json!({"id": "yt-9", "twitch": "", "kick": "", "youtube": "lofi", "more": [], "legsOff": []}));
     // removed: gone, everything else as it was
     let out = s.outbound(&[tabs[0].clone()], 9).unwrap();
-    assert_eq!(out, [list[0].clone(), list[1].clone()]);
+    assert_eq!(out, [sent(list[0].clone()), sent(list[1].clone())]);
   }
 
   #[test]
@@ -580,7 +623,11 @@ mod tests {
     let out = s.apply_targets(&[(f.clone(), t.clone()), (x.clone(), Targets::default())]).unwrap();
     assert_eq!(out[0]["sendTargets"], json!({"twitch": true, "kick": true}), "every joined leg written out");
     assert_eq!(out[0]["preview"], json!(true));
-    assert_eq!(out[1], json!({"id": "x_q", "twitch": "x_q"}), "an untouched tab writes nothing");
+    assert_eq!(
+      out[1],
+      json!({"id": "x_q", "twitch": "x_q", "legsOff": []}),
+      "an untouched tab changes nothing but the key"
+    );
     assert_eq!(s.apply_targets(&[(f.clone(), t.clone())]), None, "nothing new, nothing sent");
     // our own echo of it changes nothing; reordering carries the choice with its entry
     assert!(s.inbound("me", fr(Value::Array(out), None)).is_none());
@@ -600,11 +647,11 @@ mod tests {
     let out = s.outbound(&[sp("fo_one", "fo_one", ""), sp("ch", "", "")], 0).unwrap();
     assert_eq!(
       out[0],
-      json!({"id": "fo_one", "twitch": "fo_one", "kick": "fo_one", "kickExplicit": true, "youtube": "", "sendTargets": {"kick": false}})
+      json!({"id": "fo_one", "twitch": "fo_one", "kick": "fo_one", "kickExplicit": true, "youtube": "", "sendTargets": {"kick": false}, "legsOff": []})
     );
     // twitch renamed on the entry with a feed we can't read: the id follows twitch, the UC leg stays
     let out = s.outbound(&[sp("fo_one", "fo_one", ""), sp("ch2", "", "")], 0).unwrap();
-    assert_eq!(out[1], json!({"id": "ch2", "twitch": "ch2", "youtube": "https://www.youtube.com/c/someone"}));
+    assert_eq!(out[1], sent(json!({"id": "ch2", "twitch": "ch2", "youtube": "https://www.youtube.com/c/someone"})));
   }
 
   // the ext's rule on sign-in: the account's list replaces the tabs you had, it is not merged
@@ -691,12 +738,12 @@ mod tests {
       json!([{"youtube": "https://www.youtube.com/c/oldname"}, {"kick": "sxb"}, {"twitch": "other"}])
     );
     assert_eq!(out[0]["sendTargets"], json!({"twitch": true, "kick:sxb": false}), "the dropped leg's choice is pruned");
-    assert_eq!(out[1], list[1]);
+    assert_eq!(out[1], sent(list[1].clone()));
     // an entry an older client wrote (no `more`) stays without it until an extra is added
     let out = s.outbound(&[want[0].clone(), sp("lone", "", "")], 0);
     assert_eq!(out, None);
     let out = s.outbound(&[want[0].clone(), sp("lone third", "", "")], 0).unwrap();
-    assert_eq!(out[1], json!({"id": "lone", "twitch": "lone", "more": [{"twitch": "third"}]}));
+    assert_eq!(out[1], json!({"id": "lone", "twitch": "lone", "more": [{"twitch": "third"}], "legsOff": []}));
   }
 
   #[test]
@@ -705,9 +752,99 @@ mod tests {
     let list = json!([{"id": "a", "twitch": "a", "more": [], "preview": true}]);
     s.inbound("me", fr(list, None));
     let out = s.outbound(&[sp("a b", "", "")], 0).unwrap();
-    assert_eq!(out, [json!({"id": "a", "twitch": "a", "more": [{"twitch": "b"}], "preview": true})]);
+    assert_eq!(out, [json!({"id": "a", "twitch": "a", "more": [{"twitch": "b"}], "preview": true, "legsOff": []})]);
     let out = s.outbound(&[sp("a", "", "")], 0).unwrap();
-    assert_eq!(out, [json!({"id": "a", "twitch": "a", "more": [], "preview": true})]);
+    assert_eq!(out, [json!({"id": "a", "twitch": "a", "more": [], "preview": true, "legsOff": []})]);
+  }
+
+  // legsOff: the chats a person took out of a tab stay out (model/legs_off.rs)
+  #[test]
+  fn a_chat_taken_out_is_marked_and_stays_out_through_the_account() {
+    let mut s = TabSync::default();
+    let list =
+      json!([{"id": "fo_one", "twitch": "fo_one", "kick": "fo_one", "kickExplicit": true, "youtube": "fo_one"}]);
+    let tabs = s.inbound("me", fr(list, Some(1.0))).unwrap();
+    assert_eq!(tabs, [sp("fo_one", "fo_one", "@fo_one")]);
+    // the list had no key: it is written now, `[]`, with the first change
+    let out = s.outbound(&[sp("fo_one", "", "@fo_one")], 0).unwrap();
+    assert_eq!(out[0]["legsOff"], json!(["kick"]), "the kick leg taken out is marked");
+    // the echo is ours; the account's copy carries the mark back to every app
+    assert!(s.inbound("me", fr(Value::Array(out.clone()), Some(2.0))).is_none());
+    assert_eq!(s.legs_off(&sp("fo_one", "", "@fo_one")), ["kick"]);
+    // a later change of the tab keeps it
+    let out = s.outbound(&[sp("fo_one", "", "")], 0).unwrap();
+    assert_eq!(out[0]["legsOff"], json!(["kick", "youtube"]));
+    // naming a chat again clears only it
+    let out = s.outbound(&[sp("fo_one", "fo_one", "")], 0).unwrap();
+    assert_eq!(out[0]["legsOff"], json!(["youtube"]));
+    assert_eq!(out[0]["kick"], json!("fo_one"));
+    let out = s.outbound(&[sp("fo_one", "fo_one", "@fo_one")], 0).unwrap();
+    assert_eq!(out[0]["legsOff"], json!([]), "adding it back clears it, and the key is still written");
+  }
+
+  #[test]
+  fn legs_off_round_trips_with_words_this_app_does_not_know() {
+    let mut s = TabSync::default();
+    let list = json!([
+      {"id": "a", "twitch": "a", "legsOff": ["youtube", "tiktok", "kick", 7, "kick"]},
+      {"id": "b", "twitch": "b", "legsOff": "kick"},
+      {"id": "c", "twitch": "c"},
+    ]);
+    let tabs = s.inbound("me", fr(list, None)).unwrap();
+    // read in the writers' order, the unknown word behind, a malformed value as none
+    assert_eq!(s.legs_off(&tabs[0]), ["kick", "youtube", "tiktok"]);
+    assert!(s.legs_off(&tabs[1]).is_empty());
+    // a reorder sends every entry whole, the key on each of them, the unknown word kept
+    let out = s.outbound(&[tabs[2].clone(), tabs[1].clone(), tabs[0].clone()], 0).unwrap();
+    assert_eq!(out[0]["legsOff"], json!([]));
+    assert_eq!(out[1]["legsOff"], json!([]));
+    assert_eq!(out[2]["legsOff"], json!(["kick", "youtube", "tiktok"]));
+    // the saved list keeps it between runs
+    let saved = s.saved("me");
+    let mut t = TabSync::default();
+    t.load("me", &saved);
+    assert_eq!(t.legs_off(&tabs[0]), ["kick", "youtube", "tiktok"]);
+  }
+
+  #[test]
+  fn an_incoming_tab_without_the_key_keeps_ours() {
+    let mut s = TabSync::default();
+    s.inbound(
+      "me",
+      fr(json!([{"id": "a", "twitch": "a", "legsOff": ["kick"]}, {"id": "b", "twitch": "b"}]), Some(1.0)),
+    );
+    // an older app's save: no key on either tab, and a changed rev
+    let got =
+      s.inbound("me", fr(json!([{"id": "a", "twitch": "a"}, {"id": "b", "twitch": "b", "youtube": "bbb"}]), Some(2.0)));
+    assert_eq!(got, Some(vec![sp("a", "", ""), sp("b", "", "@bbb")]));
+    assert_eq!(s.legs_off(&sp("a", "", "")), ["kick"]);
+    // a frame that has the key is taken as written, `[]` included
+    s.inbound("me", fr(json!([{"id": "a", "twitch": "a", "legsOff": []}]), Some(3.0)));
+    assert!(s.legs_off(&sp("a", "", "")).is_empty());
+  }
+
+  #[test]
+  fn a_chat_a_check_dropped_is_not_marked_as_taken_out() {
+    let mut s = TabSync::default();
+    s.inbound("me", fr(json!([{"id": "a", "twitch": "a", "kick": "a", "legsOff": []}]), Some(1.0)));
+    s.drop_unmarked("kick");
+    let out = s.outbound(&[sp("a", "", "")], 0).unwrap();
+    assert_eq!(out[0]["legsOff"], json!([]));
+    // the exception is for that one send
+    let mut s = TabSync::default();
+    s.inbound("me", fr(json!([{"id": "a", "twitch": "a", "kick": "a"}]), Some(1.0)));
+    s.drop_unmarked("kick");
+    let _ = s.outbound(&[sp("a", "", "")], 0);
+    let out = s.outbound(&[sp("a", "a", "")], 0).unwrap();
+    let out = s.outbound(&[sp("a", "", "")], 0).unwrap_or(out);
+    assert_eq!(out[0]["legsOff"], json!(["kick"]));
+  }
+
+  #[test]
+  fn a_new_tab_is_written_with_the_key() {
+    let mut s = TabSync::default();
+    let out = s.outbound(&[sp("a", "a", "")], 0).unwrap();
+    assert_eq!(out[0]["legsOff"], json!([]));
   }
 
   #[test]
@@ -726,7 +863,7 @@ mod tests {
     let out = s.outbound(&[sp("a b", "", "@yone @ytwo")], 5).unwrap();
     assert_eq!(
       out[0],
-      json!({"id": "a", "twitch": "a", "kick": "", "youtube": "yone", "more": [{"twitch": "b"}, {"youtube": "ytwo"}]})
+      json!({"id": "a", "twitch": "a", "kick": "", "youtube": "yone", "more": [{"twitch": "b"}, {"youtube": "ytwo"}], "legsOff": []})
     );
     assert_eq!(s.tabs(), [sp("a b", "", "@yone @ytwo")]);
   }

@@ -1,5 +1,6 @@
 // what the net hands the app: chat lines and relay frames land in their tabs, and every NetEvent has its answer here
 
+use super::tabs::spec_of;
 use super::{App, FLOOD_TAB, Tab};
 use crate::cosmetics::id::PaintId;
 use crate::emotes::Leg;
@@ -423,6 +424,10 @@ impl App {
     // a feed the tab already has is the tab's own: never a second kick leg, never one swapped under you
     let has = |p: Platform| self.tabs[i].sources.iter().any(|s| s.0 == p);
     let (kick, yt) = (kick.filter(|_| !has(Platform::Kick)), yt.filter(|_| !has(Platform::Youtube)));
+    // a chat taken out of the tab on purpose (on any device) is never filled back in
+    let off = self.tabsync.legs_off(&spec_of(&self.tabs[i]));
+    let (kick, yt) =
+      (kick.filter(|_| !off.iter().any(|l| l == "kick")), yt.filter(|_| !off.iter().any(|l| l == "youtube")));
     if kick.is_none() && yt.is_none() {
       return;
     }
