@@ -96,6 +96,10 @@ struct Run {
   plain: bool,
   // every line fed in: id → (feed, group)
   fed: HashMap<String, (usize, (i64, bool))>,
+  // per send: the legs the case has filed so far, the legs the server named, the highest count it announced
+  filed: HashMap<(i64, bool), BTreeSet<usize>>,
+  named: HashMap<(i64, bool), BTreeSet<usize>>,
+  top: HashMap<(i64, bool), u8>,
   tab: usize,
 }
 
@@ -131,7 +135,17 @@ impl Run {
       Some(x) => panic!("an account this runner does not know: {x}"),
     };
     let tab = a.tabs.iter().position(|t| t.name == first).expect("the case's tab");
-    Run { a, persona, room, plain, fed: HashMap::new(), tab }
+    Run {
+      a,
+      persona,
+      room,
+      plain,
+      fed: HashMap::new(),
+      filed: HashMap::new(),
+      named: HashMap::new(),
+      top: HashMap::new(),
+      tab,
+    }
   }
 
   fn login(&self, l: &Line) -> &'static str {
@@ -163,9 +177,32 @@ impl Run {
     }
   }
 
-  fn origin(&mut self, l: &Line) {
-    let ids = vec![(l.id().into(), l.send_id().into(), 0)];
-    self.a.on_net(NetEvent::HsOrigin { platform: platform(l.leg), key: KEYS[l.leg].into(), ids });
+  // the server's frame for these legs of one send, each naming how many chats the send went to
+  fn frame(&mut self, l: &Line, legs: &[usize], count: u8) {
+    for &leg in legs {
+      let id = format!("{}{}{}", leg, l.send, if l.stranger { "s" } else { "m" });
+      let ids = vec![(id.into(), l.send_id().into(), count)];
+      self.a.on_net(NetEvent::HsOrigin { platform: platform(leg), key: KEYS[leg].into(), ids });
+    }
+  }
+
+  // the server posted these legs of a send: it names each with how many chats the send went to (`legs` when the case
+  // says, else the legs filed so far in the case). when the count rises it names the earlier legs again with the new one
+  fn origin(&mut self, l: &Line, said: Option<i64>, own: &[usize], always: bool) {
+    let g = l.group();
+    let filed = self.filed.entry(g).or_default();
+    filed.extend(own);
+    let count = said.map_or(filed.len() as u8, |n| n as u8);
+    let named = self.named.entry(g).or_default();
+    let earlier: Vec<usize> = named.iter().copied().filter(|e| !own.contains(e)).collect();
+    named.extend(own);
+    let top = self.top.entry(g).or_default();
+    let rose = count > *top;
+    *top = (*top).max(count);
+    self.frame(l, own, count);
+    if rose || always {
+      self.frame(l, &earlier, count);
+    }
   }
 
   fn step(&mut self, s: &Map<String, Value>) {
@@ -187,20 +224,31 @@ impl Run {
         self.echo(&line(s));
       }
       "origin" => {
-        only(s, &["at", "in", "leg", "send", "by"], kind);
-        self.origin(&line(s));
+        only(s, &["at", "in", "leg", "send", "by", "legs"], kind);
+        let l = line(s);
+        self.origin(&l, num(s, "legs"), &[l.leg], false);
       }
       "tag" => {
         only(s, &["at", "in", "send", "by", "words"], kind);
         self.a.on_net(NetEvent::Origin(text(s, "words").unwrap_or("hi").into()));
       }
       "seed" => {
-        only(s, &["at", "in", "sees"], kind);
-        for p in s["sees"].as_array().expect("sees is a list") {
-          let mut o = Map::new();
-          o.insert("leg".into(), p.clone());
-          self.origin(&line(&o));
+        only(s, &["at", "in", "send", "by", "sees", "legs"], kind);
+        let sees: Vec<usize> = s["sees"]
+          .as_array()
+          .expect("sees is a list")
+          .iter()
+          .map(|p| leg_of(p.as_str().expect("a platform")))
+          .collect();
+        let mut o = Map::new();
+        for k in ["send", "by"] {
+          if let Some(v) = s.get(k) {
+            o.insert(k.into(), v.clone());
+          }
         }
+        // the answer names every leg it sees, and every leg announced before, each with the send's count
+        o.insert("leg".into(), "twitch".into()); // only the send's number and whose it is are read from it
+        self.origin(&line(&o), num(s, "legs"), &sees, true);
       }
       "history" | "replay" => {
         only(s, &["at", "in", "rows"], kind);
@@ -229,7 +277,7 @@ impl Run {
   }
 
   // the rows the tab shows, top to bottom: (mark, legs it stands for, whose name)
-  fn rows(&self) -> Vec<(String, Vec<String>, String)> {
+  fn rows(&self) -> Rows {
     let t = &self.a.tabs[self.tab];
     let shown: Vec<&Message> = t.view.shown_msgs().collect();
     let on_screen: BTreeSet<&str> = shown.iter().map(|m| &*m.id).collect();
@@ -258,63 +306,58 @@ impl Run {
             legs.insert(platform(*leg).name());
           }
         }
-        (mark.into(), legs.into_iter().map(Into::into).collect(), if me { "me" } else { "stranger" }.into())
+        (
+          mark.into(),
+          legs.into_iter().map(Into::into).collect(),
+          if me { "me" } else { "stranger" }.into(),
+          m.body.to_string(),
+        )
       })
       .collect()
   }
 }
 
-fn want(rows: &Value) -> Vec<(String, Vec<String>, String)> {
+fn want(rows: &Value) -> Rows {
   rows
     .as_array()
     .expect("rows is a list")
     .iter()
     .map(|r| {
       let o = r.as_object().expect("a row is an object");
-      only(o, &["mark", "legs", "who"], "row");
+      only(o, &["mark", "legs", "who", "words"], "row");
       let legs =
         o["legs"].as_array().expect("legs is a list").iter().map(|l| l.as_str().expect("a leg").to_owned()).collect();
-      (o["mark"].as_str().expect("mark").to_owned(), legs, o["who"].as_str().expect("who").to_owned())
+      (
+        o["mark"].as_str().expect("mark").to_owned(),
+        legs,
+        o["who"].as_str().expect("who").to_owned(),
+        o.get("words").map_or(String::new(), |w| w.as_str().expect("words").to_owned()),
+      )
     })
     .collect()
 }
 
-type Rows = Vec<(String, Vec<String>, String)>;
+type Rows = Vec<(String, Vec<String>, String, String)>;
 
 // the ways this app may draw differently, as the contract names them (the site's docs/send-fold.md, "ways a client
 // may draw differently"). nothing else changes the compare. the third is the wait of own_wait.rs: a look is taken once
 // a line of yours from another device has waited for heatsync's word (`Run::wait_over`), as the extension's does
 // a line you sent that no platform has answered is not in the list (this app draws no local copy): rows with no legs are left out
 const PENDING_ELSEWHERE: bool = true;
-// the contract's [H] on a row standing for ONE leg is the retired "sent through heatsync" rule. the owner's rule
-// (2026-12-26): [H] is a row of two or more legs of one send (or your own fan-out to two or more, known only to the
-// app that sent it), else the chat's letter. so a one-leg row's mark is not compared: its [H] reads as its leg's letter.
-// rows of two or more legs are still compared exactly (tests_hsorigin holds the one-leg cases)
-const ONE_LEG_H_IS_RETIRED: bool = true;
 // a live line lands where it arrived, not by the platform's clock: rows compare as a set, the count still has to match
 const ARRIVAL_ORDER: bool = true;
 
-fn letter_of_one_leg(rows: &Rows) -> Rows {
-  let letter = |leg: &str| match leg {
-    "twitch" => "T",
-    "kick" => "K",
-    _ => "Y",
-  };
-  let mut rows = rows.clone();
-  for r in rows.iter_mut().filter(|r| r.0 == "H" && r.1.len() == 1) {
-    r.0 = letter(&r.1[0]).into();
-  }
-  rows
-}
-
 fn same(got: &Rows, want: &Rows) -> bool {
-  let (got, want) =
-    if ONE_LEG_H_IS_RETIRED { (letter_of_one_leg(got), letter_of_one_leg(want)) } else { (got.clone(), want.clone()) };
-  let mut want = want;
+  // the words are compared only when the case names them (it has several texts)
+  let words = want.iter().any(|r| !r.3.is_empty());
+  let mut want = want.clone();
   if PENDING_ELSEWHERE {
     want.retain(|r| !r.1.is_empty());
   }
   let mut got = got.clone();
+  if !words {
+    got.iter_mut().for_each(|r| r.3.clear());
+  }
   if ARRIVAL_ORDER {
     got.sort();
     want.sort();
@@ -343,9 +386,9 @@ fn play(case: &Map<String, Value>) -> Result<(), String> {
 // every case that does not match, by name
 fn judge() -> Vec<String> {
   let file: Value = serde_json::from_str(FILE).expect("the vector file is json");
-  assert_eq!(file["version"], 1, "a version this runner does not know");
+  assert_eq!(file["version"], 2, "a version this runner does not know");
   let cases = file["cases"].as_array().expect("cases");
-  assert_eq!(cases.len(), 238, "the vendored file's case count");
+  assert_eq!(cases.len(), 249, "the vendored file's case count");
   let mut bad = Vec::new();
   for c in cases {
     let c = c.as_object().expect("a case is an object");
