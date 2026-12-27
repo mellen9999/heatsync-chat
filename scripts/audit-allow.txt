@@ -1,0 +1,2 @@
+# advisories accepted for a while: "<id> <accepted until yyyy-mm-dd> <why it does not reach us>". see scripts/audit.sh
+RUSTSEC-2026-0724 2027-03-27 zbus 5.19.0 (added 2026-12-27): an unknown header field on a d-bus message can cut us off from d-bus. only the screen-reader bridge (accesskit_unix, via atspi) uses it, and only talks to the user's own session bus; worst case the bridge drops off. accesskit_unix 0.24.2 (latest) still pins zbus 5; revisit when accesskit moves to zbus 6
