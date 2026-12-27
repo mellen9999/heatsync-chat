@@ -556,7 +556,7 @@ mod tests {
     assert_eq!(wanted.len(), 2);
     let px = |rgb: u32| Frame {
       rgba: [rgb.to_le_bytes()[0], rgb.to_le_bytes()[1], rgb.to_le_bytes()[2], 255].repeat(28 * 28).into(),
-      delay_ms: 50,
+      delay_ms: 60_000,
     };
     for (id, _, h) in wanted {
       let frames = if id == 0 { vec![px(0xff), px(0xff00)] } else { vec![px(0xff0000)] };
@@ -566,10 +566,10 @@ mod tests {
     let r = draw(&mut c, &mut res, area, &mut p, "").unwrap();
     assert_eq!(r, area);
     assert!(p.view.next_anim().is_some());
-    // before the next flip is due nothing is repainted
+    // before the next flip is due nothing is repainted (a minute out: no runner is slow enough to race it)
     assert!(draw(&mut c, &mut res, area, &mut p, "").is_none());
-    // once due, only the animated cell's rect is damaged, not the whole picker
-    std::thread::sleep(std::time::Duration::from_millis(120));
+    // once due (pinned, not waited for), only the animated cell's rect is damaged, not the whole picker
+    p.view.due = Some(Instant::now());
     let r = draw(&mut c, &mut res, area, &mut p, "").unwrap();
     assert!(r.w <= 32 && r.h <= 32, "{r:?}");
     assert!(p.view.next_anim().is_some());
