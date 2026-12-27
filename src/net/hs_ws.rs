@@ -15,6 +15,7 @@ use tokio_tungstenite::tungstenite::Message as Ws;
 mod more;
 mod seq;
 mod tags;
+mod ytask;
 
 use super::http::ws_connect;
 use super::pulse::{self, Pulse};
@@ -109,6 +110,8 @@ struct State {
   // last `_seq` seen per room we are in, so the server can replay what we missed (seq.rs)
   seqs: seq::Seqs,
   yt_status: HashMap<Box<str>, Box<str>>,
+  // when each youtube feed that is not live is next asked again (ytask.rs)
+  yt_asks: ytask::Asks,
   // the video each youtube feed was answered with (`youtube:status` videoId): what `youtube:unsubscribe` names
   yt_video: HashMap<Box<str>, Box<str>>,
   gate: Gate,
@@ -292,6 +295,7 @@ fn apply(st: &mut State, c: Cmd) -> Vec<Value> {
       st.yt.remove(&h);
       let feed = yt_feed(&h);
       st.yt_status.remove(&feed);
+      st.yt_asks.forget(&feed);
       let mut out = Vec::new();
       // the server lets go of a video only when told (`youtube:unsubscribe`), and only this feed's video: another
       // feed on the same video keeps it
@@ -463,8 +467,17 @@ async fn session(
         }
       }
       _ = look.tick() => {
-        if pulse.dead(Instant::now()) {
+        let now = Instant::now();
+        if pulse.dead(now) {
           out.status(t("net1.hs.quiet"));
+          return End::Reconnect;
+        }
+        // a youtube tab that is not live is asked again now and then: nothing is pushed when its channel goes live
+        let feeds: Vec<(Box<str>, &Box<str>)> = st.yt.iter().map(|h| (yt_feed(h), h)).collect();
+        if let Some(h) = st.yt_asks.due(feeds.iter().map(|(f, _)| &**f), now)
+          && let Some((_, handle)) = feeds.iter().find(|(f, _)| **f == *h)
+          && tx.send(Ws::text(yt_sub(handle).to_string())).await.is_err()
+        {
           return End::Reconnect;
         }
       }
@@ -646,6 +659,7 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
         // a status with no video (not live, an error) says the feed holds none now
         None => _ = st.yt_video.remove(&key),
       }
+      st.yt_asks.note(&key, &status, Instant::now());
       if st.yt_status.get(&key) == Some(&status) {
         return None;
       }

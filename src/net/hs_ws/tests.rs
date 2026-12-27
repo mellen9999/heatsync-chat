@@ -1568,3 +1568,33 @@ fn a_hype_train_is_two_lines_in_its_own_room_only() {
   );
   assert!(st.unknown.is_empty(), "both are read now");
 }
+
+// the server pushes nothing when a youtube channel goes live after its tab asked: a status that says "not there now"
+// puts the feed on the list of those asked again, whatever the frames' own dedup says, and one that is up takes it off
+#[test]
+fn a_youtube_status_that_is_not_live_is_asked_again_and_a_live_one_is_not() {
+  let (tx, _rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  apply(&mut st, Cmd::YtSub("@Chan".into()));
+  let status = |s: &str| json!({"type": "youtube:status", "channelId": "@chan", "videoId": "", "status": s});
+  let later = |secs: u64| Instant::now() + Duration::from_secs(secs);
+  let ask = |st: &mut State, secs: u64| st.yt_asks.due(["@chan"].into_iter(), later(secs)).map(str::to_owned);
+  dispatch(&status("not-live"), &mut st, &out);
+  assert_eq!(ask(&mut st, 10), None);
+  assert_eq!(ask(&mut st, 95).as_deref(), Some("@chan"));
+  // the same word again is no news to the tab, but it is an answer: the wait starts over
+  dispatch(&status("not-live"), &mut st, &out);
+  assert_eq!(ask(&mut st, 100), None);
+  dispatch(
+    &json!({"type": "youtube:status", "channelId": "@chan", "videoId": "vid_AAAAAAA", "status": "connected"}),
+    &mut st,
+    &out,
+  );
+  assert_eq!(ask(&mut st, 9999), None, "up: nothing to ask");
+  dispatch(&status("ended"), &mut st, &out);
+  // (the clock is faked by adding to now: the asks above moved the last one to 9999s ahead)
+  assert_eq!(ask(&mut st, 9999 + 95).as_deref(), Some("@chan"), "a stream that ended is asked about too");
+  apply(&mut st, Cmd::YtUnsub("@Chan".into()));
+  assert_eq!(ask(&mut st, 99999), None, "closed: never asked");
+}
