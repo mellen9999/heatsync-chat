@@ -1355,6 +1355,19 @@ fn another_refusal_leaves_the_socket_alone() {
   assert!(end.is_none() && st.socket_authed);
 }
 
+// a youtube send answered "sign in" on the socket is not a sign-out of this one: the socket stays as it was, the frame
+// is read on purpose (not an unknown type), and nothing leaves for the app (it sends youtube over http, each send its own)
+#[test]
+fn a_youtube_send_result_on_the_socket_leaves_everything_alone() {
+  let mut st = State { token: Some("t".into()), socket_authed: true, ..State::default() };
+  let (tx, rx) = std::sync::mpsc::channel();
+  let frame = json!({"type": "chat:send_youtube_result", "ok": false, "error": "auth_required", "reqId": 4});
+  assert!(dispatch(&frame, &mut st, &Out::Pipe(tx)).is_none());
+  assert!(st.socket_authed && st.token.is_some());
+  assert!(!st.unknown.contains_key("chat:send_youtube_result"));
+  assert!(rx.try_recv().is_err());
+}
+
 // the last day of a kick room's subs, gifts and kicks arrives once, when the room opens: history rows in that
 // room, each under the id and time its live frame carries, as the site, ext and terminal draw them
 #[test]

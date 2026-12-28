@@ -101,6 +101,10 @@ pub(super) fn more(ty: &str, v: &Value, st: &mut State, out: &Out) -> Option<End
     "you:changed" => crate::net::pushed::note_changed(v).and_then(|id| send(NetEvent::NoteChanged(id))),
     // read on purpose and dropped: the answer to our keepalive, and the site's viewer count
     "pong" | "presence:count" => None,
+    // the answer to a youtube send made over the socket (`ok`, `error`, the send's `reqId`): this app sends youtube
+    // over http, where each answer is its own request's, so a result here is no send of ours and says nothing
+    // about the sign-in, the socket or any other platform
+    "chat:send_youtube_result" => None,
     // the server refused a frame because this socket is not signed in: the tag it answers is kept for the next
     // sign-in (tags.rs) and the socket starts fresh, which signs in again as it opens. refusals of anything
     // else (a rate limit, a ban) say nothing about the sign-in and are left alone
