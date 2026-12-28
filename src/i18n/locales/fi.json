@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "käyttö: /tabs top, bottom, left tai right",
  "app.input.usage_zoom": "käyttö: /zoom 1.5 (väliltä 0.9–3)",
  "app.input.whisper": "/w käyttäjä viesti kuiskaa · /dm käyttäjä viesti lähettää DM:n",
- "app.input.whisper_to": "kirjoita kohteelle {to}· /w käyttäjä viesti · /dm käyttäjä viesti",
+ "app.input.whisper_to": "kirjoita kohteelle {to} · /w käyttäjä viesti · /dm käyttäjä viesti",
  "app.link.none": "tuolla rivillä ei ole linkkiä",
  "app.logged_in_as": "kirjautunut: {name}",
  "app.logged_in_as_on": "kirjautunut: {name} ({platform})",

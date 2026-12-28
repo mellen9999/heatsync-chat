@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "użycie: /tabs top, bottom, left lub right",
  "app.input.usage_zoom": "użycie: /zoom 1.5 (od 0.9 do 3)",
  "app.input.whisper": "/w nick wiad — whisper · /dm nick wiad — dm",
- "app.input.whisper_to": "pisz do {to}· /w nick wiad · /dm nick wiad",
+ "app.input.whisper_to": "pisz do {to} · /w nick wiad · /dm nick wiad",
  "app.link.none": "brak linku w tej linii",
  "app.logged_in_as": "zalogowany jako {name}",
  "app.logged_in_as_on": "zalogowany jako {name} ({platform})",

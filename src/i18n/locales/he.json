@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "שימוש: /tabs top, bottom, left או right",
  "app.input.usage_zoom": "שימוש: /zoom 1.5 (כל ערך מ-0.9 עד 3)",
  "app.input.whisper": "/w משתמש הודעה ל-whisper · /dm משתמש הודעה ל-DM",
- "app.input.whisper_to": "הקלד אל {to}· /w משתמש הודעה · /dm משתמש הודעה",
+ "app.input.whisper_to": "הקלד אל {to} · /w משתמש הודעה · /dm משתמש הודעה",
  "app.link.none": "אין קישור בשורה הזו",
  "app.logged_in_as": "מחובר בתור {name}",
  "app.logged_in_as_on": "מחובר בתור {name} ({platform})",

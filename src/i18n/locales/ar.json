@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "الاستخدام: /tabs top أو bottom أو left أو right",
  "app.input.usage_zoom": "الاستخدام: /zoom 1.5 (أي قيمة من 0.9 إلى 3)",
  "app.input.whisper": "/w user msg للهمس · /dm user msg للرسالة الخاصة",
- "app.input.whisper_to": "اكتب إلى {to}· /w user msg · /dm user msg",
+ "app.input.whisper_to": "اكتب إلى {to} · /w user msg · /dm user msg",
  "app.link.none": "لا رابط في هذا السطر",
  "app.logged_in_as": "مسجّل الدخول باسم {name}",
  "app.logged_in_as_on": "مسجّل الدخول باسم {name} ({platform})",

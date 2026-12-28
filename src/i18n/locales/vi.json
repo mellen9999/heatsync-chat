@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "cách dùng: /tabs top, bottom, left hoặc right",
  "app.input.usage_zoom": "cách dùng: /zoom 1.5 (từ 0.9 đến 3)",
  "app.input.whisper": "/w user msg để whisper · /dm user msg để dm",
- "app.input.whisper_to": "gõ gửi {to}· /w user msg · /dm user msg",
+ "app.input.whisper_to": "gõ gửi {to} · /w user msg · /dm user msg",
  "app.link.none": "dòng đó không có liên kết",
  "app.logged_in_as": "đã đăng nhập là {name}",
  "app.logged_in_as_on": "đã đăng nhập là {name} ({platform})",

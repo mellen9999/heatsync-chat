@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "kullanım: /tabs top, bottom, left veya right",
  "app.input.usage_zoom": "kullanım: /zoom 1.5 (0.9 ile 3 arası)",
  "app.input.whisper": "/w kullanıcı mesaj ile fısılda · /dm kullanıcı mesaj ile dm at",
- "app.input.whisper_to": "{to} için yaz· /w kullanıcı mesaj · /dm kullanıcı mesaj",
+ "app.input.whisper_to": "{to} için yaz · /w kullanıcı mesaj · /dm kullanıcı mesaj",
  "app.link.none": "o satırda link yok",
  "app.logged_in_as": "{name} olarak giriş yapıldı",
  "app.logged_in_as_on": "{name} olarak giriş yapıldı ({platform})",

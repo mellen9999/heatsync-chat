@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "usage : /tabs top, bottom, left ou right",
  "app.input.usage_zoom": "usage : /zoom 1.5 (de 0.9 à 3)",
  "app.input.whisper": "/w user msg pour chuchoter · /dm user msg pour un dm",
- "app.input.whisper_to": "tape à {to}· /w user msg · /dm user msg",
+ "app.input.whisper_to": "tape à {to} · /w user msg · /dm user msg",
  "app.link.none": "aucun lien sur cette ligne",
  "app.logged_in_as": "connecté en tant que {name}",
  "app.logged_in_as_on": "connecté en tant que {name} ({platform})",

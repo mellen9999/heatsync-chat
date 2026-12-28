@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "uso: /tabs top, bottom, left ou right",
  "app.input.usage_zoom": "uso: /zoom 1.5 (qualquer valor de 0.9 a 3)",
  "app.input.whisper": "/w user msg para sussurrar · /dm user msg para dm",
- "app.input.whisper_to": "escreve para {to}· /w user msg · /dm user msg",
+ "app.input.whisper_to": "escreve para {to} · /w user msg · /dm user msg",
  "app.link.none": "sem link nessa linha",
  "app.logged_in_as": "sessão iniciada como {name}",
  "app.logged_in_as_on": "sessão iniciada como {name} ({platform})",

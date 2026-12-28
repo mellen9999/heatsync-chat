@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "χρήση: /tabs top, bottom, left ή right",
  "app.input.usage_zoom": "χρήση: /zoom 1.5 (από 0.9 έως 3)",
  "app.input.whisper": "/w user msg για whisper · /dm user msg για dm",
- "app.input.whisper_to": "γράψε στον {to}· /w user msg · /dm user msg",
+ "app.input.whisper_to": "γράψε στον {to} · /w user msg · /dm user msg",
  "app.link.none": "δεν υπάρχει σύνδεσμος σε αυτή τη γραμμή",
  "app.logged_in_as": "συνδεδεμένος ως {name}",
  "app.logged_in_as_on": "συνδεδεμένος ως {name} ({platform})",

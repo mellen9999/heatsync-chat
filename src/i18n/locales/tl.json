@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "gamit: /tabs top, bottom, left o right",
  "app.input.usage_zoom": "gamit: /zoom 1.5 (kahit anong 0.9 hanggang 3)",
  "app.input.whisper": "/w user msg para mag-whisper · /dm user msg para mag-dm",
- "app.input.whisper_to": "mag-type kay {to}· /w user msg · /dm user msg",
+ "app.input.whisper_to": "mag-type kay {to} · /w user msg · /dm user msg",
  "app.link.none": "walang link sa linyang iyon",
  "app.logged_in_as": "naka-login bilang {name}",
  "app.logged_in_as_on": "naka-login bilang {name} ({platform})",

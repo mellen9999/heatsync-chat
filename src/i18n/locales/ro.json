@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "folosire: /tabs top, bottom, left sau right",
  "app.input.usage_zoom": "folosire: /zoom 1.5 (orice între 0.9 și 3)",
  "app.input.whisper": "/w user msg pentru whisper · /dm user msg pentru dm",
- "app.input.whisper_to": "scrie către {to}· /w user msg · /dm user msg",
+ "app.input.whisper_to": "scrie către {to} · /w user msg · /dm user msg",
  "app.link.none": "niciun link pe linia aceea",
  "app.logged_in_as": "conectat ca {name}",
  "app.logged_in_as_on": "conectat ca {name} ({platform})",

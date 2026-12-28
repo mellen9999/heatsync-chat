@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "pakai: /tabs top, bottom, left atau right",
  "app.input.usage_zoom": "pakai: /zoom 1.5 (apa saja dari 0.9 sampai 3)",
  "app.input.whisper": "/w user pesan untuk whisper · /dm user pesan untuk dm",
- "app.input.whisper_to": "ketik ke {to}· /w user pesan · /dm user pesan",
+ "app.input.whisper_to": "ketik ke {to} · /w user pesan · /dm user pesan",
  "app.link.none": "tidak ada tautan di baris itu",
  "app.logged_in_as": "masuk sebagai {name}",
  "app.logged_in_as_on": "masuk sebagai {name} ({platform})",

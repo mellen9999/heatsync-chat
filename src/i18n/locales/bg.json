@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "употреба: /tabs top, bottom, left или right",
  "app.input.usage_zoom": "употреба: /zoom 1.5 (от 0.9 до 3)",
  "app.input.whisper": "/w user msg за whisper · /dm user msg за dm",
- "app.input.whisper_to": "пиши до {to}· /w user msg · /dm user msg",
+ "app.input.whisper_to": "пиши до {to} · /w user msg · /dm user msg",
  "app.link.none": "няма линк на този ред",
  "app.logged_in_as": "влязъл като {name}",
  "app.logged_in_as_on": "влязъл като {name} ({platform})",

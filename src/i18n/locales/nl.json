@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "gebruik: /tabs top, bottom, left of right",
  "app.input.usage_zoom": "gebruik: /zoom 1.5 (alles van 0.9 tot 3)",
  "app.input.whisper": "/w user msg om te whisperen · /dm user msg voor een dm",
- "app.input.whisper_to": "typ naar {to}· /w user msg · /dm user msg",
+ "app.input.whisper_to": "typ naar {to} · /w user msg · /dm user msg",
  "app.link.none": "geen link in die regel",
  "app.logged_in_as": "ingelogd als {name}",
  "app.logged_in_as_on": "ingelogd als {name} ({platform})",

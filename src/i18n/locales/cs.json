@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "použití: /tabs top, bottom, left nebo right",
  "app.input.usage_zoom": "použití: /zoom 1.5 (cokoli od 0.9 do 3)",
  "app.input.whisper": "/w user msg pro whisper · /dm user msg pro dm",
- "app.input.whisper_to": "piš pro {to}· /w user msg · /dm user msg",
+ "app.input.whisper_to": "piš pro {to} · /w user msg · /dm user msg",
  "app.link.none": "na tom řádku není odkaz",
  "app.logged_in_as": "přihlášen jako {name}",
  "app.logged_in_as_on": "přihlášen jako {name} ({platform})",

@@ -263,7 +263,7 @@ app.input.usage_tabcounter	57b5189d	ff5de303
 app.input.usage_tabs	819e7b75	249fc95f
 app.input.usage_zoom	e77c2d3a	827477e6
 app.input.whisper	be53f69a	c04f4243
-app.input.whisper_to	32f55ec7	8b663108
+app.input.whisper_to	d4f177dd	78247aa4
 app.link.none	c9038ab2	16d112a0
 app.logged_in_as	f8f52aa3	9e592c3b
 app.logged_in_as_on	6812eda9	72be5d2f

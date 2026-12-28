@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "використання: /tabs top, bottom, left або right",
  "app.input.usage_zoom": "використання: /zoom 1.5 (від 0.9 до 3)",
  "app.input.whisper": "/w user msg — шепіт · /dm user msg — dm",
- "app.input.whisper_to": "пиши до {to}· /w user msg · /dm user msg",
+ "app.input.whisper_to": "пиши до {to} · /w user msg · /dm user msg",
  "app.link.none": "у цьому рядку немає посилання",
  "app.logged_in_as": "ти ввійшов як {name}",
  "app.logged_in_as_on": "ти ввійшов як {name} ({platform})",

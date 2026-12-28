@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "วิธีใช้: /tabs top, bottom, left หรือ right",
  "app.input.usage_zoom": "วิธีใช้: /zoom 1.5 (0.9 ถึง 3)",
  "app.input.whisper": "/w user msg เพื่อกระซิบ · /dm user msg เพื่อ dm",
- "app.input.whisper_to": "พิมพ์ถึง {to}· /w user msg · /dm user msg",
+ "app.input.whisper_to": "พิมพ์ถึง {to} · /w user msg · /dm user msg",
  "app.link.none": "ข้อความนั้นไม่มีลิงก์",
  "app.logged_in_as": "ล็อกอินเป็น {name}",
  "app.logged_in_as_on": "ล็อกอินเป็น {name} ({platform})",

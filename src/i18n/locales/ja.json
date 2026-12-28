@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "使い方: /tabs top, bottom, left か right",
  "app.input.usage_zoom": "使い方: /zoom 1.5 (0.9 から 3 まで)",
  "app.input.whisper": "/w user msg で whisper · /dm user msg で dm",
- "app.input.whisper_to": "入力して {to} へ· /w user msg · /dm user msg",
+ "app.input.whisper_to": "入力して {to} へ · /w user msg · /dm user msg",
  "app.link.none": "その行にリンクなし",
  "app.logged_in_as": "{name} としてログイン中",
  "app.logged_in_as_on": "{name} ({platform}) としてログイン中",

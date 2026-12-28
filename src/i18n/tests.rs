@@ -179,6 +179,32 @@ fn the_thread_hint_ends_with_the_way_back_in_every_language() {
   }
 }
 
+// the empty message box's words, the same in the extension, the terminal app and the site (their tests pin the same
+// lines): change one here and the others follow, or this fails and says which
+#[test]
+fn the_empty_box_says_the_words_every_app_says() {
+  let want = [
+    ("app.input.lead", "type to chat"),
+    ("app.input.lead_as", "{lead} as {name}"),
+    ("app.hint.login", "ctrl-l log in"),
+    ("app.input.mentions", "enter or click opens its channel"),
+    ("app.input.whisper", "/w user msg \u{b7} /dm user msg"),
+    ("app.input.whisper_to", "type to {to} \u{b7} /w user msg \u{b7} /dm user msg"),
+    ("app.feed.hint_post", "post to heatsync..."),
+    ("app.input.send_to", "send to {name}"),
+    ("app.input.send_to_many", "send to {n}: {list}"),
+    ("app.input.reply_in", "reply to @{user} in {chan}"),
+    ("chat1.lock.banned", "you are banned from this channel"),
+    ("chat1.lock.timeout_left", "you are timed out \u{b7} {left} left"),
+    ("chat1.lock.followers", "followers-only mode \u{2014} follow the channel to chat"),
+    ("chat1.lock.subs", "subscribers-only \u{2014} sub to chat here"),
+    ("chat1.lock.emote", "emote-only mode \u{2014} message must be all emotes"),
+  ];
+  for (k, en) in want {
+    assert_eq!(raw(lang::EN, k), Some(en), "{k}");
+  }
+}
+
 fn sources(dir: &std::path::Path, out: &mut Vec<String>) {
   for e in std::fs::read_dir(dir).unwrap().flatten() {
     let p = e.path();

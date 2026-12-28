@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "brug: /tabs top, bottom, left eller right",
  "app.input.usage_zoom": "brug: /zoom 1.5 (alt fra 0.9 til 3)",
  "app.input.whisper": "/w bruger besked for whisper · /dm bruger besked for dm",
- "app.input.whisper_to": "skriv til {to}· /w bruger besked · /dm bruger besked",
+ "app.input.whisper_to": "skriv til {to} · /w bruger besked · /dm bruger besked",
  "app.link.none": "intet link på den linje",
  "app.logged_in_as": "logget ind som {name}",
  "app.logged_in_as_on": "logget ind som {name} ({platform})",

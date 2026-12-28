@@ -257,7 +257,7 @@
  "app.input.usage_tabs": "用法：/tabs top、bottom、left 或 right",
  "app.input.usage_zoom": "用法：/zoom 1.5（0.9 到 3 之間皆可）",
  "app.input.whisper": "/w user msg 傳私語 · /dm user msg 傳私訊",
- "app.input.whisper_to": "輸入內容傳給 {to}· /w user msg · /dm user msg",
+ "app.input.whisper_to": "輸入內容傳給 {to} · /w user msg · /dm user msg",
  "app.link.none": "該行沒有連結",
  "app.logged_in_as": "已登入為 {name}",
  "app.logged_in_as_on": "已登入為 {name}（{platform}）",
