@@ -41,7 +41,7 @@ fn headless_stream_everywhere() {
   app.on_stream(line("x_q"));
   assert_eq!(n(&app, fo_one), before.0 + 2);
   assert!(app.tabs[x_q].event && !app.tabs[fo_one].event);
-  // the terminal's look: name in its color, `→ switched to Chess` in cyan on the olive row
+  // the terminal's look: name in its color, `● switched to Chess`, green dot and words, on the olive row
   app.on_stream(Line {
     color: Some(0x00ff00),
     tone: Tone::Switch,
@@ -64,9 +64,53 @@ fn headless_stream_everywhere() {
     let rows = (area.y.max(0) as usize..area.bottom().max(0) as usize).flat_map(|y| &app.canvas.px[y * w..(y + 1) * w]);
     rows.filter(|&&p| d(p, 16) < 0x30 && d(p, 8) < 0x30 && d(p, 0) < 0x30).count()
   };
-  assert!(near(0x00ff00) > 50, "the went-live label in green");
-  assert!(near(crate::ui::theme::cyan()) > 50, "the switch in cyan");
+  assert!(near(crate::ui::theme::green()) > 50, "the dot, the label and the game are green, the name too");
+  assert_eq!(near(crate::ui::theme::red()), 0, "no red left on a stream row");
+  assert_eq!(near(crate::ui::theme::cyan()), 0, "no cyan left on a stream row");
   crate::bench::dump(&app.canvas);
+}
+
+// a went-live row and a switched-to row are one look, each drawn alone: the olive row, the dot, the label and
+// the game green, the title white (went live only), the name on a black cutout, nothing cyan in the words
+//   cargo test -j2 --release a_went_live_row_and_a_switched_row_wear_one_look
+#[test]
+fn a_went_live_row_and_a_switched_row_wear_one_look() {
+  use crate::model::stream_events::{Line, Tone};
+  let rows = |l: Line| {
+    let (net, _asked) = Net::tap();
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    app.dpi = 1.0;
+    app.res.set_scale(app.scale());
+    app.canvas.resize(720, 200);
+    app.relayout_body();
+    app.on_stream(Line { color: Some(0xff00ff), ..l });
+    app.tabs[0].view.resize(720);
+    app.redraw();
+    let (c, a) = (&app.canvas, app.chat_area());
+    let probe = a.x + a.w * 3 / 4;
+    let px: Vec<u32> = (a.y.max(0)..a.bottom())
+      .filter(|&y| c.px[(y * c.w + probe) as usize] == crate::ui::theme::fill_olive())
+      .flat_map(|y| (a.x..a.right()).map(move |x| c.px[(y * c.w + x) as usize]))
+      .collect();
+    px
+  };
+  let near = |px: &[u32], rgb: u32| {
+    let d = |p: u32, s: u32| ((p >> s) & 0xff).abs_diff((rgb >> s) & 0xff);
+    px.iter().filter(|&&p| d(p, 16) < 0x30 && d(p, 8) < 0x30 && d(p, 0) < 0x30).count()
+  };
+  let mut live = Line::went_live(Platform::Twitch, "fo_one", "Chess");
+  live.title = "rated blitz".into();
+  let sw = Line::switched(Platform::Twitch, "fo_one", "Go", "Chess");
+  assert_eq!(sw.tone, Tone::Switch);
+  let (a, b) = (rows(live), rows(sw));
+  for (name, px) in [("went live", &a), ("switched to", &b)] {
+    assert!(!px.is_empty(), "{name}: the row is olive");
+    assert_eq!(near(px, crate::ui::theme::red()), 0, "{name}: no red (it does not read on olive)");
+    assert!(near(px, crate::ui::theme::green()) > 50, "{name}: the dot, the label and the game are green");
+    assert_eq!(near(px, crate::ui::theme::cyan()), 0, "{name}: nothing cyan");
+    assert!(near(px, 0x000000) > 0, "{name}: the name sits on a black cutout");
+  }
+  assert!(near(&a, 0xffffff) > near(&b, 0xffffff), "only the went-live row carries a white title");
 }
 
 // an @mention while the window is away flashes the title with who it was, the latest name winning,

@@ -43,12 +43,12 @@ fn notice(t: Tone) -> Notice {
   }
 }
 
-// the words of a went-live or switched line, the terminal's look: `● went live — game` in red, then ` · ` dim
-// and the stream's title white; `→ switched to game` in cyan, no title. the label and the game are one run
+// the words of a went-live or switched line, the terminal's look: `● went live — game` in green, dot, label and
+// game one run, then ` · ` dim and the stream's title white; `● switched to game` is the same, no title. red does
+// not read on the olive fill, so the dot is green too (red dots elsewhere stay red)
 fn look_tail(l: &Line) -> Vec<Seg> {
-  let (glyph, ink) = if l.tone == Tone::Online { ("●", theme::red()) } else { ("→", theme::cyan()) };
   let verb = l.verb.strip_prefix("◆ ").unwrap_or(&l.verb);
-  let mut tail = vec![Seg { text: format!(" {glyph} {verb}{}", l.game).into(), ink, bold: false }];
+  let mut tail = vec![Seg { text: format!(" ● {verb}{}", l.game).into(), ink: theme::green(), bold: false }];
   if l.tone == Tone::Online && !l.title.is_empty() {
     tail.push(Seg { text: " · ".into(), ink: theme::dim(), bold: false });
     tail.push(Seg { text: l.title.clone(), ink: theme::fg(), bold: false });
@@ -438,7 +438,7 @@ mod tests {
   }
 
   #[test]
-  fn went_live_reads_red_with_the_title_and_a_switch_cyan_without_one() {
+  fn went_live_and_a_switch_read_green_dot_and_words_and_only_went_live_carries_a_title() {
     let ink = |m: &Message| -> Vec<(String, u32)> {
       m.x.as_ref().unwrap().tail.iter().map(|s| (s.text.to_string(), s.ink)).collect()
     };
@@ -447,7 +447,7 @@ mod tests {
     assert_eq!(
       ink(&row(&live, theme::fg(), None)),
       [
-        (" ● went live — Chess".into(), theme::red()),
+        (" ● went live — Chess".into(), theme::green()),
         (" · ".into(), theme::dim()),
         ("rated blitz".into(), theme::fg())
       ]
@@ -455,7 +455,7 @@ mod tests {
     // a switch carries no title
     let mut sw = Line::switched(Platform::Twitch, "x_q", "Go", "Chess");
     sw.title = "opening theory".into();
-    assert_eq!(ink(&row(&sw, theme::fg(), None)), [(" → switched to Go".into(), theme::cyan())]);
+    assert_eq!(ink(&row(&sw, theme::fg(), None)), [(" ● switched to Go".into(), theme::green())]);
     // no title: the label alone; no game: `● went live`
     assert_eq!(ink(&row(&Line::went_live(Platform::Twitch, "x_q", "Chess"), theme::fg(), None)).len(), 1);
     assert_eq!(ink(&row(&Line::went_live(Platform::Twitch, "x_q", ""), theme::fg(), None))[0].0, " ● went live");
@@ -541,7 +541,7 @@ mod tests {
     next["games"] =
       serde_json::json!({"x_q": "Virtual Casino", "fo_one": "Diablo II: Resurrected", "primevideo": "Movies"});
     answer(&mut app, &next);
-    let want = ["fo_one → switched to Diablo II: Resurrected", "primevideo ● went live — Movies"];
+    let want = ["fo_one ● switched to Diablo II: Resurrected", "primevideo ● went live — Movies"];
     for n in ["fo_one", "x_q", "primevideo"] {
       let t = tab(&app, n);
       assert_eq!(texts(&mut app, t), want, "{n}");
@@ -570,7 +570,7 @@ mod tests {
     app.on_stream(l.clone());
     for name in ["fo_one", "x_q"] {
       let tab = app.tabs.iter().position(|t| &*t.name == name).unwrap();
-      assert_eq!(texts(&mut app, tab), ["gamesdonequick → switched to Super Metroid"], "{name}");
+      assert_eq!(texts(&mut app, tab), ["gamesdonequick ● switched to Super Metroid"], "{name}");
     }
     let mut off = App::new(Net::tap().0, vec!["fo_one".into()], false);
     off.set.ev_game = false;
@@ -739,7 +739,7 @@ mod tests {
         .map(|m| m.x.as_ref().unwrap().tail.iter().map(|s| s.text.to_string()).collect())
         .collect()
     };
-    assert_eq!(words(&mut app), [" → switched to chess", " ◆ went offline"]);
+    assert_eq!(words(&mut app), [" ● switched to chess", " ◆ went offline"]);
     let ts: Vec<i64> = app.tabs[tab].chat().msgs().map(|m| m.ts).collect();
     assert_eq!(ts, [now - 600_000, now - 300_000]);
     assert!(!app.tabs[tab].event, "no tab light");
