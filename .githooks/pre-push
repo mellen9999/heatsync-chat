@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# once per push: the full test run, however many commits go. this is the only place the brand-token parity test
+# runs (it needs the site checkout; ci has none, so ci skips it). a changed Cargo.lock also gets the advisory check.
+# the windows run and the daily advisory check live in .github/workflows/nightly.yml and gate a release.
+set -e
+zero=0000000000000000000000000000000000000000
+files=""
+while read -r _ local_sha _ remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue # a branch delete: nothing to test
+  if [ "$remote_sha" != "$zero" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+    range="$remote_sha..$local_sha"
+  else
+    range="$local_sha --not --remotes=origin" # a new branch, or a remote tip never fetched: every commit the remote lacks
+  fi
+  # shellcheck disable=SC2086
+  files="$files
+$(git log -m --name-only --pretty=format: $range)"
+done
+files=$(printf '%s\n' "$files" | sed '/^$/d' | sort -u)
+[ -n "$files" ] || exit 0
+
+# only what no test reads: ci config, the license, the changelog (tests read docs/, packaging/ and the other .md files)
+if ! printf '%s\n' "$files" | grep -Evq '^(\.github/|LICENSE$|CHANGELOG\.md$)'; then
+  echo "pre-push: only ci config, license or changelog changed: no tests"
+  exit 0
+fi
+
+if printf '%s\n' "$files" | grep -qx 'Cargo.lock'; then
+  sh scripts/audit.sh || { echo "pre-push: a crate in Cargo.lock has a known advisory (HS_AUDIT_SKIP_OK=1 waives this if osv.dev is unreachable)" >&2; [ "${HS_AUDIT_SKIP_OK:-}" = 1 ] || exit 1; }
+fi
+
+# no HSC_PARITY_SKIP_OK here: a box without the site checkout fails loud, it does not skip the check
+cargo test --release -q
