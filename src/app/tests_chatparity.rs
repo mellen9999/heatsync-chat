@@ -234,6 +234,17 @@ fn row_of(app: &mut App, m: &Message) -> Value {
   if !flags.is_empty() {
     r.insert("flags".into(), json!(flags));
   }
+  // the label line over a chat line: a redeem's or a highlight's own words, then twitch's first-message ring
+  let mut labels: Vec<String> = Vec::new();
+  if chat && (notice == Notice::Redeem || m.has(flag::HIGHLIGHTED)) {
+    labels.extend(m.system.as_deref().map(str::to_string));
+  }
+  if m.has(flag::FIRST) && m.kind.said() {
+    labels.push(t("ui.chat.first_message").to_string());
+  }
+  if !labels.is_empty() {
+    r.insert("label".into(), labels.join(" + ").into());
+  }
   if let Some(f) = seen.fill {
     r.insert("fill".into(), f.into());
   }

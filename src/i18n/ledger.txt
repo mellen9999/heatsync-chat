@@ -1576,7 +1576,7 @@ net1.hs.warned	cc35060c	214c6e20
 net1.irc.connected	3c24929d	31b9eecb
 net1.irc.connected_ro	525c9aef	5070592d
 net1.irc.dropped_unsent	9610b987	2cf76363
-net1.irc.highlighted	b4b006df	ab554d65
+net1.irc.highlighted	c71be839	2a3e729b
 net1.irc.login_rejected	0a9baa6a	91893bd5
 net1.irc.lost	159b60ce	26cda93f
 net1.irc.not_linked	7cc6137d	ee25e702
