@@ -2821,12 +2821,12 @@ fn a_gigantified_message_draws_only_its_last_emote_big() {
     (res.images.take_wanted().into_iter().map(|w| w.2 & 0xffff).collect(), l.layout.height())
   };
   let (plain, plain_h) = ask(1.0, &m);
-  assert_eq!(plain, [28, 28], "ordinarily every emote is the usual height");
+  assert_eq!(plain, [32, 32], "ordinarily every emote is the usual height");
   let (big, big_h) = ask(1.0, &giant);
-  assert_eq!(big, [28, 56], "only the last is asked for at 56");
+  assert_eq!(big, [32, 56], "only the last is asked for at 56");
   assert!(big_h >= 56.0 && plain_h < 56.0, "the row makes room: {plain_h} vs {big_h}");
   // the display scale applies to the big height like to every picture
-  assert_eq!(ask(2.0, &giant).0, [56, 112]);
+  assert_eq!(ask(2.0, &giant).0, [64, 112]);
   // nothing to enlarge is no problem
   let mut none = said("bob", "no emotes here");
   none.extra().giant = true;

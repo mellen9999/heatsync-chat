@@ -162,19 +162,19 @@ fn asked(res: &mut Res, m: &Message) -> Vec<(String, u32)> {
 #[test]
 fn a_line_of_only_emotes_draws_each_twice_as_big() {
   let mut res = room(1.0);
-  assert_eq!(slots(&mut res, "pic"), [(56.0, 56.0)]);
-  assert_eq!(slots(&mut res, "pic pic2 pic"), vec![(56.0, 56.0); 3]);
+  assert_eq!(slots(&mut res, "pic"), [(64.0, 64.0)]);
+  assert_eq!(slots(&mut res, "pic pic2 pic"), vec![(64.0, 64.0); 3]);
   // the row makes room for it
   let (big, small) = (height(&mut res, &said("pic")), height(&mut res, &said("hi pic")));
-  assert!(big >= 56.0 && small < 56.0, "{big} vs {small}");
+  assert!(big >= 64.0 && small < 64.0, "{big} vs {small}");
 }
 
 #[test]
 fn five_emotes_are_big_and_six_are_a_wall() {
   let mut res = room(1.0);
-  assert_eq!(slots(&mut res, "pic pic pic pic pic"), vec![(56.0, 56.0); 5]);
-  assert_eq!(slots(&mut res, "pic pic pic pic pic pic"), vec![(28.0, 28.0); 6]);
-  assert_eq!(slots(&mut res, "pic pic pic pic pic pic pic pic pic pic pic pic"), vec![(28.0, 28.0); 12]);
+  assert_eq!(slots(&mut res, "pic pic pic pic pic"), vec![(64.0, 64.0); 5]);
+  assert_eq!(slots(&mut res, "pic pic pic pic pic pic"), vec![(32.0, 32.0); 6]);
+  assert_eq!(slots(&mut res, "pic pic pic pic pic pic pic pic pic pic pic pic"), vec![(32.0, 32.0); 12]);
 }
 
 #[test]
@@ -191,7 +191,7 @@ fn a_word_a_link_a_mention_or_an_unknown_name_keeps_the_line_normal() {
     "pic nope",
     "pic , pic",
   ] {
-    assert!(slots(&mut res, line).iter().all(|s| *s == (28.0, 28.0)), "{line}");
+    assert!(slots(&mut res, line).iter().all(|s| *s == (32.0, 32.0)), "{line}");
   }
   // nothing to draw is nothing to enlarge
   assert!(slots(&mut res, "").is_empty() && slots(&mut res, "just words").is_empty());
@@ -201,23 +201,23 @@ fn a_word_a_link_a_mention_or_an_unknown_name_keeps_the_line_normal() {
 #[test]
 fn a_double_space_between_emotes_is_still_an_emote_only_line() {
   let mut res = room(1.0);
-  assert_eq!(slots(&mut res, "pic  pic"), vec![(56.0, 56.0); 2]);
+  assert_eq!(slots(&mut res, "pic  pic"), vec![(64.0, 64.0); 2]);
 }
 
 #[test]
 fn a_modifier_and_an_overlay_are_not_counted_and_grow_with_their_emote() {
   let mut res = room(1.0);
   // the stretch is the modifier's: 2x wide, and the whole slot is twice as big
-  assert_eq!(slots(&mut res, "w! pic"), [(112.0, 56.0)]);
-  assert_eq!(slots(&mut res, "pic ffzX"), [(56.0, 56.0)]);
+  assert_eq!(slots(&mut res, "w! pic"), [(128.0, 64.0)]);
+  assert_eq!(slots(&mut res, "pic ffzX"), [(64.0, 64.0)]);
   // an overlay wider than its base widens the slot: 84 → 168
-  assert_eq!(slots(&mut res, "pic lift0"), [(168.0, 56.0)]);
-  assert_eq!(slots(&mut res, "w! pic lift0 pic2"), [(168.0, 56.0), (56.0, 56.0)]);
+  assert_eq!(slots(&mut res, "pic lift0"), [(192.0, 64.0)]);
+  assert_eq!(slots(&mut res, "w! pic lift0 pic2"), [(192.0, 64.0), (64.0, 64.0)]);
   // five emotes each with a modifier are five; six are a wall, modifiers or not
-  assert_eq!(slots(&mut res, "w! pic w! pic w! pic w! pic w! pic"), vec![(112.0, 56.0); 5]);
-  assert!(slots(&mut res, "w! pic pic pic pic pic pic").iter().all(|s| s.1 == 28.0));
+  assert_eq!(slots(&mut res, "w! pic w! pic w! pic w! pic w! pic"), vec![(128.0, 64.0); 5]);
+  assert!(slots(&mut res, "w! pic pic pic pic pic pic").iter().all(|s| s.1 == 32.0));
   // a modifier with nothing to change is a word
-  assert!(slots(&mut res, "pic w! hello").iter().all(|s| s.1 == 28.0));
+  assert!(slots(&mut res, "pic w! hello").iter().all(|s| s.1 == 32.0));
 }
 
 #[test]
@@ -231,11 +231,11 @@ fn an_emoji_line_draws_its_emoji_twice_as_big() {
   assert_eq!(biggest_type(&mut res, "hi 😂"), usual, "a word keeps it normal");
   assert!(usual > font);
   // an emote and an emoji are two pictures on one line
-  assert_eq!(slots(&mut res, "pic 😂"), [(56.0, 56.0)]);
+  assert_eq!(slots(&mut res, "pic 😂"), [(64.0, 64.0)]);
   assert_eq!(biggest_type(&mut res, "pic 😂"), usual * 2.0);
   assert_eq!(biggest_type(&mut res, "pic hi 😂"), usual);
   // an overlay stacked on an emoji grows with it
-  assert_eq!(slots(&mut res, "😂 lift0"), [(168.0, 56.0)]);
+  assert_eq!(slots(&mut res, "😂 lift0"), [(192.0, 64.0)]);
   assert!(height(&mut res, &said("😂")) > height(&mut res, &said("hi 😂")) + 20.0);
 }
 
@@ -368,11 +368,11 @@ fn a_modifier_beside_an_emoji_overlay_is_spent_on_it_and_the_stack_holds() {
 #[test]
 fn an_emoji_overlay_keeps_a_line_big_and_adds_no_picture() {
   let mut res = room(1.0);
-  assert_eq!(slots(&mut res, "🔥 🌐0"), [(56.0, 56.0)]);
-  assert_eq!(slots(&mut res, "🔥 🌐0 🌐0 🌐0 🌐0 🌐0 🌐0"), [(56.0, 56.0)], "six overlays are still one picture");
-  assert_eq!(slots(&mut res, "pic 🌐0"), [(56.0, 56.0)]);
+  assert_eq!(slots(&mut res, "🔥 🌐0"), [(64.0, 64.0)]);
+  assert_eq!(slots(&mut res, "🔥 🌐0 🌐0 🌐0 🌐0 🌐0 🌐0"), [(64.0, 64.0)], "six overlays are still one picture");
+  assert_eq!(slots(&mut res, "pic 🌐0"), [(64.0, 64.0)]);
   assert_eq!(biggest_type(&mut res, "🌐0"), biggest_type(&mut res, "🌐"), "alone it is the emoji, big as one");
-  assert!(slots(&mut res, "🔥 🌐0 hi").iter().all(|s| s.1 == 28.0), "a word keeps it normal");
+  assert!(slots(&mut res, "🔥 🌐0 hi").iter().all(|s| s.1 == 32.0), "a word keeps it normal");
 }
 
 // the emoji is drawn on its slot, over the picture (here none has loaded: what is inked is the emoji)
@@ -389,33 +389,33 @@ fn an_emoji_overlay_is_drawn_in_its_stack() {
 fn off_every_emote_keeps_one_size_as_before() {
   let mut res = room(1.0);
   res.look.big_lines = false;
-  assert_eq!(slots(&mut res, "pic"), [(28.0, 28.0)]);
-  assert_eq!(slots(&mut res, "pic pic2 pic"), vec![(28.0, 28.0); 3]);
-  assert_eq!(slots(&mut res, "w! pic lift0"), [(84.0, 28.0)]);
+  assert_eq!(slots(&mut res, "pic"), [(32.0, 32.0)]);
+  assert_eq!(slots(&mut res, "pic pic2 pic"), vec![(32.0, 32.0); 3]);
+  assert_eq!(slots(&mut res, "w! pic lift0"), [(96.0, 32.0)]);
   assert_eq!(biggest_type(&mut res, "😂"), res.text.font_px * f32::from(EMOJI_MUL));
   // the same asks as ever: the chat file, at the usual height, and nothing of a bigger rung
-  assert_eq!(asked(&mut res, &said("pic")), [(PIC.to_owned(), 28)]);
+  assert_eq!(asked(&mut res, &said("pic")), [(PIC.to_owned(), 32)]);
   // so a line's height is what any line with its emote is
   assert_eq!(height(&mut res, &said("pic")), height(&mut res, &said("hi pic")));
   // on again: big
   res.look.big_lines = true;
-  assert_eq!(slots(&mut res, "pic"), [(56.0, 56.0)]);
+  assert_eq!(slots(&mut res, "pic"), [(64.0, 64.0)]);
 }
 
 // the account's switch reaches the row: Settings → Look → the line
 #[test]
 fn the_setting_is_what_turns_it_off() {
   let mut res = room(1.0);
-  load(&mut res, PIC, 28, (28, 28), &[0]);
-  load(&mut res, PIC_2X, 56, (56, 56), &[0]);
+  load(&mut res, PIC, 32, (32, 32), &[0]);
+  load(&mut res, PIC_2X, 64, (64, 64), &[0]);
   let mut s = crate::model::settings::Settings::default();
   assert!(!s.big_emote_lines, "off by default");
   s.big_emote_lines = true;
   res.look = crate::ui::res::Look::of(&s);
-  assert_eq!(size(&drawn(&mut res, "pic").0), (56, 56));
+  assert_eq!(size(&drawn(&mut res, "pic").0), (64, 64));
   s.big_emote_lines = false;
   res.look = crate::ui::res::Look::of(&s);
-  assert_eq!(size(&drawn(&mut res, "pic").0), (28, 28));
+  assert_eq!(size(&drawn(&mut res, "pic").0), (32, 32));
 }
 
 // the line drawn in a 400×140 window
@@ -449,27 +449,27 @@ fn size(c: &Canvas) -> (i32, i32) {
 #[test]
 fn a_big_line_draws_the_bigger_picture() {
   let mut res = room(1.0);
-  load(&mut res, PIC, 28, (28, 28), &[0]);
+  load(&mut res, PIC, 32, (32, 32), &[0]);
   // a big line asks for the provider's 2x file at the big height
-  load(&mut res, PIC_2X, 56, (56, 56), &[0]);
-  assert_eq!(size(&drawn(&mut res, "pic").0), (56, 56));
-  assert_eq!(size(&drawn(&mut res, "lol pic").0), (28, 28));
+  load(&mut res, PIC_2X, 64, (64, 64), &[0]);
+  assert_eq!(size(&drawn(&mut res, "pic").0), (64, 64));
+  assert_eq!(size(&drawn(&mut res, "lol pic").0), (32, 32));
   // a modifier stretches the big picture, as it does the usual one
-  assert_eq!(size(&drawn(&mut res, "w! pic").0), (112, 56));
+  assert_eq!(size(&drawn(&mut res, "w! pic").0), (128, 64));
 }
 
 #[test]
 fn a_big_emote_asks_for_the_providers_next_file_at_the_big_height() {
   let mut res = room(1.0);
-  assert_eq!(asked(&mut res, &said("pic")), [(PIC_2X.to_owned(), 56)]);
+  assert_eq!(asked(&mut res, &said("pic")), [(PIC_2X.to_owned(), 64)]);
   // an emote with one file only is asked for at the big height from that file
-  assert_eq!(asked(&mut res, &said("one")), [(ONE_FILE.to_owned(), 56)]);
+  assert_eq!(asked(&mut res, &said("one")), [(ONE_FILE.to_owned(), 64)]);
   // a usual line: the usual file at the usual height
-  assert_eq!(asked(&mut res, &said("hi pic")), [(PIC.to_owned(), 28)]);
+  assert_eq!(asked(&mut res, &said("hi pic")), [(PIC.to_owned(), 32)]);
   // the display scale applies to the big height like to every picture, and picks the file that holds it
   let mut hidpi = room(2.0);
-  assert_eq!(asked(&mut hidpi, &said("pic")), [(PIC_4X.to_owned(), 112)]);
-  assert_eq!(asked(&mut hidpi, &said("hi pic")), [(PIC.to_owned(), 56)]);
+  assert_eq!(asked(&mut hidpi, &said("pic")), [(PIC_4X.to_owned(), 128)]);
+  assert_eq!(asked(&mut hidpi, &said("hi pic")), [(PIC.to_owned(), 64)]);
 }
 
 #[test]
@@ -484,15 +484,15 @@ fn a_bigger_file_that_fails_falls_back_to_the_one_chat_has() {
   // laid out again: still big, from the chat file
   let again = lay(&mut res, &said("pic"), 0, 400);
   assert_eq!(res.images.url(again.boxes[0].img), Some(PIC));
-  assert_eq!(slots(&mut res, "pic"), [(56.0, 56.0)]);
-  assert_eq!(asked(&mut res, &said("pic")), [(PIC.to_owned(), 56)]);
+  assert_eq!(slots(&mut res, "pic"), [(64.0, 64.0)]);
+  assert_eq!(asked(&mut res, &said("pic")), [(PIC.to_owned(), 64)]);
 }
 
 // the box is held from the first layout, from the emote's own shape, so the decode changes nothing
 #[test]
 fn the_big_slot_is_held_before_the_picture_lands() {
   let mut res = room(1.0);
-  for (body, want) in [("pic", (56u32, 56u32)), ("lift", (168, 56))] {
+  for (body, want) in [("pic", (64u32, 64u32)), ("lift", (192, 64))] {
     let l = lay(&mut res, &said(body), 0, 400);
     let img = l.boxes[0].img;
     res.images.want(img);
@@ -509,20 +509,20 @@ fn one_frame((w, h): (u32, u32)) -> Vec<Frame> {
 #[test]
 fn a_picture_wider_than_the_row_keeps_the_line_normal() {
   let mut res = room(1.0);
-  // `lift` is 84 wide: 168 big. a 400 window holds it; a 150 one does not
-  assert_eq!(slots_at(&mut res, &said("lift"), 0, 400), [(168.0, 56.0)]);
-  assert_eq!(slots_at(&mut res, &said("lift"), 0, 150), [(84.0, 28.0)]);
-  assert_eq!(slots_at(&mut res, &said("pic"), 0, 150), [(56.0, 56.0)]);
+  // `lift` is 96 wide: 192 big. a 400 window holds it; a 150 one does not
+  assert_eq!(slots_at(&mut res, &said("lift"), 0, 400), [(192.0, 64.0)]);
+  assert_eq!(slots_at(&mut res, &said("lift"), 0, 150), [(96.0, 32.0)]);
+  assert_eq!(slots_at(&mut res, &said("pic"), 0, 150), [(64.0, 64.0)]);
   // the room is a number of pixels, not a count: it is the row's width less its edge and padding
   let room_w = 150.0 - MARK_W as f32 - 2.0 * theme::PAD_X;
-  assert!((84.0..168.0).contains(&room_w), "{room_w}");
+  assert!((96.0..192.0).contains(&room_w), "{room_w}");
 }
 
 #[test]
 fn only_plain_chat_rows_draw_big() {
   use crate::model::filter;
   let mut res = room(1.0);
-  let big = |res: &mut Res, m: &Message, look: u8| slots_at(res, m, look, 400) == [(56.0, 56.0)];
+  let big = |res: &mut Res, m: &Message, look: u8| slots_at(res, m, look, 400) == [(64.0, 64.0)];
   let plain = said("pic");
   assert!(big(&mut res, &plain, 0));
   // a /me line is a plain line
@@ -567,13 +567,13 @@ fn only_plain_chat_rows_draw_big() {
   ];
   for (name, m) in &rows {
     assert!(!big(&mut res, m, 0), "{name}");
-    assert!(slots_at(&mut res, m, 0, 400).iter().all(|s| *s == (28.0, 28.0)), "{name} keeps the usual size");
+    assert!(slots_at(&mut res, m, 0, 400).iter().all(|s| *s == (32.0, 32.0)), "{name} keeps the usual size");
   }
   // a rule's fill is a fill
   assert!(!big(&mut res, &plain, filter::MARKED), "rule hit");
   // a notice is not a picture row at all
   let notice = Message::system(1, Platform::Twitch, "pic");
-  assert!(slots_at(&mut res, &notice, 0, 400).iter().all(|s| *s == (28.0, 28.0)));
+  assert!(slots_at(&mut res, &notice, 0, 400).iter().all(|s| *s == (32.0, 32.0)));
 }
 
 // the platform's own emotes (twitch's tags place them by position) are pictures too, from their own bigger file
@@ -583,13 +583,13 @@ fn a_platforms_own_emotes_are_pictures_of_the_line() {
   let (kappa, keepo) = (crate::emotes::twitch_url("25"), crate::emotes::twitch_url("1902"));
   let mut m = said("Kappa Keepo");
   m.emotes = vec![(0..5, kappa.clone().into()), (6..11, keepo.into())].into();
-  assert_eq!(slots_at(&mut res, &m, 0, 400), vec![(56.0, 56.0); 2]);
-  let want = kappa.replace("/1.0", "/2.0");
-  assert_eq!(asked(&mut res, &m)[0], (want, 56));
+  assert_eq!(slots_at(&mut res, &m, 0, 400), vec![(64.0, 64.0); 2]);
+  let want = kappa.replace("/1.0", "/3.0");
+  assert_eq!(asked(&mut res, &m)[0], (want, 64));
   // with a word between them it is a usual line
   let mut said_too = said("Kappa hi Keepo");
   said_too.emotes = vec![(0..5, kappa.into()), (9..14, crate::emotes::twitch_url("1902").into())].into();
-  assert!(slots_at(&mut res, &said_too, 0, 400).iter().all(|s| *s == (28.0, 28.0)));
+  assert!(slots_at(&mut res, &said_too, 0, 400).iter().all(|s| *s == (32.0, 32.0)));
 }
 
 // a click, a hover or a block on a big emote is about the emote chat knows by that word, not the file the
@@ -601,7 +601,7 @@ fn a_big_emote_under_the_pointer_is_the_emote_not_its_bigger_file() {
   v.resize(400);
   v.push(said("pic"));
   let area = Rect::new(0, 0, 400, 140);
-  let hit = (0..400).step_by(2).find_map(|x| (84..140).find_map(|y| v.emote_at(area, x, y, &mut res)));
+  let hit = (0..400).step_by(2).find_map(|x| (96..140).find_map(|y| v.emote_at(area, x, y, &mut res)));
   let hit = hit.expect("the big emote is under the pointer");
   assert_eq!((&*hit.name, &*hit.url), ("pic", PIC));
 }
@@ -610,13 +610,13 @@ fn a_big_emote_under_the_pointer_is_the_emote_not_its_bigger_file() {
 #[test]
 fn an_emote_that_failed_to_load_is_a_word_so_the_line_stays_normal() {
   let mut res = room(1.0);
-  assert_eq!(slots(&mut res, "pic lift"), [(56.0, 56.0), (168.0, 56.0)]);
-  let id = res.images.id(LIFT, 28);
+  assert_eq!(slots(&mut res, "pic lift"), [(64.0, 64.0), (192.0, 64.0)]);
+  let id = res.images.id(LIFT, 32);
   res.images.want(id);
   let (id, _, target) = res.images.take_wanted().remove(0);
   assert!(res.images.loaded(id, target, Err("404".into())));
-  assert_eq!(slots(&mut res, "pic lift"), [(28.0, 28.0)], "lift is its name now, and the line has a word");
-  assert_eq!(slots(&mut res, "pic"), [(56.0, 56.0)]);
+  assert_eq!(slots(&mut res, "pic lift"), [(32.0, 32.0)], "lift is its name now, and the line has a word");
+  assert_eq!(slots(&mut res, "pic"), [(64.0, 64.0)]);
 }
 
 #[test]
@@ -625,8 +625,8 @@ fn a_blocked_emote_is_not_a_picture_on_the_line() {
   let mut res = room(1.0);
   res.blocked.block("pic", PIC, Scope::Channel);
   // the dashed box that holds its place keeps the line as it was
-  assert!(slots(&mut res, "pic").iter().all(|s| *s == (28.0, 28.0)));
-  assert!(slots(&mut res, "pic pic2").iter().all(|s| *s == (28.0, 28.0)));
+  assert!(slots(&mut res, "pic").iter().all(|s| *s == (32.0, 32.0)));
+  assert!(slots(&mut res, "pic pic2").iter().all(|s| *s == (32.0, 32.0)));
 }
 
 // a power-up's gigantified emote is already twice as big: a big line does not make it four times
@@ -635,13 +635,13 @@ fn a_gigantified_big_line_is_twice_as_big_not_four_times() {
   let mut res = room(1.0);
   let mut m = said("pic");
   m.extra().giant = true;
-  assert_eq!(slots_at(&mut res, &m, 0, 400), [(56.0, 56.0)]);
+  assert_eq!(slots_at(&mut res, &m, 0, 400), [(64.0, 64.0)]);
   let mut two = said("pic pic2");
   two.extra().giant = true;
-  assert_eq!(slots_at(&mut res, &two, 0, 400), vec![(56.0, 56.0); 2]);
+  assert_eq!(slots_at(&mut res, &two, 0, 400), vec![(64.0, 64.0); 2]);
   // and with the setting off it is still the power-up's own: the last emote only
   res.look.big_lines = false;
-  assert_eq!(slots_at(&mut res, &two, 0, 400), [(28.0, 28.0), (56.0, 56.0)]);
+  assert_eq!(slots_at(&mut res, &two, 0, 400), [(32.0, 32.0), (56.0, 56.0)]);
 }
 
 // every animated emote on screen is read off the one clock: the frame is a function of the time and the
@@ -652,9 +652,9 @@ fn a_big_emote_shows_the_same_frame_as_the_usual_one_at_the_same_instant() {
   let delays = [30, 50, 70, 90, 20, 140];
   let big = lay(&mut res, &said("pic"), 0, 400).boxes[0].img;
   let usual = lay(&mut res, &said("hi pic"), 0, 400).boxes[0].img;
-  assert_ne!(big, usual, "two pictures: the 2x file at 56 and the 1x file at 28");
-  load(&mut res, PIC_2X, 56, (56, 56), &delays);
-  load(&mut res, PIC, 28, (28, 28), &delays);
+  assert_ne!(big, usual, "two pictures: the 2x file at 64 and the 1x file at 32");
+  load(&mut res, PIC_2X, 64, (64, 64), &delays);
+  load(&mut res, PIC, 32, (32, 32), &delays);
   let total: u64 = delays.iter().map(|&d| u64::from(d)).sum();
   let mut seen = std::collections::BTreeSet::new();
   for now in 0..total * 3 {
@@ -662,7 +662,7 @@ fn a_big_emote_shows_the_same_frame_as_the_usual_one_at_the_same_instant() {
     let b = res.images.frame_at(usual, true, now).map(|f| (f.0.rgba[0], f.1, f.3));
     let (a, b) = (a.expect("the big picture is here"), b.expect("the usual picture is here"));
     assert_eq!((a.0, a.2), (b.0, b.2), "frame and time to the next one, at {now}ms");
-    assert_eq!((a.1, b.1), (56, 28), "each at its own size");
+    assert_eq!((a.1, b.1), (64, 32), "each at its own size");
     seen.insert(a.0);
   }
   assert_eq!(seen.len(), delays.len(), "every frame came round");
@@ -674,25 +674,25 @@ fn a_big_emote_shows_the_same_frame_as_the_usual_one_at_the_same_instant() {
 #[test]
 fn a_moving_big_emote_is_repainted_on_the_same_tick_path() {
   let mut res = room(1.0);
-  load(&mut res, PIC_2X, 56, (56, 56), &[40, 40, 40]);
-  load(&mut res, PIC, 28, (28, 28), &[40, 40, 40]);
+  load(&mut res, PIC_2X, 64, (64, 64), &[40, 40, 40]);
+  load(&mut res, PIC, 32, (32, 32), &[40, 40, 40]);
   let (mut c, mut v) = drawn(&mut res, "pic");
   assert_eq!(v.anims.len(), 1, "it moves");
-  assert_eq!((v.anims[0].rect.w, v.anims[0].rect.h), (56, 56));
+  assert_eq!((v.anims[0].rect.w, v.anims[0].rect.h), (64, 64));
   assert!(v.next_anim.is_some(), "a repaint is due");
   let area = Rect::new(0, 0, 400, 140);
   assert!(v.animate(&mut c, &mut res, area).is_some());
-  assert_eq!(size(&c), (56, 56), "still its own size after its repaint");
+  assert_eq!(size(&c), (64, 64), "still its own size after its repaint");
   // and the usual one beside it, in another line, is the same path
   let (_, v) = drawn(&mut res, "hi pic");
-  assert_eq!((v.anims[0].rect.w, v.anims[0].rect.h), (28, 28));
+  assert_eq!((v.anims[0].rect.w, v.anims[0].rect.h), (32, 32));
 }
 
 // every kind of line in one window, for the eye: HSC_DUMP=big.ppm cargo test a_chat_of_every_kind_of_line
 #[test]
 fn a_chat_of_every_kind_of_line() {
   let mut res = room(1.0);
-  for (url, lh, size) in [(PIC, 28, (28, 28)), (PIC_2X, 56, (56, 56)), (LIFT, 28, (84, 28)), (LIFT_2X, 56, (168, 56))] {
+  for (url, lh, size) in [(PIC, 32, (32, 32)), (PIC_2X, 64, (64, 64)), (LIFT, 32, (96, 32)), (LIFT_2X, 64, (192, 64))] {
     load(&mut res, url, lh, size, &[0]);
   }
   let mut first = said("pic");
@@ -719,7 +719,7 @@ fn a_chat_of_every_kind_of_line() {
   for m in rows {
     v.push(m);
   }
-  let (mut c, area) = (Canvas::new(480, 560), Rect::new(0, 0, 480, 560));
+  let (mut c, area) = (Canvas::new(480, 640), Rect::new(0, 0, 480, 640));
   v.draw(&mut c, &mut res, area, area);
   crate::bench::dump(&c);
   // the rows, top to bottom: the big ones are the tall ones

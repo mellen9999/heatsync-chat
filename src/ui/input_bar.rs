@@ -20,9 +20,6 @@ use crate::model::vi::Mode;
 
 const MAX_LINES: usize = 4;
 const CURSOR_W: i32 = 2;
-// the emote height every heatsync message box holds whole. chat here draws them smaller (`EMOTE_PX`), and so does
-// the box: what you type is what is sent
-pub const BOX_EMOTE_PX: u16 = 32;
 
 // one emote drawn in the box: the line bytes it stands for (a base and the overlays stacked on it), its layers, its size
 pub struct Chip {
@@ -79,7 +76,7 @@ pub struct Bar<'a> {
   pub showcmd: &'a str,
   // the line's chip words, in order, not overlapping
   pub chips: &'a [Chip],
-  // the bar is never shorter than a line holding a picture this tall (`BOX_EMOTE_PX` at this scale)
+  // the bar is never shorter than a line holding a picture this tall (`EMOTE_PX` at this scale)
   pub emote: u32,
   // byte in the line where the text grows past what the platform takes: from there on it draws red (ext
   // .hl-over). the line's length when it fits
@@ -598,7 +595,7 @@ mod tests {
       label: &[],
       showcmd: "",
       chips: &[],
-      emote: 28,
+      emote: 32,
       sel: None,
       over: usize::MAX,
       count,
@@ -661,17 +658,17 @@ mod tests {
       let mut t = Text::new(scale);
       let logo = Logo::new(0);
       let mut imgs = Images::new(scale);
-      let (h, floor) = (imgs.px(crate::ui::res::EMOTE_PX), imgs.px(BOX_EMOTE_PX));
+      let h = imgs.px(crate::ui::res::EMOTE_PX);
       let line = typed(5);
       let chips = [Chip { range: 0..5, glyph: None, layers: Vec::new(), over: Vec::new(), w: h, h, fx: Vec::new() }];
       let empty = Line::default();
       let mut e = bar(&empty, &logo, None);
-      e.emote = floor;
+      e.emote = h;
       let mut b = bar(&line, &logo, None);
-      (b.chips, b.emote) = (&chips, floor);
+      (b.chips, b.emote) = (&chips, h);
       let (rest, held) = (height(&mut t, &e, 400), height(&mut t, &b, 400));
       assert_eq!(rest, held, "x{scale}: nothing moves when the emote lands");
-      assert!(rest as u32 >= floor, "x{scale}: a 32px emote fits");
+      assert!(rest as u32 >= h, "x{scale}: a whole emote fits");
       let area = Rect::new(0, 200 - held, 400, held);
       let mut c = Canvas::new(400, 200);
       let (_, _, hit) = draw(&mut c, &mut t, &mut imgs, area, &b);
@@ -706,7 +703,7 @@ mod tests {
   fn the_typed_line_wraps_before_it_reaches_the_counter() {
     let mut t = Text::new(1.0);
     let logo = Logo::new(0);
-    let one_row = t.row(28);
+    let one_row = t.row(32);
     // the longest line that still fits one row with no counter
     let mut fits = |count: Option<(&str, u32)>, n: usize| {
       let line = typed(n);

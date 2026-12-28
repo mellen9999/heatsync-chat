@@ -17,7 +17,8 @@ use super::logo::Logo;
 use super::name_art::NameArts;
 use super::text::Text;
 
-pub const EMOTE_PX: u16 = 28;
+// the emote height in chat, the message box and the picker: the extension's and the site's 32
+pub const EMOTE_PX: u16 = 32;
 // unicode emoji in a line's words, times the font size
 pub const EMOJI_MUL: u16 = 2;
 pub const BADGE_PX: u16 = 18;

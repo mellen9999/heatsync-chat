@@ -106,7 +106,7 @@ fn a_range_across_lines_is_first_to_last_whichever_way_it_was_dragged() {
 fn whole_lines_copy_the_way_the_hover_button_copies_them() {
   let mut res = room();
   let mut v = view(&mut res, &[("amy", "aaa aaa"), ("bob", "bbb pic bbb"), ("cat", "ccc")]);
-  let (top, bot) = (y_of(&res, 2), y_of(&res, 0));
+  let (top, bot) = (AREA.y, y_of(&res, 0));
   v.pick_begin(AREA, 0, top, &mut res);
   v.pick_to(AREA, 399, bot, &mut res);
   assert_eq!(v.pick_text(&mut res).unwrap(), "amy: aaa aaa\nbob: bbb pic bbb\ncat: ccc");

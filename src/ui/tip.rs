@@ -17,8 +17,8 @@ use crate::images::{ImgId, url};
 
 const PAD: i32 = 6;
 const GAP: i32 = 4;
-// the ext's STACK_PREVIEW_SCALE over the 28px chat emote
-const BIG_PX: u16 = 112;
+// the ext's STACK_PREVIEW_SCALE (4) over the chat emote
+const BIG_PX: u16 = 4 * EMOTE_PX;
 // breathing room to the window edge (ext PREVIEW_VIEWPORT_MARGIN)
 const MARGIN: i32 = 12;
 const NAME_MAX: f32 = 480.0;
@@ -630,14 +630,14 @@ mod tests {
         .filter(|&(x, y)| c.px[(y * 600 + x) as usize] == rgb)
         .count()
     };
-    // 4x: the overlay's 56x56 sits on the base's 112x112, which shows around it
-    assert_eq!(count(0x00ff00), 56 * 56);
-    assert_eq!(count(0xff0000), 112 * 112 - 56 * 56);
+    // 4x: the overlay's 64x64 sits on the base's 128x128, which shows around it
+    assert_eq!(count(0x00ff00), 64 * 64);
+    assert_eq!(count(0xff0000), 128 * 128 - 64 * 64);
     // the overlay is centered on the base
-    let mid = (r.x + r.w / 2, r.y + 1 + PAD + 56);
+    let mid = (r.x + r.w / 2, r.y + 1 + PAD + 64);
     assert_eq!(c.px[(mid.1 * 600 + mid.0) as usize], 0x00ff00);
     t.release(&mut res);
-    // the big rungs are gone; chat's own copies (28px base, 14px overlay) stay
-    assert_eq!(res.images.bytes(), (28 * 28 + 14 * 14) * 4);
+    // the big rungs are gone; chat's own copies (32px base, 16px overlay) stay
+    assert_eq!(res.images.bytes(), (32 * 32 + 16 * 16) * 4);
   }
 }

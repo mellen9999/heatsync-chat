@@ -14,7 +14,7 @@ use crate::ui::res::Res;
 use crate::ui::text;
 use parley::InlineBox;
 
-// a gigantified emote's height before the display scale (ext .hs-mc-gigantified: 56px, twice the usual box)
+// a gigantified emote's height before the display scale (ext .hs-mc-gigantified: 56px)
 const GIANT_PX: u16 = 56;
 
 // words become text or emote boxes. twitch's own emotes come by position, the rest by name. `giant`: the

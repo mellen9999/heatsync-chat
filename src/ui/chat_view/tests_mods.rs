@@ -39,12 +39,12 @@ fn room(frames: usize) -> Res {
     [("pic".into(), e(PIC, 28, false)), ("lift0".into(), e(WIDE, 84, true)), ("ffzX".into(), e(WIDE, 84, false))]
       .into(),
   );
-  for (url, w) in [(PIC, 28u32), (WIDE, 84)] {
-    let id = res.images.id(url, 28);
+  for (url, w) in [(PIC, 32u32), (WIDE, 96)] {
+    let id = res.images.id(url, 32);
     res.images.want(id);
     let (_, _, want) = res.images.take_wanted().remove(0);
     let px = |x: u32, y: u32| {
-      if y < 7 {
+      if y < 8 {
         BLUE
       } else if x < w / 2 {
         RED
@@ -52,14 +52,14 @@ fn room(frames: usize) -> Res {
         GREEN
       }
     };
-    let rgba: Vec<u8> = (0..28 * w)
+    let rgba: Vec<u8> = (0..32 * w)
       .flat_map(|i| {
         let p = px(i % w, i / w);
         [(p >> 16) as u8, (p >> 8) as u8, p as u8, 255]
       })
       .collect();
     let frame = || Frame { rgba: rgba.clone().into(), delay_ms: if frames > 1 { 50 } else { 0 } };
-    res.images.loaded(id, want, Ok(Decoded { w, h: 28, frames: (0..frames).map(|_| frame()).collect() }));
+    res.images.loaded(id, want, Ok(Decoded { w, h: 32, frames: (0..frames).map(|_| frame()).collect() }));
   }
   res
 }
@@ -125,7 +125,7 @@ fn a_modifier_is_not_drawn_as_a_word() {
   assert!(white(&mut res, "hello w!") > white(&mut res, "hello"));
   assert!(white(&mut res, "pic hi w!") > white(&mut res, "pic hi"));
   assert!(white(&mut res, "w! hi pic") > white(&mut res, "hi pic"));
-  assert_eq!(slots(&mut res, &said("ffzX")), [(84.0, 28.0)], "alone it is the room's emote of that name");
+  assert_eq!(slots(&mut res, &said("ffzX")), [(96.0, 32.0)], "alone it is the room's emote of that name");
   assert_eq!(slots(&mut res, &said("hi ffzX")).len(), 1);
   // and a word that is no modifier stays a word after an emote
   assert!(white(&mut res, "pic w!!") > alone);
@@ -135,7 +135,7 @@ fn a_modifier_is_not_drawn_as_a_word() {
 fn a_plain_emote_is_drawn_as_it_always_was() {
   let (c, _) = drawn(&mut room(1), "pic");
   let (r, g, b) = (at(&c, RED), at(&c, GREEN), at(&c, BLUE));
-  assert_eq!(size(&c), (28, 28));
+  assert_eq!(size(&c), (32, 32));
   assert!(r.2 < g.0 && b.3 < r.1, "red left of green, the band on top: {r:?} {g:?} {b:?}");
 }
 
@@ -148,15 +148,15 @@ fn mirrors_and_turns_move_the_pixels() {
   };
   for w in ["h!", "x!", "ffzX"] {
     let (r, g, b, s) = look(&format!("pic {w}"));
-    assert!(g.2 < r.0 && b.3 < r.1 && s == (28, 28), "{w}: green left of red, band still on top");
+    assert!(g.2 < r.0 && b.3 < r.1 && s == (32, 32), "{w}: green left of red, band still on top");
   }
   for w in ["v!", "y!", "ffzY"] {
     let (r, g, b, s) = look(&format!("pic {w}"));
-    assert!(r.2 < g.0 && b.1 > r.3 && s == (28, 28), "{w}: the band at the bottom");
+    assert!(r.2 < g.0 && b.1 > r.3 && s == (32, 32), "{w}: the band at the bottom");
   }
   // a quarter turn right: the top goes to the right side, the left side to the top
   let (r, g, b, s) = look("pic r!");
-  assert!(b.0 > r.2 && r.3 < g.1 && s == (28, 28), "r!: {r:?} {g:?} {b:?}");
+  assert!(b.0 > r.2 && r.3 < g.1 && s == (32, 32), "r!: {r:?} {g:?} {b:?}");
   let (r, g, b, _) = look("pic l!");
   assert!(b.2 < r.0 && r.1 > g.3, "l!: {r:?} {g:?} {b:?}");
   // two the same way is upside down and back to front; there and back is nothing
@@ -173,28 +173,28 @@ fn mirrors_and_turns_move_the_pixels() {
 fn a_stretch_takes_its_room_on_the_line() {
   let mut res = room(1);
   let one = |res: &mut Res, body: &str| slots(res, &said(body))[0];
-  assert_eq!(one(&mut res, "pic"), (28.0, 28.0));
-  assert_eq!(one(&mut res, "pic w!"), (56.0, 28.0));
-  assert_eq!(one(&mut res, "pic ffzTall"), (28.0, 56.0));
-  assert_eq!(one(&mut res, "pic w! w!"), (112.0, 28.0));
-  assert_eq!(one(&mut res, "pic w! w! w!"), (112.0, 28.0), "four times is the most");
-  assert_eq!(one(&mut res, "pic w!ffzTall"), (56.0, 56.0));
-  assert_eq!(one(&mut res, "w! pic"), (56.0, 28.0));
+  assert_eq!(one(&mut res, "pic"), (32.0, 32.0));
+  assert_eq!(one(&mut res, "pic w!"), (64.0, 32.0));
+  assert_eq!(one(&mut res, "pic ffzTall"), (32.0, 64.0));
+  assert_eq!(one(&mut res, "pic w! w!"), (128.0, 32.0));
+  assert_eq!(one(&mut res, "pic w! w! w!"), (128.0, 32.0), "four times is the most");
+  assert_eq!(one(&mut res, "pic w!ffzTall"), (64.0, 64.0));
+  assert_eq!(one(&mut res, "w! pic"), (64.0, 32.0));
   // modifiers that cancel out leave the emote as it was
-  assert_eq!(one(&mut res, "pic l! r!"), (28.0, 28.0));
+  assert_eq!(one(&mut res, "pic l! r!"), (32.0, 32.0));
   assert_eq!(layout_row(&mut res, "c", &said("pic l! r!"), 0, 400, NO_OPTS).boxes[0].fx.len(), 0);
   // drawn that size, whole, with nothing cut off and the row tall enough for it
   let (c, _) = drawn(&mut res, "pic w!");
-  assert_eq!(size(&c), (56, 28));
+  assert_eq!(size(&c), (64, 32));
   assert!(at(&c, RED).2 < at(&c, GREEN).0);
   let (c, _) = drawn(&mut res, "pic ffzTall");
-  assert_eq!(size(&c), (28, 56));
+  assert_eq!(size(&c), (32, 64));
   let l = layout_row(&mut res, "c", &said("pic ffzTall"), 0, 400, NO_OPTS);
-  assert!(l.layout.height() >= 56.0);
-  // a turned picture that is not square takes the room it now needs (the room emote named ffzX is 84×28)
-  assert_eq!(one(&mut res, "ffzX l!"), (28.0, 84.0));
+  assert!(l.layout.height() >= 64.0);
+  // a turned picture that is not square takes the room it now needs (the room emote named ffzX is 96×32)
+  assert_eq!(one(&mut res, "ffzX l!"), (32.0, 96.0));
   let (c, _) = drawn(&mut res, "ffzX l!");
-  assert_eq!(size(&c), (28, 84));
+  assert_eq!(size(&c), (32, 96));
 }
 
 #[test]
@@ -217,11 +217,11 @@ fn a_modifier_belongs_to_the_picture_right_before_it() {
   assert_eq!(fx(&mut res, "pic w! pic"), [(0, vec![]), (0, vec![0])]);
   assert_eq!(fx(&mut res, "pic ffzX pic"), [(0, vec![0]), (0, vec![])]);
   assert_eq!(fx(&mut res, "w! hi pic"), [(0, vec![])], "never over a word");
-  // the slot is the widest layer: the overlay is 84, doubled 168; a doubled base under it changes nothing
-  assert_eq!(slots(&mut res, &said("pic lift0")), [(84.0, 28.0)]);
-  assert_eq!(slots(&mut res, &said("pic lift0 w!")), [(168.0, 28.0)]);
-  assert_eq!(slots(&mut res, &said("pic w! lift0")), [(168.0, 28.0)]);
-  assert_eq!(slots(&mut res, &said("pic ffzW lift0")), [(84.0, 28.0)]);
+  // the slot is the widest layer: the overlay is 96, doubled 192; a doubled base under it changes nothing
+  assert_eq!(slots(&mut res, &said("pic lift0")), [(96.0, 32.0)]);
+  assert_eq!(slots(&mut res, &said("pic lift0 w!")), [(192.0, 32.0)]);
+  assert_eq!(slots(&mut res, &said("pic w! lift0")), [(192.0, 32.0)]);
+  assert_eq!(slots(&mut res, &said("pic ffzW lift0")), [(96.0, 32.0)]);
   // drawn: the overlay covers its base, red then green; mirrored it is green then red
   let (c, _) = drawn(&mut res, "pic lift0");
   assert!(at(&c, RED).2 < at(&c, GREEN).0);
@@ -238,12 +238,12 @@ fn colours_change_and_the_shape_does_not() {
   assert_eq!(count(&c, RED) + count(&c, GREEN) + count(&c, BLUE), 0, "cursed keeps no colour");
   // grey, darker, hard contrast: the red and the blue go black, the green half is one dark grey
   let dark = (green.1..=green.3).flat_map(|y| (green.0..=green.2).map(move |x| (x, y)));
-  assert!(dark.clone().count() == 14 * 21 && dark.clone().all(|(x, y)| c.px[(y * c.w + x) as usize] == 0x404040));
+  assert!(dark.clone().count() == 16 * 24 && dark.clone().all(|(x, y)| c.px[(y * c.w + x) as usize] == 0x404040));
   // a tint turns every colour of the picture and leaves its size
   let (c, _) = drawn(&mut res, "pic c!#00f");
   assert_eq!(count(&c, RED) + count(&c, GREEN) + count(&c, BLUE), 0);
   assert!(c.px[(green.1 * c.w + green.0) as usize] != 0, "and still draws it");
-  assert_eq!(slots(&mut res, &said("pic c!#00f")), [(28.0, 28.0)]);
+  assert_eq!(slots(&mut res, &said("pic c!#00f")), [(32.0, 32.0)]);
 }
 
 #[test]
@@ -263,7 +263,7 @@ fn a_moving_emote_stays_modified_on_every_frame() {
   let area = Rect::new(0, 0, 400, 140);
   assert!(v.animate(&mut c, &mut res, area).is_some(), "the picture moves: a repaint is due");
   assert!(at(&c, GREEN).2 < at(&c, RED).0, "still mirrored after its own repaint");
-  assert_eq!(size(&c), (28, 28));
+  assert_eq!(size(&c), (32, 32));
 }
 
 // the modifier words a hover on the emote reports, as typed
@@ -303,13 +303,13 @@ fn popup(res: &mut Res, body: &str) -> (Canvas, crate::ui::tip::Tip) {
   t.draw(&mut c, res, bounds).expect("chat's copy is on screen");
   for (id, url, h) in res.images.take_wanted() {
     // the big rung is the test picture at 4x
-    let w = if url.contains("4x") { 112 } else { 28 };
+    let w = if url.contains("4x") { 128 } else { 32 };
     let rgba: Vec<u8> = (0..w * w)
       .flat_map(|i| {
-        let (x, y) = (i % w * 28 / w, i / w * 28 / w);
-        let p = if y < 7 {
+        let (x, y) = (i % w * 32 / w, i / w * 32 / w);
+        let p = if y < 8 {
           BLUE
-        } else if x < 14 {
+        } else if x < 16 {
           RED
         } else {
           GREEN

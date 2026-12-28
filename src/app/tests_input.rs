@@ -163,10 +163,10 @@ fn headless_stack_hover() {
   app.redraw();
   while let Ok(c) = asked.try_recv() {
     let Cmd::Image(id, url, h) = c else { continue };
-    if h & 0xffff > 28 {
+    if h & 0xffff > 32 {
       continue;
     }
-    let img = if url.contains("betterttv") { art(14, [0, 255, 255]) } else { art(28, [255, 0, 0]) };
+    let img = if url.contains("betterttv") { art(16, [0, 255, 255]) } else { art(32, [255, 0, 0]) };
     app.on_net(NetEvent::Image(id, h, Ok(img)));
   }
   app.redraw();
@@ -178,8 +178,8 @@ fn headless_stack_hover() {
     app.redraw();
     while let Ok(c) = asked.try_recv() {
       let Cmd::Image(id, url, h) = c else { continue };
-      let n = ((h & 0xffff) / 28).max(1);
-      let img = if url.contains("betterttv") { art(14 * n, [0, 255, 255]) } else { art(28 * n, [255, 0, 0]) };
+      let n = ((h & 0xffff) / 32).max(1);
+      let img = if url.contains("betterttv") { art(16 * n, [0, 255, 255]) } else { art(32 * n, [255, 0, 0]) };
       app.on_net(NetEvent::Image(id, h, Ok(img)));
     }
     drawn = app.draw_tip();
