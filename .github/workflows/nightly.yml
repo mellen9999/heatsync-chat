@@ -1,0 +1,96 @@
+# the slow checks, once a night and on demand. a push runs ubuntu fmt/clippy/test and gitleaks (ci.yml); this runs
+# what a push no longer waits for: the full test on real windows, and the advisory check on the crates in Cargo.lock.
+# a release needs both green on the release commit (packaging/check-gates.sh).
+#
+# run it by hand on a commit:  gh workflow run nightly.yml --ref main -f sha=<40-character sha>
+# (no sha = the tip of --ref). the run is named "nightly <sha>": that name is what the release check looks for.
+#
+# when a job goes red, its last step says whose fault: a rerun on the same commit, a run on the last green night's
+# commit, then a bisect of what is between (scripts/ci/trace.sh). the range + files are in each run's summary.
+name: nightly
+run-name: nightly ${{ inputs.sha || github.sha }}
+
+on:
+  schedule:
+    - cron: '47 7 * * *'
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: full 40-character sha to test (empty = the tip of the branch you picked)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: read # the list of earlier nights
+
+env:
+  CARGO_TERM_COLOR: always
+  SHA: ${{ inputs.sha || github.sha }}
+
+jobs:
+  range:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      last_green: ${{ steps.range.outputs.last_green }}
+    steps:
+      - run: |
+          [[ $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "sha must be the full 40-character commit sha, got: $SHA" >&2; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: range
+        run: bash scripts/ci/range.sh "$SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  windows:
+    needs: range
+    runs-on: windows-latest
+    timeout-minutes: 150 # a bisect rebuilds a handful of times
+    env:
+      # same as ci.yml: no site checkout here, so the brand-token parity test is skipped (it runs in .githooks/pre-push)
+      HSC_PARITY_SKIP_OK: '1'
+      HSC_NEED_HAN: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - id: suite
+        shell: bash
+        run: bash scripts/ci/suite.sh "$FAIL"
+        env:
+          FAIL: ${{ runner.temp }}/fail.cmd
+      - if: failure() && steps.suite.outcome == 'failure'
+        shell: bash
+        run: bash scripts/ci/trace.sh "$LAST" "$FAIL"
+        env:
+          FAIL: ${{ runner.temp }}/fail.cmd
+          LAST: ${{ needs.range.outputs.last_green }}
+
+  audit:
+    needs: range
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: audit
+        run: sh scripts/audit.sh || { echo 'sh scripts/audit.sh' > "$FAIL"; exit 1; }
+        env:
+          FAIL: ${{ runner.temp }}/fail.cmd
+      # only commits that touched Cargo.lock can have brought a vulnerable crate in
+      - if: failure() && steps.audit.outcome == 'failure'
+        run: bash scripts/ci/trace.sh "$LAST" "$FAIL" Cargo.lock
+        env:
+          FAIL: ${{ runner.temp }}/fail.cmd
+          LAST: ${{ needs.range.outputs.last_green }}

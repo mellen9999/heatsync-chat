@@ -13,14 +13,8 @@ env:
 
 jobs:
   test:
-    strategy:
-      # a windows-only break is worth seeing in full, not cancelled by a sibling. no macos: the app has no mac build
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-          - os: windows-latest
-    runs-on: ${{ matrix.os }}
+    # the push gate: linux only. the windows run and the advisory check are nightly.yml, and gate a release
+    runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,12 +22,11 @@ jobs:
           persist-credentials: false
       # rust-toolchain.toml pins the compiler + clippy/rustfmt; rustup installs it on first cargo call
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      # fontique links fontconfig on linux; wqy-microhei is the han font the elide tests need (windows ships one)
-      - if: runner.os == 'Linux'
-        # refresh the index first: the runner image's is stale (404 on uuid-dev), retry for flaky mirrors.
-        # the refresh never decides the step: a source the image ships and we never use can refuse it
-        # (packages.microsoft.com has answered 403) while ubuntu's own refresh fine. the install is the check
-        run: |
+      # fontique links fontconfig; wqy-microhei is the han font the elide tests need
+      # refresh the index first: the runner image's is stale (404 on uuid-dev), retry for flaky mirrors.
+      # the refresh never decides the step: a source the image ships and we never use can refuse it
+      # (packages.microsoft.com has answered 403) while ubuntu's own refresh fine. the install is the check
+      - run: |
           for i in 1 2 3; do
             sudo apt-get update || true
             sudo apt-get install -y --no-install-recommends libfontconfig1-dev fonts-wqy-microhei && exit 0
@@ -47,17 +40,6 @@ jobs:
         env:
           HSC_PARITY_SKIP_OK: '1'
           HSC_NEED_HAN: '1'
-
-  # a crate in the lock with a known vulnerability fails here. the weekly run of the same script is
-  # audit.yml: advisories come out between commits too
-  audit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: sh scripts/audit.sh
 
   gitleaks:
     runs-on: ubuntu-latest
