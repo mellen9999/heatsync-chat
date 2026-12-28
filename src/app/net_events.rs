@@ -208,7 +208,7 @@ impl App {
 
   // one of your twitch lines in a room: the look (badges, colour) your kick and youtube lines there wear. lines
   // already drawn are laid out again when it changed
-  fn note_own(&mut self, room: &str, m: &Message) {
+  pub(super) fn note_own(&mut self, room: &str, m: &Message) {
     if m.kind.said() && self.mentions.mine(m) && self.res.own.note(room, m) {
       self.tabs.iter_mut().flat_map(Tab::views).for_each(|v| v.touch_own());
       self.wake();
@@ -644,58 +644,7 @@ impl App {
   fn on_net_event(&mut self, ev: NetEvent) {
     match ev {
       NetEvent::Chat(ch, c) => self.on_chat(&ch, c),
-      NetEvent::Backfill(ch, events) => {
-        let Some(i) = self.tabs.iter().position(|t| t.name == ch) else {
-          crate::util::trace::own(format_args!(
-            "backfill {ch}: no tab is named that, the {} lines are dropped",
-            events.len()
-          ));
-          return;
-        };
-        let mut history: Vec<Message> = events
-          .into_iter()
-          .filter_map(|e| match e {
-            Chat::Msg(m) => Some(m),
-            _ => None,
-          })
-          .collect();
-        // every line first, so an older line without an id (heatsync's archived part) can take
-        // the one a newer line from the same person carries
-        for m in &history {
-          self.res.chatters.heard(m);
-          self.note_own(&ch, m);
-        }
-        for m in &mut history {
-          m.flags |= flag::HISTORY;
-          // counted as delivered (see on_catch_up): the socket's copy of a line the archive holds is not a second row
-          if m.kind.said() {
-            self.delivered.first_old(Platform::Twitch, &m.id);
-          }
-          if m.user_id.is_empty()
-            && let Some(id) = self.res.chatters.twitch_id(&m.login)
-          {
-            m.user_id = id.to_string().into();
-          }
-          self.scan_mention(Platform::Twitch, &ch, m);
-          self.hs_origin(Platform::Twitch, &ch, m);
-          self.ticket_cold(m);
-        }
-        let got = history.len();
-        let own = if crate::util::trace::on() {
-          history.iter().filter(|m| m.kind.said() && self.mentions.mine(m)).count()
-        } else {
-          0
-        };
-        let (put, here, cleared) = self.tabs[i].chat().prepend(history);
-        crate::util::trace::own(format_args!(
-          "backfill {ch}: {got} lines ({own} yours), {put} drawn, {here} already on screen, {cleared} older than a clear"
-        ));
-        self.ask_went_live(&ch);
-        self.trim_soon();
-        if i == self.active {
-          self.wake();
-        }
-      }
+      NetEvent::Backfill(ch, events) => self.on_backfill(ch, events),
       NetEvent::ModDone(d) => self.on_mod_done(*d),
       NetEvent::Clip { login, res } => self.on_clip(&login, res),
       NetEvent::NukeDone(d) => self.on_nuke_done(*d),
