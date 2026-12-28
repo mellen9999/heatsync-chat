@@ -43,10 +43,10 @@ fn notice(t: Tone) -> Notice {
   }
 }
 
-// the words of a went-live or switched line, the terminal's look: `● went live — game` in green, then ` · ` dim
+// the words of a went-live or switched line, the terminal's look: `● went live — game` in red, then ` · ` dim
 // and the stream's title white; `→ switched to game` in cyan, no title. the label and the game are one run
 fn look_tail(l: &Line) -> Vec<Seg> {
-  let (glyph, ink) = if l.tone == Tone::Online { ("●", theme::green()) } else { ("→", theme::cyan()) };
+  let (glyph, ink) = if l.tone == Tone::Online { ("●", theme::red()) } else { ("→", theme::cyan()) };
   let verb = l.verb.strip_prefix("◆ ").unwrap_or(&l.verb);
   let mut tail = vec![Seg { text: format!(" {glyph} {verb}{}", l.game).into(), ink, bold: false }];
   if l.tone == Tone::Online && !l.title.is_empty() {
@@ -434,7 +434,7 @@ mod tests {
   }
 
   #[test]
-  fn went_live_reads_green_with_the_title_and_a_switch_cyan_without_one() {
+  fn went_live_reads_red_with_the_title_and_a_switch_cyan_without_one() {
     let ink = |m: &Message| -> Vec<(String, u32)> {
       m.x.as_ref().unwrap().tail.iter().map(|s| (s.text.to_string(), s.ink)).collect()
     };
@@ -443,7 +443,7 @@ mod tests {
     assert_eq!(
       ink(&row(&live, theme::fg(), None)),
       [
-        (" ● went live — Chess".into(), theme::green()),
+        (" ● went live — Chess".into(), theme::red()),
         (" · ".into(), theme::dim()),
         ("rated blitz".into(), theme::fg())
       ]

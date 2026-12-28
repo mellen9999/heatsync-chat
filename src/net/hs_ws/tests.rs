@@ -215,6 +215,25 @@ fn a_followed_first_game_switch_is_held_then_a_stream_line() {
   assert_eq!(lines[0].tone, stream_events::Tone::Switch);
 }
 
+// a real switch of a followed channel (a game before it): a line at once, no wait for a go-live twin, and
+// again inside a minute is the same news
+#[test]
+fn a_followed_real_game_switch_is_a_stream_line_at_once() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  st.gate.start(0);
+  let v = json!({"type": "follow:stream:update", "platform": "twitch", "channel": "MrLammasc",
+    "game": "Diablo II: Resurrected", "title": "t", "prevGame": "Just Chatting", "prevTitle": "t"});
+  dispatch(&v, &mut st, &out);
+  let lines: Vec<_> = rx.try_iter().filter_map(|e| if let NetEvent::Stream(l) = e { Some(l) } else { None }).collect();
+  assert_eq!(lines.len(), 1);
+  assert_eq!(&*lines[0].text, "[mrlammasc] ◆ switched to Diablo II: Resurrected");
+  assert_eq!(lines[0].tone, stream_events::Tone::Switch);
+  dispatch(&v, &mut st, &out);
+  assert!(!rx.try_iter().any(|e| matches!(e, NetEvent::Stream(_))), "the same switch twice is one line");
+}
+
 #[test]
 fn a_frame_user_id_and_color_ride_the_line_and_hostile_ones_are_dropped() {
   let (tx, rx) = std::sync::mpsc::channel();
