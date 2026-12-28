@@ -212,6 +212,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   let mut link_runs = Vec::new();
   let mut unders: Vec<std::ops::Range<usize>> = Vec::new();
   let mut painted = None;
+  let mut hang = false;
   let mut cut = 0;
   let mut mentions = Vec::new();
   let mut embed = None;
@@ -278,21 +279,35 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     let plate = fill.is_some() && !m.nick.is_empty();
     if plate {
       cut = res.images.px(theme::CUT_PAD_X) as i32;
-      ib.push(gap(s.len(), cut as u32));
+    }
+    // a name over a scene wears a plate that reaches past it (the ext's 4px each side, 1px above and below):
+    // its row keeps that room, so the plate never lands on a badge or the colon. a filled row's black plate
+    // already has the width. every other row is untouched
+    painted = PaintId::of_message(m).and_then(|uid| {
+      let paint = res.cosmetics.paint(&uid)?;
+      Some((uid, paint))
+    });
+    hang =
+      !m.nick.is_empty() && painted.as_ref().is_some_and(|(_, p)| p.fx.as_ref().is_some_and(|f| f.scene.is_some()));
+    let side = if plate {
+      cut as u32
+    } else if hang {
+      res.images.px(theme::CUT_PAD_X)
+    } else {
+      0
+    };
+    if side > 0 {
+      ib.push(gap(s.len(), side));
     }
     let n0 = s.len();
     s.push_str(&m.nick);
     // a name left open on an override ends with the name, not the row
     s.push_str(&crate::util::bidi_closers(&m.nick));
     nick = n0..s.len();
-    if plate {
-      ib.push(gap(s.len(), cut as u32));
+    if side > 0 {
+      ib.push(gap(s.len(), side));
     }
     // a painted name's glyphs are drawn from the shaded bitmap instead (paints: names only)
-    painted = PaintId::of_message(m).and_then(|uid| {
-      let paint = res.cosmetics.paint(&uid)?;
-      Some((uid, paint))
-    });
     let tag = if painted.is_some() { Ink::PAINTED } else { 0 };
     let name_ink = res.look.ink(color);
     spans.push(Span { range: n0..s.len(), ink: Ink(name_ink | tag), bold: true });
@@ -455,7 +470,8 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     let words = if !m.kind.said() { 0..s.len() } else { words_at.clone() };
     hits(f, &s, &name, words, &mut spans);
   }
-  let line = res.text.line_px.round();
+  // a plate's 1px above and below take their own room in each line of its row
+  let line = res.text.line_px.round() + if hang { 2.0 * res.images.px(1) as f32 } else { 0.0 };
   // a unicode emoji is drawn as tall as an emote's slot, and a big line's as tall as its big emotes
   let emoji = (words_at.clone(), if big { EMOJI_MUL * BIG_SCALE } else { EMOJI_MUL });
   let room = avail;
@@ -496,14 +512,24 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   if let Some((uid, paint)) = painted
     && let Some((x, w, baseline)) = painted_run(&layout, &nick)
   {
-    names.push(PaintedName { uid, nick: m.nick.clone(), color: res.look.ink(color), paint, x, w, baseline });
+    names.push(PaintedName { uid, nick: m.nick.clone(), color: res.look.ink(color), paint, x, w, baseline, hang });
   }
   for n in &mentions {
     if let (Some(uid), Some(paint)) = (&n.paint, &n.art)
       && let Some((x, w, baseline)) = painted_run(&layout, &n.range)
     {
       let text = s.get(n.range.clone()).unwrap_or("").into();
-      names.push(PaintedName { uid: uid.clone(), nick: text, color: n.color, paint: paint.clone(), x, w, baseline });
+      // a name in the words has no room kept for a plate: it is drawn flush
+      names.push(PaintedName {
+        uid: uid.clone(),
+        nick: text,
+        color: n.color,
+        paint: paint.clone(),
+        x,
+        w,
+        baseline,
+        hang: false,
+      });
     }
   }
   let at = ib.iter().filter(|b| b.id != u64::MAX).map(|b| (b.index, b.id)).collect();

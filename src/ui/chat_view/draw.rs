@@ -468,15 +468,18 @@ impl ChatView {
               color: n.color,
               font_px: text.font_px.to_bits(),
               paint: Arc::as_ptr(&n.paint) as usize,
+              hang: n.hang,
             };
             let w = n.w.ceil() as i32;
             if let Some(fx) = &n.paint.fx {
               // scene + effects: built once, then a premultiplied frame per tick
-              let (aw, ah, base, animated, smooth) = {
-                let a = arts.anim(&key, &n.nick, |motion| AnimArt::build(text, &n.nick, w, fx, motion, n.color));
-                (a.w, a.h, a.base, a.animated(), a.smooth())
+              let pad = if n.hang { (images.px(theme::CUT_PAD_X) as i32, images.px(1) as i32) } else { (0, 0) };
+              let (aw, ah, base, padx, animated, smooth) = {
+                let a = arts.anim(&key, &n.nick, |motion| AnimArt::build(text, &n.nick, w, fx, motion, n.color, pad));
+                (a.w, a.h, a.base, a.pad.0, a.animated(), a.smooth())
               };
-              let (ax, ay) = ((x + n.x).round() as i32, (top as f32 + n.baseline - base).round() as i32);
+              // the plate reaches past the name: its bitmap starts that much before it
+              let (ax, ay) = ((x + n.x).round() as i32 - padx, (top as f32 + n.baseline - base).round() as i32);
               if animated {
                 if let Some((_, px)) = arts.frame(&key, name_art::clock()) {
                   c.rgba_pm(ax, ay, aw, ah, px, clip);

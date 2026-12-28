@@ -88,6 +88,8 @@ struct PaintedName {
   x: f32,
   w: f32,
   baseline: f32,
+  // the row keeps room for the plate's overhang (a scene's plate reaches past the name): drawn whole
+  hang: bool,
 }
 
 // a person named in a line's words: where the name sits in the laid-out text, who, and their paint

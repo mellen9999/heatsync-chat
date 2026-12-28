@@ -48,6 +48,8 @@ pub struct ArtKey {
   pub font_px: u32,
   // the paint is shared by everyone wearing it: its address names it
   pub paint: usize,
+  // drawn with the plate's overhang (a sender's name, whose row kept the room) or flush (named in words)
+  pub hang: bool,
 }
 
 struct Entry {
@@ -480,8 +482,14 @@ mod tests {
   #[test]
   fn cache_is_bounded_lru_and_rebuilds_incomplete_art() {
     let mut arts = NameArts::default();
-    let key =
-      |uid: u64| ArtKey { uid: crate::cosmetics::id::PaintId::Twitch(uid), text: 0, color: 0, font_px: 15, paint: 1 };
+    let key = |uid: u64| ArtKey {
+      uid: crate::cosmetics::id::PaintId::Twitch(uid),
+      text: 0,
+      color: 0,
+      font_px: 15,
+      paint: 1,
+      hang: false,
+    };
     let art = || Art { w: 1, h: 1, base: 0.0, rgba: Box::new([0; 4]) };
     let mut built = 0;
     for uid in 0..(MAX_ARTS as u64 * 2) {

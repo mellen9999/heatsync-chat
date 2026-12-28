@@ -232,18 +232,26 @@ impl Scratch {
     Scratch { plate: Vec::new(), glyph: Vec::new(), sprite: Vec::new(), name: Vec::new(), shadow: Vec::new() }
   }
 
-  fn fit(&mut self, n: usize) {
-    for v in [&mut self.plate, &mut self.glyph, &mut self.sprite, &mut self.name, &mut self.shadow] {
+  // `n` pixels in the name's box, `plate` in the plate that holds it (the box plus its overhang)
+  fn fit(&mut self, n: usize, plate: usize) {
+    for v in [&mut self.glyph, &mut self.sprite, &mut self.name, &mut self.shadow] {
       v.resize(n, [0; 4]);
     }
+    self.plate.resize(plate, [0; 4]);
   }
 }
 
 pub struct AnimArt {
+  // the bitmap: the name's box plus the plate's overhang
   pub w: i32,
   pub h: i32,
   // baseline inside the bitmap, to line it up with the row's own baseline
   pub base: f32,
+  // how far the plate reaches past the name's box on each side (0 when the name has none)
+  pub pad: (i32, i32),
+  // the name's own box, where every glyph pass works
+  nw: i32,
+  nh: i32,
   fx: Fx,
   filler: Filler,
   cov: Vec<u8>,
@@ -281,7 +289,9 @@ fn glyph_boxes(text: &mut Text, nick: &str, w: usize) -> Vec<(usize, usize)> {
 }
 
 impl AnimArt {
-  pub fn build(text: &mut Text, nick: &str, w: i32, fx: &Fx, motion: bool, ink_color: u32) -> AnimArt {
+  // `pad`: the plate's overhang past the name's box, in device px (the ext's 4px each side, 1px above and
+  // below); the plate and its scene are drawn that much bigger and the name sits in the middle
+  pub fn build(text: &mut Text, nick: &str, w: i32, fx: &Fx, motion: bool, ink_color: u32, pad: (i32, i32)) -> AnimArt {
     let Cov { w, h, base, alpha, .. } = coverage(text, nick, w);
     let (wu, hu) = (w as usize, h as usize);
     let cov: Vec<u8> = alpha.iter().map(|&a| (a * 255.0 + 0.5) as u8).collect();
@@ -351,10 +361,15 @@ impl AnimArt {
       shadow_rest
     };
 
+    let (pad, plate) =
+      if fx.scene.is_some() { (pad, (wu + 2 * pad.0 as usize, hu + 2 * pad.1 as usize)) } else { ((0, 0), (wu, hu)) };
     let mut art = AnimArt {
-      w,
-      h,
-      base,
+      w: plate.0 as i32,
+      h: plate.1 as i32,
+      base: base + pad.1 as f32,
+      pad,
+      nw: w,
+      nh: h,
       fx: fx.clone(),
       filler,
       cov,
@@ -365,7 +380,7 @@ impl AnimArt {
       shadow_rest,
       neon,
       ghosts,
-      scene: fx.scene.as_ref().map(|sc| SceneArt::new(sc, wu, hu)),
+      scene: fx.scene.as_ref().map(|sc| SceneArt::new(sc, plate.0, plate.1)),
       fill,
       fill_whole: fill_moves,
       fill_base: Vec::new(),
@@ -394,18 +409,18 @@ impl AnimArt {
   // fills the glyph pixels at phase p of the paint effect (or at rest)
   // the fill's box around column x: the whole name when it moves, else the glyph's own
   fn fill_box(&self, x: usize) -> (usize, usize) {
-    if self.fill_whole { (0, self.w as usize) } else { self.boxes[self.box_of[x] as usize] }
+    if self.fill_whole { (0, self.nw as usize) } else { self.boxes[self.box_of[x] as usize] }
   }
 
   fn bake_fill(&mut self) {
     let Some(f) = &self.fill else { return };
-    let w = self.w as usize;
-    let mut base = vec![[0u8; 4]; w * self.h as usize];
+    let w = self.nw as usize;
+    let mut base = vec![[0u8; 4]; w * self.nh as usize];
     for &i in &self.ink {
       let i = i as usize;
       let (x, y) = (i % w, i / w);
       let (x0, x1) = self.fill_box(x);
-      base[i] = f.base_px((x - x0) as f32 + 0.5, y as f32 + 0.5, (x1 - x0) as f32, self.h as f32);
+      base[i] = f.base_px((x - x0) as f32 + 0.5, y as f32 + 0.5, (x1 - x0) as f32, self.nh as f32);
     }
     self.fill_base = base;
   }
@@ -414,12 +429,13 @@ impl AnimArt {
     if let Some(f) = &self.fill {
       // the fill replaces the paint-slot effect; `p` is wall time here, -1 = the resting frame
       let frame = if p < 0.0 { FillArt::rest_frame() } else { f.frame(p) };
-      let w = self.w as usize;
+      let w = self.nw as usize;
       for &i in &self.ink {
         let i = i as usize;
         let (x, y) = (i % w, i / w);
         let (x0, x1) = self.fill_box(x);
-        let c = f.px(self.fill_base[i], (x - x0) as f32 + 0.5, y as f32 + 0.5, (x1 - x0) as f32, self.h as f32, &frame);
+        let c =
+          f.px(self.fill_base[i], (x - x0) as f32 + 0.5, y as f32 + 0.5, (x1 - x0) as f32, self.nh as f32, &frame);
         let a = self.cov[i] as u32;
         out[i] = [
           (c[0] as u32 * a / 255) as u8,
@@ -430,12 +446,12 @@ impl AnimArt {
       }
       return;
     }
-    let w = self.w as usize;
+    let w = self.nw as usize;
     for &i in &self.ink {
       let i = i as usize;
       let (x, y) = (i % w, i / w);
       let (x0, x1) = self.boxes[self.box_of[x] as usize];
-      let (bx, by, bw, bh) = ((x - x0) as f32 + 0.5, y as f32 + 0.5, (x1 - x0) as f32, self.h as f32);
+      let (bx, by, bw, bh) = ((x - x0) as f32 + 0.5, y as f32 + 0.5, (x1 - x0) as f32, self.nh as f32);
       let rgb = match e {
         Some(e) => self.filler.effect(e, p, bx, by, bw, bh, self.s),
         None => self.filler.rest(bx, by, bw, bh),
@@ -457,8 +473,9 @@ impl AnimArt {
   // paints the frame at wall time `t` (None = the designed resting frame) into `sc`; returns the
   // premultiplied w×h bitmap
   pub fn render<'a>(&self, t: Option<f32>, sc: &'a mut Scratch) -> &'a [Px] {
-    let (w, h) = (self.w as usize, self.h as usize);
-    sc.fit(w * h);
+    let (w, h) = (self.nw as usize, self.nh as usize);
+    let (pw, ph) = (self.w as usize, self.h as usize);
+    sc.fit(w * h, pw * ph);
     let live = t.filter(|_| self.motion);
     match &self.scene {
       Some(scene) => scene.paint_under(live, &mut sc.plate),
@@ -522,7 +539,7 @@ impl AnimArt {
           let hue = lf.hue.map(motion::hue_matrix);
           // letter_fx works in the glyph's own cell; the sprite is the whole name, so move the cell home
           let xf = Aff::translate(x0 as f32, 0.0).then(lf.xf).then(Aff::translate(-(x0 as f32), 0.0));
-          draw(&mut sc.name, (w, h), &sc.sprite, (x0, x1), &xf, lf.opacity, hue.as_ref());
+          draw(&mut sc.name, (w, h), (&sc.sprite, w, h), (x0, x1), &xf, lf.opacity, hue.as_ref());
         }
         &mut sc.name
       }
@@ -552,7 +569,9 @@ impl AnimArt {
     if let Some(e) = moving.or_else(|| effects.iter().find(|e| e.kind == Kind::Pan && e.skew)) {
       xf = motion::self_xf(e, self.phase_of(e, t), self.s, w as f32, h as f32);
     }
-    draw(&mut sc.plate, (w, h), name, (0, w), &xf, 1.0, None);
+    // the name goes in the middle of its plate
+    let xf = Aff::translate(self.pad.0 as f32, self.pad.1 as f32).then(xf);
+    draw(&mut sc.plate, (pw, ph), (name, w, h), (0, w), &xf, 1.0, None);
     if let Some(scene) = &self.scene {
       scene.paint_over(live, &mut sc.plate);
     }
@@ -588,11 +607,12 @@ fn hue_rotate(buf: &mut [Px], m: &[f32; 9]) {
   }
 }
 
-// draws columns [c0, c1) of `src` through `m` onto `dst`, with an opacity and optional hue rotation
+// draws columns [c0, c1) of `src` (w×h) through `m` onto `dst` (dw×dh), with an opacity and optional hue
+// rotation
 fn draw(
   dst: &mut [Px],
-  (w, h): (usize, usize),
-  src: &[Px],
+  (dw, dh): (usize, usize),
+  (src, w, h): (&[Px], usize, usize),
   (c0, c1): (usize, usize),
   m: &Aff,
   alpha: f32,
@@ -621,14 +641,14 @@ fn draw(
   if let Some((dx, dy)) = m.int_shift() {
     for y in 0..h as i32 {
       let ty = y + dy;
-      if ty < 0 || ty >= h as i32 {
+      if ty < 0 || ty >= dh as i32 {
         continue;
       }
       for x in c0..c1 {
         let tx = x as i32 + dx;
         let s = src[y as usize * w + x];
-        if tx >= 0 && (tx as usize) < w && s[3] > 0 {
-          over(&mut dst[ty as usize * w + tx as usize], fin(s));
+        if tx >= 0 && (tx as usize) < dw && s[3] > 0 {
+          over(&mut dst[ty as usize * dw + tx as usize], fin(s));
         }
       }
     }
@@ -639,8 +659,8 @@ fn draw(
     [(c0 as f32, 0.0), (c1 as f32, 0.0), (c0 as f32, h as f32), (c1 as f32, h as f32)].map(|(x, y)| m.apply(x, y));
   let lo = |f: fn((f32, f32)) -> f32| corners.iter().map(|&c| f(c)).fold(f32::MAX, f32::min);
   let hi = |f: fn((f32, f32)) -> f32| corners.iter().map(|&c| f(c)).fold(f32::MIN, f32::max);
-  let (x0, x1) = ((lo(|c| c.0).floor().max(0.0)) as usize, (hi(|c| c.0).ceil().max(0.0) as usize).min(w));
-  let (y0, y1) = ((lo(|c| c.1).floor().max(0.0)) as usize, (hi(|c| c.1).ceil().max(0.0) as usize).min(h));
+  let (x0, x1) = ((lo(|c| c.0).floor().max(0.0)) as usize, (hi(|c| c.0).ceil().max(0.0) as usize).min(dw));
+  let (y0, y1) = ((lo(|c| c.1).floor().max(0.0)) as usize, (hi(|c| c.1).ceil().max(0.0) as usize).min(dh));
   let at = |x: i32, y: i32| -> [f32; 4] {
     if x < c0 as i32 || x >= c1 as i32 || y < 0 || y >= h as i32 {
       return [0.0; 4];
@@ -663,7 +683,7 @@ fn draw(
         p[k] = (top + (bot - top) * fv + 0.5).clamp(0.0, 255.0) as u8;
       }
       if p[3] > 0 {
-        over(&mut dst[y * w + x], fin([p[0].min(p[3]), p[1].min(p[3]), p[2].min(p[3]), p[3]]));
+        over(&mut dst[y * dw + x], fin([p[0].min(p[3]), p[1].min(p[3]), p[2].min(p[3]), p[3]]));
       }
     }
   }
@@ -698,7 +718,7 @@ mod tests {
     let w =
       text.layout("me_dev", &[Span { range: 0..6, ink: Ink(theme::fg()), bold: true }], &[], 1e5).full_width().ceil()
         as i32;
-    (AnimArt::build(&mut text, "me_dev", w, f, motion, 0xffffff), Scratch::new())
+    (AnimArt::build(&mut text, "me_dev", w, f, motion, 0xffffff, (0, 0)), Scratch::new())
   }
 
   // every effect, alone: a deterministic frame at a fixed t, and it moves over the loop
@@ -881,7 +901,7 @@ mod tests {
     let mut text = Text::new(1.0);
     let spans = [Span { range: 0..8, ink: Ink(theme::fg()), bold: true }];
     let w = text.layout("en_demo1", &spans, &[], 1e5).full_width().ceil() as i32;
-    let art = AnimArt::build(&mut text, "en_demo1", w, &f, true, 0xffffff);
+    let art = AnimArt::build(&mut text, "en_demo1", w, &f, true, 0xffffff, (0, 0));
     assert_eq!(art.boxes.len(), 8, "one cell per glyph");
     let mut sc = Scratch::new();
     let rest = art.render(None, &mut sc).to_vec();
@@ -951,7 +971,7 @@ mod tests {
     let spans = [Span { range: 0..2, ink: Ink(theme::fg()), bold: true }];
     // two glyphs: the second sits well right of the origin, so a wrong pivot would throw it off the sprite
     let w = text.layout("ee", &spans, &[], 1e5).full_width().ceil() as i32;
-    let art = AnimArt::build(&mut text, "ee", w, &f, true, 0xffffff);
+    let art = AnimArt::build(&mut text, "ee", w, &f, true, 0xffffff, (0, 0));
     let mut sc = Scratch::new();
     let rest = art.render(None, &mut sc).to_vec();
     let (wu, h) = (art.w as usize, art.h as usize);
@@ -987,7 +1007,7 @@ mod tests {
         .layout(nick, &[Span { range: 0..nick.len(), ink: Ink(theme::fg()), bold: true }], &[], 1e5)
         .full_width()
         .ceil() as i32;
-      (AnimArt::build(&mut text, nick, w, &f, true, 0xffffff), Scratch::new())
+      (AnimArt::build(&mut text, nick, w, &f, true, 0xffffff, (0, 0)), Scratch::new())
     };
     let times = [0.1f32, 0.3, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5];
     // the first column holding opaque red ink, and whether any opaque pixel is neither red nor blue
@@ -1031,6 +1051,58 @@ mod tests {
       }
       std::fs::write(path, out).unwrap();
     }
+  }
+
+  fn with_pad(f: &Fx, pad: (i32, i32), motion: bool) -> (AnimArt, Scratch) {
+    let mut text = Text::new(1.0);
+    let w =
+      text.layout("me_dev", &[Span { range: 0..6, ink: Ink(theme::fg()), bold: true }], &[], 1e5).full_width().ceil()
+        as i32;
+    (AnimArt::build(&mut text, "me_dev", w, f, motion, 0xffffff, pad), Scratch::new())
+  }
+
+  // the plate reaches past the name by the pad each side; the name itself is drawn where it always was
+  // (its box, moved in by the pad), and a name with no scene has no plate to make room for
+  #[test]
+  fn a_plate_is_the_name_box_plus_its_overhang_and_holds_the_name_in_the_middle() {
+    // a scene that draws nothing: the bitmap is the name alone
+    let mut f = fx(json!([{"id": "pan"}]), json!(null));
+    f.scene = Some(crate::cosmetics::fx::Scene { backdrop: None, weather: None });
+    let (flush, mut sc0) = with_pad(&f, (0, 0), false);
+    let (art, mut sc1) = with_pad(&f, (4, 1), false);
+    assert_eq!((art.w, art.h), (flush.w + 8, flush.h + 2));
+    assert_eq!(art.pad, (4, 1));
+    assert_eq!(art.base, flush.base + 1.0, "the baseline moves down by the room above");
+    let (a, b) = (flush.render(None, &mut sc0).to_vec(), art.render(None, &mut sc1).to_vec());
+    assert_eq!(b.len(), (art.w * art.h) as usize);
+    for y in 0..flush.h as usize {
+      for x in 0..flush.w as usize {
+        assert_eq!(b[(y + 1) * art.w as usize + x + 4], a[y * flush.w as usize + x], "({x},{y})");
+      }
+    }
+    assert_eq!(ink_count(&b), ink_count(&a), "nothing drawn in the margin but the plate");
+    // no scene, no plate: the pad is ignored
+    let (bare, _) = with_pad(&fx(json!([{"id": "pan"}]), json!(null)), (4, 1), false);
+    let (bare0, _) = with_pad(&fx(json!([{"id": "pan"}]), json!(null)), (0, 0), false);
+    assert_eq!((bare.w, bare.h, bare.pad), (bare0.w, bare0.h, (0, 0)));
+  }
+
+  // a backdrop covers the whole plate, margin included, at rest and in motion; swing and a per-letter turn
+  // still move the name about its own box, inside the bigger plate
+  #[test]
+  fn a_backdrop_fills_the_margin_and_the_name_still_moves_inside_it() {
+    let f = fx(json!([{"id": "swing"}]), json!({"backdrop": {"id": "graveyard", "tint": "#808080", "speed": 1}}));
+    let (art, mut sc) = with_pad(&f, (4, 1), true);
+    let (w, h) = (art.w as usize, art.h as usize);
+    for t in [None, Some(0.4), Some(1.3)] {
+      let px = art.render(t, &mut sc);
+      assert_eq!(px.len(), w * h);
+      for (x, y) in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (2, h / 2), (w - 3, h / 2)] {
+        assert!(px[y * w + x][3] > 0, "{t:?}: the plate reaches ({x},{y})");
+      }
+    }
+    let rest = hash(art.render(None, &mut sc));
+    assert_ne!(rest, hash(art.render(Some(0.9), &mut sc)), "it still moves");
   }
 
   fn art_w(a: &AnimArt) -> usize {

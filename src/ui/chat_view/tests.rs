@@ -220,6 +220,56 @@ fn animated_names_tick_only_while_visible() {
   assert!(v.animate(&mut c, &mut res, area).is_none());
 }
 
+// a name over a scene wears a plate that reaches past it: its row keeps 4px each side and 1px each line
+// above and below. a row whose paint has no scene, and a row with no paint, do not move at all
+#[test]
+fn a_scene_plate_keeps_its_room_and_no_other_row_moves() {
+  use crate::cosmetics::{Cosmetic, paint::Paint as P};
+  let scene = serde_json::json!({"v": 2, "base": {"type": "solid", "angle": 0, "stops": [{"pos": 0, "color": "#ffb000"}]},
+    "glow": null, "scene": {"backdrop": {"id": "graveyard", "tint": "#808080", "speed": 1}}, "effects": []});
+  let flat = serde_json::json!({"v": 2, "base": {"type": "solid", "angle": 0, "stops": [{"pos": 0, "color": "#ffb000"}]},
+    "glow": null, "effects": [{"id": "pulse", "speed": 1}]});
+  // (the row's height, the name's x, width and whether it is drawn with the room, the line's width)
+  let row = |spec: Option<&serde_json::Value>, scale: f32| {
+    let mut res = Res::new(scale);
+    let mut v = ChatView::new(10, "c".into());
+    v.zebra = false;
+    v.resize(600);
+    let mut m = said("ennortix", "gg");
+    m.user_id = "10000003".into();
+    v.push(m);
+    let area = Rect::new(0, 0, 600, 60);
+    let mut c = Canvas::new(600, 60);
+    v.draw(&mut c, &mut res, area, area);
+    if let Some(s) = spec {
+      res.cosmetics.put(
+        &crate::cosmetics::id::PaintId::Twitch(10000003),
+        Some(Cosmetic { paint: Some(Arc::new(P::from_hs(s).unwrap())), badge: None, ..Default::default() }),
+      );
+      v.touch_sender("10000003");
+    }
+    v.draw(&mut c, &mut res, area, area);
+    let r = &v.rows[0];
+    let laid = r.laid.as_ref().unwrap();
+    (r.height, laid.names.first().map(|n| (n.x, n.w, n.hang)), laid.layout.full_width())
+  };
+  for scale in [1.0f32, 2.0] {
+    let (h0, none, w0) = row(None, scale);
+    let (h1, flat_name, w1) = row(Some(&flat), scale);
+    let (h2, plate_name, w2) = row(Some(&scene), scale);
+    let (px, py) = ((4.0 * scale).round() as i32, scale.round() as i32);
+    assert!(none.is_none(), "no paint, no art");
+    assert_eq!(h1, h0, "{scale}x: a paint with no scene keeps the row's height");
+    assert_eq!(h2, h0 + 2 * py, "{scale}x: a plate keeps its 1px above and below");
+    let (flat_name, plate_name) = (flat_name.unwrap(), plate_name.unwrap());
+    assert!(!flat_name.2 && plate_name.2, "only the plate's name is drawn with its room");
+    assert_eq!(plate_name.0, flat_name.0 + px as f32, "{scale}x: 4px before the name");
+    assert_eq!(plate_name.1, flat_name.1, "the name is as wide as ever");
+    assert_eq!(w1, w0, "{scale}x: no room kept without a plate");
+    assert_eq!(w2, w1 + 2.0 * px as f32, "{scale}x: 4px after the name too, before the colon");
+  }
+}
+
 const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
 
 // a feed post: its author's twitch id asks for their paint, the paint animates like in chat, and
