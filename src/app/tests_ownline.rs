@@ -601,3 +601,20 @@ fn history_and_a_held_live_copy_are_one_row_each() {
   a.waits_tick(std::time::Instant::now());
   assert_eq!(twitch_only::drawn_here(&a).len(), 5, "the held copies add no second row");
 }
+
+// a tab of two twitch channels: the second has no tab named after it, and its history is still drawn
+#[test]
+fn a_tab_with_two_twitch_channels_draws_the_history_of_both() {
+  let (net, _rx) = Net::tap();
+  let mut a = App::new(net, vec!["fo_one +x_q".into()], false);
+  a.dpi = 1.0;
+  a.res.set_scale(a.scale());
+  a.resized(720, 400);
+  let hist = |id: &str, who: &str, body: &str| Chat::Msg(said(Platform::Twitch, id, who, body));
+  a.on_net(NetEvent::Backfill("fo_one".into(), vec![hist("a1", "amy", "first room")]));
+  a.on_net(NetEvent::Backfill("x_q".into(), vec![hist("b1", "bob", "second room")]));
+  let i = a.tabs_with(Platform::Twitch, "x_q")[0];
+  assert_eq!(a.tabs_with(Platform::Twitch, "fo_one"), [i], "one tab carries both");
+  let rows: Vec<String> = a.tabs[i].view.msgs().filter(|m| m.kind.said()).map(|m| m.body.to_string()).collect();
+  assert_eq!(rows.len(), 2, "{rows:?}");
+}

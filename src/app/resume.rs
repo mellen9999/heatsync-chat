@@ -34,15 +34,14 @@ impl App {
     self.trim_soon();
   }
 
-  // the history a tab opens with (the channel's last lines from heatsync): drawn by time among what is on screen
+  // the history a channel opens with (its last lines from heatsync): drawn by time among what is on screen, in every
+  // tab that carries the channel (the second twitch channel of a tab has no tab named after it)
   pub(super) fn on_backfill(&mut self, ch: Box<str>, events: Vec<Chat>) {
-    let Some(i) = self.tabs.iter().position(|t| t.name == ch) else {
-      crate::util::trace::own(format_args!(
-        "backfill {ch}: no tab is named that, the {} lines are dropped",
-        events.len()
-      ));
+    let tabs = self.tabs_with(Platform::Twitch, &ch);
+    if tabs.is_empty() {
+      crate::util::trace::own(format_args!("backfill {ch}: no tab carries it, the {} lines are dropped", events.len()));
       return;
-    };
+    }
     let mut history: Vec<Message> = events
       .into_iter()
       .filter_map(|e| match e {
@@ -77,13 +76,15 @@ impl App {
     } else {
       0
     };
-    let (put, here, cleared) = self.tabs[i].chat().prepend(history);
-    crate::util::trace::own(format_args!(
-      "backfill {ch}: {got} lines ({own} yours), {put} drawn, {here} already on screen, {cleared} older than a clear"
-    ));
+    for &i in &tabs {
+      let (put, here, cleared) = self.tabs[i].chat().prepend(history.clone());
+      crate::util::trace::own(format_args!(
+        "backfill {ch}: {got} lines ({own} yours), {put} drawn in tab {i}, {here} already on screen, {cleared} older than a clear"
+      ));
+    }
     self.ask_went_live(&ch);
     self.trim_soon();
-    if i == self.active {
+    if tabs.contains(&self.active) {
       self.wake();
     }
   }
