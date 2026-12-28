@@ -108,7 +108,7 @@ impl State {
       self.grant_refused_at = None;
       self.grant_next = Some(Instant::now());
     }
-    self.out.send(NetEvent::DeviceAsk { ok: true });
+    self.out.send(NetEvent::DeviceAsk { platform: p, ok: true });
     // the went-live rows look at the new sign-in's permissions at once
     if p == Platform::Twitch {
       self.rows_wake.notify_one();
@@ -122,7 +122,9 @@ impl State {
   // the login did not land (a "no", a timeout, a closed window, or someone else's): the app hears it, the import
   // screen goes back to its question, and the old sign-in is untouched
   fn device_failed(&self, w: &DevWaiting) {
-    self.out.send(NetEvent::DeviceAsk { ok: false });
+    if let Some(platform) = w.provider.platform() {
+      self.out.send(NetEvent::DeviceAsk { platform, ok: false });
+    }
     if w.follows && !w.rows {
       self.out.send(NetEvent::Import(Err(import::Fail::Scope)));
     }
@@ -517,7 +519,7 @@ mod tests {
     waiting(&mut st);
     st.device_done(Ok(tok("access-token-2"))).await;
     assert_eq!(grant::load(Platform::Twitch).map(|g| g.access), Some("access-token-2".into()));
-    assert!(out.try_iter().any(|e| matches!(e, NetEvent::DeviceAsk { ok: true })));
+    assert!(out.try_iter().any(|e| matches!(e, NetEvent::DeviceAsk { ok: true, .. })));
   }
 
   // someone else's login never replaces the held one: it is ended at the platform, the held one is untouched, and the
@@ -533,7 +535,7 @@ mod tests {
     assert_eq!(grant::load(Platform::Twitch).map(|g| g.access), Some("access-token-1".into()), "the held one stays");
     assert!(st.twitch_g.has());
     let events: Vec<NetEvent> = out.try_iter().collect();
-    assert!(events.iter().any(|e| matches!(e, NetEvent::DeviceAsk { ok: false })));
+    assert!(events.iter().any(|e| matches!(e, NetEvent::DeviceAsk { ok: false, .. })));
     assert!(
       events.iter().any(|e| matches!(e, NetEvent::Import(Err(_)))),
       "the import screen goes back to its question"
@@ -549,9 +551,9 @@ mod tests {
     let (mut st, out, _irc) = rig();
     waiting(&mut st);
     st.device_done(Err("closed".into())).await;
-    assert!(out.try_iter().any(|e| matches!(e, NetEvent::DeviceAsk { ok: false })));
+    assert!(out.try_iter().any(|e| matches!(e, NetEvent::DeviceAsk { ok: false, .. })));
     waiting(&mut st);
     st.cancel_login("");
-    assert!(out.try_iter().any(|e| matches!(e, NetEvent::DeviceAsk { ok: false })));
+    assert!(out.try_iter().any(|e| matches!(e, NetEvent::DeviceAsk { ok: false, .. })));
   }
 }

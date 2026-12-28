@@ -2,7 +2,6 @@
 // [on|off]. a line's menu offers warn (the command typed, for the reason) and shoutout. asks for the
 // twitch permission when it's missing
 use super::App;
-use super::devtools::Again;
 use crate::i18n::{f, t};
 use crate::model::message::Platform;
 use crate::model::modsuite::Cmd;
@@ -42,7 +41,7 @@ impl App {
       Cmd::Warn { .. } => None,
     };
     if let (Err(Fail::Relink), Some(tool)) = (&res, tool)
-      && self.ask_tool(tool.words(), Again::Send(NetCmd::Suite(chan.clone(), cmd.clone())))
+      && self.ask_tool(tool.words())
     {
       return self.wake();
     }

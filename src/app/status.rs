@@ -3,7 +3,6 @@
 // step slow mode's or followers-only's wait) or by typing /slow 30, /followers 10m, /emoteonly off …
 // what shows is what twitch says (ROOMSTATE), so another mod's change lands here too
 use super::App;
-use super::devtools::Again;
 use super::screen::{Page, Target};
 use crate::i18n::{f, t};
 use crate::model::message::Platform;
@@ -196,7 +195,7 @@ impl App {
 
   pub(super) fn on_modes_done(&mut self, chan: Box<str>, set: Set, res: Result<(), Fail>) {
     self.modes_busy = false;
-    if matches!(res, Err(Fail::Relink)) && self.ask_tool(set.mode.label(), Again::Modes(chan.clone(), set)) {
+    if matches!(res, Err(Fail::Relink)) && self.ask_tool(set.mode.label()) {
       return self.wake();
     }
     match res {

@@ -2,7 +2,6 @@
 // the prediction verbs (model::chantools). a line's menu offers vip / mod to the broadcaster. the answer
 // lands on the status line. asks for the twitch permission when it's missing
 use super::App;
-use super::devtools::Again;
 use crate::i18n::{f, t};
 use crate::model::chantools::Cmd;
 use crate::net::Cmd as NetCmd;
@@ -74,7 +73,7 @@ impl App {
       Cmd::Color(_) => None,
     };
     if let (Err(Oops(Fail::Relink, _)), Some(tool)) = (&res, tool)
-      && self.ask_tool(tool.words(), Again::Send(NetCmd::Chan(chan.clone(), cmd.clone())))
+      && self.ask_tool(tool.words())
     {
       return self.wake();
     }

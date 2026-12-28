@@ -574,8 +574,8 @@ impl State {
       return;
     }
     self.out.send(NetEvent::LoginWait(false));
-    if dev.is_some() {
-      self.out.send(NetEvent::DeviceAsk { ok: false });
+    if let Some(platform) = dev.as_ref().and_then(|d| d.provider.platform()) {
+      self.out.send(NetEvent::DeviceAsk { platform, ok: false });
     }
     if dev.as_ref().is_some_and(|d| d.follows) {
       self.out.send(NetEvent::Import(Err(super::import::Fail::Scope)));

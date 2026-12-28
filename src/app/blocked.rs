@@ -5,7 +5,6 @@ use crate::i18n::{f, t};
 use winit::keyboard::{Key, NamedKey};
 
 use super::App;
-use super::devtools::Again;
 use super::screen::{Page, Target};
 use crate::model::blocked::{self, Term};
 use crate::model::line::Line;
@@ -162,14 +161,6 @@ impl App {
     self.net.send(Cmd::Blocked(room, op));
   }
 
-  // the permission was just given: the ask that was turned away runs again
-  pub(super) fn blocked_again(&mut self, asking: Asking, op: Op) {
-    if matches!(op, Op::List) {
-      return self.blocked_load();
-    }
-    self.blocked_ask(asking, op);
-  }
-
   pub(super) fn blocked_load(&mut self) {
     if let Some(bt) = self.bt() {
       (bt.view, bt.asking, bt.stale) = (View::Loading, None, false);
@@ -233,17 +224,9 @@ impl App {
     }
     let Some(bt) = self.bt().filter(|b| b.room == room) else { return };
     let asking = bt.asking.take();
-    if matches!(res, Err(Fail::Relink)) && self.me.is_none() {
-      let (op, asking) = match asking {
-        Some(Asking::Add) => {
-          let text = self.bt().and_then(|b| blocked::addable(&b.add.text).map(str::to_owned));
-          (text.map_or(Op::List, Op::Add), Asking::Add)
-        }
-        Some(Asking::Remove(id, text)) => (Op::Remove(id.clone()), Asking::Remove(id, text)),
-        _ => (Op::List, Asking::List),
-      };
-      self.ask_tool(Tool::BlockedTerms.words(), Again::Blocked(asking, op));
-      return self.wake();
+    // no account: the panel says it needs a permission, and one quiet line names the key that allows it
+    if matches!(res, Err(Fail::Relink)) {
+      self.ask_tool(Tool::BlockedTerms.words());
     }
     let Some(bt) = self.bt() else { return };
     match (res, asking) {

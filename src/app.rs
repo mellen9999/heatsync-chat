@@ -483,9 +483,8 @@ pub struct App {
   // each twitch room's chat modes as its ROOMSTATE says, and a mode change on its way
   modes: std::collections::HashMap<Box<str>, crate::model::modes::Modes>,
   modes_busy: bool,
-  // a mod tool waiting on the one login (its words, the call to run again), and the platforms already asked this run (devtools.rs)
-  tool_pending: Option<(Box<str>, devtools::Again)>,
-  asked_more: Vec<Platform>,
+  // platforms whose held login lacks permissions: ctrl-l offers the one combined ask for each (devtools.rs)
+  older: Vec<Platform>,
   // twitch channels whose history just loaded, asked whether they are live and since when (stream.rs)
   live_asked: std::collections::HashSet<Box<str>>,
   // channels whose went-live line has shown and when, until they sign off (the socket and the poll both say it)
@@ -877,8 +876,7 @@ impl App {
       live_due: Some(Instant::now() + std::time::Duration::from_secs(2)),
       crowd: crowd::State::default(),
       modes_busy: false,
-      tool_pending: None,
-      asked_more: Vec::new(),
+      older: Vec::new(),
       mute_due,
       blocks_offered: false,
       next_anim: None,

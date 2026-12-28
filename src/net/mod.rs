@@ -632,8 +632,9 @@ pub enum NetEvent {
     found: Vec<(Box<str>, Box<str>)>,
     whole: bool,
   },
-  // a send-only sign-in is over: given or not (the app that asked for more permissions runs what it held back)
+  // a send-only sign-in is over: given or not (a given one ends its platform's "allow everything" row in ctrl-l)
   DeviceAsk {
+    platform: Platform,
     ok: bool,
   },
   // one live-status answer: per platform, the channels asked and who of them is live (None: no answer)

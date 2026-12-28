@@ -664,22 +664,20 @@ mod tests {
     std::iter::from_fn(|| rx.try_recv().ok()).collect()
   }
 
-  // an older sign-in (chat only) that meets a mod action asks once, for the whole login; a "no" (the same action
-  // failing again) opens no second window this run, and each platform is asked on its own
+  // an older sign-in (chat only) that meets a mod action says so quietly, each time, and opens nothing by itself; the
+  // key (ctrl-l) is where the one combined ask lives, for each platform on its own
   #[test]
-  fn a_mod_action_on_an_older_sign_in_asks_for_the_whole_login_once_a_run() {
+  fn a_mod_action_on_an_older_sign_in_says_so_quietly_and_opens_nothing() {
     let (mut app, mut rx) = device_room(true);
     drained(&mut rx);
-    mod_missing(&mut app, Platform::Twitch);
-    let sent = drained(&mut rx);
-    assert!(matches!(sent.as_slice(), [Cmd::DeviceLogin(crate::net::auth::Provider::Twitch, false)]), "{}", sent.len());
-    mod_missing(&mut app, Platform::Twitch);
-    assert!(drained(&mut rx).is_empty(), "not asked again this run");
-    let said = app.tabs[app.active].view.msgs().next_back().map(|m| m.body.to_string()).unwrap_or_default();
-    assert_eq!(said, f("mod.tool.off", &[("what", t("app.feed.what.mod_tools"))]));
-    mod_missing(&mut app, Platform::Kick);
-    let sent = drained(&mut rx);
-    assert!(matches!(sent.as_slice(), [Cmd::DeviceLogin(crate::net::auth::Provider::Kick, false)]), "{}", sent.len());
+    let say = f("mod.tool.ask", &[("what", t("app.feed.what.mod_tools"))]);
+    for p in [Platform::Twitch, Platform::Twitch, Platform::Kick] {
+      mod_missing(&mut app, p);
+      let said = app.tabs[app.active].view.msgs().next_back().map(|m| m.body.to_string()).unwrap_or_default();
+      assert_eq!(said, say);
+      assert!(drained(&mut rx).is_empty(), "no browser without a key press");
+    }
+    assert_eq!(app.older, [Platform::Twitch, Platform::Kick]);
   }
 
   #[test]

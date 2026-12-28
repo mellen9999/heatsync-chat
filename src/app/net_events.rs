@@ -667,7 +667,7 @@ impl App {
       NetEvent::HsPeople { found, whole } => self.on_hs_people(found, whole),
       NetEvent::Import(_) if self.me.is_none() && self.sendas.on(Platform::Twitch).is_none() => {}
       NetEvent::Import(res) => self.on_import(res),
-      NetEvent::DeviceAsk { ok } => self.on_device_ask(ok),
+      NetEvent::DeviceAsk { platform, ok } => self.on_device_ask(platform, ok),
       NetEvent::LiveDots { twitch, kick, youtube, facts } => self.on_live_dots(
         [
           (Platform::Twitch, twitch.0, twitch.1),

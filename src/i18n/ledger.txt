@@ -356,6 +356,7 @@ app.platforms.show_on	c811eed2	54520618
 app.pop.add_note	6653ee68	d98eb837
 app.pop.allow	aeb1a832	f6ea7a30
 app.pop.allow_automod	43036731	bb5cbf94
+app.pop.allow_more	b95f9b59	1234c994
 app.pop.allow_pings	b85050e6	22d00d60
 app.pop.allow_youtube	26566215	27cbbbda
 app.pop.ban	5ab75106	f2962942
@@ -441,7 +442,7 @@ app.quick.usage_user	e8ec9c97	e363608e
 app.quick.use_on_off	35be8f44	642c772e
 app.readall.done	6e3f7128	f376b6ac
 app.readall.failed	cda48ae8	c4ae1b3b
-app.reapprove	ec3bb4dd	c0915c2d
+app.reapprove	4911754c	6085d9f9
 app.render.back	7063489e	fa1d56a0
 app.render.prompt_filter	0b223520	e8c62c1f
 app.render.prompt_logs	832ae3cd	293c6886
@@ -1486,8 +1487,7 @@ mod.suite.shout_failed	a03d3e78	2d2b3846
 mod.suite.shouted	a1991059	d65ff898
 mod.suite.warn_failed	14fd0dc5	80bdafb1
 mod.suite.warned	194b7030	ea28b6df
-mod.tool.ask	c7440f67	2bd456cb
-mod.tool.off	8c79b0e9	f06a0c2b
+mod.tool.ask	87d6f8bd	07cf0520
 mod.tools.ago	f8c6ea48	058873ac
 mod.tools.allow	37a9c751	43b05088
 mod.tools.approve_ask	3b0e9b74	b50cf639

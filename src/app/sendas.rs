@@ -75,6 +75,10 @@ impl App {
       if name.is_some() || here.iter().any(|s| s.0 == p) {
         rows.push(row(p, provider, name));
       }
+      // a login that lacks permissions: the one combined ask is a row here, never a window that opens by itself
+      if name.is_some() && self.older.contains(&p) {
+        rows.push((Act::Device(provider), f("app.pop.allow_more", &[("platform", p.name())])));
+      }
     }
     rows
   }
