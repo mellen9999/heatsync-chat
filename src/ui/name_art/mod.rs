@@ -176,6 +176,30 @@ fn unpremultiply(px: &[[u8; 4]]) -> Box<[u8]> {
 // the picture an image paint is stretched from: rgba8, width, height
 pub type Picture<'a> = (&'a [u8], u32, u32);
 
+// the picture at (u, v) in 0..1 of the name's box, smoothly (what a browser does when it stretches the
+// image 100% 100%): four texels, mixed with their alpha, edges held. argb, None for a hole in the picture
+fn sample(tex: &[u8], iw: u32, ih: u32, u: f32, v: f32) -> Option<Argb> {
+  let (fx, fy) = ((u * iw as f32 - 0.5).clamp(0.0, iw as f32 - 1.0), (v * ih as f32 - 0.5).clamp(0.0, ih as f32 - 1.0));
+  let (x0, y0) = (fx.floor() as u32, fy.floor() as u32);
+  let (x1, y1) = ((x0 + 1).min(iw - 1), (y0 + 1).min(ih - 1));
+  let (kx, ky) = (fx - x0 as f32, fy - y0 as f32);
+  let mut acc = [0f32; 4];
+  for (x, y, k) in
+    [(x0, y0, (1.0 - kx) * (1.0 - ky)), (x1, y0, kx * (1.0 - ky)), (x0, y1, (1.0 - kx) * ky), (x1, y1, kx * ky)]
+  {
+    let i = ((y * iw + x) * 4) as usize;
+    let p = tex.get(i..i + 4)?;
+    let a = p[3] as f32 / 255.0 * k;
+    acc = [acc[0] + p[0] as f32 * a, acc[1] + p[1] as f32 * a, acc[2] + p[2] as f32 * a, acc[3] + a];
+  }
+  if acc[3] <= 0.0 {
+    return None;
+  }
+  let c = |v: f32| (v / acc[3]).round().clamp(0.0, 255.0) as u32;
+  let a = (acc[3] * 255.0).round().clamp(0.0, 255.0) as u32;
+  Some(a << 24 | c(acc[0]) << 16 | c(acc[1]) << 8 | c(acc[2]))
+}
+
 fn blend(base: u32, top: Argb) -> [f32; 3] {
   let a = (top >> 24) as f32 / 255.0;
   let ch = |s: u32| {
@@ -242,6 +266,10 @@ pub struct Cov {
   pub w: i32,
   pub h: i32,
   pub base: f32,
+  // the font's own box (ascent + descent) inside the line: where css lays a plain inline name's
+  // background, so a 7tv paint's gradient and picture span this, not the taller line
+  pub top: f32,
+  pub bh: f32,
   pub alpha: Vec<f32>,
 }
 
@@ -251,13 +279,30 @@ pub fn coverage(text: &mut Text, nick: &str, w: i32) -> Cov {
   let mut cov = Canvas::new(w, h);
   let area = Rect::new(0, 0, w, h);
   text.draw(&layout, &mut cov, 0.0, 0.0, area, |_, _| {});
-  let base = layout.lines().next().map_or(0.0, |l| l.metrics().baseline);
-  Cov { w, h, base, alpha: cov.px.iter().map(|p| ((p >> 16) & 255) as f32 / 255.0).collect() }
+  let line = layout.lines().next();
+  let base = line.as_ref().map_or(0.0, |l| l.metrics().baseline);
+  let (top, bh) = font_box(line.as_ref(), base).unwrap_or((0.0, h as f32));
+  Cov { w, h, base, top, bh: bh.max(1.0), alpha: cov.px.iter().map(|p| ((p >> 16) & 255) as f32 / 255.0).collect() }
+}
+
+// the first run's font box: its top (baseline - ascent) and height (ascent + descent), what a browser
+// paints a plain inline span's background over
+fn font_box(line: Option<&parley::Line<'_, Ink>>, base: f32) -> Option<(f32, f32)> {
+  use parley::PositionedLayoutItem;
+  let line = line?;
+  line.items().find_map(|item| {
+    let PositionedLayoutItem::GlyphRun(gr) = item else { return None };
+    let run = gr.run();
+    let font = run.font();
+    let f = swash::FontRef::from_index(font.data.data(), font.index as usize)?;
+    let m = f.metrics(&[]).scale(run.font_size());
+    Some((base - m.ascent, m.ascent + m.descent))
+  })
 }
 
 // `w` is the name's width in the row, `base` its color (the paint's underlay)
 pub fn build(text: &mut Text, nick: &str, w: i32, base: u32, paint: &Paint, pic: Option<Picture>) -> Art {
-  let Cov { w, h, base: baseline, alpha } = coverage(text, nick, w);
+  let Cov { w, h, base: baseline, top, bh, alpha } = coverage(text, nick, w);
   let (wu, hu) = (w as usize, h as usize);
 
   // the painted glyphs, premultiplied: [r, g, b, a] in 0..1
@@ -269,16 +314,15 @@ pub fn build(text: &mut Text, nick: &str, w: i32, base: u32, paint: &Paint, pic:
       if a <= 0.0 {
         continue;
       }
+      let (px, py) = (x as f32 + 0.5, y as f32 + 0.5 - top);
       let rgb = match (&paint.fill, pic) {
-        (Fill::Image { .. }, Some((px, iw, ih))) if iw > 0 && ih > 0 => {
-          let (sx, sy) = ((x as u32 * iw / w as u32).min(iw - 1), (y as u32 * ih / h as u32).min(ih - 1));
-          let i = ((sy * iw + sx) * 4) as usize;
-          match px.get(i..i + 4) {
-            Some(p) => blend(base, (p[3] as u32) << 24 | (p[0] as u32) << 16 | (p[1] as u32) << 8 | p[2] as u32),
+        (Fill::Image { .. }, Some((tex, iw, ih))) if iw > 0 && ih > 0 => {
+          match sample(tex, iw, ih, px / w as f32, py / bh) {
+            Some(c) => blend(base, c),
             None => blend(base, 0),
           }
         }
-        (f, _) => match paint.gradient(x as f32 + 0.5, y as f32 + 0.5, w as f32, h as f32) {
+        (f, _) => match paint.gradient(px, py, w as f32, bh) {
           Some(c) if !matches!(f, Fill::None) => blend(base, c),
           _ => blend(base, 0),
         },
@@ -387,6 +431,50 @@ mod tests {
     assert!(mean(&a, 2 * w / 3, w)[2] > 200);
     let plain = build(&mut t, "mmmm", w, theme::green(), &p, None);
     assert!(mean(&plain, 0, w)[1] > 200);
+  }
+
+  #[test]
+  fn a_picture_is_mixed_smoothly_not_picked_texel_by_texel() {
+    // 2x1: red | blue. the middle is an even mix, the ends are the texels, a hole stays a hole
+    let px = [255, 0, 0, 255, 0, 0, 255, 255];
+    let mid = sample(&px, 2, 1, 0.5, 0.5).unwrap();
+    assert!((mid >> 16 & 255).abs_diff(128) < 3 && (mid & 255).abs_diff(128) < 3, "{mid:08x}");
+    assert_eq!(sample(&px, 2, 1, 0.0, 0.5), Some(0xffff0000));
+    assert_eq!(sample(&px, 2, 1, 1.0, 0.5), Some(0xff0000ff));
+    assert_eq!(sample(&[0, 0, 0, 0], 1, 1, 0.5, 0.5), None);
+    // a half-clear texel next to a solid one keeps the solid one's colour, never darkens toward black
+    let edge = [255, 0, 0, 255, 0, 0, 0, 0];
+    assert_eq!(sample(&edge, 2, 1, 0.5, 0.5).unwrap() & 0xffffff, 0xff0000);
+  }
+
+  #[test]
+  fn a_picture_spans_the_fonts_own_box_not_the_taller_line() {
+    // css lays a plain inline name's background on the font's ascent+descent: the picture's first row
+    // sits at its top and its last at its bottom. the line is 20px, the font box is less
+    let mut t = Text::new(1.0);
+    let c = coverage(&mut t, "mmmm", 40);
+    assert!(c.bh < c.h as f32 && c.top >= 0.0 && c.top + c.bh <= c.h as f32 + 0.5, "{} {} {}", c.top, c.bh, c.h);
+    let w = width(&mut t, "mmmm");
+    let p = paint(json!({"id": "I", "function": "url", "image_url": "https://cdn.7tv.app/paint/X/1x.webp"}));
+    // 1x3: red, green, blue rows
+    let px = [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255];
+    let a = build(&mut t, "mmmm", w, theme::fg(), &p, Some((&px, 1, 3)));
+    // the last row with solid ink (the letters' feet) wears the picture where the FONT box puts it
+    let last =
+      (0..a.h).rev().find(|&y| (0..a.w).any(|x| a.rgba[((y * a.w + x) * 4 + 3) as usize] == 255)).expect("ink");
+    let mut sum = [0u32; 3];
+    let mut n = 0;
+    for x in 0..a.w {
+      let q = &a.rgba[((last * a.w + x) * 4) as usize..][..4];
+      if q[3] == 255 {
+        n += 1;
+        (0..3).for_each(|k| sum[k] += q[k] as u32);
+      }
+    }
+    let got = sum.map(|v| (v / n) as i32);
+    let want = sample(&px, 1, 3, 0.5, (last as f32 + 0.5 - c.top) / c.bh).unwrap();
+    let want = [(want >> 16 & 255) as i32, (want >> 8 & 255) as i32, (want & 255) as i32];
+    assert!((0..3).all(|k| (got[k] - want[k]).abs() < 14), "row {last}: got {got:?}, the font box gives {want:?}");
   }
 
   #[test]

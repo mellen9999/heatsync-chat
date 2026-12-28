@@ -28,8 +28,10 @@ pub enum Fill {
   Solid(Argb),
   Linear { deg: f32 },
   Radial { ellipse: bool },
-  // first frame of the paint image, stretched over the name
-  Image { still: Box<str> },
+  // the paint image, stretched over the name: `still` is the first frame of an animated one
+  // (7tv publishes `1x_static.webp` beside `1x.webp`, but only for animated paints: a plain picture has
+  // none), `full` the picture itself, drawn from its first frame when there is no still
+  Image { still: Box<str>, full: Box<str> },
 }
 
 #[derive(Debug, PartialEq)]
@@ -142,7 +144,7 @@ impl Paint {
         (Fill::Radial { ellipse: v.get("shape").and_then(Value::as_str) == Some("ellipse") }, ramped())
       }
       "url" => match v.get("image_url").and_then(Value::as_str).and_then(paint_image) {
-        Some(u) => (Fill::Image { still: still_of(u) }, Box::default()),
+        Some(u) => (Fill::Image { still: still_of(u), full: u.into() }, Box::default()),
         None => (Fill::None, Box::default()),
       },
       "linear-gradient" | "radial-gradient" => (Fill::None, Box::default()),
@@ -348,7 +350,13 @@ mod tests {
       &json!({"id": "I", "function": "url", "image_url": "https://cdn.7tv.app/paint/01ABC/layer/9/1x.webp"}),
     )
     .unwrap();
-    assert_eq!(ok.fill, Fill::Image { still: "https://cdn.7tv.app/paint/01ABC/layer/9/1x_static.webp".into() });
+    assert_eq!(
+      ok.fill,
+      Fill::Image {
+        still: "https://cdn.7tv.app/paint/01ABC/layer/9/1x_static.webp".into(),
+        full: "https://cdn.7tv.app/paint/01ABC/layer/9/1x.webp".into()
+      }
+    );
     for bad in [
       "https://evil.example/paint/x.webp",
       "https://cdn.7tv.app/emote/x.webp",

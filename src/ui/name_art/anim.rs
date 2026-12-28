@@ -282,7 +282,7 @@ fn glyph_boxes(text: &mut Text, nick: &str, w: usize) -> Vec<(usize, usize)> {
 
 impl AnimArt {
   pub fn build(text: &mut Text, nick: &str, w: i32, fx: &Fx, motion: bool, ink_color: u32) -> AnimArt {
-    let Cov { w, h, base, alpha } = coverage(text, nick, w);
+    let Cov { w, h, base, alpha, .. } = coverage(text, nick, w);
     let (wu, hu) = (w as usize, h as usize);
     let cov: Vec<u8> = alpha.iter().map(|&a| (a * 255.0 + 0.5) as u8).collect();
     let ink = (0..wu * hu).filter(|&i| cov[i] > 0).map(|i| i as u32).collect();

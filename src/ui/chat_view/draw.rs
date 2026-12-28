@@ -495,10 +495,14 @@ impl ChatView {
             } else {
               // image paints wait for their (still) picture; the first bitmap is redone when it lands
               let pic_id = match &n.paint.fill {
-                Fill::Image { still } => Some(images.id(still, PAINT_IMG_PX)),
+                Fill::Image { still, full } => {
+                  // a plain (not animated) paint has no still: the picture itself, held on its first frame
+                  let id = images.id(still, PAINT_IMG_PX);
+                  Some(if images.failed(id) { images.id(full, PAINT_IMG_PX) } else { id })
+                }
                 _ => None,
               };
-              let pic = pic_id.and_then(|id| images.frame(id)).map(|(f, w, h, _)| (&f.rgba[..], w, h));
+              let pic = pic_id.and_then(|id| images.frame_with(id, false)).map(|(f, w, h, _)| (&f.rgba[..], w, h));
               let art = arts.get(&key, &n.nick, pic.is_some() || pic_id.is_none(), || {
                 name_art::build(text, &n.nick, w, n.color, &n.paint, pic)
               });
