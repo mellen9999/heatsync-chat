@@ -716,26 +716,6 @@ mod tests {
     assert_eq!(pluck(&st).0.len(), 1);
   }
 
-  // the one-key exception in `defaults_match_the_ext` is for a site that has not moved yet. red as soon as the
-  // vendored catalog, or the site's main beside this checkout, says emoji: then delete the exception and this
-  #[test]
-  fn the_colon_list_exception_ends_when_the_sites_catalog_moves() {
-    assert_eq!(fixture()["colonListOrder"]["default"], "emotes", "delete the colon_list exception and this test");
-    let Some(home) = std::env::var_os("HOME") else { return };
-    let site = std::process::Command::new("git")
-      .arg("-C")
-      .arg(std::path::Path::new(&home).join("projects/heatsync"))
-      .args(["show", "origin/main:shared/settings-sync.vectors.json"])
-      .env_remove("GIT_DIR")
-      .output();
-    let Some(out) = site.ok().filter(|o| o.status.success()) else { return };
-    let theirs: Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(
-      theirs["synced"]["colonListOrder"]["default"], "emotes",
-      "the site moved: run scripts/sync-emote-vectors.sh, delete the colon_list exception and this test"
-    );
-  }
-
   #[test]
   fn every_choice_the_ext_offers_is_ours() {
     let fx = fixture();
@@ -763,10 +743,6 @@ mod tests {
         Wire::Hidden(_, id) => want.as_array().map(|l| Cell::On(!l.iter().any(|x| x.as_str() == Some(id)))),
         Wire::None => None,
       };
-      // emoji first moved here before the site's catalog: see `the_colon_list_exception_ends_...`
-      if d.id == "colon_list" && want == "emotes" {
-        continue;
-      }
       // a tab the ext hides by default (pinned, modlog, discover) is not one of ours
       assert_eq!(Some(ours), theirs, "{} ({key})", d.id);
     }
