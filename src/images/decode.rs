@@ -37,8 +37,19 @@ const MAX_SRC_BYTES: usize = 48 << 20;
 const EMBED_BYTES: usize = 6 << 20;
 // decoded frames of one emote, badge or avatar: an animation keeps the frames that fit
 const EMOTE_BYTES: usize = 8 << 20;
-// an emote is never wider than this many times its height; a hostile strip is squeezed, not allocated
-const MAX_ASPECT: u32 = 16;
+// an emote's box is this many times as wide as it is tall (the site's 96 x 32): a wider picture is
+// fitted inside it, shrunk, never stretched to the row's height. a hostile strip is squeezed, not allocated
+const ROW_ASPECT: u32 = 3;
+
+// the size an emote of w x h is drawn at in a row `target_h` high: the row's height, as wide as its
+// shape says, but never past the box. a picture too wide for the box keeps its shape inside it (a 96x1
+// line stays a 96x1 line, it is not stretched into a 512x32 bar)
+pub fn emote_size(w: u32, h: u32, target_h: u32) -> (u32, u32) {
+  let (w, h) = (w.max(1) as u64, h.max(1) as u64);
+  let cap = (target_h * ROW_ASPECT).min(MAX_SIDE) as u64;
+  let tw = (w * target_h as u64).div_ceil(h).max(1);
+  if tw <= cap { (tw as u32, target_h) } else { (cap as u32, ((cap * h + w / 2) / w).max(1) as u32) }
+}
 
 // browsers treat ≤10ms as "unset" and play it at 100ms; match them
 fn delay(ms: u32) -> u32 {
@@ -51,7 +62,7 @@ pub const POPUP: u32 = 1 << 15;
 
 // `target` = height in the low 15 bits. a nonzero high half is a chat picture: fit inside that width
 // and the height, never enlarge, and keep its frames under EMBED_BYTES. an emote keeps the frames that fit EMOTE_BYTES, and is never
-// wider than MAX_ASPECT × its height. frames past the budget are thinned evenly, never cut off the end:
+// wider than ROW_ASPECT × its height. frames past the budget are thinned evenly, never cut off the end:
 // the loop is as long as the file's, so every size of one animation runs on the same clock
 pub fn decode(bytes: &[u8], target: u32) -> Result<Decoded, String> {
   let (target_h, max_w, popup) = ((target & 0x7fff).clamp(1, 512), target >> 16, target & POPUP != 0);
@@ -70,8 +81,7 @@ pub fn decode(bytes: &[u8], target: u32) -> Result<Decoded, String> {
     return Err("no frames".into());
   }
   let (tw, th) = if max_w == 0 {
-    let tw = (w as u64 * target_h as u64).div_ceil(h as u64) as u32;
-    (tw.clamp(1, (target_h * MAX_ASPECT).min(MAX_SIDE)), target_h)
+    emote_size(w, h, target_h)
   } else {
     let k = 1f64.min(max_w as f64 / w as f64).min(target_h as f64 / h as f64);
     (((w as f64 * k).round() as u32).clamp(1, MAX_SIDE), ((h as f64 * k).round() as u32).max(1))
@@ -365,7 +375,7 @@ mod tests {
       let d = decode(&strip_gif(w, h, 512), th).unwrap();
       assert!(d.bytes() <= EMOTE_BYTES, "{w}x{h}: {} bytes", d.bytes());
       assert!(!d.frames.is_empty());
-      assert!(d.w <= th * MAX_ASPECT, "{w}x{h}: wide {}", d.w);
+      assert!(d.w <= th * ROW_ASPECT, "{w}x{h}: wide {}", d.w);
     }
   }
 
@@ -426,8 +436,39 @@ mod tests {
 
   #[test]
   fn an_ordinary_emote_keeps_all_its_frames() {
-    let d = decode(&strip_gif(112, 28, 60), 28).unwrap();
-    assert_eq!((d.w, d.h, d.frames.len()), (112, 28, 60));
+    let d = decode(&strip_gif(84, 28, 60), 28).unwrap();
+    assert_eq!((d.w, d.h, d.frames.len()), (84, 28, 60));
+  }
+
+  // 7tv's alphabet-named emote is a plain 96x1 white line: at the row's height it was a 512x32 bar
+  #[test]
+  fn a_very_wide_emote_is_fitted_inside_the_box_never_stretched_to_the_row() {
+    let line = strip_gif(96, 1, 1);
+    assert_eq!(emote_size(96, 1, 32), (96, 1));
+    let d = decode(&line, 32).unwrap();
+    assert_eq!((d.w, d.h), (96, 1));
+    assert_eq!(d.frames[0].rgba.len(), 96 * 4);
+    // the same line at 2x and on a big line keeps the site's 3:1 box and its shape
+    assert_eq!(emote_size(96, 1, 64), (192, 2));
+    assert_eq!((decode(&line, 28).unwrap().w, decode(&line, 28).unwrap().h), (84, 1));
+    // a 4:1 and a 10:1 emote shrink into the 3:1 box with their aspect kept
+    assert_eq!(emote_size(128, 32, 32), (96, 24));
+    assert_eq!(emote_size(320, 32, 32), (96, 10));
+    // a hostile strip is the same rule, never wider than the box
+    assert_eq!(emote_size(4096, 1, 28), (84, 1));
+  }
+
+  #[test]
+  fn emotes_inside_the_box_are_sized_as_ever() {
+    // at the row's height, up or down: 28px twitch art fills a 32 row, a big one shrinks to it
+    assert_eq!(emote_size(28, 28, 32), (32, 32));
+    assert_eq!(emote_size(64, 64, 32), (32, 32));
+    assert_eq!(emote_size(96, 32, 32), (96, 32));
+    assert_eq!(emote_size(41, 32, 32), (41, 32));
+    // tall and tiny
+    assert_eq!(emote_size(1, 96, 32), (1, 32));
+    assert_eq!(emote_size(1, 1, 32), (32, 32));
+    assert_eq!(emote_size(2, 100, 28), (1, 28));
   }
 
   #[test]

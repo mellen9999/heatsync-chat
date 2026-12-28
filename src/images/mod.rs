@@ -333,7 +333,13 @@ impl Images {
     if let State::Ready(d) = &s.state {
       return d.w;
     }
-    let w = if native.0 > 0 && native.1 > 0 { (native.0 as u32 * th).div_ceil(native.1 as u32) } else { th };
+    // an emote (no max width) is guessed the way the decoder will size it, so a 96x1 line does not
+    // reserve a 3072px gap and snap back when it lands
+    let w = match (native.0 > 0 && native.1 > 0, s.max_w) {
+      (true, 0) => decode::emote_size(native.0 as u32, native.1 as u32, th).0,
+      (true, _) => (native.0 as u32 * th).div_ceil(native.1 as u32),
+      _ => th,
+    };
     s.guessed_w = w;
     w
   }
@@ -578,6 +584,17 @@ mod tests {
     im.slots[(id & 0xfffff) as usize].state = State::Loading;
     let frame = decode::Frame { rgba: vec![7; (px * px * 4) as usize].into(), delay_ms: 0 };
     im.loaded(id, h, Ok(Decoded { w: px, h: px, frames: vec![frame] }));
+  }
+
+  #[test]
+  fn a_very_wide_emote_reserves_its_own_box_before_it_decodes() {
+    let mut im = Images::new(1.0);
+    let id = im.id("https://cdn.7tv.app/emote/line/1x.webp", 32);
+    let th = im.px(32);
+    // 7tv's 96x1 line: reserved 96 wide, not 3072; a normal emote still at the row's height
+    assert_eq!(im.width(id, (96, 1)), 3 * th);
+    let id2 = im.id("https://cdn.7tv.app/emote/norm/1x.webp", 32);
+    assert_eq!(im.width(id2, (41, 32)), (41 * th).div_ceil(32));
   }
 
   #[test]
