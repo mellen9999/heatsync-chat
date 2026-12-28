@@ -6,8 +6,9 @@ use std::ops::Range;
 use std::path::Path;
 
 use parley::{
-  Alignment, AlignmentOptions, FontContext, FontFamily, FontFamilyName, FontWeight, GenericFamily, InlineBox, Language,
-  Layout, LayoutContext, LineHeight, OverflowWrap, PositionedInlineBox, PositionedLayoutItem, StyleProperty,
+  Alignment, AlignmentOptions, FontContext, FontFamily, FontFamilyName, FontWeight, GenericFamily, InlineBox,
+  InlineBoxKind, Language, Layout, LayoutContext, LineHeight, OverflowWrap, PositionedInlineBox, PositionedLayoutItem,
+  StyleProperty, VerticalAlign,
 };
 use swash::FontRef;
 use swash::scale::image::Content;
@@ -115,6 +116,8 @@ pub struct Text {
   han: &'static [&'static str],
   // the width of one "0" at the current size and font (see `em`); None = not measured since either changed
   em: Option<i32>,
+  // the height of a line holding a picture this tall, same lifetime as `em` (see `row`)
+  row: Option<(u32, i32)>,
   // widths of fixed labels, same lifetime as `em` (see `label_width`)
   labels: std::collections::HashMap<&'static str, i32>,
   // the same with trailing space counted (`full_width`), for the input bar's gutter (see `full_label_width`)
@@ -154,6 +157,7 @@ impl Text {
       locale: None,
       han: symbols::han("en"),
       em: None,
+      row: None,
       labels: std::collections::HashMap::new(),
       fulls: std::collections::HashMap::new(),
       memo: None,
@@ -184,6 +188,31 @@ impl Text {
     let em = self.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
     self.em = Some(em);
     em
+  }
+
+  // the height of a text line with an emote `h` px tall in it: the message box is never shorter, so it shows the
+  // emote whole and nothing moves when one lands. measured once per size and font like `em`
+  pub fn row(&mut self, h: u32) -> i32 {
+    if let Some((_, row)) = self.row.filter(|r| r.0 == h) {
+      return row;
+    }
+    let pic = InlineBox {
+      id: 0,
+      kind: InlineBoxKind::InFlow,
+      index: 1,
+      width: h as f32,
+      height: h as f32,
+      baseline: None,
+      vertical_align: VerticalAlign::MIDDLE,
+    };
+    let row = self.layout("0", &[], &[pic], f32::MAX).height().ceil() as i32;
+    self.row = Some((h, row));
+    row
+  }
+
+  // `row` as last measured (the bar was drawn before anything can be pointed at), for a hit test
+  pub fn last_row(&self) -> i32 {
+    self.row.map_or(self.line_px as i32, |r| r.1)
   }
 
   // the width of a fixed label in px, measured once per size and font like `em`: a button strip is placed
@@ -256,6 +285,7 @@ impl Text {
 
   // size or font changed: what was measured is stale
   fn remeasure(&mut self) {
+    self.row = None;
     self.em = None;
     self.labels.clear();
     self.fulls.clear();

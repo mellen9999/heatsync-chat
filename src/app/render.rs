@@ -176,6 +176,7 @@ impl App {
         label: if hidden { &[] } else { &label },
         showcmd: &showcmd,
         chips: &chips,
+        emote: self.res.images.px(input_bar::BOX_EMOTE_PX),
         sel: prompt.unwrap_or(&self.line).selection(),
       };
       let w = self.body().w;

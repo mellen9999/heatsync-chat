@@ -20,6 +20,9 @@ use crate::model::vi::Mode;
 
 const MAX_LINES: usize = 4;
 const CURSOR_W: i32 = 2;
+// the emote height every heatsync message box holds whole. chat here draws them smaller (`EMOTE_PX`), and so does
+// the box: what you type is what is sent
+pub const BOX_EMOTE_PX: u16 = 32;
 
 // one emote drawn in the box: the line bytes it stands for (a base and the overlays stacked on it), its layers, its size
 pub struct Chip {
@@ -76,6 +79,8 @@ pub struct Bar<'a> {
   pub showcmd: &'a str,
   // the line's chip words, in order, not overlapping
   pub chips: &'a [Chip],
+  // the bar is never shorter than a line holding a picture this tall (`BOX_EMOTE_PX` at this scale)
+  pub emote: u32,
   // byte in the line where the text grows past what the platform takes: from there on it draws red (ext
   // .hl-over). the line's length when it fits
   pub over: usize,
@@ -105,15 +110,15 @@ fn count_w(text: &mut Text, b: &Bar) -> f32 {
   b.count.map_or(0.0, |(t, _)| text.layout(t, &[], &[], f32::MAX).full_width() + theme::PAD_X)
 }
 
-// the heatsync logo button at the right end of the first row
-pub fn button(area: Rect, line: i32) -> Rect {
+// the heatsync logo button at the right end of the first row (`row` = that row's height)
+pub fn button(area: Rect, line: i32, row: i32) -> Rect {
   let w = line * 3 / 2;
-  Rect::new(area.right() - w, area.y, w, line.min(area.h))
+  Rect::new(area.right() - w, area.y, w, row.min(area.h))
 }
 
 // the upload plus, just left of the logo
-pub fn upload_button(area: Rect, line: i32) -> Rect {
-  let b = button(area, line);
+pub fn upload_button(area: Rect, line: i32, row: i32) -> Rect {
+  let b = button(area, line, row);
   Rect::new(b.x - b.w, b.y, b.w, b.h)
 }
 
@@ -383,7 +388,7 @@ fn caret(b: &Bar, g: &Laid) -> (f32, f32, f32, Option<usize>) {
 pub fn height(text: &mut Text, b: &Bar, width: i32) -> i32 {
   let l = layout(text, b, width).l;
   let cap = l.lines().nth(MAX_LINES - 1).map_or(l.height(), |ln| ln.metrics().block_max_coord);
-  (l.height().min(cap).max(text.line_px)).ceil() as i32
+  (l.height().min(cap).ceil() as i32).max(text.row(b.emote))
 }
 
 // composition underline (vt320 underline attr): one row under every line the range spans
@@ -425,7 +430,10 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   let overflow = (l.height() - area.h as f32).max(0.0);
   let shift = (cy1 - area.h as f32).clamp(0.0, overflow);
   let gut = gutter(text, b);
-  let (ox, oy) = (area.x as f32 + theme::PAD_X + gut, area.y as f32 - shift);
+  let (lp, row) = (text.line_px as i32, text.row(b.emote));
+  // a line shorter than an emote's sits in the middle of the row, and so does what stands beside it
+  let pad = ((area.h as f32 - l.height()) / 2.0).max(0.0).floor();
+  let (ox, oy) = (area.x as f32 + theme::PAD_X + gut, area.y as f32 + pad - shift);
   let (x, y, h) = ((ox + cx) as i32, (oy + cy0) as i32, (cy1 - cy0) as i32);
   let x = if hinting(b) { x - theme::HINT_CARET_BACK } else { x };
   // normal mode on a chip: the emote sits on the reversed block
@@ -490,20 +498,20 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   if !b.label.is_empty() {
     let s = mode_label::text(b.label);
     let ll = text.layout(&s, &mode_label::spans(b.label), &[], f32::MAX);
-    text.draw(&ll, c, area.x as f32 + theme::PAD_X, area.y as f32, area, |_, _| {});
+    text.draw(&ll, c, area.x as f32 + theme::PAD_X, area.y as f32 + pad, area, |_, _| {});
   }
   // the counter sits just left of the buttons (ext #hs-mc-charcount), the half-typed command left of it
   let cw = count_w(text, b);
   if let Some((t, ink)) = b.count {
     let cl = text.layout(t, &[Span { range: 0..t.len(), ink: Ink(ink), bold: false }], &[], f32::MAX);
-    let x = upload_button(area, text.line_px as i32).x as f32 - cw;
-    text.draw(&cl, c, x, area.y as f32, area, |_, _| {});
+    let x = upload_button(area, lp, row).x as f32 - cw;
+    text.draw(&cl, c, x, area.y as f32 + pad, area, |_, _| {});
   }
   if !b.showcmd.is_empty() {
     let sl =
       text.layout(b.showcmd, &[Span { range: 0..b.showcmd.len(), ink: Ink(theme::dim()), bold: false }], &[], f32::MAX);
-    let x = upload_button(area, text.line_px as i32).x as f32 - sl.full_width() - theme::PAD_X - cw;
-    text.draw(&sl, c, x, area.y as f32, area, |_, _| {});
+    let x = upload_button(area, lp, row).x as f32 - sl.full_width() - theme::PAD_X - cw;
+    text.draw(&sl, c, x, area.y as f32 + pad, area, |_, _| {});
   }
   underline(c, l, g.pre.clone(), ox, oy, area);
   match b.mode {
@@ -540,19 +548,19 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
       }
     }
   }
-  let btn = button(area, text.line_px as i32);
+  let btn = button(area, lp, row);
   let (bg, art) = if b.picker_on { (theme::fg(), &b.logo.black) } else { (theme::bg(), &b.logo.color) };
   c.fill(btn, bg);
   if let Some((d, f)) = art.as_ref().and_then(|d| Some((d, d.frames.first()?))) {
     let (w, h) = (d.w as i32, d.h as i32);
     c.rgba(btn.x + (btn.w - w) / 2, btn.y + (btn.h - h) / 2, w, h, &f.rgba, btn);
   }
-  let up = upload_button(area, text.line_px as i32);
+  let up = upload_button(area, lp, row);
   let (bg, fg) = if b.upload_on { (theme::fg(), theme::bg()) } else { (theme::bg(), theme::fg()) };
   c.fill(up, bg);
   // a big bold plus (the ext's image icon is an svg; glyphs only here), drawn square from two bars
-  let arm = (up.h * 3 / 5).max(5) | 1;
-  let bar = (up.h / 7).max(2) | 1;
+  let arm = (lp * 3 / 5).max(5) | 1;
+  let bar = (lp / 7).max(2) | 1;
   let (cx, cy) = (up.x + up.w / 2, up.y + up.h / 2);
   c.fill(Rect::new(cx - arm / 2, cy - bar / 2, arm, bar), fg);
   c.fill(Rect::new(cx - bar / 2, cy - arm / 2, bar, arm), fg);
@@ -590,6 +598,7 @@ mod tests {
       label: &[],
       showcmd: "",
       chips: &[],
+      emote: 28,
       sel: None,
       over: usize::MAX,
       count,
@@ -645,6 +654,34 @@ mod tests {
     assert_eq!(at_start.x, theme::PAD_X as i32, "typed text: the caret is at the text's origin");
   }
 
+  // what you type is what is sent: a chip is chat's picture at chat's height, and the bar holds it whole
+  #[test]
+  fn a_chip_is_as_tall_as_a_chat_emote_and_the_bar_never_cuts_it() {
+    for scale in [1.0f32, 1.5, 2.0] {
+      let mut t = Text::new(scale);
+      let logo = Logo::new(0);
+      let mut imgs = Images::new(scale);
+      let (h, floor) = (imgs.px(crate::ui::res::EMOTE_PX), imgs.px(BOX_EMOTE_PX));
+      let line = typed(5);
+      let chips = [Chip { range: 0..5, glyph: None, layers: Vec::new(), over: Vec::new(), w: h, h, fx: Vec::new() }];
+      let empty = Line::default();
+      let mut e = bar(&empty, &logo, None);
+      e.emote = floor;
+      let mut b = bar(&line, &logo, None);
+      (b.chips, b.emote) = (&chips, floor);
+      let (rest, held) = (height(&mut t, &e, 400), height(&mut t, &b, 400));
+      assert_eq!(rest, held, "x{scale}: nothing moves when the emote lands");
+      assert!(rest as u32 >= floor, "x{scale}: a 32px emote fits");
+      let area = Rect::new(0, 200 - held, 400, held);
+      let mut c = Canvas::new(400, 200);
+      let (_, _, hit) = draw(&mut c, &mut t, &mut imgs, area, &b);
+      let (_, y, _, drawn) = chip_box(&hit.l, 0).expect("the chip is laid out");
+      assert_eq!(drawn as u32, h, "x{scale}: the chat's emote height");
+      let top = hit.oy + y;
+      assert!(top >= area.y as f32 && top + drawn <= area.bottom() as f32, "x{scale}: whole inside the bar");
+    }
+  }
+
   #[test]
   fn the_counter_is_drawn_left_of_the_buttons_in_its_ink() {
     let mut t = Text::new(1.0);
@@ -656,7 +693,7 @@ mod tests {
       let mut c = Canvas::new(400, 40);
       draw(&mut c, &mut t, &mut imgs, area, &bar(&line, &logo, Some(("460/500", ink))));
       let lp = t.line_px as i32;
-      let strip = Rect::new(upload_button(area, lp).x - 80, 0, 80, lp);
+      let strip = Rect::new(upload_button(area, lp, 40).x - 80, 0, 80, area.h);
       assert!(inked(&c, strip, ink) > 20, "{ink:06x} sits just left of the upload button");
       assert_eq!(inked(&c, Rect::new(0, 0, 40, lp), ink), 0, "and nowhere near the typed text");
     }
@@ -669,7 +706,7 @@ mod tests {
   fn the_typed_line_wraps_before_it_reaches_the_counter() {
     let mut t = Text::new(1.0);
     let logo = Logo::new(0);
-    let one_row = t.line_px.ceil() as i32;
+    let one_row = t.row(28);
     // the longest line that still fits one row with no counter
     let mut fits = |count: Option<(&str, u32)>, n: usize| {
       let line = typed(n);
@@ -685,7 +722,7 @@ mod tests {
     let mut c = Canvas::new(w, 200);
     let mut imgs = Images::new(scale);
     let (caret, _, hit) = draw(&mut c, t, &mut imgs, Rect::new(0, 200 - h, w, h), b);
-    assert!(hit.l.height().ceil() as i32 >= h, "the drawn layout is at least as tall as the measured bar");
+    assert!((hit.l.height().ceil() as i32).max(t.row(b.emote)) >= h, "the drawn layout fills the measured bar");
     (h, c, caret)
   }
 
