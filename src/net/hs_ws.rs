@@ -1112,6 +1112,25 @@ pub(crate) fn feed_frame(v: &Value, out: &Out) {
   dispatch(v, &mut State::default(), out);
 }
 
+// the soak's way in: frames through the reader the socket uses, with these rooms taken as joined
+#[cfg(test)]
+pub(crate) struct Wire(State);
+
+#[cfg(test)]
+impl Wire {
+  pub(crate) fn new(rooms: &[(&'static str, &str)]) -> Wire {
+    let mut st = State::default();
+    for (p, c) in rooms {
+      st.rooms.insert((p, (*c).into()));
+    }
+    Wire(st)
+  }
+
+  pub(crate) fn frame(&mut self, v: &Value, out: &Out) {
+    dispatch(v, &mut self.0, out);
+  }
+}
+
 // what the app hears when the server sends this frame to a socket in `fo_one` that knows these logins as yours
 #[cfg(test)]
 pub(crate) fn heard_by(v: &Value, mine: &[&str]) -> Vec<NetEvent> {

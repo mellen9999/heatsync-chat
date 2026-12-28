@@ -275,6 +275,8 @@ mod tests_sendto;
 #[cfg(test)]
 mod tests_session;
 #[cfg(test)]
+mod tests_soak;
+#[cfg(test)]
 mod tests_sound;
 #[cfg(test)]
 mod tests_spin;
