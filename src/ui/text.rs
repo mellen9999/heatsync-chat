@@ -129,6 +129,25 @@ pub struct Text {
   pub shaped: usize,
 }
 
+// the picture `h` px tall and its air above and below (the ext box's 32px emote in a 36px line): a line holding one
+// is this tall
+pub fn strut_px(h: u32) -> u32 {
+  h + h / 8
+}
+
+// an in-flow box centred on the text, `w` x `h` (a picture, or the first line's invisible floor)
+pub fn strut(id: u64, index: usize, w: u32, h: u32) -> InlineBox {
+  InlineBox {
+    id,
+    kind: InlineBoxKind::InFlow,
+    index,
+    width: w as f32,
+    height: h as f32,
+    baseline: None,
+    vertical_align: VerticalAlign::MIDDLE,
+  }
+}
+
 struct Memo {
   text: String,
   spans: Vec<Span>,
@@ -196,16 +215,7 @@ impl Text {
     if let Some((_, row)) = self.row.filter(|r| r.0 == h) {
       return row;
     }
-    let pic = InlineBox {
-      id: 0,
-      kind: InlineBoxKind::InFlow,
-      index: 1,
-      width: h as f32,
-      height: h as f32,
-      baseline: None,
-      vertical_align: VerticalAlign::MIDDLE,
-    };
-    let row = self.layout("0", &[], &[pic], f32::MAX).height().ceil() as i32;
+    let row = self.layout("0", &[], &[strut(u64::MAX, 1, strut_px(h), strut_px(h))], f32::MAX).height().ceil() as i32;
     self.row = Some((h, row));
     row
   }

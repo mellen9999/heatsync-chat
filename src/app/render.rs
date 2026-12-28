@@ -146,6 +146,7 @@ impl App {
       };
       let count_ink =
         |f| if f == crate::model::sendto::Fill::Over { crate::ui::theme::red() } else { crate::ui::theme::yellow() };
+      self.res.fit_logo();
       let bar = input_bar::Bar {
         line: prompt.unwrap_or(&self.line),
         mode: if prompt.is_some() { Mode::Insert } else { self.mode },

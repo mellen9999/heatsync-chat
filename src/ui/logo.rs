@@ -9,6 +9,8 @@ const COLOR_96: &[u8] = include_bytes!("../../assets/icon-96.png");
 const BLACK_96: &[u8] = BLACK_48;
 
 pub struct Logo {
+  // the height it was asked for
+  pub h: u32,
   pub color: Option<Decoded>,
   pub black: Option<Decoded>,
 }
@@ -18,7 +20,7 @@ impl Logo {
   pub fn new(h: u32) -> Self {
     let big = h > 48;
     let (c, b) = if big { (COLOR_96, BLACK_96) } else { (COLOR_48, BLACK_48) };
-    Self { color: decode(c, h).ok(), black: decode(b, h).ok() }
+    Self { h, color: decode(c, h).ok(), black: decode(b, h).ok() }
   }
 }
 

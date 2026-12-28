@@ -198,7 +198,17 @@ impl Res {
 
   pub fn set_scale(&mut self, scale: f32) {
     self.text.set_scale(scale);
-    self.logo = Logo::new(self.text.line_px as u32);
     self.images.set_scale(scale);
+    self.fit_logo();
+  }
+
+  // the picker button's mark is two thirds of the message box's row, so the button looks full without crowding
+  // it; drawn again only when the row changes (a zoom, a new font), never per key
+  pub fn fit_logo(&mut self) {
+    let row = self.text.row(self.images.px(EMOTE_PX));
+    let h = (row * 2 / 3).max(16) as u32;
+    if self.logo.h != h {
+      self.logo = Logo::new(h);
+    }
   }
 }

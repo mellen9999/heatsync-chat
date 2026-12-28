@@ -20,9 +20,7 @@ fn home() -> Option<String> {
 impl App {
   pub(super) fn over_upload(&self) -> bool {
     let (x, y) = self.pointer;
-    self.input_h > 0
-      && input_bar::upload_button(self.input_area(), self.res.text.line_px as i32, self.res.text.last_row())
-        .contains(x, y)
+    self.input_h > 0 && input_bar::upload_button(self.input_area(), self.res.text.last_row()).contains(x, y)
   }
 
   // a dim line in the chat on screen: what just happened, or why it didn't

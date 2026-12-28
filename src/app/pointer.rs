@@ -206,8 +206,7 @@ impl App {
 
   pub(super) fn over_button(&self) -> bool {
     let (x, y) = self.pointer;
-    self.input_h > 0
-      && input_bar::button(self.input_area(), self.res.text.line_px as i32, self.res.text.last_row()).contains(x, y)
+    self.input_h > 0 && input_bar::button(self.input_area(), self.res.text.last_row()).contains(x, y)
   }
 
   pub(super) fn right_click(&mut self) {

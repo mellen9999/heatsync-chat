@@ -4,13 +4,13 @@
 use std::ops::Range;
 
 use parley::editing::{Cursor, Selection};
-use parley::{Affinity, InlineBox, InlineBoxKind, PositionedLayoutItem, VerticalAlign};
+use parley::{Affinity, PositionedLayoutItem};
 
 use super::canvas::{Canvas, Rect};
 use super::chat_view::{blit_fx, blit_layer, emoji_glyph};
 use super::logo::Logo;
 use super::mode_label::{self, Seg};
-use super::text::{Ink, Span, Text, TextLayout};
+use super::text::{Ink, Span, Text, TextLayout, strut, strut_px};
 use super::theme;
 use crate::emotes::mods::Fx;
 use crate::i18n::t;
@@ -20,6 +20,8 @@ use crate::model::vi::Mode;
 
 const MAX_LINES: usize = 4;
 const CURSOR_W: i32 = 2;
+// the id of the first line's invisible floor (a chip's id is its index in the line)
+const FLOOR: u64 = u64::MAX;
 
 // one emote drawn in the box: the line bytes it stands for (a base and the overlays stacked on it), its layers, its size
 pub struct Chip {
@@ -107,15 +109,15 @@ fn count_w(text: &mut Text, b: &Bar) -> f32 {
   b.count.map_or(0.0, |(t, _)| text.layout(t, &[], &[], f32::MAX).full_width() + theme::PAD_X)
 }
 
-// the heatsync logo button at the right end of the first row (`row` = that row's height)
-pub fn button(area: Rect, line: i32, row: i32) -> Rect {
-  let w = line * 3 / 2;
-  Rect::new(area.right() - w, area.y, w, row.min(area.h))
+// the heatsync logo button at the right end of the first row (`row` = that row's height): a square as tall as the
+// row, so it fills the box (ext #hs-mc-emote-btn)
+pub fn button(area: Rect, row: i32) -> Rect {
+  Rect::new(area.right() - row, area.y, row, row.min(area.h))
 }
 
 // the upload plus, just left of the logo
-pub fn upload_button(area: Rect, line: i32, row: i32) -> Rect {
-  let b = button(area, line, row);
+pub fn upload_button(area: Rect, row: i32) -> Rect {
+  let b = button(area, row);
   Rect::new(b.x - b.w, b.y, b.w, b.h)
 }
 
@@ -131,16 +133,9 @@ struct Laid {
   legs: Vec<(Range<usize>, bool)>,
 }
 
-fn inline(id: usize, index: usize, w: u32, h: u32) -> InlineBox {
-  InlineBox {
-    id: id as u64,
-    kind: InlineBoxKind::InFlow,
-    index,
-    width: w as f32,
-    height: h as f32,
-    baseline: None,
-    vertical_align: VerticalAlign::MIDDLE,
-  }
+// where a line's text sits on its first line (its baseline): what stands beside the typed text lines up on it
+fn base(l: &TextLayout) -> f32 {
+  l.lines().next().map_or(0.0, |ln| ln.metrics().baseline)
 }
 
 // an empty box shows the dim hint in place of text
@@ -169,7 +164,8 @@ fn span_rect(l: &TextLayout, range: Range<usize>, ox: f32, oy: f32) -> Option<Re
 
 fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
   let cmd = if b.label.is_empty() { 0.0 } else { text.full_label_width("00000") };
-  let room = width as f32 - 2.0 * theme::PAD_X - text.line_px * 3.0 - gutter(text, b) - cmd - count_w(text, b);
+  let room =
+    width as f32 - 2.0 * theme::PAD_X - 2.0 * text.row(b.emote) as f32 - gutter(text, b) - cmd - count_w(text, b);
   let mut s = String::new();
   let mut spans = Vec::with_capacity(2);
   for (tag, ink) in b.target {
@@ -203,7 +199,9 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
   let at = s.len();
   let mut pre = 0..0;
   let mut runs = Vec::new();
-  let mut boxes = Vec::new();
+  // the first line is never shorter than a line holding an emote, whatever is in it: the channel chips' white sits
+  // on that line, so they are one size with a bare draft, an emote, a wrapped line or a hint
+  let mut boxes = vec![strut(FLOOR, 0, 0, strut_px(b.emote))];
   if hinting(b) {
     if b.keys {
       s.push_str(&text.elide_keys(b.hint, room as i32));
@@ -240,7 +238,7 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
       plain(&mut s, &mut pre, i..c.range.start, &mut pending);
       // a stretched stack never outgrows the box: it is drawn shrunk to the room (the caret stays in view)
       let fit = room.max(1.0) as u32;
-      boxes.push(inline(k, s.len(), c.w.min(fit), c.h.min(fit)));
+      boxes.push(strut(k as u64, s.len(), c.w.min(fit), c.h.min(fit)));
       if pending && c.range.start < cur && cur <= c.range.end {
         put_pre(&mut s, &mut pre);
         pending = false;
@@ -427,8 +425,8 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   let overflow = (l.height() - area.h as f32).max(0.0);
   let shift = (cy1 - area.h as f32).clamp(0.0, overflow);
   let gut = gutter(text, b);
-  let (lp, row) = (text.line_px as i32, text.row(b.emote));
-  // a line shorter than an emote's sits in the middle of the row, and so does what stands beside it
+  let row = text.row(b.emote);
+  // the first line is a whole row (the floor), so this is 0 unless the area is taller than its text
   let pad = ((area.h as f32 - l.height()) / 2.0).max(0.0).floor();
   let (ox, oy) = (area.x as f32 + theme::PAD_X + gut, area.y as f32 + pad - shift);
   let (x, y, h) = ((ox + cx) as i32, (oy + cy0) as i32, (cy1 - cy0) as i32);
@@ -495,20 +493,20 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   if !b.label.is_empty() {
     let s = mode_label::text(b.label);
     let ll = text.layout(&s, &mode_label::spans(b.label), &[], f32::MAX);
-    text.draw(&ll, c, area.x as f32 + theme::PAD_X, area.y as f32 + pad, area, |_, _| {});
+    text.draw(&ll, c, area.x as f32 + theme::PAD_X, area.y as f32 + pad + base(l) - base(&ll), area, |_, _| {});
   }
   // the counter sits just left of the buttons (ext #hs-mc-charcount), the half-typed command left of it
   let cw = count_w(text, b);
   if let Some((t, ink)) = b.count {
     let cl = text.layout(t, &[Span { range: 0..t.len(), ink: Ink(ink), bold: false }], &[], f32::MAX);
-    let x = upload_button(area, lp, row).x as f32 - cw;
-    text.draw(&cl, c, x, area.y as f32 + pad, area, |_, _| {});
+    let x = upload_button(area, row).x as f32 - cw;
+    text.draw(&cl, c, x, area.y as f32 + pad + base(l) - base(&cl), area, |_, _| {});
   }
   if !b.showcmd.is_empty() {
     let sl =
       text.layout(b.showcmd, &[Span { range: 0..b.showcmd.len(), ink: Ink(theme::dim()), bold: false }], &[], f32::MAX);
-    let x = upload_button(area, lp, row).x as f32 - sl.full_width() - theme::PAD_X - cw;
-    text.draw(&sl, c, x, area.y as f32 + pad, area, |_, _| {});
+    let x = upload_button(area, row).x as f32 - sl.full_width() - theme::PAD_X - cw;
+    text.draw(&sl, c, x, area.y as f32 + pad + base(l) - base(&sl), area, |_, _| {});
   }
   underline(c, l, g.pre.clone(), ox, oy, area);
   match b.mode {
@@ -545,19 +543,19 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
       }
     }
   }
-  let btn = button(area, lp, row);
+  let btn = button(area, row);
   let (bg, art) = if b.picker_on { (theme::fg(), &b.logo.black) } else { (theme::bg(), &b.logo.color) };
   c.fill(btn, bg);
   if let Some((d, f)) = art.as_ref().and_then(|d| Some((d, d.frames.first()?))) {
     let (w, h) = (d.w as i32, d.h as i32);
     c.rgba(btn.x + (btn.w - w) / 2, btn.y + (btn.h - h) / 2, w, h, &f.rgba, btn);
   }
-  let up = upload_button(area, lp, row);
+  let up = upload_button(area, row);
   let (bg, fg) = if b.upload_on { (theme::fg(), theme::bg()) } else { (theme::bg(), theme::fg()) };
   c.fill(up, bg);
   // a big bold plus (the ext's image icon is an svg; glyphs only here), drawn square from two bars
-  let arm = (lp * 3 / 5).max(5) | 1;
-  let bar = (lp / 7).max(2) | 1;
+  let arm = (row * 5 / 8).max(5) | 1;
+  let bar = (arm / 5).max(2) | 1;
   let (cx, cy) = (up.x + up.w / 2, up.y + up.h / 2);
   c.fill(Rect::new(cx - arm / 2, cy - bar / 2, arm, bar), fg);
   c.fill(Rect::new(cx - bar / 2, cy - arm / 2, bar, arm), fg);
@@ -679,6 +677,101 @@ mod tests {
     }
   }
 
+  // the white behind [T]/[K]/[Y] and the two buttons are one fixed size: the row of a line holding a 32px emote
+  // (+ its air), whatever the draft holds, whichever leg is picked, at any zoom. it used to be the line's own height:
+  // 20px on a bare draft, the emote's on a line with one
+  #[test]
+  fn the_channel_chips_and_buttons_are_one_size_whatever_is_typed() {
+    // words until the draft first wraps: two lines
+    let two_lines = |t: &mut Text, h: u32, w: i32| {
+      let logo = Logo::new(0);
+      let row = t.row(h);
+      let mut s = String::new();
+      while {
+        s.push_str("word ");
+        let mut line = Line::default();
+        line.set_text(s.clone());
+        line.cursor = line.text.len();
+        let mut b = bar(&line, &logo, None);
+        b.emote = h;
+        height(t, &b, w) <= row
+      } {}
+      s
+    };
+    for scale in [1.0f32, 1.5, 2.0] {
+      let mut t = Text::new(scale);
+      let mut imgs = Images::new(scale);
+      let logo = Logo::new(0);
+      let h = imgs.px(crate::ui::res::EMOTE_PX);
+      let row = t.row(h);
+      assert!(row as u32 >= strut_px(h), "x{scale}: the row holds the emote and its air ({row}px)");
+      let chip = [Chip { range: 0..5, glyph: None, layers: Vec::new(), over: Vec::new(), w: h, h, fx: Vec::new() }];
+      let draft = [
+        ("empty", String::new(), false),
+        ("text", "hello".to_string(), false),
+        ("emote", "w".repeat(5), true),
+        ("two lines", two_lines(&mut t, h, (360.0 * scale) as i32), false),
+      ];
+      // (width of the white, its height, its top) of each chip, per case
+      let mut first: Option<Vec<(i32, i32, i32)>> = None;
+      for pick in
+        [(true, false, false), (false, true, false), (false, false, true), (true, true, true), (false, false, false)]
+      {
+        let legs = [("[T]".to_string(), pick.0), ("[K]".to_string(), pick.1), ("[Y]".to_string(), pick.2)];
+        for (name, text, emote) in &draft {
+          let mut line = Line::default();
+          line.set_text(text.clone());
+          line.cursor = line.text.len();
+          let mut b = bar(&line, &logo, None);
+          b.legs = &legs;
+          b.emote = h;
+          if *emote {
+            b.chips = &chip;
+          }
+          let w = (360.0 * scale) as i32;
+          let ht = height(&mut t, &b, w);
+          if *name != "two lines" {
+            assert_eq!(ht, row, "x{scale} {name}: one line is exactly one row");
+          } else {
+            assert!(
+              ht > row && ht <= row + 3 * t.line_px.ceil() as i32 + 3,
+              "x{scale} {name}: a wrapped draft grows by lines"
+            );
+          }
+          let area = Rect::new(0, 300 - ht, w, ht);
+          let mut c = Canvas::new(w, 300);
+          let (_, _, hit) = draw(&mut c, &mut t, &mut imgs, area, &b);
+          let rects: Vec<_> = hit.legs.iter().map(|r| (r.w, r.h, r.y - area.y)).collect();
+          assert_eq!(rects.len(), 3, "x{scale} {name}: a chip per leg");
+          for (i, (_, hh, y)) in rects.iter().enumerate() {
+            assert_eq!((*hh, *y), (row, 0), "x{scale} {name} leg {i} {pick:?}: the chip is the whole first row");
+          }
+          // the lit chips are really white there, top to bottom
+          for (i, r) in hit.legs.iter().enumerate().filter(|(i, _)| [pick.0, pick.1, pick.2][*i]) {
+            let (px, py) = (r.x + 1, r.y + 1);
+            let (px2, py2) = (r.x + 1, r.bottom() - 2);
+            let white = |x: i32, y: i32| c.px[(y * c.w + x) as usize] == theme::fg();
+            assert!(
+              white(px, py) && white(px2, py2),
+              "x{scale} {name} leg {i}: white from the top to the bottom of the row"
+            );
+          }
+          // the buttons fill the same row, square
+          for r in [button(area, row), upload_button(area, row)] {
+            assert_eq!((r.w, r.h, r.y), (row, row, area.y), "x{scale} {name}: a button is the row, square");
+          }
+          // widths and heights never depend on the draft or which leg is picked
+          match &first {
+            None => first = Some(rects),
+            Some(f) => {
+              assert_eq!(&rects, f, "x{scale} {name} {pick:?}: the chips are the size they are with an empty draft")
+            }
+          }
+        }
+      }
+    }
+  }
+
   #[test]
   fn the_counter_is_drawn_left_of_the_buttons_in_its_ink() {
     let mut t = Text::new(1.0);
@@ -690,7 +783,7 @@ mod tests {
       let mut c = Canvas::new(400, 40);
       draw(&mut c, &mut t, &mut imgs, area, &bar(&line, &logo, Some(("460/500", ink))));
       let lp = t.line_px as i32;
-      let strip = Rect::new(upload_button(area, lp, 40).x - 80, 0, 80, area.h);
+      let strip = Rect::new(upload_button(area, t.row(32)).x - 80, 0, 80, area.h);
       assert!(inked(&c, strip, ink) > 20, "{ink:06x} sits just left of the upload button");
       assert_eq!(inked(&c, Rect::new(0, 0, 40, lp), ink), 0, "and nowhere near the typed text");
     }
