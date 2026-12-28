@@ -1701,7 +1701,7 @@
  "settings.filter_rules.label": "filterregels",
  "settings.filter_rules.tip": "regels die regels verbergen of markeren, op woord of op gebruiker, badge en meer. de eerste verberg-regel wint. enter opent de lijst: a voegt toe (hide spoilers), x verwijdert",
  "settings.first_glow.label": "eerste-bericht-glow",
- "settings.first_glow.tip": "gele rand op iemands eerste bericht van deze sessie",
+ "settings.first_glow.tip": "magenta ring om iemands allereerste bericht in het kanaal",
  "settings.font_family.label": "lettertype",
  "settings.font_family.none": "systeem-monospace",
  "settings.font_family.tip": "enter kiest uit de geïnstalleerde lettertypen, of /font fira code. off = de standaard. blijft op deze computer",

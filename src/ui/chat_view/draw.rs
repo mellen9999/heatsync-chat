@@ -282,7 +282,7 @@ impl ChatView {
         r.laid = Some(Box::new(laid));
       }
       let top = bottom - r.height;
-      let fill = fill::of(&r.msg, r.look);
+      let fill = fill::of(&r.msg, r.look, res.look.first_row);
       if top < clip.bottom() && bottom > clip.y {
         let row = Rect::new(area.x, top, area.w, r.height);
         // a filled row never takes part in striping
@@ -301,16 +301,14 @@ impl ChatView {
           c.fill(Rect::new(area.x, bottom - 1, area.w, 1).intersect(clip), theme::bg());
         }
         // a fill is the row's signal (ext), so it takes no edge of its own; only your own whisper's white edge
-        // and the session-first glow ride on top of one
+        // rides on top of one
         let mark = if r.msg.has(flag::BRAND) {
           Some(theme::fg())
         } else if fill.is_some() {
-          (r.msg.has(flag::NEW) && self.glow).then_some(theme::yellow())
+          None
         } else if r.msg.x.as_ref().is_some_and(|x| x.returning) {
-          // back after a long absence: the ext's low-key bar (.is-returning), over the session-first glow
+          // back after a long absence: the ext's low-key bar (.is-returning)
           Some(theme::fg())
-        } else if r.msg.has(flag::NEW) && self.glow {
-          Some(theme::yellow())
         } else {
           r.msg.x.as_ref().map(|x| x.edge).filter(|&e| e != 0)
         };

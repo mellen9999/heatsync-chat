@@ -799,9 +799,6 @@ impl App {
     });
     let mute_due = crate::model::filter::with(|f| f.next_expiry(now_ms()))
       .map(|at| Instant::now() + Duration::from_millis((at - now_ms()).max(0) as u64 + 50));
-    for t in &mut tabs {
-      t.view.glow = set.first_glow;
-    }
     // the ext's strip: feed, whispers, mentions, then your channels. you land on the first channel
     let active = if tabs.is_empty() { 0 } else { crate::model::tabs::BUILTIN.len() };
     tabs.splice(0..0, builtin::make_all());

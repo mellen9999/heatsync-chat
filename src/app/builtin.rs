@@ -56,8 +56,7 @@ fn make(kind: Kind) -> Tab {
     Kind::Chat => SCROLLBACK,
   };
   let mut view = ChatView::new(cap, name.into());
-  // a copied or synthesized line is no chatter: no first-line glow, no relative-time clash
-  view.glow = false;
+  // a copied or synthesized line carries no relative-time clash
   view.top = kind == Kind::Feed;
   view.timestamps = kind != Kind::Feed;
   view.tags = kind == Kind::Mentions;
@@ -149,7 +148,7 @@ mod tests {
     let names: Vec<&str> = tabs.iter().map(|t| &*t.name).collect();
     assert_eq!(names, ["feed", "whispers", "mentions", "pinned", "modlog"]);
     assert!(tabs[0].view.top && !tabs[1].view.top && !tabs[2].view.top);
-    assert!(tabs.iter().all(|t| t.sources.is_empty() && !t.view.glow));
+    assert!(tabs.iter().all(|t| t.sources.is_empty()));
   }
 
   #[test]

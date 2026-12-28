@@ -1691,7 +1691,7 @@
  "settings.filter_rules.label": "过滤规则",
  "settings.filter_rules.tip": "按词、用户、徽章等隐藏或高亮消息的规则。第一条隐藏规则优先。enter 打开列表：a 添加（hide spoilers），x 移除",
  "settings.first_glow.label": "首条消息高亮",
- "settings.first_glow.tip": "每次会话首条消息显示黄色边框",
+ "settings.first_glow.tip": "频道里某人有史以来第一条消息带品红圈",
  "settings.font_family.label": "字体",
  "settings.font_family.none": "系统等宽字体",
  "settings.font_family.tip": "enter 从已安装的字体中选择，或输入 /font fira code。off = 默认。仅保存在这台电脑",

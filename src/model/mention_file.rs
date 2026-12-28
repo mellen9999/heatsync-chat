@@ -225,7 +225,7 @@ mod tests {
     (m.kind, m.id, m.login, m.nick, m.user_id, m.color) =
       (Kind::Chat, id.into(), "bob".into(), "Bob".into(), "42".into(), 0x00ff00);
     m.body = body.into();
-    m.flags = flag::ALERT | flag::NEW | flag::FIRST | flag::OWN;
+    m.flags = flag::ALERT | flag::FIRST | flag::OWN;
     m.x = Some(Box::new(Extra { chan: "fo_one".into(), ..Extra::default() }));
     m
   }

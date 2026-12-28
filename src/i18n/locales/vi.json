@@ -1691,7 +1691,7 @@
  "settings.filter_rules.label": "quy tắc lọc",
  "settings.filter_rules.tip": "quy tắc ẩn hoặc làm nổi bật dòng, theo từ hoặc theo người dùng, huy hiệu và hơn nữa. quy tắc ẩn đầu tiên thắng. enter mở danh sách: a thêm (hide spoilers), x gỡ",
  "settings.first_glow.label": "phát sáng tin đầu",
- "settings.first_glow.tip": "viền vàng trên tin nhắn đầu tiên mỗi phiên",
+ "settings.first_glow.tip": "vòng magenta quanh tin nhắn đầu tiên từ trước tới nay của ai đó trong kênh",
  "settings.font_family.label": "phông chữ",
  "settings.font_family.none": "monospace hệ thống",
  "settings.font_family.tip": "enter chọn từ các phông đã cài, hoặc /font fira code. off = mặc định. lưu trên máy này",

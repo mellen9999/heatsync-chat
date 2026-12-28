@@ -80,7 +80,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   let Opts { ts, tags, find } = o;
   let muted = look & filter::MUTED != 0;
   // a filled row writes its words white and its chips in the fill's label colour
-  let fill = fill::of(m, look);
+  let fill = fill::of(m, look, res.look.first_row);
   let ink_of = |c: u32| fill.map_or(c, |f| f.label);
   let dim_ink = if fill.is_some() { theme::fg() } else { theme::dim() };
   let (ts, tags) = (ts && res.look.timestamps, tags && res.look.tags);
@@ -179,7 +179,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     s.push('\n');
   }
   // twitch's first message in this channel says so in its ring's color (ext .hs-mc-first-label)
-  if m.has(flag::FIRST) && m.kind.said() {
+  if res.look.first_row && m.has(flag::FIRST) && m.kind.said() {
     let a = s.len();
     s.push_str(t("ui.chat.first_message"));
     spans.push(Span { range: a..s.len(), ink: Ink(ink_of(theme::magenta())), bold: true });

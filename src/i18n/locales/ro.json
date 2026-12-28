@@ -1711,7 +1711,7 @@
  "settings.filter_rules.label": "reguli de filtrare",
  "settings.filter_rules.tip": "reguli care ascund sau evidențiază linii, după cuvânt sau după utilizator, insignă și altele. prima ascundere câștigă. enter deschide lista: a adaugă (hide spoilers), x elimină",
  "settings.first_glow.label": "strălucire primul mesaj",
- "settings.first_glow.tip": "margine galbenă la primul mesaj al cuiva în această sesiune",
+ "settings.first_glow.tip": "inel magenta pe primul mesaj al cuiva pe canal vreodată",
  "settings.font_family.label": "familie de fonturi",
  "settings.font_family.none": "monospace de sistem",
  "settings.font_family.tip": "enter alege dintre fonturile instalate, sau /font fira code. off = cel implicit. rămâne pe acest calculator",

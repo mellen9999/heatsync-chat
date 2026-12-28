@@ -426,7 +426,6 @@ fn drawn(res: &mut Res, body: &str) -> (Canvas, ChatView) {
 fn drawn_row(res: &mut Res, m: Message) -> (Canvas, ChatView) {
   let mut v = ChatView::new(50, "c".into());
   v.resize(400);
-  v.glow = false;
   v.push(m);
   let (mut c, area) = (Canvas::new(400, 140), Rect::new(0, 0, 400, 140));
   v.draw(&mut c, res, area, area);
@@ -717,7 +716,6 @@ fn a_chat_of_every_kind_of_line() {
   ];
   let mut v = ChatView::new(50, "c".into());
   v.resize(480);
-  v.glow = false;
   for m in rows {
     v.push(m);
   }

@@ -1711,7 +1711,7 @@
  "settings.filter_rules.label": "правила фільтрів",
  "settings.filter_rules.tip": "правила, що ховають чи підсвічують рядки за словом, користувачем, значком тощо. перше приховування виграє. enter відкриває список: a додає (hide spoilers), x видаляє",
  "settings.first_glow.label": "сяйво першого повідомлення",
- "settings.first_glow.tip": "жовта рамка на першому повідомленні за сесію",
+ "settings.first_glow.tip": "пурпурове кільце біля найпершого повідомлення людини в каналі",
  "settings.font_family.label": "шрифт",
  "settings.font_family.none": "системний monospace",
  "settings.font_family.tip": "enter обирає зі встановлених шрифтів, або /font fira code. off = типовий. лишається на цьому комп’ютері",

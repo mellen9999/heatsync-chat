@@ -1701,7 +1701,7 @@
  "settings.filter_rules.label": "filterregler",
  "settings.filter_rules.tip": "regler som döljer eller markerar rader, efter ord eller användare, märke med mera. första dölj vinner. enter öppnar listan: a lägger till (hide spoilers), x tar bort",
  "settings.first_glow.label": "förstameddelande-glow",
- "settings.first_glow.tip": "gul kant på första meddelandet per session",
+ "settings.first_glow.tip": "magenta ring runt någons allra första meddelande i kanalen",
  "settings.font_family.label": "typsnitt",
  "settings.font_family.none": "systemets monospace",
  "settings.font_family.tip": "enter väljer bland de installerade typsnitten, eller /font fira code. off = standard. stannar på den här datorn",

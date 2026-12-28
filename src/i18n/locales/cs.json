@@ -1711,7 +1711,7 @@
  "settings.filter_rules.label": "pravidla filtrů",
  "settings.filter_rules.tip": "pravidla, která skrývají nebo zvýrazňují řádky podle slova, uživatele, odznaku a dalších. první skrytí vyhrává. enter otevře seznam: a přidá (hide spoilers), x odebere",
  "settings.first_glow.label": "záře první zprávy",
- "settings.first_glow.tip": "žlutý okraj na první zprávě za sezení",
+ "settings.first_glow.tip": "purpurový kruh kolem první zprávy někoho v kanálu vůbec",
  "settings.font_family.label": "písmo",
  "settings.font_family.none": "systémový monospace",
  "settings.font_family.tip": "enter vybere z nainstalovaných písem, nebo /font fira code. off = výchozí. zůstane na tomto počítači",

@@ -1701,7 +1701,7 @@
  "settings.filter_rules.label": "filtre kuralları",
  "settings.filter_rules.tip": "satırları kelimeye veya kullanıcı, rozet vb. göre gizleyen veya vurgulayan kurallar. ilk gizleme kazanır. enter listeyi açar: a ekler (hide spoilers), x kaldırır",
  "settings.first_glow.label": "ilk mesaj ışıltısı",
- "settings.first_glow.tip": "oturum başına ilk mesajda sarı çerçeve",
+ "settings.first_glow.tip": "birinin kanaldaki ilk mesajında macenta halka",
  "settings.font_family.label": "yazı tipi",
  "settings.font_family.none": "sistem monospace",
  "settings.font_family.tip": "enter kurulu yazı tiplerinden seçer, ya da /font fira code. off = varsayılan. bu bilgisayarda kalır",

@@ -34,7 +34,8 @@ fn red() -> Fill {
 
 // the ext's order (rowFill): for-you, a rule, new people, the broadcaster's voice, support, then a stream
 // line (olive, its label yellow)
-pub(super) fn of(m: &Message, look: u8) -> Option<Fill> {
+// `first`: twitch's first message ever in the channel wears its purple row (the first-message switch)
+pub(super) fn of(m: &Message, look: u8, first: bool) -> Option<Fill> {
   let x = m.x.as_deref();
   if m.has(flag::ALERT) || x.is_some_and(|x| x.held.is_some()) {
     return Some(red());
@@ -43,7 +44,7 @@ pub(super) fn of(m: &Message, look: u8) -> Option<Fill> {
     return Some(Fill { bg: theme::rule_fill(filter::mark_slot(look)), label: theme::label_red() });
   }
   let n = m.notice();
-  if m.has(flag::FIRST) || n == Notice::Raid || x.is_some_and(|x| x.intro) {
+  if (first && m.has(flag::FIRST)) || n == Notice::Raid || x.is_some_and(|x| x.intro) {
     return Some(purple());
   }
   if m.has(flag::HIGHLIGHTED) || matches!(n, Notice::Announce | Notice::Redeem) || x.is_some_and(|x| !x.fx.is_empty()) {

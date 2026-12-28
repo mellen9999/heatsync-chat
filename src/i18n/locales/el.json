@@ -1701,7 +1701,7 @@
  "settings.filter_rules.label": "κανόνες φίλτρου",
  "settings.filter_rules.tip": "κανόνες που κρύβουν ή επισημαίνουν γραμμές, ανά λέξη ή χρήστη, badge και άλλα. κερδίζει το πρώτο hide. το enter ανοίγει τη λίστα: a προσθέτει (hide spoilers), x αφαιρεί",
  "settings.first_glow.label": "λάμψη πρώτου μηνύματος",
- "settings.first_glow.tip": "κίτρινο περίγραμμα στο πρώτο μήνυμα κάποιου σε αυτή τη συνεδρία",
+ "settings.first_glow.tip": "ματζέντα δαχτυλίδι στο πρώτο μήνυμα κάποιου ποτέ στο κανάλι",
  "settings.font_family.label": "γραμματοσειρά",
  "settings.font_family.none": "monospace συστήματος",
  "settings.font_family.tip": "το enter διαλέγει από τις εγκατεστημένες γραμματοσειρές, ή /font fira code. off = η προεπιλογή. μένει σε αυτό τον υπολογιστή",

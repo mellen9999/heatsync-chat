@@ -265,7 +265,7 @@ pub struct Settings {
   pub dim_timeouts: bool,
   // a run of timeouts and bans folds into one line, "5 people timed out" (chatterino's combine). default on
   pub collapse_timeouts: bool,
-  // yellow edge on someone's first line of the session (magenta for a twitch first message ever). default on, like the ext
+  // the purple row and its label on a twitch first message ever in the channel. default on, like the ext
   pub first_glow: bool,
   // a line where you stopped reading when you left the tab or the window. default on
   pub read_line: bool,

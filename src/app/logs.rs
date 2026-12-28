@@ -36,7 +36,6 @@ impl App {
     let width = self.body().w;
     let Some(t) = self.tabs.get_mut(self.active) else { return };
     let mut v = ChatView::new(logs::CAP + 1, "".into());
-    v.glow = false;
     v.timestamps = false;
     v.resize(width);
     t.under = Some(std::mem::replace(&mut t.view, v));

@@ -1701,7 +1701,7 @@
  "settings.filter_rules.label": "mga filter rule",
  "settings.filter_rules.tip": "mga rule na nagtatago o nagha-highlight ng linya, ayon sa salita o user, badge at iba pa. ang unang hide ang mananaig. enter para buksan ang listahan: a magdagdag (hide spoilers), x mag-alis",
  "settings.first_glow.label": "glow sa unang mensahe",
- "settings.first_glow.tip": "dilaw na gilid sa unang mensahe ng isang tao sa session na ito",
+ "settings.first_glow.tip": "magenta na singsing sa kauna-unahang mensahe ng isang tao sa channel",
  "settings.font_family.label": "font",
  "settings.font_family.none": "system monospace",
  "settings.font_family.tip": "enter ang pipili mula sa mga naka-install na font, o /font fira code. off = ang default. nananatili sa computer na ito",

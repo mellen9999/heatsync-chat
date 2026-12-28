@@ -396,12 +396,6 @@ impl App {
     match fx {
       Fx::None => {}
       Fx::Vi => self.mode = Mode::Insert,
-      Fx::Glow => {
-        for v in self.tabs.iter_mut().flat_map(|t| t.views()) {
-          v.glow = self.set.first_glow;
-          v.invalidate();
-        }
-      }
       Fx::ReadLine => {
         for v in self.tabs.iter_mut().flat_map(|t| t.views()) {
           v.clear_read();

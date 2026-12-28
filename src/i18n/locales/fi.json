@@ -1701,7 +1701,7 @@
  "settings.filter_rules.label": "suodatussäännöt",
  "settings.filter_rules.tip": "säännöt jotka piilottavat tai korostavat rivejä sanan, käyttäjän, badgen ym. mukaan. ensimmäinen piilotus voittaa. enter avaa listan: a lisää (hide spoilers), x poistaa",
  "settings.first_glow.label": "ensimmäisen viestin hehku",
- "settings.first_glow.tip": "keltainen reuna ensimmäisessä viestissä per sessio",
+ "settings.first_glow.tip": "magenta kehä jonkun ensimmäisen viestin ympärillä kanavalla koskaan",
  "settings.font_family.label": "fontti",
  "settings.font_family.none": "järjestelmän monospace",
  "settings.font_family.tip": "enter valitsee asennetuista fonteista, tai /font fira code. off = oletus. pysyy tällä koneella",

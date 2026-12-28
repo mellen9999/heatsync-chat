@@ -1701,7 +1701,7 @@
  "settings.filter_rules.label": "szűrőszabályok",
  "settings.filter_rules.tip": "sorokat elrejtő vagy kiemelő szabályok, szó, felhasználó, jelvény és más alapján. az első elrejtés nyer. enter megnyitja a listát: a hozzáad (hide spoilers), x eltávolít",
  "settings.first_glow.label": "első üzenet ragyogás",
- "settings.first_glow.tip": "sárga keret valaki első üzenetén az adott munkamenetben",
+ "settings.first_glow.tip": "magenta gyűrű valaki csatornán írt legelső üzenetén",
  "settings.font_family.label": "betűtípus",
  "settings.font_family.none": "rendszer monospace",
  "settings.font_family.tip": "enter a telepített fontok közül választ, vagy /font fira code. off = az alap. ezen a gépen marad",

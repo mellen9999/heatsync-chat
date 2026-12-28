@@ -1691,7 +1691,7 @@
  "settings.filter_rules.label": "กฎกรอง",
  "settings.filter_rules.tip": "กฎซ่อนหรือไฮไลต์ข้อความ ตามคำ หรือผู้ใช้ แบดจ์ และอื่นๆ กฎซ่อนอันแรกชนะ enter เปิดรายการ: a เพิ่ม (hide spoilers) x ลบ",
  "settings.first_glow.label": "เรืองแสงข้อความแรก",
- "settings.first_glow.tip": "ขอบเหลืองบนข้อความแรกของใครสักคนในเซสชันนี้",
+ "settings.first_glow.tip": "วงแหวนสีม่วงแดงที่ข้อความแรกสุดของใครสักคนในช่อง",
  "settings.font_family.label": "ตระกูลฟอนต์",
  "settings.font_family.none": "monospace ของระบบ",
  "settings.font_family.tip": "enter เลือกจากฟอนต์ที่ติดตั้งไว้ หรือ /font fira code off = ค่าเริ่มต้น เก็บไว้บนเครื่องนี้",

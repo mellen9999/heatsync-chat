@@ -1701,7 +1701,7 @@
  "settings.filter_rules.label": "правила за филтри",
  "settings.filter_rules.tip": "правила, които скриват или подчертават редове, по дума или по потребител, значка и други. първото скриване печели. enter отваря списъка: a добавя (hide spoilers), x маха",
  "settings.first_glow.label": "блясък на първо съобщение",
- "settings.first_glow.tip": "жълт контур на първото съобщение за сесия",
+ "settings.first_glow.tip": "магентов ринг около първото съобщение на човек в канала някога",
  "settings.font_family.label": "шрифт",
  "settings.font_family.none": "системен monospace",
  "settings.font_family.tip": "enter избира от инсталираните шрифтове, или /font fira code. off = по подразбиране. остава на този компютър",

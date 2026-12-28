@@ -1701,7 +1701,7 @@
  "settings.filter_rules.label": "filterregeln",
  "settings.filter_rules.tip": "regeln, die Zeilen ausblenden oder hervorheben, nach Wort oder nach Nutzer, Badge und mehr. die erste Ausblenden-Regel gewinnt. enter öffnet die Liste: a fügt hinzu (hide spoilers), x entfernt",
  "settings.first_glow.label": "Erstmaliger-Chatter-Glow",
- "settings.first_glow.tip": "gelber Rand auf der ersten Nachricht einer Person in dieser Sitzung",
+ "settings.first_glow.tip": "magentafarbener Ring um die allererste Nachricht von jemandem im Kanal",
  "settings.font_family.label": "schriftart",
  "settings.font_family.none": "system-monospace",
  "settings.font_family.tip": "enter wählt aus den installierten Schriften, oder /font fira code. off = Standard. bleibt auf diesem Computer",

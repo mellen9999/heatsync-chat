@@ -1691,7 +1691,7 @@
  "settings.filter_rules.label": "過濾規則",
  "settings.filter_rules.tip": "隱藏或醒目標示行的規則，依詞、使用者、徽章等。第一個隱藏規則優先。enter 開啟清單：a 新增（hide spoilers），x 移除",
  "settings.first_glow.label": "首訊息發光",
- "settings.first_glow.tip": "本次工作階段中某人第一則訊息顯示黃色邊緣",
+ "settings.first_glow.tip": "頻道裡某人有史以來第一則訊息帶洋紅圈",
  "settings.font_family.label": "字型",
  "settings.font_family.none": "系統等寬字型",
  "settings.font_family.tip": "enter 從已安裝的字型中選擇，或輸入 /font fira code。off = 預設。保存在這台電腦",

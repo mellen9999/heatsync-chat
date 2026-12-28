@@ -44,6 +44,8 @@ pub struct Look {
   // name paints move: the paint switch on, and the emotes not held still (the emote switch holds both)
   pub paints_move: bool,
   pub dim_timeouts: bool,
+  // twitch's first message ever in the channel wears its purple row and label (firstChatterGlow)
+  pub first_row: bool,
   // bttv, ffz and chatterino badges per chatter
   pub third_badges: bool,
   // heatsync's own marks before a twitch name
@@ -71,6 +73,7 @@ impl Look {
       animate_emotes: s.animate_emotes != Animate::Never,
       paints_move: s.animate_emotes != Animate::Never && s.animate_paints == Motion::Always,
       dim_timeouts: s.dim_timeouts,
+      first_row: s.first_glow,
       third_badges: s.third_party_badges,
       sub_flair: s.sub_flair,
       heat_bars: s.heat_bars,

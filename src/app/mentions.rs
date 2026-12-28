@@ -79,8 +79,8 @@ impl App {
     let (multi, send) = m.x.as_ref().map(|x| (x.multi, x.send.clone())).unwrap_or_default();
     copy.x = Some(Box::new(Extra { chan: room.into(), multi, send, ..Extra::default() }));
     copy.platform = p;
-    // a copy of a line is not a new person: the first-line glow never applies here
-    copy.flags &= !(flag::NEW | flag::FIRST);
+    // a copy of a line is not a new person: it is never a first message
+    copy.flags &= !flag::FIRST;
     if let Some(i) = self.tab_of(Kind::Mentions) {
       self.tabs[i].chat().push(copy);
       self.unseen_note(crate::model::unseen::Surface::Mentions);

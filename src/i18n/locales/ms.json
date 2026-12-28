@@ -1691,7 +1691,7 @@
  "settings.filter_rules.label": "peraturan penapis",
  "settings.filter_rules.tip": "peraturan yang menyorok atau menyerlahkan baris, mengikut perkataan atau pengguna, lencana dan lain-lain. sorok pertama menang. enter buka senarai: a tambah (hide spoilers), x buang",
  "settings.first_glow.label": "cahaya mesej pertama",
- "settings.first_glow.tip": "tepi kuning pada mesej pertama seseorang sesi ini",
+ "settings.first_glow.tip": "cincin magenta pada mesej pertama seseorang di saluran",
  "settings.font_family.label": "jenis huruf",
  "settings.font_family.none": "monospace sistem",
  "settings.font_family.tip": "enter memilih daripada fon yang dipasang, atau /font fira code. off = lalai. kekal pada komputer ini",

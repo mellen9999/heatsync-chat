@@ -1701,7 +1701,7 @@
  "settings.filter_rules.label": "regras de filtro",
  "settings.filter_rules.tip": "regras que ocultam ou destacam linhas, por palavra ou por utilizador, badge e mais. o primeiro hide ganha. enter abre a lista: a adiciona (hide spoilers), x remove",
  "settings.first_glow.label": "brilho da primeira mensagem",
- "settings.first_glow.tip": "borda amarela na primeira mensagem de alguém nesta sessão",
+ "settings.first_glow.tip": "anel magenta na primeira mensagem de alguém no canal",
  "settings.font_family.label": "tipo de letra",
  "settings.font_family.none": "monoespaçada do sistema",
  "settings.font_family.tip": "enter escolhe entre os tipos de letra instalados, ou /font fira code. off = a predefinida. fica neste computador",

@@ -1711,7 +1711,7 @@
  "settings.filter_rules.label": "правила фильтров",
  "settings.filter_rules.tip": "правила скрывают или подсвечивают строки по слову, человеку, значку и не только. первое скрытие побеждает. enter открывает список: a добавляет (hide spoilers), x убирает",
  "settings.first_glow.label": "подсветка первого сообщения",
- "settings.first_glow.tip": "жёлтый край у первого сообщения человека за сессию",
+ "settings.first_glow.tip": "пурпурное кольцо у самого первого сообщения человека в канале",
  "settings.font_family.label": "шрифт",
  "settings.font_family.none": "системный моноширинный",
  "settings.font_family.tip": "enter выбирает из установленных шрифтов, или /font fira code. off = по умолчанию. хранится на этом компьютере",

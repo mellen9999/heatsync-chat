@@ -1701,7 +1701,7 @@
  "settings.filter_rules.label": "filterregler",
  "settings.filter_rules.tip": "regler der skjuler eller fremhæver linjer, efter ord eller bruger, badge og mere. den første skjul vinder. enter åbner listen: a tilføjer (hide spoilers), x fjerner",
  "settings.first_glow.label": "første-besked-glow",
- "settings.first_glow.tip": "gul kant på nogens første besked i denne session",
+ "settings.first_glow.tip": "magenta ring om en persons første besked nogensinde i kanalen",
  "settings.font_family.label": "skrifttype",
  "settings.font_family.none": "system monospace",
  "settings.font_family.tip": "enter vælger blandt de installerede skrifttyper, eller /font fira code. off = standard. forbliver på denne computer",

@@ -369,7 +369,6 @@ impl App {
       && t.under.is_none()
     {
       let mut v = ChatView::new(THREAD_ROWS, "".into());
-      v.glow = false;
       v.top = true;
       v.timestamps = false;
       v.resize(w);

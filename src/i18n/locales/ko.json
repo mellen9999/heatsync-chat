@@ -1691,7 +1691,7 @@
  "settings.filter_rules.label": "필터 규칙",
  "settings.filter_rules.tip": "단어나 사용자, 배지 등으로 줄을 숨기거나 강조하는 규칙. 처음 일치한 숨김이 우선. enter로 목록 열기: a 추가 (hide spoilers), x 제거",
  "settings.first_glow.label": "첫 메시지 글로우",
- "settings.first_glow.tip": "세션 첫 메시지에 노란색 테두리",
+ "settings.first_glow.tip": "채널에서 처음 보낸 메시지에 마젠타 링",
  "settings.font_family.label": "글꼴",
  "settings.font_family.none": "시스템 고정폭",
  "settings.font_family.tip": "enter로 설치된 폰트에서 선택, 또는 /font fira code. off = 기본값. 이 컴퓨터에만 저장",

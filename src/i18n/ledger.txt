@@ -1816,7 +1816,7 @@ settings.filter_bar.tip	1df8b352	94f49a45
 settings.filter_rules.label	a56f7d90	235e1ec1
 settings.filter_rules.tip	6ff2732c	11f21299
 settings.first_glow.label	6b10e660	2c7fe366
-settings.first_glow.tip	30c1f1f4	1febc9a2
+settings.first_glow.tip	b219e837	5446f5e9
 settings.fold_emotes.label	cb7eed66	0611ebb5
 settings.fold_emotes.tip	78790ecf	ecb2b316
 settings.follow_events.label	d9e0c3bb	29909971

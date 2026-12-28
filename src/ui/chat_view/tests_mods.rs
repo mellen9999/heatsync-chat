@@ -68,7 +68,6 @@ fn room(frames: usize) -> Res {
 fn drawn(res: &mut Res, body: &str) -> (Canvas, ChatView) {
   let mut v = ChatView::new(50, "c".into());
   v.resize(400);
-  v.glow = false;
   v.push(said(body));
   let (mut c, area) = (Canvas::new(400, 140), Rect::new(0, 0, 400, 140));
   v.draw(&mut c, res, area, area);

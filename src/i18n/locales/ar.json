@@ -1741,7 +1741,7 @@
  "settings.filter_rules.label": "قواعد الفلاتر",
  "settings.filter_rules.tip": "قواعد تخفي أو تميّز الأسطر، بالكلمة أو المستخدم أو الشارة وغيرها. أول إخفاء يغلب. enter يفتح القائمة: a يضيف (hide spoilers)، x يزيل",
  "settings.first_glow.label": "توهّج أول رسالة",
- "settings.first_glow.tip": "حافة صفراء على أول رسالة لكل جلسة",
+ "settings.first_glow.tip": "حلقة ماجنتا حول أول رسالة لشخص في القناة على الإطلاق",
  "settings.font_family.label": "الخط",
  "settings.font_family.none": "monospace النظام",
  "settings.font_family.tip": "enter يختار من الخطوط المثبّتة، أو /font fira code. off = الافتراضي. يبقى على هذا الحاسوب",

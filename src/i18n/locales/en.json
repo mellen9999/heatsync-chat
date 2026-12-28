@@ -1701,7 +1701,7 @@
  "settings.filter_rules.label": "filter rules",
  "settings.filter_rules.tip": "rules that hide or highlight lines, by word or by user, badge and more. the first hide wins. enter opens the list: a adds (hide spoilers), x removes",
  "settings.first_glow.label": "first-message glow",
- "settings.first_glow.tip": "yellow edge on someone's first message this session",
+ "settings.first_glow.tip": "magenta ring on someone's first message ever in the channel",
  "settings.font_family.label": "font family",
  "settings.font_family.none": "system monospace",
  "settings.font_family.tip": "enter picks from the fonts installed here, or /font fira code. off = the default. stays on this computer",

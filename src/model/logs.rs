@@ -501,7 +501,7 @@ impl Logs {
     if !msg.id.is_empty() && self.rows.iter().rev().take(40).any(|r| r.msg.id == msg.id) {
       return None;
     }
-    msg.flags &= !(flag::HISTORY | flag::ALERT | flag::NEW);
+    msg.flags &= !(flag::HISTORY | flag::ALERT);
     msg.user_id = self.who.user_id.clone();
     let x = msg.x.get_or_insert_with(Default::default);
     x.head = Box::new([stamp(msg.ts)]);

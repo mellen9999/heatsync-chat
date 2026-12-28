@@ -1711,7 +1711,7 @@
  "settings.filter_rules.label": "כללי סינון",
  "settings.filter_rules.tip": "כללים שמסתירים או מדגישים שורות, לפי מילה או לפי משתמש, תג ועוד. ההסתרה הראשונה מנצחת. enter פותח את הרשימה: a מוסיף (hide spoilers), x מסיר",
  "settings.first_glow.label": "זוהר הודעה ראשונה",
- "settings.first_glow.tip": "מסגרת צהובה על ההודעה הראשונה בסשן",
+ "settings.first_glow.tip": "טבעת מג׳נטה סביב ההודעה הראשונה אי פעם של מישהו בערוץ",
  "settings.font_family.label": "גופן",
  "settings.font_family.none": "monospace של המערכת",
  "settings.font_family.tip": "enter בוחר מהגופנים המותקנים, או /font fira code. off = ברירת המחדל. נשמר במחשב זה",

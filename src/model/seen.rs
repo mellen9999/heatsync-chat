@@ -1,5 +1,4 @@
-// first-chatter glow bookkeeping: who has spoken in this tab this session.
-// ext: per-channel set, 5000 names, the oldest 1000 drop when it overflows
+// a bounded set of names (case-insensitive): the oldest fifth drop when it overflows. the mention sound's heard and pinged sets
 use std::collections::{HashSet, VecDeque};
 
 const CAP: usize = 5000;

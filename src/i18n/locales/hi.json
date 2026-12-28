@@ -1701,7 +1701,7 @@
  "settings.filter_rules.label": "फ़िल्टर नियम",
  "settings.filter_rules.tip": "लाइनें छिपाने या हाइलाइट करने के नियम, शब्द से या यूज़र, बैज आदि से। पहला hide जीतता है। enter से सूची खुलती है: a जोड़ता है (hide spoilers), x हटाता है",
  "settings.first_glow.label": "पहले संदेश की चमक",
- "settings.first_glow.tip": "प्रति सेशन पहले संदेश पर पीला बॉर्डर",
+ "settings.first_glow.tip": "चैनल में किसी के सबसे पहले मैसेज पर मैजेंटा रिंग",
  "settings.font_family.label": "फ़ॉन्ट",
  "settings.font_family.none": "सिस्टम monospace",
  "settings.font_family.tip": "enter से इंस्टॉल किए फ़ॉन्ट में से चुनो, या /font fira code। off = डिफ़ॉल्ट। इसी कंप्यूटर पर रहता है",

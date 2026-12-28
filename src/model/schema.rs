@@ -47,7 +47,6 @@ pub enum Fx {
   None,
   // the box changes kind: back to typing
   Vi,
-  Glow,
   // the last-read line switch flipped: marks drop when it goes off
   ReadLine,
   Paints,
@@ -316,10 +315,10 @@ pub static DEFS: [Def; 102] = [
     cat: Cat::Display,
     section: "chat messages",
     label: "first-message glow",
-    tip: "yellow edge on someone's first message this session",
+    tip: "magenta ring on someone's first message ever in the channel",
     alias: "firstchatter first chatter",
     ctl: pill!(first_glow),
-    fx: Fx::Glow,
+    fx: Fx::Look,
     wire: Wire::Bool("firstChatterGlow"),
   },
   Def {

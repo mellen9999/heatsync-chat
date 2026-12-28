@@ -22,7 +22,6 @@ use crate::model::links::Link;
 use crate::model::markup::Style;
 use crate::model::message::{Kind, Message, Platform, flag};
 use crate::model::platfilter;
-use crate::model::seen::Seen;
 use crate::util::time::now_ms;
 
 // one emote slot in a line; zero-width overlays stack on the base image
@@ -266,9 +265,6 @@ pub struct ChatView {
   visual: Option<visual::Visual>,
   // the inline button the pointer is on (its line's seq and where its words start): drawn reversed
   hot: Option<(i64, usize)>,
-  // yellow edge (magenta = twitch first message ever) on a person's first line this session (setting first_glow)
-  pub glow: bool,
-  seen: Seen,
   // the sends already shown here: another feed's copy of one folds out of sight (model::hsorigin)
   sends: Sends,
   // the last line read (by seq) when the tab was left at the bottom: a red line is drawn under it.
@@ -396,8 +392,6 @@ impl ChatView {
       pick: None,
       visual: None,
       hot: None,
-      glow: true,
-      seen: Seen::default(),
       sends: Sends::default(),
       last_read: None,
       top: false,
@@ -415,7 +409,6 @@ impl ChatView {
   // an empty view that reads like this one (room, look, filters, hidden people): a reply chain over the tab
   pub fn sibling(&self, cap: usize) -> Self {
     let mut v = Self::new(cap, self.channel.clone());
-    v.glow = false;
     (v.zebra, v.timestamps, v.tags, v.filtered) = (self.zebra, self.timestamps, self.tags, self.filtered);
     v.tab_hidden = self.tab_hidden.clone();
     v.hide_plat = self.hide_plat;
@@ -464,14 +457,7 @@ impl ChatView {
     }
   }
 
-  pub fn push(&mut self, mut msg: Message) {
-    // seen is marked even with the glow off, so toggling it on doesn't light up regulars
-    if msg.kind.said() && msg.system.is_none() {
-      let who = if msg.login.is_empty() { &msg.nick } else { &msg.login };
-      if self.seen.first(who) && !msg.has(flag::FIRST) {
-        msg.flags |= flag::NEW;
-      }
-    }
+  pub fn push(&mut self, msg: Message) {
     if self.rows.len() == self.cap {
       self.rows.pop_front();
     }

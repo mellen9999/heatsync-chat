@@ -62,8 +62,7 @@ pub mod flag {
   pub const HISTORY: u16 = 1 << 3;
   // our own line, echoed from USERSTATE (no emote positions: resolve twitch globals by name)
   pub const OWN: u16 = 1 << 4;
-  // first line from this person in this tab this session (the glow)
-  pub const NEW: u16 = 1 << 5;
+  // bit 5 is free: it marked a person's first line this session (the yellow edge, gone); an old saved file may still carry it
   // the dim red fill: the line mentions you (the ext's mention tint) or a send that failed
   pub const ALERT: u16 = 1 << 6;
   // white edge: something you sent (whispers), as the extension draws it

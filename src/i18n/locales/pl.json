@@ -1711,7 +1711,7 @@
  "settings.filter_rules.label": "reguły filtrów",
  "settings.filter_rules.tip": "reguły ukrywające lub wyróżniające linie, po słowie lub po użytkowniku, odznace i innych. wygrywa pierwsze ukrycie. enter otwiera listę: a dodaje (hide spoilery), x usuwa",
  "settings.first_glow.label": "poświata pierwszej wiadomości",
- "settings.first_glow.tip": "żółta ramka na pierwszej wiadomości osoby w tej sesji",
+ "settings.first_glow.tip": "magentowy pierścień przy pierwszej wiadomości kogoś na kanale w ogóle",
  "settings.font_family.label": "krój czcionki",
  "settings.font_family.none": "systemowa monospace",
  "settings.font_family.tip": "enter wybiera z zainstalowanych czcionek, albo /font fira code. off = domyślna. zostaje na tym komputerze",

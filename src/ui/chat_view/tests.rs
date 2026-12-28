@@ -157,8 +157,11 @@ fn heatsync_native_solid_paint_colors_the_name() {
     v.zebra = false;
     v.resize(400);
     v.push(m);
-    let area = Rect::new(0, 0, 400, 40);
-    let mut c = Canvas::new(400, 40);
+    // tall enough for the whole wrapped row at this zoom (120px at 2x): it is drawn from the bottom, so a short
+    // canvas clips the name away
+    let h = (80.0 * zoom).ceil() as i32;
+    let area = Rect::new(0, 0, 400, h);
+    let mut c = Canvas::new(400, h);
     v.draw(&mut c, &mut res, area, area);
     assert_eq!(res.cosmetics.take_wanted(), vec![crate::cosmetics::id::PaintId::Twitch(10000003)]);
     res.cosmetics.put(
@@ -375,8 +378,8 @@ fn a_youtube_superchat_row_wears_the_support_fill() {
     )
     .unwrap()
   };
-  assert_eq!(fill::of(&line("superchat"), 0).map(|f| f.bg), Some(theme::fill_navy()));
-  assert!(fill::of(&line("text"), 0).is_none(), "a plain line gets none");
+  assert_eq!(fill::of(&line("superchat"), 0, true).map(|f| f.bg), Some(theme::fill_navy()));
+  assert!(fill::of(&line("text"), 0, true).is_none(), "a plain line gets none");
 }
 
 // a youtube chatter's picture rides in with the line: no ask is made, the stand-in holds the box until it lands,
@@ -531,25 +534,43 @@ fn a_muted_line_keeps_its_name_but_not_its_words() {
   assert!(h(&mut v, &mut res, 0) < h(&mut v, &mut res, 1));
 }
 
+// the yellow edge on a person's first line since the app opened is gone; twitch's own first-message row stays purple
 #[test]
-fn first_line_per_person_glows_once() {
-  let mut v = ChatView::new(100, "c".into());
+fn a_first_line_since_the_app_opened_has_no_yellow_edge_and_a_twitch_first_message_stays_purple() {
   let mk = |login: &str, first: bool| {
-    let mut m = Message::system(1, Platform::Twitch, "x");
-    m.kind = Kind::Chat;
+    let mut m = said(login, "hello");
     m.login = login.into();
     if first {
       m.flags |= flag::FIRST;
     }
     m
   };
-  for m in [mk("a", false), mk("A", false), mk("b", true), mk("c", false)] {
-    v.push(m);
-  }
-  v.push(Message::system(2, Platform::Twitch, "sys"));
-  let new: Vec<bool> = v.rows.iter().map(|r| r.msg.has(flag::NEW)).collect();
-  // second "a" is not new; a channel-first line keeps its own (magenta) mark
-  assert_eq!(new, [true, false, false, true, false]);
+  // each row alone on a fresh view: the person's first line since the app opened
+  let (plain, _) = painted(vec![mk("a", false)], 30);
+  let row = (plain.h - 6) as usize * plain.w as usize;
+  assert!(
+    plain.px[row..row + MARK_W as usize].iter().all(|&p| p == theme::bg()),
+    "no mark at the left of a plain first line"
+  );
+  assert_eq!(plain.inked(theme::yellow()), 0, "no yellow anywhere on it");
+  // a regular's next line looks the same as the first
+  let (again, _) = painted(vec![mk("a", false), mk("A", false)], 60);
+  assert_eq!(again.inked(theme::yellow()), 0);
+  // twitch's first message ever in the channel: the purple row, and its label, as before
+  let (first, _) = painted(vec![mk("b", true)], 60);
+  assert_eq!(first.px[(first.h - 6) as usize * first.w as usize], theme::fill_purple());
+  assert!(first.inked(theme::magenta()) > 200, "the label's words");
+  assert_eq!(first.inked(theme::yellow()), 0);
+  // the first-message switch off: the same line is a plain row with no label
+  let mut res = Res::new(1.0);
+  res.look.first_row = false;
+  let mut v = ChatView::new(50, "c".into());
+  v.resize(400);
+  v.push(mk("b", true));
+  let (mut c, area) = (Canvas::new(400, 60), Rect::new(0, 0, 400, 60));
+  v.draw(&mut c, &mut res, area, area);
+  assert_ne!(c.px[(c.h - 6) as usize * c.w as usize], theme::fill_purple());
+  assert_eq!(c.inked(theme::magenta()), 0, "no label either");
 }
 
 #[test]
@@ -1186,7 +1207,6 @@ fn a_cleared_line_on_a_stripe_dims_to_the_lifted_grey() {
   let mut res = Res::new(1.0);
   res.look.zebra = true;
   let mut v = ChatView::new(10, "c".into());
-  v.glow = false;
   v.zebra = true;
   v.resize(400);
   for id in ["a", "b", "c", "d"] {
@@ -1222,7 +1242,6 @@ fn alert_lines_get_the_mention_fill_and_copies_keep_their_room() {
   let mut res = Res::new(1.0);
   let mut v = ChatView::new(10, "c".into());
   v.zebra = false;
-  v.glow = false;
   v.resize(400);
   let mut m = plain("a", "hello");
   v.push(m.clone());
@@ -1585,7 +1604,7 @@ fn event_rows_wear_their_color() {
   // support is navy (sub, milestone), the plain cheer stays black, redeem + announce are the broadcaster's teal
   assert_eq!(at(0, y0 + 2), theme::fill_navy());
   assert_eq!(at(0, y0 + rows[0] + 2), theme::fill_navy());
-  // (the plain cheer carries only the session-first glow)
+  // (the plain cheer carries no fill)
   assert!(![theme::fill_navy(), theme::fill_teal()].contains(&at(MARK_W + 1, y0 + rows[0] + rows[1] + 2)));
   assert_eq!(at(0, y0 + rows[..3].iter().sum::<i32>() + 2), theme::fill_teal());
   assert_eq!(at(MARK_W + 1, y0 + rows[..4].iter().sum::<i32>() + 2), theme::fill_teal());
@@ -2628,12 +2647,11 @@ fn tagged(f: impl FnOnce(&mut crate::model::message::Extra)) -> Message {
   m
 }
 
-// the rows drawn on a 400px-wide canvas `h` tall (the newest sits at the bottom), session glow off
+// the rows drawn on a 400px-wide canvas `h` tall (the newest sits at the bottom)
 fn painted(rows: Vec<Message>, h: i32) -> (Canvas, Res) {
   let mut res = Res::new(1.0);
   let mut v = ChatView::new(50, "c".into());
   v.resize(400);
-  v.glow = false;
   for m in rows {
     v.push(m);
   }
@@ -2717,15 +2735,6 @@ fn a_returning_chatter_gets_a_white_edge_that_a_fill_still_outranks() {
   both.flags |= flag::FIRST;
   let (c, _) = painted(vec![both], 60);
   assert_eq!(edge(&c).0, theme::fill_purple());
-  // over the session-first glow, as in the ext
-  let mut v = ChatView::new(50, "c".into());
-  v.resize(400);
-  v.glow = true;
-  v.push(tagged(|x| x.returning = true));
-  let (mut c, mut res, area) = (Canvas::new(400, 30), Res::new(1.0), Rect::new(0, 0, 400, 30));
-  v.draw(&mut c, &mut res, area, area);
-  assert!(v.rows[0].msg.has(flag::NEW));
-  assert_eq!(edge(&c).0, theme::fg());
 }
 
 #[test]
@@ -2781,11 +2790,11 @@ fn a_mod_anniversary_wears_the_green_fill_with_a_white_label() {
   let mut m = said("amy", "");
   m.system = Some("amy is celebrating 6 months as a mod!".into());
   m.extra().notice = Notice::ModAnniv;
-  let f = super::fill::of(&m, 0).expect("filled");
+  let f = super::fill::of(&m, 0, true).expect("filled");
   assert_eq!((f.bg, f.label), (0x008000, theme::fg()));
   let mut sub = said("amy", "");
   sub.extra().notice = Notice::Bits;
-  assert_eq!(super::fill::of(&sub, 0).unwrap().bg, theme::fill_navy());
+  assert_eq!(super::fill::of(&sub, 0, true).unwrap().bg, theme::fill_navy());
 }
 
 // every brand row side by side with plain chat (zebra on): HSC_DUMP=x.ppm writes the frame
@@ -3018,7 +3027,6 @@ fn a_whisper_rows_words_are_cyan_in_the_whispers_tab_both_ways() {
     assert_eq!(m.x.as_ref().map(|x| x.words), Some(theme::cyan()), "the row carries cyan words (out: {out})");
     let mut res = Res::new(1.0);
     let mut v = ChatView::new(10, "w".into());
-    v.glow = false;
     v.resize(400);
     v.push(m);
     let area = Rect::new(0, 0, 400, 40);
@@ -3053,7 +3061,6 @@ fn an_outgoing_whisper_row_has_a_white_edge_and_aligns_with_an_incoming_one() {
     };
     let mut res = Res::new(1.0);
     let mut v = ChatView::new(10, "w".into());
-    v.glow = false;
     v.resize(400);
     v.push(crate::model::whisper::message(&w, false, 0));
     let area = Rect::new(0, 0, 400, 40);
@@ -3125,7 +3132,6 @@ fn rows_stop_short_of_the_scrollbar_lane_whether_or_not_it_shows() {
   let long = "word ".repeat(120);
   let shot = |res: &mut Res, n: usize| {
     let mut v = ChatView::new(200, "c".into());
-    v.glow = false;
     v.zebra = true;
     v.resize(400);
     for i in 0..n {
@@ -3144,7 +3150,6 @@ fn rows_stop_short_of_the_scrollbar_lane_whether_or_not_it_shows() {
   assert_eq!((w_few, w_many), (394, 394), "the lane comes off the wrap width either way");
   // a stripe fills up to the lane and no further
   let mut v = ChatView::new(20, "c".into());
-  v.glow = false;
   v.zebra = true;
   v.resize(400);
   for i in 0..6 {

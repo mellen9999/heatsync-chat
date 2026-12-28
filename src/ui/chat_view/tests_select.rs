@@ -37,7 +37,6 @@ fn room() -> Res {
 fn view(res: &mut Res, rows: &[(&str, &str)]) -> ChatView {
   let mut v = ChatView::new(500, "c".into());
   v.resize(400);
-  v.glow = false;
   for (n, b) in rows {
     v.push(said(n, b));
   }
