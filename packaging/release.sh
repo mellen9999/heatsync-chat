@@ -23,6 +23,9 @@ git ls-remote --exit-code --tags origin "$tag" >/dev/null 2>&1 && { echo "$tag i
 # the changelog says what this version changes: one "## <version> · <date>" section per release
 grep -q "^## $v " CHANGELOG.md || { echo "CHANGELOG.md has no \"## $v · <date>\" section: write what changed, land it, then release"; exit 1; }
 
+# main ci green and a green nightly (windows + advisories) on this very commit, or no release
+sh packaging/check-gates.sh
+
 # a key the app doesn't trust would publish a release nobody can install: check before building anything.
 # the app's keys are the 32-byte arrays in src/net/update.rs, the signing key's public half is the last 32 bytes of its DER
 pub=$(openssl pkey -in "$key" -pubout -outform DER | tail -c 32 | od -An -tx1 | tr -d ' \n')
