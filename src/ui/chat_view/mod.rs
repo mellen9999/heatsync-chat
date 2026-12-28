@@ -343,6 +343,8 @@ pub(crate) fn layouts() -> u32 {
 mod hints;
 mod marks;
 mod modify;
+#[cfg(test)]
+pub(crate) mod parity;
 mod react;
 mod refs;
 mod select;

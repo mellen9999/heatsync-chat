@@ -1123,5 +1123,35 @@ pub(crate) fn heard_by(v: &Value, mine: &[&str]) -> Vec<NetEvent> {
   rx.try_iter().collect()
 }
 
+// one socket for a whole recorded stream: its rooms joined once, what it learns (a youtube feed's video) kept from
+// frame to frame, every frame answered with the events the app would hear
+#[cfg(test)]
+pub(crate) struct Tap {
+  st: State,
+  tx: std::sync::mpsc::Sender<NetEvent>,
+  rx: std::sync::mpsc::Receiver<NetEvent>,
+}
+
+#[cfg(test)]
+impl Tap {
+  pub(crate) fn join(rooms: &[(Platform, &str)], mine: &[&str]) -> Tap {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut st = State::default();
+    for (p, ch) in rooms {
+      apply(&mut st, Cmd::Join(*p, (*ch).into()));
+    }
+    apply(&mut st, Cmd::Mine(mine.iter().map(|n| (*n).into()).collect()));
+    // a connect replays every live channel, so a go-live waits out its first minute (the ext's 90s); a recorded
+    // stream is played as if the socket had been up for an hour
+    st.gate.start(crate::util::time::now_ms() - 3_600_000);
+    Tap { st, tx, rx }
+  }
+
+  pub(crate) fn hear(&mut self, v: &Value) -> Vec<NetEvent> {
+    dispatch(v, &mut self.st, &Out::Pipe(self.tx.clone()));
+    self.rx.try_iter().collect()
+  }
+}
+
 #[cfg(test)]
 mod tests;

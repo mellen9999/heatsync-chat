@@ -151,6 +151,8 @@ mod tests_cardclip;
 #[cfg(test)]
 mod tests_chain;
 #[cfg(test)]
+mod tests_chatparity;
+#[cfg(test)]
 mod tests_copy;
 #[cfg(test)]
 mod tests_deleted;
