@@ -240,10 +240,12 @@ impl App {
         return;
       }
       let word = &self.line.text[r.clone()];
-      let matches = self.candidates(word, slash);
+      // tab on a `:word` takes the `:` list's own order; one character (`:3`) is a word, not a search
+      let colon = word.strip_prefix(':').filter(|q| q.len() >= MIN_WORD).map(|_| self.set.colon_list);
+      let matches = self.candidates_in(word, slash, colon);
       // `:nyan` is nyan to the catalogs; the pick replaces the colon too
       let q = word.strip_prefix(':').unwrap_or(word);
-      let remote = !slash && catalog::eligible(q);
+      let remote = !slash && colon != Some(ColonList::EmojiOnly) && catalog::eligible(q);
       if matches.is_empty() && !remote {
         self.say(f("app.complete.no_match", &[("word", word)]));
         self.bar_dirty = true;
@@ -1061,10 +1063,10 @@ mod tests {
     assert_eq!((list[0].name.as_ref(), exact), ("cat", 1), "out of season: no twin");
   }
 
-  // colonListOrder: "emoji first" puts every emoji above the emotes in the `:` list only. Tab ignores it,
+  // colonListOrder: "emoji first" puts every emoji above the emotes after a colon; a bare word ignores it,
   // and inside each part the law's order stays (the room's emote still leads the emotes)
   #[test]
-  fn emoji_first_reorders_the_colon_list_and_never_tab() {
+  fn emoji_first_reorders_the_colon_list_and_never_a_bare_word() {
     use crate::emotes::{Emote, Provider};
     use crate::model::settings::ColonList;
     use crate::model::suggest::Kind;
@@ -1092,12 +1094,12 @@ mod tests {
     app.sync_suggest();
     let s = app.sug.list.as_ref().expect("the `:` list is open");
     assert_eq!((s.kind, &*s.items[0].name), (Kind::Emote, "🐱"));
-    assert_eq!(&*app.candidates(":cat", false)[0].name, "catJAM", "tab keeps the law's order");
+    assert_eq!(&*app.candidates("cat", false)[0].name, "catJAM", "a bare word keeps the law's order");
   }
 
-  // the `:` list puts an emoji named exactly what was typed with the exact name, after nothing; Tab never does
+  // after a colon an emoji named exactly what was typed stands with the exact name, after nothing
   #[test]
-  fn the_colon_list_leads_with_the_exact_emoji_and_tab_never() {
+  fn the_colon_list_leads_with_the_exact_emoji() {
     use crate::emotes::{Emote, Provider};
     use crate::model::settings::ColonList;
     let (net, _rx) = Net::tap();
@@ -1126,9 +1128,48 @@ mod tests {
     let l = list(&app, colon, ":cat");
     assert_eq!((l[0].as_str(), l[1].as_str(), l[2].as_str()), ("cat", "🐱", "catJAM"), "{l:?}");
     // the list itself reads it from the setting
+    app.set.colon_list = ColonList::Emotes;
     app.line.insert(":cat");
     app.sync_suggest();
     assert_eq!(&*app.sug.list.as_ref().unwrap().items[0].name, "cat");
+  }
+
+  // `:night` with nothing set: the two night emoji lead the list, the emotes follow, and Tab takes the top row
+  #[test]
+  fn the_colon_list_leads_with_emoji_unless_told_otherwise() {
+    use crate::emotes::{Emote, Provider};
+    use winit::keyboard::{Key, NamedKey};
+    let (net, _rx) = Net::tap();
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    let e = |id: &str| Emote { url: url7(id).into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
+    app.res.emotes.set(
+      Some("fo_one"),
+      Provider::Ffz,
+      [("nightBot".into(), e("NIGHT")), (":3".into(), e("CAT"))].into(),
+    );
+    app.line.insert(":night");
+    app.sync_suggest();
+    let top: Vec<&str> = app.sug.list.as_ref().unwrap().items.iter().take(3).map(|p| &*p.name).collect();
+    assert_eq!(top, ["🌃", "🌉", "nightBot"]);
+    app.on_key(Key::Named(NamedKey::Tab), None);
+    assert_eq!(app.line.text.trim_end(), "🌃", "tab takes the top row");
+    // ":3" is a word: tab puts the emote of that name
+    app.line.load(":3".into());
+    app.sync_suggest();
+    app.on_key(Key::Named(NamedKey::Tab), None);
+    assert_eq!(app.line.text.trim_end(), ":3");
+    // the list shut: tab takes the same first row
+    app.line.load(":night".into());
+    app.complete = None;
+    app.sug.list = None;
+    app.tab_complete(false);
+    assert_eq!(app.line.text.trim_end(), "🌃");
+    // a bare word has no emoji
+    app.line.load("night".into());
+    app.complete = None;
+    app.sug.list = None;
+    app.tab_complete(false);
+    assert_eq!(app.line.text.trim_end(), "nightBot");
   }
 
   fn everywhere(app: &mut App, name: &str, own: bool) {

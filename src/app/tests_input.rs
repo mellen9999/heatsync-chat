@@ -492,6 +492,7 @@ fn headless_suggest() {
   use crate::model::suggest::Kind as S;
   let (net, _asked) = Net::tap();
   let mut app = App::new(net, Vec::new(), true);
+  app.set.colon_list = crate::model::settings::ColonList::Emotes;
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);

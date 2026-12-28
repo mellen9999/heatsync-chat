@@ -178,7 +178,7 @@ choice! {
   RightClick { Menu = "menu", Instant = "instant", Off = "off" }
 }
 choice! {
-  // what the `:` list puts on top (colonListOrder): `emoji` = emoji above the emotes, `emoji_only` (the account's `emojiOnly`) = no emotes. tab and search never read it
+  // what the `:` list puts on top (colonListOrder): `emoji` (the default) = emoji above the emotes, `emoji_only` (the account's `emojiOnly`) = no emotes. tab and search never read it
   ColonList { Emotes = "emotes", Emoji = "emoji", EmojiOnly = "emoji_only" }
 }
 choice! {
@@ -449,7 +449,7 @@ impl Default for Settings {
       fold_emotes: false,
       holiday_first: false,
       picker_room_only: false,
-      colon_list: ColonList::Emotes,
+      colon_list: ColonList::Emoji,
       tab_list: false,
       personal_emotes: true,
       tab_feed: true,
@@ -558,7 +558,7 @@ impl Settings {
     let mut out = Self::default();
     // the three badge switches from before the one: on if any of them was
     let (mut old_badges, mut one_badges) = (None, false);
-    let (mut counter_flipped, mut zebra_flipped, mut mention_flipped) = (false, false, false);
+    let (mut counter_flipped, mut zebra_flipped, mut mention_flipped, mut colon_flipped) = (false, false, false, false);
     for l in s.lines() {
       let Some((k, v)) = l.split_once('=') else { continue };
       // a switch is `true` or `false`; anything else is no word at all and leaves the default
@@ -607,6 +607,14 @@ impl Settings {
       if k == "mention_off" {
         mention_flipped = true;
       }
+      if k == "colon_off" {
+        colon_flipped = true;
+      }
+    }
+    // the default moved emotes -> emoji. every file written before that holds an 'emotes' nobody typed (the file
+    // says every row); one the account holds comes back with the sign-in
+    if !colon_flipped && out.colon_list == ColonList::Emotes {
+      out.colon_list = ColonList::Emoji;
     }
     // the default moved unread -> off. Every file written before that holds an 'unread' nobody typed,
     // so it is cleared once; the marker is written from now on, and a later pick of unread stays
@@ -645,7 +653,7 @@ impl Settings {
       }
     }
     out.push_str(&format!(
-      "zoom={}\ntab_side={}\ntab_counter={}\ntab_counter_off=1\nzebra_off=1\nmention_off=1\n",
+      "zoom={}\ntab_side={}\ntab_counter={}\ntab_counter_off=1\nzebra_off=1\nmention_off=1\ncolon_off=1\n",
       self.scale(),
       self.tab_side.name(),
       self.tab_counter.name()
@@ -935,6 +943,15 @@ mod tests {
   }
 
   #[test]
+  fn a_seeded_emotes_first_list_moves_to_emoji_once() {
+    assert_eq!(Settings::parse("colon_list=emotes\n").colon_list, ColonList::Emoji);
+    assert_eq!(Settings::parse("colon_list=emoji_only\n").colon_list, ColonList::EmojiOnly);
+    assert_eq!(Settings::parse("colon_list=emotes\ncolon_off=1\n").colon_list, ColonList::Emotes);
+    let chosen = Settings { colon_list: ColonList::Emotes, ..Settings::default() };
+    assert_eq!(Settings::parse(&chosen.render()).colon_list, ColonList::Emotes);
+  }
+
+  #[test]
   fn a_seeded_stripe_is_cleared_once() {
     assert!(!Settings::parse("zebra=true\n").zebra && !Settings::parse("zebra=false\n").zebra);
     assert!(Settings::parse("zebra=true\nzebra_off=1\n").zebra);
@@ -1014,7 +1031,7 @@ mod tests {
         fold_emotes: false,
         holiday_first: false,
         picker_room_only: false,
-        colon_list: ColonList::Emotes,
+        colon_list: ColonList::Emoji,
         tab_list: false,
         personal_emotes: true,
         tab_feed: true,
@@ -1080,7 +1097,7 @@ mod tests {
     let (was, now) = (Settings::default().render(), s.render());
     for (a, b) in was.lines().zip(now.lines()) {
       // the one-time marker for the off default is not a setting: it is written the same every time
-      if a == "tab_counter_off=1" || a == "zebra_off=1" || a == "mention_off=1" {
+      if a == "tab_counter_off=1" || a == "zebra_off=1" || a == "mention_off=1" || a == "colon_off=1" {
         continue;
       }
       assert_ne!(a, b, "the test left {a} alone");
