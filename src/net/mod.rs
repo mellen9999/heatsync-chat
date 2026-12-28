@@ -641,6 +641,7 @@ pub enum NetEvent {
   LiveDots {
     twitch: (crate::model::live_dots::Names, Option<crate::model::live_dots::Names>),
     kick: (crate::model::live_dots::Names, Option<crate::model::live_dots::Names>),
+    youtube: (crate::model::live_dots::Names, Option<crate::model::live_dots::Names>),
   },
   // twitch is being read for this device's follows (a twitch sign-in, no heatsync login): the followed list's own
   // poll leaves twitch to it
@@ -888,7 +889,7 @@ pub enum Cmd {
   // which of these twitch people (id, login) have a heatsync account: public, no login sent
   HsPeople(Vec<(Box<str>, Box<str>)>),
   // is each of these open twitch / kick channels live (the tab's red dot)
-  LiveDots(Vec<Box<str>>, Vec<Box<str>>),
+  LiveDots(Vec<Box<str>>, Vec<Box<str>>, Vec<Box<str>>),
   // a room's blocked terms (by twitch room id): list, add, remove
   Blocked(Box<str>, blocked::Op),
   // set a twitch room's chat mode (by login)
@@ -1324,8 +1325,8 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       Cmd::HsPeople(people) => {
         watch("heatsync lookup", hsids::run(http.clone(), people, out.clone()), out.clone());
       }
-      Cmd::LiveDots(twitch, kick) => {
-        watch("live dots", live_dots::ask(http.clone(), twitch, kick, out.clone()), out.clone());
+      Cmd::LiveDots(twitch, kick, youtube) => {
+        watch("live dots", live_dots::ask(http.clone(), twitch, kick, youtube, out.clone()), out.clone());
       }
       Cmd::Blocked(room, op) => {
         let _ = sess_tx.send(session::Cmd::Blocked(room, op));

@@ -1,6 +1,7 @@
 // the red dot on a tab whose channel is live (ext data-live + updateLiveStatus): asked of heatsync every
 // 90s (the ext's poll) and a moment after a tab or a linked feed opens; a go-live or sign-off on the
-// socket and youtube's relay status move it at once. a failed answer keeps the dots it had
+// socket moves it at once. a youtube feed is asked of heatsync's live lookup on the same cycle: its relay
+// being connected moves no dot. a failed answer, or a name the server could not ask about, keeps the dots it had
 use std::time::{Duration, Instant};
 
 use super::App;
@@ -38,15 +39,15 @@ impl App {
       v.dedup();
       v
     };
-    let (twitch, kick) = (open(Platform::Twitch), open(Platform::Kick));
+    let (twitch, kick, youtube) = (open(Platform::Twitch), open(Platform::Kick), open(Platform::Youtube));
     let tabs = &self.tabs;
     self.live.keep(|p, k| tabs.iter().any(|t| t.sources.iter().any(|s| s.0 == p && s.1.eq_ignore_ascii_case(k))));
-    if !twitch.is_empty() || !kick.is_empty() {
-      self.net.send(Cmd::LiveDots(twitch, kick));
+    if !twitch.is_empty() || !kick.is_empty() || !youtube.is_empty() {
+      self.net.send(Cmd::LiveDots(twitch, kick, youtube));
     }
   }
 
-  pub(super) fn on_live_dots(&mut self, answers: [(Platform, Names, Option<Names>); 2]) {
+  pub(super) fn on_live_dots(&mut self, answers: [(Platform, Names, Option<Names>); 3]) {
     let mut changed = false;
     for (p, asked, live) in answers {
       if let Some(live) = live {

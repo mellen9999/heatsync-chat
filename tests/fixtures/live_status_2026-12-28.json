@@ -1,3 +1,7 @@
 {"asked": {"channels": "primevideo,x_q,fo_one", "kick_channels": "primevideo,ad_x"},
- "recorded": "GET /api/platform/live-status on 2026-12-28 16:08Z, names swapped for made-up ones: primevideo was asked on both platforms and is named in neither list",
- "answer": {"live": ["x_q", "fo_one"], "kickLive": ["ad_x"], "games": {"x_q": "Virtual Casino", "fo_one": "Just Chatting"}, "kickGames": {"ad_x": "Slots & Casino"}}}
+ "recorded": "GET /api/platform/live-status on 2026-12-28 16:08Z, names swapped for made-up ones: primevideo was asked on both platforms and is named in neither. twitch_down is the route's own answer when helix could not be asked (server/routes/platform/top-streams.ts getLiveStatusBatch: live empty, the asked names under unknown), kick answering. youtube_live and youtube_unknown_handle are GET /api/live/info?platform=youtube on the same day: a stream in the live pool by channel id, and a handle heatsync does not know (a live channel read isLive false by its handle)",
+ "answer": {"live": ["x_q", "fo_one"], "kickLive": ["ad_x"], "games": {"x_q": "Virtual Casino", "fo_one": "Just Chatting"}, "kickGames": {"ad_x": "Slots & Casino"}},
+ "twitch_down": {"live": [], "kickLive": ["ad_x"], "unknown": ["primevideo", "x_q"], "kickGames": {"ad_x": "Slots & Casino"}},
+ "youtube_live": {"isLive": true, "exists": true, "thumbnailUrl": "https://i.ytimg.com/vi/aaaaaaaaaaa/mqdefault.jpg", "viewerCount": 4173, "title": "a title", "gameName": "", "displayName": "Fo_one", "matureContent": false},
+ "youtube_unknown_handle": {"isLive": false}
+}

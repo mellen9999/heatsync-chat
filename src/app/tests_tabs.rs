@@ -867,7 +867,7 @@ fn headless_live_tab_has_a_red_dot() {
   let (fo_one, x_q) = (tab(&app, "fo_one"), tab(&app, "x_q"));
   app.live_tick(Instant::now());
   let ask = std::iter::from_fn(|| asked.try_recv().ok()).find_map(|c| match c {
-    Cmd::LiveDots(t, k) => Some((t, k)),
+    Cmd::LiveDots(t, k, _) => Some((t, k)),
     _ => None,
   });
   let (tw, kk) = ask.expect("asked");
@@ -886,7 +886,11 @@ fn headless_live_tab_has_a_red_dot() {
   };
   assert_eq!((red(&mut app, fo_one), red(&mut app, x_q)), (0, 0));
   // live on kick only: the merged tab lights
-  app.on_net(NetEvent::LiveDots { twitch: (tw.clone(), Some(vec![])), kick: (kk.clone(), Some(vec!["x_q".into()])) });
+  app.on_net(NetEvent::LiveDots {
+    twitch: (tw.clone(), Some(vec![])),
+    kick: (kk.clone(), Some(vec!["x_q".into()])),
+    youtube: (vec![], None),
+  });
   assert!(red(&mut app, x_q) > 4 && red(&mut app, fo_one) == 0);
   // centered on the tab's line, like the ext: as many red rows above the middle as below
   let at = (0..app.tabs.len()).filter(|&j| app.visible(j)).position(|j| j == x_q).unwrap();
@@ -900,7 +904,7 @@ fn headless_live_tab_has_a_red_dot() {
   assert!((top - bot).abs() <= 1, "dot off center: {top} above, {bot} below");
   crate::bench::dump(&app.canvas);
   // no answer: the dot stays
-  app.on_net(NetEvent::LiveDots { twitch: (tw.clone(), None), kick: (kk.clone(), None) });
+  app.on_net(NetEvent::LiveDots { twitch: (tw.clone(), None), kick: (kk.clone(), None), youtube: (vec![], None) });
   assert!(red(&mut app, x_q) > 4);
   // fo_one goes live on the socket: now, not at the next poll; then signs off
   let line = |tone| Line {
@@ -1139,4 +1143,34 @@ fn headless_tab_title_is_the_name_plus_every_channel_past_the_first() {
   }
   let whispers = app.tabs.iter().find(|t| t.kind == Kind::Whispers).map(|t| t.title());
   assert_eq!(whispers.as_deref(), Some(Kind::Whispers.label()), "a built-in tab is its kind's name");
+}
+
+// a youtube feed's dot is heatsync's live lookup, asked on the poll's cycle: its relay saying connected lights nothing,
+// the lookup's yes lights the tab (twitch off), its no or the tab closing takes it away, a failed lookup keeps it
+#[test]
+fn headless_a_youtube_feed_lights_its_tab_on_heatsyncs_yes_only() {
+  let (net, mut asked) = Net::tap();
+  let mut app = App::new(net, vec!["fo_one yt:@abc".into()], false);
+  app.live_tick(Instant::now());
+  let yt = std::iter::from_fn(|| asked.try_recv().ok())
+    .find_map(|c| match c {
+      Cmd::LiveDots(_, _, y) => Some(y),
+      _ => None,
+    })
+    .expect("asked");
+  assert_eq!(yt, vec![Box::<str>::from("@abc")]);
+  let lit = |app: &App| app.tabs.iter().filter(|t| !t.sources.is_empty()).any(|t| app.live.tab(&t.sources));
+  app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "connected".into() });
+  assert!(!lit(&app), "chat joined is no proof of a stream");
+  let ans = |live: Option<Vec<Box<str>>>| NetEvent::LiveDots {
+    twitch: (vec![], None),
+    kick: (vec![], None),
+    youtube: (vec!["@abc".into()], live),
+  };
+  app.on_net(ans(Some(vec!["@abc".into()])));
+  assert!(lit(&app));
+  app.on_net(ans(None));
+  assert!(lit(&app), "no answer keeps the dot");
+  app.on_net(ans(Some(vec![])));
+  assert!(!lit(&app));
 }
