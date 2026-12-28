@@ -301,6 +301,14 @@ fn opens(summary: String) -> String {
 fn settings_lines(q: &str, set: &Settings) -> (Vec<L>, Vec<Target>) {
   let mut lines = Vec::new();
   let mut targets = Vec::new();
+  // the reset sits first, above every section; it asks before it does anything
+  let reset_words = format!("{RESET_WORDS} {}", t(RESET_LABEL).to_lowercase());
+  if q.split_whitespace().all(|w| reset_words.contains(&w.to_lowercase())) {
+    lines.push(L::Head(t("settings.screen.reset_head").into()));
+    targets.push(Target::None);
+    lines.push(L::Row { a: t(RESET_LABEL).to_owned(), b: t("settings.screen.enter_asks").to_owned(), pill: None });
+    targets.push(Target::Reset);
+  }
   let mut last = None;
   for d in DEFS.iter().filter(|d| d.has_row() && d.matches(q)) {
     if last != Some((d.cat, d.section)) {
@@ -350,7 +358,7 @@ fn settings_lines(q: &str, set: &Settings) -> (Vec<L>, Vec<Target>) {
     lines.push(L::Row { a: d.label_t().to_owned(), b, pill });
     targets.push(Target::Def(d));
   }
-  // the backup, then the reset: both touch every setting, so they sit last, away from the cursor's start
+  // the backup touches every setting, so it sits last, away from the cursor's start
   let backup_words = format!("{BACKUP_WORDS} {} {}", t(EXPORT_LABEL), t(IMPORT_LABEL)).to_lowercase();
   if q.split_whitespace().all(|w| backup_words.contains(&w.to_lowercase())) {
     lines.push(L::Head(t("settings.screen.backup_head").into()));
@@ -360,13 +368,6 @@ fn settings_lines(q: &str, set: &Settings) -> (Vec<L>, Vec<Target>) {
     targets.push(Target::Export);
     lines.push(L::Row { a: t(IMPORT_LABEL).to_owned(), b: at, pill: None });
     targets.push(Target::Import);
-  }
-  let reset_words = format!("{RESET_WORDS} {}", t(RESET_LABEL).to_lowercase());
-  if q.split_whitespace().all(|w| reset_words.contains(&w.to_lowercase())) {
-    lines.push(L::Head(t("settings.screen.reset_head").into()));
-    targets.push(Target::None);
-    lines.push(L::Row { a: t(RESET_LABEL).to_owned(), b: t("settings.screen.enter_asks").to_owned(), pill: None });
-    targets.push(Target::Reset);
   }
   (lines, targets)
 }
@@ -1051,10 +1052,10 @@ mod tests {
     assert_eq!(lines.len(), targets.len());
     let rows = targets.iter().filter(|t| matches!(t, Target::Def(_))).count();
     assert_eq!(rows, DEFS.iter().filter(|d| d.has_row()).count());
-    // reset sits last, away from where the cursor starts
-    assert!(!matches!(&lines[0], L::Head(h) if h == "reset"));
-    assert!(matches!(&lines[lines.len() - 2], L::Head(h) if h == "reset"));
-    assert!(matches!(targets.last(), Some(Target::Reset)));
+    // reset is the first item, above every section
+    assert!(matches!(&lines[0], L::Head(h) if h == "reset"));
+    assert!(matches!(targets[1], Target::Reset));
+    assert_eq!(targets.iter().filter(|t| matches!(t, Target::Reset)).count(), 1);
     assert!(lines.iter().any(|l| matches!(l, L::Head(h) if h == "filters · messages")));
     // headings never come twice in a row and never end the list
     assert!(matches!(lines.last(), Some(L::Row { .. })));
