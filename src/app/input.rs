@@ -172,6 +172,7 @@ impl App {
       Local::Account => self.account_open(),
       Local::Following => self.toggle_following(),
       Local::Import => self.toggle_import(),
+      Local::AllowFollows => self.allow_follows(),
       Local::Emotes => self.emotes_open(),
       Local::EmotesDo(sub) => self.emotes_do(sub),
       Local::Blocked => self.blocked_here(),

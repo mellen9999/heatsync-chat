@@ -28,6 +28,7 @@ pub mod filtercmd;
 pub mod find;
 pub mod followevents;
 pub mod following;
+pub mod followrows;
 pub mod frecency;
 pub mod gifs;
 pub mod heatclick;

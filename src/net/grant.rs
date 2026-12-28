@@ -19,7 +19,7 @@ const EARLY_MS: i64 = 5 * 60_000;
 // heatsync's public twitch app id (it is in every sign-in address): twitch's revoke asks for it. the fallback only,
 // for a token twitch has already turned away at validate; the real answer is twitch's own (twitch_app)
 pub(crate) const TWITCH_APP: &str = "sg83a8lhh4pqoas0u9runkijxmz2ds";
-const TWITCH_ID: &str = "https://id.twitch.tv/oauth2";
+pub(crate) const TWITCH_ID: &str = "https://id.twitch.tv/oauth2";
 // twitch asks every app that holds a token to check it at start and then hourly
 pub const VALIDATE_EVERY: Duration = Duration::from_secs(3600);
 
@@ -206,8 +206,13 @@ pub struct Known {
 }
 
 pub async fn twitch_known(client: &reqwest::Client, token: &str) -> Result<Known, Valid> {
+  twitch_known_at(client, TWITCH_ID, token).await
+}
+
+// the same, at a given base (the tests' own server)
+pub async fn twitch_known_at(client: &reqwest::Client, base: &str, token: &str) -> Result<Known, Valid> {
   let r = client
-    .get(format!("{TWITCH_ID}/validate"))
+    .get(format!("{base}/validate"))
     .header("authorization", format!("OAuth {token}"))
     .timeout(Duration::from_secs(10))
     .send()

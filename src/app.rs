@@ -483,6 +483,9 @@ pub struct App {
   live_asked: std::collections::HashSet<Box<str>>,
   // channels whose went-live line has shown and when, until they sign off (the socket and the poll both say it)
   told: std::collections::HashMap<(crate::model::message::Platform, Box<str>), i64>,
+  // this device's own twitch sign-in is reading who you follow that is live (net/followrows.rs): the followed list's
+  // poll leaves twitch's game switches to it
+  rows_twitch: bool,
   // the id of each room's running hype train line, so its progress re-words that one line (app/stream.rs)
   train_rows: std::collections::HashMap<(crate::model::message::Platform, Box<str>), Box<str>>,
   // which open channels are live (the tab's red dot), and when to ask again
@@ -862,6 +865,7 @@ impl App {
       modes: Default::default(),
       live_asked: Default::default(),
       told: Default::default(),
+      rows_twitch: false,
       train_rows: Default::default(),
       live: Default::default(),
       live_due: Some(Instant::now() + std::time::Duration::from_secs(2)),

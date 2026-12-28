@@ -34,11 +34,30 @@ impl State {
   // runs by itself when the login lands (device_done). `mod_too`: the sign-in also allows ban, timeout and delete
   // (a first sign-in never does)
   pub(super) fn start_device(&mut self, provider: Provider, follows: bool, mod_too: bool) {
-    self.sign_in_for(provider, follows, mod_too, None);
+    self.sign_in_for(provider, follows, mod_too, None, false);
+  }
+
+  // the went-live rows need twitch's follows permission: the same sign-in again with it, nothing imported
+  pub(super) fn start_follow_rows(&mut self) {
+    self.sign_in_for(Provider::Twitch, true, false, None, true);
+  }
+
+  // the went-live rows for this device's follows (followrows.rs), with the token file as the answer to "is there a
+  // heatsync login". it polls only when there is none and a twitch sign-in is held
+  pub(super) fn follow_rows(&self) -> impl std::future::Future<Output = ()> + Send + 'static {
+    let rows = crate::net::followrows::Rows::new(
+      self.sealed.clone(),
+      self.twitch_g.clone(),
+      Default::default(),
+      Default::default(),
+      || crate::store::read(super::TOKEN).is_some_and(|t| auth::valid_token(t.trim())),
+      crate::store::read(crate::net::followrows::ASKED).is_some(),
+    );
+    crate::net::followrows::run(rows, self.hs.clone(), self.rows_wake.clone(), self.out.clone())
   }
 
   pub(super) fn ask_tool(&mut self, tool: Tool) {
-    self.sign_in_for(Provider::Twitch, false, false, Some(tool));
+    self.sign_in_for(Provider::Twitch, false, false, Some(tool), false);
   }
 
   // who does a mod call: the account if there is one, else this machine's twitch sign-in
@@ -47,7 +66,7 @@ impl State {
     account.or_else(|| self.twitch_g.has().then(|| Via::Device(self.twitch_g.clone())))
   }
 
-  fn sign_in_for(&mut self, provider: Provider, follows: bool, mod_too: bool, tool: Option<Tool>) {
+  fn sign_in_for(&mut self, provider: Provider, follows: bool, mod_too: bool, tool: Option<Tool>, rows: bool) {
     if provider.platform().is_none() {
       return self.out.status(device::youtube_words());
     }
@@ -72,7 +91,7 @@ impl State {
       let mod_too = mod_too || has("moderator:manage:banned_users");
       auth::device_login(&http, provider, follows, mod_too, &tools).await
     });
-    self.dev = Some(DevWaiting { provider, follows, tool, task });
+    self.dev = Some(DevWaiting { provider, follows, rows, tool, task });
     self.out.send(NetEvent::LoginWait(true));
   }
 
@@ -89,7 +108,7 @@ impl State {
         self.out.send(NetEvent::DeviceTool { tool, ok: false });
       }
       // a "no", a timeout or a closed window: the import screen goes back to its question, the old sign-in untouched
-      if w.follows {
+      if w.follows && !w.rows {
         self.out.send(NetEvent::Import(Err(import::Fail::Scope)));
       }
       return;
@@ -108,8 +127,12 @@ impl State {
     if let Some(tool) = w.tool {
       self.out.send(NetEvent::DeviceTool { tool, ok: true });
     }
+    // the went-live rows look at the new sign-in's permissions at once
+    if p == Platform::Twitch {
+      self.rows_wake.notify_one();
+    }
     // "import my follows": the login that can read them is in; read them with it (the app has nothing to press again)
-    if w.follows {
+    if w.follows && !w.rows {
       tokio::spawn(import::run(self.http.clone(), None, keep, self.out.clone()));
     }
   }
@@ -403,6 +426,7 @@ mod tests {
     st.dev = Some(DevWaiting {
       provider: Provider::Kick,
       follows: false,
+      rows: false,
       tool: None,
       task: tokio::spawn(std::future::pending()),
     });
@@ -420,6 +444,7 @@ mod tests {
     st.dev = Some(DevWaiting {
       provider: Provider::Twitch,
       follows: false,
+      rows: false,
       tool: None,
       task: tokio::spawn(std::future::pending()),
     });
@@ -431,10 +456,38 @@ mod tests {
     st.dev = Some(DevWaiting {
       provider: Provider::Kick,
       follows: false,
+      rows: false,
       tool: None,
       task: tokio::spawn(std::future::pending()),
     });
     st.cancel_login("");
     assert!(st.dev.is_none());
+  }
+
+  // the follows permission asked only for the went-live rows: the sign-in is kept and the poll is woken at once, and
+  // nothing is imported, in a "yes" or a "no"
+  #[tokio::test]
+  async fn the_follows_permission_for_the_rows_wakes_the_poll_and_imports_nothing() {
+    let (mut st, out, _irc) = rig();
+    let waiting = |st: &mut State| {
+      st.dev = Some(DevWaiting {
+        provider: Provider::Twitch,
+        follows: true,
+        rows: true,
+        tool: None,
+        task: tokio::spawn(std::future::pending()),
+      });
+    };
+    waiting(&mut st);
+    st.device_done(Err("closed".into())).await;
+    waiting(&mut st);
+    st.device_done(Ok(tok("access-token-1"))).await;
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert!(st.twitch_g.has());
+    assert!(
+      tokio::time::timeout(Duration::from_millis(50), st.rows_wake.notified()).await.is_ok(),
+      "the went-live read looks again at once"
+    );
+    assert!(!out.try_iter().any(|e| matches!(e, NetEvent::Import(_))), "no import screen is touched");
   }
 }

@@ -1598,3 +1598,28 @@ fn a_youtube_status_that_is_not_live_is_asked_again_and_a_live_one_is_not() {
   apply(&mut st, Cmd::YtUnsub("@Chan".into()));
   assert_eq!(ask(&mut st, 99999), None, "closed: never asked");
 }
+
+// a device with a twitch sign-in and no heatsync login reads who is live at twitch itself (followrows.rs): what it
+// finds goes through the very arm the server's frames do, so a go-live and a switch are the same lines
+#[test]
+fn the_devices_own_poll_makes_the_same_lines_as_the_servers_frames() {
+  use crate::model::followrows::{Row, Tracker};
+  let row = |g: &str| Row { game: g.into(), title: "t".into(), name: "".into(), id: "11".into() };
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  st.gate.start(0);
+  let mut t = Tracker::default();
+  assert!(t.step(vec![("alpha".into(), row("Chess"))], true).is_empty());
+  let frames = t.step(vec![("alpha".into(), row("Go")), ("beta".into(), row("Chess"))], true);
+  assert!(frames.iter().all(followed_frame));
+  for f in &frames {
+    assert!(dispatch(f, &mut st, &out).is_none());
+  }
+  let lines: Vec<_> = rx.try_iter().filter_map(|e| if let NetEvent::Stream(l) = e { Some(l) } else { None }).collect();
+  let text: Vec<&str> = lines.iter().map(|l| &*l.text).collect();
+  assert_eq!(text, ["[alpha] ◆ switched to Go", "[beta] ◆ went live — Chess"]);
+  assert_eq!(lines[1].user_id.as_deref(), Some("11"));
+  assert!(!followed_frame(&json!({"type": "message-deleted"})), "only the three follow frames are taken");
+  assert!(!followed_frame(&json!({"type": "stream:online"})), "a room's frame is the server's alone");
+}

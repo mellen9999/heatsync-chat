@@ -52,6 +52,8 @@ fn posting_said(can_post: Option<bool>) -> String {
 }
 
 pub enum Cmd {
+  // twitch again, this time also allowed to read your follows, for the went-live rows (nothing imported)
+  DeviceFollowRows,
   // which platform to sign in with, and the twitch permission pack to ask for ("base", or
   // "whispers" to add twitch whispers; the other platforms ignore it)
   Login(Provider, &'static str),
@@ -157,6 +159,8 @@ struct State {
   twitch_unlinked: bool,
   grant_refused: Option<String>,
   grant_refused_at: Option<Instant>,
+  // a twitch sign-in just landed: the went-live rows read its follows permission again at once
+  rows_wake: std::sync::Arc<tokio::sync::Notify>,
 }
 
 // a send-only sign-in waiting on the browser
@@ -164,6 +168,8 @@ struct DevWaiting {
   provider: Provider,
   // the person pressed "import my follows": the import runs the moment the login lands
   follows: bool,
+  // the follows permission was asked only for the went-live rows: nothing is imported
+  rows: bool,
   // the mod tool that asked: the app hears whether it was given
   tool: Option<Tool>,
   task: tokio::task::JoinHandle<Result<grant::Grant, String>>,
@@ -258,6 +264,7 @@ pub async fn run(
     twitch_unlinked: false,
     grant_refused: None,
     grant_refused_at: None,
+    rows_wake: Default::default(),
     sealed,
     ends: grant::Ends::default(),
     standing,
@@ -268,6 +275,7 @@ pub async fn run(
   // mute changes leave through one task, so they reach heatsync in the order they were made
   let (mutes, mutes_rx) = tokio::sync::mpsc::unbounded_channel();
   super::watch("mute sync", super::mutes::run(st.http.clone(), mutes_rx, st.out.clone()), st.out.clone());
+  super::watch("follow rows", st.follow_rows(), st.out.clone());
   let mut next = Instant::now();
   // irc waits for one identity answer before its first connect: no stored login is an answer now, a stored
   // one answers when its first step ends, whatever the outcome (see `settle`)
@@ -291,6 +299,7 @@ pub async fn run(
         Some(Cmd::CancelLogin) => st.cancel_login(t("net1.session.login_cancelled")),
         Some(Cmd::DeviceLogin(provider, follows)) => st.start_device(provider, follows, false),
         Some(Cmd::DeviceMod(provider)) => st.start_device(provider, false, true),
+        Some(Cmd::DeviceFollowRows) => st.start_follow_rows(),
         Some(Cmd::DeviceTool(tool)) => st.ask_tool(tool),
         Some(Cmd::DeviceLogout(p)) => st.device_out(p),
         Some(Cmd::ChatRefused(bad)) if st.grant_refused_by_twitch(&bad) => {}
@@ -989,6 +998,7 @@ mod tests {
       twitch_unlinked: false,
       grant_refused: None,
       grant_refused_at: None,
+      rows_wake: Default::default(),
       standing,
     };
     (st, orx, irx)

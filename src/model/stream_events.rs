@@ -121,6 +121,12 @@ impl Line {
     Line::new(platform, channel, "", None, Tone::Online, &what)
   }
 
+  // a channel already live that moved to another game (its poll noticed, no frame did)
+  pub fn switched(platform: Platform, channel: &str, game: &str, prev: &str) -> Line {
+    let what = body(Kind::Update, &clean(game), &clean(prev)).unwrap_or_default();
+    Line::new(platform, channel, "", None, Tone::Switch, &what)
+  }
+
   // whose name heads the line, always the lowercase login: the redeemer for a redeem, else the channel
   pub fn person(&self) -> Box<str> {
     if self.tone == Tone::Redeem {

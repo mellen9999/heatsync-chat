@@ -69,6 +69,9 @@ pub enum Cmd {
   // one leg's line, its picks told to the room before the write (`chat:pending_refs`): (platform, room, the leg's
   // exact text, picks). never held for a socket that is not signed in yet: a stale telling helps nobody
   Pending(Platform, Box<str>, Box<str>, Vec<Vouch>),
+  // a `follow:stream:*` frame this device made itself (followrows.rs: a twitch sign-in with no heatsync login reads who
+  // is live at twitch): read like the server's own, by the same arm
+  Followed(Value),
 }
 
 // one picked emote: name, image, provider label
@@ -210,12 +213,25 @@ pub async fn run(
       tokio::select! {
         _ = &mut t => break,
         c = rx.recv() => match c {
+          Some(Cmd::Followed(v)) => {
+            if followed_frame(&v) && matches!(dispatch(&v, &mut st, &out), Some(End::Quit)) {
+              return;
+            }
+          }
           Some(c) => { apply(&mut st, c); }
           None => return,
         },
       }
     }
   }
+}
+
+// only the three follow frames are taken from the device's own poll
+fn followed_frame(v: &Value) -> bool {
+  matches!(
+    v.get("type").and_then(Value::as_str),
+    Some("follow:stream:online" | "follow:stream:offline" | "follow:stream:update")
+  )
 }
 
 // update desired state; returns the frames to send if connected
@@ -445,6 +461,13 @@ async fn session(
             // a signed-out socket must not keep receiving someone's whispers: start a fresh one
             None if was => return End::Reconnect,
             _ => {}
+          }
+          continue;
+        }
+        if let Cmd::Followed(v) = &c {
+          match followed_frame(v).then(|| dispatch(v, st, out)).flatten() {
+            Some(End::Reconnect) | None => {}
+            Some(e) => return e,
           }
           continue;
         }

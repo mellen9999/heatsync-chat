@@ -223,6 +223,7 @@ app.following.title_live	094850bf	f8457f06
 app.following.title_shown	fea03f3f	8b103556
 app.following.unreachable	93e49eba	c1b98880
 app.following.watching	342f4925	2331d7ee
+app.followrows.ask	4109a1c9	04cc9569
 app.font.cant_load	2b02ef1a	ee9458ec
 app.font.name_too_long	5a237a04	ef8a3bdf
 app.font.no_match	5d25ee65	27cf4bd0
@@ -934,6 +935,7 @@ keys.chat_logs.07	8452e1c5	3025a311
 keys.chat_logs.08	fb2932a4	7f9782f3
 keys.chat_logs.name	04d4dc34	3bb1483d
 keys.cmd.account	31336787	d4005ac9
+keys.cmd.allowfollows	2c7762d4	204b062c
 keys.cmd.announce	afac5a46	46d8c5d6
 keys.cmd.ban	5ab75106	f2962942
 keys.cmd.banreason	47bddfdc	62e3c243

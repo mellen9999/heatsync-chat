@@ -51,6 +51,8 @@ pub(super) struct Following {
   bg: Option<Instant>,
   // every (platform, channel) live at the last answer; None = no answer yet, the next is the baseline
   seen: Option<HashSet<(Platform, Box<str>)>>,
+  // the game each of those was on (by the channel the list names them by)
+  games: HashMap<(Platform, Box<str>), Box<str>>,
   // youtube channels gone from the list, since when (see SIGNED_OFF)
   gone: HashMap<(Platform, Box<str>), Instant>,
 }
@@ -129,6 +131,12 @@ impl App {
     self.following.tick = Some(Instant::now() + MINUTE);
     self.following_ask();
     self.following_refresh();
+  }
+
+  // /allowfollows: twitch is asked once more, this time also for the permission that reads who you follow (the went-live
+  // rows of a device with no heatsync login); the browser step says the rest
+  pub(super) fn allow_follows(&mut self) {
+    self.net.send(Cmd::DeviceFollowRows);
   }
 
   // ask for the full list (not while one ask is out)
@@ -237,6 +245,26 @@ impl App {
       .collect()
   }
 
+  // signed out, the people live at the last answer and now on another game: one "switched to" line each (the account's
+  // are the server's `follow:stream:update` frames). twitch's go to the sign-in's own read (followrows.rs) while it runs
+  fn switched(&mut self, rows: &[Live]) -> Vec<Line> {
+    let now: HashMap<_, _> = rows.iter().map(|l| (l.primary().clone(), l.game.clone())).collect();
+    let prev = std::mem::replace(&mut self.following.games, now);
+    if self.me.is_some() {
+      return Vec::new();
+    }
+    rows
+      .iter()
+      .filter_map(|l| {
+        let (p, c) = l.primary();
+        let was = prev.get(&(*p, c.clone()))?;
+        let quiet = (self.rows_twitch && *p == Platform::Twitch)
+          || crate::model::followevents::key(*p, c).is_some_and(|k| !self.fe.device.shown(&k));
+        (!quiet && !l.game.is_empty() && *was != l.game).then(|| Line::switched(*p, c, &l.game, was))
+      })
+      .collect()
+  }
+
   // a youtube channel long enough off the list has signed off: its went-live may be told again
   fn youtube_sign_offs(
     &mut self,
@@ -263,7 +291,8 @@ impl App {
     match res {
       Ok(rows) => {
         // the list first: a line's simulcast check reads the cards it is about
-        let lines = self.went_live(&rows);
+        let mut lines = self.went_live(&rows);
+        lines.extend(self.switched(&rows));
         self.following.list.replace(rows);
         for l in lines {
           self.on_stream(l);
@@ -741,5 +770,81 @@ mod tests {
     app.on_net(NetEvent::Following(Ok(rows)));
     let t = told(&app);
     assert!(t.iter().any(|n| n == "other") && !t.iter().any(|n| n == "newk"), "{t:?}");
+  }
+
+  // signed out with follows kept on this device, the followed poll's game changes are "switched to" lines in the open
+  // tabs (the poll carries each stream's category); a first answer is a baseline and a signed-in account's are the
+  // server's frames, so neither is drawn here; twitch's go to the sign-in's own read while it runs
+  fn switch_rows(app: &App) -> Vec<String> {
+    let t = app.tabs.iter().find(|t| &*t.name == "fo_one").unwrap();
+    t.view
+      .msgs()
+      .filter(|m| m.id.is_empty())
+      .map(|m| {
+        format!(
+          "{} {}",
+          m.login,
+          m.x.as_ref().map_or(String::new(), |x| x.tail.iter().map(|s| &*s.text).collect::<String>())
+        )
+      })
+      .filter(|s| s.contains("switched to"))
+      .collect()
+  }
+
+  fn live(user: &str, plat: &str, game: &str) -> Vec<Live> {
+    following::parse(Some(&json!([{"platform": plat, "username": user, "category": game, "viewerCount": 5}])))
+  }
+
+  #[test]
+  fn signed_out_a_followed_channels_game_change_is_a_switch_line_once() {
+    let (mut app, _asked) = app();
+    app.me = None;
+    app.local_follows.add("abc123", "small");
+    app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Slots"))));
+    assert!(switch_rows(&app).is_empty(), "the baseline says nothing");
+    app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Slots"))));
+    assert!(switch_rows(&app).is_empty(), "same game, nothing");
+    app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Chess"))));
+    let rows = switch_rows(&app);
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert!(rows[0].starts_with("newk") && rows[0].contains("switched to Chess"), "{rows:?}");
+    app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Chess"))));
+    assert_eq!(switch_rows(&app).len(), 1, "told once");
+    // a stream that lost its category is no switch, and a hidden channel stays quiet
+    app.on_net(NetEvent::Following(Ok(live("newk", "kick", ""))));
+    assert_eq!(switch_rows(&app).len(), 1);
+    app.fe.device = crate::model::followevents::Channels { only: false, list: vec!["newk".into(), "kick/newk".into()] };
+    app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Art"))));
+    assert_eq!(switch_rows(&app).len(), 1);
+  }
+
+  #[test]
+  fn a_signed_in_account_and_a_twitch_sign_in_that_reads_follows_leave_the_switch_to_the_server_and_the_read() {
+    let (mut app, _asked) = app();
+    app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Slots"))));
+    app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Chess"))));
+    assert!(switch_rows(&app).is_empty(), "an account's switches are the server's frames");
+    app.me = None;
+    app.local_follows.add("abc123", "small");
+    app.on_net(NetEvent::FollowRows(true));
+    app.on_net(NetEvent::Following(Ok(live("tw_one", "twitch", "Slots"))));
+    app.on_net(NetEvent::Following(Ok(live("tw_one", "twitch", "Chess"))));
+    assert!(switch_rows(&app).is_empty(), "twitch is read by the sign-in itself");
+    app.on_net(NetEvent::FollowRows(false));
+    app.on_net(NetEvent::Following(Ok(live("tw_one", "twitch", "Art"))));
+    assert_eq!(switch_rows(&app).len(), 1, "and the poll takes it back when the read stops");
+  }
+
+  #[test]
+  fn the_one_ask_is_a_plain_line_and_the_command_starts_the_sign_in_with_nothing_imported() {
+    let (mut app, mut asked) = app();
+    app.on_net(NetEvent::FollowRowsAsk);
+    let said = app.tabs[app.active].view.last_msg().map(|m| m.body.to_string()).unwrap_or_default();
+    assert!(said.contains("/allowfollows"), "{said}");
+    app.allow_follows();
+    let sent: Vec<Cmd> = std::iter::from_fn(|| asked.try_recv().ok()).collect();
+    assert!(sent.iter().any(|c| matches!(c, Cmd::DeviceFollowRows)));
+    assert!(!sent.iter().any(|c| matches!(c, Cmd::DeviceLogin(..) | Cmd::Import)));
+    assert_eq!(crate::model::settings::local_cmd("/allowfollows"), Some(crate::model::settings::Local::AllowFollows));
   }
 }

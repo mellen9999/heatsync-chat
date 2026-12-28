@@ -765,6 +765,8 @@ pub enum Local {
   Following,
   // /import: your twitch follows, picked into tabs
   Import,
+  // /allowfollows: twitch is asked once for the permission that reads who you follow (the went-live rows)
+  AllowFollows,
   // /emotes: your heatsync emotes, managed
   Emotes,
   // /emotes code | load | name | bring: your list kept on this device (model/emotescmd.rs)
@@ -904,6 +906,7 @@ pub fn local_cmd(text: &str) -> Option<Local> {
     "/account" => Some(Local::Account),
     "/following" | "/live" => Some(Local::Following),
     "/import" => Some(Local::Import),
+    "/allowfollows" => Some(Local::AllowFollows),
     "/emotes" => Some(Local::Emotes),
     "/lclear" | "/lc" => Some(Local::Lclear),
     "/saved" => Some(Local::Saved),

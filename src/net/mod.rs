@@ -22,6 +22,7 @@ pub mod dupe;
 pub mod emote_ops;
 pub mod followevents;
 pub mod following;
+pub mod followrows;
 mod font;
 mod global_emotes;
 pub mod grant;
@@ -635,6 +636,11 @@ pub enum NetEvent {
     twitch: (crate::model::live_dots::Names, Option<crate::model::live_dots::Names>),
     kick: (crate::model::live_dots::Names, Option<crate::model::live_dots::Names>),
   },
+  // twitch is being read for this device's follows (a twitch sign-in, no heatsync login): the followed list's own
+  // poll leaves twitch to it
+  FollowRows(bool),
+  // the twitch sign-in cannot read follows: said once, with the way to allow it
+  FollowRowsAsk,
   FollowSnapshot(Vec<crate::model::following::Live>),
   FollowChange(crate::model::following::Change),
   // a room's blocked terms answered (by twitch room id)
@@ -851,6 +857,8 @@ pub enum Cmd {
   DeviceLogin(auth::Provider, bool),
   // the same sign-in again, this time also allowing ban, timeout and delete (asked for when the first mod action needs it)
   DeviceMod(auth::Provider),
+  // the same sign-in again, this time also reading who you follow (for the went-live rows), nothing imported
+  DeviceFollowRows,
   DeviceTool(devtools::Tool),
   // end that sign-in for a platform (twitch's token is revoked there too)
   DeviceLogout(Platform),
@@ -1260,6 +1268,9 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       }
       Cmd::DeviceLogin(p, follows) => {
         let _ = sess_tx.send(session::Cmd::DeviceLogin(p, follows));
+      }
+      Cmd::DeviceFollowRows => {
+        let _ = sess_tx.send(session::Cmd::DeviceFollowRows);
       }
       Cmd::DeviceTool(t) => {
         let _ = sess_tx.send(session::Cmd::DeviceTool(t));

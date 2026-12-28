@@ -123,7 +123,7 @@ pub fn live_helix(v: &Value) -> (Vec<Box<str>>, Option<String>) {
   (live, cursor(v))
 }
 
-fn cursor(v: &Value) -> Option<String> {
+pub(crate) fn cursor(v: &Value) -> Option<String> {
   let c = v.get("pagination")?.get("cursor")?.as_str()?;
   // a cursor goes back into a url: only what twitch's own look like (base64url-ish), never anything else
   (!c.is_empty() && c.len() <= 512 && c.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_=.".contains(&b)))
