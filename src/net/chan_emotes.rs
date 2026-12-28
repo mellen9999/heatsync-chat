@@ -1,5 +1,7 @@
 // a twitch channel's 7tv, bttv and ffz emotes: one retrying task per provider, and heatsync's copy of what
 // each last said standing in while one is down. a kick or youtube channel's: heatsync's read of them
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use tokio::sync::mpsc;
 
 use super::{NetEvent, ORIGIN, Out, provider_name, retry, seventv};
@@ -55,6 +57,12 @@ fn held(v: &serde_json::Value) -> bool {
   missing || v.get("degraded").and_then(serde_json::Value::as_bool) == Some(true)
 }
 
+// the sets of the providers asked out of heatsync's answer, and whether it is held (a partial answer: the
+// sets are what heatsync could give, a provider's copy included)
+fn answer(v: &serde_json::Value, asked: &[Provider]) -> (Vec<(Provider, Set)>, bool) {
+  (asked.iter().map(|p| (*p, providers::kept(*p, v, ORIGIN))).collect(), held(v))
+}
+
 // `on`: read a kick or youtube channel's 7tv and bttv emotes, until they arrive or no tab is the channel
 // any more; asked again, the newer read takes over. off: stop asking. a kick line draws its own channel's
 // 7tv emotes from this, as kick viewers with 7tv see them; before it, a kick or youtube room had none
@@ -91,21 +99,24 @@ pub(super) fn leg(http: &reqwest::Client, open: &retry::Open, out: &Out, leg: Le
       (None, None) => None,
     };
     let Some((url, asked)) = found else { return };
+    let held = AtomicBool::new(false);
     let ask = || async {
+      held.store(false, Ordering::Relaxed);
       let v = providers::fetch(&http, &url).await?;
-      let sets: Vec<(Provider, Set)> = asked.iter().map(|p| (*p, providers::kept(*p, &v, ORIGIN))).collect();
-      if !held(&v) {
+      let (sets, partial) = answer(&v, asked);
+      if !partial {
         return Ok(sets);
       }
       // a provider was not answering heatsync: its copy of what that one last said goes up now (nothing,
       // where it has none: what is drawn stays), and heatsync is asked again until the answer is whole
       let have: Vec<(Provider, Set)> = sets.into_iter().filter(|s| !s.1.is_empty()).collect();
+      held.store(true, Ordering::Relaxed);
       if !have.is_empty() && tab.alive() {
         to.send(NetEvent::LegEmotes(leg.clone(), have));
       }
       Err("a provider was not answering heatsync".to_owned())
     };
-    if let Some(sets) = retry::until(&to, &what, || tab.alive(), ask).await {
+    if let Some(sets) = retry::until_held(&to, &what, || tab.alive(), &held, ask).await {
       to.send(NetEvent::LegEmotes(leg.clone(), sets));
     }
   };
@@ -244,5 +255,31 @@ mod tests {
     assert!(held(&json!({"emotes": [], "missing": ["7tv"]})));
     assert!(!held(&json!({"emotes": [], "count": 0})), "a channel with no 7tv emotes: a whole answer");
     assert!(!held(&json!({"emotes": [], "missing": [], "degraded": false})) && !held(&serde_json::Value::Null));
+  }
+
+  // what heatsync answered for a kick channel when its kick id lookup was shed and it served its own copy of
+  // the 7tv set: whole emotes, but `degraded` with a `lastFresh` time. the emotes in it are drawn at once and
+  // heatsync is asked again; a copy-less answer (`missing`) draws nothing
+  #[test]
+  fn a_held_answer_with_a_copy_still_draws_what_it_holds() {
+    use serde_json::json;
+    let row = |n: &str, id: &str| {
+      json!({"name": n, "url": format!("https://cdn.7tv.app/emote/{id}/1x.webp"), "provider": "7tv", "id": id,
+        "animated": false, "width": 32, "height": 32})
+    };
+    let copy = json!({
+      "channel": "xqc", "count": 2, "seventvEmoteSetId": "01JBFJ7JMP7ND89794FJBV34JV",
+      "emotes": [row("peepoClap", "01FNEXWQJG000FZADBM40VPG4E"), row("Wokege", "01FNF1D29R0001BCZZ99DVFPKV")],
+      "degraded": true, "lastFresh": {"7tv": "2026-12-28T15:17:31.657Z"}, "providers": {"7tv": 2, "bttv": 0, "ffz": 0}
+    });
+    let (sets, partial) = answer(&copy, &KICK);
+    assert!(partial);
+    let names: Vec<&str> = sets[0].1.keys().map(|k| &**k).collect();
+    assert_eq!((sets[0].0, sets[0].1.len()), (Provider::SevenTv, 2), "{names:?}");
+    let hole = json!({"channel": "xqc", "emotes": [], "degraded": true, "missing": ["7tv"]});
+    let (sets, partial) = answer(&hole, &KICK);
+    assert!(partial && sets[0].1.is_empty());
+    let whole = json!({"channel": "xqc", "emotes": [row("Wokege", "01FNF1D29R0001BCZZ99DVFPKV")], "count": 1});
+    assert!(!answer(&whole, &KICK).1);
   }
 }

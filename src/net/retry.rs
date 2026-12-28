@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 use std::future::Future;
-use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -111,6 +111,29 @@ where
   until_with(out, &LAST_SAID, what, max, alive, polite, || async {}, f).await
 }
 
+// heatsync serves the same partial answer for about two minutes: asking sooner than this gets it back
+const HELD_WAIT: Duration = Duration::from_secs(30);
+
+fn held_wait(held: bool, attempt: u32) -> Duration {
+  polite(attempt).max(if held { HELD_WAIT } else { Duration::ZERO })
+}
+
+// the same, for a read that can come back partial: when `held` is set after a try (heatsync answered but a
+// provider was not answering it), the wait before the next is at least HELD_WAIT. a plain failure is as before
+pub async fn until_held<T, Fut>(
+  out: &Out,
+  what: &str,
+  alive: impl Fn() -> bool,
+  held: &AtomicBool,
+  f: impl FnMut() -> Fut,
+) -> Option<T>
+where
+  Fut: Future<Output = Result<T, String>>,
+{
+  until_with(out, &LAST_SAID, what, u32::MAX, alive, |n| held_wait(held.load(Ordering::Relaxed), n), || async {}, f)
+    .await
+}
+
 // how often a rationed endpoint may be called: `burst` calls at once, then one every `every`. each caller takes
 // the next free turn and waits for it, so a crowd of tabs asks in a line instead of together
 pub struct Pace {
@@ -149,6 +172,30 @@ fn permanent(e: &str) -> bool {
       .is_some_and(|c| (300..500).contains(&c) && !matches!(c, 408 | 425 | 429))
 }
 
+// what a failing read says on stderr: its reason once per streak of failures (and again if the reason changes),
+// then one line when the streak ends in an answer. not a line per retry of an outage that keeps saying the same
+#[derive(Default)]
+struct Streak {
+  why: String,
+  tries: u32,
+}
+
+impl Streak {
+  fn failed(&mut self, e: &str) -> Option<String> {
+    self.tries += 1;
+    (e != self.why).then(|| {
+      self.why = e.to_owned();
+      e.to_owned()
+    })
+  }
+
+  fn recovered(&mut self) -> Option<String> {
+    let line = (self.tries > 0).then(|| format!("answered after {} failed", self.tries));
+    *self = Streak::default();
+    line
+  }
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn until_with<T, Fut, S>(
   out: &Out,
@@ -166,10 +213,14 @@ where
 {
   let mut tries = 0u32;
   let mut told = false;
+  let mut log = Streak::default();
   let mut stand_in = Some(stand_in);
   while alive() {
     match f().await {
       Ok(v) => {
+        if let Some(line) = log.recovered() {
+          eprintln!("{what}: {line}");
+        }
         if told {
           out.status(crate::i18n::f("net2.retry.loaded", &[("what", what)]));
         }
@@ -177,13 +228,16 @@ where
       }
       Err(e) => {
         tries += 1;
-        eprintln!("{what}: {e}");
+        if let Some(line) = log.failed(&e) {
+          eprintln!("{what}: {line}");
+        }
         // a source that said no for good leaves its stand-in up too
         if let Some(s) = stand_in.take() {
           s().await;
         }
         // asking again can't change a "no" or a body that is too big: stop instead of every minute forever
         if tries >= max || permanent(&e) {
+          eprintln!("{what}: gave up after {tries} {}", if tries == 1 { "try" } else { "tries" });
           out.status(crate::i18n::f("net2.retry.gave_up", &[("what", what)]));
           return None;
         }
@@ -208,6 +262,27 @@ where
 mod tests {
   use super::*;
   use crate::net::NetEvent;
+
+  // an outage that says the same thing on every try is one line on stderr, a changed reason is another, and
+  // the answer coming back is one more. a read that never failed says nothing
+  #[test]
+  fn a_failing_streak_logs_its_reason_once_and_its_end_once() {
+    let mut s = Streak::default();
+    let held = "a provider was not answering heatsync";
+    let lines: Vec<_> = (0..6).filter_map(|_| s.failed(held)).collect();
+    assert_eq!(lines, [held], "six tries, one line");
+    assert_eq!(s.failed("http 503").as_deref(), Some("http 503"));
+    assert_eq!(s.recovered().as_deref(), Some("answered after 7 failed"));
+    assert_eq!(s.recovered(), None, "a streak ends once");
+    assert_eq!(s.failed(held).as_deref(), Some(held), "the next streak speaks again");
+  }
+
+  // heatsync serves the same partial answer for about two minutes: a held read is not asked again sooner
+  #[test]
+  fn a_held_read_waits_at_least_half_a_minute_between_asks() {
+    assert!((1..=8).all(|n| held_wait(true, n) >= HELD_WAIT));
+    assert!(held_wait(false, 1) < Duration::from_secs(5));
+  }
 
   fn said(rx: &std::sync::mpsc::Receiver<NetEvent>) -> Vec<String> {
     rx.try_iter().filter_map(|e| if let NetEvent::Status(s) = e { Some(s) } else { None }).collect()
