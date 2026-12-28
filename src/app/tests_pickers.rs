@@ -28,7 +28,7 @@ fn stream_lines_resolve_late() {
   use crate::model::stream_events::{Line, Tone};
   let (net, _asked) = Net::tap();
   let mut app = App::new(net, vec!["fo_one".into()], false);
-  let line = |ch: &str, color| Line {
+  let line = |ch: &str, color, game: &str| Line {
     platform: Platform::Twitch,
     channel: ch.into(),
     text: "x".into(),
@@ -37,20 +37,20 @@ fn stream_lines_resolve_late() {
     color,
     user_id: None,
     verb: "◆ switched to ".into(),
-    game: "Chess".into(),
+    game: game.into(),
     title: "".into(),
     train: None,
   };
   let ft = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   let last = |app: &App| app.tabs[ft].view.last_msg().map(|m| (m.color, m.user_id.to_string())).unwrap();
-  app.on_stream(line("knut", None));
-  app.on_stream(line("framed", Some(0x00ff00)));
+  app.on_stream(line("knut", None, "Chess"));
+  app.on_stream(line("framed", Some(0x00ff00), "Chess"));
   let framed = last(&app);
   assert_eq!(framed.0, color::readable(0x00ff00));
   app.tabs[ft].view.restyle_late(|_, _| (1, None));
   assert_eq!(last(&app), framed, "a frame's own color is not late");
-  // before: palette color, no id
-  app.on_stream(line("knut", None));
+  // before: palette color, no id (a new game each time: the same switch told twice is one row)
+  app.on_stream(line("knut", None, "Go"));
   let before = last(&app);
   assert_eq!(before, (color::readable(color::default_for("knut")), String::new()));
   // a lookup lands: chat's color + the id for badges and paints
@@ -61,7 +61,7 @@ fn stream_lines_resolve_late() {
   app.on_follow_colors(vec![("knut".into(), 0x00ffff)]);
   assert_eq!(last(&app), (color::readable(0x00ffff), "4242".to_string()));
   // and a brand-new line follows the same chain
-  app.on_stream(line("knut", None));
+  app.on_stream(line("knut", None, "Rust"));
   assert_eq!(last(&app), (color::readable(0x00ffff), "4242".to_string()));
 }
 

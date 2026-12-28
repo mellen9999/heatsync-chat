@@ -20,9 +20,10 @@ pub async fn ask(http: reqwest::Client, twitch: Vec<Box<str>>, kick: Vec<Box<str
     jobs.spawn(async move {
       let (status, v) = social::call(req).await;
       let a = if status == 200 { live_dots::parse(&v) } else { live_dots::Answer::default() };
+      let facts = if status == 200 { live_dots::facts(&v) } else { Default::default() };
       // a name the server could not ask about is no answer: it is left out, so it keeps the dot it had
       let (tw, kk) = (live_dots::answered(&tw, &a.twitch_unknown), live_dots::answered(&kk, &a.kick_unknown));
-      NetEvent::LiveDots { twitch: (tw, a.twitch), kick: (kk, a.kick), youtube: (Vec::new(), None) }
+      NetEvent::LiveDots { twitch: (tw, a.twitch), kick: (kk, a.kick), youtube: (Vec::new(), None), facts }
     });
   }
   for key in youtube.into_iter().take(YT_CAP) {
@@ -38,6 +39,7 @@ pub async fn ask(http: reqwest::Client, twitch: Vec<Box<str>>, kick: Vec<Box<str
         twitch: (Vec::new(), None),
         kick: (Vec::new(), None),
         youtube: (vec![key], live.map(|_| yes)),
+        facts: Default::default(),
       }
     });
   }

@@ -17,10 +17,46 @@ pub type Names = Vec<Box<str>>;
 
 // marks: twitch and kick as the poll and the socket say, youtube as its relay says (where a line goes).
 // confirmed: the youtube feeds heatsync's live lookup said yes to, the only youtube marks a tab dot reads
+// what a live-status answer says besides who is live: the game each is playing and the names it could not check
+#[derive(Default, Clone, Debug)]
+pub struct Facts {
+  pub games: std::collections::HashMap<(Platform, Box<str>), Box<str>>,
+  pub unknown: HashSet<(Platform, Box<str>)>,
+}
+
+// `games` / `kickGames` (login → game) and `unknown` / `kickUnknown` (names it could not ask about), each bounded
+// and checked; anything not that shape is left out
+pub fn facts(v: &Value) -> Facts {
+  let mut f = Facts::default();
+  for (key, p) in [("games", Platform::Twitch), ("kickGames", Platform::Kick)] {
+    if let Some(o) = v.get(key).and_then(Value::as_object) {
+      for (name, g) in o.iter().take(BATCH) {
+        let name = name.to_ascii_lowercase();
+        let game = g.as_str().map(super::stream_events::clean).filter(|g| !g.is_empty());
+        if let (true, Some(game)) = (askable(p, &name), game) {
+          f.games.insert((p, name.into()), game);
+        }
+      }
+    }
+  }
+  for (key, p) in [("unknown", Platform::Twitch), ("kickUnknown", Platform::Kick)] {
+    if let Some(a) = v.get(key).and_then(Value::as_array) {
+      for name in a.iter().filter_map(Value::as_str).take(BATCH) {
+        let name = name.to_ascii_lowercase();
+        if askable(p, &name) {
+          f.unknown.insert((p, name.into()));
+        }
+      }
+    }
+  }
+  f
+}
+
 #[derive(Default)]
 pub struct Live {
   marks: HashSet<(Platform, Box<str>)>,
   confirmed: HashSet<Box<str>>,
+  pub rows: super::tab_rows::Rows,
 }
 
 impl Live {

@@ -132,6 +132,12 @@ impl Line {
     Line::new(platform, channel, "", None, Tone::Switch, &what)
   }
 
+  // a channel signed off (its poll saw it leave)
+  pub fn went_offline(platform: Platform, channel: &str) -> Line {
+    let what = body(Kind::Offline, "", "").unwrap_or_default();
+    Line::new(platform, channel, "", None, Tone::Offline, &what)
+  }
+
   // whose name heads the line, always the lowercase login: the redeemer for a redeem, else the channel
   pub fn person(&self) -> Box<str> {
     if self.tone == Tone::Redeem {

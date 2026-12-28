@@ -5,7 +5,7 @@
 use std::time::{Duration, Instant};
 
 use super::App;
-use crate::model::live_dots::{Names, askable};
+use crate::model::live_dots::{Facts, Names, askable};
 use crate::model::message::Platform;
 use crate::net::Cmd;
 
@@ -41,18 +41,30 @@ impl App {
     };
     let (twitch, kick, youtube) = (open(Platform::Twitch), open(Platform::Kick), open(Platform::Youtube));
     let tabs = &self.tabs;
-    self.live.keep(|p, k| tabs.iter().any(|t| t.sources.iter().any(|s| s.0 == p && s.1.eq_ignore_ascii_case(k))));
+    let open =
+      |p: Platform, k: &str| tabs.iter().any(|t| t.sources.iter().any(|s| s.0 == p && s.1.eq_ignore_ascii_case(k)));
+    self.live.keep(open);
+    self.live.rows.keep(open);
     if !twitch.is_empty() || !kick.is_empty() || !youtube.is_empty() {
       self.net.send(Cmd::LiveDots(twitch, kick, youtube));
     }
   }
 
-  pub(super) fn on_live_dots(&mut self, answers: [(Platform, Names, Option<Names>); 3]) {
+  pub(super) fn on_live_dots(&mut self, answers: [(Platform, Names, Option<Names>); 3], facts: Facts) {
     let mut changed = false;
+    let mut lines = Vec::new();
     for (p, asked, live) in answers {
       if let Some(live) = live {
         changed |= self.live.answer(p, &asked, &live);
+        // a device with no heatsync login is sent no frames for its tabs' channels: what changed between two answers
+        // is their went-live, switched-to and went-offline rows (an account's come as frames)
+        if self.me.is_none() {
+          lines.extend(self.live.rows.answer(p, &asked, &live, &facts.games, &facts.unknown));
+        }
       }
+    }
+    for l in lines {
+      self.on_stream(l);
     }
     if changed {
       self.bar_dirty = true;

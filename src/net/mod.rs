@@ -641,6 +641,7 @@ pub enum NetEvent {
     twitch: (crate::model::live_dots::Names, Option<crate::model::live_dots::Names>),
     kick: (crate::model::live_dots::Names, Option<crate::model::live_dots::Names>),
     youtube: (crate::model::live_dots::Names, Option<crate::model::live_dots::Names>),
+    facts: crate::model::live_dots::Facts, // the games it named, for a tab's rows with no login
   },
   // twitch is being read for this device's follows (a twitch sign-in, no heatsync login): the followed list's own
   // poll leaves twitch to it

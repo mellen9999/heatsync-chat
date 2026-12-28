@@ -255,6 +255,10 @@ impl App {
         }
       }
     }
+    // a switch to the game this channel was already told to be on (the room said it, then a poll did) is not a second row
+    if !self.live.rows.tell(&l) {
+      return;
+    }
     let shown = match l.tone {
       Tone::Online => self.set.ev_online,
       Tone::Offline => self.set.ev_offline,
@@ -501,6 +505,61 @@ mod tests {
         None => m.body.to_string(),
       })
       .collect()
+  }
+
+  // a device with no heatsync login: the red dot's poll of the open tabs carries the game of each channel, and what
+  // changed between two answers is the went-live and switched-to rows. the answer is heatsync's own recorded shape
+  #[test]
+  fn with_no_login_the_polled_tabs_get_went_live_and_switched_rows_once() {
+    use crate::model::live_dots::{facts, parse};
+    let rec: serde_json::Value =
+      serde_json::from_str(include_str!("../../tests/fixtures/live_status_2026-12-28.json")).unwrap();
+    let mut app = App::new(Net::tap().0, vec!["fo_one".into(), "x_q".into(), "primevideo".into()], false);
+    app.active = 0;
+    let ask: Vec<Box<str>> = vec!["fo_one".into(), "primevideo".into(), "x_q".into()];
+    let answer = |app: &mut App, v: &serde_json::Value| {
+      let a = parse(v);
+      let asked = crate::model::live_dots::answered(&ask, &a.twitch_unknown);
+      app.on_live_dots(
+        [
+          (Platform::Twitch, asked, a.twitch),
+          (Platform::Kick, vec![], Some(vec![])),
+          (Platform::Youtube, vec![], None),
+        ],
+        facts(v),
+      );
+    };
+    let tab = |app: &App, n: &str| app.tabs.iter().position(|t| &*t.name == n).unwrap();
+    // the first answer only starts the book: two channels already live are no news
+    answer(&mut app, &rec["answer"]);
+    for t in 0..app.tabs.len() {
+      assert!(texts(&mut app, t).is_empty(), "tab {t}");
+    }
+    // fo_one moves to another game, primevideo goes live, x_q stays: one row each, in every tab
+    let mut next = rec["answer"].clone();
+    next["live"] = serde_json::json!(["x_q", "fo_one", "primevideo"]);
+    next["games"] =
+      serde_json::json!({"x_q": "Virtual Casino", "fo_one": "Diablo II: Resurrected", "primevideo": "Movies"});
+    answer(&mut app, &next);
+    let want = ["fo_one → switched to Diablo II: Resurrected", "primevideo ● went live — Movies"];
+    for n in ["fo_one", "x_q", "primevideo"] {
+      let t = tab(&app, n);
+      assert_eq!(texts(&mut app, t), want, "{n}");
+    }
+    // the same answer again, and a socket frame for the same switch past the 60s text dedupe: nothing more
+    answer(&mut app, &next);
+    app.on_stream(Line::switched(Platform::Twitch, "fo_one", "Diablo II: Resurrected", "Just Chatting"));
+    let t = tab(&app, "fo_one");
+    assert_eq!(texts(&mut app, t).len(), 2);
+    // a server that could not ask about a name says "unknown" and names nobody: that is no sign-off
+    let mut hiccup = next.clone();
+    hiccup["live"] = serde_json::json!([]);
+    hiccup["unknown"] = serde_json::json!(["x_q", "fo_one", "primevideo"]);
+    for _ in 0..3 {
+      answer(&mut app, &hiccup);
+    }
+    answer(&mut app, &next);
+    assert_eq!(texts(&mut app, t).len(), 2, "still live: nothing told, and no second go-live");
   }
 
   #[test]

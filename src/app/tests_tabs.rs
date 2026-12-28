@@ -890,6 +890,7 @@ fn headless_live_tab_has_a_red_dot() {
     twitch: (tw.clone(), Some(vec![])),
     kick: (kk.clone(), Some(vec!["x_q".into()])),
     youtube: (vec![], None),
+    facts: Default::default(),
   });
   assert!(red(&mut app, x_q) > 4 && red(&mut app, fo_one) == 0);
   // centered on the tab's line, like the ext: as many red rows above the middle as below
@@ -904,7 +905,12 @@ fn headless_live_tab_has_a_red_dot() {
   assert!((top - bot).abs() <= 1, "dot off center: {top} above, {bot} below");
   crate::bench::dump(&app.canvas);
   // no answer: the dot stays
-  app.on_net(NetEvent::LiveDots { twitch: (tw.clone(), None), kick: (kk.clone(), None), youtube: (vec![], None) });
+  app.on_net(NetEvent::LiveDots {
+    twitch: (tw.clone(), None),
+    kick: (kk.clone(), None),
+    youtube: (vec![], None),
+    facts: Default::default(),
+  });
   assert!(red(&mut app, x_q) > 4);
   // fo_one goes live on the socket: now, not at the next poll; then signs off
   let line = |tone| Line {
@@ -1141,6 +1147,7 @@ fn headless_a_youtube_feed_lights_its_tab_on_heatsyncs_yes_only() {
     twitch: (vec![], None),
     kick: (vec![], None),
     youtube: (vec!["@abc".into()], live),
+    facts: Default::default(),
   };
   app.on_net(ans(Some(vec!["@abc".into()])));
   assert!(lit(&app));
