@@ -215,7 +215,6 @@
  "app.following.none_how": "öppna chatten för en stream, klicka på ett namn och följ — de dyker upp här när de går live",
  "app.following.nomatch": "inga träffar",
  "app.following.stale": "kunde inte uppdatera: det här är senaste listan. r försöker igen",
- "app.followrows.ask": "rader om „gick live“ för kanaler du följer behöver ytterligare en twitch-behörighet. skriv /allowfollows för att tillåta den",
  "app.following.title": "följer",
  "app.following.title_live": "följer · {n} live",
  "app.following.title_shown": "följer · {shown} av {n} live",

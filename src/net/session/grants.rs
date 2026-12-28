@@ -51,7 +51,6 @@ impl State {
       Default::default(),
       Default::default(),
       || crate::store::read(super::TOKEN).is_some_and(|t| auth::valid_token(t.trim())),
-      crate::store::read(crate::net::followrows::ASKED).is_some(),
     );
     crate::net::followrows::run(rows, self.hs.clone(), self.rows_wake.clone(), self.out.clone())
   }
@@ -79,6 +78,7 @@ impl State {
     // twitch: the new sign-in replaces the old one, so it asks again for whatever the old one holds
     let held =
       (provider == Provider::Twitch && self.twitch_g.has()).then(|| (self.http.clone(), self.twitch_g.clone()));
+    let held_some = held.is_some();
     let task = tokio::spawn(async move {
       let scopes = match held {
         Some((http, keep)) => devtools::held(&http, &keep).await,
@@ -87,7 +87,7 @@ impl State {
       let has = |s: &str| scopes.iter().any(|h| h == s);
       let tools: Vec<&str> =
         Tool::ALL.into_iter().filter(|t| tool == Some(*t) || t.scopes().iter().all(|s| has(s))).map(Tool::id).collect();
-      let follows = follows || has("user:read:follows");
+      let follows = asks_follows(follows, held_some.then_some(&scopes[..]));
       let mod_too = mod_too || has("moderator:manage:banned_users");
       auth::device_login(&http, provider, follows, mod_too, &tools).await
     });
@@ -263,8 +263,31 @@ impl State {
   }
 }
 
+// does a device login ask twitch for the follows permission? one made fresh (no twitch sign-in held) always does, so
+// nobody approves twice; one made over a held sign-in asks only when pressed for, or when the held one has it (the
+// new sign-in replaces the old one, so it asks again for whatever the old one holds). a held sign-in is never
+// touched by this: it keeps working as it is, and nothing here signs anyone out
+fn asks_follows(asked: bool, held: Option<&[String]>) -> bool {
+  match held {
+    None => true,
+    Some(scopes) => asked || scopes.iter().any(|h| h == "user:read:follows"),
+  }
+}
+
 #[cfg(test)]
 mod tests {
+  use super::asks_follows;
+  // a fresh twitch sign-in asks for follows from the start; a held one is asked about nothing it did not have
+  #[test]
+  fn a_fresh_sign_in_asks_for_follows_and_a_held_one_keeps_what_it_had() {
+    assert!(asks_follows(false, None), "no sign-in held: follows from the start");
+    let old: Vec<String> = ["chat:read", "chat:edit"].map(String::from).into();
+    assert!(!asks_follows(false, Some(&old)), "an older sign-in made again for something else is not widened");
+    assert!(asks_follows(true, Some(&old)), "unless the person pressed for it (/allowfollows, import)");
+    let has: Vec<String> = ["chat:read", "user:read:follows"].map(String::from).into();
+    assert!(asks_follows(false, Some(&has)), "one that had it keeps it");
+  }
+
   use super::super::tests::{rig, said};
   use super::super::*;
   use crate::net::standing::{Sendable, Why};

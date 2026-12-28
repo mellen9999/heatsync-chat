@@ -215,7 +215,6 @@
  "app.following.none_how": "відкрий чат будь-якого стриму, натисни на ім'я й підпишись — вони з'являться тут, коли вийдуть в ефір",
  "app.following.nomatch": "нічого не знайдено",
  "app.following.stale": "не вдалося оновити: це останній список. r — ще раз",
- "app.followrows.ask": "рядки «вийшов в ефір» для каналів, на які ти підписаний, потребують ще одного дозволу twitch. введи /allowfollows, щоб дозволити",
  "app.following.title": "підписаний",
  "app.following.title_live": "підписки · {n} в ефірі",
  "app.following.title_shown": "підписки · {shown} із {n} в ефірі",

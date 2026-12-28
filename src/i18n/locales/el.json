@@ -215,7 +215,6 @@
  "app.following.none_how": "άνοιξε τη συνομιλία ενός stream, πάτα ένα όνομα και ακολούθησε — θα εμφανίζονται εδώ όταν είναι live",
  "app.following.nomatch": "κανένα αποτέλεσμα",
  "app.following.stale": "δεν ανανεώθηκε: αυτή είναι η τελευταία λίστα. το r ξαναδοκιμάζει",
- "app.followrows.ask": "οι γραμμές «έγινε live» για τα κανάλια που ακολουθείς χρειάζονται άλλη μία άδεια του twitch. γράψε /allowfollows για να την δώσεις",
  "app.following.title": "ακολουθείς",
  "app.following.title_live": "ακολουθείς · {n} live",
  "app.following.title_shown": "ακολουθείς · {shown} από {n} live",

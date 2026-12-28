@@ -215,7 +215,6 @@
  "app.following.none_how": "otwórz czat dowolnego streamu, kliknij nazwę i obserwuj — pojawią się tutaj, gdy będą na żywo",
  "app.following.nomatch": "brak wyników",
  "app.following.stale": "nie udało się odświeżyć: to ostatnia lista. r ponawia",
- "app.followrows.ask": "wiersze „na żywo“ dla kanałów, które obserwujesz, potrzebują jeszcze jednego uprawnienia twitcha. wpisz /allowfollows, aby je dać",
  "app.following.title": "obserwujesz",
  "app.following.title_live": "obserwujesz · {n} na żywo",
  "app.following.title_shown": "obserwujesz · {shown} z {n} na żywo",

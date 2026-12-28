@@ -215,7 +215,6 @@
  "app.following.none_how": "打开任意直播的聊天，点一个名字，然后关注 — 他们开播时会出现在这里",
  "app.following.nomatch": "没有匹配项",
  "app.following.stale": "无法刷新：这是上次的列表。按 r 重试",
- "app.followrows.ask": "你关注的频道的「开播」行还需要 twitch 的一项权限。输入 /allowfollows 来允许",
  "app.following.title": "已关注",
  "app.following.title_live": "已关注 · {n} 人直播中",
  "app.following.title_shown": "已关注 · {n} 人直播中，显示 {shown}",

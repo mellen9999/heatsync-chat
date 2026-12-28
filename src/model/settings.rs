@@ -765,7 +765,7 @@ pub enum Local {
   Following,
   // /import: your twitch follows, picked into tabs
   Import,
-  // /allowfollows: twitch is asked once for the permission that reads who you follow (the went-live rows)
+  // /allowfollows (silent, never prompted for): the twitch sign-in made again with the permission that reads who you follow
   AllowFollows,
   // /emotes: your heatsync emotes, managed
   Emotes,

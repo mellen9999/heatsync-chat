@@ -215,7 +215,6 @@
  "app.following.none_how": "nyisd meg bármelyik stream chatjét, kattints egy névre, és kövesd — itt jelennek meg, amikor élőben vannak",
  "app.following.nomatch": "nincs találat",
  "app.following.stale": "nem sikerült frissíteni: ez az utolsó lista. r újrapróbálja",
- "app.followrows.ask": "a követett csatornák „élőben van“ sorai még egy twitch-engedélyt kérnek. írd be: /allowfollows az engedélyezéshez",
  "app.following.title": "követed",
  "app.following.title_live": "követed · {n} él",
  "app.following.title_shown": "követed · {shown}/{n} él",

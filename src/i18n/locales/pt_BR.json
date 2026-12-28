@@ -215,7 +215,6 @@
  "app.following.none_how": "abra o chat de qualquer live, clique num nome e siga — eles aparecem aqui quando entrarem ao vivo",
  "app.following.nomatch": "nada encontrado",
  "app.following.stale": "não deu pra atualizar: esta é a última lista. r tenta de novo",
- "app.followrows.ask": "as linhas de «entrou ao vivo» dos canais que você segue precisam de mais uma permissão da twitch. digite /allowfollows para permitir",
  "app.following.title": "seguindo",
  "app.following.title_live": "seguindo · {n} ao vivo",
  "app.following.title_shown": "seguindo · {shown} de {n} ao vivo",

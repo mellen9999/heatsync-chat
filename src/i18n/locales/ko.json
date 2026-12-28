@@ -215,7 +215,6 @@
  "app.following.none_how": "아무 방송 채팅을 열고 이름을 클릭한 뒤 팔로우해 — 라이브가 되면 여기에 보여",
  "app.following.nomatch": "일치하는 항목 없음",
  "app.following.stale": "새로고침 실패: 마지막 목록이에요. r로 다시 시도",
- "app.followrows.ask": "팔로우한 채널의 「방송 시작」 줄에는 twitch 권한이 하나 더 필요해요. 허용하려면 /allowfollows 입력",
  "app.following.title": "팔로우 중",
  "app.following.title_live": "팔로우 · {n} 라이브",
  "app.following.title_shown": "팔로우 · 라이브 {n}개 중 {shown}개",

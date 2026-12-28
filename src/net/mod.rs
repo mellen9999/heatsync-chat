@@ -639,8 +639,6 @@ pub enum NetEvent {
   // twitch is being read for this device's follows (a twitch sign-in, no heatsync login): the followed list's own
   // poll leaves twitch to it
   FollowRows(bool),
-  // the twitch sign-in cannot read follows: said once, with the way to allow it
-  FollowRowsAsk,
   FollowSnapshot(Vec<crate::model::following::Live>),
   FollowChange(crate::model::following::Change),
   // a room's blocked terms answered (by twitch room id)

@@ -215,7 +215,6 @@
  "app.following.none_how": "herhangi bir yayının sohbetini aç, bir isme tıkla ve takip et — yayına girdiklerinde burada görünürler",
  "app.following.nomatch": "eşleşme yok",
  "app.following.stale": "yenilenemedi: bu son liste. r tekrar dener",
- "app.followrows.ask": "takip ettiğin kanalların «yayına girdi» satırları için twitch'ten bir izin daha gerekiyor. izin vermek için /allowfollows yaz",
  "app.following.title": "takiptesin",
  "app.following.title_live": "takip · {n} canlı",
  "app.following.title_shown": "takip · {n} canlıdan {shown}",

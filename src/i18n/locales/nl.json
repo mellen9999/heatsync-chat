@@ -215,7 +215,6 @@
  "app.following.none_how": "open de chat van een stream, klik op een naam en volg — ze verschijnen hier als ze live gaan",
  "app.following.nomatch": "niets gevonden",
  "app.following.stale": "vernieuwen mislukt: dit is de laatste lijst. r probeert opnieuw",
- "app.followrows.ask": "„live gegaan“-regels voor kanalen die je volgt hebben nog één twitch-toestemming nodig. typ /allowfollows om die te geven",
  "app.following.title": "gevolgd",
  "app.following.title_live": "gevolgd · {n} live",
  "app.following.title_shown": "gevolgd · {shown} van {n} live",

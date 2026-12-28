@@ -215,7 +215,6 @@
  "app.following.none_how": "ouvre le chat d'un stream, clique sur un nom, puis suis — ils apparaissent ici quand ils sont en live",
  "app.following.nomatch": "aucun résultat",
  "app.following.stale": "actualisation impossible : voici la dernière liste. r pour réessayer",
- "app.followrows.ask": "les lignes « en direct » des chaînes que tu suis demandent une autorisation twitch de plus. tape /allowfollows pour l'accorder",
  "app.following.title": "suivi",
  "app.following.title_live": "suivis · {n} en direct",
  "app.following.title_shown": "suivis · {shown} sur {n} en direct",

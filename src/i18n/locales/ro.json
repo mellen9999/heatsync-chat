@@ -215,7 +215,6 @@
  "app.following.none_how": "deschide chatul oricărui stream, apasă pe un nume, apoi urmărește — apar aici când sunt live",
  "app.following.nomatch": "nicio potrivire",
  "app.following.stale": "nu s-a putut reîmprospăta: asta e ultima listă. r reîncearcă",
- "app.followrows.ask": "rândurile „a intrat live“ pentru canalele pe care le urmărești au nevoie de încă o permisiune twitch. scrie /allowfollows ca să o dai",
  "app.following.title": "urmărești",
  "app.following.title_live": "urmărești · {n} live",
  "app.following.title_shown": "urmărești · {shown} din {n} live",

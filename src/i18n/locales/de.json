@@ -215,7 +215,6 @@
  "app.following.none_how": "öffne den Chat eines Streams, klick auf einen Namen und folge — sie erscheinen hier, sobald sie live gehen",
  "app.following.nomatch": "keine Treffer",
  "app.following.stale": "aktualisieren fehlgeschlagen: das ist die letzte Liste. r versucht es nochmal",
- "app.followrows.ask": "„ist live“-zeilen für die kanäle, denen du folgst, brauchen noch eine twitch-berechtigung. tippe /allowfollows zum erlauben",
  "app.following.title": "folgst",
  "app.following.title_live": "folgst · {n} live",
  "app.following.title_shown": "folgst · {shown} von {n} live",

@@ -215,7 +215,6 @@
  "app.following.none_how": "otevři chat libovolného streamu, klikni na jméno a dej sledovat — objeví se tu, až budou živě",
  "app.following.nomatch": "nic nenalezeno",
  "app.following.stale": "obnovení selhalo: toto je poslední seznam. r zkusí znovu",
- "app.followrows.ask": "řádky „je živě“ pro kanály, které sleduješ, potřebují ještě jedno oprávnění twitche. napiš /allowfollows pro povolení",
  "app.following.title": "sleduješ",
  "app.following.title_live": "sleduješ · {n} živě",
  "app.following.title_shown": "sleduješ · {shown} z {n} živě",

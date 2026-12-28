@@ -682,10 +682,6 @@ impl App {
       NetEvent::FollowSnapshot(rows) => self.on_follow_snapshot(rows),
       NetEvent::FollowChange(c) => self.on_follow_change(c),
       NetEvent::FollowRows(on) => self.rows_twitch = on,
-      NetEvent::FollowRowsAsk => {
-        self.say(t("app.followrows.ask"));
-        self.wake();
-      }
       NetEvent::ModesDone { chan, set, res } => self.on_modes_done(chan, set, res),
       NetEvent::StreamInfo { chan, info } => self.on_stream_info(chan, info),
       NetEvent::KickLeg { slug, streamer } => self.on_kick_leg(&slug, streamer),

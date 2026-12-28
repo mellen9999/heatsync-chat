@@ -215,7 +215,6 @@
  "app.following.none_how": "отвори чата на някой стрийм, кликни име и последвай — ще се появят тук, когато са на живо",
  "app.following.nomatch": "няма съвпадения",
  "app.following.stale": "не се опресни: това е последният списък. r опитва пак",
- "app.followrows.ask": "редовете „на живо“ за каналите, които следваш, искат още едно разрешение от twitch. напиши /allowfollows, за да го дадеш",
  "app.following.title": "следваш",
  "app.following.title_live": "следвани · {n} на живо",
  "app.following.title_shown": "следвани · {shown} от {n} на живо",

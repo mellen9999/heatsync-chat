@@ -215,7 +215,6 @@
  "app.following.none_how": "åpne chatten til en strøm, klikk på et navn og følg — de dukker opp her når de går live",
  "app.following.nomatch": "ingen treff",
  "app.following.stale": "kunne ikke oppdatere: dette er forrige liste. r prøver igjen",
- "app.followrows.ask": "linjer om «gått live» for kanaler du følger trenger én tillatelse til fra twitch. skriv /allowfollows for å tillate det",
  "app.following.title": "følger",
  "app.following.title_live": "følger · {n} live",
  "app.following.title_shown": "følger · {shown} av {n} live",

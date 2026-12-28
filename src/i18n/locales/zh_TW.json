@@ -215,7 +215,6 @@
  "app.following.none_how": "打開任一直播的聊天室，點一個名字，然後追隨 — 他們開台時會出現在這裡",
  "app.following.nomatch": "沒有符合的項目",
  "app.following.stale": "無法重新整理：這是上次的清單。按 r 重試",
- "app.followrows.ask": "你追蹤的頻道的「開播」列還需要 twitch 的一項權限。輸入 /allowfollows 來允許",
  "app.following.title": "已追蹤",
  "app.following.title_live": "已追蹤 · {n} 直播中",
  "app.following.title_shown": "已追蹤 · {shown} / {n} 直播中",

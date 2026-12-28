@@ -215,7 +215,6 @@
  "app.following.none_how": "abre o chat de qualquer stream, clica num nome e segue — aparecem aqui quando estiverem em direto",
  "app.following.nomatch": "nada encontrado",
  "app.following.stale": "não deu para atualizar: esta é a última lista. r tenta de novo",
- "app.followrows.ask": "as linhas de «entrou em direto» dos canais que segues precisam de mais uma permissão da twitch. escreve /allowfollows para a dar",
  "app.following.title": "a seguir",
  "app.following.title_live": "a seguir · {n} em direto",
  "app.following.title_shown": "a seguir · {shown} de {n} em direto",

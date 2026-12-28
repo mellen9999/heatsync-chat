@@ -215,7 +215,6 @@
  "app.following.none_how": "פתח את הצ'אט של שידור כלשהו, לחץ על שם ואז עקוב — הם יופיעו כאן כשהם בשידור חי",
  "app.following.nomatch": "אין התאמות",
  "app.following.stale": "הרענון נכשל: זו הרשימה האחרונה. r מנסה שוב",
- "app.followrows.ask": "שורות «עלה לאוויר» של ערוצים שאתה עוקב אחריהם צריכות עוד הרשאה אחת מ-twitch. הקלד /allowfollows כדי לאשר",
  "app.following.title": "עוקב",
  "app.following.title_live": "עוקב · {n} בלייב",
  "app.following.title_shown": "עוקב · {shown} מתוך {n} בלייב",

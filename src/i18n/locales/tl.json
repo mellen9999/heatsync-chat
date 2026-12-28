@@ -215,7 +215,6 @@
  "app.following.none_how": "buksan ang chat ng kahit anong stream, i-click ang pangalan, tapos i-follow — lalabas sila dito kapag live",
  "app.following.nomatch": "walang tugma",
  "app.following.stale": "hindi na-refresh: ito ang huling listahan. r para subukan ulit",
- "app.followrows.ask": "kailangan ng isa pang pahintulot ng twitch para sa mga linyang «nag-live na» ng mga channel na sinusundan mo. i-type ang /allowfollows para pahintulutan",
  "app.following.title": "sinusundan",
  "app.following.title_live": "sinusundan · {n} live",
  "app.following.title_shown": "sinusundan · {shown} sa {n} live",

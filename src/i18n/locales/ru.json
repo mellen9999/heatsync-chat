@@ -215,7 +215,6 @@
  "app.following.none_how": "открой чат любого стрима, нажми на имя и подпишись — они появятся здесь, когда выйдут в эфир",
  "app.following.nomatch": "ничего не найдено",
  "app.following.stale": "не удалось обновить: это прошлый список. r повторит",
- "app.followrows.ask": "строки «вышел в эфир» для каналов, на которые ты подписан, требуют ещё одного разрешения twitch. введи /allowfollows, чтобы разрешить",
  "app.following.title": "подписки",
  "app.following.title_live": "подписки · в эфире: {n}",
  "app.following.title_shown": "подписки · {shown} из {n} в эфире",

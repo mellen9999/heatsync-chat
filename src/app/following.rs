@@ -133,8 +133,8 @@ impl App {
     self.following_refresh();
   }
 
-  // /allowfollows: twitch is asked once more, this time also for the permission that reads who you follow (the went-live
-  // rows of a device with no heatsync login); the browser step says the rest
+  // /allowfollows (a silent keyboard command, never prompted for): an older twitch sign-in is made again, this time also
+  // with the permission that reads who you follow (the went-live rows of a device with no heatsync login)
   pub(super) fn allow_follows(&mut self) {
     self.net.send(Cmd::DeviceFollowRows);
   }
@@ -836,12 +836,10 @@ mod tests {
   }
 
   #[test]
-  fn the_one_ask_is_a_plain_line_and_the_command_starts_the_sign_in_with_nothing_imported() {
+  fn the_silent_command_starts_the_sign_in_with_nothing_imported_and_nothing_is_said() {
     let (mut app, mut asked) = app();
-    app.on_net(NetEvent::FollowRowsAsk);
-    let said = app.tabs[app.active].view.last_msg().map(|m| m.body.to_string()).unwrap_or_default();
-    assert!(said.contains("/allowfollows"), "{said}");
     app.allow_follows();
+    assert!(app.tabs[app.active].view.last_msg().is_none_or(|m| !m.body.contains("allowfollows")));
     let sent: Vec<Cmd> = std::iter::from_fn(|| asked.try_recv().ok()).collect();
     assert!(sent.iter().any(|c| matches!(c, Cmd::DeviceFollowRows)));
     assert!(!sent.iter().any(|c| matches!(c, Cmd::DeviceLogin(..) | Cmd::Import)));

@@ -215,7 +215,6 @@
  "app.following.none_how": "avaa minkä tahansa striimin chat, klikkaa nimeä ja seuraa — he näkyvät täällä, kun he ovat livenä",
  "app.following.nomatch": "ei osumia",
  "app.following.stale": "päivitys ei onnistunut: tämä on viimeisin lista. r yrittää uudelleen",
- "app.followrows.ask": "seuraamiesi kanavien „aloitti lähetyksen“ -rivit tarvitsevat vielä yhden twitch-luvan. kirjoita /allowfollows sallimiseksi",
  "app.following.title": "seuraat",
  "app.following.title_live": "seuratut · {n} livenä",
  "app.following.title_shown": "seuratut · {shown}/{n} livenä",

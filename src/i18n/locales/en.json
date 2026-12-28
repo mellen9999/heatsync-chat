@@ -215,7 +215,6 @@
  "app.following.none_how": "open any stream's chat, click a name, then follow — they show up here when they go live",
  "app.following.nomatch": "nothing matches",
  "app.following.stale": "couldn't refresh: this is the last list. r tries again",
- "app.followrows.ask": "went-live rows for the channels you follow need one more twitch permission. type /allowfollows to allow it",
  "app.following.title": "following",
  "app.following.title_live": "following · {n} live",
  "app.following.title_shown": "following · {shown} of {n} live",

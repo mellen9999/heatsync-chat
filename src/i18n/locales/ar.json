@@ -215,7 +215,6 @@
  "app.following.none_how": "افتح دردشة أي بث، اضغط على اسم، ثم تابِع — سيظهرون هنا عندما يبدأون البث",
  "app.following.nomatch": "لا نتائج",
  "app.following.stale": "تعذّر التحديث: هذه آخر قائمة. r للمحاولة مجددًا",
- "app.followrows.ask": "صفوف «بدأ البث» للقنوات التي تتابعها تحتاج إلى إذن twitch إضافي. اكتب /allowfollows للسماح",
  "app.following.title": "تتابع",
  "app.following.title_live": "تتابع · {n} مباشر",
  "app.following.title_shown": "تتابع · {shown} من {n} مباشر",

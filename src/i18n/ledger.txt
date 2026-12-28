@@ -223,7 +223,6 @@ app.following.title_live	094850bf	f8457f06
 app.following.title_shown	fea03f3f	8b103556
 app.following.unreachable	93e49eba	c1b98880
 app.following.watching	342f4925	2331d7ee
-app.followrows.ask	4109a1c9	04cc9569
 app.font.cant_load	2b02ef1a	ee9458ec
 app.font.name_too_long	5a237a04	ef8a3bdf
 app.font.no_match	5d25ee65	27cf4bd0

@@ -215,7 +215,6 @@
  "app.following.none_how": "buka chat mana-mana strim, klik satu nama, kemudian ikut — mereka muncul di sini apabila live",
  "app.following.nomatch": "tiada padanan",
  "app.following.stale": "tak dapat muat semula: ini senarai terakhir. r untuk cuba lagi",
- "app.followrows.ask": "baris «mula siaran langsung» untuk saluran yang anda ikuti perlukan satu lagi kebenaran twitch. taip /allowfollows untuk membenarkan",
  "app.following.title": "mengikuti",
  "app.following.title_live": "mengikuti · {n} live",
  "app.following.title_shown": "mengikuti · {shown} daripada {n} live",

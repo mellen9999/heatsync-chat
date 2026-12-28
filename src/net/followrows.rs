@@ -22,8 +22,6 @@ const HELIX: &str = "https://api.twitch.tv/helix";
 // a page is 100; this many pages is what one poll reads (model::followrows::MAX_LIVE)
 const PAGES: usize = 10;
 const REPLY: usize = 256 << 10;
-// the file that says the one ask for the follows permission was made (on this machine)
-pub const ASKED: &str = "followrowsasked";
 
 #[derive(Clone)]
 pub struct Hosts {
@@ -44,7 +42,7 @@ pub struct Pace {
   pub every: Duration,
   // nothing to poll for (a heatsync login, or no twitch sign-in): looked at again this often
   pub idle: Duration,
-  // the sign-in cannot read follows yet: checked again this often (and at once when a sign-in lands)
+  // the sign-in cannot read follows: checked again this often (and at once when a sign-in lands)
   pub ask_again: Duration,
   // the longest wait after refusals
   pub cap: Duration,
@@ -66,8 +64,6 @@ impl Default for Pace {
 #[derive(Default, Debug)]
 pub struct Done {
   pub frames: Vec<Value>,
-  // the sign-in cannot read follows, and the person has not been told yet
-  pub ask: bool,
   // twitch is being read for this device (the follows list's own poll leaves twitch rows to it)
   pub active: bool,
   pub wait: Duration,
@@ -84,12 +80,11 @@ pub struct Rows<A: Fn() -> bool> {
   // twitch's app id, once the sign-in is known to read follows
   app: Option<String>,
   fails: u32,
-  asked: bool,
 }
 
 impl<A: Fn() -> bool> Rows<A> {
-  pub fn new(http: reqwest::Client, keep: Keep, hosts: Hosts, pace: Pace, account: A, asked: bool) -> Rows<A> {
-    Rows { http, keep, hosts, pace, account, track: Tracker::default(), app: None, fails: 0, asked }
+  pub fn new(http: reqwest::Client, keep: Keep, hosts: Hosts, pace: Pace, account: A) -> Rows<A> {
+    Rows { http, keep, hosts, pace, account, track: Tracker::default(), app: None, fails: 0 }
   }
 
   fn idle(&mut self) -> Done {
@@ -124,11 +119,11 @@ impl<A: Fn() -> bool> Rows<A> {
     if self.app.is_none() {
       match grant::twitch_known_at(&self.http, &self.hosts.id, &g.access).await {
         Ok(k) if may_read_follows(&k.scopes) => self.app = Some(k.app),
-        // the person says yes once; until then (or until a sign-in lands) twitch is not asked for anything
+        // an older sign-in without the permission: never asked about it, twitch is not called for follows, and the
+        // rows come from the follows saved here and the open tabs. a fresh twitch sign-in has it from the start
         Ok(_) => {
           self.track.reset();
-          let ask = !std::mem::replace(&mut self.asked, true);
-          return Done { ask, wait: self.pace.ask_again, ..Done::default() };
+          return Done { wait: self.pace.ask_again, ..Done::default() };
         }
         Err(_) => return self.fail(None),
       }
@@ -163,7 +158,7 @@ impl<A: Fn() -> bool> Rows<A> {
     }
     self.fails = 0;
     let frames = self.track.step(all, whole);
-    Done { frames, active: true, wait: self.pace.every, ask: false }
+    Done { frames, active: true, wait: self.pace.every }
   }
 }
 
@@ -197,12 +192,6 @@ pub async fn run<A: Fn() -> bool>(mut rows: Rows<A>, hs: UnboundedSender<hs_ws::
     if d.active != on {
       on = d.active;
       if !out.send(NetEvent::FollowRows(on)) {
-        return;
-      }
-    }
-    if d.ask {
-      let _ = crate::store::write(ASKED, "1");
-      if !out.send(NetEvent::FollowRowsAsk) {
         return;
       }
     }
@@ -297,12 +286,12 @@ mod tests {
     }
   }
 
-  fn rows(f: &Fake, signed_in: bool, account: bool, asked: bool) -> Rows<impl Fn() -> bool> {
+  fn rows(f: &Fake, signed_in: bool, account: bool) -> Rows<impl Fn() -> bool> {
     let _ = rustls::crypto::ring::default_provider().install_default();
     let g = signed_in.then(|| grant("access-token-1", now_ms() + 3_600_000));
     let (k, rx, _) = keep(Platform::Twitch, g);
     std::mem::forget(rx);
-    Rows::new(crate::net::http::sealed_builder().build().unwrap(), k, f.hosts(), pace(), move || account, asked)
+    Rows::new(crate::net::http::sealed_builder().build().unwrap(), k, f.hosts(), pace(), move || account)
   }
 
   fn kinds(d: &Done) -> Vec<String> {
@@ -322,9 +311,9 @@ mod tests {
       vec![(200, page(&[("alpha", "Chess")], None), ""), (200, page(&[("alpha", "Go"), ("beta", "Chess")], None), "")],
     )
     .await;
-    let mut r = rows(&f, true, false, true);
+    let mut r = rows(&f, true, false);
     let d = r.step().await;
-    assert!(d.frames.is_empty() && d.active && !d.ask, "the first read is a baseline");
+    assert!(d.frames.is_empty() && d.active, "the first read is a baseline");
     assert_eq!(d.wait, pace().every);
     let d = r.step().await;
     assert_eq!(kinds(&d), ["follow:stream:update alpha Go", "follow:stream:online beta Chess"]);
@@ -349,7 +338,7 @@ mod tests {
       ],
     )
     .await;
-    let mut r = rows(&f, true, false, true);
+    let mut r = rows(&f, true, false);
     assert!(r.step().await.frames.is_empty());
     let polls = f.polls();
     assert_eq!(polls.len(), 2);
@@ -366,14 +355,9 @@ mod tests {
     let a = account.clone();
     let (k, rx, _) = keep(Platform::Twitch, Some(grant("access-token-1", now_ms() + 3_600_000)));
     std::mem::forget(rx);
-    let mut r2 = Rows::new(
-      crate::net::http::sealed_builder().build().unwrap(),
-      k,
-      f.hosts(),
-      pace(),
-      move || a.load(std::sync::atomic::Ordering::Relaxed),
-      true,
-    );
+    let mut r2 = Rows::new(crate::net::http::sealed_builder().build().unwrap(), k, f.hosts(), pace(), move || {
+      a.load(std::sync::atomic::Ordering::Relaxed)
+    });
     let before = f.seen.lock().unwrap().len();
     let d = r2.step().await;
     assert!(d.frames.is_empty() && !d.active && d.wait == pace().idle);
@@ -387,36 +371,33 @@ mod tests {
   #[tokio::test]
   async fn no_twitch_sign_in_means_nothing_is_asked() {
     let f = fake(KNOWS, vec![]).await;
-    let mut r = rows(&f, false, false, true);
+    let mut r = rows(&f, false, false);
     let d = r.step().await;
-    assert!(d.frames.is_empty() && !d.active && !d.ask);
+    assert!(d.frames.is_empty() && !d.active);
     assert!(f.seen.lock().unwrap().is_empty());
   }
 
-  // a sign-in that cannot read follows: told once, never polled, never asked again in a loop; when a sign-in with the
-  // permission lands the poll starts
+  // a sign-in that cannot read follows: never polled, never asked about; when a sign-in with the permission lands
+  // the poll starts
   #[tokio::test]
-  async fn a_missing_permission_is_asked_once_and_never_in_a_loop() {
+  async fn a_missing_permission_is_never_polled_and_never_asked_about() {
     let f = fake(NO_FOLLOWS, vec![]).await;
-    let mut r = rows(&f, true, false, false);
+    let mut r = rows(&f, true, false);
     let d = r.step().await;
-    assert!(d.ask && !d.active && d.frames.is_empty());
+    assert!(!d.active && d.frames.is_empty());
     assert_eq!(d.wait, pace().ask_again);
     for _ in 0..3 {
       let d = r.step().await;
-      assert!(!d.ask, "the person was told once");
+      assert!(!d.active);
       assert_eq!(d.wait, pace().ask_again, "checked rarely, not hammered");
     }
     assert!(f.polls().is_empty(), "helix is never called without the permission");
-    // already told on an earlier run (the marker on disk): not told again
-    let mut again = rows(&f, true, false, true);
-    assert!(!again.step().await.ask);
     // the person allowed it: a sign-in with the permission is now the one held
     let ok = fake(KNOWS, vec![(200, page(&[("alpha", "Chess")], None), "")]).await;
     r.hosts = ok.hosts();
     r.rescope();
     let d = r.step().await;
-    assert!(d.active && !d.ask);
+    assert!(d.active);
     assert_eq!(ok.polls().len(), 1);
   }
 
@@ -436,7 +417,7 @@ mod tests {
     )
     .await;
     let p = pace();
-    let mut r = rows(&f, true, false, true);
+    let mut r = rows(&f, true, false);
     r.step().await;
     let d = r.step().await;
     assert!(d.frames.is_empty() && d.wait == p.every * 2, "{:?}", d.wait);
@@ -449,11 +430,11 @@ mod tests {
     assert_eq!(d.wait, p.every);
   }
 
-  // a 401 means the permission may be gone: the sign-in is looked at again (not hammered), and "gone" is the ask
+  // a 401 means the permission may be gone: the sign-in is looked at again (not hammered)
   #[tokio::test]
   async fn a_refused_read_checks_the_sign_in_again_before_the_next_poll() {
     let f = fake(KNOWS, vec![(401, "{}".into(), ""), (200, page(&[("alpha", "Chess")], None), "")]).await;
-    let mut r = rows(&f, true, false, true);
+    let mut r = rows(&f, true, false);
     let d = r.step().await;
     assert!(d.frames.is_empty() && d.wait == pace().every * 2);
     r.step().await;

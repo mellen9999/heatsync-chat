@@ -215,7 +215,6 @@
  "app.following.none_how": "เปิดแชทของสตรีมใดก็ได้ คลิกชื่อ แล้วกดติดตาม — พวกเขาจะแสดงที่นี่เมื่อไลฟ์",
  "app.following.nomatch": "ไม่พบที่ตรงกัน",
  "app.following.stale": "รีเฟรชไม่ได้: นี่คือรายการล่าสุด กด r เพื่อลองใหม่",
- "app.followrows.ask": "แถว «เริ่มไลฟ์» ของช่องที่คุณติดตามต้องใช้สิทธิ์ twitch เพิ่มอีกหนึ่งอย่าง พิมพ์ /allowfollows เพื่ออนุญาต",
  "app.following.title": "ติดตาม",
  "app.following.title_live": "ติดตาม · ไลฟ์ {n}",
  "app.following.title_shown": "ติดตาม · {shown} จาก {n} ไลฟ์",

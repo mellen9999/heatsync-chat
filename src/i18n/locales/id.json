@@ -215,7 +215,6 @@
  "app.following.none_how": "buka chat stream mana saja, klik sebuah nama, lalu ikuti — mereka muncul di sini saat live",
  "app.following.nomatch": "tidak ada yang cocok",
  "app.following.stale": "gagal menyegarkan: ini daftar terakhir. r untuk coba lagi",
- "app.followrows.ask": "baris «mulai live» untuk kanal yang kamu ikuti butuh satu izin twitch lagi. ketik /allowfollows untuk mengizinkan",
  "app.following.title": "mengikuti",
  "app.following.title_live": "mengikuti · {n} live",
  "app.following.title_shown": "mengikuti · {shown} dari {n} live",

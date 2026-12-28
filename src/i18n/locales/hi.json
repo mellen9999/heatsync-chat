@@ -215,7 +215,6 @@
  "app.following.none_how": "किसी भी स्ट्रीम की चैट खोलो, किसी नाम पर क्लिक करो, फिर फ़ॉलो करो — लाइव होने पर वे यहाँ दिखेंगे",
  "app.following.nomatch": "कुछ नहीं मिला",
  "app.following.stale": "रिफ़्रेश नहीं हुआ: यह पिछली सूची है। r से फिर कोशिश",
- "app.followrows.ask": "आप जिन चैनलों को फ़ॉलो करते हैं उनकी «लाइव हुआ» पंक्तियों के लिए twitch की एक और अनुमति चाहिए। अनुमति देने के लिए /allowfollows लिखें",
  "app.following.title": "फ़ॉलो कर रहे हैं",
  "app.following.title_live": "फ़ॉलो · {n} लाइव",
  "app.following.title_shown": "फ़ॉलो · {n} में से {shown} लाइव",
