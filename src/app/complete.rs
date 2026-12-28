@@ -188,7 +188,8 @@ impl App {
       out.splice(room..room, rest.into_iter().map(chat));
       out.splice(exact..exact, whole.into_iter().map(chat));
     }
-    if let Some(e) = word.strip_prefix(':') {
+    // an emoji takes two letters after the colon: `:3` is text
+    if let Some(e) = word.strip_prefix(':').filter(|e| e.len() >= MIN_WORD) {
       let mut emoji = emoji(e);
       match colon {
         Some(ColonList::Emoji) => {
@@ -1170,6 +1171,22 @@ mod tests {
     app.sug.list = None;
     app.tab_complete(false);
     assert_eq!(app.line.text.trim_end(), "nightBot");
+  }
+
+  #[test]
+  fn tab_leaves_a_one_letter_colon_word_as_text() {
+    let (net, _rx) = Net::tap();
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    let mut tab = |w: &str| {
+      app.line.load(w.into());
+      app.complete = None;
+      app.tab_complete(false);
+      app.line.text.trim_end().to_string()
+    };
+    assert_eq!(tab(":3"), ":3");
+    assert_eq!(tab(":)"), ":)");
+    let ni = tab(":ni");
+    assert!(ni != ":ni" && !ni.is_ascii(), "{ni}");
   }
 
   fn everywhere(app: &mut App, name: &str, own: bool) {
