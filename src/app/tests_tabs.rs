@@ -1120,31 +1120,6 @@ fn headless_tab_labels() {
   assert_eq!(app.screen.as_ref().unwrap().title, "fo_one stream ended", "the kick tab's count, not the twitch tab's");
 }
 
-// a tab reads its name, then a plus for every channel past the first, no space: the same cases as the extension's
-// tab-legs test and the terminal app's tablabel test, so the three agree. the name stays the tab's key
-#[test]
-fn headless_tab_title_is_the_name_plus_every_channel_past_the_first() {
-  use crate::model::chan::Spec;
-  let (net, _asked) = Net::tap();
-  let mut app = App::new(net, vec![], false);
-  let cases = [
-    (("nl_kripp", "", ""), "nl_kripp"),
-    (("nl_kripp", "", "@kripp"), "nl_kripp+1"),
-    (("nl_kripp", "kripp", "@kripp"), "nl_kripp+2"),
-    (("nl_kripp other", "", "@kripp"), "nl_kripp+2"),
-    (("nl_kripp", "", "@kripp @other"), "nl_kripp+2"),
-    (("", "kripp", "@kripp"), "kripp+1"),
-  ];
-  for ((t, k, y), title) in cases {
-    app.push_tab(&Spec::parse(t, k, y).unwrap());
-    let tab = app.tabs.last().unwrap();
-    assert_eq!(tab.title(), title, "{t} {k} {y}");
-    assert_eq!(&*tab.name, title.split('+').next().unwrap(), "the key never carries the plus");
-  }
-  let whispers = app.tabs.iter().find(|t| t.kind == Kind::Whispers).map(|t| t.title());
-  assert_eq!(whispers.as_deref(), Some(Kind::Whispers.label()), "a built-in tab is its kind's name");
-}
-
 // a youtube feed's dot is heatsync's live lookup, asked on the poll's cycle: its relay saying connected lights nothing,
 // the lookup's yes lights the tab (twitch off), its no or the tab closing takes it away, a failed lookup keeps it
 #[test]
@@ -1173,4 +1148,24 @@ fn headless_a_youtube_feed_lights_its_tab_on_heatsyncs_yes_only() {
   assert!(lit(&app), "no answer keeps the dot");
   app.on_net(ans(Some(vec![])));
   assert!(!lit(&app));
+}
+
+// a tab reading several channels is its name alone on the bar (mellen 12-28: `name+2` was bloat); the form lists the rest
+#[test]
+fn headless_a_tab_of_several_channels_is_its_name_alone() {
+  use crate::model::chan::Spec;
+  let (net, _asked) = Net::tap();
+  let mut app = App::new(net, vec![], false);
+  for (t, k, y, name) in [
+    ("nl_kripp", "", "", "nl_kripp"),
+    ("nl_kripp", "", "@kripp", "nl_kripp"),
+    ("nl_kripp", "kripp", "@kripp", "nl_kripp"),
+    ("nl_kripp other", "", "@kripp", "nl_kripp"),
+    ("", "kripp", "@kripp", "kripp"),
+  ] {
+    app.push_tab(&Spec::parse(t, k, y).unwrap());
+    assert_eq!(app.tabs.last().unwrap().bar_name(), name, "{t} {k} {y}");
+  }
+  let whispers = app.tabs.iter().find(|t| t.kind == Kind::Whispers).unwrap();
+  assert_eq!(whispers.bar_name(), Kind::Whispers.label(), "a built-in tab is its kind's word");
 }

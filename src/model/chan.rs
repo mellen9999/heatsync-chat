@@ -200,12 +200,6 @@ fn words(field: &str) -> impl Iterator<Item = &str> {
   field.split(|c: char| c.is_whitespace() || c == ',').filter(|w| !w.is_empty())
 }
 
-// `+2` for a tab reading three channels, nothing for one: every channel past the first, no space (the terminal app's
-// tab label, tablabel.rs plus). the tab bar writes a tab as its name and this (`Tab::title`)
-pub fn more_mark(legs: usize) -> String {
-  if legs > 1 { format!("+{}", legs - 1) } else { String::new() }
-}
-
 impl Spec {
   // clean what was typed and apply the charset gates (twitch [a-z0-9_], kick adds `-`, 1-25). each field takes
   // several channels, the first is the primary: the caps and the one-tab-per-channel rule hold for all of them

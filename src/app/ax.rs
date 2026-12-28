@@ -211,13 +211,13 @@ impl App {
         .filter(|&i| self.visible(i))
         .map(|i| {
           let t = &self.tabs[i];
-          (t.title(), i == at)
+          (t.bar_name().to_string(), i == at)
         })
         .collect(),
       Where::Pop(_) => Vec::new(),
     };
     let t = &mut self.tabs[at];
-    let title = t.title();
+    let title = t.bar_name().to_string();
     let rows: Vec<(i64, String)> = t
       .chat()
       .tail(tree::ROWS)
