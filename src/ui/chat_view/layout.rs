@@ -165,7 +165,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     {
       let login = parent.to_ascii_lowercase().into();
       let uid = p.paint.clone();
-      reply = Some(Mention { range: a..s.len(), login, color: p.color, paint: p.paint, art: None });
+      reply = Some(Mention { range: a..s.len(), login, color: p.color, paint: p.paint, art: None, hang: false });
       if let Some(uid) = uid {
         // the parent's sub badge sits before their @name, their picked badge after it
         super::marks::sub(res, &uid, &s[..a], &mut ib, &mut boxes);
@@ -222,6 +222,8 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   let mut unders: Vec<std::ops::Range<usize>> = Vec::new();
   let mut painted = None;
   let mut hang = false;
+  // a mention in the words wears a plate: its lines take the plate's 1px above and below too
+  let mut hang_line = false;
   let mut cut = 0;
   let mut mentions = Vec::new();
   let mut embed = None;
@@ -426,6 +428,20 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       n.art = n.paint.as_ref().filter(|_| !plain).and_then(|id| res.cosmetics.paint(id));
       let tag = if n.art.is_some() { Ink::PAINTED } else { 0 };
       spans.push(Span { range: n.range.clone(), ink: Ink(n.color | tag), bold: true });
+      // a name in the words over a scene keeps the plate's room like a sender's name does (the site's margin
+      // on every painted name, mentions too): 4px before and after, so the plate never lands on the words
+      // beside it
+      n.hang = n.art.as_ref().is_some_and(|p| p.fx.as_ref().is_some_and(|f| f.scene.is_some()));
+      if n.hang {
+        let side = res.images.px(theme::CUT_PAD_X);
+        ib.push(gap(n.range.start, side));
+        ib.push(gap(n.range.end, side));
+        hang_line = true;
+      }
+    }
+    if hang_line {
+      // the gaps went in out of order: boxes sit in the text's order
+      ib.sort_by_key(|b| b.index);
     }
     if let Some(p) = x.and_then(|x| x.pic.as_deref()).filter(|_| !muted) {
       s.push(' ');
@@ -484,7 +500,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     hits(f, &s, &name, words, &mut spans);
   }
   // a plate's 1px above and below take their own room in each line of its row
-  let line = res.text.line_px.round() + if hang { 2.0 * res.images.px(1) as f32 } else { 0.0 };
+  let line = res.text.line_px.round() + if hang || hang_line { 2.0 * res.images.px(1) as f32 } else { 0.0 };
   // a unicode emoji is drawn as tall as an emote's slot, and a big line's as tall as its big emotes
   let emoji = (words_at.clone(), if big { EMOJI_MUL * BIG_SCALE } else { EMOJI_MUL });
   let room = avail;
@@ -532,7 +548,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       && let Some((x, w, baseline)) = name_art::place::painted_run(&layout, &n.range)
     {
       let text = s.get(n.range.clone()).unwrap_or("").into();
-      // a name in the words has no room kept for a plate: it is drawn flush
+      // drawn whole when the row kept the plate's room for it, flush when it has no scene
       names.push(PaintedName {
         uid: uid.clone(),
         nick: text,
@@ -541,7 +557,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
         x,
         w,
         baseline,
-        hang: false,
+        hang: n.hang,
       });
     }
   }

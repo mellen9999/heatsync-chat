@@ -419,6 +419,7 @@ fn lay_words(
               color: p.color,
               paint: p.paint,
               art: None,
+              hang: false,
             });
           }
         }

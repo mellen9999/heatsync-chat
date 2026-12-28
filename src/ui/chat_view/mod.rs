@@ -101,6 +101,9 @@ struct Mention {
   paint: Option<PaintId>,
   // the paint it wears, once their cosmetics are here
   art: Option<Arc<NamePaint>>,
+  // a scene's plate reaches past the name and the row kept room for it (4px before and after, as the site's
+  // margin gives an inline painted mention): drawn whole
+  hang: bool,
 }
 
 // what a line's words gave: its links, where their text sits, the people named, and its marked runs

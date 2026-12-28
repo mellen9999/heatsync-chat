@@ -270,6 +270,85 @@ fn a_scene_plate_keeps_its_room_and_no_other_row_moves() {
   }
 }
 
+// a name in the words over a scene wears the same plate, and the row keeps its room like the site's margin
+// does: the plate (4px past the name each side) never lands on the glyphs beside it. a name with no scene, and a
+// line with no painted name, do not move at all
+#[test]
+fn a_painted_mention_keeps_room_for_its_plate_off_the_neighbouring_glyphs() {
+  use crate::cosmetics::{Cosmetic, paint::Paint as P};
+  use parley::PositionedLayoutItem;
+  let scene = serde_json::json!({"v": 2, "base": {"type": "solid", "angle": 0, "stops": [{"pos": 0, "color": "#ffb000"}]},
+    "glow": null, "scene": {"backdrop": {"id": "graveyard", "tint": "#808080", "speed": 1}}, "effects": []});
+  let flat = serde_json::json!({"v": 2, "base": {"type": "solid", "angle": 0, "stops": [{"pos": 0, "color": "#ffb000"}]},
+    "glow": null, "effects": [{"id": "pulse", "speed": 1}]});
+  // the glyph runs of the line: (text start, text end, x, right edge), in the order laid out
+  let runs = |l: &Laid| {
+    let mut out = Vec::new();
+    for line in l.layout.lines() {
+      for item in line.items() {
+        if let PositionedLayoutItem::GlyphRun(gr) = item {
+          let t = gr.run().text_range();
+          out.push((t.start, t.end, gr.offset(), gr.offset() + gr.advance()));
+        }
+      }
+    }
+    out
+  };
+  let row = |spec: Option<&serde_json::Value>, scale: f32| {
+    let mut res = Res::new(scale);
+    let id = PaintId::Twitch(10000004);
+    if let Some(spec) = spec {
+      res.cosmetics.seed(
+        id.clone(),
+        Cosmetic { paint: Some(Arc::new(P::from_hs(spec).unwrap())), badge: None, ..Default::default() },
+      );
+      res.chatters.learned(Platform::Twitch, "carol", theme::cyan(), Some(id));
+    } else {
+      res.chatters.learned(Platform::Twitch, "carol", theme::cyan(), None);
+    }
+    // the mention touches the words either side (no space), so the room is all that parts them
+    let m = said("bob", "yo,@carol,ok");
+    let laid = layout_row(&mut res, "c", &m, 0, 600, NO_OPTS);
+    let h = laid.layout.height();
+    (laid, h)
+  };
+  for scale in [1.0f32, 2.0] {
+    let (none, h0) = row(None, scale);
+    let (flat_l, h1) = row(Some(&flat), scale);
+    let (plate, h2) = row(Some(&scene), scale);
+    let (px, py) = ((4.0 * scale).round(), scale.round());
+    assert!(none.names.iter().all(|n| &*n.nick != "@carol"), "no paint, no art");
+    assert_eq!(h1, h0, "{scale}x: a paint with no scene keeps the row's height");
+    assert!((h2 - (h0 + 2.0 * py)).abs() < 0.01, "{scale}x: a plate keeps its 1px above and below ({h0} {h2})");
+    assert_eq!(flat_l.layout.full_width(), none.layout.full_width(), "{scale}x: no room kept without a plate");
+    assert!(
+      (plate.layout.full_width() - (flat_l.layout.full_width() + 2.0 * px)).abs() < 0.01,
+      "{scale}x: 4px before and 4px after the name"
+    );
+    let mention = |l: &Laid| l.names.iter().find(|n| &*n.nick == "@carol").map(|n| (n.x, n.w, n.hang));
+    let (fx, fw, fhang) = mention(&flat_l).unwrap();
+    let (x, w, hang) = mention(&plate).unwrap();
+    assert!(!fhang && hang, "only the plate's name is drawn with its room");
+    assert_eq!((x, w), (fx + px, fw), "{scale}x: the name moved 4px in, as wide as ever");
+    // the plate: the name's box and the site's overhang each side. the glyphs just before and after the name
+    // must end before its left edge and start after its right edge (the flat row touches them: no room)
+    let at = &plate.mentions.iter().find(|n| n.hang).unwrap().range;
+    let r = runs(&plate);
+    let before = r.iter().filter(|r| r.1 <= at.start).map(|r| r.3).fold(0.0f32, f32::max);
+    let after = r.iter().filter(|r| r.0 >= at.end).map(|r| r.2).fold(f32::MAX, f32::min);
+    assert!(before <= x - px + 0.01, "{scale}x: the plate's left edge {} is on the words before it ({before})", x - px);
+    assert!(
+      after >= x + w + px - 0.01,
+      "{scale}x: the plate's right edge {} is on the words after it ({after})",
+      x + w + px
+    );
+    let r = runs(&flat_l);
+    let at = &flat_l.mentions[0].range;
+    let before = r.iter().filter(|r| r.1 <= at.start).map(|r| r.3).fold(0.0f32, f32::max);
+    assert!(before > fx - px, "{scale}x: without the room the same plate would sit on the words before it");
+  }
+}
+
 const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
 
 // a feed post: its author's twitch id asks for their paint, the paint animates like in chat, and
