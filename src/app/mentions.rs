@@ -73,6 +73,13 @@ impl App {
     }
   }
 
+  // the live copy of a line that history drew first: its row is on screen already, tinted, and this is the ping it
+  // was owed (the mentions tab, the sound, the popup), made once as a live line would
+  pub(super) fn late_ping(&mut self, p: Platform, room: &str, mut m: Message) {
+    m.flags &= !flag::HISTORY;
+    self.scan_mention(p, room, &mut m);
+  }
+
   // the mentions tab's row for a live ping
   fn mention_row(&mut self, p: Platform, room: &str, m: &Message) {
     let mut copy = m.clone();

@@ -137,3 +137,44 @@ fn a_relay_replay_after_a_reconnect_is_never_a_second_row() {
   let rows: Vec<String> = a.tabs[i].view.msgs().filter(|m| m.kind.said()).map(|m| m.body.to_string()).collect();
   assert_eq!(rows, ["k k1", "k k2", "k k3"]);
 }
+
+fn mention_rows(a: &App) -> usize {
+  a.tabs.iter().find(|t| t.kind == Kind::Mentions).map_or(0, |t| t.view.msgs().count())
+}
+
+// the catch-up wins the race for a line that pings you (the fetch held it before the socket handed it over): the
+// row is drawn once and tinted, and the live copy still earns its ping, once: the mentions tab, the flash
+#[test]
+fn a_line_that_pings_you_still_pings_once_when_the_catch_up_won_the_race() {
+  let mut a = app(&["fo_one"]);
+  a.focused = false;
+  catch_up(&mut a, &[("p9", "amy", "hey @me_dev", 3)]);
+  assert_eq!(mention_rows(&a), 0, "history pings nobody");
+  a.flash = None;
+  live(&mut a, "p9", "amy", "hey @me_dev", 3);
+  assert_eq!(twitch_rows(&a), ["hey @me_dev"], "one row");
+  assert_eq!(mention_rows(&a), 1, "the ping it was owed");
+  assert!(a.flash.is_some(), "and the away window is told");
+  let i = a.tabs_with(Platform::Twitch, "fo_one")[0];
+  assert!(
+    a.tabs[i].view.msgs().filter(|m| m.kind.said()).all(|m| m.has(crate::model::message::flag::ALERT)),
+    "the red edge stays"
+  );
+  a.flash = None;
+  live(&mut a, "p9", "amy", "hey @me_dev", 3);
+  assert_eq!((mention_rows(&a), a.flash.is_some()), (1, false), "a second copy pings nothing");
+  assert_eq!(twitch_rows(&a).len(), 1);
+}
+
+// the same for the archive after a restart
+#[test]
+fn a_line_that_pings_you_still_pings_once_when_the_archive_won_the_race() {
+  let mut a = app(&["fo_one"]);
+  a.focused = false;
+  let history = vec![Chat::Msg(said(Platform::Twitch, "p7", "amy", "yo @me_dev", 2))];
+  a.on_net(NetEvent::Backfill("fo_one".into(), history));
+  assert_eq!(mention_rows(&a), 0);
+  live(&mut a, "p7", "amy", "yo @me_dev", 2);
+  assert_eq!((twitch_rows(&a).len(), mention_rows(&a)), (1, 1));
+  assert!(a.flash.is_some());
+}

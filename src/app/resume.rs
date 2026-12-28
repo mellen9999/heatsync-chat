@@ -16,7 +16,7 @@ impl App {
       // counted as delivered: the socket's own copy of a line the fetch already held (it was said as the fetch was
       // asked), or heatsync's copy of a line of yours, comes after and is not a second row
       if m.kind.said() {
-        self.delivered.first(p, &m.id);
+        self.delivered.first_old(p, &m.id);
       }
       self.res.chatters.heard(m);
       self.scan_mention(p, key, m);

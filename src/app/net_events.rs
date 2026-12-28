@@ -103,7 +103,19 @@ impl App {
     }
     // a line the feed hands over again is not a new row
     if !history {
-      msgs.retain(|m| !m.kind.said() || self.delivered.first(p, &m.id));
+      let mut late = Vec::new();
+      msgs.retain(|m| {
+        if !m.kind.said() || self.delivered.first(p, &m.id) {
+          return true;
+        }
+        if self.delivered.late(p, &m.id) {
+          late.push(m.clone());
+        }
+        false
+      });
+      for m in late {
+        self.late_ping(p, key, m);
+      }
     }
     // your own line sent to several feeds comes back from each: one shows, the other feeds' copies fold into it
     if !history {
@@ -482,6 +494,10 @@ impl App {
       }
       Chat::Msg(mut m) if ch != FLOOD_TAB => {
         if m.kind.said() && !self.delivered.first(Platform::Twitch, &m.id) {
+          // the catch-up or the archive drew this line first: the row is there, the ping it earns is not
+          if self.delivered.late(Platform::Twitch, &m.id) {
+            self.late_ping(Platform::Twitch, ch, m);
+          }
           return;
         }
         self.leg_echo(Platform::Twitch, ch, &m);
@@ -639,7 +655,7 @@ impl App {
           m.flags |= flag::HISTORY;
           // counted as delivered (see on_catch_up): the socket's copy of a line the archive holds is not a second row
           if m.kind.said() {
-            self.delivered.first(Platform::Twitch, &m.id);
+            self.delivered.first_old(Platform::Twitch, &m.id);
           }
           if m.user_id.is_empty()
             && let Some(id) = self.res.chatters.twitch_id(&m.login)
