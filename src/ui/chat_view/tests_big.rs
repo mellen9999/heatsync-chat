@@ -469,7 +469,7 @@ fn a_big_emote_asks_for_the_providers_next_file_at_the_big_height() {
   // the display scale applies to the big height like to every picture, and picks the file that holds it
   let mut hidpi = room(2.0);
   assert_eq!(asked(&mut hidpi, &said("pic")), [(PIC_4X.to_owned(), 128)]);
-  assert_eq!(asked(&mut hidpi, &said("hi pic")), [(PIC.to_owned(), 64)]);
+  assert_eq!(asked(&mut hidpi, &said("hi pic")), [(PIC_2X.to_owned(), 64)]);
 }
 
 #[test]

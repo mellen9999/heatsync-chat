@@ -400,7 +400,8 @@ mod tests {
     let kept = app.res.images.id(&first[10], EMOTE_PX);
     assert!(!app.tabwarm.held.contains(&gone), "the tail fell off the cap and is let go");
     assert!(app.tabwarm.held.contains(&kept), "what it still wants stays held");
-    let lead = app.res.images.id(&second[0], EMOTE_PX);
+    // fetched one size up, held under the url it is known by
+    let lead = app.res.images.id(&second[0].replace("/2.0", "/1.0"), EMOTE_PX);
     assert_eq!(app.tabwarm.held[0], lead, "in its own order");
   }
 
@@ -433,15 +434,17 @@ mod tests {
     for (id, _, h) in &first {
       assert!(!app.res.images.loaded(*id, *h, Err("http 503".into())), "nobody waited: no layout");
     }
-    let kappa = &first[0].1;
-    assert!(kappa.contains("jtvnw.net"), "{kappa}");
+    let file = &first[0].1;
+    assert!(file.contains("jtvnw.net"), "{file}");
+    // the url the emote is known by: the file fetched for it is the next size up
+    let kappa = &file.replace("/2.0", "/1.0");
     let id = app.res.images.id(kappa, EMOTE_PX);
     assert!(!app.res.images.failed(id), "no failure on record");
     // a row now: tab on kap draws the chip, which asks again at once
     type_in(&mut app, "kap");
     app.on_key(Key::Named(NamedKey::Tab), None);
     assert!(!drawable(&mut app));
-    assert!(wanted(&mut app).contains(&kappa.to_string()), "asked again, not waiting on a schedule");
+    assert!(wanted(&mut app).contains(&file.to_string()), "asked again, not waiting on a schedule");
     // the host answers
     let id = app.res.images.id(kappa, EMOTE_PX);
     let h = app.res.images.px(EMOTE_PX);

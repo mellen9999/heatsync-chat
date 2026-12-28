@@ -7,6 +7,7 @@ pub mod url;
 use std::collections::HashMap;
 use std::time::Instant;
 
+use crate::ui::res::EMOTE_PX;
 use decode::Decoded;
 
 // an id is the slot's index (low 20 bits) and its era (high 12): a slot that was recycled for
@@ -55,6 +56,9 @@ struct Slot {
   held: bool,
   // a row or a chip has asked to draw it: someone is waiting on it
   drawn: bool,
+  // the last ask was for a taller file than the url names; `plain` once that failed
+  up: bool,
+  plain: bool,
 }
 
 pub struct Images {
@@ -170,6 +174,8 @@ impl Images {
       failed_ms: 0,
       held: false,
       drawn: false,
+      up: false,
+      plain: false,
     };
     let id = if let Some(i) = self.free.pop() {
       let era = (self.slots[i as usize].era + 1) & ERA_MASK;
@@ -233,16 +239,32 @@ impl Images {
     }
   }
 
+  // the file fetched for a slot. an emote whose named file is shorter than it is drawn (twitch's and
+  // betterttv's 1x are 28px in a 32px slot) is fetched one rung up and decoded down once, never stretched.
+  // the slot keeps the url it was asked by: hits, blocks and menus are about that one
+  fn taller(&self, s: &Slot) -> Option<Box<str>> {
+    if s.plain || s.lh < EMOTE_PX {
+      return None;
+    }
+    let key = (Box::<str>::from(url::rung(&s.url, self.px(s.lh))?), s.lh);
+    // a row already asked for that file by its own url and got nothing
+    (!self.by_url.get(&key).is_some_and(|&id| self.failed(id))).then_some(key.0)
+  }
+
   // ask for the picture now (draw time), without drawing it
   pub fn want(&mut self, id: ImgId) {
     let Some(i) = self.ix(id) else { return self.note_stale(id) };
     let (want, now) = (self.target(&self.slots[i]), self.now_ms());
-    let s = &mut self.slots[i];
-    s.used_ms = now;
-    if matches!(s.state, State::Idle) {
-      s.state = State::Loading;
-      self.wanted.push((id, s.url.clone(), want));
+    self.slots[i].used_ms = now;
+    if !matches!(self.slots[i].state, State::Idle) {
+      return;
     }
+    // worked out only when something is fetched: a draw of a loaded picture does none of it
+    let file = self.taller(&self.slots[i]);
+    let s = &mut self.slots[i];
+    s.up = file.is_some();
+    s.state = State::Loading;
+    self.wanted.push((id, file.unwrap_or_else(|| s.url.clone()), want));
   }
 
   // keep the picture decoded and ready, and start loading it if it is not: true when a load was started. held
@@ -334,16 +356,15 @@ impl Images {
       self.note_stale(id);
       return None;
     };
-    let h = self.target(&self.slots[i]);
+    // one way to queue a load, so a picture first asked for by a draw gets the same file
+    if matches!(self.slots[i].state, State::Idle) {
+      self.want(id);
+    }
     let s = &mut self.slots[i];
     s.drawn = true;
     s.used_ms = now;
     s.last_used = self.tick;
     s.seen_ms = now;
-    if matches!(s.state, State::Idle) {
-      s.state = State::Loading;
-      self.wanted.push((id, s.url.clone(), h));
-    }
     let State::Ready(d) = &s.state else { return None };
     if d.frames.len() == 1 || !play {
       return Some((&d.frames[0], d.w, d.h, None));
@@ -391,6 +412,12 @@ impl Images {
         s.held = false;
         s.state = State::Idle;
         s.drawn
+      }
+      // no taller file after all: ask again for the one the url names
+      Err(_) if s.up => {
+        s.plain = true;
+        s.state = State::Idle;
+        true
       }
       Err(_) => {
         s.state = State::Failed;
@@ -477,6 +504,27 @@ impl Images {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn a_28px_file_in_a_32px_slot_is_fetched_one_rung_up_and_falls_back() {
+    let one = "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/1.0";
+    let mut images = Images::new(1.0);
+    let id = images.id(one, EMOTE_PX);
+    let asked = |images: &mut Images| {
+      images.want(id);
+      images.take_wanted().into_iter().map(|w| (w.1.to_string(), w.2 & 0xffff)).collect::<Vec<_>>()
+    };
+    assert_eq!(asked(&mut images), [(one.replace("/1.0", "/2.0"), 32)]);
+    assert_eq!(images.url(id), Some(one), "it stays the emote it was asked as");
+    assert!(images.loaded(id, 32, Err("404".into())));
+    assert_eq!(asked(&mut images), [(one.to_owned(), 32)]);
+    // a file already tall enough, and anything smaller than an emote, is fetched as named
+    for (url, lh) in [("https://cdn.7tv.app/emote/a/1x.webp", EMOTE_PX), (one, 18)] {
+      let id = images.id(url, lh);
+      images.want(id);
+      assert_eq!(&*images.take_wanted()[0].1, url);
+    }
+  }
 
   // one picture asked for and failed at `at` ms
   fn failed_at(im: &mut Images, id: ImgId, at: u64) {
