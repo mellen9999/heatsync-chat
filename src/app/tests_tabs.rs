@@ -41,9 +41,9 @@ fn headless_stream_everywhere() {
   app.on_stream(line("x_q"));
   assert_eq!(n(&app, fo_one), before.0 + 2);
   assert!(app.tabs[x_q].event && !app.tabs[fo_one].event);
-  // the terminal's look: name in its color, `● switched to Chess`, green dot and words, on the olive row
+  // the terminal's look: name in its color, `● switched to Chess`, cyan dot and words, on the olive row (the went-live rows above are green)
   app.on_stream(Line {
-    color: Some(0x00ff00),
+    color: Some(0xff00ff),
     tone: Tone::Switch,
     verb: "◆ switched to ".into(),
     game: "Chess".into(),
@@ -64,14 +64,15 @@ fn headless_stream_everywhere() {
     let rows = (area.y.max(0) as usize..area.bottom().max(0) as usize).flat_map(|y| &app.canvas.px[y * w..(y + 1) * w]);
     rows.filter(|&&p| d(p, 16) < 0x30 && d(p, 8) < 0x30 && d(p, 0) < 0x30).count()
   };
-  assert!(near(crate::ui::theme::green()) > 50, "the dot, the label and the game are green, the name too");
+  assert!(near(crate::ui::theme::green()) > 50, "the went-live rows are green");
+  assert!(near(crate::ui::theme::cyan()) > 50, "the switch is cyan");
   assert_eq!(near(crate::ui::theme::red()), 0, "no red left on a stream row");
-  assert_eq!(near(crate::ui::theme::cyan()), 0, "no cyan left on a stream row");
   crate::bench::dump(&app.canvas);
 }
 
 // a went-live row and a switched-to row are one look, each drawn alone: the olive row, the dot, the label and
-// the game green, the title white (went live only), the name on a black cutout, nothing cyan in the words
+// the game green for went live and cyan for a switch (never both), the title white (went live only), the name on
+// a black cutout
 //   cargo test -j2 --release a_went_live_row_and_a_switched_row_wear_one_look
 #[test]
 fn a_went_live_row_and_a_switched_row_wear_one_look() {
@@ -103,11 +104,12 @@ fn a_went_live_row_and_a_switched_row_wear_one_look() {
   let sw = Line::switched(Platform::Twitch, "fo_one", "Go", "Chess");
   assert_eq!(sw.tone, Tone::Switch);
   let (a, b) = (rows(live), rows(sw));
-  for (name, px) in [("went live", &a), ("switched to", &b)] {
+  let (green, cyan) = (crate::ui::theme::green(), crate::ui::theme::cyan());
+  for (name, px, on, off) in [("went live", &a, green, cyan), ("switched to", &b, cyan, green)] {
     assert!(!px.is_empty(), "{name}: the row is olive");
     assert_eq!(near(px, crate::ui::theme::red()), 0, "{name}: no red (it does not read on olive)");
-    assert!(near(px, crate::ui::theme::green()) > 50, "{name}: the dot, the label and the game are green");
-    assert_eq!(near(px, crate::ui::theme::cyan()), 0, "{name}: nothing cyan");
+    assert!(near(px, on) > 50, "{name}: the dot, the label and the game wear the row's colour");
+    assert_eq!(near(px, off), 0, "{name}: none of the other row's colour");
     assert!(near(px, 0x000000) > 0, "{name}: the name sits on a black cutout");
   }
   assert!(near(&a, 0xffffff) > near(&b, 0xffffff), "only the went-live row carries a white title");

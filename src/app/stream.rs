@@ -44,11 +44,12 @@ fn notice(t: Tone) -> Notice {
 }
 
 // the words of a went-live or switched line, the terminal's look: `● went live — game` in green, dot, label and
-// game one run, then ` · ` dim and the stream's title white; `● switched to game` is the same, no title. red does
-// not read on the olive fill, so the dot is green too (red dots elsewhere stay red)
+// game one run, then ` · ` dim and the stream's title white; `● switched to game` is the same shape in cyan, no
+// title. red does not read on the olive fill, so the dot wears the label's colour (red dots elsewhere stay red)
 fn look_tail(l: &Line) -> Vec<Seg> {
   let verb = l.verb.strip_prefix("◆ ").unwrap_or(&l.verb);
-  let mut tail = vec![Seg { text: format!(" ● {verb}{}", l.game).into(), ink: theme::green(), bold: false }];
+  let ink = if l.tone == Tone::Online { theme::green() } else { theme::cyan() };
+  let mut tail = vec![Seg { text: format!(" ● {verb}{}", l.game).into(), ink, bold: false }];
   if l.tone == Tone::Online && !l.title.is_empty() {
     tail.push(Seg { text: " · ".into(), ink: theme::dim(), bold: false });
     tail.push(Seg { text: l.title.clone(), ink: theme::fg(), bold: false });
@@ -438,7 +439,7 @@ mod tests {
   }
 
   #[test]
-  fn went_live_and_a_switch_read_green_dot_and_words_and_only_went_live_carries_a_title() {
+  fn went_live_and_a_switch_read_a_dot_and_words_green_for_live_cyan_for_a_switch_and_only_went_live_carries_a_title() {
     let ink = |m: &Message| -> Vec<(String, u32)> {
       m.x.as_ref().unwrap().tail.iter().map(|s| (s.text.to_string(), s.ink)).collect()
     };
@@ -455,7 +456,7 @@ mod tests {
     // a switch carries no title
     let mut sw = Line::switched(Platform::Twitch, "x_q", "Go", "Chess");
     sw.title = "opening theory".into();
-    assert_eq!(ink(&row(&sw, theme::fg(), None)), [(" ● switched to Go".into(), theme::green())]);
+    assert_eq!(ink(&row(&sw, theme::fg(), None)), [(" ● switched to Go".into(), theme::cyan())]);
     // no title: the label alone; no game: `● went live`
     assert_eq!(ink(&row(&Line::went_live(Platform::Twitch, "x_q", "Chess"), theme::fg(), None)).len(), 1);
     assert_eq!(ink(&row(&Line::went_live(Platform::Twitch, "x_q", ""), theme::fg(), None))[0].0, " ● went live");
