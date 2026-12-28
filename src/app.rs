@@ -483,10 +483,8 @@ pub struct App {
   // each twitch room's chat modes as its ROOMSTATE says, and a mode change on its way
   modes: std::collections::HashMap<Box<str>, crate::model::modes::Modes>,
   modes_busy: bool,
-  // a mod tool waiting on its twitch permission, and the one just granted (app/devtools.rs)
-  // what a mod tool asked for (its words, and the call to run again) while the one login for more permissions is open
+  // a mod tool waiting on the one login (its words, the call to run again), and the platforms already asked this run (devtools.rs)
   tool_pending: Option<(Box<str>, devtools::Again)>,
-  // the platforms already asked for more permissions this run: a "no" (or the same one missing again) is never asked twice
   asked_more: Vec<Platform>,
   // twitch channels whose history just loaded, asked whether they are live and since when (stream.rs)
   live_asked: std::collections::HashSet<Box<str>>,
