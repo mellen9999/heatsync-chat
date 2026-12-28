@@ -164,7 +164,7 @@ fn the_box_tag_and_limit_follow_the_feeds() {
   assert_eq!(tag(&app), "[T][K][Y]");
   app.line.set_text("x".repeat(201));
   app.redraw();
-  assert!(app.canvas.inked(crate::ui::theme::red()) > 0, "201 characters is over for youtube");
+  assert!(app.text_inked(crate::ui::theme::red()) > 0, "201 characters is over for youtube");
 }
 
 #[test]

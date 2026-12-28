@@ -202,11 +202,11 @@ impl Res {
     self.fit_logo();
   }
 
-  // the picker button's mark is two thirds of the message box's row, so the button looks full without crowding
-  // it; drawn again only when the row changes (a zoom, a new font), never per key
+  // the picker button's mark fills three quarters of the message box's row (`logo::px`); drawn again only when the
+  // row changes (a zoom, a new font), never per key
   pub fn fit_logo(&mut self) {
     let row = self.text.row(self.images.px(EMOTE_PX));
-    let h = (row * 2 / 3).max(16) as u32;
+    let h = super::logo::px(row);
     if self.logo.h != h {
       self.logo = Logo::new(h);
     }

@@ -128,13 +128,13 @@ mod tests {
   #[test]
   fn a_timeout_aimed_at_you_fills_the_box_and_holds_the_send() {
     let (mut app, mut rx) = boot(&["fo_one"]);
-    assert_eq!(app.canvas.inked(theme::red()), 0);
+    assert_eq!(app.text_inked(theme::red()), 0);
     // someone else's timeout is not ours
     twitch(&mut app, "fo_one", Chat::ClearUser { login: "other".into(), secs: Some(60) });
     assert!(app.lock_here().is_none());
     twitch(&mut app, "fo_one", Chat::ClearUser { login: "me_dev".into(), secs: Some(90) });
     assert!(app.hint().starts_with("you are timed out · "), "{}", app.hint());
-    let red = app.canvas.inked(theme::red());
+    let red = app.text_inked(theme::red());
     assert!(red > 0, "the lock is drawn red");
     app.line.set_text("hello".into());
     app.send();
@@ -165,7 +165,7 @@ mod tests {
     let (mut app, mut rx) = boot(&["fo_one"]);
     twitch(&mut app, "fo_one", Chat::ClearUser { login: "me_dev".into(), secs: None });
     assert_eq!(app.hint(), "you are banned from this channel");
-    assert!(app.canvas.inked(theme::red()) > 0);
+    assert!(app.text_inked(theme::red()) > 0);
     app.line.set_text("hi".into());
     app.send();
     assert!(sent_a_line(&mut rx), "unbans never tell us, so twitch decides");
@@ -180,7 +180,7 @@ mod tests {
     let (mut app, _rx) = boot(&["fo_one"]);
     twitch(&mut app, "fo_one", Chat::Lock(Cause::Subs));
     assert_eq!(app.hint(), "subscribers-only — sub to chat here");
-    assert_eq!(app.canvas.inked(theme::red()), 0);
+    assert_eq!(app.text_inked(theme::red()), 0);
     assert!(app.canvas.inked(theme::yellow()) > 0, "a room rule is yellow");
     twitch(&mut app, "fo_one", Chat::Room { id: "1".into(), modes: vec![Set::new(Mode::Subs, None)] });
     assert!(app.lock_here().is_none());

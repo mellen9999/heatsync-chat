@@ -570,3 +570,17 @@ impl App {
     self.wake();
   }
 }
+
+#[cfg(test)]
+impl App {
+  // the two buttons at the end of the input bar: where the logo's own colours are drawn
+  pub(crate) fn button_rects(&self) -> [Rect; 2] {
+    let (a, row) = (self.input_area(), self.res.text.last_row());
+    [crate::ui::input_bar::button(a, row), crate::ui::input_bar::upload_button(a, row)]
+  }
+
+  // `inked` for the text: the whole canvas but the buttons
+  pub(crate) fn text_inked(&self, ink: u32) -> usize {
+    self.canvas.inked_outside(&self.button_rects(), ink)
+  }
+}

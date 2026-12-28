@@ -350,11 +350,27 @@ fn line_span(l: &TextLayout, y: f32) -> (f32, f32) {
   last
 }
 
+// the baseline of the line around layout height `y`
+fn line_base(l: &TextLayout, y: f32) -> f32 {
+  let mut last = 0.0;
+  for ln in l.lines() {
+    let m = ln.metrics();
+    last = m.baseline;
+    if y < m.block_max_coord {
+      break;
+    }
+  }
+  last
+}
+
 // where the caret sits (layout coordinates: x, top, bottom), and the chip it rests on in normal mode
-fn caret(b: &Bar, g: &Laid) -> (f32, f32, f32, Option<usize>) {
+fn caret(b: &Bar, g: &Laid, plain: (f32, f32)) -> (f32, f32, f32, Option<usize>) {
+  // on text the caret is a plain line tall, standing on the line's baseline, whatever the line holds (the first line
+  // is a whole row, and an emote makes a line taller): it never changes size when one lands
   let at_byte = |i: usize| {
     let c = Cursor::from_byte_index(&g.l, i, Affinity::Downstream).geometry(&g.l, CURSOR_W as f32);
-    (c.x0 as f32, c.y0 as f32, c.y1 as f32, None)
+    let top = line_base(&g.l, ((c.y0 + c.y1) / 2.0) as f32) - plain.0;
+    (c.x0 as f32, top, top + plain.1, None)
   };
   if !g.pre.is_empty() {
     return at_byte(g.pre.start + b.preedit_caret.min(b.preedit.len()));
@@ -420,7 +436,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   c.fill(area, theme::bg());
   let g = layout(text, b, area.w);
   let l = &g.l;
-  let (cx, cy0, cy1, on_chip) = caret(b, &g);
+  let (cx, cy0, cy1, on_chip) = caret(b, &g, text.plain());
   // keep the cursor's line visible when the text is taller than the bar
   let overflow = (l.height() - area.h as f32).max(0.0);
   let shift = (cy1 - area.h as f32).clamp(0.0, overflow);
@@ -554,7 +570,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   let (bg, fg) = if b.upload_on { (theme::fg(), theme::bg()) } else { (theme::bg(), theme::fg()) };
   c.fill(up, bg);
   // a big bold plus (the ext's image icon is an svg; glyphs only here), drawn square from two bars
-  let arm = (row * 5 / 8).max(5) | 1;
+  let arm = (row * 3 / 4).max(5) | 1;
   let bar = (arm / 5).max(2) | 1;
   let (cx, cy) = (up.x + up.w / 2, up.y + up.h / 2);
   c.fill(Rect::new(cx - arm / 2, cy - bar / 2, arm, bar), fg);
@@ -742,6 +758,11 @@ mod tests {
           let mut c = Canvas::new(w, 300);
           let (_, _, hit) = draw(&mut c, &mut t, &mut imgs, area, &b);
           let rects: Vec<_> = hit.legs.iter().map(|r| (r.w, r.h, r.y - area.y)).collect();
+          println!(
+            "x{scale} {name} {pick:?}: box {ht}px, chips (w,h,top) {rects:?}, buttons {}x{}",
+            button(area, row).w,
+            button(area, row).h
+          );
           assert_eq!(rects.len(), 3, "x{scale} {name}: a chip per leg");
           for (i, (_, hh, y)) in rects.iter().enumerate() {
             assert_eq!((*hh, *y), (row, 0), "x{scale} {name} leg {i} {pick:?}: the chip is the whole first row");
@@ -768,6 +789,40 @@ mod tests {
             }
           }
         }
+      }
+    }
+  }
+
+  // what the plus and the mark fill of their button, read off the drawn pixels: most of it, the same either way
+  #[test]
+  fn the_plus_and_the_mark_fill_most_of_their_button() {
+    for scale in [1.0f32, 1.5, 2.0] {
+      let mut t = Text::new(scale);
+      let mut imgs = Images::new(scale);
+      let h = imgs.px(crate::ui::res::EMOTE_PX);
+      let row = t.row(h);
+      let logo = Logo::new(crate::ui::logo::px(row));
+      let line = Line::default();
+      let mut b = bar(&line, &logo, None);
+      b.emote = h;
+      let area = Rect::new(0, 100, 400, height(&mut t, &b, 400));
+      let mut c = Canvas::new(400, 300);
+      draw(&mut c, &mut t, &mut imgs, area, &b);
+      // the box of what is not the button's own black, inside the button
+      let ink = |r: Rect| {
+        let drawn = |x: i32, y: i32| c.px[(y * c.w + x) as usize] != theme::bg();
+        let ys: Vec<i32> = (r.y..r.bottom()).filter(|&y| (r.x..r.right()).any(|x| drawn(x, y))).collect();
+        let xs: Vec<i32> = (r.x..r.right()).filter(|&x| (r.y..r.bottom()).any(|y| drawn(x, y))).collect();
+        (ys.last().unwrap() - ys[0] + 1, xs.last().unwrap() - xs[0] + 1)
+      };
+      for (name, r) in [("plus", upload_button(area, row)), ("mark", button(area, row))] {
+        let (ih, iw) = ink(r);
+        let (fh, fw) = (ih as f32 / r.h as f32, iw as f32 / r.w as f32);
+        println!("x{scale} {name}: ink {iw}x{ih} in {}x{} = {:.0}% x {:.0}%", r.w, r.h, fw * 100.0, fh * 100.0);
+        assert!(
+          (0.7..=0.82).contains(&fh) && (0.7..=0.82).contains(&fw),
+          "x{scale} {name}: fills {fw:.2} x {fh:.2} of its button"
+        );
       }
     }
   }

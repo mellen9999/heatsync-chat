@@ -118,6 +118,8 @@ pub struct Text {
   em: Option<i32>,
   // the height of a line holding a picture this tall, same lifetime as `em` (see `row`)
   row: Option<(u32, i32)>,
+  // a plain line's baseline and height, same lifetime (see `plain`): a caret is this tall on any line
+  plain: Option<(f32, f32)>,
   // widths of fixed labels, same lifetime as `em` (see `label_width`)
   labels: std::collections::HashMap<&'static str, i32>,
   // the same with trailing space counted (`full_width`), for the input bar's gutter (see `full_label_width`)
@@ -176,6 +178,7 @@ impl Text {
       locale: None,
       han: symbols::han("en"),
       em: None,
+      plain: None,
       row: None,
       labels: std::collections::HashMap::new(),
       fulls: std::collections::HashMap::new(),
@@ -218,6 +221,18 @@ impl Text {
     let row = self.layout("0", &[], &[strut(u64::MAX, 1, strut_px(h), strut_px(h))], f32::MAX).height().ceil() as i32;
     self.row = Some((h, row));
     row
+  }
+
+  // a line of plain text with nothing tall in it: where its baseline is and how tall it is. the caret is this tall
+  // on every line, so it is the same size on the first line's floor, with an emote, or without
+  pub fn plain(&mut self) -> (f32, f32) {
+    if let Some(p) = self.plain {
+      return p;
+    }
+    let l = self.layout("0", &[], &[], f32::MAX);
+    let p = l.lines().next().map_or((0.0, self.line_px), |ln| (ln.metrics().baseline, l.height()));
+    self.plain = Some(p);
+    p
   }
 
   // `row` as last measured (the bar was drawn before anything can be pointed at), for a hit test
@@ -296,6 +311,7 @@ impl Text {
   // size or font changed: what was measured is stale
   fn remeasure(&mut self) {
     self.row = None;
+    self.plain = None;
     self.em = None;
     self.labels.clear();
     self.fulls.clear();

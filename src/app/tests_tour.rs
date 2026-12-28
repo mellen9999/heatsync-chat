@@ -53,7 +53,9 @@ fn box_cursor(app: &mut App) -> bool {
   app.redraw();
   let r = app.input_area();
   let (fg, tall) = (crate::ui::theme::fg(), app.res.text.line_px as i32 - 4);
-  (r.x..r.right()).any(|x| {
+  // not the buttons' own marks at the right end (the plus is a tall bar)
+  let end = crate::ui::input_bar::upload_button(r, app.res.text.last_row()).x;
+  (r.x..end).any(|x| {
     let mut run = 0;
     (r.y..r.bottom()).any(|y| {
       run = if app.canvas.px[(y * app.canvas.w + x) as usize] == fg { run + 1 } else { 0 };

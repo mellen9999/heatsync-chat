@@ -24,6 +24,12 @@ impl Logo {
   }
 }
 
+// the mark's height on a button as tall as `row`: the art touches all four sides of its square, so its ink is three
+// quarters of the button (the plus beside it is drawn the same size)
+pub fn px(row: i32) -> u32 {
+  (row * 3 / 4).max(16) as u32
+}
+
 // the window icon: 96px rgba straight from the art
 pub fn window_rgba() -> Option<(Vec<u8>, u32)> {
   let d = decode(COLOR_96, 96).ok()?;

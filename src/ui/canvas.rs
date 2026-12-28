@@ -328,6 +328,16 @@ impl Canvas {
     self.px.iter().filter(|&&p| Self::shade(p, ink)).count()
   }
 
+  // `inked` without the pixels inside `skip` (the input bar's two buttons carry the logo, whose own colours are not
+  // the text being counted)
+  #[cfg(test)]
+  pub fn inked_outside(&self, skip: &[Rect], ink: u32) -> usize {
+    (0..self.h)
+      .flat_map(|y| (0..self.w).map(move |x| (x, y)))
+      .filter(|&(x, y)| !skip.iter().any(|r| r.contains(x, y)) && Self::shade(self.px[(y * self.w + x) as usize], ink))
+      .count()
+  }
+
   pub fn shade(p: u32, ink: u32) -> bool {
     p != 0
       && [16, 8, 0].iter().all(|&s| {

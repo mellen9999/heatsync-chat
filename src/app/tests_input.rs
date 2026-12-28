@@ -325,9 +325,14 @@ fn headless_input_chips() {
     }
   }
   let r = app.input_area();
+  let [logo, plus] = app.button_rects();
   let count = |app: &App, rgb| {
     (r.y..r.bottom())
-      .map(|y| (r.x..r.right()).filter(|&x| app.canvas.px[(y * 720 + x) as usize] == rgb).count())
+      .map(|y| {
+        (r.x..r.right())
+          .filter(|&x| !logo.contains(x, y) && !plus.contains(x, y) && app.canvas.px[(y * 720 + x) as usize] == rgb)
+          .count()
+      })
       .sum::<usize>()
   };
   // the base's square with the overlay's smaller square on it: one stack, not two pictures
@@ -589,7 +594,7 @@ fn words_past_the_limit_draw_red() {
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.resized(520, 300);
-  let red = |app: &App| app.canvas.inked(crate::ui::theme::red());
+  let red = |app: &App| app.text_inked(crate::ui::theme::red());
   // as typed: the cursor at the end, so the end is in view
   let typed = |app: &mut App, t: String| {
     app.line.set_text(t);
@@ -671,7 +676,7 @@ fn one_long_word_wraps_and_its_end_shows() {
   app.input_dirty = true;
   app.redraw();
   crate::bench::dump(&app.canvas);
-  assert!(app.canvas.inked(crate::ui::theme::red()) > 0, "the tail past 500 is in view");
+  assert!(app.text_inked(crate::ui::theme::red()) > 0, "the tail past 500 is in view");
 }
 
 // an overlay typed after a lone emoji stacks on it in the box too (🏙 fog0), like a chat line:
@@ -1188,7 +1193,9 @@ fn a_typed_emoji_overlay_is_drawn_as_the_stack_not_the_words() {
   let spaced = draw("🔥 🌐0 ", end + 1, false);
   let words = draw("🔥 🌐0", "🔥 🌐".len(), false);
   // only the caret differs from the stack a space leaves; the words are another picture entirely
-  assert!(apart(&at_end, &spaced) < 100, "the stack: {} px off", apart(&at_end, &spaced));
+  // (the caret by the stack is a whole row tall, by a letter a text line: two carets of at most a row, 2px wide)
+  let carets = 4 * 40;
+  assert!(apart(&at_end, &spaced) <= carets, "the stack: {} px off", apart(&at_end, &spaced));
   assert_eq!(apart(&at_end, &tabbed), 0, "tab changes nothing");
   assert!(apart(&at_end, &words) > 300, "the words: {} px off", apart(&at_end, &words));
 }
