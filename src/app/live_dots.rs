@@ -56,11 +56,10 @@ impl App {
     for (p, asked, live) in answers {
       if let Some(live) = live {
         changed |= self.live.answer(p, &asked, &live);
-        // a device with no heatsync login is sent no frames for its tabs' channels: what changed between two answers
-        // is their went-live, switched-to and went-offline rows (an account's come as frames)
-        if self.me.is_none() {
-          lines.extend(self.live.rows.answer(p, &asked, &live, &facts.games, &facts.unknown));
-        }
+        // a room's frames come only when the server can watch that channel (a device with no heatsync login is sent
+        // none): what changed between two answers is the tabs' went-live, switched-to and went-offline rows, and what
+        // a frame already said is not said again (`Rows::tell`)
+        lines.extend(self.live.rows.answer(p, &asked, &live, &facts.games, &facts.unknown));
       }
     }
     for l in lines {

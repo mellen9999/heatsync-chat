@@ -1,8 +1,9 @@
-// went-live / switched-to / went-offline rows of the channels open as tabs, for a device with no heatsync login:
-// heatsync's public live-status (the red dot's poll) names who is live and, on a newer server, the game each is
-// playing, and what changed between two answers is told as the same lines the socket's frames make. a signed-in
-// account is sent these as frames, and a room's own frames come only when the server can ask about that channel,
-// so a tab on a channel nobody else is watching would sit silent through its go-live and its switches. pure: no net
+// went-live / switched-to / went-offline rows of the channels open as tabs, signed in or not: heatsync's public
+// live-status (the red dot's poll) names who is live and, on a newer server, the game each is playing, and what
+// changed between two answers is told as the same lines the socket's frames make. a room's own frames come only
+// when the server can ask about that channel (and a device with no login is sent none), so a tab on a channel
+// nobody else is watching would sit silent through its go-live and its switches; a frame and an answer never say
+// one event twice (`tell`). pure: no net
 use std::collections::{HashMap, HashSet};
 
 use super::message::Platform;
@@ -104,6 +105,21 @@ impl Rows {
   // to be on. a go-live names its game, a sign-off forgets it
   pub fn tell(&mut self, l: &Line) -> bool {
     let k: Key = (l.platform, l.channel.to_ascii_lowercase().into());
+    // a go-live or sign-off said by a frame moves the book of a channel it reads, so the next answer does not say it
+    // again (a signed-in account is sent frames and reads the answers too)
+    if self.seen.contains(&k) {
+      match l.tone {
+        Tone::Online => {
+          self.missed.remove(&k);
+          self.live.insert(k.clone(), l.game.clone());
+        }
+        Tone::Offline => {
+          self.missed.remove(&k);
+          self.live.remove(&k);
+        }
+        _ => {}
+      }
+    }
     match l.tone {
       Tone::Switch | Tone::Online if !l.game.is_empty() => {
         if l.tone == Tone::Switch && self.said.get(&k).is_some_and(|g| *g == l.game) {
@@ -188,6 +204,17 @@ mod tests {
     assert!(r.tell(&line("Heretic")), "a sign-off forgets it");
     assert!(r.tell(&Line::went_live(Platform::Twitch, "x_q", "Chess")));
     assert!(!r.tell(&line("Chess")), "a go-live names its game too");
+  }
+
+  #[test]
+  fn a_go_live_or_sign_off_a_frame_said_is_not_said_again_by_the_next_answer() {
+    let mut r = Rows::default();
+    said(&mut r, &["x_q"], &[], &[]);
+    r.tell(&Line::went_live(Platform::Twitch, "x_q", "Chess"));
+    assert!(said(&mut r, &["x_q"], &["x_q"], &[("x_q", "Chess")]).is_empty(), "the frame went first");
+    r.tell(&Line::went_offline(Platform::Twitch, "x_q"));
+    assert!(said(&mut r, &["x_q"], &[], &[]).is_empty());
+    assert!(said(&mut r, &["x_q"], &[], &[]).is_empty(), "two answers, and still nothing: the frame said it");
   }
 
   #[test]
