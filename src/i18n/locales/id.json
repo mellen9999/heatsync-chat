@@ -2048,8 +2048,6 @@
  "settings.updates.tip": "cari versi baru di github tiap beberapa jam; tombol ↑ di bar tab memasangnya dengan satu klik",
  "settings.vi.label": "mode vi",
  "settings.vi.tip": "tombol vim di kotak pesan, space lalu tombol untuk chat",
- "settings.whisper_toast.label": "toast whisper",
- "settings.whisper_toast.tip": "toast popup saat whisper atau dm masuk ketika kamu di tab lain — klik untuk lompat ke whisper",
  "settings.zebra.label": "garis zebra",
  "settings.zebra.tip": "bayangan baris bergantian",
  "settings.zoom.label": "zoom",

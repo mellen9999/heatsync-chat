@@ -2070,8 +2070,6 @@
  "settings.updates.tip": "шукати нову версію на github кожні кілька годин; кнопка ↑ у смузі вкладок встановлює її одним кліком",
  "settings.vi.label": "vi режим",
  "settings.vi.tip": "клавіші vim у полі повідомлення, space і потім клавіша для чату",
- "settings.whisper_toast.label": "сповіщення про шепіт",
- "settings.whisper_toast.tip": "спливаюче сповіщення, коли шепіт чи dm приходить, поки ти на іншій вкладці — клікни, щоб перейти до шепоту",
  "settings.zebra.label": "зебра-смуги",
  "settings.zebra.tip": "чергуване затінення рядків",
  "settings.zoom.label": "масштаб",

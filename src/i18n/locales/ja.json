@@ -2048,8 +2048,6 @@
  "settings.updates.tip": "数時間ごとに github で新バージョンを確認。タブバーの ↑ ボタンでワンクリックでインストール",
  "settings.vi.label": "viモード",
  "settings.vi.tip": "入力欄は vim キー、チャットは space の後にキー",
- "settings.whisper_toast.label": "whisper トースト",
- "settings.whisper_toast.tip": "他のタブにいるときに whisper や dm が届いたらポップアップ表示 — クリックで whisper へ移動",
  "settings.zebra.label": "交互シェーディング",
  "settings.zebra.tip": "交互の行シェーディング",
  "settings.zoom.label": "ズーム",

@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "naghahanap ng bagong bersyon sa github kada ilang oras; ang ↑ button sa tab bar ay nag-i-install nito sa isang click",
  "settings.vi.label": "vi mode",
  "settings.vi.tip": "vim keys sa message box, space tapos isang key para sa chat",
- "settings.whisper_toast.label": "toast ng whisper",
- "settings.whisper_toast.tip": "popup toast kapag may dumating na whisper o dm habang nasa ibang tab ka — i-click para pumunta sa whispers",
  "settings.zebra.label": "zebra stripes",
  "settings.zebra.tip": "alternating na row shading",
  "settings.zoom.label": "zoom",

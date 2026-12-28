@@ -2070,8 +2070,6 @@
  "settings.updates.tip": "každých pár hodin hledat novou verzi na githubu; tlačítko ↑ v liště tabů ji nainstaluje jedním klikem",
  "settings.vi.label": "vi režim",
  "settings.vi.tip": "vim klávesy v poli zprávy, mezerník a klávesa pro chat",
- "settings.whisper_toast.label": "toast pro whisper",
- "settings.whisper_toast.tip": "vyskakovací toast, když přijde whisper nebo dm a jsi na jiném tabu — kliknutím skočíš na whispery",
  "settings.zebra.label": "střídavé řádky",
  "settings.zebra.tip": "střídavé stínování řádků",
  "settings.zoom.label": "zoom",

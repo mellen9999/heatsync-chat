@@ -2048,8 +2048,6 @@
  "settings.updates.tip": "ตรวจหาเวอร์ชันใหม่บน github ทุกไม่กี่ชั่วโมง ปุ่ม ↑ บนแถบแท็บติดตั้งได้ในคลิกเดียว",
  "settings.vi.label": "โหมด vi",
  "settings.vi.tip": "ปุ่ม vim บนช่องพิมพ์ space แล้วตามด้วยปุ่มสำหรับแชท",
- "settings.whisper_toast.label": "ป๊อปอัปกระซิบ",
- "settings.whisper_toast.tip": "ป๊อปอัปเมื่อมีกระซิบหรือ dm เข้ามาขณะคุณอยู่แท็บอื่น — คลิกเพื่อไปที่กระซิบ",
  "settings.zebra.label": "ลายม้าลาย",
  "settings.zebra.tip": "เงาแถวสลับกัน",
  "settings.zoom.label": "ซูม",

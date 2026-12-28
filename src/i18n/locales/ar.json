@@ -2103,8 +2103,6 @@
  "settings.updates.tip": "يبحث عن إصدار جديد على github كل بضع ساعات؛ زر ↑ على شريط التبويبات يثبّته بنقرة",
  "settings.vi.label": "وضع vi",
  "settings.vi.tip": "مفاتيح vim على خانة الرسالة، و space ثم مفتاح للدردشة",
- "settings.whisper_toast.label": "تنبيه whisper",
- "settings.whisper_toast.tip": "تنبيه منبثق عند وصول whisper أو dm وأنت في تبويب آخر — انقر للانتقال إلى whispers",
  "settings.zebra.label": "تظليل متبادل",
  "settings.zebra.tip": "تظليل صفوف متناوب",
  "settings.zoom.label": "التكبير",

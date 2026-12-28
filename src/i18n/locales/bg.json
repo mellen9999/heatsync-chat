@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "търси нова версия в github на няколко часа; бутон ↑ в лентата с табове я инсталира с един клик",
  "settings.vi.label": "vi режим",
  "settings.vi.tip": "vim клавиши в полето за съобщение, space после клавиш за чата",
- "settings.whisper_toast.label": "toast за whisper",
- "settings.whisper_toast.tip": "изскачащ toast, когато пристигне whisper или dm, докато си в друг таб — клик за скок към whispers",
  "settings.zebra.label": "зебра редове",
  "settings.zebra.tip": "редуващо се засенчване на редове",
  "settings.zoom.label": "мащаб",

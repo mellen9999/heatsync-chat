@@ -2070,8 +2070,6 @@
  "settings.updates.tip": "חפש גרסה חדשה ב-github כל כמה שעות; כפתור ↑ בסרגל הלשוניות מתקין אותה בקליק אחד",
  "settings.vi.label": "מצב vi",
  "settings.vi.tip": "מקשי vim בתיבת ההודעה, space ואז מקש לצ'אט",
- "settings.whisper_toast.label": "טוסט whisper",
- "settings.whisper_toast.tip": "טוסט קופץ כשמגיע whisper או dm בזמן שאתה בלשונית אחרת — לחץ עליו כדי לקפוץ ל-whispers",
  "settings.zebra.label": "פסי זברה",
  "settings.zebra.tip": "הצללת שורות לסירוגין",
  "settings.zoom.label": "זום",

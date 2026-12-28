@@ -2048,8 +2048,6 @@
  "settings.updates.tip": "tìm phiên bản mới trên github vài giờ một lần; nút ↑ trên thanh tab cài nó chỉ bằng một cú bấm",
  "settings.vi.label": "chế độ vi",
  "settings.vi.tip": "phím vim trong ô tin nhắn, space rồi một phím cho chat",
- "settings.whisper_toast.label": "thông báo whisper",
- "settings.whisper_toast.tip": "toast bật lên khi có whisper hoặc dm đến lúc bạn đang ở tab khác — bấm để chuyển tới whisper",
  "settings.zebra.label": "vạch ngựa vằn",
  "settings.zebra.tip": "tô màu xen kẽ các hàng",
  "settings.zoom.label": "thu phóng",

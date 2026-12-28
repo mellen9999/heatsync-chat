@@ -2070,8 +2070,6 @@
  "settings.updates.tip": "caută o versiune nouă pe github la câteva ore; un buton ↑ pe bara de taburi o instalează dintr-un click",
  "settings.vi.label": "mod vi",
  "settings.vi.tip": "taste vim în câmpul de mesaj, space apoi o tastă pentru chat",
- "settings.whisper_toast.label": "notificare whisper",
- "settings.whisper_toast.tip": "notificare popup când sosește un whisper sau dm cât ești pe alt tab — click pe ea ca să sari la whisper-uri",
  "settings.zebra.label": "dungi zebră",
  "settings.zebra.tip": "umbrire alternativă a rândurilor",
  "settings.zoom.label": "zoom",

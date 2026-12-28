@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "busca una versión nueva en github cada pocas horas; un botón ↑ en la barra de pestañas la instala con un clic",
  "settings.vi.label": "modo vi",
  "settings.vi.tip": "teclas vim en el cuadro de mensaje, espacio y luego una tecla para el chat",
- "settings.whisper_toast.label": "aviso de susurro",
- "settings.whisper_toast.tip": "toast emergente cuando llega un susurro o dm mientras estás en otra pestaña — haz clic para ir a los susurros",
  "settings.zebra.label": "filas alternadas",
  "settings.zebra.tip": "sombreado alternado de filas",
  "settings.zoom.label": "zoom",

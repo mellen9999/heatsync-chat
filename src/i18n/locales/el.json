@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "ψάχνει νέα έκδοση στο github κάθε λίγες ώρες· ένα κουμπί ↑ στη μπάρα καρτελών την εγκαθιστά με ένα κλικ",
  "settings.vi.label": "λειτουργία vi",
  "settings.vi.tip": "πλήκτρα vim στο πλαίσιο μηνύματος, space και μετά πλήκτρο για το chat",
- "settings.whisper_toast.label": "toast whisper",
- "settings.whisper_toast.tip": "toast όταν έρχεται whisper ή dm ενώ είσαι σε άλλη καρτέλα — κλικ για να πας στα whispers",
  "settings.zebra.label": "ζέβρα γραμμές",
  "settings.zebra.tip": "εναλλακτική σκίαση γραμμών",
  "settings.zoom.label": "ζουμ",

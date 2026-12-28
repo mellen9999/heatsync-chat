@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "cherche une nouvelle version sur github toutes les quelques heures ; un bouton ↑ dans la barre d'onglets l'installe en un clic",
  "settings.vi.label": "mode vi",
  "settings.vi.tip": "touches vim dans la zone de message, espace puis une touche pour le chat",
- "settings.whisper_toast.label": "toast de chuchotement",
- "settings.whisper_toast.tip": "toast quand un whisper ou dm arrive pendant que tu es sur un autre onglet — clique dessus pour aller aux whispers",
  "settings.zebra.label": "lignes alternées",
  "settings.zebra.tip": "ombrage alterné des lignes",
  "settings.zoom.label": "zoom",

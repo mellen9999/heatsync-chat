@@ -308,8 +308,6 @@ pub struct Settings {
   pub feed_op: bool,
   pub feed_mop: bool,
   pub feed_re: bool,
-  // a whisper or dm while you are on another tab: a toast line (default on, this device only: the extension retired whisperToast 12-22)
-  pub whisper_toast: bool,
   // inline pictures under chat lines. default on, like the ext (mediaEmbedsEnabled)
   pub media: bool,
   // a preview card under a line for a link to a site heatsync previews. default on, like the ext (linkPreviewsEnabled)
@@ -440,7 +438,6 @@ impl Default for Settings {
       feed_op: true,
       feed_mop: true,
       feed_re: true,
-      whisper_toast: true,
       media: true,
       link_previews: true,
       links: true,
@@ -720,13 +717,14 @@ impl Settings {
 
 // settings that are gone: a file that still holds one is rewritten without it, and a synced value is never read.
 // the feed tags in chat are always shown now. no cut key is ever read back
-const RETIRED: [&str; 9] = [
+const RETIRED: [&str; 10] = [
   "emote_size",
   "emoji_size",
   "text_badges",
   "stream_stats",
   "paint_motion",
   "inline_dm",
+  "whisper_toast",
   "inline_op",
   "inline_mop",
   "inline_re",
@@ -1022,7 +1020,6 @@ mod tests {
         feed_op: true,
         feed_mop: true,
         feed_re: true,
-        whisper_toast: true,
         media: true,
         link_previews: true,
         links: true,
@@ -1165,7 +1162,7 @@ mod tests {
   #[test]
   fn the_cut_switches_are_ignored_and_never_written_back() {
     let old = "vi=true\nemote_size=4x\nemoji_size=4x\ntext_badges=true\nstream_stats=false\npaint_motion=false\n\
-               inline_dm=true\ninline_op=false\ninline_mop=false\ninline_re=false\nzebra=false\n";
+               inline_dm=true\nwhisper_toast=false\ninline_op=false\ninline_mop=false\ninline_re=false\nzebra=false\n";
     let s = Settings::parse(old);
     // everything else kept, each cut one at today's default
     assert_eq!(s, Settings { vi: true, zebra: false, ..Settings::default() });
@@ -1182,6 +1179,7 @@ mod tests {
       "/streamstats",
       "/paintmotion",
       "/inlinedm",
+      "/whispertoast",
       "/inlineop",
       "/inlinemop",
       "/inlinere",
@@ -1202,6 +1200,7 @@ mod tests {
       "stream_stats",
       "paint_motion",
       "inline_dm",
+      "whisper_toast",
       "inline_op",
       "inline_mop",
       "inline_re",

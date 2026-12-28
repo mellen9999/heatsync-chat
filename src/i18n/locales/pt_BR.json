@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "procura uma nova versão no github a cada poucas horas; um botão ↑ na barra de abas instala com um clique",
  "settings.vi.label": "modo vi",
  "settings.vi.tip": "teclas vim na caixa de mensagem, espaço e depois uma tecla para o chat",
- "settings.whisper_toast.label": "aviso de sussurro",
- "settings.whisper_toast.tip": "popup quando um sussurro ou dm chega enquanto você está em outra aba — clique para ir aos sussurros",
  "settings.zebra.label": "listras zebra",
  "settings.zebra.tip": "sombreamento alternado de linhas",
  "settings.zoom.label": "zoom",

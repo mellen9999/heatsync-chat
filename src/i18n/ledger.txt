@@ -2214,8 +2214,6 @@ settings.updates.label	3356c1e6	5535d4b4
 settings.updates.tip	831c6f41	443cd089
 settings.vi.label	3d9d4353	78a50f7e
 settings.vi.tip	05730d58	6aa37a16
-settings.whisper_toast.label	85642afe	afdc0f26
-settings.whisper_toast.tip	14e09260	0b68d93a
 settings.zebra.label	e15fb497	44537a35
 settings.zebra.tip	9b06b324	b9775f86
 settings.zoom.label	df92e232	814c5d9d

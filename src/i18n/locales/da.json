@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "led efter en ny version på github hver få timer; en ↑-knap på fanebjælken installerer den med ét klik",
  "settings.vi.label": "vi-tilstand",
  "settings.vi.tip": "vim-taster i beskedfeltet, mellemrum så en tast til chatten",
- "settings.whisper_toast.label": "whisper-toast",
- "settings.whisper_toast.tip": "popup-toast når en whisper eller dm ankommer mens du er på en anden fane — klik på den for at hoppe til whispers",
  "settings.zebra.label": "zebra-striber",
  "settings.zebra.tip": "skiftende række-skyggelægning",
  "settings.zoom.label": "zoom",

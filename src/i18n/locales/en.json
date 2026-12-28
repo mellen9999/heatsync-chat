@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "look for a new version on github every few hours; a ↑ button on the tab bar installs it in one click",
  "settings.vi.label": "vi mode",
  "settings.vi.tip": "vim keys on the message box, space then a key for the chat",
- "settings.whisper_toast.label": "whisper toast",
- "settings.whisper_toast.tip": "popup toast when a whisper or dm arrives while you are on another tab — click it to jump to whispers",
  "settings.zebra.label": "zebra striping",
  "settings.zebra.tip": "alternating row shading",
  "settings.zoom.label": "zoom",

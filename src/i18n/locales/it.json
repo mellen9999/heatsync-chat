@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "cerca una nuova versione su github ogni poche ore; un pulsante ↑ nella barra dei tab la installa con un clic",
  "settings.vi.label": "modalità vi",
  "settings.vi.tip": "tasti vim nella casella messaggio, space poi un tasto per la chat",
- "settings.whisper_toast.label": "toast whisper",
- "settings.whisper_toast.tip": "toast popup quando arriva un whisper o un dm mentre sei in un'altra scheda — cliccalo per andare ai whisper",
  "settings.zebra.label": "righe alternate",
  "settings.zebra.tip": "ombreggiatura alternata delle righe",
  "settings.zoom.label": "zoom",

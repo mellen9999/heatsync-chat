@@ -244,7 +244,7 @@ macro_rules! pick {
   };
 }
 
-pub static DEFS: [Def; 102] = [
+pub static DEFS: [Def; 101] = [
   Def {
     id: "font_family",
     cmd: Some("/font"),
@@ -1039,19 +1039,6 @@ pub static DEFS: [Def; 102] = [
     alias: "streamer mode sound mute",
     ctl: pill!(streamer_sounds),
     fx: Fx::None,
-    wire: Wire::None,
-  },
-  Def {
-    id: "whisper_toast",
-    cmd: Some("/whispertoast"),
-    cat: Cat::Notifs,
-    section: "whispers",
-    label: "whisper toast",
-    tip: "popup toast when a whisper or dm arrives while you are on another tab — click it to jump to whispers",
-    alias: "whisperToast dm popup",
-    ctl: pill!(whisper_toast),
-    fx: Fx::None,
-    // whisperToast left the shared catalog 12-22 (the site and the extension always show a row): this device's switch
     wire: Wire::None,
   },
   Def {

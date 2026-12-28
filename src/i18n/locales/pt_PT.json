@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "procura uma versão nova no github a cada poucas horas; um botão ↑ na barra de separadores instala-a com um clique",
  "settings.vi.label": "modo vi",
  "settings.vi.tip": "teclas vim na caixa de mensagem, espaço e depois uma tecla para o chat",
- "settings.whisper_toast.label": "aviso de whisper",
- "settings.whisper_toast.tip": "aviso popup quando chega um whisper ou dm e estás noutro separador — clica para ires aos whispers",
  "settings.zebra.label": "linhas alternadas",
  "settings.zebra.tip": "sombreamento alternado de linhas",
  "settings.zoom.label": "zoom",

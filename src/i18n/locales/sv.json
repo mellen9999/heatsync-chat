@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "leta efter en ny version på github var några timmar; en ↑-knapp i flikraden installerar den med ett klick",
  "settings.vi.label": "vi-läge",
  "settings.vi.tip": "vim-tangenter i meddelanderutan, space sen en tangent för chatten",
- "settings.whisper_toast.label": "viskningstoast",
- "settings.whisper_toast.tip": "toast när en viskning eller dm kommer medan du är på en annan flik — klicka för att hoppa till viskningar",
  "settings.zebra.label": "zebraränder",
  "settings.zebra.tip": "växlande radskuggning",
  "settings.zoom.label": "zoom",

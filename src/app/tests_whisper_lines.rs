@@ -83,13 +83,23 @@ fn nothing_shows_in_a_chat_for_history_or_on_the_whispers_tab() {
   assert_eq!(lines(&a).iter().filter(|l| l.contains("here")).count(), 1, "one row, no chat copy of it");
 }
 
+// the popup switch is gone: an old settings file that still holds it loads clean (not set aside, nobody signed out),
+// and the whisper is a row whatever it said
 #[test]
-fn no_switch_is_read_the_old_whisper_toast_one_changes_nothing() {
-  let mut a = app();
-  a.set.whisper_toast = false;
-  let before = lines(&a).len();
-  a.on_whispers(vec![dm(2, "Bob", "quiet")], true);
-  assert_eq!(lines(&a).len(), before + 1);
+fn an_old_config_with_the_toast_key_loads_and_the_whisper_is_still_a_row() {
+  use crate::{model::settings::Settings, store};
+  for old in ["whisper_toast=false\n", "vi=true\nwhisper_toast=true\n"] {
+    store::write("settings", old).unwrap();
+    let s = Settings::load();
+    assert_eq!(s.vi, old.contains("vi=true"));
+    assert!(store::take_notes().is_empty(), "not set aside, not an error: {old:?}");
+    assert!(!store::read("settings").unwrap().contains("whisper_toast"), "the key is dropped from the file");
+    let mut a = app();
+    a.set = s;
+    let before = lines(&a).len();
+    a.on_whispers(vec![dm(2, "Bob", "quiet")], true);
+    assert_eq!(lines(&a).len(), before + 1, "{old:?}");
+  }
 }
 
 fn every_line(a: &App) -> String {

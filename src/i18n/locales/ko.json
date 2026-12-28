@@ -2048,8 +2048,6 @@
  "settings.updates.tip": "몇 시간마다 github에서 새 버전 확인; 탭 바의 ↑ 버튼으로 한 번에 설치",
  "settings.vi.label": "vi 모드",
  "settings.vi.tip": "입력창에서 vim 키, 채팅은 space 다음 키",
- "settings.whisper_toast.label": "whisper 토스트",
- "settings.whisper_toast.tip": "다른 탭에 있을 때 whisper나 dm이 오면 팝업 토스트 — 누르면 whisper로 이동",
  "settings.zebra.label": "줄무늬 배경",
  "settings.zebra.tip": "교번 행 음영",
  "settings.zoom.label": "확대/축소",

@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "birkaç saatte bir github'da yeni sürüm arar; sekme çubuğundaki ↑ düğmesi tek tıkla kurar",
  "settings.vi.label": "vi modu",
  "settings.vi.tip": "mesaj kutusunda vim tuşları, sohbet için space sonra bir tuş",
- "settings.whisper_toast.label": "fısıltı bildirimi",
- "settings.whisper_toast.tip": "başka sekmedeyken fısıltı veya dm gelince açılan bildirim — tıkla, fısıltılara atla",
  "settings.zebra.label": "zebra çizgileri",
  "settings.zebra.tip": "dönüşümlü satır gölgelendirme",
  "settings.zoom.label": "yakınlaştırma",

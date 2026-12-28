@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "हर कुछ घंटों में github पर नया संस्करण देखो; टैब बार का ↑ बटन एक क्लिक में इंस्टॉल करता है",
  "settings.vi.label": "vi मोड",
  "settings.vi.tip": "मैसेज बॉक्स में vim कीज़, चैट के लिए space फिर एक की",
- "settings.whisper_toast.label": "whisper टोस्ट",
- "settings.whisper_toast.tip": "दूसरे टैब पर रहते हुए whisper या dm आए तो पॉपअप टोस्ट — क्लिक करके whispers पर जाओ",
  "settings.zebra.label": "ज़ेब्रा धारियां",
  "settings.zebra.tip": "वैकल्पिक पंक्ति छायांकन",
  "settings.zoom.label": "ज़ूम",

@@ -2070,8 +2070,6 @@
  "settings.updates.tip": "každých pár hodín hľadá novú verziu na githube; tlačidlo ↑ v lište kariet ju nainštaluje jedným klikom",
  "settings.vi.label": "vi režim",
  "settings.vi.tip": "vim klávesy v poli správy, medzerník a potom kláves pre chat",
- "settings.whisper_toast.label": "toast pre šepot",
- "settings.whisper_toast.tip": "vyskakovací toast, keď príde šepot alebo dm, kým si na inej karte — klikni naň a skočíš na šepoty",
  "settings.zebra.label": "striedavé riadky",
  "settings.zebra.tip": "striedajúce sa tieňovanie riadkov",
  "settings.zoom.label": "zoom",

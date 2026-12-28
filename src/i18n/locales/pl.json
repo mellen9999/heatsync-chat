@@ -2070,8 +2070,6 @@
  "settings.updates.tip": "szuka nowej wersji na github co kilka godzin; przycisk ↑ na pasku kart instaluje ją jednym kliknięciem",
  "settings.vi.label": "tryb vi",
  "settings.vi.tip": "klawisze vim w polu wiadomości, spacja i klawisz dla czatu",
- "settings.whisper_toast.label": "powiadomienie o whisperze",
- "settings.whisper_toast.tip": "wyskakujące powiadomienie, gdy przyjdzie whisper lub dm, a jesteś na innej karcie — kliknij, żeby przejść do whisperów",
  "settings.zebra.label": "naprzemienne tła",
  "settings.zebra.tip": "naprzemienne cieniowanie wierszy",
  "settings.zoom.label": "zoom",

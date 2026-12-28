@@ -2048,8 +2048,6 @@
  "settings.updates.tip": "每隔幾小時到 github 檢查新版本；分頁列上的 ↑ 按鈕可一鍵安裝",
  "settings.vi.label": "vi 模式",
  "settings.vi.tip": "訊息框使用 vim 按鍵，聊天用 space 加一個鍵",
- "settings.whisper_toast.label": "私語提示",
- "settings.whisper_toast.tip": "當你在其他分頁時收到私語或 dm，彈出提示 — 點擊跳轉到私語",
  "settings.zebra.label": "斑馬條紋",
  "settings.zebra.tip": "交替列背景色",
  "settings.zoom.label": "縮放",

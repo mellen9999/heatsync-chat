@@ -2048,8 +2048,6 @@
  "settings.updates.tip": "每隔几小时在 github 查找新版本；标签栏上的 ↑ 按钮可一键安装",
  "settings.vi.label": "vi 模式",
  "settings.vi.tip": "输入框使用 vim 按键，聊天区先按空格再按键",
- "settings.whisper_toast.label": "悄悄话提示",
- "settings.whisper_toast.tip": "当你在其他标签页时收到悄悄话或 dm，弹出提示 — 点击跳转到悄悄话",
  "settings.zebra.label": "斑马纹背景",
  "settings.zebra.tip": "交替行背景色",
  "settings.zoom.label": "缩放",

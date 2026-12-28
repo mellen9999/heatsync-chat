@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "zoek elke paar uur op github naar een nieuwe versie; een ↑-knop op de tabbalk installeert hem met één klik",
  "settings.vi.label": "vi-modus",
  "settings.vi.tip": "vim-toetsen in het berichtvak, spatie en dan een toets voor de chat",
- "settings.whisper_toast.label": "fluistermelding",
- "settings.whisper_toast.tip": "popupmelding als er een whisper of dm binnenkomt terwijl je op een andere tab zit — klik erop om naar whispers te springen",
  "settings.zebra.label": "zebra-strepen",
  "settings.zebra.tip": "afwisselende rijschaduw",
  "settings.zoom.label": "zoom",

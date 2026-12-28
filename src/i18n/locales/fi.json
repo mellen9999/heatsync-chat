@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "etsi uutta versiota githubista muutaman tunnin välein; välilehtipalkin ↑-nappi asentaa sen yhdellä klikkauksella",
  "settings.vi.label": "vi-tila",
  "settings.vi.tip": "vim-näppäimet viestikentässä, space ja sitten näppäin chatille",
- "settings.whisper_toast.label": "whisper-ilmoitus",
- "settings.whisper_toast.tip": "ponnahdusilmoitus kun whisper tai dm saapuu ollessasi toisella välilehdellä — klikkaa hypätäksesi whispereihin",
  "settings.zebra.label": "seepraraidat",
  "settings.zebra.tip": "vuorotteleva rivien varjostus",
  "settings.zoom.label": "zoom",

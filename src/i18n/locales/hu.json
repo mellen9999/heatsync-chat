@@ -2059,8 +2059,6 @@
  "settings.updates.tip": "néhány óránként új verziót keres a githubon; a tabsáv ↑ gombja egy kattintással telepíti",
  "settings.vi.label": "vi mód",
  "settings.vi.tip": "vim billentyűk az üzenetmezőn, space majd egy billentyű a chathez",
- "settings.whisper_toast.label": "whisper értesítés",
- "settings.whisper_toast.tip": "felugró értesítés, ha whisper vagy dm érkezik, miközben másik lapon vagy — kattints rá, hogy a whisperekre ugorj",
  "settings.zebra.label": "zebra csíkok",
  "settings.zebra.tip": "felváltva sorárnyékolás",
  "settings.zoom.label": "zoom",
