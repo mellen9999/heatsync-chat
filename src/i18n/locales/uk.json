@@ -286,6 +286,7 @@
  "app.net.removed_line": "повідомлення видалено",
  "app.net.removed_line_of": "повідомлення від {who} видалено",
  "app.net.timed_out": "{who} у таймауті на {secs}с",
+ "app.net.timed_out_for": "{who} у таймауті на {dur}",
  "app.net.timed_out_open": "{who} у таймауті",
  "app.net.yt_chat_off": "youtube: чат вимкнено",
  "app.net.yt_ended": "youtube: стрім завершено",

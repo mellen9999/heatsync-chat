@@ -286,6 +286,7 @@
  "app.net.removed_line": "mesaj silindi",
  "app.net.removed_line_of": "{who} kullanıcısının mesajı silindi",
  "app.net.timed_out": "{who} {secs}sn timeout'a alındı",
+ "app.net.timed_out_for": "{who} {dur} timeout'a alındı",
  "app.net.timed_out_open": "{who} timeout'a alındı",
  "app.net.yt_chat_off": "youtube: sohbet kapalı",
  "app.net.yt_ended": "youtube: yayın bitti",

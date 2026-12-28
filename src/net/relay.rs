@@ -456,10 +456,10 @@ mod tests {
     assert!(!m.kind.said());
     let kicks = json!({"username": "amy", "amount": 500, "giftName": "rage", "message": ""});
     let m = kick_event(&kicks, true).unwrap();
-    assert_eq!((m.kind, m.notice(), &*m.body), (Kind::System, Notice::Bits, "amy gifted 500 KICKs (rage)"));
+    assert_eq!((m.kind, m.notice(), &*m.body), (Kind::System, Notice::Bits, "amy gifted 500 kicks (rage)!"));
     let kicks = json!({"username": "amy", "amount": 5, "giftName": "", "message": "gg\nwp"});
     let m = kick_event(&kicks, true).unwrap();
-    assert_eq!((m.kind, m.system.as_deref(), &*m.body), (Kind::Event, Some("amy gifted 5 KICKs"), "gg wp"));
+    assert_eq!((m.kind, m.system.as_deref(), &*m.body), (Kind::Event, Some("amy gifted 5 kicks!"), "gg wp"));
     assert!(kick_event(&json!({"username": "a b", "amount": 5}), true).is_none());
     assert!(kick_event(&json!({"username": "amy", "amount": 0}), true).is_none());
     assert!(kick_event(&json!({"username": "amy", "amount": -3}), true).is_none());

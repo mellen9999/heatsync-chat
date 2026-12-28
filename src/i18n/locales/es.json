@@ -286,6 +286,7 @@
  "app.net.removed_line": "mensaje eliminado",
  "app.net.removed_line_of": "mensaje de {who} borrado",
  "app.net.timed_out": "{who} con timeout por {secs}s",
+ "app.net.timed_out_for": "{who} con timeout por {dur}",
  "app.net.timed_out_open": "{who} con timeout",
  "app.net.yt_chat_off": "youtube: el chat está apagado",
  "app.net.yt_ended": "youtube: el directo terminó",

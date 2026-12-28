@@ -286,6 +286,7 @@
  "app.net.removed_line": "تم حذف الرسالة",
  "app.net.removed_line_of": "حُذفت رسالة من {who}",
  "app.net.timed_out": "{who} في timeout لمدة {secs}ث",
+ "app.net.timed_out_for": "{who} في timeout لمدة {dur}",
  "app.net.timed_out_open": "{who} في timeout",
  "app.net.yt_chat_off": "youtube: الدردشة متوقفة",
  "app.net.yt_ended": "youtube: انتهى البث",

@@ -286,6 +286,7 @@
  "app.net.removed_line": "ההודעה נמחקה",
  "app.net.removed_line_of": "הודעה מ-{who} נמחקה",
  "app.net.timed_out": "{who} ב-timeout ל-{secs} שניות",
+ "app.net.timed_out_for": "{who} ב-timeout ל-{dur}",
  "app.net.timed_out_open": "{who} ב-timeout",
  "app.net.yt_chat_off": "youtube: הצ׳אט כבוי",
  "app.net.yt_ended": "youtube: ה-stream הסתיים",

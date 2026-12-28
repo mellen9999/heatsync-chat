@@ -286,6 +286,7 @@
  "app.net.removed_line": "संदेश हटाया गया",
  "app.net.removed_line_of": "{who} का मैसेज हटाया गया",
  "app.net.timed_out": "{who} को {secs}s के लिए timeout",
+ "app.net.timed_out_for": "{who} को {dur} के लिए timeout",
  "app.net.timed_out_open": "{who} को timeout",
  "app.net.yt_chat_off": "youtube: चैट बंद है",
  "app.net.yt_ended": "youtube: स्ट्रीम खत्म",

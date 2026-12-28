@@ -286,6 +286,7 @@
  "app.net.removed_line": "melding slettet",
  "app.net.removed_line_of": "melding fra {who} slettet",
  "app.net.timed_out": "{who} fikk timeout i {secs}s",
+ "app.net.timed_out_for": "{who} fikk timeout i {dur}",
  "app.net.timed_out_open": "{who} fikk timeout",
  "app.net.yt_chat_off": "youtube: chatten er av",
  "app.net.yt_ended": "youtube: streamen er slutt",

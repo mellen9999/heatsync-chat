@@ -286,6 +286,7 @@
  "app.net.removed_line": "mesej dipadam",
  "app.net.removed_line_of": "mesej daripada {who} dipadam",
  "app.net.timed_out": "{who} di-timeout selama {secs}s",
+ "app.net.timed_out_for": "{who} di-timeout selama {dur}",
  "app.net.timed_out_open": "{who} di-timeout",
  "app.net.yt_chat_off": "youtube: sembang dimatikan",
  "app.net.yt_ended": "youtube: strim tamat",

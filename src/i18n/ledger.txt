@@ -293,6 +293,7 @@ app.net.deleted_message_of	c64d380e	9ce2d7ad
 app.net.removed_line	baf36cf9	7b85fc9b
 app.net.removed_line_of	5d27385b	a1ab4bb3
 app.net.timed_out	ad514e7e	cefa9409
+app.net.timed_out_for	1059701e	30c0ac4a
 app.net.timed_out_open	d51f1e22	59bdf451
 app.net.yt_chat_off	4739497b	004d6383
 app.net.yt_ended	6c0446c0	30fe15b1
@@ -1592,7 +1593,7 @@ net1.mod.no_outcome	6fcd2b1a	62401634
 net1.no_decoder	47635194	6dfc984a
 net1.no_loader	e443f49f	1c8e8533
 net1.no_network	c2a3d6b4	0c6cbf5b
-net1.relay.kicks_gift	4eab0369	ff59b099
+net1.relay.kicks_gift	874d15d8	ff59b099
 net1.relay.subscribed	65eaf06b	bdd44bc4
 net1.relay.yt_member	7614491b	fc292f15
 net1.relay.yt_sticker	fc83ccb7	49eeabbd

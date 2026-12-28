@@ -286,6 +286,7 @@
  "app.net.removed_line": "nabura ang mensahe",
  "app.net.removed_line_of": "nabura ang mensahe ni {who}",
  "app.net.timed_out": "na-timeout si {who} nang {secs}s",
+ "app.net.timed_out_for": "na-timeout si {who} nang {dur}",
  "app.net.timed_out_open": "na-timeout si {who}",
  "app.net.yt_chat_off": "youtube: patay ang chat",
  "app.net.yt_ended": "youtube: tapos na ang stream",

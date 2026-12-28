@@ -379,7 +379,7 @@ mod tests {
       rows[1..],
       [
         ("message from amy deleted".into(), theme::red()),
-        ("bob timed out for 600s".into(), theme::green()),
+        ("bob timed out for 10m".into(), theme::green()),
         ("cat was permanently banned".into(), theme::red()),
         ("chat cleared".into(), theme::red()),
       ]
@@ -394,7 +394,7 @@ mod tests {
       penalty: crate::model::runs::Penalty::Timeout(Some(60)),
       by: "".into(),
     });
-    assert_eq!(&*app.tabs[i].view.last_msg().unwrap().body, "bob timed out for 60s");
+    assert_eq!(&*app.tabs[i].view.last_msg().unwrap().body, "bob timed out for 1m");
     // and kick's deleted line, by the id it arrived with, even while it waits in the pacer
     let mut k = Message::system(2, Platform::Kick, "spam");
     (k.kind, k.id, k.login, k.nick) = (crate::model::message::Kind::Chat, "k-1".into(), "zed".into(), "zed".into());

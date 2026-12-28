@@ -286,6 +286,7 @@
  "app.net.removed_line": "wiadomość usunięta",
  "app.net.removed_line_of": "wiadomość od {who} usunięta",
  "app.net.timed_out": "{who} dostał timeout na {secs}s",
+ "app.net.timed_out_for": "{who} dostał timeout na {dur}",
  "app.net.timed_out_open": "{who} dostał timeout",
  "app.net.yt_chat_off": "youtube: czat jest wyłączony",
  "app.net.yt_ended": "youtube: stream się zakończył",

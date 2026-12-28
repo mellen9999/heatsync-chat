@@ -286,6 +286,7 @@
  "app.net.removed_line": "сообщение удалено",
  "app.net.removed_line_of": "сообщение от {who} удалено",
  "app.net.timed_out": "{who} в таймауте на {secs}с",
+ "app.net.timed_out_for": "{who} в таймауте на {dur}",
  "app.net.timed_out_open": "{who} в таймауте",
  "app.net.yt_chat_off": "youtube: чат выключен",
  "app.net.yt_ended": "youtube: стрим закончился",

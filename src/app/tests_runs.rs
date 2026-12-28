@@ -39,7 +39,7 @@ fn bodies(a: &App) -> Vec<String> {
 fn three_timeouts_in_a_row_are_one_line() {
   let mut a = app();
   out(&mut a, "bob");
-  assert_eq!(bodies(&a), ["bob timed out for 60s"], "one alone reads as itself");
+  assert_eq!(bodies(&a), ["bob timed out for 1m"], "one alone reads as itself");
   out(&mut a, "cat");
   out(&mut a, "dan");
   assert_eq!(bodies(&a), ["▸ 3 people timed out"]);
@@ -98,7 +98,7 @@ fn enter_opens_the_picked_run_and_enter_closes_it() {
   a.key_normal(Key::Character("k"));
   assert!(a.selecting(), "the run can be picked");
   assert!(a.pick_key(Key::Named(NamedKey::Enter)));
-  assert_eq!(bodies(&a), ["▾ 2 people timed out\n  bob timed out for 60s\n  cat timed out for 60s"]);
+  assert_eq!(bodies(&a), ["▾ 2 people timed out\n  bob timed out for 1m\n  cat timed out for 1m"]);
   assert!(a.pick_key(Key::Named(NamedKey::Enter)));
   assert_eq!(bodies(&a), ["▸ 2 people timed out"]);
 }
@@ -200,7 +200,7 @@ fn a_kick_unban_lifts_the_grey_and_says_so() {
   });
   assert_eq!(grey(&a), [false, true, false], "the banned line is back, the deleted one is not");
   assert!(
-    a.tabs[i].view.bodies().iter().any(|b| &**b == "bob was unbanned (by modman)"),
+    a.tabs[i].view.bodies().iter().any(|b| &**b == "bob was unbanned by modman"),
     "{:?}",
     a.tabs[i].view.bodies()
   );

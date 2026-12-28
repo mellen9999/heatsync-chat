@@ -286,6 +286,7 @@
  "app.net.removed_line": "съобщението е изтрито",
  "app.net.removed_line_of": "съобщение от {who} изтрито",
  "app.net.timed_out": "{who} е в timeout за {secs}s",
+ "app.net.timed_out_for": "{who} е в timeout за {dur}",
  "app.net.timed_out_open": "{who} е в timeout",
  "app.net.yt_chat_off": "youtube: чатът е изключен",
  "app.net.yt_ended": "youtube: стриймът приключи",

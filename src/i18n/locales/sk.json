@@ -286,6 +286,7 @@
  "app.net.removed_line": "správa vymazaná",
  "app.net.removed_line_of": "správa od {who} vymazaná",
  "app.net.timed_out": "{who} dostal timeout na {secs}s",
+ "app.net.timed_out_for": "{who} dostal timeout na {dur}",
  "app.net.timed_out_open": "{who} dostal timeout",
  "app.net.yt_chat_off": "youtube: chat je vypnutý",
  "app.net.yt_ended": "youtube: stream skončil",

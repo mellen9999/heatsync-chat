@@ -286,6 +286,7 @@
  "app.net.removed_line": "mesaj șters",
  "app.net.removed_line_of": "mesajul lui {who} a fost șters",
  "app.net.timed_out": "{who} în timeout pentru {secs}s",
+ "app.net.timed_out_for": "{who} în timeout pentru {dur}",
  "app.net.timed_out_open": "{who} în timeout",
  "app.net.yt_chat_off": "youtube: chatul e oprit",
  "app.net.yt_ended": "youtube: stream încheiat",

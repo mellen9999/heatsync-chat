@@ -286,6 +286,7 @@
  "app.net.removed_line": "το μήνυμα διαγράφηκε",
  "app.net.removed_line_of": "διαγράφηκε μήνυμα του {who}",
  "app.net.timed_out": "timeout στον {who} για {secs}s",
+ "app.net.timed_out_for": "timeout στον {who} για {dur}",
  "app.net.timed_out_open": "timeout στον {who}",
  "app.net.yt_chat_off": "youtube: το chat είναι κλειστό",
  "app.net.yt_ended": "youtube: το stream τελείωσε",

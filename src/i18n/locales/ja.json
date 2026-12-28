@@ -286,6 +286,7 @@
  "app.net.removed_line": "メッセージを削除しました",
  "app.net.removed_line_of": "{who} のメッセージを削除",
  "app.net.timed_out": "{who} を {secs} 秒タイムアウト",
+ "app.net.timed_out_for": "{who} を {dur}タイムアウト",
  "app.net.timed_out_open": "{who} をタイムアウト",
  "app.net.yt_chat_off": "youtube: チャットはオフです",
  "app.net.yt_ended": "youtube: 配信終了",

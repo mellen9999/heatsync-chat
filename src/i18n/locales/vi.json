@@ -286,6 +286,7 @@
  "app.net.removed_line": "tin nhắn đã bị xóa",
  "app.net.removed_line_of": "đã xóa tin nhắn của {who}",
  "app.net.timed_out": "{who} bị timeout {secs}s",
+ "app.net.timed_out_for": "{who} bị timeout {dur}",
  "app.net.timed_out_open": "{who} bị timeout",
  "app.net.yt_chat_off": "youtube: chat đang tắt",
  "app.net.yt_ended": "youtube: luồng đã kết thúc",

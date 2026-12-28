@@ -286,6 +286,7 @@
  "app.net.removed_line": "üzenet törölve",
  "app.net.removed_line_of": "{who} üzenete törölve",
  "app.net.timed_out": "{who} timeoutolva {secs}s-re",
+ "app.net.timed_out_for": "{who} timeoutolva {dur}-re",
  "app.net.timed_out_open": "{who} timeoutolva",
  "app.net.yt_chat_off": "youtube: a chat ki van kapcsolva",
  "app.net.yt_ended": "youtube: az adás véget ért",

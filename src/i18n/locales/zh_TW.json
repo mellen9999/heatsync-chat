@@ -286,6 +286,7 @@
  "app.net.removed_line": "訊息已刪除",
  "app.net.removed_line_of": "{who} 的訊息已刪除",
  "app.net.timed_out": "{who} 被禁言 {secs} 秒",
+ "app.net.timed_out_for": "{who} 被禁言 {dur}",
  "app.net.timed_out_open": "{who} 被禁言",
  "app.net.yt_chat_off": "youtube: 聊天已關閉",
  "app.net.yt_ended": "youtube: 直播已結束",

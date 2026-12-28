@@ -1396,7 +1396,7 @@ fn a_kick_rooms_day_of_celebrations_is_history_in_that_room() {
     "a notice of another type, a hostile one and a name with a space are skipped; ids and times kept"
   );
   assert_eq!(&*msgs[0].body, "Bob resubscribed for 3 months!");
-  assert_eq!(msgs[1].system.as_deref(), Some("amy gifted 500 KICKs (rage)"));
+  assert_eq!(msgs[1].system.as_deref(), Some("amy gifted 500 kicks (rage)!"));
   assert!(st.unknown.is_empty(), "the frame is read");
   // not a room we are in, no channel, no list, an empty list: nothing
   for f in [
