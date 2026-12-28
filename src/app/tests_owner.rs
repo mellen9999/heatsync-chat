@@ -10,6 +10,7 @@ use crate::model::picker::Sec;
 use crate::net::Cmd;
 use crate::net::auth::Me;
 use crate::net::irc::Chat;
+use winit::keyboard::{Key, NamedKey};
 
 fn url7(id: &str) -> String {
   format!("https://cdn.7tv.app/emote/{id}/1x.webp")
@@ -279,13 +280,11 @@ fn a_recalled_line_keeps_a_copy_you_chose_and_never_carries_one_channels_emote_i
 #[test]
 fn a_right_click_on_an_emote_in_the_box_acts_on_the_picture_it_shows() {
   use crate::model::catalog::Rec;
-  use crate::model::settings::RightClick;
   use crate::net::emote_ops::EmoteCmd;
   let (mut app, mut rx) = boot(&["fo_one"]);
   app.dpi = 1.0;
   app.res.set_scale(app.scale());
   app.canvas.resize(720, 360);
-  app.set.right_click = RightClick::Instant;
   app.res.emotes.set(Some("fo_one"), Provider::SevenTv, set(&[("KW", "ROOM7")]));
   let mine = serde_json::json!([{"custom_name": "KW", "url": url7("MINE"), "width": 28, "height": 28,
     "added_at": "2026-10-30T22:26:51.099Z"}]);
@@ -318,6 +317,9 @@ fn a_right_click_on_an_emote_in_the_box_acts_on_the_picture_it_shows() {
   assert!(!app.owned(&tip), "the room's picture under a name you own is not yours");
   emote_cmds(&mut rx);
   app.right_click();
+  assert!(app.menu().is_some(), "a right-click opens the emote's menu and acts on nothing");
+  assert!(emote_cmds(&mut rx).is_empty());
+  app.menu_key(Key::Named(NamedKey::Enter)); // the first row: what the instant mode did
   assert!(app.res.blocked.contains("KW", &url7("ROOM7")), "the picture the box showed is blocked");
   let sent = emote_cmds(&mut rx);
   assert!(sent.iter().all(|c| matches!(c, EmoteCmd::Block { .. })), "and nothing of yours was removed");
@@ -334,6 +336,7 @@ fn a_right_click_on_an_emote_in_the_box_acts_on_the_picture_it_shows() {
   let own = app.emote_under_pointer().expect("the pointer is on your copy");
   assert!(app.owned(&own));
   app.right_click();
+  app.menu_key(Key::Named(NamedKey::Enter));
   let sent = emote_cmds(&mut rx);
   assert!(
     matches!(&sent[..], [EmoteCmd::Remove { name }] if &**name == "KW"),

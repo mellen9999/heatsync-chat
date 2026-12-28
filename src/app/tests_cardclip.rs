@@ -178,7 +178,7 @@ fn a_card_letter_runs_its_row_and_only_while_the_row_shows_it() {
   let (mut app, _rx) = boot();
   card_of(&mut app, Platform::Twitch, "bob", false);
   let r = rows(&app);
-  assert!(r.contains(&"mute".to_owned()) && r.contains(&"whisper".to_owned()), "{r:?}");
+  assert!(r.contains(&"mute (24h)".to_owned()) && r.contains(&"whisper".to_owned()), "{r:?}");
   // a letter no row answers to leaves the card be
   app.on_key(Key::Character("z"), Some("z"));
   assert!(app.card().is_some());

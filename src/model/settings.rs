@@ -175,7 +175,7 @@ choice! {
 choice! {
   // what a right-click on an emote does (site + ext rightClickBlockMode): `menu` names the action and waits for
   // a click, `instant` just does it, `off` leaves the emote alone. the action is always the exact emote's
-  RightClick { Menu = "menu", Instant = "instant", Off = "off" }
+  RightClick { Menu = "menu", Off = "off" }
 }
 choice! {
   // what the `:` list puts on top (colonListOrder): `emoji` (the default) = emoji above the emotes, `emoji_only` (the account's `emojiOnly`) = no emotes. tab and search never read it

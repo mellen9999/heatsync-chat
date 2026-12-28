@@ -516,7 +516,10 @@ fn headless_chat_logs() {
   app.tabs[chat].view.select_start(&mut app.res, 300);
   app.open_line_menu((20, 20));
   let rows = app.pop().map(|p| p.menu.items.iter().map(|r| r.1.clone()).collect::<Vec<_>>()).unwrap();
-  assert_eq!(rows.last().map(String::as_str), Some("chat logs"), "after filter to, like the ext");
+  // the shared order (docs/MENUS.md): user card, chat logs, filter to, then the viewer card and the note
+  let at = |s: &str| rows.iter().position(|r| r.starts_with(s));
+  assert!(at("chat logs") > at("user card") && at("chat logs") < at("filter to"), "{rows:?}");
+  assert_eq!(rows.last().map(String::as_str), Some("add note"), "{rows:?}");
   app.pop_key(Key::Named(NamedKey::Escape));
   let m = app.tabs[chat].view.selected().cloned().unwrap();
   let who = app.subject_of(&m).unwrap();

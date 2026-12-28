@@ -385,9 +385,9 @@ app.pop.log_in_gives	6ba13bef	c5d12bbd
 app.pop.log_in_with	54b25628	610ebefa
 app.pop.mention	304a4b35	81afffc6
 app.pop.mod	df9e7283	7e76c7bb
-app.pop.mute	d6069f54	6a374690
+app.pop.mute	bb04802d	b03962b7
 app.pop.no_pings	f98d070e	0fa744f8
-app.pop.op_to_feed	546ddbd9	9414b8c2
+app.pop.op_to_feed	de767888	9414b8c2
 app.pop.open_host	30e412ed	3786ae21
 app.pop.paste	ded516e8	c25b7655
 app.pop.pin	b3ce017b	440e9763
@@ -2039,7 +2039,7 @@ settings.remember_sent.tip	a1831818	7ff2af27
 settings.render_inventory.label	cf4166d2	9fc36600
 settings.render_inventory.tip	347b2f8b	3c7160f9
 settings.right_click.label	815331f3	9fe08892
-settings.right_click.tip	a0384644	149c8ce5
+settings.right_click.tip	13d389fc	4e904992
 settings.said_name.label	79c12d9d	48298877
 settings.said_name.tip	e3a1f1cc	bced8bed
 settings.screen.backup_head	32afa6df	2adf0472

@@ -193,13 +193,11 @@ impl App {
       if mode == RightClick::Off {
         return false;
       }
-      if self.mods.shift_key() || mode == RightClick::Menu {
-        let pinned = self.res.favorites.has(&hit.name, &hit.url);
-        let rows = rows(owned, blocked, self.kept(&hit), (pinned || !blocked).then_some(pinned), &hit.url);
-        self.overlay = Some(Overlay::Emote(Open { menu: Menu::new(rows, self.pointer), hit, owned }));
-      } else {
-        self.run_act(primary(owned, blocked), &hit, owned);
-      }
+      // a right-click opens the menu and does nothing else: what it used to do at once (the old instant
+      // mode, a saved "instant" now reads as menu) is the menu's first row
+      let pinned = self.res.favorites.has(&hit.name, &hit.url);
+      let rows = rows(owned, blocked, self.kept(&hit), (pinned || !blocked).then_some(pinned), &hit.url);
+      self.overlay = Some(Overlay::Emote(Open { menu: Menu::new(rows, self.pointer), hit, owned }));
     }
     self.wake();
     true
@@ -642,9 +640,11 @@ mod tests {
   fn right_click_mode_is_a_setting_with_three_answers() {
     use crate::model::settings::{RightClick, Settings};
     assert_eq!(Settings::default().right_click, RightClick::Menu);
-    assert_eq!(RightClick::CHOICE.usage, "<menu|instant|off>");
+    assert_eq!(RightClick::CHOICE.usage, "<menu|off>");
     assert_eq!(Settings::parse("right_click=off\n").right_click, RightClick::Off);
     assert_eq!(Settings::parse("right_click=bogus\n").right_click, RightClick::Menu);
+    // the retired instant mode reads as the menu: a saved choice is kept, and it opens the menu
+    assert_eq!(Settings::parse("right_click=instant\n").right_click, RightClick::Menu);
     assert!(crate::model::schema::def("right_click").unwrap().matches("rightClickBlockMode"));
   }
 

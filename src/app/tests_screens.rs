@@ -841,7 +841,7 @@ fn headless_feed_engage() {
   app.tabs[app.active].view.select_start(&mut app.res, 300);
   app.open_line_menu((10, 10));
   let labels: Vec<_> = app.pop().unwrap().menu.items.iter().map(|r| r.1.clone()).collect();
-  assert!(labels.contains(&"op to feed".to_owned()), "{labels:?}");
+  assert!(labels.contains(&"quote to feed".to_owned()), "{labels:?}");
   app.act(Act::OpToFeed, None, None);
   assert_eq!(app.line.text, "/op @Carol: this is news");
 }

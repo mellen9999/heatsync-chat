@@ -229,12 +229,12 @@ fn the_line_menu_offers_it_right_after_mute_and_flips() {
   let labels = |a: &App| a.person_rows(&who).into_iter().map(|r| r.1).collect::<Vec<_>>();
   let at = |l: &[String], s: &str| l.iter().position(|r| r == s);
   let l = labels(&a);
-  assert_eq!(at(&l, "no pings from Bob"), at(&l, "mute").map(|i| i + 1), "{l:?}");
+  assert_eq!(at(&l, "no pings from Bob"), at(&l, "mute (24h)").map(|i| i + 1), "{l:?}");
   a.act(Act::NoPings, Some(who.clone()), None);
   assert!(filter::with(|f| f.no_pings().has(Platform::Twitch, "bob")));
   assert_eq!(said(&a), "no pings from twitch:bob now");
   let l = labels(&a);
-  assert_eq!(at(&l, "allow pings from Bob"), at(&l, "mute").map(|i| i + 1), "{l:?}");
+  assert_eq!(at(&l, "allow pings from Bob"), at(&l, "mute (24h)").map(|i| i + 1), "{l:?}");
   a.act(Act::AllowPings, Some(who), None);
   assert!(!filter::with(|f| f.no_pings().has(Platform::Twitch, "bob")));
   assert!(said(&a).starts_with("pings from twitch:bob allowed"));

@@ -759,7 +759,7 @@ pub static DEFS: [Def; 102] = [
     cat: Cat::Chat,
     section: "input",
     label: "right-click an emote",
-    tip: "menu = a small menu names what happens. instant = right-click just does it: yours is removed, anyone else's is blocked, a blocked one is unblocked. off = nothing. /rightclick instant",
+    tip: "menu = a small menu names what happens. off = nothing. /rightclick off",
     alias: "rightClickBlockMode block unblock remove emote",
     ctl: pick!(right_click, RightClick),
     fx: Fx::None,

@@ -264,13 +264,69 @@ pub struct Ctx {
   pub thread: bool,
 }
 
-// the ext's order: card, reply, op to feed, the copies, the person (filters, mod), then note, a post's
-// upvote and bookmark, paint, twitch's viewer card, filter to, chat logs, and last your own post's
-// edit and delete
 type Rows = Vec<(Act, String)>;
 
-// `mods` are the moderator rows for a room you mod: they open the menu, before anything else
+// where a row sits in the line menu: the one order every heatsync app keeps (the site's docs/MENUS.md): the
+// room (mod rows, pin), talk, copies, the person, then card / logs / filter / note. a feed post's rows and
+// anything else with no place here follow, in the order they were built. this menu draws no separators, so
+// the groups are told apart by their words alone
+fn place(a: Act) -> u16 {
+  use Act::*;
+  match a {
+    Held(true) => 0,
+    Held(false) => 1,
+    Do(Verb::Delete) => 2,
+    Do(Verb::Timeout(_)) => 3,
+    Do(Verb::Purge) => 4,
+    Do(Verb::Ban) => 5,
+    Do(Verb::Unban) => 6,
+    Warn => 7,
+    Shoutout => 8,
+    BlockedTerms => 9,
+    Vip(true) => 13,
+    Vip(false) => 14,
+    Mod(true) => 15,
+    Mod(false) => 16,
+    Pin => 17,
+    Unpin => 18,
+    Reply => 100,
+    Mention => 101,
+    Whisper => 102,
+    Dm => 103,
+    CopyName => 200,
+    CopyMessage => 201,
+    CopyLink => 202,
+    OpenUrl(_) | CopyUrl(_) => 203,
+    CopyThread => 204,
+    Quote => 205,
+    OpToFeed => 206,
+    Follow(_) => 300,
+    Block | Unblock => 301,
+    Mute | Unmute => 302,
+    NoPings | AllowPings => 303,
+    HideInTab(_) => 304,
+    Paint => 305,
+    Card => 400,
+    Logs => 401,
+    FilterTo => 402,
+    Viewer => 403,
+    Note => 404,
+    _ => 900,
+  }
+}
+
+// the rows of a line menu in the shared order (a stable sort: within a place the build order stays)
+pub fn shared_order(mut rows: Rows) -> Rows {
+  rows.sort_by_key(|r| place(r.0));
+  rows
+}
+
+// `mods` are the moderator rows for a room you mod, `person` the rest of the person's rows
 pub fn line_rows(c: &Ctx, mods: Vec<(Act, String)>, person: Vec<(Act, String)>) -> Vec<(Act, String)> {
+  shared_order(rows_built(c, mods, person))
+}
+
+fn rows_built(c: &Ctx, mods: Vec<(Act, String)>, person: Vec<(Act, String)>) -> Vec<(Act, String)> {
   let mut rows: Vec<(Act, String)> = mods;
   if c.who.is_some() {
     rows.push((Act::Card, t("app.pop.user_card").into()));
@@ -319,6 +375,15 @@ pub fn line_rows(c: &Ctx, mods: Vec<(Act, String)>, person: Vec<(Act, String)>) 
   rows.push((Act::Logs, t("app.pop.chat_logs").into()));
   post(&mut rows, own_rows);
   rows
+}
+
+// the person is the room's own broadcaster (twitch: their login is the room; kick: their name folds to the slug)
+pub(super) fn room_owner(w: &Subject) -> bool {
+  match w.platform {
+    Platform::Twitch => w.login.eq_ignore_ascii_case(&w.chan),
+    Platform::Kick => crate::model::modrole::kick_slug(&w.login) == *w.chan,
+    Platform::Youtube => false,
+  }
 }
 
 // the twitch viewer card popout for a person in a room (ext: report, gift sub)
@@ -529,21 +594,27 @@ impl App {
       });
     }
     if self.can_mod(w.platform, &w.chan) {
-      if !w.msg_id.is_empty() {
+      // the room's own broadcaster is nobody's to act on: twitch refuses a delete, timeout or ban of the
+      // streamer, kick a timeout or ban (a kick delete is left, nothing says it fails)
+      let owner = room_owner(w);
+      let twitch_streamer = owner && w.platform == Platform::Twitch;
+      if !w.msg_id.is_empty() && !twitch_streamer {
         mods.push((Act::Do(Verb::Delete), t("app.pop.delete_message").into()));
       }
-      for (label, secs) in DURATIONS {
-        mods.push((Act::Do(Verb::Timeout(secs)), f("app.pop.timeout", &[("duration", label)])));
-      }
-      // kick's shortest timeout is a minute, so a purge there would only be a timeout
-      if w.platform == Platform::Twitch {
-        mods.push((Act::Do(Verb::Purge), t("app.pop.purge").into()));
-      }
-      mods.push((Act::Do(Verb::Ban), t("app.pop.ban").into()));
-      mods.push((Act::Do(Verb::Unban), t("app.pop.unban").into()));
-      if w.platform == Platform::Twitch {
-        mods.push((Act::Warn, t("app.pop.warn").into()));
-        mods.push((Act::Shoutout, t("app.pop.shoutout").into()));
+      if !owner {
+        for (label, secs) in DURATIONS {
+          mods.push((Act::Do(Verb::Timeout(secs)), f("app.pop.timeout", &[("duration", label)])));
+        }
+        // kick's shortest timeout is a minute, so a purge there would only be a timeout
+        if w.platform == Platform::Twitch {
+          mods.push((Act::Do(Verb::Purge), t("app.pop.purge").into()));
+        }
+        mods.push((Act::Do(Verb::Ban), t("app.pop.ban").into()));
+        mods.push((Act::Do(Verb::Unban), t("app.pop.unban").into()));
+        if w.platform == Platform::Twitch {
+          mods.push((Act::Warn, t("app.pop.warn").into()));
+          mods.push((Act::Shoutout, t("app.pop.shoutout").into()));
+        }
       }
       if w.platform == Platform::Twitch {
         mods.push((Act::BlockedTerms, t("app.pop.blocked_terms").into()));
@@ -818,11 +889,11 @@ mod tests {
     let mods = vec![(Act::Do(Verb::Delete), "delete".into()), (Act::Do(Verb::Ban), "ban".into())];
     let r: Vec<String> = line_rows(&c, mods, vec![(Act::Mute, "mute".into())]).into_iter().map(|r| r.1).collect();
     assert_eq!(&r[..2], ["delete", "ban"], "{r:?}");
-    assert_eq!(r[2], "user card", "{r:?}");
+    assert_eq!(r[2], "reply", "{r:?}");
   }
 
   #[test]
-  fn a_twitch_line_in_a_channel_tab_has_every_row_in_the_exts_order() {
+  fn a_twitch_line_in_a_channel_tab_has_every_row_in_the_shared_order() {
     let c = Ctx {
       who: who(Platform::Twitch, false, false),
       can_reply: true,
@@ -837,7 +908,6 @@ mod tests {
     assert_eq!(
       rows(&c),
       [
-        "user card",
         "reply",
         "copy name",
         "copy message",
@@ -845,11 +915,12 @@ mod tests {
         "copy \u{2192} input",
         "mute",
         "hide in tab",
-        "add note",
         "hide Bob\u{2019}s paint",
-        "report / gift sub",
+        "user card",
+        "chat logs",
         "filter to Bob",
-        "chat logs"
+        "report / gift sub",
+        "add note"
       ]
     );
   }
@@ -889,14 +960,14 @@ mod tests {
     assert_eq!(
       r,
       [
-        "user card",
         "reply",
         "copy name",
         "copy message",
         "copy \u{2192} input",
-        "add note",
+        "user card",
+        "chat logs",
         "filter to Bob",
-        "chat logs"
+        "add note"
       ]
     );
   }
@@ -963,7 +1034,7 @@ mod tests {
     };
     let r = rows_of(&c);
     assert!(!r.iter().any(|l| l.contains("upvote")));
-    assert_eq!(r[r.len() - 3..], ["chat logs", "edit (6:52)", "delete"]);
+    assert_eq!(r[r.len() - 3..], ["bookmark", "edit (6:52)", "delete"]);
     assert!(r.contains(&"bookmark".to_owned()), "you can bookmark your own");
     let c = Ctx { post: post(true, false, false, None), ..c };
     assert!(rows_of(&c).contains(&"edit (expired)".to_owned()));
@@ -986,7 +1057,7 @@ mod tests {
   }
 
   #[test]
-  fn a_chat_line_offers_op_to_feed_after_reply() {
+  fn a_chat_line_offers_quote_to_feed_last_of_the_copies() {
     let c = Ctx {
       who: None,
       can_reply: true,
@@ -998,7 +1069,7 @@ mod tests {
       pin: None,
       thread: false,
     };
-    assert_eq!(rows_of(&c)[..2], ["reply", "op to feed"]);
+    assert_eq!(rows_of(&c), ["reply", "copy name", "copy message", "copy \u{2192} input", "quote to feed"]);
   }
 
   fn rows_of(c: &Ctx) -> Vec<String> {
@@ -1027,3 +1098,6 @@ mod tests {
     assert_eq!(viewer_url("a/b", "x?y"), "https://www.twitch.tv/popout/a%2Fb/viewercard/x%3Fy");
   }
 }
+
+#[cfg(test)]
+mod caps_tests;
