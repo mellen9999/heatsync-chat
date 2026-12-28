@@ -2,6 +2,10 @@
 use crate::i18n::f;
 use crate::model::ident;
 use std::collections::HashMap;
+use std::future::Future;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::time::Duration;
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -99,29 +103,92 @@ pub async fn fetch(http: reqwest::Client, ch: Box<str>, tab: Watch, out: Out) {
   }
 }
 
-// twitch came back after a drop: what each channel said meanwhile, for the app to slot in by time. a
-// few tries each, one channel at a time (a hundred tabs shouldn't be a hundred requests at once)
-pub async fn catch_up(http: reqwest::Client, chans: Vec<Box<str>>, limit: usize, out: Out) {
-  for ch in chans {
-    for attempt in 1..=CATCH_TRIES {
-      match get(&http, &ch, limit).await {
+// the gap since twitch dropped, as one fill-in at a time: a drop that comes before the last fill-in landed ends it
+// (its channels are asked again by the next one, which reaches back as far as the first gap began)
+#[derive(Clone, Default)]
+pub struct Gap {
+  epoch: Arc<AtomicU64>,
+  filled: Arc<AtomicBool>,
+}
+
+// one fill-in's hold on its gap: alive while no newer fill-in or drop has taken over
+pub struct Ask {
+  gap: Gap,
+  mine: u64,
+}
+
+impl Gap {
+  // a fill-in starts; any still running stops
+  pub fn start(&self) -> Ask {
+    self.filled.store(false, Ordering::SeqCst);
+    Ask { gap: self.clone(), mine: self.epoch.fetch_add(1, Ordering::SeqCst) + 1 }
+  }
+
+  // the socket dropped again: the running fill-in stops (it was for a socket that is gone)
+  pub fn stop(&self) {
+    self.epoch.fetch_add(1, Ordering::SeqCst);
+  }
+
+  // did the last fill-in bring every channel's lines in
+  pub fn filled(&self) -> bool {
+    self.filled.load(Ordering::SeqCst)
+  }
+}
+
+impl Ask {
+  fn alive(&self) -> bool {
+    self.gap.epoch.load(Ordering::SeqCst) == self.mine
+  }
+}
+
+// twitch came back after a drop: what each channel said meanwhile, for the app to slot in by time. one channel
+// at a time (a hundred tabs shouldn't be a hundred requests at once). a channel that cannot be reached is asked
+// again, a little less often each time and never faster than once a minute, for as long as the socket is up
+pub async fn catch_up(http: reqwest::Client, chans: Vec<Box<str>>, limit: usize, out: Out, ask: Ask) {
+  let wait = |round: u32| super::backoff(round).max(http::cool_left());
+  let get_one = |ch: Box<str>| {
+    let http = http.clone();
+    async move { get(&http, &ch, limit).await }
+  };
+  catch_up_with(chans, out, ask, get_one, wait).await;
+}
+
+async fn catch_up_with<F, Fut>(chans: Vec<Box<str>>, out: Out, ask: Ask, mut get: F, wait: impl Fn(u32) -> Duration)
+where
+  F: FnMut(Box<str>) -> Fut,
+  Fut: Future<Output = Result<Vec<Chat>, String>>,
+{
+  let (mut left, mut round) = (chans, 0u32);
+  while !left.is_empty() && ask.alive() {
+    let mut failed = Vec::new();
+    for ch in left {
+      match get(ch.clone()).await {
         Ok(evs) => {
           let msgs = settled(evs);
-          if !msgs.is_empty() {
+          if !msgs.is_empty() && ask.alive() {
             out.send(NetEvent::CatchUp { platform: Platform::Twitch, key: ch, msgs });
           }
-          break;
         }
         Err(e) => {
           eprintln!("catching up on a channel: {e}");
-          if attempt == CATCH_TRIES {
-            out.status(f("net2.recent.missed", &[("channel", &ch)]));
-          } else {
-            sleep(super::backoff(attempt)).await;
-          }
+          failed.push(ch);
         }
       }
     }
+    round += 1;
+    // said once, after a few tries: the asking goes on quietly
+    if round == CATCH_TRIES {
+      for ch in &failed {
+        out.status(f("net2.recent.missed", &[("channel", ch)]));
+      }
+    }
+    left = failed;
+    if !left.is_empty() {
+      sleep(wait(round)).await;
+    }
+  }
+  if left.is_empty() && ask.alive() {
+    ask.gap.filled.store(true, Ordering::SeqCst);
   }
 }
 
@@ -174,6 +241,89 @@ fn events(raw: &[String], ch: &str, refs: &Value) -> Vec<Chat> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  fn line(id: &str) -> Chat {
+    let raw = format!("@id={id} :amy!amy@amy.tmi.twitch.tv PRIVMSG #x_q :hi {id}");
+    irc::to_chat(&irc::parse(&raw).unwrap()).unwrap().1
+  }
+
+  fn heard(rx: &std::sync::mpsc::Receiver<NetEvent>) -> (usize, usize) {
+    let (mut said, mut status) = (0, 0);
+    for e in rx.try_iter() {
+      match e {
+        NetEvent::CatchUp { .. } => said += 1,
+        NetEvent::Status(_) => status += 1,
+        _ => {}
+      }
+    }
+    (said, status)
+  }
+
+  // restart, reconnect, sleep, lost network: twitch is back but heatsync's api is not. the gap is asked again until
+  // it lands, however many tries that takes, the miss said once, and the line of tries ends the moment it works
+  #[tokio::test]
+  async fn a_gap_that_cannot_be_fetched_is_asked_again_until_it_can() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let gap = Gap::default();
+    let calls = std::cell::Cell::new(0u32);
+    let waits = std::cell::RefCell::new(Vec::new());
+    catch_up_with(
+      vec!["x_q".into()],
+      Out::Pipe(tx),
+      gap.start(),
+      |_| {
+        calls.set(calls.get() + 1);
+        let n = calls.get();
+        async move { if n < 9 { Err("http 503".to_string()) } else { Ok(vec![line("a1")]) } }
+      },
+      |round| {
+        waits.borrow_mut().push(round);
+        Duration::from_millis(1)
+      },
+    )
+    .await;
+    assert_eq!(calls.get(), 9, "past the old three tries, to the first answer");
+    assert_eq!(*waits.borrow(), (1..=8).collect::<Vec<u32>>(), "a longer wait each round");
+    assert_eq!(heard(&rx), (1, 1), "the lines once, the miss said once");
+    assert!(gap.filled());
+  }
+
+  // the wait between tries is capped: never hot, never longer than a minute
+  #[test]
+  fn the_wait_between_tries_grows_to_a_minute_and_stays() {
+    let w = |n: u32| super::super::backoff(n);
+    assert!(w(1) < Duration::from_secs(4), "{:?}", w(1));
+    for n in 6..40 {
+      assert!(w(n) >= Duration::from_secs(40) && w(n) <= Duration::from_secs(75), "{n}: {:?}", w(n));
+    }
+  }
+
+  // the socket dropped, or a newer fill-in began: the old one stops asking and the gap stays unfilled for the next
+  #[tokio::test]
+  async fn a_fill_in_a_newer_one_replaced_stops_asking() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let gap = Gap::default();
+    let old = gap.start();
+    let calls = std::cell::Cell::new(0u32);
+    let g2 = gap.clone();
+    catch_up_with(
+      vec!["x_q".into()],
+      Out::Pipe(tx),
+      old,
+      |_| {
+        calls.set(calls.get() + 1);
+        if calls.get() == 2 {
+          g2.stop();
+        }
+        async { Err("http 503".to_string()) }
+      },
+      |_| Duration::from_millis(1),
+    )
+    .await;
+    assert_eq!(calls.get(), 2, "no try after the stop");
+    assert!(!gap.filled(), "the unfilled gap is the next one's to fill");
+    assert_eq!(heard(&rx).0, 0);
+  }
 
   #[test]
   fn a_reply_finds_its_parent_in_the_history() {

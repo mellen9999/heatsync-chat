@@ -530,6 +530,9 @@ async fn run_at(
   let mut attempts = 0u32;
   // when we last lost twitch: set once there has been a connection, so the next one fills the gap
   let mut lost: Option<(Instant, i64)> = None;
+  // the catch-up of the last gap: ended when the socket drops again, and the gap it left open stays open
+  let gap = super::recent::Gap::default();
+  let mut owed: Option<(Instant, i64)> = None;
   let mut pending: VecDeque<Sent> = VecDeque::new();
   let mut dupes = Dupes::default();
   loop {
@@ -540,17 +543,24 @@ async fn run_at(
         out.status(connected_line(&creds));
         if let Some(since) = lost.take() {
           let chans: Vec<_> = chans.iter().cloned().collect();
+          owed = Some(since);
           tokio::spawn(super::recent::catch_up(
             http.clone(),
             chans,
             catch_limit(gap_since(since) + pulse::DEAD_AFTER),
             out.clone(),
+            gap.start(),
           ));
         }
         let end = session(ws, &mut rx, &mut chans, &mut creds, &mut pending, &mut dupes, &out).await;
         // a line still waiting on twitch's word when the socket went: say so rather than let it vanish
         unsure(&out, &mut pending);
-        lost = Some((Instant::now(), now_ms()));
+        // a gap the catch-up never filled is still open: the next one reaches back as far as it began
+        gap.stop();
+        if gap.filled() {
+          owed = None;
+        }
+        lost = Some(owed.take().unwrap_or_else(|| (Instant::now(), now_ms())));
         match end {
           End::Quit => return,
           End::Relogin => {
