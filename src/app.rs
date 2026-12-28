@@ -257,6 +257,8 @@ mod tests_report;
 #[cfg(test)]
 mod tests_resend;
 #[cfg(test)]
+mod tests_resilience;
+#[cfg(test)]
 mod tests_rowmode;
 #[cfg(test)]
 mod tests_runs;

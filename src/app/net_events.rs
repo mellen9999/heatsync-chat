@@ -637,6 +637,10 @@ impl App {
         }
         for m in &mut history {
           m.flags |= flag::HISTORY;
+          // counted as delivered (see on_catch_up): the socket's copy of a line the archive holds is not a second row
+          if m.kind.said() {
+            self.delivered.first(Platform::Twitch, &m.id);
+          }
           if m.user_id.is_empty()
             && let Some(id) = self.res.chatters.twitch_id(&m.login)
           {

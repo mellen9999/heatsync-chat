@@ -3,5 +3,5 @@
 1596 src/net/mod.rs  # the Cmd and NetEvent enums and their dispatch (+9: the went-live rows read, +6: your own line from the room copy)
 1436 src/net/social.rs  # feed, dm and whisper requests
 1850 src/model/schema.rs  # the settings rows, one table
-1495 src/app.rs  # App state, construction and the event loop (+4: the rows flag, +7: the room copy of your own line)
+1497 src/app.rs  # App state, construction and the event loop (+4: the rows flag, +7: the room copy of your own line, +2: the resilience tests)
 1474 src/model/settings.rs  # the settings fields, their parsing and words (+3: /allowfollows); the colon list default's one-time move and its test
