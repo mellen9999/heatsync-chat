@@ -37,6 +37,16 @@ impl Live {
     changed
   }
 
+  // a tab's red dot (ext tabIsLiveFromSets): a tab with a twitch or kick channel is live when one of those is, as the
+  // 90s poll and the socket say. a youtube feed's relay being connected is chat joined, not a stream proof (a replay,
+  // a rerun, a stream that ended), and no poll corrects it, so it never lights a tab that has a twitch or kick
+  // channel; only a youtube-only tab is lit by its relay
+  pub fn tab(&self, sources: &[(Platform, Box<str>)]) -> bool {
+    let main = |p: Platform| p != Platform::Youtube;
+    let has_main = sources.iter().any(|s| main(s.0));
+    sources.iter().any(|(p, k)| (main(*p) || !has_main) && self.has(*p, k))
+  }
+
   // only channels still open keep a mark
   pub fn keep(&mut self, open: impl Fn(Platform, &str) -> bool) {
     self.0.retain(|(p, k)| open(*p, k));
@@ -87,6 +97,45 @@ mod tests {
     assert!(!l.answer(Platform::Twitch, &asked, &["x_q".into()]), "same answer, no change");
     l.keep(|p, k| p == Platform::Twitch && k == "x_q");
     assert!(!l.has(Platform::Kick, "ad_x"));
+  }
+
+  // GET /api/platform/live-status as heatsync answered it (names made up), primevideo asked on both and named in neither
+  const RECORDED: &str = include_str!("../../tests/fixtures/live_status_2026-12-28.json");
+
+  fn recorded() -> Value {
+    serde_json::from_str(RECORDED).unwrap()
+  }
+
+  #[test]
+  fn a_channel_the_recorded_answer_leaves_out_is_not_live_whatever_lit_it() {
+    let (t, k) = parse(&recorded()["answer"]);
+    let (t, k) = (t.unwrap(), k.unwrap());
+    assert_eq!((t.len(), k.len()), (2, 1));
+    let mut l = Live::default();
+    // a went-live row on the socket, and a youtube relay, lit them; the poll's answer is the truth
+    l.set(Platform::Twitch, "primevideo", true);
+    l.set(Platform::Kick, "primevideo", true);
+    assert!(l.answer(Platform::Twitch, &["primevideo".into(), "x_q".into()], &t));
+    assert!(l.answer(Platform::Kick, &["primevideo".into(), "ad_x".into()], &k));
+    assert!(!l.has(Platform::Twitch, "primevideo") && !l.has(Platform::Kick, "primevideo"));
+    assert!(l.has(Platform::Twitch, "x_q") && l.has(Platform::Kick, "ad_x"));
+  }
+
+  #[test]
+  fn a_youtube_relay_never_lights_a_tab_that_has_a_twitch_or_kick_channel() {
+    let src = |v: &[(Platform, &str)]| v.iter().map(|(p, k)| (*p, Box::<str>::from(*k))).collect::<Vec<_>>();
+    let mut l = Live::default();
+    l.set(Platform::Youtube, "@primevideo", true);
+    let mixed = src(&[(Platform::Twitch, "primevideo"), (Platform::Youtube, "@primevideo")]);
+    assert!(!l.tab(&mixed), "the recorded poll says primevideo is off; its youtube relay is only chat");
+    assert!(!l.tab(&src(&[(Platform::Kick, "primevideo"), (Platform::Youtube, "@primevideo")])));
+    assert!(l.tab(&src(&[(Platform::Youtube, "@primevideo")])), "a youtube-only tab is its relay's");
+    assert!(l.has(Platform::Youtube, "@primevideo"), "the feed still counts as live for where a line goes");
+    l.set(Platform::Twitch, "primevideo", true);
+    assert!(l.tab(&mixed));
+    l.set(Platform::Twitch, "primevideo", false);
+    l.set(Platform::Kick, "x_q", true);
+    assert!(l.tab(&src(&[(Platform::Twitch, "primevideo"), (Platform::Kick, "x_q")])), "any one leg lights it");
   }
 
   #[test]

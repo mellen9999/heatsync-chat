@@ -268,7 +268,7 @@ impl App {
           };
           let count = if back { "" } else { count.as_str() };
           let cursor = self.rover.as_ref().is_some_and(|r| r.at == i);
-          let live = t.sources.iter().any(|(p, k)| self.live.has(*p, k));
+          let live = self.live.tab(&t.sources);
           TabLabel {
             name,
             count,

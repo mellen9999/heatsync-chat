@@ -1,0 +1,3 @@
+{"asked": {"channels": "primevideo,x_q,fo_one", "kick_channels": "primevideo,ad_x"},
+ "recorded": "GET /api/platform/live-status on 2026-12-28 16:08Z, names swapped for made-up ones: primevideo was asked on both platforms and is named in neither list",
+ "answer": {"live": ["x_q", "fo_one"], "kickLive": ["ad_x"], "games": {"x_q": "Virtual Casino", "fo_one": "Just Chatting"}, "kickGames": {"ad_x": "Slots & Casino"}}}
