@@ -85,6 +85,7 @@ mod nopings;
 mod notes;
 mod omni;
 mod overlay;
+mod own_copy;
 mod own_wait;
 mod ownname;
 mod peek;
@@ -530,6 +531,8 @@ pub struct App {
   pace_due: Option<Instant>,
   // lines of yours from another device, waiting for heatsync's word on them (own_wait.rs)
   own_wait: own_wait::OwnWait,
+  // heatsync's copy of lines of yours from another device, held until the irc socket has had its say (own_copy.rs)
+  own_copy: own_copy::OwnCopy,
   tickets: tickets::Tickets, // lines waiting on their emote ticket's answer, and the answers
   // heatsync refs that beat their twitch line here
   late_refs: crate::heatsync::late_refs::LateRefs,
@@ -893,6 +896,7 @@ impl App {
       pacer: Default::default(),
       pace_due: None,
       own_wait: Default::default(),
+      own_copy: Default::default(),
       late_refs: Default::default(),
       tickets: Default::default(),
       vouches: Default::default(),
@@ -1415,6 +1419,9 @@ impl App {
     }
     if self.own_wait.due().is_some_and(|t| t <= now) {
       self.own_wait_tick();
+    }
+    if self.own_copy.due().is_some_and(|t| t <= now) {
+      self.own_copy_tick();
     }
     if self.tickets.due().is_some_and(|t| t <= now) {
       self.ticket_tick();

@@ -31,6 +31,7 @@ impl App {
   pub(super) fn set_mention_names(&mut self) {
     let names = self.my_names();
     self.mentions.set(names.iter().map(|n| &**n));
+    self.net.send(Cmd::Hs(crate::net::hs_ws::Cmd::Mine(names)));
   }
 
   // tint a line that pings you; a live one also lands in the mentions tab (and may notify).

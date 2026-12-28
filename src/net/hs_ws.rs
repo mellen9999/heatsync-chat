@@ -13,6 +13,7 @@ use tokio::time::{Instant, interval, sleep, timeout};
 use tokio_tungstenite::tungstenite::Message as Ws;
 
 mod more;
+mod ownline;
 mod seq;
 mod tags;
 mod ytask;
@@ -72,6 +73,9 @@ pub enum Cmd {
   // a `follow:stream:*` frame this device made itself (followrows.rs: a twitch sign-in with no heatsync login reads who
   // is live at twitch): read like the server's own, by the same arm
   Followed(Value),
+  // the twitch logins that are yours (every name your sign-ins send as), whose lines said elsewhere the room's copy
+  // may have to hand over (ownline.rs)
+  Mine(Vec<Box<str>>),
 }
 
 // one picked emote: name, image, provider label
@@ -104,6 +108,8 @@ fn plat(p: Platform) -> &'static str {
 
 #[derive(Default)]
 struct State {
+  // what a copy of your own line looks like on the wire, one per login of yours (ownline.rs)
+  mine: Vec<String>,
   rooms: BTreeSet<(&'static str, Box<str>)>,
   yt: BTreeSet<Box<str>>,
   // the thread room joined (lowercase post id), re-joined on every new socket
@@ -280,6 +286,10 @@ fn apply(st: &mut State, c: Cmd) -> Vec<Value> {
         Vec::new()
       }
     }
+    Cmd::Mine(names) => {
+      st.mine = ownline::needles(&names);
+      Vec::new()
+    }
     Cmd::Pending(p, ch, text, v)
       if st.token.is_some() && st.socket_authed && matches!(p, Platform::Twitch | Platform::Kick) =>
     {
@@ -344,8 +354,8 @@ fn join(p: &str, ch: &str) -> Vec<Value> {
 
 // heatsync's copy of a twitch line, read only for its refs: most carry none, and on a busy channel every
 // line comes twice now, so those are dropped before parsing (the server writes `type` first)
-fn refless(text: &str) -> bool {
-  text.starts_with(r#"{"type":"irc:message""#) && !text.contains(r#""hsEmotes""#)
+fn refless(text: &str, mine: &[String]) -> bool {
+  text.starts_with(r#"{"type":"irc:message""#) && !text.contains(r#""hsEmotes""#) && !ownline::yours(text, mine)
 }
 
 // the youtube feeds a new socket subscribes again after an earlier one ran (lowercase, as frames name them)
@@ -425,7 +435,7 @@ async fn session(
           Some(Ok(_)) => { pulse.hear(Instant::now()); continue }
         };
         pulse.hear(Instant::now());
-        if refless(&text) {
+        if refless(&text, &st.mine) {
           continue;
         }
         let Ok(v) = serde_json::from_str::<Value>(&text) else { continue };
@@ -1030,6 +1040,12 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       let m = v.get("message")?;
       let id = m.get("id").and_then(Value::as_str).filter(|i| (1..=100).contains(&i.len()))?;
       let refs = relay::hs_emotes(m.get("hsEmotes"));
+      // a line of yours the irc socket may never have handed over (held in the app until it is clear it did)
+      if let Some((chan, msg)) = ownline::line(v, &st.mine)
+        && let Some(end) = send(NetEvent::HsOwn { chan, msg: Box::new(msg) })
+      {
+        return Some(end);
+      }
       (!refs.is_empty()).then(|| send(NetEvent::HsRefs { chan: ch.into(), id: id.into(), refs })).flatten()
     }
     // the site's own settings, under the site's names: not this app's, except the one list both keep, your
@@ -1093,6 +1109,17 @@ fn post_heat(v: &Value, id: &str, heat: &str) -> Option<NetEvent> {
 #[cfg(test)]
 pub(crate) fn feed_frame(v: &Value, out: &Out) {
   dispatch(v, &mut State::default(), out);
+}
+
+// what the app hears when the server sends this frame to a socket in `fo_one` that knows these logins as yours
+#[cfg(test)]
+pub(crate) fn heard_by(v: &Value, mine: &[&str]) -> Vec<NetEvent> {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let mut st = State::default();
+  apply(&mut st, Cmd::Join(Platform::Twitch, "fo_one".into()));
+  apply(&mut st, Cmd::Mine(mine.iter().map(|n| (*n).into()).collect()));
+  dispatch(v, &mut st, &Out::Pipe(tx));
+  rx.try_iter().collect()
 }
 
 #[cfg(test)]

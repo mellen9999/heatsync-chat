@@ -352,3 +352,159 @@ mod merged_yt {
     assert_eq!(rows(&a), [(Platform::Twitch, "gg".to_owned())]);
   }
 }
+
+// the whole way in: twitch's irc line (from the parser, as the socket reads it) for your own login, nothing sent from here
+mod raw_irc {
+  use super::*;
+  use crate::net::irc;
+
+  fn line(id: &str, body: &str) -> String {
+    format!(
+      "@badge-info=;badges=moderator/1;client-nonce=abc;color=#FF0000;display-name=Me_Dev;emotes=;first-msg=0;flags=;id={id};mod=1;returning-chatter=0;room-id=9;subscriber=0;tmi-sent-ts={};turbo=0;user-id=1;user-type=mod :me_dev!me_dev@me_dev.tmi.twitch.tv PRIVMSG #fo_one :{body}",
+      now_ms()
+    )
+  }
+
+  fn feed(a: &mut App, id: &str, body: &str) {
+    let (ch, ev) = irc::to_chat(&irc::parse(&line(id, body)).unwrap()).unwrap();
+    a.on_net(NetEvent::Chat(ch, ev));
+  }
+
+  #[test]
+  fn your_own_irc_line_from_your_phone_is_drawn() {
+    for tabs in [&["fo_one"][..], &["fo_one kick:x_q"], &["fo_one yt:@abc"], &["fo_one", "kick:x_q"]] {
+      let mut a = app(tabs);
+      feed(&mut a, "t1", "from my phone");
+      a.own_wait_over();
+      assert_eq!(drawn(&a, "fo_one"), ["from my phone"], "{tabs:?}");
+    }
+  }
+
+  // sent from the terminal app: twitch's line, heatsync's word on its text, and heatsync naming its id, in any order
+  #[test]
+  fn your_line_from_the_terminal_app_is_drawn_in_every_order() {
+    #[derive(Clone, Copy, Debug)]
+    enum Ev {
+      Line,
+      Word,
+      Id,
+    }
+    use Ev::*;
+    let orders =
+      [[Line, Word, Id], [Line, Id, Word], [Word, Line, Id], [Word, Id, Line], [Id, Line, Word], [Id, Word, Line]];
+    for tabs in [&["fo_one"][..], &["fo_one kick:x_q"], &["fo_one yt:@abc"], &["fo_one", "kick:x_q"]] {
+      for order in orders {
+        for ids in [false, true] {
+          let mut a = app(tabs);
+          for ev in order {
+            match ev {
+              Line => feed(&mut a, "t1", "ennortix test"),
+              Word => a.on_net(NetEvent::Origin("ennortix test".into())),
+              Id if ids => a.on_net(NetEvent::HsOrigin {
+                platform: Platform::Twitch,
+                key: "fo_one".into(),
+                ids: vec![("t1".into(), "S1".into(), 0)],
+              }),
+              Id => {}
+            }
+          }
+          a.own_wait_over();
+          assert_eq!(drawn(&a, "fo_one"), ["ennortix test"], "{tabs:?} {order:?} ids {ids}");
+        }
+      }
+    }
+  }
+}
+
+// the room's copy from heatsync: the way a line of yours still shows live when twitch's irc socket never hands it over
+mod room_copy {
+  use super::*;
+  use crate::net::hs_ws;
+  use serde_json::json;
+
+  // heatsync's frame for a line of yours, through the real frame reader, then into the app
+  fn frame(id: &str, body: &str) -> serde_json::Value {
+    json!({"type": "irc:message", "channel": "fo_one", "message": {"type": "privmsg", "id": id, "username": "me_dev",
+      "displayName": "Me_Dev", "userId": "1", "content": body, "color": "#FF0000", "badges": "moderator/1",
+      "emotes": "", "timestamp": now_ms()}})
+  }
+
+  fn heard(a: &mut App, v: &serde_json::Value) {
+    for ev in hs_ws::heard_by(v, &["me_dev", "@me_dev_yt"]) {
+      a.on_net(ev);
+    }
+  }
+
+  fn irc_line(a: &mut App, id: &str, body: &str) {
+    a.on_chat("fo_one", Chat::Msg(said(Platform::Twitch, id, "me_dev", body)));
+  }
+
+  #[test]
+  fn a_line_the_socket_never_handed_over_is_drawn_from_heatsyncs_copy() {
+    for tabs in [&["fo_one"][..], &["fo_one kick:x_q"]] {
+      let mut a = app(tabs);
+      heard(&mut a, &frame("t1", "ennortix test"));
+      assert!(drawn(&a, "fo_one").is_empty(), "held a moment: the socket may still bring it");
+      a.own_copy_over();
+      a.own_wait_over();
+      assert_eq!(drawn(&a, "fo_one"), ["ennortix test"], "{tabs:?}");
+    }
+  }
+
+  #[test]
+  fn the_socket_first_then_the_copy_is_one_row() {
+    let mut a = app(&["fo_one"]);
+    irc_line(&mut a, "t1", "ennortix test");
+    heard(&mut a, &frame("t1", "ennortix test"));
+    a.own_copy_over();
+    assert_eq!(drawn(&a, "fo_one"), ["ennortix test"]);
+  }
+
+  #[test]
+  fn the_copy_first_then_the_socket_is_one_row() {
+    let mut a = app(&["fo_one"]);
+    heard(&mut a, &frame("t1", "ennortix test"));
+    irc_line(&mut a, "t1", "ennortix test");
+    a.own_copy_over();
+    assert_eq!(drawn(&a, "fo_one"), ["ennortix test"]);
+  }
+
+  // a line this app sent is on screen from twitch's USERSTATE, with its real id: the copy of it is that line
+  #[test]
+  fn a_line_this_app_sent_is_never_drawn_twice() {
+    let mut a = app(&["fo_one"]);
+    let mut own = said(Platform::Twitch, "t1", "me_dev", "sent from here");
+    own.flags |= crate::model::message::flag::OWN;
+    a.on_chat("fo_one", Chat::Msg(own));
+    heard(&mut a, &frame("t1", "sent from here"));
+    a.own_copy_over();
+    assert_eq!(drawn(&a, "fo_one"), ["sent from here"]);
+  }
+
+  #[test]
+  fn two_copies_and_other_peoples_lines_draw_nothing_extra() {
+    let mut a = app(&["fo_one"]);
+    heard(&mut a, &frame("t1", "once"));
+    heard(&mut a, &frame("t1", "once"));
+    let mut other = frame("t2", "not mine");
+    other["message"]["username"] = json!("bob");
+    heard(&mut a, &other);
+    a.own_copy_over();
+    assert_eq!(drawn(&a, "fo_one"), ["once"]);
+  }
+
+  #[test]
+  fn a_copy_dressed_as_a_reply_or_an_action_keeps_its_kind() {
+    let mut a = app(&["fo_one"]);
+    let mut act = frame("t1", "waves");
+    act["message"]["isAction"] = json!(true);
+    let mut rep = frame("t2", "yes");
+    rep["message"]["replyTo"] = json!({"username": "Bob", "content": "is it on", "messageId": "p1", "threadId": "p1"});
+    heard(&mut a, &act);
+    heard(&mut a, &rep);
+    a.own_copy_over();
+    let i = a.tabs_with(Platform::Twitch, "fo_one")[0];
+    let rows: Vec<_> = a.tabs[i].view.msgs().filter(|m| m.kind.said()).map(|m| (m.kind, m.reply_to.clone())).collect();
+    assert_eq!(rows, [(MsgKind::Action, None), (MsgKind::Chat, Some("Bob".into()))]);
+  }
+}

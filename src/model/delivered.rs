@@ -13,6 +13,11 @@ pub struct Delivered {
 }
 
 impl Delivered {
+  // has this line been delivered already (asked, not counted)
+  pub fn has(&self, p: Platform, id: &str) -> bool {
+    !id.is_empty() && self.seen.contains(&(p, Box::<str>::from(id)))
+  }
+
   // true = the first delivery of this line (a line with no id is always new)
   pub fn first(&mut self, p: Platform, id: &str) -> bool {
     if id.is_empty() {

@@ -1047,6 +1047,7 @@ impl App {
         self.wake();
       }
       NetEvent::Ticket(n, answer) => self.on_ticket(n, answer),
+      NetEvent::HsOwn { chan, msg } => self.hold_own_copy(chan, *msg),
       NetEvent::HsRefs { chan, id, refs } => {
         let mut hit = false;
         for v in self.tabs.iter_mut().flat_map(Tab::views) {

@@ -227,6 +227,12 @@ pub enum NetEvent {
     id: Box<str>,
     refs: Box<[crate::model::message::HsEmote]>,
   },
+  // your own line, said on another device, as heatsync's copy of the room has it: held a moment, drawn only if the irc
+  // socket never handed it over (app/own_copy.rs)
+  HsOwn {
+    chan: Box<str>,
+    msg: Box<crate::model::message::Message>,
+  },
   // a whisper or dm of yours said on the site or another device (`whisper:sent`, `dm:sent`): the person is named by
   // id alone, so the app draws it only where that person's conversation is already shown
   Echo(crate::model::whisper::Whisper),

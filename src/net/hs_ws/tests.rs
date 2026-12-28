@@ -859,9 +859,9 @@ fn an_irc_copy_hands_over_its_refs() {
   assert_eq!(&*refs, [("kek".into(), "https://cdn.7tv.app/emote/x/1x.webp".into(), true)]);
   dispatch(&frame("x_q", good), &mut st, &out);
   assert!(rx.try_recv().is_err(), "not our room");
-  assert!(refless(r#"{"type":"irc:message","channel":"fo_one","message":{"id":"x","content":"hi"}}"#));
-  assert!(!refless(&frame("fo_one", json!({})).to_string()));
-  assert!(!refless(r#"{"type":"kick-chat-message"}"#));
+  assert!(refless(r#"{"type":"irc:message","channel":"fo_one","message":{"id":"x","content":"hi"}}"#, &[]));
+  assert!(!refless(&frame("fo_one", json!({})).to_string(), &[]));
+  assert!(!refless(r#"{"type":"kick-chat-message"}"#, &[]));
 }
 
 // account:changed, and a later socket's sign-in (one sent while we were away is lost), re-read the account
@@ -1622,4 +1622,34 @@ fn the_devices_own_poll_makes_the_same_lines_as_the_servers_frames() {
   assert_eq!(lines[1].user_id.as_deref(), Some("11"));
   assert!(!followed_frame(&json!({"type": "message-deleted"})), "only the three follow frames are taken");
   assert!(!followed_frame(&json!({"type": "stream:online"})), "a room's frame is the server's alone");
+}
+
+// the room's copy of a line of yours (said on another device) is read only when it names a login of yours, and
+// only as a plain line in a room we are in
+#[test]
+fn the_room_copy_of_your_own_line_is_read_and_nobody_elses() {
+  let frame = |ch: &str, user: &str, ty: &str| {
+    json!({"type": "irc:message", "channel": ch, "message": {"type": ty, "id": "abc", "username": user,
+      "displayName": "Me", "userId": "1", "content": "hi\nthere; x", "color": "#FF0000", "badges": "", "timestamp": 5}})
+  };
+  let said = |v: &Value| {
+    heard_by(v, &["me_dev", "@yt_name", "Bad Name!"])
+      .into_iter()
+      .filter_map(|e| match e {
+        NetEvent::HsOwn { chan, msg } => Some((chan, msg.login.clone(), msg.body.to_string())),
+        _ => None,
+      })
+      .collect::<Vec<_>>()
+  };
+  assert_eq!(
+    said(&frame("fo_one", "me_dev", "privmsg")),
+    [("fo_one".into(), "me_dev".into(), "hi\nthere; x".to_owned())]
+  );
+  assert!(said(&frame("fo_one", "bob", "privmsg")).is_empty(), "someone else");
+  assert!(said(&frame("fo_one", "me_dev", "usernotice")).is_empty(), "not a plain line");
+  assert!(said(&frame("x_q", "me_dev", "privmsg")).is_empty(), "not a room we are in");
+  assert!(said(&frame("fo_one", "yt_name", "privmsg")).len() == 1, "a name with the @ youtube writes is bare here");
+  let mut hostile = frame("fo_one", "me_dev", "privmsg");
+  hostile["message"]["id"] = json!("a".repeat(101));
+  assert!(said(&hostile).is_empty(), "an id too long");
 }

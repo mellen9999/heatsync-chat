@@ -17,6 +17,8 @@ enum Mode {
   Polite,
   // answers every PING with a PONG, and says nothing else
   Pongs,
+  // like Pings, and says this one line once the hello has landed
+  Says(&'static str),
 }
 
 async fn fake(mode: Mode) -> (String, mpsc::UnboundedReceiver<String>) {
@@ -38,6 +40,12 @@ async fn fake(mode: Mode) -> (String, mpsc::UnboundedReceiver<String>) {
               if let Some(p) = m.lines().find(|l| l.starts_with("PASS ")) {
                 let _ = tx.send(p.to_owned());
               }
+              if let Mode::Says(line) = mode
+                && m.lines().any(|l| l.starts_with("NICK "))
+                && ws.send(Ws::text(line)).await.is_err()
+              {
+                return;
+              }
               if matches!(mode, Mode::Polite) && m.starts_with("PONG") {
                 let _ = tx.send(m.to_string());
               }
@@ -45,7 +53,7 @@ async fn fake(mode: Mode) -> (String, mpsc::UnboundedReceiver<String>) {
                 return;
               }
             }
-            _ = ping.tick(), if matches!(mode, Mode::Pings | Mode::Polite) => {
+            _ = ping.tick(), if matches!(mode, Mode::Pings | Mode::Polite | Mode::Says(_)) => {
               if ws.send(Ws::text("PING :tmi.twitch.tv")).await.is_err() {
                 return;
               }
@@ -190,4 +198,29 @@ async fn twitchs_own_pings_stay_answered_and_keep_the_line_up() {
   while let Ok(l) = socks.try_recv() {
     assert!(l.starts_with("PONG"), "no second socket, only answers: {l}");
   }
+}
+
+fn said_lines(rx: &std::sync::mpsc::Receiver<super::super::NetEvent>) -> Vec<(Box<str>, String)> {
+  rx.try_iter()
+    .filter_map(|e| match e {
+      super::super::NetEvent::Chat(ch, Chat::Msg(m)) if m.kind.said() => Some((ch, format!("{}: {}", m.login, m.body))),
+      _ => None,
+    })
+    .collect()
+}
+
+// twitch hands a logged-in connection the lines of every other chatter, and of your own login sent from another
+// connection (your phone, the extension, the terminal app): all of them reach the app
+#[tokio::test(start_paused = true)]
+async fn a_logged_in_socket_hands_up_your_own_line_from_another_connection() {
+  const PHONE: &str = "@id=p1;display-name=Me;user-id=1 :me!me@me.tmi.twitch.tv PRIVMSG #fo_one :from my phone\r\n@id=p2;display-name=Bob;user-id=2 :bob!bob@bob.tmi.twitch.tv PRIVMSG #fo_one :hi";
+  let (url, _socks) = fake(Mode::Says(PHONE)).await;
+  let (tx, out) = boot(url);
+  tx.send(Cmd::Join("fo_one".into())).unwrap();
+  tx.send(Cmd::Login(creds())).unwrap();
+  real_wait(300).await;
+  assert_eq!(
+    said_lines(&out),
+    [("fo_one".into(), "me: from my phone".to_owned()), ("fo_one".into(), "bob: hi".to_owned())]
+  );
 }
