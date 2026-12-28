@@ -1601,6 +1601,27 @@ fn a_hype_train_is_two_lines_in_its_own_room_only() {
   assert!(st.unknown.is_empty(), "both are read now");
 }
 
+// a youtube leg that is not live says so once: the same word again (the server answers every ask) is no new row,
+// and a change of word (connected, then not live again) says it again
+#[test]
+fn a_youtube_not_live_answer_is_one_event_until_the_status_changes() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  apply(&mut st, Cmd::YtSub("@Chan".into()));
+  let status = |s: &str, v: &str| json!({"type": "youtube:status", "channelId": "@chan", "videoId": v, "status": s});
+  let said = |rx: &std::sync::mpsc::Receiver<NetEvent>| {
+    rx.try_iter().filter(|e| matches!(e, NetEvent::YtStatus { status, .. } if &**status == "not-live")).count()
+  };
+  for _ in 0..3 {
+    dispatch(&status("not-live", ""), &mut st, &out);
+  }
+  assert_eq!(said(&rx), 1, "three answers, one row");
+  dispatch(&status("connected", "vid_AAAAAAA"), &mut st, &out);
+  dispatch(&status("not-live", ""), &mut st, &out);
+  assert_eq!(said(&rx), 1, "it changed and came back: said again");
+}
+
 // the server pushes nothing when a youtube channel goes live after its tab asked: a status that says "not there now"
 // puts the feed on the list of those asked again, whatever the frames' own dedup says, and one that is up takes it off
 #[test]

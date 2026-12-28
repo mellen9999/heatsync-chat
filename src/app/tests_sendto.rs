@@ -409,6 +409,20 @@ fn a_youtube_feed_that_isnt_live_is_left_out_of_a_merged_send_quietly() {
   assert_eq!(sent(&mut rx).iter().map(|s| s.0).collect::<Vec<_>>(), [Platform::Youtube]);
 }
 
+// the row a youtube leg that is not live leaves in its tab: the words and the key, as a plain system line (drawn dim
+// gray with no fill: ui/chat_view/tests.rs), and said once per change by the socket (net/hs_ws/tests.rs)
+#[test]
+fn a_youtube_leg_that_is_not_live_says_so_once_in_its_tab_as_a_system_line() {
+  let (mut app, _rx) = boot_all();
+  let before = app.tabs[app.active].view.bodies().len();
+  app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "not-live".into() });
+  let after = app.tabs[app.active].view.bodies();
+  assert_eq!(after.len(), before + 1, "one row");
+  assert_eq!(after.last().unwrap(), "youtube: not live right now (@abc)");
+  let last = app.tabs[app.active].view.last_msg().expect("the row");
+  assert_eq!((last.kind, last.color, last.platform), (MsgKind::System, 0, Platform::Youtube), "no colour of its own");
+}
+
 // what was told to heatsync as `chat:origin_tag`: (room, text, send id)
 fn origins(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<(String, String, String)> {
   std::iter::from_fn(|| rx.try_recv().ok())

@@ -1299,6 +1299,21 @@ impl App {
         }
       }
       NetEvent::YtStatus { key, status } => {
+        // the box's [Y] chip is struck while the relay says the channel is off the air; any other word (connected,
+        // upcoming, an error) is not that, and a feed it has not answered yet is not struck either
+        let lower: Box<str> = key.to_ascii_lowercase().into();
+        match &*status {
+          "not-live" | "ended" => {
+            if self.yt_off.insert(lower) {
+              self.input_dirty = true;
+            }
+          }
+          _ => {
+            if self.yt_off.remove(&lower) {
+              self.input_dirty = true;
+            }
+          }
+        }
         match &*status {
           // `upcoming` is chat connected with the broadcast not started: everything `connected` does for the
           // leg except the live dot

@@ -499,6 +499,8 @@ pub struct App {
   train_rows: std::collections::HashMap<(crate::model::message::Platform, Box<str>), Box<str>>,
   // which open channels are live (the tab's red dot), and when to ask again
   live: crate::model::live_dots::Live,
+  // the youtube feeds (lowercase key) heatsync's relay said are not on air (not live, ended): their chip in the box is struck
+  yt_off: std::collections::HashSet<Box<str>>,
   live_due: Option<Instant>,
   // community mutes (a switch): the lists held per channel and when each was asked
   crowd: crowd::State,
@@ -876,6 +878,7 @@ impl App {
       rows_twitch: false,
       train_rows: Default::default(),
       live: Default::default(),
+      yt_off: Default::default(),
       live_due: Some(Instant::now() + std::time::Duration::from_secs(2)),
       crowd: crowd::State::default(),
       modes_busy: false,

@@ -50,7 +50,7 @@ fn sent(rx: &mut Rx) -> Vec<(String, bool)> {
 }
 
 fn chips(app: &App) -> Vec<(String, bool)> {
-  app.leg_chips()
+  app.leg_chips().into_iter().map(|c| (c.0, c.1)).collect()
 }
 
 #[test]
@@ -257,6 +257,41 @@ fn a_tab_with_more_than_one_channel_shows_a_chip_for_each_in_its_order() {
   let mixed = App::new(net, vec!["fo_one kick:x_q +abc".into()], false);
   assert_eq!(labels(&mixed), ["[T1]", "[K]", "[T2]"]);
   assert!(labels(&mixed).iter().all(|l| l.len() <= 4), "short enough for six");
+}
+
+// a chip is struck through in the box when the line cannot go there: the account cannot send on its platform (a send
+// found it unlinked, or the login lapsed), or it is a youtube channel the relay said is not on air (not live, ended).
+// a feed with no answer yet, a connected one and an upcoming one are plain. the chips keep their place and size
+#[test]
+fn a_chip_is_struck_when_unlinked_or_youtube_is_not_live_and_plain_when_linked_and_live() {
+  let (mut app, _rx) = boot_three();
+  let struck = |app: &App| app.leg_chips().into_iter().map(|c| c.2).collect::<Vec<_>>();
+  let key: Box<str> = app.tabs[app.active].sources.iter().find(|s| s.0 == Platform::Youtube).unwrap().1.clone();
+  let said = |app: &mut App, status: &str| {
+    app.on_net(NetEvent::YtStatus { key: key.clone(), status: status.into() });
+    app.input_dirty = true;
+    app.redraw();
+  };
+  app.redraw();
+  let size = app.hover.legs.clone();
+  assert_eq!(struck(&app), [false, false, false], "nothing said yet: nobody is struck");
+  said(&mut app, "not-live");
+  assert_eq!(struck(&app), [false, false, true], "youtube not on air: [Y] struck, twitch and kick never for that");
+  assert_eq!(app.hover.legs, size, "the chips did not move or change size");
+  said(&mut app, "connected");
+  assert_eq!(struck(&app), [false, false, false], "linked and live: plain");
+  said(&mut app, "ended");
+  assert_eq!(struck(&app), [false, false, true], "ended: struck");
+  said(&mut app, "upcoming");
+  assert_eq!(struck(&app), [false, false, false], "upcoming is connected, not off air");
+  app.lapsed.insert(Platform::Kick);
+  app.input_dirty = true;
+  app.redraw();
+  assert_eq!(struck(&app), [false, true, false], "kick unlinked: [K] struck");
+  assert_eq!(app.hover.legs, size, "same size struck or not");
+  app.lapsed.clear();
+  said(&mut app, "not-live");
+  assert_eq!(struck(&app), [false, false, true], "not live again: struck again");
 }
 
 // a click on a chip does what alt-shift-N does: that channel in or out, never the last one out

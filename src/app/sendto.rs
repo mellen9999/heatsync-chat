@@ -181,12 +181,22 @@ impl App {
 
   // a chip per channel of a tab that reads more than one, in the tab's order, each as the row's own tile (`[T]`,
   // `[K]`, `[T1] [T2]` when the tab has two twitch channels): lit when a send reaches it, dim when not
-  pub(super) fn leg_chips(&self) -> Vec<(String, bool)> {
+  // (the chip's words, a send reaches it, the line cannot go there: the box strikes it through. that is a platform this
+  // account cannot send on, or a youtube channel the relay said is not on air (the site's rule, ytLegOff: not live or
+  // ended; a feed with no answer yet is not struck). read from that word, which moves when it comes, never on a key)
+  pub(super) fn leg_chips(&self) -> Vec<(String, bool, bool)> {
     let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.multi()) else {
       return Vec::new();
     };
-    let on = t.legs(&self.unable(), &self.live, self.reply_leg(t));
-    (0..t.sources.len()).map(|i| (format!("[{}]", t.tile(i)), on.contains(&i))).collect()
+    let unable = self.unable();
+    let on = t.legs(&unable, &self.live, self.reply_leg(t));
+    (0..t.sources.len())
+      .map(|i| {
+        let (p, key) = (t.sources[i].0, &*t.sources[i].1);
+        let off_air = p == Platform::Youtube && self.yt_off.contains(&*key.to_ascii_lowercase());
+        (format!("[{}]", t.tile(i)), on.contains(&i), unable.contains(&p.name()) || off_air)
+      })
+      .collect()
   }
 
   // the leg of the line being answered, in `t`

@@ -57,8 +57,8 @@ pub struct Bar<'a> {
   // it in place of the `↪@nick` prefix, which comes back with the first letter
   pub reply_hint: bool,
   // a chip per channel when the tab reads several of a platform, after the tag: lit (reversed) when a send reaches
-  // it, dim when not
-  pub legs: &'a [(String, bool)],
+  // it, dim when not; the third is true when the account cannot send on its platform (struck through, same size)
+  pub legs: &'a [(String, bool, bool)],
   // the chip the pointer is on: reversed like a lit one
   pub hot_leg: Option<usize>,
   // editing your own post: shown dim before its words
@@ -129,8 +129,8 @@ struct Laid {
   pre: Range<usize>,
   // the typed text's plain runs: (line bytes, where they start in the layout string)
   runs: Vec<(Range<usize>, usize)>,
-  // the channel chips: their bytes in the layout string, and whether a send reaches each
-  legs: Vec<(Range<usize>, bool)>,
+  // the channel chips: their bytes in the layout string, whether a send reaches each, and whether it is struck
+  legs: Vec<(Range<usize>, bool, bool)>,
 }
 
 // where a line's text sits on its first line (its baseline): what stands beside the typed text lines up on it
@@ -174,13 +174,13 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
     spans.push(Span { range: a..a + tag.trim_end().len(), ink: Ink(*ink), bold: true });
   }
   let mut legs = Vec::with_capacity(b.legs.len());
-  for (k, (label, on)) in b.legs.iter().enumerate() {
+  for (k, (label, on, struck)) in b.legs.iter().enumerate() {
     let lit = *on || b.hot_leg == Some(k);
     let a = s.len();
     s.push_str(label);
     // lit is reverse video (below); the weight never changes, so the text does not move when a chip flips
     spans.push(Span { range: a..s.len(), ink: Ink(if lit { theme::fg() } else { theme::dim() }), bold: false });
-    legs.push((a..s.len(), lit));
+    legs.push((a..s.len(), lit, *struck));
     s.push(' ');
   }
   if b.edit {
@@ -258,7 +258,7 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
 fn sel_boxes(b: &Bar, g: &Laid) -> Vec<[f32; 4]> {
   // a channel chip a send reaches is drawn reversed: the same white-behind-black as a picked stretch
   let mut lit: Vec<[f32; 4]> = Vec::new();
-  for (r, _) in g.legs.iter().filter(|(_, on)| *on) {
+  for (r, ..) in g.legs.iter().filter(|(_, on, _)| *on) {
     let sel = Selection::new(
       Cursor::from_byte_index(&g.l, r.start, Affinity::Downstream),
       Cursor::from_byte_index(&g.l, r.end, Affinity::Upstream),
@@ -430,6 +430,22 @@ pub fn underline_in(
   }
 }
 
+// strikethrough (vt320 crossed-out attr): one row through the middle of every line the range spans. a line is
+// drawn over the glyphs, so the words keep their size and place
+fn strike(c: &mut Canvas, l: &TextLayout, range: Range<usize>, ox: f32, oy: f32, clip: Rect, ink: u32) {
+  if range.is_empty() {
+    return;
+  }
+  let sel = Selection::new(
+    Cursor::from_byte_index(l, range.start, Affinity::Downstream),
+    Cursor::from_byte_index(l, range.end, Affinity::Upstream),
+  );
+  for (r, _) in sel.geometry(l) {
+    let y = (oy as f64 + (r.y0 + r.y1) / 2.0) as i32;
+    c.fill(Rect::new((ox as f64 + r.x0) as i32, y, (r.x1 - r.x0).ceil() as i32, 1).intersect(clip), ink);
+  }
+}
+
 // returns the caret rect (window px) so the input method can park its candidate window there, when an
 // animated chip next changes frame (ms), and where the typed text landed (for clicks)
 pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b: &Bar) -> (Rect, Option<u32>, Hit) {
@@ -525,6 +541,10 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
     text.draw(&sl, c, x, area.y as f32 + pad + base(l) - base(&sl), area, |_, _| {});
   }
   underline(c, l, g.pre.clone(), ox, oy, area);
+  // a chip of a platform this account cannot send on: struck through (black on a lit chip's white, dim on the rest)
+  for (r, lit, _) in g.legs.iter().filter(|(_, _, struck)| *struck) {
+    strike(c, l, r.clone(), ox, oy, area, if *lit { theme::bg() } else { theme::dim() });
+  }
   match b.mode {
     _ if b.blur => {}
     Mode::Insert => {
@@ -577,7 +597,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   c.fill(Rect::new(cx - arm / 2, cy - bar / 2, arm, bar), fg);
   c.fill(Rect::new(cx - bar / 2, cy - arm / 2, bar, arm), fg);
   let chips = b.chips.iter().map(|c| c.range.clone()).collect();
-  let legs = g.legs.iter().map(|(r, _)| span_rect(&g.l, r.clone(), ox, oy).unwrap_or(Rect::new(0, 0, 0, 0))).collect();
+  let legs = g.legs.iter().map(|(r, ..)| span_rect(&g.l, r.clone(), ox, oy).unwrap_or(Rect::new(0, 0, 0, 0))).collect();
   let hit = Hit { link, legs, l: g.l, ox, oy, at: g.at, runs: g.runs, chips, len: b.line.text.len() };
   (Rect::new(x, y, CURSOR_W, h), next, hit)
 }
@@ -734,7 +754,8 @@ mod tests {
       for pick in
         [(true, false, false), (false, true, false), (false, false, true), (true, true, true), (false, false, false)]
       {
-        let legs = [("[T]".to_string(), pick.0), ("[K]".to_string(), pick.1), ("[Y]".to_string(), pick.2)];
+        let legs =
+          [("[T]".to_string(), pick.0, false), ("[K]".to_string(), pick.1, false), ("[Y]".to_string(), pick.2, false)];
         for (name, text, emote) in &draft {
           let mut line = Line::default();
           line.set_text(text.clone());
@@ -823,6 +844,37 @@ mod tests {
         assert!(band.contains(&fh) && band.contains(&fw), "x{scale} {name}: fills {fw:.2} x {fh:.2} of its button");
       }
     }
+  }
+
+  // a chip of a platform this account cannot send on is struck through; a linked one is not, and the strike
+  // never changes the chip's box (the tags keep their size)
+  #[test]
+  fn an_unlinked_chip_is_struck_through_and_its_box_does_not_change() {
+    let mut t = Text::new(1.0);
+    let logo = Logo::new(0);
+    let area = Rect::new(0, 0, 400, 40);
+    let mut imgs = Images::new(1.0);
+    let line = Line::default();
+    let boxed = |t: &mut Text, imgs: &mut Images, struck: bool| {
+      let legs = [("[T]".to_string(), false, false), ("[Y]".to_string(), false, struck)];
+      let mut b = bar(&line, &logo, None);
+      b.legs = &legs;
+      let h = height(t, &b, 400);
+      let mut c = Canvas::new(400, 40);
+      let (_, _, hit) = draw(&mut c, t, imgs, area, &b);
+      (c, hit.legs, h)
+    };
+    // a full row of the dim ink across the whole chip: the line, not a glyph's pixels
+    let crossed = |c: &Canvas, r: Rect| {
+      (r.y..r.bottom()).any(|y| (r.x..r.right()).all(|x| c.px[(y * c.w + x) as usize] == theme::dim()))
+    };
+    let (linked, lbox, lh) = boxed(&mut t, &mut imgs, false);
+    let (struck, sbox, sh) = boxed(&mut t, &mut imgs, true);
+    assert_eq!(lbox, sbox, "the chips sit where they sat, at the same size");
+    assert_eq!(lh, sh, "and the bar is as tall");
+    assert!(crossed(&struck, sbox[1]), "[Y] has the line through it");
+    assert!(!crossed(&linked, lbox[1]), "linked: no line");
+    assert!(!crossed(&struck, sbox[0]), "[T], linked, has none");
   }
 
   #[test]

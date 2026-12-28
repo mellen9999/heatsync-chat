@@ -45,6 +45,7 @@ impl App {
       |p: Platform, k: &str| tabs.iter().any(|t| t.sources.iter().any(|s| s.0 == p && s.1.eq_ignore_ascii_case(k)));
     self.live.keep(open);
     self.live.rows.keep(open);
+    self.yt_off.retain(|k| open(Platform::Youtube, k));
     if !twitch.is_empty() || !kick.is_empty() || !youtube.is_empty() {
       self.net.send(Cmd::LiveDots(twitch, kick, youtube));
     }

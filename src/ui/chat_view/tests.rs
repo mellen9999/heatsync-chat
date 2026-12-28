@@ -1286,6 +1286,25 @@ fn a_cleared_line_on_a_stripe_dims_to_the_lifted_grey() {
   );
 }
 
+// a youtube leg's "not live right now": a system line, so its words wear the dim gray (#808080) and the row no fill
+#[test]
+fn a_youtube_not_live_row_is_dim_gray_with_no_fill() {
+  let mut res = Res::new(1.0);
+  let mut v = ChatView::new(10, "c".into());
+  v.zebra = false;
+  v.resize(400);
+  v.push(Message::system(1, Platform::Youtube, "youtube: not live right now (@abc)"));
+  let area = Rect::new(0, 0, 400, 60);
+  let mut c = Canvas::new(400, 60);
+  c.fill(area, theme::bg());
+  v.draw(&mut c, &mut res, area, area);
+  assert_eq!(theme::dim(), 0x808080, "the dim ink is #808080");
+  assert!(c.inked(theme::dim()) > 20, "the words are dim gray");
+  assert_eq!(c.inked(theme::red()) + c.inked(theme::yellow()) + c.inked(theme::fg()), 0, "no other ink");
+  // no fill: the row's far edge is the box's own background all the way down
+  assert!((0..60usize).all(|y| c.px[y * 400 + 399] == theme::bg()), "no fill behind the row");
+}
+
 #[test]
 fn alert_lines_get_the_mention_fill_and_copies_keep_their_room() {
   use crate::model::message::{Extra, Seg};
