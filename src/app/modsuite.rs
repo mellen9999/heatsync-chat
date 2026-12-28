@@ -36,16 +36,13 @@ impl App {
       Cmd::Shoutout(_) => "mod.suite.noun_shoutout",
       Cmd::Shield(_) => "mod.tools.shield",
     };
-    if res.is_ok() {
-      self.tool_retried = None;
-    }
     let tool = match cmd {
       Cmd::Shield(_) => Some(Tool::Shield),
       Cmd::Shoutout(_) => Some(Tool::Shoutouts),
       Cmd::Warn { .. } => None,
     };
     if let (Err(Fail::Relink), Some(tool)) = (&res, tool)
-      && self.ask_tool(tool, tool.words(), Again::Send(NetCmd::Suite(chan.clone(), cmd.clone())))
+      && self.ask_tool(tool.words(), Again::Send(NetCmd::Suite(chan.clone(), cmd.clone())))
     {
       return self.wake();
     }

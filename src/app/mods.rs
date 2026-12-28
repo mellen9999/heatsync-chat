@@ -520,16 +520,6 @@ impl App {
     self.wake();
   }
 
-  // a sign-in made to send has no mod permission yet: the first mod action asks for it, once, in the browser (the
-  // net says in plain words what is added)
-  fn ask_device_mod(&mut self, p: Platform) {
-    let provider = match p {
-      Platform::Kick => crate::net::auth::Provider::Kick,
-      _ => crate::net::auth::Provider::Twitch,
-    };
-    self.net.send(Cmd::DeviceMod(provider));
-  }
-
   pub(super) fn on_mod_done(&mut self, d: Done) {
     let Done { platform, chan, verb, login, msg_id, res } = d;
     let who = if verb == Verb::Delete { t("mod.word.message").into() } else { login.to_string() };
@@ -659,20 +649,37 @@ mod tests {
     assert_eq!(said, t("mod.common.login_first"));
   }
 
-  #[test]
-  fn the_first_mod_action_on_a_chat_only_sign_in_asks_for_the_mod_permission_once_per_try() {
-    let (mut app, mut rx) = device_room(true);
-    while rx.try_recv().is_ok() {}
+  fn mod_missing(app: &mut App, p: Platform) {
     app.on_mod_done(Done {
-      platform: Platform::Twitch,
+      platform: p,
       chan: "fo_one".into(),
       verb: Verb::Ban,
       login: "bob".into(),
       msg_id: None,
-      res: Err(Fail::DeviceMod(Platform::Twitch)),
+      res: Err(Fail::DeviceMod(p)),
     });
-    let sent: Vec<Cmd> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
-    assert!(matches!(sent.as_slice(), [Cmd::DeviceMod(crate::net::auth::Provider::Twitch)]), "{}", sent.len());
+  }
+
+  fn drained(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<Cmd> {
+    std::iter::from_fn(|| rx.try_recv().ok()).collect()
+  }
+
+  // an older sign-in (chat only) that meets a mod action asks once, for the whole login; a "no" (the same action
+  // failing again) opens no second window this run, and each platform is asked on its own
+  #[test]
+  fn a_mod_action_on_an_older_sign_in_asks_for_the_whole_login_once_a_run() {
+    let (mut app, mut rx) = device_room(true);
+    drained(&mut rx);
+    mod_missing(&mut app, Platform::Twitch);
+    let sent = drained(&mut rx);
+    assert!(matches!(sent.as_slice(), [Cmd::DeviceLogin(crate::net::auth::Provider::Twitch, false)]), "{}", sent.len());
+    mod_missing(&mut app, Platform::Twitch);
+    assert!(drained(&mut rx).is_empty(), "not asked again this run");
+    let said = app.tabs[app.active].view.msgs().next_back().map(|m| m.body.to_string()).unwrap_or_default();
+    assert_eq!(said, f("mod.tool.off", &[("what", t("app.feed.what.mod_tools"))]));
+    mod_missing(&mut app, Platform::Kick);
+    let sent = drained(&mut rx);
+    assert!(matches!(sent.as_slice(), [Cmd::DeviceLogin(crate::net::auth::Provider::Kick, false)]), "{}", sent.len());
   }
 
   #[test]

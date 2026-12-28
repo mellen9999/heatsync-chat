@@ -10,7 +10,7 @@ use crate::model::message::Platform;
 use crate::net::NetEvent;
 use crate::net::auth::{self, Provider};
 use crate::net::device::{self, Fresh, Keep};
-use crate::net::devtools::{self, Tool, Via};
+use crate::net::devtools::Via;
 use crate::net::grant::{self, Valid};
 use crate::net::import;
 use crate::net::irc::{self, Creds};
@@ -29,17 +29,18 @@ impl State {
     }
   }
 
-  // a sign-in only to send: the browser step, off to the side like the heatsync one. youtube has none
-  // `follows`: the person pressed "import my follows", so twitch is asked for that one scope more and the import
-  // runs by itself when the login lands (device_done). `mod_too`: the sign-in also allows ban, timeout and delete
-  // (a first sign-in never does)
-  pub(super) fn start_device(&mut self, provider: Provider, follows: bool, mod_too: bool) {
-    self.sign_in_for(provider, follows, mod_too, None, false);
+  // a sign-in only to send: the browser step, off to the side like the heatsync one. youtube has none. it always asks
+  // for everything this login can do (auth::device_url), so it is the one login: whoever pressed for it, and
+  // whatever was missing, nobody is sent through the browser a second time for another permission.
+  // `follows`: the person pressed "import my follows", so the import runs by itself when the login lands (device_done)
+  pub(super) fn start_device(&mut self, provider: Provider, follows: bool) {
+    self.sign_in_for(provider, follows, false);
   }
 
-  // the went-live rows need twitch's follows permission: the same sign-in again with it, nothing imported
+  // the went-live rows need twitch's follows permission, which an older sign-in lacks: the one login again, nothing
+  // imported
   pub(super) fn start_follow_rows(&mut self) {
-    self.sign_in_for(Provider::Twitch, true, false, None, true);
+    self.sign_in_for(Provider::Twitch, true, true);
   }
 
   // the went-live rows for this device's follows (followrows.rs), with the token file as the answer to "is there a
@@ -55,43 +56,22 @@ impl State {
     crate::net::followrows::run(rows, self.hs.clone(), self.rows_wake.clone(), self.out.clone())
   }
 
-  pub(super) fn ask_tool(&mut self, tool: Tool) {
-    self.sign_in_for(Provider::Twitch, false, false, Some(tool), false);
-  }
-
   // who does a mod call: the account if there is one, else this machine's twitch sign-in
   pub(super) fn via(&self) -> Option<Via> {
     let account = self.token.clone().map(Via::Account);
     account.or_else(|| self.twitch_g.has().then(|| Via::Device(self.twitch_g.clone())))
   }
 
-  fn sign_in_for(&mut self, provider: Provider, follows: bool, mod_too: bool, tool: Option<Tool>, rows: bool) {
+  fn sign_in_for(&mut self, provider: Provider, follows: bool, rows: bool) {
     if provider.platform().is_none() {
       return self.out.status(device::youtube_words());
     }
     self.cancel_login("");
-    // the mod ask says plainly what it adds: the one place the person is told before the platform's own screen
-    let key = if mod_too { "net1.grant.finish_mod" } else { "net1.grant.finish" };
-    self.out.status(f(key, &[("platform", provider.name())]));
+    self.out.status(f("net1.grant.finish", &[("platform", provider.name())]));
     eprintln!("sign-in: opening the browser");
     let http = self.sealed.clone();
-    // twitch: the new sign-in replaces the old one, so it asks again for whatever the old one holds
-    let held =
-      (provider == Provider::Twitch && self.twitch_g.has()).then(|| (self.http.clone(), self.twitch_g.clone()));
-    let held_some = held.is_some();
-    let task = tokio::spawn(async move {
-      let scopes = match held {
-        Some((http, keep)) => devtools::held(&http, &keep).await,
-        None => Vec::new(),
-      };
-      let has = |s: &str| scopes.iter().any(|h| h == s);
-      let tools: Vec<&str> =
-        Tool::ALL.into_iter().filter(|t| tool == Some(*t) || t.scopes().iter().all(|s| has(s))).map(Tool::id).collect();
-      let follows = asks_follows(follows, held_some.then_some(&scopes[..]));
-      let mod_too = mod_too || has("moderator:manage:banned_users");
-      auth::device_login(&http, provider, follows, mod_too, &tools).await
-    });
-    self.dev = Some(DevWaiting { provider, follows, rows, tool, task });
+    let task = tokio::spawn(async move { auth::device_login(&http, provider).await });
+    self.dev = Some(DevWaiting { provider, follows, rows, task });
     self.out.send(NetEvent::LoginWait(true));
   }
 
@@ -104,15 +84,19 @@ impl State {
         eprintln!("sign-in failed: {e}");
         self.out.status(f("net1.session.login_failed", &[("why", &e)]));
       }
-      if let Some(tool) = w.tool {
-        self.out.send(NetEvent::DeviceTool { tool, ok: false });
-      }
-      // a "no", a timeout or a closed window: the import screen goes back to its question, the old sign-in untouched
-      if w.follows && !w.rows {
-        self.out.send(NetEvent::Import(Err(import::Fail::Scope)));
-      }
-      return;
+      return self.device_failed(&w);
     };
+    // a login that grows a held one is the same person's: someone else's is ended at the platform and the held one
+    // is left exactly as it was (switching people is signing out first)
+    if let Some(keep) = self.keep(p)
+      && let Some(held) = keep.person().await
+      && !same_person(&held, g)
+    {
+      let ended = grant::revoke(&self.sealed, p, g, &self.ends).await;
+      eprintln!("sign-in: another person's login, ended at the platform: {ended}");
+      self.out.status(f("net1.grant.someone_else", &[("old", &held.1), ("new", &g.login), ("platform", p.name())]));
+      return self.device_failed(&w);
+    }
     let Some(keep) = self.keep(p).cloned() else { return };
     if !keep.put(g.clone()).await {
       self.out.status(t("net1.session.not_saved"));
@@ -124,9 +108,7 @@ impl State {
       self.grant_refused_at = None;
       self.grant_next = Some(Instant::now());
     }
-    if let Some(tool) = w.tool {
-      self.out.send(NetEvent::DeviceTool { tool, ok: true });
-    }
+    self.out.send(NetEvent::DeviceAsk { ok: true });
     // the went-live rows look at the new sign-in's permissions at once
     if p == Platform::Twitch {
       self.rows_wake.notify_one();
@@ -134,6 +116,15 @@ impl State {
     // "import my follows": the login that can read them is in; read them with it (the app has nothing to press again)
     if w.follows && !w.rows {
       tokio::spawn(import::run(self.http.clone(), None, keep, self.out.clone()));
+    }
+  }
+
+  // the login did not land (a "no", a timeout, a closed window, or someone else's): the app hears it, the import
+  // screen goes back to its question, and the old sign-in is untouched
+  fn device_failed(&self, w: &DevWaiting) {
+    self.out.send(NetEvent::DeviceAsk { ok: false });
+    if w.follows && !w.rows {
+      self.out.send(NetEvent::Import(Err(import::Fail::Scope)));
     }
   }
 
@@ -263,30 +254,19 @@ impl State {
   }
 }
 
-// does a device login ask twitch for the follows permission? one made fresh (no twitch sign-in held) always does, so
-// nobody approves twice; one made over a held sign-in asks only when pressed for, or when the held one has it (the
-// new sign-in replaces the old one, so it asks again for whatever the old one holds). a held sign-in is never
-// touched by this: it keeps working as it is, and nothing here signs anyone out
-fn asks_follows(asked: bool, held: Option<&[String]>) -> bool {
-  match held {
-    None => true,
-    Some(scopes) => asked || scopes.iter().any(|h| h == "user:read:follows"),
+// is this new login the held one's person? by the platform's own id, else by name when one side has none. a held
+// sign-in is only ever replaced by the same person's
+fn same_person(held: &(String, String), new: &grant::Grant) -> bool {
+  if held.0.is_empty() || new.user_id.is_empty() {
+    held.1.eq_ignore_ascii_case(&new.login)
+  } else {
+    held.0 == new.user_id
   }
 }
 
 #[cfg(test)]
 mod tests {
-  use super::asks_follows;
-  // a fresh twitch sign-in asks for follows from the start; a held one is asked about nothing it did not have
-  #[test]
-  fn a_fresh_sign_in_asks_for_follows_and_a_held_one_keeps_what_it_had() {
-    assert!(asks_follows(false, None), "no sign-in held: follows from the start");
-    let old: Vec<String> = ["chat:read", "chat:edit"].map(String::from).into();
-    assert!(!asks_follows(false, Some(&old)), "an older sign-in made again for something else is not widened");
-    assert!(asks_follows(true, Some(&old)), "unless the person pressed for it (/allowfollows, import)");
-    let has: Vec<String> = ["chat:read", "user:read:follows"].map(String::from).into();
-    assert!(asks_follows(false, Some(&has)), "one that had it keeps it");
-  }
+  use super::same_person;
 
   use super::super::tests::{rig, said};
   use super::super::*;
@@ -450,13 +430,12 @@ mod tests {
       provider: Provider::Kick,
       follows: false,
       rows: false,
-      tool: None,
       task: tokio::spawn(std::future::pending()),
     });
     st.device_done(Err("login timed out".into())).await;
     assert_eq!(said(&out), ["couldn't log in: login timed out"]);
     assert!(st.dev.is_none() && !st.kick_g.has());
-    st.start_device(Provider::Youtube, false, false);
+    st.start_device(Provider::Youtube, false);
     assert_eq!(said(&out), [t("net1.grant.youtube")]);
     assert!(st.dev.is_none());
   }
@@ -468,7 +447,6 @@ mod tests {
       provider: Provider::Twitch,
       follows: false,
       rows: false,
-      tool: None,
       task: tokio::spawn(std::future::pending()),
     });
     st.device_done(Ok(tok("access-token-1"))).await;
@@ -480,7 +458,6 @@ mod tests {
       provider: Provider::Kick,
       follows: false,
       rows: false,
-      tool: None,
       task: tokio::spawn(std::future::pending()),
     });
     st.cancel_login("");
@@ -497,7 +474,6 @@ mod tests {
         provider: Provider::Twitch,
         follows: true,
         rows: true,
-        tool: None,
         task: tokio::spawn(std::future::pending()),
       });
     };
@@ -512,5 +488,70 @@ mod tests {
       "the went-live read looks again at once"
     );
     assert!(!out.try_iter().any(|e| matches!(e, NetEvent::Import(_))), "no import screen is touched");
+  }
+
+  fn waiting(st: &mut State) {
+    st.dev = Some(DevWaiting {
+      provider: Provider::Twitch,
+      follows: true,
+      rows: false,
+      task: tokio::spawn(std::future::pending()),
+    });
+  }
+
+  #[test]
+  fn the_same_person_is_told_by_the_platforms_id_else_by_name() {
+    let held = |id: &str, name: &str| (id.to_string(), name.to_string());
+    assert!(same_person(&held("7", "me_dev"), &tok("a")));
+    assert!(!same_person(&held("8", "me_dev"), &tok("a")), "another id is another person, whatever the name");
+    assert!(same_person(&held("", "ME_dev"), &tok("a")), "no id on one side: the name decides, any case");
+    assert!(!same_person(&held("", "other"), &tok("a")));
+  }
+
+  // a login that grows a held one (the one login asking for everything) replaces it: same person, on disk and in use
+  #[tokio::test]
+  async fn the_same_persons_bigger_login_replaces_the_held_one() {
+    let (mut st, out, _irc) = rig();
+    st.ends = dead();
+    st.twitch_g.put(tok("access-token-1")).await;
+    waiting(&mut st);
+    st.device_done(Ok(tok("access-token-2"))).await;
+    assert_eq!(grant::load(Platform::Twitch).map(|g| g.access), Some("access-token-2".into()));
+    assert!(out.try_iter().any(|e| matches!(e, NetEvent::DeviceAsk { ok: true })));
+  }
+
+  // someone else's login never replaces the held one: it is ended at the platform, the held one is untouched, and the
+  // person is told how to switch
+  #[tokio::test]
+  async fn another_persons_login_never_replaces_the_held_one() {
+    let (mut st, out, _irc) = rig();
+    st.ends = dead();
+    st.twitch_g.put(tok("access-token-1")).await;
+    waiting(&mut st);
+    let other = grant::Grant { login: "other".into(), user_id: "9".into(), ..tok("access-token-2") };
+    st.device_done(Ok(other)).await;
+    assert_eq!(grant::load(Platform::Twitch).map(|g| g.access), Some("access-token-1".into()), "the held one stays");
+    assert!(st.twitch_g.has());
+    let events: Vec<NetEvent> = out.try_iter().collect();
+    assert!(events.iter().any(|e| matches!(e, NetEvent::DeviceAsk { ok: false })));
+    assert!(
+      events.iter().any(|e| matches!(e, NetEvent::Import(Err(_)))),
+      "the import screen goes back to its question"
+    );
+    let said: Vec<String> =
+      events.iter().filter_map(|e| if let NetEvent::Status(s) = e { Some(s.to_string()) } else { None }).collect();
+    assert!(said.iter().any(|s| s.contains("other") && s.contains("me_dev")), "{said:?}");
+  }
+
+  // a login nobody finished ("no", closed window, timed out) says so to the app, which does not ask again this run
+  #[tokio::test]
+  async fn a_login_that_did_not_land_tells_the_app() {
+    let (mut st, out, _irc) = rig();
+    waiting(&mut st);
+    st.device_done(Err("closed".into())).await;
+    assert!(out.try_iter().any(|e| matches!(e, NetEvent::DeviceAsk { ok: false })));
+    waiting(&mut st);
+    st.cancel_login("");
+    assert!(out.try_iter().any(|e| matches!(e, NetEvent::DeviceAsk { ok: false })));
   }
 }

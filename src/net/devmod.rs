@@ -2,8 +2,8 @@
 // twitch's helix and kick's public api with the sign-in made to send (device.rs). heatsync is not in the path: the
 // platform decides who may moderate, and its own answer is what is said back.
 //
-// the sign-in holds the mod permissions only after `Cmd::DeviceMod` (asked for the first time a mod action needs
-// them). an action on a sign-in without them touches nothing and says `Fail::DeviceMod`; a platform that says "not a
+// a sign-in made now holds the mod permissions from the start (the one login asks for everything); an older one does
+// not, and asks once for the whole list (app/devtools.rs). an action on a sign-in without them touches nothing and says `Fail::DeviceMod`; a platform that says "not a
 // mod" is told as it is
 use serde_json::{Value, json};
 use std::time::Duration;

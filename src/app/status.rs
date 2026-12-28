@@ -11,7 +11,6 @@ use crate::model::modes::{self, ALL, FOLLOW_STEPS, Mode, Modes, SLOW_DEFAULT, SL
 use crate::model::stats;
 use crate::model::status::Info;
 use crate::net::Cmd;
-use crate::net::devtools::Tool;
 use crate::net::modact::Fail;
 use crate::ui::sheet::L;
 use crate::util::time::now_ms;
@@ -197,12 +196,7 @@ impl App {
 
   pub(super) fn on_modes_done(&mut self, chan: Box<str>, set: Set, res: Result<(), Fail>) {
     self.modes_busy = false;
-    if res.is_ok() {
-      self.tool_retried = None;
-    }
-    if matches!(res, Err(Fail::Relink))
-      && self.ask_tool(Tool::ChatSettings, set.mode.label(), Again::Modes(chan.clone(), set))
-    {
+    if matches!(res, Err(Fail::Relink)) && self.ask_tool(set.mode.label(), Again::Modes(chan.clone(), set)) {
       return self.wake();
     }
     match res {

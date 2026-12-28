@@ -67,6 +67,8 @@ pub struct Done {
   // twitch is being read for this device (the follows list's own poll leaves twitch rows to it)
   pub active: bool,
   pub wait: Duration,
+  // the sign-in holds less than the one login asks for: said once a run, the app asks the person once
+  pub more: bool,
 }
 
 pub struct Rows<A: Fn() -> bool> {
@@ -80,11 +82,13 @@ pub struct Rows<A: Fn() -> bool> {
   // twitch's app id, once the sign-in is known to read follows
   app: Option<String>,
   fails: u32,
+  // the older sign-in has been said once this run
+  told: bool,
 }
 
 impl<A: Fn() -> bool> Rows<A> {
   pub fn new(http: reqwest::Client, keep: Keep, hosts: Hosts, pace: Pace, account: A) -> Rows<A> {
-    Rows { http, keep, hosts, pace, account, track: Tracker::default(), app: None, fails: 0 }
+    Rows { http, keep, hosts, pace, account, track: Tracker::default(), app: None, fails: 0, told: false }
   }
 
   fn idle(&mut self) -> Done {
@@ -116,14 +120,20 @@ impl<A: Fn() -> bool> Rows<A> {
       Fresh::None | Fresh::Gone => return self.idle(),
       Fresh::Offline(_) => return self.fail(None),
     };
+    let mut more = false;
     if self.app.is_none() {
       match grant::twitch_known_at(&self.http, &self.hosts.id, &g.access).await {
-        Ok(k) if may_read_follows(&k.scopes) => self.app = Some(k.app),
-        // an older sign-in without the permission: never asked about it, twitch is not called for follows, and the
-        // rows come from the follows saved here and the open tabs. a fresh twitch sign-in has it from the start
-        Ok(_) => {
-          self.track.reset();
-          return Done { wait: self.pace.ask_again, ..Done::default() };
+        Ok(k) => {
+          // an older sign-in holds less than the one login asks for (follows included): said once a run, so the app
+          // asks the person once, with everything. without the follows permission twitch is not called for follows
+          // meanwhile and the rows come from the follows saved here and the open tabs
+          more = grant::lacks_union(&k.scopes) && !std::mem::replace(&mut self.told, true);
+          if may_read_follows(&k.scopes) {
+            self.app = Some(k.app);
+          } else {
+            self.track.reset();
+            return Done { wait: self.pace.ask_again, more, ..Done::default() };
+          }
         }
         Err(_) => return self.fail(None),
       }
@@ -158,7 +168,7 @@ impl<A: Fn() -> bool> Rows<A> {
     }
     self.fails = 0;
     let frames = self.track.step(all, whole);
-    Done { frames, active: true, wait: self.pace.every }
+    Done { frames, active: true, wait: self.pace.every, more }
   }
 }
 
@@ -199,6 +209,9 @@ pub async fn run<A: Fn() -> bool>(mut rows: Rows<A>, hs: UnboundedSender<hs_ws::
       if hs.send(hs_ws::Cmd::Followed(f)).is_err() {
         return;
       }
+    }
+    if d.more && !out.send(NetEvent::NeedsMore) {
+      return;
     }
     wait = d.wait;
   }
@@ -439,5 +452,27 @@ mod tests {
     assert!(d.frames.is_empty() && d.wait == pace().every * 2);
     r.step().await;
     assert_eq!(f.validates(), 2);
+  }
+
+  const ALL: &str = r#"{"client_id":"appid12345678","scopes":["chat:read","chat:edit","user:read:emotes","user:read:follows","moderator:manage:banned_users","moderator:manage:chat_messages","user:read:moderated_channels","user:manage:whispers","moderator:manage:chat_settings","moderator:read:shield_mode","moderator:manage:shield_mode","moderator:manage:announcements","channel:manage:polls","channel:manage:predictions","channel:manage:vips","channel:manage:moderators","moderator:read:blocked_terms","moderator:manage:blocked_terms","moderator:manage:shoutouts","channel:manage:raids"]}"#;
+
+  // an older sign-in (twitch's validate answer holds less than the one login asks for, the follows read included) is
+  // said once a run, whether or not it can read follows; the full one is never said, and nobody is signed out
+  #[tokio::test]
+  async fn an_older_sign_in_is_said_once_a_run_and_a_full_one_never() {
+    let f = fake(NO_FOLLOWS, vec![]).await;
+    let mut r = rows(&f, true, false);
+    assert!(r.step().await.more, "no follows read: said");
+    assert!(!r.step().await.more, "once, not every check");
+    // has follows but lacks the rest: said once too, and the poll goes on
+    let f = fake(KNOWS, vec![(200, page(&[("alpha", "Chess")], None), "")]).await;
+    let mut r = rows(&f, true, false);
+    let d = r.step().await;
+    assert!(d.more && d.active);
+    // the whole union: nothing to say
+    let f = fake(ALL, vec![(200, page(&[("alpha", "Chess")], None), "")]).await;
+    let mut r = rows(&f, true, false);
+    let d = r.step().await;
+    assert!(!d.more && d.active);
   }
 }

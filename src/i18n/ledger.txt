@@ -1485,8 +1485,8 @@ mod.suite.shout_failed	a03d3e78	2d2b3846
 mod.suite.shouted	a1991059	d65ff898
 mod.suite.warn_failed	14fd0dc5	80bdafb1
 mod.suite.warned	194b7030	ea28b6df
-mod.tool.ask	59ea24b9	a5923dbf
-mod.tool.off	a7b370ec	18b358df
+mod.tool.ask	c7440f67	2bd456cb
+mod.tool.off	8c79b0e9	f06a0c2b
 mod.tools.ago	f8c6ea48	058873ac
 mod.tools.allow	37a9c751	43b05088
 mod.tools.approve_ask	3b0e9b74	b50cf639
@@ -1562,11 +1562,11 @@ net1.auth.wrong_window	b5d1a147	5786e37f
 net1.checking_send	c115582e	917b074e
 net1.decoder_gone	aebd514e	4d986825
 net1.grant.dropped	f5eb3ff4	3c04e28b
-net1.grant.finish	82c1350a	763488a1
-net1.grant.finish_mod	f56b0661	1b5b95ed
+net1.grant.finish	6d32eadb	6a26cbe8
 net1.grant.out_here_only	5222038d	dc3880d4
 net1.grant.signed_in	9b4ef07e	12e77de0
 net1.grant.signed_out	04438ea3	4be6389a
+net1.grant.someone_else	f23f7e42	8e4da9ad
 net1.grant.turned_down	232ca2a3	89062580
 net1.grant.youtube	c051032e	dc6755cf
 net1.hs.back	77707267	574749b6

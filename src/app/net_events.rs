@@ -695,7 +695,7 @@ impl App {
       NetEvent::HsPeople { found, whole } => self.on_hs_people(found, whole),
       NetEvent::Import(_) if self.me.is_none() && self.sendas.on(Platform::Twitch).is_none() => {}
       NetEvent::Import(res) => self.on_import(res),
-      NetEvent::DeviceTool { tool, ok } => self.on_device_tool(tool, ok),
+      NetEvent::DeviceAsk { ok } => self.on_device_ask(ok),
       NetEvent::LiveDots { twitch, kick, youtube } => self.on_live_dots([
         (Platform::Twitch, twitch.0, twitch.1),
         (Platform::Kick, kick.0, kick.1),
@@ -704,6 +704,7 @@ impl App {
       NetEvent::FollowSnapshot(rows) => self.on_follow_snapshot(rows),
       NetEvent::FollowChange(c) => self.on_follow_change(c),
       NetEvent::FollowRows(on) => self.rows_twitch = on,
+      NetEvent::NeedsMore => self.ask_older_login(),
       NetEvent::ModesDone { chan, set, res } => self.on_modes_done(chan, set, res),
       NetEvent::StreamInfo { chan, info } => self.on_stream_info(chan, info),
       NetEvent::KickLeg { slug, streamer } => self.on_kick_leg(&slug, streamer),

@@ -233,9 +233,7 @@ impl App {
     }
     let Some(bt) = self.bt().filter(|b| b.room == room) else { return };
     let asking = bt.asking.take();
-    if res.is_ok() {
-      self.tool_retried = None;
-    } else if matches!(res, Err(Fail::Relink)) && self.me.is_none() {
+    if matches!(res, Err(Fail::Relink)) && self.me.is_none() {
       let (op, asking) = match asking {
         Some(Asking::Add) => {
           let text = self.bt().and_then(|b| blocked::addable(&b.add.text).map(str::to_owned));
@@ -244,7 +242,7 @@ impl App {
         Some(Asking::Remove(id, text)) => (Op::Remove(id.clone()), Asking::Remove(id, text)),
         _ => (Op::List, Asking::List),
       };
-      self.ask_tool(Tool::BlockedTerms, Tool::BlockedTerms.words(), Again::Blocked(asking, op));
+      self.ask_tool(Tool::BlockedTerms.words(), Again::Blocked(asking, op));
       return self.wake();
     }
     let Some(bt) = self.bt() else { return };

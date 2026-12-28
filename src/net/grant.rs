@@ -205,6 +205,28 @@ pub struct Known {
   pub scopes: Vec<String>,
 }
 
+// the twenty permissions the one twitch login asks for (the server's TWITCH_DEVICE_ALL_SCOPES): chat, the follows read,
+// the mod permissions, whispers, and each of the ten tools'
+pub fn twitch_union() -> Vec<&'static str> {
+  let mut all = vec![
+    "chat:read",
+    "chat:edit",
+    "user:read:emotes",
+    "user:read:follows",
+    "moderator:manage:banned_users",
+    "moderator:manage:chat_messages",
+    "user:read:moderated_channels",
+    "user:manage:whispers",
+  ];
+  all.extend(super::devtools::Tool::ALL.into_iter().flat_map(|t| t.scopes().iter().copied()));
+  all
+}
+
+// does a sign-in hold less than the one login asks for? (an older one: the person is asked once, in the browser)
+pub fn lacks_union(held: &[String]) -> bool {
+  twitch_union().iter().any(|s| !held.iter().any(|h| h == s))
+}
+
 pub async fn twitch_known(client: &reqwest::Client, token: &str) -> Result<Known, Valid> {
   twitch_known_at(client, TWITCH_ID, token).await
 }
@@ -632,5 +654,16 @@ mod tests {
     );
     let (origin, _) = serve("401 Unauthorized", r#"{"error_code":"refresh_refused"}"#).await;
     assert_eq!(renew(&c, &origin, Platform::Kick, &held()).await, Renewed::Refused);
+  }
+
+  #[test]
+  fn the_one_login_is_twenty_permissions_and_an_older_sign_in_lacks_some() {
+    let all = twitch_union();
+    assert_eq!(all.len(), 20);
+    assert_eq!(all.iter().collect::<std::collections::BTreeSet<_>>().len(), 20, "no word twice");
+    let held: Vec<String> = all.iter().map(|s| s.to_string()).collect();
+    assert!(!lacks_union(&held));
+    assert!(lacks_union(&held[1..]));
+    assert!(lacks_union(&["chat:read".to_string(), "chat:edit".to_string()]));
   }
 }

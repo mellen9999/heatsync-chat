@@ -64,9 +64,6 @@ impl App {
       Cmd::Resolve(_) => t("mod.chan.noun_resolve"),
       Cmd::Cancel => t("mod.chan.noun_cancel"),
     };
-    if res.is_ok() {
-      self.tool_retried = None;
-    }
     let tool = match cmd {
       Cmd::Announce { .. } => Some(Tool::Announce),
       Cmd::Vip(..) => Some(Tool::Vips),
@@ -77,7 +74,7 @@ impl App {
       Cmd::Color(_) => None,
     };
     if let (Err(Oops(Fail::Relink, _)), Some(tool)) = (&res, tool)
-      && self.ask_tool(tool, tool.words(), Again::Send(NetCmd::Chan(chan.clone(), cmd.clone())))
+      && self.ask_tool(tool.words(), Again::Send(NetCmd::Chan(chan.clone(), cmd.clone())))
     {
       return self.wake();
     }

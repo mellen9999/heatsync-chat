@@ -632,9 +632,8 @@ pub enum NetEvent {
     found: Vec<(Box<str>, Box<str>)>,
     whole: bool,
   },
-  // the sign-in asked for one mod tool is over: given or not
-  DeviceTool {
-    tool: devtools::Tool,
+  // a send-only sign-in is over: given or not (the app that asked for more permissions runs what it held back)
+  DeviceAsk {
     ok: bool,
   },
   // one live-status answer: per platform, the channels asked and who of them is live (None: no answer)
@@ -646,6 +645,8 @@ pub enum NetEvent {
   // twitch is being read for this device's follows (a twitch sign-in, no heatsync login): the followed list's own
   // poll leaves twitch to it
   FollowRows(bool),
+  // the twitch sign-in held is older than the one login (it lacks some of its permissions): asked once, in the browser
+  NeedsMore,
   FollowSnapshot(Vec<crate::model::following::Live>),
   FollowChange(crate::model::following::Change),
   // a room's blocked terms answered (by twitch room id)
@@ -860,11 +861,8 @@ pub enum Cmd {
   Link(auth::Provider),
   // sign in with a platform only to send chat there: no heatsync account, the token stays on this machine
   DeviceLogin(auth::Provider, bool),
-  // the same sign-in again, this time also allowing ban, timeout and delete (asked for when the first mod action needs it)
-  DeviceMod(auth::Provider),
   // the same sign-in again, this time also reading who you follow (for the went-live rows), nothing imported
   DeviceFollowRows,
-  DeviceTool(devtools::Tool),
   // end that sign-in for a platform (twitch's token is revoked there too)
   DeviceLogout(Platform),
   // give up the sign-in that's waiting on the browser
@@ -1276,12 +1274,6 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       }
       Cmd::DeviceFollowRows => {
         let _ = sess_tx.send(session::Cmd::DeviceFollowRows);
-      }
-      Cmd::DeviceTool(t) => {
-        let _ = sess_tx.send(session::Cmd::DeviceTool(t));
-      }
-      Cmd::DeviceMod(p) => {
-        let _ = sess_tx.send(session::Cmd::DeviceMod(p));
       }
       Cmd::DeviceLogout(p) => {
         let _ = sess_tx.send(session::Cmd::DeviceLogout(p));

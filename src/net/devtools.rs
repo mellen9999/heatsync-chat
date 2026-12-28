@@ -1,6 +1,7 @@
 // the mod tools with no heatsync account: chat modes, shield mode, announcements, polls, predictions, vips,
 // mods, blocked terms and shoutouts, straight from this machine to twitch's helix with the sign-in made to send
-// (device.rs). each tool's permission is asked for the first time it is used. answers are shaped like
+// (device.rs). that sign-in asked for every tool's permission when it was made (a sign-in from before this asks once,
+// for all of them, the first time a tool finds one missing). answers are shaped like
 // heatsync's own /api/mod routes, so the code that reads them does not care who did the work
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -241,11 +242,6 @@ async fn sign_in<'a>(http: &'a reqwest::Client, h: &Hosts<'a>, keep: &Keep) -> R
     token = devmod::token(keep, h, Platform::Twitch, Some(&token)).await.map_err(fail)?;
   }
   Err(need())
-}
-
-// the permissions this sign-in holds now: the next one asks for all of them again, plus the new one
-pub async fn held(http: &reqwest::Client, keep: &Keep) -> Vec<String> {
-  sign_in(http, &LIVE, keep).await.map(|s| s.2).unwrap_or_default()
 }
 
 fn text(body: &Value, key: &str, max: usize) -> Result<String, (u16, Value)> {

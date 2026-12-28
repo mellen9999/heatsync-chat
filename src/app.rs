@@ -484,8 +484,10 @@ pub struct App {
   modes: std::collections::HashMap<Box<str>, crate::model::modes::Modes>,
   modes_busy: bool,
   // a mod tool waiting on its twitch permission, and the one just granted (app/devtools.rs)
-  tool_pending: Option<(crate::net::devtools::Tool, devtools::Again)>,
-  tool_retried: Option<crate::net::devtools::Tool>,
+  // what a mod tool asked for (its words, and the call to run again) while the one login for more permissions is open
+  tool_pending: Option<(Box<str>, devtools::Again)>,
+  // the platforms already asked for more permissions this run: a "no" (or the same one missing again) is never asked twice
+  asked_more: Vec<Platform>,
   // twitch channels whose history just loaded, asked whether they are live and since when (stream.rs)
   live_asked: std::collections::HashSet<Box<str>>,
   // channels whose went-live line has shown and when, until they sign off (the socket and the poll both say it)
@@ -878,7 +880,7 @@ impl App {
       crowd: crowd::State::default(),
       modes_busy: false,
       tool_pending: None,
-      tool_retried: None,
+      asked_more: Vec::new(),
       mute_due,
       blocks_offered: false,
       next_anim: None,

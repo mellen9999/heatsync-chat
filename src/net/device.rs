@@ -80,6 +80,11 @@ impl Keep {
     saved
   }
 
+  // who is signed in: (the platform's id, the name), without touching the grant
+  pub async fn person(&self) -> Option<(String, String)> {
+    self.cell.lock().await.as_ref().map(|g| (g.user_id.clone(), g.login.clone()))
+  }
+
   // signing out: gone from disk and memory. the token itself is handed back so twitch can revoke it
   pub async fn take(&self) -> Option<Grant> {
     let g = self.cell.lock().await.take();
