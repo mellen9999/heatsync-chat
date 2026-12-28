@@ -164,6 +164,60 @@ mod tests {
     assert!(held(&orx).is_empty());
   }
 
+  // the whole matrix in one place: every login state x every feed. each leg either leaves exactly once by its own
+  // door or is held for the one reason that names what to do ("log in" only when nothing is in hand, "checking"
+  // while a sign-in is being looked at); never both, never neither
+  #[tokio::test]
+  async fn every_login_state_sends_each_feed_once_or_holds_it_for_its_own_reason() {
+    use super::super::standing::Sendable::{self, No, Ready};
+    use Platform::{Kick, Twitch, Youtube};
+    #[derive(Debug, PartialEq, Clone, Copy)]
+    enum Does {
+      Goes,
+      Held(Why),
+    }
+    use Does::{Goes, Held};
+    // (login, twitch send-only sign-in, kick send-only sign-in) -> what twitch, kick and youtube each do
+    let cells: [(Who, Sendable, Sendable, [Does; 3]); 7] = [
+      (Who::In, No, No, [Goes, Goes, Goes]),
+      (Who::In, Ready, Ready, [Goes, Goes, Goes]),
+      (Who::Checking, No, No, [Held(Why::Checking), Goes, Goes]),
+      (Who::Out, No, No, [Held(Why::Out), Held(Why::Out), Held(Why::Out)]),
+      (Who::Out, Ready, No, [Goes, Held(Why::Out), Held(Why::Out)]),
+      (Who::Out, No, Ready, [Held(Why::Out), Goes, Held(Why::Out)]),
+      (Who::Out, Ready, Ready, [Goes, Goes, Held(Why::Out)]),
+    ];
+    for (who, tw, kk, want) in cells {
+      for (i, p) in [Twitch, Kick, Youtube].into_iter().enumerate() {
+        let (irc_tx, mut irc_rx, sess_tx, mut sess_rx, out, orx) = rig();
+        let me = Standing::default();
+        me.set(who);
+        me.set_sendable(Twitch, tw);
+        me.set_sendable(Kick, kk);
+        send_line(line(p, "hsc-1"), &irc_tx, &sess_tx, &me, &Mints::default(), &mut Lanes::default(), &out);
+        // a no-account leg leaves through its lane, after the ticket its send filed (a moment at most)
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        let left = std::iter::from_fn(|| irc_rx.try_recv().ok().map(|_| ())).count()
+          + std::iter::from_fn(|| sess_rx.try_recv().ok().map(|_| ())).count();
+        let said = held(&orx);
+        let got = match said.as_slice() {
+          [] => Goes,
+          [(hp, why)] => {
+            assert_eq!(*hp, p);
+            Held(*why)
+          }
+          more => panic!("{who:?}/{p:?}: one refusal per leg, not {more:?}"),
+        };
+        assert_eq!(got, want[i], "{who:?} tw={tw:?} kk={kk:?} {p:?}");
+        assert_eq!(
+          left,
+          usize::from(got == Goes),
+          "{who:?} {p:?}: exactly one cmd leaves a leg that goes, none a held one"
+        );
+      }
+    }
+  }
+
   // no heatsync login but a sign-in made to send: the leg goes, each after the ticket its send filed; the ticket
   // lands on the end of a kick line and in the twitch send for irc to place before its dup-bypass char
   #[tokio::test]
