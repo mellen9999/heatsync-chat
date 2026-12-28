@@ -59,6 +59,8 @@ pub struct Ev {
   pub channel: Box<str>,
   pub game: Box<str>,
   pub prev_game: Box<str>,
+  // the stream's title, when the frame says (a went-live row shows it after the game)
+  pub title: Box<str>,
   // the streamer's helix chat color and their id on the line's platform (`userId`, checked by `user_id`),
   // when the frame says
   pub color: Option<u32>,
@@ -83,6 +85,8 @@ pub struct Line {
   pub user_id: Option<Box<str>>,
   pub verb: Box<str>,
   pub game: Box<str>,
+  // the stream's title, drawn after a went-live line's game (empty = none)
+  pub title: Box<str>,
   // a hype train line (None for every other line)
   pub train: Option<Train>,
 }
@@ -111,6 +115,7 @@ impl Line {
       user_id: None,
       verb: format!("◆ {verb}").into(),
       game: game.into(),
+      title: "".into(),
       train: None,
     }
   }
@@ -213,6 +218,12 @@ pub fn clean(s: &str) -> Box<str> {
   crate::util::one_line(s, MAX_GAME).into()
 }
 
+// a stream's title as a row keeps it: one line, capped (twitch's own cap is 140)
+const MAX_TITLE: usize = 140;
+pub fn title(s: &str) -> Box<str> {
+  crate::util::one_line(s, MAX_TITLE).into()
+}
+
 // what a viewer typed with a redeem (kick's `user_input`, the frame's `input`): the ext and the site cut it at 500
 const MAX_TYPED: usize = 500;
 fn typed_words(s: &str) -> Box<str> {
@@ -265,6 +276,7 @@ impl Gate {
     self.shown.insert(k, now);
     let mut l = Line::new(e.platform, &e.channel, "", e.color, tone, what);
     l.user_id = e.user_id.clone();
+    l.title = e.title.clone();
     Some(l)
   }
 
@@ -277,6 +289,7 @@ impl Gate {
       channel,
       game: "".into(),
       prev_game: "".into(),
+      title: "".into(),
       color: None,
       user_id: None,
       fresh: false,
@@ -310,6 +323,7 @@ impl Gate {
       channel,
       game: "".into(),
       prev_game: "".into(),
+      title: "".into(),
       color: None,
       user_id: None,
       fresh: false,
@@ -621,6 +635,7 @@ mod tests {
       channel: "cyr".into(),
       game: game.into(),
       prev_game: prev.into(),
+      title: "".into(),
       color: None,
       user_id: None,
       fresh: false,

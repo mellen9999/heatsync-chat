@@ -28,6 +28,7 @@ fn headless_stream_everywhere() {
     user_id: None,
     verb: "◆ went live".into(),
     game: "".into(),
+    title: "".into(),
     train: None,
   };
   let n = |app: &App, i: usize| app.tabs[i].view.len();
@@ -40,7 +41,7 @@ fn headless_stream_everywhere() {
   app.on_stream(line("x_q"));
   assert_eq!(n(&app, fo_one), before.0 + 2);
   assert!(app.tabs[x_q].event && !app.tabs[fo_one].event);
-  // drawn like the ext: name in its color, `◆ verb` in the tone, the game white, a stripe at the left
+  // the terminal's look: name in its color, `→ switched to Chess` in cyan on the olive row
   app.on_stream(Line {
     color: Some(0x00ff00),
     tone: Tone::Switch,
@@ -55,8 +56,16 @@ fn headless_stream_everywhere() {
     t.view.resize(720);
   }
   app.redraw();
-  let has = |rgb| app.canvas.px.contains(&rgb);
-  assert!(has(0x00ff00) && has(crate::ui::theme::yellow()), "the name in its color, the verb in yellow");
+  // text is drawn with soft edges: its brightest pixels sit a step under the ink, so look for the ink's neighbourhood
+  let area = app.chat_area();
+  let near = |rgb: u32| {
+    let d = |p: u32, s: u32| ((p >> s) & 0xff).abs_diff((rgb >> s) & 0xff);
+    let w = app.canvas.w as usize;
+    let rows = (area.y.max(0) as usize..area.bottom().max(0) as usize).flat_map(|y| &app.canvas.px[y * w..(y + 1) * w]);
+    rows.filter(|&&p| d(p, 16) < 0x30 && d(p, 8) < 0x30 && d(p, 0) < 0x30).count()
+  };
+  assert!(near(0x00ff00) > 50, "the went-live label in green");
+  assert!(near(crate::ui::theme::cyan()) > 50, "the switch in cyan");
   crate::bench::dump(&app.canvas);
 }
 
@@ -319,6 +328,7 @@ fn headless_stream_line_is_not_a_chat_line() {
     user_id: None,
     verb: "◆ went live — ".into(),
     game: "Chess".into(),
+    title: "".into(),
     train: None,
   });
   say(&mut app, "a2");
@@ -903,6 +913,7 @@ fn headless_live_tab_has_a_red_dot() {
     user_id: None,
     verb: "◆ went live".into(),
     game: "".into(),
+    title: "".into(),
     train: None,
   };
   app.on_stream(line(Tone::Online));

@@ -779,6 +779,7 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
         channel,
         game: text("game"),
         prev_game: text("prevGame"),
+        title: stream_events::title(v.get("title").and_then(Value::as_str).unwrap_or("")),
         color,
         user_id,
         fresh: followed,

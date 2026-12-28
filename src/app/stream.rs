@@ -43,8 +43,22 @@ fn notice(t: Tone) -> Notice {
   }
 }
 
+// the words of a went-live or switched line, the terminal's look: `● went live — game` in green, then ` · ` dim
+// and the stream's title white; `→ switched to game` in cyan, no title. the label and the game are one run
+fn look_tail(l: &Line) -> Vec<Seg> {
+  let (glyph, ink) = if l.tone == Tone::Online { ("●", theme::green()) } else { ("→", theme::cyan()) };
+  let verb = l.verb.strip_prefix("◆ ").unwrap_or(&l.verb);
+  let mut tail = vec![Seg { text: format!(" {glyph} {verb}{}", l.game).into(), ink, bold: false }];
+  if l.tone == Tone::Online && !l.title.is_empty() {
+    tail.push(Seg { text: " · ".into(), ink: theme::dim(), bold: false });
+    tail.push(Seg { text: l.title.clone(), ink: theme::fg(), bold: false });
+  }
+  tail
+}
+
 // a stream line (ext .hs-mc-stream-event): the streamer's lowercase login as in chat (their color, their
-// paint), `◆ went live — ` in the tone's label color, the game white, on the tone's fill (ui::chat_view::fill).
+// paint), then `◆ went live — ` in the tone's label color and the game white, on the tone's fill
+// (ui::chat_view::fill); a went-live or switched line wears the terminal's words instead: see `look_tail`.
 // `user_id` is their id on the line's platform, which their paint and badges hang off
 fn row(l: &Line, color: u32, user_id: Option<Box<str>>) -> Message {
   let ink = self::color(l.tone);
@@ -56,10 +70,15 @@ fn row(l: &Line, color: u32, user_id: Option<Box<str>>) -> Message {
   m.color = color;
   let late_id = user_id.is_none();
   m.user_id = user_id.unwrap_or_default();
-  let mut tail = vec![Seg { text: format!(" {}", l.verb).into(), ink, bold: false }];
-  if !l.game.is_empty() {
-    tail.push(Seg { text: l.game.clone(), ink: theme::fg(), bold: false });
-  }
+  let tail = if matches!(l.tone, Tone::Online | Tone::Switch) {
+    look_tail(l)
+  } else {
+    let mut tail = vec![Seg { text: format!(" {}", l.verb).into(), ink, bold: false }];
+    if !l.game.is_empty() {
+      tail.push(Seg { text: l.game.clone(), ink: theme::fg(), bold: false });
+    }
+    tail
+  };
   let opens = l.tone == Tone::Online;
   m.x = Some(Box::new(Extra {
     tail: tail.into(),
@@ -185,8 +204,9 @@ impl App {
       m.ts = at;
       m.id = format!("stream-history:{}:{}:{}{}:{at}", l.platform.name(), l.channel, l.verb, l.game).into();
       m.flags |= flag::HISTORY;
+      // the label and game (the first run): a title edited between the live frame and the history row is the same news
       let words = |m: &Message| -> Vec<Box<str>> {
-        m.x.as_ref().map(|x| x.tail.iter().map(|s| s.text.clone()).collect()).unwrap_or_default()
+        m.x.as_ref().map(|x| x.tail.iter().take(1).map(|s| s.text.clone()).collect()).unwrap_or_default()
       };
       let mine = words(&m);
       for i in 0..self.tabs.len() {
@@ -408,8 +428,36 @@ mod tests {
       user_id: None,
       verb: "".into(),
       game: game.into(),
+      title: "".into(),
       train: None,
     }
+  }
+
+  #[test]
+  fn went_live_reads_green_with_the_title_and_a_switch_cyan_without_one() {
+    let ink = |m: &Message| -> Vec<(String, u32)> {
+      m.x.as_ref().unwrap().tail.iter().map(|s| (s.text.to_string(), s.ink)).collect()
+    };
+    let mut live = Line::went_live(Platform::Twitch, "x_q", "Chess");
+    live.title = "rated blitz".into();
+    assert_eq!(
+      ink(&row(&live, theme::fg(), None)),
+      [
+        (" ● went live — Chess".into(), theme::green()),
+        (" · ".into(), theme::dim()),
+        ("rated blitz".into(), theme::fg())
+      ]
+    );
+    // a switch carries no title
+    let mut sw = Line::switched(Platform::Twitch, "x_q", "Go", "Chess");
+    sw.title = "opening theory".into();
+    assert_eq!(ink(&row(&sw, theme::fg(), None)), [(" → switched to Go".into(), theme::cyan())]);
+    // no title: the label alone; no game: `● went live`
+    assert_eq!(ink(&row(&Line::went_live(Platform::Twitch, "x_q", "Chess"), theme::fg(), None)).len(), 1);
+    assert_eq!(ink(&row(&Line::went_live(Platform::Twitch, "x_q", ""), theme::fg(), None))[0].0, " ● went live");
+    // a went-offline line keeps `◆` in white
+    let off = Line::new(Platform::Twitch, "x_q", "", None, Tone::Offline, "went offline");
+    assert_eq!(ink(&row(&off, theme::fg(), None))[0].0, " ◆ went offline");
   }
 
   #[test]
@@ -463,7 +511,7 @@ mod tests {
     app.on_stream(l.clone());
     for name in ["fo_one", "x_q"] {
       let tab = app.tabs.iter().position(|t| &*t.name == name).unwrap();
-      assert_eq!(texts(&mut app, tab), ["gamesdonequick ◆ switched to Super Metroid"], "{name}");
+      assert_eq!(texts(&mut app, tab), ["gamesdonequick → switched to Super Metroid"], "{name}");
     }
     let mut off = App::new(Net::tap().0, vec!["fo_one".into()], false);
     off.set.ev_game = false;
@@ -535,7 +583,7 @@ mod tests {
         })
         .collect()
     };
-    assert_eq!(rows(&mut app), ["old", " ◆ went live — Chess", "new"], "at the time it went live");
+    assert_eq!(rows(&mut app), ["old", " ● went live — Chess", "new"], "at the time it went live");
     // the status screen asking again changes nothing; nor does a second answer
     app.on_net(NetEvent::StreamInfo { chan: "fo_one".into(), info: Some(live(2 * 3_600_000)) });
     assert_eq!(rows(&mut app).len(), 3);
@@ -632,7 +680,7 @@ mod tests {
         .map(|m| m.x.as_ref().unwrap().tail.iter().map(|s| s.text.to_string()).collect())
         .collect()
     };
-    assert_eq!(words(&mut app), [" ◆ switched to chess", " ◆ went offline"]);
+    assert_eq!(words(&mut app), [" → switched to chess", " ◆ went offline"]);
     let ts: Vec<i64> = app.tabs[tab].chat().msgs().map(|m| m.ts).collect();
     assert_eq!(ts, [now - 600_000, now - 300_000]);
     assert!(!app.tabs[tab].event, "no tab light");

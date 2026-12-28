@@ -38,6 +38,7 @@ fn stream_lines_resolve_late() {
     user_id: None,
     verb: "◆ switched to ".into(),
     game: "Chess".into(),
+    title: "".into(),
     train: None,
   };
   let ft = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
