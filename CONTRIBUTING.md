@@ -19,7 +19,7 @@ cargo clippy --release --all-targets -- -D warnings
 
 one test compares the brand tokens with the heatsync site checkout and fails if it can't find one. without the site, run tests with `HSC_PARITY_SKIP_OK=1` (the vendored-copy test still runs).
 
-`git config core.hooksPath .githooks` turns on the pre-commit checks (secrets scan, fmt, clippy, tests). the secrets scan needs `gitleaks`, and the commit is blocked without it.
+`git config core.hooksPath .githooks` turns on the checks. every commit: secrets scan, fmt, and clippy when rust files changed (a few seconds to a minute). every push: the full test run, once, and the advisory check when `Cargo.lock` changed. the secrets scan needs `gitleaks`, and the commit is blocked without it.
 
 ## house rules
 
@@ -36,7 +36,9 @@ one test compares the brand tokens with the heatsync site checkout and fails if 
 
 ## releases
 
-`CHANGELOG.md` has one section per tag, newest first. a release needs its `## <version> · <date>` section landed first: `packaging/release.sh` refuses without it. it also refuses a lock that holds a crate with a known vulnerability (`sh scripts/audit.sh`, which CI runs on every push and once a week).
+`CHANGELOG.md` has one section per tag, newest first. a release needs its `## <version> · <date>` section landed first: `packaging/release.sh` refuses without it. it also refuses a lock that holds a crate with a known vulnerability (`sh scripts/audit.sh`).
+
+the slow checks run in `.github/workflows/nightly.yml`, once a night and on demand: the full test on windows, and the advisory check. a push to main runs ubuntu fmt, clippy and test, plus the secrets scan. `packaging/release.sh` refuses to release unless main's CI is green on the release commit and a nightly run on that exact commit is green. start one with `gh workflow run nightly.yml --ref main -f sha=<the full sha>`; the refusal prints that line for you. when a night goes red, its summary names the commits in range, then says whether it was flaky, the world moving, or a real commit (it bisects to find it).
 
 ## license
 
