@@ -4,6 +4,8 @@
 use std::time::Duration;
 use tokio::time::Instant;
 
+use crate::util::time::now_ms;
+
 // how often the sockets look at their pulse
 pub const TICK: Duration = Duration::from_secs(5);
 // nothing read for this long: send a ping (and again each time as long, while it stays quiet)
@@ -18,27 +20,42 @@ pub enum Check {
   Dead,
 }
 
+// the wall clock ran this much further than the monotonic one between two looks: the machine slept
+const SLEPT_MS: i64 = 15_000;
+
 pub struct Pulse {
   heard: Instant,
   asked: Instant,
+  // the monotonic and the wall clock at the last look. `Instant` stops while the machine is suspended (linux, mac), so
+  // a night asleep reads as a few quiet seconds and a line the server dropped hours ago looks fine until twitch's own
+  // timers give up on it; the wall clock does not stop
+  look: (Instant, i64),
 }
 
 impl Pulse {
   pub fn new(now: Instant) -> Self {
-    Pulse { heard: now, asked: now }
+    Pulse { heard: now, asked: now, look: (now, now_ms()) }
   }
 
   // a frame (of any kind) came in
   pub fn hear(&mut self, now: Instant) {
     self.heard = now;
+    self.look = (now, now_ms());
   }
 
-  // the tick: dead when quiet past DEAD_AFTER; Ask when quiet and not asked within ASK_AFTER
+  // did the machine sleep since the last look (a frame, or a tick)?
+  fn slept(&self, now: Instant) -> bool {
+    let ran = now.saturating_duration_since(self.look.0).as_millis() as i64;
+    now_ms().saturating_sub(self.look.1).saturating_sub(ran) > SLEPT_MS
+  }
+
+  // the tick: dead when quiet past DEAD_AFTER, or after a sleep; Ask when quiet and not asked within ASK_AFTER
   pub fn check(&mut self, now: Instant) -> Check {
     let quiet = now.saturating_duration_since(self.heard);
-    if quiet > DEAD_AFTER {
+    if quiet > DEAD_AFTER || self.slept(now) {
       return Check::Dead;
     }
+    self.look = (now, now_ms());
     if quiet >= ASK_AFTER && now.saturating_duration_since(self.asked) >= ASK_AFTER {
       self.asked = now;
       return Check::Ask;
@@ -48,7 +65,7 @@ impl Pulse {
 
   // dead alone, for a socket that sends its own beat
   pub fn dead(&self, now: Instant) -> bool {
-    now.saturating_duration_since(self.heard) > DEAD_AFTER
+    now.saturating_duration_since(self.heard) > DEAD_AFTER || self.slept(now)
   }
 }
 
@@ -111,6 +128,29 @@ mod tests {
     let t0 = Instant::now();
     let mut p = Pulse::new(t0);
     assert_eq!(p.check(t0 + Duration::from_secs(3600)), Check::Dead);
+  }
+
+  // a laptop that slept: the monotonic clock stood still while the wall clock ran on. nothing here is quiet by
+  // `Instant`, yet the line is long dead: the next look says so, and a clock set back or a stall does not
+  #[test]
+  fn a_night_asleep_is_dead_at_the_next_look_though_the_monotonic_clock_barely_moved() {
+    use crate::util::time::set_now;
+    let t0 = Instant::now();
+    set_now(1_800_000_000_000);
+    let mut p = Pulse::new(t0);
+    p.hear(t0 + Duration::from_secs(2));
+    set_now(1_800_000_000_000 + 8 * 3_600_000);
+    assert!(p.dead(t0 + Duration::from_secs(3)));
+    assert_eq!(p.check(t0 + Duration::from_secs(3)), Check::Dead);
+    // a busy line that kept hearing is fine, whatever the wall clock says of the night before
+    let mut q = Pulse::new(t0);
+    set_now(1_800_000_000_000);
+    q.hear(t0 + Duration::from_secs(1));
+    set_now(1_800_000_000_000 + 4_000);
+    assert_eq!(q.check(t0 + Duration::from_secs(5)), Check::Fine);
+    // the clock set back is not a sleep
+    set_now(1_700_000_000_000);
+    assert_eq!(q.check(t0 + Duration::from_secs(10)), Check::Fine);
   }
 
   #[test]

@@ -463,6 +463,12 @@ fn catch_limit(gap: Duration) -> usize {
   (gap.as_secs() as usize).saturating_mul(10).clamp(100, super::recent::LIMIT)
 }
 
+// how long twitch was out of reach: by the wall clock too, which keeps running while the machine sleeps (the monotonic
+// one does not), so a half hour asleep asks for a half hour of lines and not for a hundred
+fn gap_since((began, wall): (Instant, i64)) -> Duration {
+  began.elapsed().max(Duration::from_millis(now_ms().saturating_sub(wall).max(0) as u64))
+}
+
 // how long the first connect waits for the session's word on who we are (see `boot_wait`)
 const BOOT_WAIT: Duration = Duration::from_secs(5);
 
@@ -523,7 +529,7 @@ async fn run_at(
   }
   let mut attempts = 0u32;
   // when we last lost twitch: set once there has been a connection, so the next one fills the gap
-  let mut lost: Option<Instant> = None;
+  let mut lost: Option<(Instant, i64)> = None;
   let mut pending: VecDeque<Sent> = VecDeque::new();
   let mut dupes = Dupes::default();
   loop {
@@ -537,14 +543,14 @@ async fn run_at(
           tokio::spawn(super::recent::catch_up(
             http.clone(),
             chans,
-            catch_limit(since.elapsed() + pulse::DEAD_AFTER),
+            catch_limit(gap_since(since) + pulse::DEAD_AFTER),
             out.clone(),
           ));
         }
         let end = session(ws, &mut rx, &mut chans, &mut creds, &mut pending, &mut dupes, &out).await;
         // a line still waiting on twitch's word when the socket went: say so rather than let it vanish
         unsure(&out, &mut pending);
-        lost = Some(Instant::now());
+        lost = Some((Instant::now(), now_ms()));
         match end {
           End::Quit => return,
           End::Relogin => {
@@ -981,6 +987,23 @@ mod tests {
     assert_eq!(catch_limit(Duration::from_secs(0)), 100);
     assert_eq!(catch_limit(Duration::from_secs(30)), 300);
     assert_eq!(catch_limit(Duration::from_secs(86_400)), super::super::recent::LIMIT);
+  }
+
+  // restart, reconnect, sleep, lost network: the lid shut for 30 minutes, and the monotonic clock saw a second of it
+  #[test]
+  fn a_gap_asleep_counts_by_the_wall_clock_so_the_catch_up_asks_for_the_whole_of_it() {
+    use crate::util::time::set_now;
+    set_now(1_800_000_000_000);
+    let lost = (Instant::now(), now_ms());
+    set_now(1_800_000_000_000 + 30 * 60_000);
+    let gap = gap_since(lost);
+    assert!(gap >= Duration::from_secs(1800), "{gap:?}");
+    assert_eq!(catch_limit(gap + pulse::DEAD_AFTER), 800.min(super::super::recent::LIMIT));
+    // a short drop is what it was, and a clock set back is no negative
+    set_now(1_800_000_000_000 + 5_000);
+    assert!(gap_since(lost) < Duration::from_secs(60));
+    set_now(1_700_000_000_000);
+    assert!(gap_since(lost) < Duration::from_secs(60));
   }
 
   #[test]
