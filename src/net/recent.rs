@@ -85,14 +85,24 @@ async fn get(http: &reqwest::Client, ch: &str, limit: usize) -> Result<Vec<Chat>
   let url = format!(
     "{ORIGIN}/api/recent-messages/{ch}?limit={limit}&hide_moderation_messages=false&hide_moderated_messages=false&clearchatToNotice=true"
   );
-  let r = http.get(url).send().await.map_err(|e| e.to_string())?;
+  let r = http.get(url).send().await.map_err(|e| {
+    crate::util::trace::own(format_args!("history GET /api/recent-messages/{ch} no answer"));
+    e.to_string()
+  })?;
+  crate::util::trace::own(format_args!("history GET /api/recent-messages/{ch} status {}", r.status().as_u16()));
   if !r.status().is_success() {
     return Err(format!("http {}", r.status().as_u16()));
   }
   let body = http::read(r, MAX_BODY).await?;
   let recent = serde_json::from_slice::<Recent>(&body).map_err(|e| e.to_string())?;
   let start = recent.messages.len().saturating_sub(LIMIT);
-  Ok(events(&recent.messages[start..], ch, &recent.emote_refs))
+  let evs = events(&recent.messages[start..], ch, &recent.emote_refs);
+  crate::util::trace::own(format_args!(
+    "history {ch} got {} lines, read {} of them as chat",
+    recent.messages.len() - start,
+    evs.len()
+  ));
+  Ok(evs)
 }
 
 // the history a tab opens with, asked again until it comes (or the tab closes)
@@ -100,6 +110,8 @@ pub async fn fetch(http: reqwest::Client, ch: Box<str>, tab: Watch, out: Out) {
   let what = f("net2.recent.what", &[("channel", &ch)]);
   if let Some(evs) = retry::until(&out, &what, || tab.alive(), || get(&http, &ch, LIMIT)).await {
     out.send(NetEvent::Backfill(ch, evs));
+  } else {
+    crate::util::trace::own(format_args!("history {ch} never came: the tab closed first"));
   }
 }
 
@@ -165,6 +177,7 @@ where
       match get(ch.clone()).await {
         Ok(evs) => {
           let msgs = settled(evs);
+          crate::util::trace::own(format_args!("catch-up {ch} has {} lines with an id", msgs.len()));
           if !msgs.is_empty() && ask.alive() {
             out.send(NetEvent::CatchUp { platform: Platform::Twitch, key: ch, msgs });
           }

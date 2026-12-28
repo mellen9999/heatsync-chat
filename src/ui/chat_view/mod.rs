@@ -544,11 +544,21 @@ impl ChatView {
   // history arrives after live lines may already be showing, and a merged tab gets one batch per platform:
   // each line goes where its time puts it, so twitch, kick and youtube history interleave instead of
   // stacking in arrival order. a line we already have (same id) is skipped
-  pub fn prepend(&mut self, history: Vec<Message>) {
+  // returns (put in, already here, older than a clear)
+  pub fn prepend(&mut self, history: Vec<Message>) -> (usize, usize, usize) {
     let have: HashSet<&str> = self.rows.iter().map(|r| &*r.msg.id).filter(|id| !id.is_empty()).collect();
-    let fresh: Vec<Message> =
-      history.into_iter().filter(|m| m.ts >= self.cleared_at && (m.id.is_empty() || !have.contains(&*m.id))).collect();
+    let (mut here, mut cleared) = (0, 0);
+    let fresh: Vec<Message> = history
+      .into_iter()
+      .filter(|m| {
+        let (old, dup) = (m.ts < self.cleared_at, !m.id.is_empty() && have.contains(&*m.id));
+        (here, cleared) = (here + usize::from(!old && dup), cleared + usize::from(old));
+        !old && !dup
+      })
+      .collect();
+    let put = fresh.len();
     self.slot_in(fresh);
+    (put, here, cleared)
   }
 
   // lines that landed while the feed was down, fetched once it was back: each goes where its time puts it

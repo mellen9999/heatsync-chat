@@ -24,6 +24,7 @@ pub mod spawn;
 #[cfg_attr(windows, path = "stdio_windows.rs")]
 pub mod stdio;
 pub mod time;
+pub mod trace;
 pub mod wav;
 #[cfg(windows)]
 pub mod win;

@@ -41,9 +41,11 @@ pub struct Tickets {
 }
 
 impl Tickets {
-  pub fn due(&self) -> Option<Instant> {
+  // from the loop's own `now`: a time rebuilt from the clock at each ask is always a hair past it, so a wait that
+  // is over never read as due and the tick never ran (the held lines waited for a word that may never come)
+  pub fn due(&self, now: Instant) -> Option<Instant> {
     let at = self.held.iter().map(|h| h.0).min()?;
-    Some(Instant::now() + Duration::from_millis((at - now_ms()).max(0) as u64))
+    Some(now + Duration::from_millis((at - now_ms()).max(0) as u64))
   }
 
   fn remember(&mut self, n: u32, s: State) {

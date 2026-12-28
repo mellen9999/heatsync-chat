@@ -1420,15 +1420,7 @@ impl App {
     if self.pace_due.is_some_and(|t| t <= now) {
       self.pace_tick();
     }
-    if self.own_wait.due().is_some_and(|t| t <= now) {
-      self.own_wait_tick();
-    }
-    if self.own_copy.due().is_some_and(|t| t <= now) {
-      self.own_copy_tick();
-    }
-    if self.tickets.due().is_some_and(|t| t <= now) {
-      self.ticket_tick();
-    }
+    self.waits_tick(now);
     if self.flash_due.is_some_and(|t| t <= now) {
       self.flash_tick();
     }

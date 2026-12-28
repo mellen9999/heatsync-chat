@@ -19,19 +19,30 @@ pub struct OwnCopy {
 }
 
 impl OwnCopy {
-  pub fn due(&self) -> Option<Instant> {
+  // from the loop's own `now`: a time rebuilt from the clock at each ask is always a hair past it, so a wait that
+  // is over never read as due and the tick never ran (the held lines waited for a word that may never come)
+  pub fn due(&self, now: Instant) -> Option<Instant> {
     let at = self.held.iter().map(|h| h.0).min()?;
-    Some(Instant::now() + Duration::from_millis((at - now_ms()).max(0) as u64))
+    Some(now + Duration::from_millis((at - now_ms()).max(0) as u64))
   }
 }
 
 impl App {
+  // one line of `own-trace.log` for a line of yours: its room, the road it came by, its id and what became of it
+  pub(super) fn own_trace(&self, road: &str, room: &str, m: &Message, what: impl std::fmt::Display) {
+    if crate::util::trace::on() && m.kind.said() && self.mentions.mine(m) {
+      crate::util::trace::own(format_args!("own {road} #{room} id={} {what}", m.id));
+    }
+  }
+
   pub(super) fn hold_own_copy(&mut self, chan: Box<str>, m: Message) {
-    let held = &mut self.own_copy.held;
     // the socket already handed it over, or this copy is already waiting
-    if self.delivered.has(Platform::Twitch, &m.id) || held.iter().any(|h| h.2.id == m.id) {
+    if self.delivered.has(Platform::Twitch, &m.id) || self.own_copy.held.iter().any(|h| h.2.id == m.id) {
+      self.own_trace("heatsync copy", &chan, &m, "dropped: the socket already handed it over, or it is held");
       return;
     }
+    self.own_trace("heatsync copy", &chan, &m, "held 1.2s for the socket");
+    let held = &mut self.own_copy.held;
     if held.len() == HELD {
       held.remove(0);
     }
@@ -46,7 +57,10 @@ impl App {
     let (due, keep): (Vec<_>, Vec<_>) = std::mem::take(&mut self.own_copy.held).into_iter().partition(|h| h.0 <= now);
     self.own_copy.held = keep;
     for (_, chan, m) in due {
-      if !self.delivered.has(Platform::Twitch, &m.id) {
+      if self.delivered.has(Platform::Twitch, &m.id) {
+        self.own_trace("heatsync copy", &chan, &m, "dropped: the socket handed it over meanwhile");
+      } else {
+        self.own_trace("heatsync copy", &chan, &m, "let go to draw");
         self.on_chat(&chan, Chat::Msg(m));
       }
     }

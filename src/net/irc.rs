@@ -553,6 +553,15 @@ async fn run_at(
           ));
         }
         let end = session(ws, &mut rx, &mut chans, &mut creds, &mut pending, &mut dupes, &out).await;
+        crate::util::trace::own(format_args!(
+          "irc session end {}",
+          match end {
+            End::Quit => "quit",
+            End::Relogin => "relogin",
+            End::Refused(_) => "login refused",
+            End::Reconnect => "lost",
+          }
+        ));
         // a line still waiting on twitch's word when the socket went: say so rather than let it vanish
         unsure(&out, &mut pending);
         // a gap the catch-up never filled is still open: the next one reaches back as far as it began
@@ -660,6 +669,8 @@ async fn session(
   let hello =
     vec!["CAP REQ :twitch.tv/tags twitch.tv/commands".to_owned(), format!("PASS {pass}"), format!("NICK {nick}")];
   let mut me_id: Box<str> = "".into();
+  crate::util::trace::own(format_args!("irc session start login={} rooms={}", creds.is_some(), chans.len()));
+  let (mut heard, mut beat) = (0u32, 0u8);
   // joins go out 20 per window (see joins.rs), on first connect and every reconnect alike
   let mut joins = Joins::default();
   for c in chans.iter() {
@@ -698,6 +709,17 @@ async fn session(
             continue;
           }
           let Some(line) = parse(raw) else { continue };
+          if line.command == "PRIVMSG" {
+            heard += 1;
+            // twitch handing our own login's line back on this socket (said on another device)
+            if crate::util::trace::on() && line.nick.is_some_and(|n| n.eq_ignore_ascii_case(&nick)) {
+              crate::util::trace::own(format_args!(
+                "irc own privmsg #{} id={}",
+                line.channel().unwrap_or(""),
+                line.tag("id").unwrap_or_default()
+              ));
+            }
+          }
           match line.command {
             "RECONNECT" => return End::Reconnect,
             "GLOBALUSERSTATE" => {
@@ -787,18 +809,27 @@ async fn session(
             None => continue,
           },
         };
+        if line.starts_with("PART") {
+          crate::util::trace::own(format_args!("irc {line}"));
+        }
         if tx.send(Ws::text(line)).await.is_err() {
           return End::Reconnect;
         }
       }
       _ = sleep_until(joins.due(Instant::now()).unwrap_or_else(Instant::now)), if joins.waiting() => {
-        if let Some(l) = joins.take(Instant::now())
-          && tx.send(Ws::text(l)).await.is_err()
-        {
-          return End::Reconnect;
+        if let Some(l) = joins.take(Instant::now()) {
+          crate::util::trace::own(format_args!("irc {l}"));
+          if tx.send(Ws::text(l)).await.is_err() {
+            return End::Reconnect;
+          }
         }
       }
       _ = tick.tick() => {
+        beat += 1;
+        if beat == 12 {
+          crate::util::trace::own(format_args!("irc heard {heard} lines in the last minute"));
+          (beat, heard) = (0, 0);
+        }
         match pulse.check(Instant::now()) {
           Check::Fine => {}
           Check::Dead => {

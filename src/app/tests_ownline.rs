@@ -523,7 +523,7 @@ mod twitch_only {
     r#"@emotes;user-id=73266147;turbo=0;user-type=mod;tmi-sent-ts=1798481759796;subscriber=1;display-name=mellen;mod=1;badge-info=subscriber/111;id=96199ab6-5502-4211-9aea-8d832ad34313;badges=moderator/1,subscriber/108;client-nonce=10c04452839f4e2e99301b3a422c5a9e;room-id=29795919;flags;historical=1;rm-received-ts=1798481759948;color=#FF8700;returning-chatter=0;first-msg=0 :mellen!mellen@mellen.tmi.twitch.tv PRIVMSG #nl_kripp 123"#,
   ];
 
-  fn only() -> App {
+  pub(super) fn only() -> App {
     let (net, _rx) = Net::tap();
     let mut a = App::new(net, vec!["nl_kripp yt:@kripparrian".into()], false);
     a.dpi = 1.0;
@@ -533,7 +533,7 @@ mod twitch_only {
     a
   }
 
-  fn parsed(live: bool) -> Vec<Chat> {
+  pub(super) fn parsed(live: bool) -> Vec<Chat> {
     PHONE
       .iter()
       .map(|raw| {
@@ -544,7 +544,7 @@ mod twitch_only {
       .collect()
   }
 
-  fn drawn_here(a: &App) -> Vec<String> {
+  pub(super) fn drawn_here(a: &App) -> Vec<String> {
     let i = a.tabs_with(Platform::Twitch, "nl_kripp")[0];
     a.tabs[i].view.msgs().filter(|m| m.kind.said()).map(|m| m.body.to_string()).collect()
   }
@@ -565,4 +565,39 @@ mod twitch_only {
     a.on_net(NetEvent::Backfill("nl_kripp".into(), parsed(false)));
     assert_eq!(drawn_here(&a), ["test", "abc", "123", "PMSTwin", "123"]);
   }
+}
+
+// the same through the loop's own turn: heatsync's copy of a line of yours, held for the socket, is let go when its
+// time is up, on a desktop that hears nothing else from heatsync
+#[test]
+fn twitch_only_phone_line_is_drawn_by_the_loop_turn() {
+  use crate::util::time::set_now;
+  let t0 = 1_800_000_000_000;
+  set_now(t0);
+  let mut a = twitch_only::only();
+  for ev in twitch_only::parsed(true) {
+    a.on_net(NetEvent::Chat("nl_kripp".into(), ev));
+  }
+  assert!(twitch_only::drawn_here(&a).is_empty(), "held a moment for heatsync's word");
+  set_now(t0 + super::own_wait::WAIT_MS + 10);
+  a.waits_tick(std::time::Instant::now());
+  assert_eq!(twitch_only::drawn_here(&a), ["test", "abc", "123", "PMSTwin", "123"]);
+}
+
+// a restart's history goes straight to the tab (no wait), and a line of yours the socket holds meanwhile is not a
+// second row when its wait ends
+#[test]
+fn history_and_a_held_live_copy_are_one_row_each() {
+  use crate::util::time::set_now;
+  let t0 = 1_800_000_000_000;
+  set_now(t0);
+  let mut a = twitch_only::only();
+  for ev in twitch_only::parsed(true) {
+    a.on_net(NetEvent::Chat("nl_kripp".into(), ev));
+  }
+  a.on_net(NetEvent::Backfill("nl_kripp".into(), twitch_only::parsed(false)));
+  assert_eq!(twitch_only::drawn_here(&a), ["test", "abc", "123", "PMSTwin", "123"], "history draws at once");
+  set_now(t0 + super::own_wait::WAIT_MS + 10);
+  a.waits_tick(std::time::Instant::now());
+  assert_eq!(twitch_only::drawn_here(&a).len(), 5, "the held copies add no second row");
 }

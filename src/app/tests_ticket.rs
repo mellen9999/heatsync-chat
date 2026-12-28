@@ -79,7 +79,7 @@ fn a_ticketed_line_on_each_platform_waits_once_then_draws_clean_with_its_pick() 
     put(&mut a, "1", &format!("hello santa{TK}"));
     assert_eq!(asked(&mut rx), [12345], "platform {n}: asked once");
     assert!(rows(&a).is_empty(), "platform {n}: held for the answer, not drawn plain first");
-    assert!(a.tickets.due().is_some(), "a wake is asked for");
+    assert!(a.tickets.due(Instant::now()).is_some(), "a wake is asked for");
     // a second line with the same ticket does not ask again
     put(&mut a, "2", &format!("santa again{TK}"));
     assert!(asked(&mut rx).is_empty(), "one request per ticket");
@@ -89,7 +89,7 @@ fn a_ticketed_line_on_each_platform_waits_once_then_draws_clean_with_its_pick() 
     assert_eq!(drawn.len(), 2, "platform {n}: both drawn, once each");
     assert_eq!(drawn[0], ("hello santa".to_string(), Some(PICK.to_string())), "clean body, the pick");
     assert_eq!(drawn[1].0, "santa again");
-    assert!(a.tickets.due().is_none());
+    assert!(a.tickets.due(Instant::now()).is_none());
     // a later line with a known ticket draws at once, with no wait and no ask
     put(&mut a, "3", &format!("santa{TK}"));
     settle(&mut a);
@@ -151,7 +151,7 @@ fn a_failed_ask_draws_plain_and_leaves_the_app_quiet_for_a_while() {
   // offline: later lines draw at once, nothing waits, nothing is asked
   twitch(&mut a, "2", &format!("santa{TK}"));
   assert_eq!((rows(&a).len(), asked(&mut rx)), (2, vec![]));
-  assert!(a.tickets.due().is_none());
+  assert!(a.tickets.due(Instant::now()).is_none());
 }
 
 #[test]
@@ -161,7 +161,7 @@ fn a_late_answer_puts_the_pick_on_the_row_already_drawn() {
   std::thread::sleep(std::time::Duration::from_millis(tickets::WAIT_MS as u64 + 30));
   a.ticket_tick();
   assert_eq!(rows(&a), [("santa".to_string(), None)], "the wait is up: drawn plain, once");
-  assert!(a.tickets.due().is_none());
+  assert!(a.tickets.due(Instant::now()).is_none());
   a.on_net(NetEvent::Ticket(12345, santa()));
   assert_eq!(rows(&a), [("santa".to_string(), Some(PICK.to_string()))], "the same row, now with its picture");
 }

@@ -22,8 +22,11 @@ impl App {
       self.scan_mention(p, key, m);
       self.hs_origin(p, key, m);
     }
+    let got = msgs.len();
     for i in self.tabs_with(p, key) {
-      if self.tabs[i].chat().fill_gap(msgs.clone()) > 0 && i == self.active {
+      let put = self.tabs[i].chat().fill_gap(msgs.clone());
+      crate::util::trace::own(format_args!("catch-up {key}: {got} lines, {put} drawn in tab {i}"));
+      if put > 0 && i == self.active {
         self.wake();
       }
     }

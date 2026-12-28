@@ -31,6 +31,7 @@ impl App {
   pub(super) fn set_mention_names(&mut self) {
     let names = self.my_names();
     self.mentions.set(names.iter().map(|n| &**n));
+    crate::util::trace::own(format_args!("own names set: {} of them", names.len()));
     self.net.send(Cmd::Hs(crate::net::hs_ws::Cmd::Mine(names)));
   }
 

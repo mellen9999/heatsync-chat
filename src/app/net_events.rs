@@ -485,15 +485,18 @@ impl App {
         Chat::Msg(m)
       }
       Chat::Msg(m) if ch != FLOOD_TAB && self.ticket_wait(&m) => {
+        self.own_trace("socket", ch, &m, "held for its emote ticket");
         self.park_ticket(Platform::Twitch, ch, m);
         return;
       }
       Chat::Msg(m) if ch != FLOOD_TAB && self.waits_for_origin(Platform::Twitch, ch, &m) => {
+        self.own_trace("socket", ch, &m, "held for heatsync's word");
         self.park_own(Platform::Twitch, ch, m);
         return;
       }
       Chat::Msg(mut m) if ch != FLOOD_TAB => {
         if m.kind.said() && !self.delivered.first(Platform::Twitch, &m.id) {
+          self.own_trace("socket", ch, &m, "dropped: this id was delivered already");
           // the catch-up or the archive drew this line first: the row is there, the ping it earns is not
           if self.delivered.late(Platform::Twitch, &m.id) {
             self.late_ping(Platform::Twitch, ch, m);
@@ -507,6 +510,7 @@ impl App {
         self.note_own(ch, &m);
         self.file_own_twitch(ch, &m);
         if self.echo_folded(Platform::Twitch, ch, &m) {
+          self.own_trace("socket", ch, &m, "dropped: folded into another feed's copy of a send");
           self.legs_joined(Platform::Twitch, ch, &m);
           self.lend_twitch_room(ch, &m);
           return;
@@ -535,7 +539,12 @@ impl App {
     } else {
       self.tabs_with(Platform::Twitch, ch).first().copied()
     };
-    let Some(i) = i else { return };
+    let Some(i) = i else {
+      if let Chat::Msg(m) = &ev {
+        self.own_trace("socket", ch, m, "dropped: no tab carries this room");
+      }
+      return;
+    };
     if let Chat::Msg(m) = &ev {
       self.tally(i, ch, m);
     }
@@ -544,6 +553,7 @@ impl App {
       Chat::Msg(m) => {
         let live = self.chain.is_some().then(|| m.clone());
         let quiet = self.plat_quiet(i, &m);
+        self.own_trace("socket", ch, &m, format_args!("drawn in tab {i}{}", if quiet { " (quiet)" } else { "" }));
         self.tabs[i].chat().push(m);
         if quiet {
           return;
@@ -636,6 +646,10 @@ impl App {
       NetEvent::Chat(ch, c) => self.on_chat(&ch, c),
       NetEvent::Backfill(ch, events) => {
         let Some(i) = self.tabs.iter().position(|t| t.name == ch) else {
+          crate::util::trace::own(format_args!(
+            "backfill {ch}: no tab is named that, the {} lines are dropped",
+            events.len()
+          ));
           return;
         };
         let mut history: Vec<Message> = events
@@ -666,7 +680,16 @@ impl App {
           self.hs_origin(Platform::Twitch, &ch, m);
           self.ticket_cold(m);
         }
-        self.tabs[i].chat().prepend(history);
+        let got = history.len();
+        let own = if crate::util::trace::on() {
+          history.iter().filter(|m| m.kind.said() && self.mentions.mine(m)).count()
+        } else {
+          0
+        };
+        let (put, here, cleared) = self.tabs[i].chat().prepend(history);
+        crate::util::trace::own(format_args!(
+          "backfill {ch}: {got} lines ({own} yours), {put} drawn, {here} already on screen, {cleared} older than a clear"
+        ));
         self.ask_went_live(&ch);
         self.trim_soon();
         if i == self.active {

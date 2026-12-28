@@ -25,13 +25,29 @@ impl OwnWait {
     self.letting_go = true;
   }
 
-  pub fn due(&self) -> Option<Instant> {
+  // from the loop's own `now`: a time rebuilt from the clock at each ask is always a hair past it, so a wait that
+  // is over never read as due and the tick never ran (the held lines waited for a word that may never come)
+  pub fn due(&self, now: Instant) -> Option<Instant> {
     let at = self.held.iter().map(|h| h.0).min()?;
-    Some(Instant::now() + Duration::from_millis((at - now_ms()).max(0) as u64))
+    Some(now + Duration::from_millis((at - now_ms()).max(0) as u64))
   }
 }
 
 impl App {
+  // the loop's turn for every wait that holds a line back (this one, heatsync's copy, an emote ticket): each runs
+  // when its time is up, judged against the loop's own `now`
+  pub(super) fn waits_tick(&mut self, now: Instant) {
+    if self.own_wait.due(now).is_some_and(|t| t <= now) {
+      self.own_wait_tick();
+    }
+    if self.own_copy.due(now).is_some_and(|t| t <= now) {
+      self.own_copy_tick();
+    }
+    if self.tickets.due(now).is_some_and(|t| t <= now) {
+      self.ticket_tick();
+    }
+  }
+
   // true when this line should wait: yours, said live, nothing here explains it, on a room a merged tab draws two
   // feeds of (a tab with one feed has no twin to fold)
   pub(super) fn waits_for_origin(&self, p: Platform, key: &str, m: &Message) -> bool {

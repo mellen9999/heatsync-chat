@@ -91,6 +91,7 @@ in `~/.config/heatsync-chat` (the folder is private to you, `0700`, and so is ev
 - `token`: your heatsync login
 - `grant-twitch`, `grant-kick`: a sign-in made only to send: the access and refresh tokens, when they end, and the platform's name and id for you. deleted at sign-out
 - `hello`: the day each name (up to 12) last said hello to heatsync, so it does it once a day
+- `own-trace.log`: only when you start the app with `HSC_TRACE_OWN=1` (off otherwise): a line per decision about a line of yours (its id, the room, the road it came by and what became of it) and one per history fetch and room join. no chat text, no token. it stays here; nothing sends it anywhere
 - `crash.log`: a line per crash, with anything secret cut out. it stays here; nothing sends it anywhere
 - `<name>.bak`: a file the app couldn't read gets moved here and the chat says so, so nothing is lost silently
 
