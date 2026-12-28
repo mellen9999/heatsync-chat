@@ -235,21 +235,13 @@ impl App {
         .collect();
       self.heat_due = (mode == Counter::Heat && counts.iter().any(|c| !c.is_empty()))
         .then(|| Instant::now() + Duration::from_secs(1));
-      // a tab that reads extra channels says how many after its name (` +2`, as the site's tab title does)
-      let words: Vec<String> = shown
-        .iter()
-        .zip(&counts)
-        .map(|(&i, c)| match self.tabs[i].extras() {
-          0 => c.clone(),
-          n if c.is_empty() => format!("+{n}"),
-          n => format!("+{n} {c}"),
-        })
-        .collect();
+      // every chat tab says how many channels it reads past the first, right after its name (`fo_one+1`)
+      let titles: Vec<String> = shown.iter().map(|&i| self.tabs[i].title()).collect();
       let filt: Vec<bool> = (0..self.tabs.len()).map(|i| self.tab_filtered(i)).collect();
       let labels: Vec<TabLabel> = shown
         .iter()
-        .zip(&words)
-        .map(|(&i, count)| {
+        .zip(counts.iter().zip(&titles))
+        .map(|(&i, (count, title))| {
           let t = &self.tabs[i];
           let hot = match t.kind {
             Kind::Mentions => crate::ui::theme::red(),
@@ -259,13 +251,7 @@ impl App {
           };
           // a tab something took over reads `← back` while you look at it (ext takeover.js)
           let back = (t.under.is_some() || self.img_view.is_some()) && i == self.active;
-          let name = if back {
-            crate::i18n::t("app.render.back")
-          } else if t.kind == Kind::Chat {
-            &t.name
-          } else {
-            t.kind.label()
-          };
+          let name = if back { crate::i18n::t("app.render.back") } else { title.as_str() };
           let count = if back { "" } else { count.as_str() };
           let cursor = self.rover.as_ref().is_some_and(|r| r.at == i);
           let live = self.live.tab(&t.sources);

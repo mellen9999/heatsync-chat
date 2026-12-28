@@ -211,13 +211,13 @@ impl App {
         .filter(|&i| self.visible(i))
         .map(|i| {
           let t = &self.tabs[i];
-          (if t.kind == Kind::Chat { t.name.to_string() } else { t.kind.label().to_string() }, i == at)
+          (t.title(), i == at)
         })
         .collect(),
       Where::Pop(_) => Vec::new(),
     };
     let t = &mut self.tabs[at];
-    let title = if t.kind == Kind::Chat { t.name.to_string() } else { t.kind.label().to_string() };
+    let title = t.title();
     let rows: Vec<(i64, String)> = t
       .chat()
       .tail(tree::ROWS)

@@ -1115,3 +1115,28 @@ fn headless_tab_labels() {
   app.summary_refresh();
   assert_eq!(app.screen.as_ref().unwrap().title, "fo_one stream ended", "the kick tab's count, not the twitch tab's");
 }
+
+// a tab reads its name, then a plus for every channel past the first, no space: the same cases as the extension's
+// tab-legs test and the terminal app's tablabel test, so the three agree. the name stays the tab's key
+#[test]
+fn headless_tab_title_is_the_name_plus_every_channel_past_the_first() {
+  use crate::model::chan::Spec;
+  let (net, _asked) = Net::tap();
+  let mut app = App::new(net, vec![], false);
+  let cases = [
+    (("nl_kripp", "", ""), "nl_kripp"),
+    (("nl_kripp", "", "@kripp"), "nl_kripp+1"),
+    (("nl_kripp", "kripp", "@kripp"), "nl_kripp+2"),
+    (("nl_kripp other", "", "@kripp"), "nl_kripp+2"),
+    (("nl_kripp", "", "@kripp @other"), "nl_kripp+2"),
+    (("", "kripp", "@kripp"), "kripp+1"),
+  ];
+  for ((t, k, y), title) in cases {
+    app.push_tab(&Spec::parse(t, k, y).unwrap());
+    let tab = app.tabs.last().unwrap();
+    assert_eq!(tab.title(), title, "{t} {k} {y}");
+    assert_eq!(&*tab.name, title.split('+').next().unwrap(), "the key never carries the plus");
+  }
+  let whispers = app.tabs.iter().find(|t| t.kind == Kind::Whispers).map(|t| t.title());
+  assert_eq!(whispers.as_deref(), Some(Kind::Whispers.label()), "a built-in tab is its kind's name");
+}

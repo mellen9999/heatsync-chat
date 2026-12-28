@@ -139,9 +139,13 @@ impl Tab {
     self.ids.iter().position(|i| i.contains(':')).unwrap_or(self.sources.len()).min(self.sources.len())
   }
 
-  // how many extra channels the tab reads
-  pub(super) fn extras(&self) -> usize {
-    self.sources.len() - self.extras_from()
+  // the tab as the bar, the tab list and the screen reader say it: its name and the `+N` of every channel past
+  // the first (`fo_one+1`). `name` stays the tab's key (matching, the catalog room, the saved line)
+  pub(super) fn title(&self) -> String {
+    match self.kind {
+      Kind::Chat => format!("{}{}", self.name, crate::model::chan::more_mark(self.sources.len())),
+      _ => self.kind.label().to_string(),
+    }
   }
 
   // the emote room source `i`'s lines read against: the tab's own for a primary, else the extra channel's:
