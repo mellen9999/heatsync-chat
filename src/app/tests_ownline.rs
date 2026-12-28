@@ -508,3 +508,61 @@ mod room_copy {
     assert_eq!(rows, [(MsgKind::Action, None), (MsgKind::Chat, Some("Bob".into()))]);
   }
 }
+
+// the real desktop setup: no heatsync account, a twitch sign-in made only to send as mellen, one tab that is
+// twitch + youtube. the lines are the ones heatsync's recent-messages handed back for mellen's phone sends (12-28)
+mod twitch_only {
+  use super::*;
+  use crate::net::irc;
+
+  const PHONE: [&str; 5] = [
+    r#"@flags;id=896c9fa4-6097-4ffa-8127-69dc6ca9ffa1;subscriber=1;room-id=29795919;client-nonce=171c22b041604c1aa85062054b5a5886;emotes;historical=1;tmi-sent-ts=1798481640262;turbo=0;rm-received-ts=1798481642573;first-msg=0;color=#FF8700;user-id=73266147;returning-chatter=0;badge-info=subscriber/111;badges=moderator/1,subscriber/108;mod=1;user-type=mod;display-name=mellen :mellen!mellen@mellen.tmi.twitch.tv PRIVMSG #nl_kripp test"#,
+    r#"@room-id=29795919;subscriber=1;user-id=73266147;badge-info=subscriber/111;returning-chatter=0;display-name=mellen;flags;emotes;user-type=mod;first-msg=0;tmi-sent-ts=1798481684934;id=4e5ee706-a4e5-4238-b1b0-26b3848607b5;badges=moderator/1,subscriber/108;color=#FF8700;turbo=0;mod=1;historical=1;rm-received-ts=1798481685092;client-nonce=934daee2f90142e4b4962de207e96370 :mellen!mellen@mellen.tmi.twitch.tv PRIVMSG #nl_kripp abc"#,
+    r#"@emotes;tmi-sent-ts=1798481687887;color=#FF8700;client-nonce=52217205810947fa9e3809ca0e8220f1;turbo=0;historical=1;room-id=29795919;subscriber=1;flags;first-msg=0;mod=1;user-id=73266147;rm-received-ts=1798481688057;id=5bb41bd0-30d7-4dc4-8b9d-04086a16a146;badges=moderator/1,subscriber/108;badge-info=subscriber/111;user-type=mod;display-name=mellen;returning-chatter=0 :mellen!mellen@mellen.tmi.twitch.tv PRIVMSG #nl_kripp 123"#,
+    r#"@room-id=29795919;color=#FF8700;user-id=73266147;id=618011bb-dae4-4d22-83e8-3c3f2fac5687;subscriber=1;rm-received-ts=1798481757189;emote-only=1;badges=moderator/1,subscriber/108;emotes=92:0-6;mod=1;flags;badge-info=subscriber/111;user-type=mod;historical=1;client-nonce=6e4f6e2aab15461195c52447453a417a;tmi-sent-ts=1798481757037;display-name=mellen;first-msg=0;returning-chatter=0;turbo=0 :mellen!mellen@mellen.tmi.twitch.tv PRIVMSG #nl_kripp PMSTwin"#,
+    r#"@emotes;user-id=73266147;turbo=0;user-type=mod;tmi-sent-ts=1798481759796;subscriber=1;display-name=mellen;mod=1;badge-info=subscriber/111;id=96199ab6-5502-4211-9aea-8d832ad34313;badges=moderator/1,subscriber/108;client-nonce=10c04452839f4e2e99301b3a422c5a9e;room-id=29795919;flags;historical=1;rm-received-ts=1798481759948;color=#FF8700;returning-chatter=0;first-msg=0 :mellen!mellen@mellen.tmi.twitch.tv PRIVMSG #nl_kripp 123"#,
+  ];
+
+  fn only() -> App {
+    let (net, _rx) = Net::tap();
+    let mut a = App::new(net, vec!["nl_kripp yt:@kripparrian".into()], false);
+    a.dpi = 1.0;
+    a.res.set_scale(a.scale());
+    a.resized(720, 400);
+    a.on_grant(Platform::Twitch, Some("mellen".into()));
+    a
+  }
+
+  fn parsed(live: bool) -> Vec<Chat> {
+    PHONE
+      .iter()
+      .map(|raw| {
+        // live, twitch writes the words after a colon and none of the history tags
+        let raw = if live { raw.replace("PRIVMSG #nl_kripp ", "PRIVMSG #nl_kripp :") } else { (*raw).to_owned() };
+        irc::to_chat(&irc::parse(&raw).unwrap()).unwrap().1
+      })
+      .collect()
+  }
+
+  fn drawn_here(a: &App) -> Vec<String> {
+    let i = a.tabs_with(Platform::Twitch, "nl_kripp")[0];
+    a.tabs[i].view.msgs().filter(|m| m.kind.said()).map(|m| m.body.to_string()).collect()
+  }
+
+  #[test]
+  fn phone_lines_on_the_socket_are_drawn() {
+    let mut a = only();
+    for ev in parsed(true) {
+      a.on_net(NetEvent::Chat("nl_kripp".into(), ev));
+    }
+    a.own_wait_over();
+    assert_eq!(drawn_here(&a), ["test", "abc", "123", "PMSTwin", "123"]);
+  }
+
+  #[test]
+  fn phone_lines_in_the_restart_history_are_drawn() {
+    let mut a = only();
+    a.on_net(NetEvent::Backfill("nl_kripp".into(), parsed(false)));
+    assert_eq!(drawn_here(&a), ["test", "abc", "123", "PMSTwin", "123"]);
+  }
+}
