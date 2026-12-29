@@ -363,6 +363,21 @@ impl ChatView {
             );
             c.fill(plate.intersect(clip), theme::bg());
           }
+          // a name in the words of a filled row sits on a black plate too (ext: the cut around an @mention)
+          if fill.is_some() && !picked {
+            let pad = images.px(theme::CUT_PAD_X) as i32;
+            for n in laid.mentions.iter().filter(|n| n.range.start >= laid.hdr.end) {
+              if let Some((fx, ft, fw, fb)) = range_rect(&laid.layout, &n.range) {
+                let plate = Rect::new(
+                  (x0 + fx).round() as i32 - pad,
+                  top + ft.round() as i32,
+                  fw.round() as i32 + 2 * pad,
+                  (fb - ft).round() as i32,
+                );
+                c.fill(plate.intersect(clip), theme::bg());
+              }
+            }
+          }
           let anims = &mut self.anims;
           let name_anims = &mut self.name_anims;
           let x = (area.x + MARK_W) as f32 + theme::PAD_X;
@@ -464,7 +479,7 @@ impl ChatView {
             if let Some(m) = name_art::place::draw(c, text, images, arts, &worn, at, clip) {
               name_anims.push(NameAnim {
                 rect: m.rect,
-                bg: if laid.cut > 0 && !picked { theme::bg() } else { bg },
+                bg: if (laid.cut > 0 || fill.is_some()) && !picked { theme::bg() } else { bg },
                 key: m.key,
                 smooth: m.smooth,
               });

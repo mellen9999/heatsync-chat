@@ -403,15 +403,19 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
         spans.push(Span { range: r.clone(), ink: Ink(theme::magenta()), bold: false });
       }
     }
+    let in_header = usize::from(reply.is_some());
     mentions.splice(0..0, reply);
     // people named in the words wear their color, bold, over the line's ink; a painted one is drawn
     // from its own bitmap. a deleted line stays dim
     if cleared {
       mentions.clear();
     }
-    for n in &mut mentions {
-      n.color = if fill.is_some() { theme::fg() } else { res.look.ink(n.color) };
-      n.art = n.paint.as_ref().filter(|_| fill.is_none()).and_then(|id| res.cosmetics.paint(id));
+    // on a filled row the name keeps its color and paint and sits on a black plate (draw.rs), as the sender's does
+    for (i, n) in mentions.iter_mut().enumerate() {
+      // the reply line's parent stays white on a fill, as the ext's reply context does
+      let plain = fill.is_some() && i < in_header;
+      n.color = if plain { theme::fg() } else { res.look.ink(n.color) };
+      n.art = n.paint.as_ref().filter(|_| !plain).and_then(|id| res.cosmetics.paint(id));
       let tag = if n.art.is_some() { Ink::PAINTED } else { 0 };
       spans.push(Span { range: n.range.clone(), ink: Ink(n.color | tag), bold: true });
     }

@@ -887,6 +887,35 @@ fn a_cut_mention_leaves_links_emotes_and_the_body_whole() {
   assert!(super::select::line_words(&m, &l, 0..l.text.len()).contains("@deadlockb see"));
 }
 
+// the red for-you row writes its words white, but a name in them keeps its color on a black plate (as the sender's
+// name does, and as the terminal draws it): white on the dim red read as no name at all
+#[test]
+fn a_name_in_a_for_you_row_keeps_its_color_on_a_black_plate() {
+  let mut res = Res::new(1.0);
+  let mut alice = said("alice", "x");
+  alice.color = theme::green();
+  res.chatters.heard(&alice);
+  let mut v = ChatView::new(10, "c".into());
+  v.zebra = false;
+  v.resize(700);
+  let mut m = said("bob", "hello alice");
+  m.flags |= flag::ALERT;
+  v.push(m);
+  let area = Rect::new(0, 0, 700, 200);
+  let mut c = Canvas::new(700, 200);
+  v.draw(&mut c, &mut res, area, area);
+  let hits: Vec<(i32, i32, super::Mentioned)> = (0..700)
+    .flat_map(|x| (150..200).map(move |y| (x, y)))
+    .filter_map(|(x, y)| v.who_at(area, x, y, &mut res).and_then(|h| h.mention).map(|n| (x, y, n)))
+    .collect();
+  assert!(hits.iter().any(|h| &*h.2.login == "alice" && h.2.color == theme::green()), "alice keeps her color");
+  assert!(c.inked(theme::green()) > 20, "and is drawn in it");
+  // the pad left of her name is black, the row around it is the red fill
+  let (x, y) = hits.iter().filter(|h| &*h.2.login == "alice").map(|h| (h.0, h.1)).min().unwrap();
+  assert_eq!(c.px[(y * 700 + x - 2) as usize], theme::bg(), "on a black plate");
+  assert_eq!(c.px[(y * 700 + 650) as usize], theme::mention_bg(), "the row stays red around it");
+}
+
 #[test]
 fn a_reply_headers_name_is_a_mention() {
   let mut res = Res::new(1.0);
