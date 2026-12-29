@@ -25,7 +25,7 @@ use crate::ui::sheet::L;
 use crate::util::time::now_ms;
 
 // the ext's poll gap, and how often the uptime is read again
-const REFRESH: Duration = Duration::from_secs(120);
+const REFRESH: Duration = Duration::from_secs(60);
 const MINUTE: Duration = Duration::from_secs(60);
 // an ask that never came back is forgotten after this
 const LOST: Duration = Duration::from_secs(20);
@@ -245,21 +245,31 @@ impl App {
       .collect()
   }
 
-  // signed out, the people live at the last answer and now on another game: one "switched to" line each (the account's
-  // are the server's `follow:stream:update` frames). twitch's go to the sign-in's own read (followrows.rs) while it runs
+  // the people live at the last answer and now on another game: one "switched to" line each. signed in, the server's
+  // `follow:stream:update` frame says it too, and may not reach this device (one frame, one socket): the list is a
+  // second way to hear it, and a game already told (`Rows::tell`) is not told again. the account's own channel and game
+  // choices apply here as the server applies them to a frame. twitch's go to the sign-in's own read (followrows.rs)
+  // while it runs
   fn switched(&mut self, rows: &[Live]) -> Vec<Line> {
     let now: HashMap<_, _> = rows.iter().map(|l| (l.primary().clone(), l.game.clone())).collect();
     let prev = std::mem::replace(&mut self.following.games, now);
-    if self.me.is_some() {
-      return Vec::new();
-    }
+    let signed = self.me.is_some();
     rows
       .iter()
       .filter_map(|l| {
         let (p, c) = l.primary();
         let was = prev.get(&(*p, c.clone()))?;
-        let quiet = (self.rows_twitch && *p == Platform::Twitch)
-          || crate::model::followevents::key(*p, c).is_some_and(|k| !self.fe.device.shown(&k));
+        let key = crate::model::followevents::key(*p, c);
+        let quiet = if signed {
+          let games = &self.fe.games;
+          key.is_some_and(|k| !self.fe.channels.shown(&k))
+            || (!games.is_empty()
+              && !games
+                .iter()
+                .any(|g| crate::model::followevents::game_key(g) == crate::model::followevents::game_key(&l.game)))
+        } else {
+          (self.rows_twitch && *p == Platform::Twitch) || key.is_some_and(|k| !self.fe.device.shown(&k))
+        };
         (!quiet && !l.game.is_empty() && *was != l.game).then(|| Line::switched(*p, c, &l.game, was))
       })
       .collect()
@@ -819,20 +829,38 @@ mod tests {
   }
 
   #[test]
-  fn a_signed_in_account_and_a_twitch_sign_in_that_reads_follows_leave_the_switch_to_the_server_and_the_read() {
+  fn a_signed_in_account_hears_a_switch_from_its_list_too_once_with_the_servers_frame_and_by_its_own_choices() {
     let (mut app, _asked) = app();
     app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Slots"))));
     app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Chess"))));
-    assert!(switch_rows(&app).is_empty(), "an account's switches are the server's frames");
+    // the server's frame may never reach this device: the list says it
+    assert_eq!(switch_rows(&app).len(), 1, "{:?}", switch_rows(&app));
+    // the frame for the same switch, or the next answer, is not a second row; a switch back is news
+    app.on_stream(Line::switched(Platform::Kick, "newk", "Chess", "Slots"));
+    app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Chess"))));
+    assert_eq!(switch_rows(&app).len(), 1);
+    app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Slots"))));
+    assert_eq!(switch_rows(&app).len(), 2);
+    // the account's own channel choice applies, as the server applies it to a frame
+    app.fe.channels = crate::model::followevents::Channels { only: false, list: vec!["kick/newk".into()] };
+    app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Art"))));
+    assert_eq!(switch_rows(&app).len(), 2, "hidden by the account");
+    app.fe.channels = Default::default();
+    app.fe.games = vec!["Chess".into()];
+    app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Doom"))));
+    assert_eq!(switch_rows(&app).len(), 2, "a game the account did not choose");
+    app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Chess"))));
+    assert_eq!(switch_rows(&app).len(), 3);
     app.me = None;
     app.local_follows.add("abc123", "small");
+    let had = switch_rows(&app).len();
     app.on_net(NetEvent::FollowRows(true));
     app.on_net(NetEvent::Following(Ok(live("tw_one", "twitch", "Slots"))));
     app.on_net(NetEvent::Following(Ok(live("tw_one", "twitch", "Chess"))));
-    assert!(switch_rows(&app).is_empty(), "twitch is read by the sign-in itself");
+    assert_eq!(switch_rows(&app).len(), had, "twitch is read by the sign-in itself");
     app.on_net(NetEvent::FollowRows(false));
     app.on_net(NetEvent::Following(Ok(live("tw_one", "twitch", "Art"))));
-    assert_eq!(switch_rows(&app).len(), 1, "and the poll takes it back when the read stops");
+    assert_eq!(switch_rows(&app).len(), had + 1, "and the poll takes it back when the read stops");
   }
 
   #[test]

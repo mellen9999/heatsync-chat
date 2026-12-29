@@ -429,6 +429,7 @@ async fn session(
   hello.extend(st.feeds.iter().map(|k| json!({"type": "feed:join", "feed": &**k})));
   st.catching = resubscribed(st);
   st.socket_authed = false;
+  crate::util::trace::follow(format_args!("socket up token_sent={}", st.token.is_some()));
   for f in hello {
     if tx.send(Ws::text(f.to_string())).await.is_err() {
       return End::Reconnect;
