@@ -942,7 +942,9 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       }
       // a followed channel you have a tab for speaks through its room's own frames (ext: the follow path
       // skips config.channels), so its go-live is one line, not two
-      if followed && tabbed {
+      // (a switch this device read off the channel's own page, `by: channel`, is nobody else's frame: a room that is
+      // not live says nothing about a category set before going live)
+      if followed && tabbed && v.get("by").is_none() {
         return None;
       }
       let color = v.get("color").and_then(Value::as_str).and_then(crate::model::color::parse_hex);

@@ -4,9 +4,11 @@
 // socket (model::followrows). so routing to open tabs, the went-live hold, the switches and the followed list
 // are the ones that already exist, and nothing is drawn twice: with a heatsync login the server sends them and this
 // does not poll. the token goes to twitch and nowhere else; heatsync keeps nothing.
-// one poll at a time, about every 90s, the first soon after start, slower after a refusal or a busy twitch
+// one poll at a time, about every 90s, the first soon after start, slower after a refusal or a busy twitch.
+// twitch's list holds live streams only, so a category set before going live is read apart, from every followed channel's own page (Get Followed Channels, then Get Channel Information a hundred at a time),
+// about once a minute: the switch heatsync's server tells a signed-in account the moment the streamer makes it
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 use tokio::sync::Notify;
@@ -15,12 +17,14 @@ use tokio::sync::mpsc::UnboundedSender;
 use super::device::{Fresh, Keep};
 use super::grant::{self, TWITCH_ID};
 use super::{NetEvent, Out, hs_ws, http};
-use crate::model::followrows::{self, Row, Tracker};
+use crate::model::followrows::{self, Games, MAX_FOLLOWS, Row, Tracker};
 use crate::model::import::may_read_follows;
 
 const HELIX: &str = "https://api.twitch.tv/helix";
 // a page is 100; this many pages is what one poll reads (model::followrows::MAX_LIVE)
 const PAGES: usize = 10;
+// who is followed is read again this often
+const FOLLOWS_AGE: Duration = Duration::from_secs(600);
 const REPLY: usize = 256 << 10;
 
 #[derive(Clone)]
@@ -40,6 +44,8 @@ pub struct Pace {
   // the first poll after start
   pub first: Duration,
   pub every: Duration,
+  // the gap between reads of every followed channel's category
+  pub games: Duration,
   // nothing to poll for (a heatsync login, or no twitch sign-in): looked at again this often
   pub idle: Duration,
   // the sign-in cannot read follows: checked again this often (and at once when a sign-in lands)
@@ -53,6 +59,7 @@ impl Default for Pace {
     Pace {
       first: Duration::from_secs(15),
       every: Duration::from_secs(90),
+      games: Duration::from_secs(60),
       idle: Duration::from_secs(30),
       ask_again: Duration::from_secs(600),
       cap: Duration::from_secs(600),
@@ -84,15 +91,33 @@ pub struct Rows<A: Fn() -> bool> {
   fails: u32,
   // the older sign-in has been said once this run
   told: bool,
+  // who is followed (their ids), as of when it was read: the list changes rarely, so it is read again every FOLLOWS_AGE
+  follows: Option<(Instant, Vec<Box<str>>)>,
+  // the category every followed channel is on, live or not
+  games: Games,
 }
 
 impl<A: Fn() -> bool> Rows<A> {
   pub fn new(http: reqwest::Client, keep: Keep, hosts: Hosts, pace: Pace, account: A) -> Rows<A> {
-    Rows { http, keep, hosts, pace, account, track: Tracker::default(), app: None, fails: 0, told: false }
+    Rows {
+      http,
+      keep,
+      hosts,
+      pace,
+      account,
+      track: Tracker::default(),
+      app: None,
+      fails: 0,
+      told: false,
+      follows: None,
+      games: Games::default(),
+    }
   }
 
   fn idle(&mut self) -> Done {
     self.track.reset();
+    self.games.reset();
+    self.follows = None;
     self.app = None;
     self.fails = 0;
     Done { wait: self.pace.idle, ..Done::default() }
@@ -109,6 +134,67 @@ impl<A: Fn() -> bool> Rows<A> {
   // the sign-in has to be asked again: a new one landed
   pub fn rescope(&mut self) {
     self.app = None;
+  }
+
+  // the category of every followed channel, live or not, told as `follow:stream:update` frames when one changed. a
+  // failed call changes nothing (a read that stops short only learns what it reached); this never slows the poll
+  pub async fn games(&mut self) -> Vec<Value> {
+    if (self.account)() || !self.keep.has() {
+      self.games.reset();
+      self.follows = None;
+      return Vec::new();
+    }
+    let Some(app) = self.app.clone() else { return Vec::new() };
+    let g = match self.keep.fresh(None).await {
+      Fresh::Token(g) => g,
+      _ => return Vec::new(),
+    };
+    let (http, base) = (self.http.clone(), self.hosts.helix.clone());
+    let ask = |path: String| {
+      http
+        .get(format!("{base}/{path}"))
+        .bearer_auth(&g.access)
+        .header("client-id", &app)
+        .timeout(Duration::from_secs(15))
+    };
+    if self.follows.as_ref().is_none_or(|(at, _)| at.elapsed() >= FOLLOWS_AGE) {
+      let (mut ids, mut after) = (Vec::<Box<str>>::new(), None::<String>);
+      loop {
+        let more = after.as_deref().map_or(String::new(), |a| format!("&after={a}"));
+        let (status, v, _) = call(ask(format!("channels/followed?user_id={}&first=100{more}", g.user_id))).await;
+        let Some((page, next)) = (status == 200).then(|| followrows::parse_follows(&v)).flatten() else {
+          // the list could not be read: the one held stays, and the next round asks again
+          if ids.is_empty() {
+            return Vec::new();
+          }
+          break;
+        };
+        ids.extend(page);
+        after = next;
+        if after.is_none() || ids.len() >= MAX_FOLLOWS {
+          break;
+        }
+      }
+      ids.truncate(MAX_FOLLOWS);
+      self.follows = Some((Instant::now(), ids));
+    }
+    let ids = self.follows.as_ref().map(|(_, i)| i.clone()).unwrap_or_default();
+    let (mut all, mut whole) = (Vec::new(), true);
+    for chunk in ids.chunks(100) {
+      let q: Vec<String> = chunk.iter().map(|i| format!("broadcaster_id={i}")).collect();
+      let (status, v, _) = call(ask(format!("channels?{}", q.join("&")))).await;
+      match (status == 200).then(|| followrows::parse_channels(&v)).flatten() {
+        Some(rows) => all.extend(rows),
+        None => {
+          whole = false;
+          break;
+        }
+      }
+    }
+    if all.is_empty() {
+      return Vec::new();
+    }
+    self.games.step(all, whole)
   }
 
   pub async fn step(&mut self) -> Done {
@@ -193,6 +279,7 @@ async fn call(req: reqwest::RequestBuilder) -> (u16, Value, Option<Duration>) {
 pub async fn run<A: Fn() -> bool>(mut rows: Rows<A>, hs: UnboundedSender<hs_ws::Cmd>, wake: Arc<Notify>, out: Out) {
   let mut wait = rows.pace.first;
   let mut on = false;
+  let mut games_at: Option<Instant> = None;
   loop {
     tokio::select! {
       _ = tokio::time::sleep(wait) => {}
@@ -205,7 +292,16 @@ pub async fn run<A: Fn() -> bool>(mut rows: Rows<A>, hs: UnboundedSender<hs_ws::
         return;
       }
     }
-    for f in d.frames {
+    let mut frames = d.frames;
+    // the channels' own categories: with the stream list's first answer, then once a minute
+    if d.active && games_at.is_none_or(|at| at.elapsed() >= rows.pace.games) {
+      games_at = Some(Instant::now());
+      frames.extend(rows.games().await);
+    }
+    if !d.active {
+      games_at = None;
+    }
+    for f in frames {
       if hs.send(hs_ws::Cmd::Followed(f)).is_err() {
         return;
       }
@@ -293,6 +389,7 @@ mod tests {
     Pace {
       first: Duration::from_millis(1),
       every: Duration::from_millis(40),
+      games: Duration::from_millis(20),
       idle: Duration::from_millis(7),
       ask_again: Duration::from_millis(500),
       cap: Duration::from_millis(200),
@@ -336,6 +433,85 @@ mod tests {
     assert!(polls[0].contains("get /helix/streams/followed?user_id=7&first=100 "), "{}", polls[0]);
     assert!(polls[0].contains("authorization: bearer access-token-1") && polls[0].contains("client-id: appid12345678"));
     assert_eq!(f.validates(), 1, "what the sign-in may do is asked once, not every poll");
+  }
+
+  fn follows_page(ids: &[&str]) -> String {
+    let data: Vec<Value> =
+      ids.iter().map(|i| serde_json::json!({"broadcaster_id": i, "broadcaster_login": "x"})).collect();
+    serde_json::json!({"data": data, "pagination": {}}).to_string()
+  }
+
+  fn chans_page(rows: &[(&str, &str, &str)]) -> String {
+    let data: Vec<Value> = rows
+      .iter()
+      .map(|(id, l, g)| serde_json::json!({"broadcaster_id": id, "broadcaster_login": l, "broadcaster_name": l, "game_name": g, "title": "t"}))
+      .collect();
+    serde_json::json!({"data": data}).to_string()
+  }
+
+  // a category set before going live is on the channel's page, not in twitch's list of live follows: read there
+  // (the followed list once, then every channel a hundred at a time), the first read is a baseline, a change is a
+  // switch frame that a channel with a tab open still hears
+  #[tokio::test]
+  async fn a_category_changed_while_offline_becomes_a_switch_frame_from_the_channels_own_page() {
+    let f = fake(
+      KNOWS,
+      vec![
+        (200, page(&[("alpha", "Chess")], None), ""),
+        (200, follows_page(&["11", "12"]), ""),
+        (200, chans_page(&[("11", "dansgaming", "Just Chatting"), ("12", "alpha", "Chess")]), ""),
+        (200, chans_page(&[("11", "dansgaming", "Elden Ring"), ("12", "alpha", "Chess")]), ""),
+      ],
+    )
+    .await;
+    let mut r = rows(&f, true, false);
+    assert!(r.games().await.is_empty(), "no stream read yet: the sign-in is not known to read follows");
+    assert!(f.polls().is_empty());
+    r.step().await;
+    assert!(r.games().await.is_empty(), "the first read is a baseline");
+    let d = r.games().await;
+    assert_eq!(d.len(), 1);
+    assert_eq!(
+      (d[0]["type"].as_str(), d[0]["channel"].as_str(), d[0]["game"].as_str()),
+      (Some("follow:stream:update"), Some("dansgaming"), Some("Elden Ring"))
+    );
+    assert_eq!((d[0]["prevGame"].as_str(), d[0]["by"].as_str()), (Some("Just Chatting"), Some("channel")));
+    let polls = f.polls();
+    assert_eq!(polls.len(), 4, "the followed list is read once, not every round: {polls:?}");
+    assert!(polls[1].contains("get /helix/channels/followed?user_id=7&first=100 "), "{}", polls[1]);
+    assert!(polls[2].contains("get /helix/channels?broadcaster_id=11&broadcaster_id=12 "), "{}", polls[2]);
+    assert!(polls[2].contains("authorization: bearer access-token-1") && polls[2].contains("client-id: appid12345678"));
+  }
+
+  // a call that fails changes nothing and costs the poll nothing; a heatsync login is sent these by the server
+  #[tokio::test]
+  async fn a_failed_category_read_says_nothing_and_a_heatsync_login_reads_none() {
+    let f = fake(
+      KNOWS,
+      vec![
+        (200, page(&[("alpha", "Chess")], None), ""),
+        (200, follows_page(&["11"]), ""),
+        (200, chans_page(&[("11", "dansgaming", "Just Chatting")]), ""),
+        (503, "{}".into(), ""),
+        (200, chans_page(&[("11", "dansgaming", "Elden Ring")]), ""),
+      ],
+    )
+    .await;
+    let mut r = rows(&f, true, false);
+    r.step().await;
+    assert!(r.games().await.is_empty());
+    assert!(r.games().await.is_empty(), "twitch busy: nothing said");
+    assert_eq!(r.games().await.len(), 1, "and the change is still heard when twitch answers");
+    let f = fake(KNOWS, vec![]).await;
+    let mut r = rows(&f, true, true);
+    r.step().await;
+    assert!(r.games().await.is_empty());
+    assert!(f.polls().is_empty(), "with a heatsync login nothing is asked of twitch");
+    let f = fake(NO_FOLLOWS, vec![]).await;
+    let mut r = rows(&f, true, false);
+    r.step().await;
+    assert!(r.games().await.is_empty());
+    assert!(f.polls().is_empty(), "without the follows permission twitch is not asked");
   }
 
   // a poll longer than a page follows the cursor, and one request is out at a time

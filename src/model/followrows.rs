@@ -125,6 +125,100 @@ impl Tracker {
   }
 }
 
+// most follows whose game is read (twitch lets nobody follow more than 2000)
+pub const MAX_FOLLOWS: usize = 2000;
+
+// one page of Get Followed Channels: the ids of who is followed and the next cursor. None = no list in the body
+pub fn parse_follows(v: &Value) -> Option<(Vec<Box<str>>, Option<String>)> {
+  let list = v.get("data")?.as_array()?;
+  let ids = list
+    .iter()
+    .take(100)
+    .filter_map(|s| s.get("broadcaster_id").and_then(Value::as_str))
+    .filter(|i| (1..=20).contains(&i.len()) && i.bytes().all(|b| b.is_ascii_digit()))
+    .map(Box::from)
+    .collect();
+  Some((ids, super::import::cursor(v)))
+}
+
+// one answer of Get Channel Information: the category each channel is on, live or not. hostile like `parse_page`
+pub fn parse_channels(v: &Value) -> Option<Vec<(Box<str>, Row)>> {
+  let list = v.get("data")?.as_array()?;
+  let text = |s: &Value, k: &str| clean(s.get(k).and_then(Value::as_str).unwrap_or(""));
+  Some(
+    list
+      .iter()
+      .take(100)
+      .filter_map(|s| {
+        let login = s.get("broadcaster_login").and_then(Value::as_str)?.to_ascii_lowercase();
+        if !ident::twitch_room(&login) {
+          return None;
+        }
+        let id = s
+          .get("broadcaster_id")
+          .and_then(Value::as_str)
+          .filter(|i| (1..=20).contains(&i.len()) && i.bytes().all(|b| b.is_ascii_digit()));
+        let name = text(s, "broadcaster_name");
+        let row = Row {
+          game: text(s, "game_name"),
+          title: text(s, "title"),
+          name: if name.eq_ignore_ascii_case(&login) { name } else { "".into() },
+          id: id.unwrap_or("").into(),
+        };
+        Some((login.into(), row))
+      })
+      .collect(),
+  )
+}
+
+// the category every followed channel is on, live or not: twitch's list of live follows never shows a game set before
+// going live, and heatsync's server tells it to a signed-in account. a change of it is a `follow:stream:update`, marked
+// `by: "channel"` so a channel with a tab open still hears it (a tab's own frames come only for a room the server
+// can ask about)
+#[derive(Default)]
+pub struct Games {
+  known: Option<BTreeMap<Box<str>, Row>>,
+}
+
+impl Games {
+  // a different login, or none: the next read is a baseline again
+  pub fn reset(&mut self) {
+    *self = Games::default();
+  }
+
+  // the read of every followed channel. the first is the baseline and says nothing. after it, a channel on another
+  // category than the one held is a switch with the one before; a channel with no category named (or none held) is
+  // learned, never a switch. `whole` = every call was read: only then do unfollowed channels leave the book
+  pub fn step(&mut self, now: Vec<(Box<str>, Row)>, whole: bool) -> Vec<Value> {
+    let now: BTreeMap<Box<str>, Row> = now.into_iter().take(MAX_FOLLOWS).collect();
+    let Some(mut known) = self.known.take() else {
+      self.known = Some(now);
+      return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (login, row) in &now {
+      match known.get_mut(login) {
+        Some(was) if !was.game.is_empty() && !row.game.is_empty() && was.game != row.game => {
+          let mut f = frame("follow:stream:update", login, row, Some(&was.game));
+          f["by"] = json!("channel");
+          out.push(f);
+          *was = row.clone();
+        }
+        Some(was) if !row.game.is_empty() => *was = row.clone(),
+        Some(_) => {}
+        None => {
+          known.insert(login.clone(), row.clone());
+        }
+      }
+    }
+    if whole {
+      known.retain(|l, _| now.contains_key(l));
+    }
+    self.known = Some(known);
+    out
+  }
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -189,6 +283,76 @@ mod tests {
     t.step(poll(&[("alpha", "Chess")]), true);
     t.reset();
     assert!(t.step(poll(&[("alpha", "Chess"), ("beta", "Go")]), true).is_empty());
+  }
+
+  fn chans(list: &[(&str, &str)]) -> Vec<(Box<str>, Row)> {
+    poll(list)
+  }
+
+  // dansgaming's case: the category is set before the stream starts, so the list of live follows never carries it
+  #[test]
+  fn a_category_set_before_going_live_is_a_switch_read_from_the_channel_not_the_live_list() {
+    let mut g = Games::default();
+    assert!(g.step(chans(&[("dansgaming", "Just Chatting"), ("other", "Go")]), true).is_empty(), "the baseline");
+    assert!(g.step(chans(&[("dansgaming", "Just Chatting"), ("other", "Go")]), true).is_empty(), "nothing moved");
+    let f = g.step(chans(&[("dansgaming", "Elden Ring"), ("other", "Go")]), true);
+    assert_eq!(kinds(&f), ["follow:stream:update dansgaming Elden Ring"]);
+    assert_eq!(f[0]["prevGame"], "Just Chatting");
+    assert_eq!(f[0]["by"], "channel");
+    assert!(g.step(chans(&[("dansgaming", "Elden Ring"), ("other", "Go")]), true).is_empty(), "told once");
+    // a switch back is news
+    assert_eq!(
+      kinds(&g.step(chans(&[("dansgaming", "Just Chatting")]), true)),
+      ["follow:stream:update dansgaming Just Chatting"]
+    );
+  }
+
+  #[test]
+  fn a_channel_with_no_category_named_or_held_is_learned_never_a_switch() {
+    let mut g = Games::default();
+    g.step(chans(&[("a_1", ""), ("b_2", "Go")]), true);
+    assert!(
+      g.step(chans(&[("a_1", "Doom"), ("b_2", "")]), true).is_empty(),
+      "first category learned; a blank one is no switch"
+    );
+    assert_eq!(kinds(&g.step(chans(&[("a_1", "Doom"), ("b_2", "Chess")]), true)), ["follow:stream:update b_2 Chess"]);
+    assert!(g.step(chans(&[("new_3", "Art")]), false).is_empty(), "a newly followed channel is learned");
+    // a partial read keeps who it did not reach, a whole one lets the unfollowed go
+    assert!(g.step(chans(&[("a_1", "Doom")]), false).is_empty());
+    assert_eq!(kinds(&g.step(chans(&[("b_2", "Go")]), true)), ["follow:stream:update b_2 Go"], "b_2 was still held");
+    g.step(chans(&[("a_1", "Doom")]), true);
+    assert!(g.step(chans(&[("b_2", "Slots")]), true).is_empty(), "left the book, so back as a new channel");
+  }
+
+  #[test]
+  fn a_reset_makes_the_next_game_read_a_baseline_again() {
+    let mut g = Games::default();
+    g.step(chans(&[("a_1", "Doom")]), true);
+    g.reset();
+    assert!(g.step(chans(&[("a_1", "Chess")]), true).is_empty());
+  }
+
+  #[test]
+  fn follows_and_channel_answers_are_checked_before_they_are_believed() {
+    let follows = json!({"data": [
+      {"broadcaster_id": "5", "broadcaster_login": "alpha"},
+      {"broadcaster_id": "x1"},
+      {"broadcaster_id": "123456789012345678901"},
+      {"nothing": 1}
+    ], "pagination": {"cursor": "abc123"}});
+    let (ids, next) = parse_follows(&follows).unwrap();
+    assert_eq!((ids.iter().map(|i| &**i).collect::<Vec<_>>(), next.as_deref()), (vec!["5"], Some("abc123")));
+    assert!(parse_follows(&json!({"data": 3})).is_none());
+    let chans = json!({"data": [
+      {"broadcaster_id": "5", "broadcaster_login": "Alpha", "broadcaster_name": "Alpha", "game_name": "Chess\nboard", "title": "hi"},
+      {"broadcaster_id": "6", "broadcaster_login": "bad name", "game_name": "Go"},
+      {"game_name": "no login"}
+    ]});
+    let rows = parse_channels(&chans).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!((&*rows[0].0, &*rows[0].1.name, &*rows[0].1.id), ("alpha", "Alpha", "5"));
+    assert!(!rows[0].1.game.contains('\n'));
+    assert!(parse_channels(&Value::Null).is_none());
   }
 
   #[test]

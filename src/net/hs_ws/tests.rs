@@ -234,6 +234,32 @@ fn a_followed_real_game_switch_is_a_stream_line_at_once() {
   assert!(!rx.try_iter().any(|e| matches!(e, NetEvent::Stream(_))), "the same switch twice is one line");
 }
 
+// a category set before going live, read off the channel's own page by a device with no heatsync login: a line even
+// for a channel with a tab open (its room is not live, so it says nothing); the server's own frame for that channel
+// is still left to the room
+#[test]
+fn a_switch_read_off_the_channels_page_is_a_line_even_with_a_tab_open() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  st.gate.start(0);
+  apply(&mut st, Cmd::Join(Platform::Twitch, "dansgaming".into()));
+  let frame = |by: bool, game: &str, prev: &str| {
+    let mut v = json!({"type": "follow:stream:update", "platform": "twitch", "channel": "dansgaming",
+      "game": game, "title": "t", "prevGame": prev});
+    if by {
+      v["by"] = json!("channel");
+    }
+    v
+  };
+  dispatch(&frame(false, "Elden Ring", "Just Chatting"), &mut st, &out);
+  assert!(!rx.try_iter().any(|e| matches!(e, NetEvent::Stream(_))), "the server's frame for a tab is the room's");
+  dispatch(&frame(true, "Elden Ring", "Just Chatting"), &mut st, &out);
+  let lines: Vec<_> = rx.try_iter().filter_map(|e| if let NetEvent::Stream(l) = e { Some(l) } else { None }).collect();
+  assert_eq!(lines.len(), 1);
+  assert_eq!(&*lines[0].text, "[dansgaming] ◆ switched to Elden Ring");
+}
+
 #[test]
 fn a_frame_user_id_and_color_ride_the_line_and_hostile_ones_are_dropped() {
   let (tx, rx) = std::sync::mpsc::channel();
