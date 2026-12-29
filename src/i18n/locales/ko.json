@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "{nick}의 페인트 숨기기",
  "app.pop.link": "{platform} 연결",
  "app.pop.log_in_with": "로그인:",
- "app.pop.log_in_gives": "로그인하면 이모트와 설정이 모든 기기에 적용되고 여기서 보낼 수 있음",
+ "app.pop.log_in_gives": "heatsync에 로그인하면 dm, 멘션 규칙, youtube 전송이 추가되고 이모트, 설정, 팔로우가 모든 기기에 유지됨",
  "app.pop.mention": "멘션",
  "app.pop.mod": "mod",
  "app.pop.mute": "음소거 (24h)",

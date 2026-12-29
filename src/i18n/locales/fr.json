@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "masquer le paint de {nick}",
  "app.pop.link": "lier {platform}",
  "app.pop.log_in_with": "se connecter avec",
- "app.pop.log_in_gives": "se connecter apporte tes emotes et réglages sur chaque appareil et permet d'envoyer d'ici",
+ "app.pop.log_in_gives": "se connecter à heatsync apporte les dms, les règles de mention et l'envoi sur youtube, et garde tes emotes, réglages et suivis sur chaque appareil",
  "app.pop.mention": "mentionner",
  "app.pop.mod": "mod",
  "app.pop.mute": "sourdine (24h)",

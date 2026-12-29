@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "ẩn paint của {nick}",
  "app.pop.link": "liên kết {platform}",
  "app.pop.log_in_with": "đăng nhập bằng",
- "app.pop.log_in_gives": "đăng nhập sẽ có emote và cài đặt trên mọi thiết bị, và bạn có thể gửi từ đây",
+ "app.pop.log_in_gives": "đăng nhập heatsync thêm dm, quy tắc nhắc và gửi trên youtube, đồng thời giữ emote, cài đặt và lượt theo dõi của bạn trên mọi thiết bị",
  "app.pop.mention": "nhắc tên",
  "app.pop.mod": "mod",
  "app.pop.mute": "ẩn (24h)",

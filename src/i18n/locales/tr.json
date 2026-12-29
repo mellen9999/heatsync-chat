@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "{nick} paint'ini gizle",
  "app.pop.link": "{platform} bağla",
  "app.pop.log_in_with": "şununla giriş yap",
- "app.pop.log_in_gives": "giriş yapınca emote'ların ve ayarların her cihazda olur ve buradan gönderebilirsin",
+ "app.pop.log_in_gives": "heatsync girişi dm, bahsetme kuralları ve youtube'a göndermeyi ekler; emote'larını, ayarlarını ve takiplerini her cihazda tutar",
  "app.pop.mention": "etiketle",
  "app.pop.mod": "mod",
  "app.pop.mute": "sessize al (24h)",

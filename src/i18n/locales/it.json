@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "nascondi il colore di {nick}",
  "app.pop.link": "collega {platform}",
  "app.pop.log_in_with": "accedi con",
- "app.pop.log_in_gives": "accedendo hai le tue emote e impostazioni su ogni dispositivo e puoi inviare da qui",
+ "app.pop.log_in_gives": "l'accesso a heatsync aggiunge dm, regole di menzione e invio su youtube, e tiene le tue emote, impostazioni e follow su ogni dispositivo",
  "app.pop.mention": "menziona",
  "app.pop.mod": "mod",
  "app.pop.mute": "silenzia (24h)",

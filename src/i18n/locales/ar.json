@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "إخفاء paint الخاص بـ {nick}",
  "app.pop.link": "ربط {platform}",
  "app.pop.log_in_with": "تسجيل الدخول عبر",
- "app.pop.log_in_gives": "تسجيل الدخول يضيف إيموتاتك وإعداداتك على كل جهاز، ويتيح لك الإرسال من هنا",
+ "app.pop.log_in_gives": "تسجيل الدخول إلى heatsync يضيف الرسائل الخاصة وقواعد الإشارات والإرسال على youtube، ويحفظ إيموتاتك وإعداداتك ومتابعاتك على كل جهاز",
  "app.pop.mention": "إشارة",
  "app.pop.mod": "mod",
  "app.pop.mute": "كتم (24h)",

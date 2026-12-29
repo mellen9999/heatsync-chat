@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "itago ang paint ni {nick}",
  "app.pop.link": "i-link ang {platform}",
  "app.pop.log_in_with": "mag-log in gamit ang",
- "app.pop.log_in_gives": "kapag nag-log in, nasa bawat device ang mga emote at settings mo, at makakapagpadala ka mula rito",
+ "app.pop.log_in_gives": "ang heatsync login ay nagdaragdag ng dm, mention rules at pagpapadala sa youtube, at pinapanatili ang mga emote, settings at follows mo sa bawat device",
  "app.pop.mention": "i-mention",
  "app.pop.mod": "mod",
  "app.pop.mute": "i-mute (24h)",

@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "skrýt paint uživatele {nick}",
  "app.pop.link": "propojit {platform}",
  "app.pop.log_in_with": "přihlásit přes",
- "app.pop.log_in_gives": "po přihlášení máš své emoty a nastavení na každém zařízení a můžeš odsud psát",
+ "app.pop.log_in_gives": "přihlášení do heatsync přidá dm, pravidla zmínek a odesílání na youtube a drží tvé emoty, nastavení a sledování na každém zařízení",
  "app.pop.mention": "zmínit",
  "app.pop.mod": "mod",
  "app.pop.mute": "ztlumit (24h)",

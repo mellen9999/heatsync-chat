@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "sembunyikan paint {nick}",
  "app.pop.link": "tautkan {platform}",
  "app.pop.log_in_with": "masuk dengan",
- "app.pop.log_in_gives": "dengan login, emote dan pengaturanmu ada di setiap perangkat dan kamu bisa mengirim dari sini",
+ "app.pop.log_in_gives": "login heatsync menambah dm, aturan sebutan, dan pengiriman di youtube, serta menjaga emote, pengaturan, dan follow-mu di setiap perangkat",
  "app.pop.mention": "mention",
  "app.pop.mod": "mod",
  "app.pop.mute": "bisukan (24h)",

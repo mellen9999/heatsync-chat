@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "hide {nick}’s paint",
  "app.pop.link": "link {platform}",
  "app.pop.log_in_with": "log in with",
- "app.pop.log_in_gives": "logging in adds your emotes and settings on every device, and lets you send from here",
+ "app.pop.log_in_gives": "a heatsync login adds dms, mention rules and youtube sending, and keeps your emotes, settings and follows on every device",
  "app.pop.mention": "mention",
  "app.pop.mod": "mod",
  "app.pop.mute": "mute (24h)",

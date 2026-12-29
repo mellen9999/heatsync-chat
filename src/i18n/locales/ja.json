@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "{nick} のペイントを隠す",
  "app.pop.link": "{platform} を連携",
  "app.pop.log_in_with": "ログイン方法",
- "app.pop.log_in_gives": "ログインすると、絵文字と設定がすべての端末で使え、ここから送信できます",
+ "app.pop.log_in_gives": "heatsync にログインすると、dm、メンション規則、youtube への送信が加わり、絵文字・設定・フォローがすべての端末で保たれます",
  "app.pop.mention": "メンション",
  "app.pop.mod": "mod",
  "app.pop.mute": "ミュート (24h)",

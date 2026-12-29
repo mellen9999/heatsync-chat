@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "ukryj paint {nick}",
  "app.pop.link": "połącz {platform}",
  "app.pop.log_in_with": "zaloguj przez",
- "app.pop.log_in_gives": "po zalogowaniu masz swoje emotki i ustawienia na każdym urządzeniu i możesz stąd pisać",
+ "app.pop.log_in_gives": "logowanie do heatsync dodaje dm, reguły wzmianek i wysyłanie na youtube oraz trzyma twoje emotki, ustawienia i obserwowanych na każdym urządzeniu",
  "app.pop.mention": "wspomnij",
  "app.pop.mod": "mod",
  "app.pop.mute": "wycisz (24h)",

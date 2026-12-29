@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "Paint von {nick} ausblenden",
  "app.pop.link": "{platform} verknüpfen",
  "app.pop.log_in_with": "anmelden mit",
- "app.pop.log_in_gives": "mit Login hast du deine Emotes und Einstellungen auf jedem Gerät und kannst von hier senden",
+ "app.pop.log_in_gives": "ein heatsync-Login bringt DMs, Erwähnungsregeln und Senden auf youtube und hält deine Emotes, Einstellungen und Follows auf jedem Gerät bereit",
  "app.pop.mention": "erwähnen",
  "app.pop.mod": "mod",
  "app.pop.mute": "stummschalten (24h)",

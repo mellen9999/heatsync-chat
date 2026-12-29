@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "{nick} का paint छिपाओ",
  "app.pop.link": "{platform} लिंक करो",
  "app.pop.log_in_with": "इससे लॉग इन करो",
- "app.pop.log_in_gives": "लॉग इन करने से आपके इमोट और सेटिंग हर डिवाइस पर आते हैं और यहाँ से भेज सकते हैं",
+ "app.pop.log_in_gives": "heatsync लॉगिन से dm, मेंशन नियम और youtube पर भेजना मिलता है, और आपके इमोट, सेटिंग और फ़ॉलो हर डिवाइस पर रहते हैं",
  "app.pop.mention": "मेंशन",
  "app.pop.mod": "मॉड",
  "app.pop.mute": "म्यूट (24h)",

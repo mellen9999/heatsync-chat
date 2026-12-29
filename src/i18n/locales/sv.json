@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "dölj {nick}s paint",
  "app.pop.link": "länka {platform}",
  "app.pop.log_in_with": "logga in med",
- "app.pop.log_in_gives": "när du loggar in får du dina emotes och inställningar på varje enhet och kan skicka härifrån",
+ "app.pop.log_in_gives": "en heatsync-inloggning ger dm, omnämnanderegler och skickande på youtube, och håller dina emotes, inställningar och följer på varje enhet",
  "app.pop.mention": "nämn",
  "app.pop.mod": "mod",
  "app.pop.mute": "tysta (24h)",

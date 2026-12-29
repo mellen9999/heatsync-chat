@@ -278,7 +278,7 @@ mod tests {
     use crate::ui::text::Text;
     let mut text = Text::new(1.0);
     let line = text.line_px as i32;
-    let note = "logging in adds your emotes and settings on every device, and lets you send from here";
+    let note = "a heatsync login adds dms, mention rules and youtube sending, and keeps your emotes, settings and follows on every device";
     let mut m = Menu::new(vec![(1, "twitch"), (2, "kick")], (0, 0)).noted(note);
     let mut c = Canvas::new(420, 300);
     let r = m.draw(&mut c, &mut text, Rect::new(0, 0, 420, 300));

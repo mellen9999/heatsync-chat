@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "απόκρυψη paint του {nick}",
  "app.pop.link": "σύνδεση {platform}",
  "app.pop.log_in_with": "σύνδεση με",
- "app.pop.log_in_gives": "με τη σύνδεση παίρνεις τα emotes και τις ρυθμίσεις σου σε κάθε συσκευή και μπορείς να στέλνεις από εδώ",
+ "app.pop.log_in_gives": "η σύνδεση στο heatsync προσθέτει dm, κανόνες αναφορών και αποστολή στο youtube, και κρατά τα emotes, τις ρυθμίσεις και τα follows σου σε κάθε συσκευή",
  "app.pop.mention": "αναφορά",
  "app.pop.mod": "mod",
  "app.pop.mute": "σιωπή (24h)",

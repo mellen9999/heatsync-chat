@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "paint van {nick} verbergen",
  "app.pop.link": "{platform} koppelen",
  "app.pop.log_in_with": "inloggen met",
- "app.pop.log_in_gives": "met inloggen heb je je emotes en instellingen op elk apparaat en kun je van hieruit sturen",
+ "app.pop.log_in_gives": "een heatsync-login geeft dms, vermeldingsregels en sturen op youtube, en houdt je emotes, instellingen en follows op elk apparaat bij",
  "app.pop.mention": "taggen",
  "app.pop.mod": "mod",
  "app.pop.mute": "dempen (24h)",

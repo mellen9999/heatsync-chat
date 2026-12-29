@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "ocultar paint de {nick}",
  "app.pop.link": "vincular {platform}",
  "app.pop.log_in_with": "entrar com",
- "app.pop.log_in_gives": "entrar traz seus emotes e configurações a cada dispositivo e deixa você enviar daqui",
+ "app.pop.log_in_gives": "entrar no heatsync traz dms, regras de menção e envio no youtube, e mantém seus emotes, configurações e follows em cada dispositivo",
  "app.pop.mention": "mencionar",
  "app.pop.mod": "mod",
  "app.pop.mute": "mutar (24h)",

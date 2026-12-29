@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "сховати фарбу {nick}",
  "app.pop.link": "прив’язати {platform}",
  "app.pop.log_in_with": "увійти через",
- "app.pop.log_in_gives": "після входу твої емодзі й налаштування є на кожному пристрої, і можна писати звідси",
+ "app.pop.log_in_gives": "вхід у heatsync додає dm, правила згадок і надсилання в youtube та зберігає твої емодзі, налаштування й підписки на кожному пристрої",
  "app.pop.mention": "згадати",
  "app.pop.mod": "модер",
  "app.pop.mute": "мьют (24h)",

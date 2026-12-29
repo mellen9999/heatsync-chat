@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "piilota {nick}:n paint",
  "app.pop.link": "yhdistä {platform}",
  "app.pop.log_in_with": "kirjaudu:",
- "app.pop.log_in_gives": "kirjautuminen tuo emotesi ja asetuksesi jokaiselle laitteelle ja antaa lähettää täältä",
+ "app.pop.log_in_gives": "heatsync-kirjautuminen tuo DM:t, mainintasäännöt ja youtubeen lähettämisen, ja pitää emotesi, asetuksesi ja seurattavasi jokaisella laitteella",
  "app.pop.mention": "mainitse",
  "app.pop.mod": "mod",
  "app.pop.mute": "vaimenna (24h)",

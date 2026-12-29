@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "ocultar paint de {nick}",
  "app.pop.link": "associar {platform}",
  "app.pop.log_in_with": "entrar com",
- "app.pop.log_in_gives": "iniciar sessão traz os teus emotes e definições a cada dispositivo e deixa-te enviar daqui",
+ "app.pop.log_in_gives": "iniciar sessão no heatsync traz dms, regras de menção e envio no youtube, e mantém os teus emotes, definições e seguidos em cada dispositivo",
  "app.pop.mention": "mencionar",
  "app.pop.mod": "mod",
  "app.pop.mute": "silenciar (24h)",

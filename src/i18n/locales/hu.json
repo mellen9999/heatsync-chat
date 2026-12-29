@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "{nick} festékének elrejtése",
  "app.pop.link": "{platform} összekötése",
  "app.pop.log_in_with": "belépés ezzel:",
- "app.pop.log_in_gives": "bejelentkezve minden eszközön ott vannak az emote-jaid és beállításaid, és innen küldhetsz",
+ "app.pop.log_in_gives": "a heatsync-bejelentkezés dm-eket, megemlítési szabályokat és youtube-küldést ad, és minden eszközön megtartja az emote-jaidat, beállításaidat és követéseidet",
  "app.pop.mention": "megemlítés",
  "app.pop.mod": "mod",
  "app.pop.mute": "némítás (24h)",

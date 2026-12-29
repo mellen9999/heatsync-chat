@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "הסתר את ה-paint של {nick}",
  "app.pop.link": "קשר {platform}",
  "app.pop.log_in_with": "התחבר עם",
- "app.pop.log_in_gives": "התחברות מוסיפה את האימוטים וההגדרות שלך בכל מכשיר ומאפשרת לשלוח מכאן",
+ "app.pop.log_in_gives": "התחברות ל-heatsync מוסיפה DM, כללי אזכור ושליחה ב-youtube, ושומרת את האימוטים, ההגדרות והמעקבים שלך בכל מכשיר",
  "app.pop.mention": "תייג",
  "app.pop.mod": "mod",
  "app.pop.mute": "השתק (24h)",

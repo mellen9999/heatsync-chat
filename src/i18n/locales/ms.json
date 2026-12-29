@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "sorok paint {nick}",
  "app.pop.link": "pautkan {platform}",
  "app.pop.log_in_with": "log masuk dengan",
- "app.pop.log_in_gives": "log masuk menambah emote dan tetapan anda pada setiap peranti, dan membolehkan anda hantar dari sini",
+ "app.pop.log_in_gives": "log masuk heatsync menambah dm, peraturan sebutan dan penghantaran di youtube, serta mengekalkan emote, tetapan dan ikutan anda pada setiap peranti",
  "app.pop.mention": "sebut",
  "app.pop.mod": "mod",
  "app.pop.mute": "senyapkan (24h)",

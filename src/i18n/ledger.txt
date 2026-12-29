@@ -380,7 +380,7 @@ app.pop.finish_login	c153ecd7	f2e842f0
 app.pop.hide_in_tab	d91749a3	ec159fe5
 app.pop.hide_paint	e3c2f5c4	c0ecb82b
 app.pop.link	b6aaadd2	37ce6527
-app.pop.log_in_gives	6ba13bef	c5d12bbd
+app.pop.log_in_gives	03bb6d00	d9085c2a
 app.pop.log_in_with	54b25628	610ebefa
 app.pop.mention	304a4b35	81afffc6
 app.pop.mod	df9e7283	7e76c7bb

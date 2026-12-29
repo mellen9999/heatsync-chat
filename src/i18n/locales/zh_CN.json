@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "隐藏 {nick} 的涂装",
  "app.pop.link": "关联 {platform}",
  "app.pop.log_in_with": "登录方式",
- "app.pop.log_in_gives": "登录后，你的表情和设置会出现在每台设备上，还能在这里发送",
+ "app.pop.log_in_gives": "登录 heatsync 后会多出私信、提及规则和 youtube 发送，你的表情、设置和关注也会保留在每台设备上",
  "app.pop.mention": "提及",
  "app.pop.mod": "设为 mod",
  "app.pop.mute": "静音 (24h)",

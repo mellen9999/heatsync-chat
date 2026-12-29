@@ -353,7 +353,7 @@
  "app.pop.hide_paint": "ascunde paint-ul lui {nick}",
  "app.pop.link": "conectează {platform}",
  "app.pop.log_in_with": "conectează-te cu",
- "app.pop.log_in_gives": "după autentificare ai emote-urile și setările pe fiecare dispozitiv și poți trimite de aici",
+ "app.pop.log_in_gives": "autentificarea în heatsync adaugă dm-uri, reguli de mențiune și trimiterea pe youtube și păstrează emote-urile, setările și follow-urile pe fiecare dispozitiv",
  "app.pop.mention": "menționează",
  "app.pop.mod": "mod",
  "app.pop.mute": "silențiază (24h)",
