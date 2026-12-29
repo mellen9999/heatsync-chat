@@ -266,6 +266,8 @@ pub struct Gate {
   held: Vec<(i64, Ev)>,
   last_online: HashMap<Key, (Box<str>, i64)>,
   shown: HashMap<String, i64>,
+  // a channel's last switch line and when: only the same words again is a repeat (a switch back is news)
+  last_switch: HashMap<String, (String, i64)>,
 }
 
 impl Gate {
@@ -273,7 +275,17 @@ impl Gate {
     let text = format!("[{}] ◆ {what}", e.channel);
     // same event within a minute is one line (several sources report the same thing)
     let k = format!("{} {text}", e.channel);
-    if self.shown.get(&k).is_some_and(|t| now - t < DEDUPE_MS) {
+    if tone == Tone::Switch {
+      // a switch is a repeat only of the channel's last switch: a switch back to the game it left a moment ago is news
+      let sk = format!("{} {:?}", e.channel, e.platform);
+      if self.last_switch.get(&sk).is_some_and(|(w, t)| w == what && now - t < DEDUPE_MS) {
+        return None;
+      }
+      if self.last_switch.len() >= MAX_KEYS {
+        self.last_switch.retain(|_, (_, t)| now - *t < DEDUPE_MS);
+      }
+      self.last_switch.insert(sk, (what.to_string(), now));
+    } else if self.shown.get(&k).is_some_and(|t| now - t < DEDUPE_MS) {
       return None;
     }
     if self.shown.len() >= MAX_KEYS {

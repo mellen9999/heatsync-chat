@@ -225,4 +225,17 @@ mod tests {
     // back open: a new baseline, so being live already is no news
     assert!(said(&mut r, &["a_1"], &["a_1"], &[("a_1", "Doom")]).is_empty());
   }
+
+  #[test]
+  fn a_kick_tab_gets_its_go_live_and_switch_from_the_kick_answer_apart_from_a_twitch_tab_of_the_same_name() {
+    let mut r = Rows::default();
+    let kg = |g: &str| HashMap::from([((Platform::Kick, "asmon".into()), Box::<str>::from(g))]);
+    let ask = |r: &mut Rows, p, live: &[&str], g: &HashMap<Key, Box<str>>| -> Vec<String> {
+      r.answer(p, &names(&["asmon"]), &names(live), g, &HashSet::new()).iter().map(|l| l.text.to_string()).collect()
+    };
+    assert!(ask(&mut r, Platform::Kick, &[], &kg("")).is_empty(), "the first answer is the book");
+    assert!(ask(&mut r, Platform::Twitch, &["asmon"], &HashMap::new()).is_empty(), "twitch's own book starts apart");
+    assert_eq!(ask(&mut r, Platform::Kick, &["asmon"], &kg("Chess")), ["[asmon] ◆ went live — Chess"]);
+    assert_eq!(ask(&mut r, Platform::Kick, &["asmon"], &kg("Go")), ["[asmon] ◆ switched to Go"]);
+  }
 }

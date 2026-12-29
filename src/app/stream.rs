@@ -563,6 +563,56 @@ mod tests {
     assert_eq!(texts(&mut app, t).len(), 2, "still live: nothing told, and no second go-live");
   }
 
+  // heatsync sends a followed channel's line to every device, the one reading that channel's chat too: the room's frame
+  // and the line are one change, whichever comes first, and a switch back to the game it left is news again
+  #[test]
+  fn the_rooms_frame_and_the_followed_line_are_one_row_either_way_round_and_a_switch_back_shows() {
+    use crate::model::stream_events::{Ev, Gate, Kind};
+    let frame = |kind, game: &str, prev: &str| Ev {
+      kind,
+      platform: Platform::Twitch,
+      channel: "fo_one".into(),
+      game: game.into(),
+      prev_game: prev.into(),
+      title: "".into(),
+      color: None,
+      user_id: None,
+      fresh: false,
+    };
+    let mut app = App::new(Net::tap().0, vec!["fo_one".into(), "x_q".into()], false);
+    let mut gate = Gate::default();
+    gate.start(0);
+    let mut now = 1_000_000;
+    let mut say = |app: &mut App, e: Ev| {
+      now += 100;
+      if let Some(l) = gate.event(now, e) {
+        app.on_stream(l);
+      }
+    };
+    // before the server change: the room's frame alone
+    say(&mut app, frame(Kind::Update, "Diablo II", "Chess"));
+    // after it: the room's frame first, then the line (with and without a previous game), a few seconds apart
+    say(&mut app, frame(Kind::Update, "Diablo II", "Chess"));
+    say(&mut app, frame(Kind::Update, "Diablo II", ""));
+    let t = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+    assert_eq!(texts(&mut app, t), ["fo_one ● switched to Diablo II"]);
+    // the line first, then the room's frame
+    say(&mut app, frame(Kind::Update, "Chess", "Diablo II"));
+    say(&mut app, frame(Kind::Update, "Chess", "Diablo II"));
+    say(&mut app, frame(Kind::Update, "Chess", ""));
+    assert_eq!(texts(&mut app, t), ["fo_one ● switched to Diablo II", "fo_one ● switched to Chess"]);
+    // and back to the game it left a moment ago: news again, inside the same minute
+    say(&mut app, frame(Kind::Update, "Diablo II", "Chess"));
+    say(&mut app, frame(Kind::Update, "Diablo II", "Chess"));
+    assert_eq!(
+      texts(&mut app, t),
+      ["fo_one ● switched to Diablo II", "fo_one ● switched to Chess", "fo_one ● switched to Diablo II"]
+    );
+    // every other open tab has the same three rows
+    let x = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
+    assert_eq!(texts(&mut app, x).len(), 3);
+  }
+
   #[test]
   fn a_followed_channels_switch_lands_in_every_open_tab_and_the_switch_turns_it_off() {
     let mut app = App::new(Net::tap().0, vec!["fo_one".into(), "x_q".into()], false);
