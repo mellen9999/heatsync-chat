@@ -2,6 +2,19 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.87 · 2026-12-29
+
+- feat(tabs): the edit panel matches the ext: show, send to, move, mute and sub-link rows under the fields, the ext's placeholders and words in every language, and a + under each platform adds a channel. the streamer tools leave the panel (they stay as /status /predictions /summary /announce /poll /prediction and alt-o); the bell is the go-live toast row
+- fix(net): heatsync's socket sends one frame per 80ms: sign-in first, then your rooms (the tab on screen first), then youtube and the feeds, so a long tab list no longer loses its tail. a room past the 50 cap says so in its tab, and a lost youtube subscribe is asked again
+- fix(chat): a bare name in a line keeps its colour and paint: a busy session forgets the names heard longest ago, not an arbitrary quarter
+- fix(chat): an @name in a for-you or event row keeps its colour and paint, on a black plate
+- feat(input): the [y] chip is struck through when that line cannot go there, an account that cannot send on its platform or a youtube channel that is not live; the not-live line draws in its dim gray
+- feat(card): the person card draws the name's paint like the rows do, follow rows in their tones, and a failed lookup in red
+- fix(tabs): a tab label draws in lowercase, a youtube channel id too
+- fix(rows): a signed-in account hears a followed channel's switch from its live list too, once, by its own channel and game choices
+- fix(i18n): the hindi move label says move, it said remove
+- fix(help): the tabs help lines describe the tab menu and edit panel as they are, in every language
+
 ## 0.4.86 · 2026-12-29
 
 - feat(rows): went-live and switched-to rows for the channels you follow now show with no heatsync login, read from your twitch sign-in. went live is green, switched to is cyan, both on the olive row; a switched-to row carries no stream title
