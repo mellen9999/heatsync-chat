@@ -742,9 +742,10 @@ fn headless_tab_menu_is_edit_watch_remove() {
   let f = app.form.as_ref().expect("edit opens the form");
   let names: Vec<_> = f.acts.iter().map(|a| a.1.as_str()).collect();
   assert!(names.contains(&"summary") && !names.contains(&"watch"), "watch left the form: {names:?}");
-  assert!(names.contains(&"bell: default") && names.contains(&"mute pings"), "per-tab actions live here: {names:?}");
-  // tab walks past the three fields and their + onto the buttons; hjkl move there, enter runs
-  for _ in 0..6 {
+  assert!(names.contains(&"bell: default"), "per-tab actions live here: {names:?}");
+  // tab walks past the three fields and their +, then the control rows, onto the buttons; hjkl move there, enter runs
+  let ctls = app.form.as_ref().unwrap().ctl_count();
+  for _ in 0..6 + ctls {
     app.form_key(Key::Named(NamedKey::Tab), None);
   }
   let at = |app: &App| app.form.as_ref().map(|f| f.at());

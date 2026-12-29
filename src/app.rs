@@ -48,6 +48,7 @@ mod followevents;
 mod following;
 mod font;
 mod fontpick;
+mod formctl;
 mod gifs;
 mod heatclick;
 mod held;
@@ -175,6 +176,8 @@ mod tests_followevents;
 mod tests_font;
 #[cfg(test)]
 mod tests_fontpick;
+#[cfg(test)]
+mod tests_formctl;
 #[cfg(test)]
 mod tests_fuzz;
 #[cfg(test)]

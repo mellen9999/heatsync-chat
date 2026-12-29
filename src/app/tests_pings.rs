@@ -44,15 +44,15 @@ fn the_edit_panel_has_a_bell_button_and_a_mute_row_and_they_stick() {
   fresh();
   let mut a = app();
   let m = menu(&mut a);
-  assert!(m.contains(&"bell: default".to_string()) && m.contains(&"mute pings".to_string()), "{m:?}");
+  assert!(m.contains(&"bell: default".to_string()) && m.contains(&"off".to_string()), "{m:?}");
   pick(&mut a, "bell: default");
   assert_eq!(a.pings.bell(Platform::Twitch, "fo_one"), Bell::On);
   assert!(menu(&mut a).contains(&"bell: on".to_string()));
   pick(&mut a, "bell: on");
   assert_eq!(a.pings.bell(Platform::Twitch, "fo_one"), Bell::Off);
-  pick(&mut a, "mute pings");
+  pick(&mut a, "off");
   assert!(a.pings.muted(Platform::Twitch, "Fo_one"));
-  assert!(menu(&mut a).contains(&"unmute pings".to_string()));
+  assert!(menu(&mut a).contains(&"on".to_string()), "the mute row now reads on");
   // a restart keeps both
   let b = app();
   assert_eq!(b.pings.bell(Platform::Twitch, "fo_one"), Bell::Off);

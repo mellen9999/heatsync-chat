@@ -53,17 +53,28 @@ impl TabMenu {
 
 #[cfg(test)]
 impl App {
-  // the edit panel's buttons for tab `i`, as a user reads them
+  // the edit panel's controls and buttons for tab `i`, as a user reads them: a show or send to letter is
+  // `show:K`, the rest are their own words
   pub fn edit_labels(&mut self, i: usize) -> Vec<String> {
+    use crate::model::chan::Ctl;
     self.open_form(Some(i));
-    self.form.as_ref().map(|f| f.acts.iter().map(|a| a.1.clone()).collect()).unwrap_or_default()
+    let Some(f) = self.form.as_ref() else { return Vec::new() };
+    let ctls = f.ctls.iter().flat_map(|r| {
+      r.items.iter().map(move |it| match it.ctl {
+        Ctl::Show(_) | Ctl::Send(_) => format!("{}:{}", r.label, it.text),
+        _ => it.text.clone(),
+      })
+    });
+    ctls.chain(f.acts.iter().map(|a| a.1.clone())).collect()
   }
 
-  // open tab `i`'s edit panel, walk to the button by its label and press enter, as the keys do
+  // open tab `i`'s edit panel, walk to the control or button by its label and press enter, as the keys do
   pub fn edit_pick(&mut self, i: usize, label: &str) {
     let labels = self.edit_labels(i);
     let at = labels.iter().position(|l| l == label).unwrap_or_else(|| panic!("{label} in {labels:?}"));
-    self.form.as_mut().unwrap().go(crate::model::chan::Stop::Act(at));
+    let f = self.form.as_mut().unwrap();
+    let n = f.ctl_count();
+    f.go(if at < n { Stop::Ctl(at) } else { Stop::Act(at - n) });
     self.form_key(Key::Named(NamedKey::Enter), None);
   }
 }
@@ -592,6 +603,7 @@ impl App {
     self.close_tab_menu();
     let mut form = Form::new(edit.and_then(|i| self.tabs.get(i)).map(|t| t.uid), &spec);
     if let Some(i) = edit.filter(|&i| i < self.tabs.len()) {
+      form.ctls = self.form_ctls(i);
       form.acts = self.form_acts(i);
     }
     self.form = Some(form);
@@ -661,9 +673,8 @@ impl App {
     }
   }
 
-  // the buttons of the edit form: status and predictions for a twitch channel, summary, then what the
-  // right-click menu does not hold: move, bell, mute, a show row per feed of a merged tab, and the
-  // broadcaster's tools
+  // the tool buttons of the edit form: status and predictions for a twitch channel, summary, popout, bell, and the
+  // broadcaster's tools. the ext's rows (show, send to, move, mute, sub links) are `form_ctls`
   pub(super) fn form_acts(&self, i: usize) -> Vec<(Act, String)> {
     let src = &self.tabs[i].sources;
     let mut v: Vec<(Act, String)> = Vec::new();
@@ -676,21 +687,7 @@ impl App {
     if !self.in_pop() {
       v.push((Act::Popout, t("app.tabs.popout").into()));
     }
-    // moving, named for where the strip really runs; a channel at an end has nowhere to go that way
-    let column = matches!(self.set.tab_side, Side::Left | Side::Right);
-    let (before, after) = if column {
-      (t("app.tabs.move_up"), t("app.tabs.move_down"))
-    } else {
-      (t("app.tabs.move_left"), t("app.tabs.move_right"))
-    };
-    for (down, label) in [(false, before), (true, after)] {
-      if self.carry_target(i, down).is_some() {
-        v.push((Act::Move(down), label.into()));
-      }
-    }
     v.push((Act::Bell, f("app.tabs.bell", &[("state", self.tab_bell(i).label())])));
-    v.push((Act::Mute, if self.tab_muted(i) { t("app.tabs.unmute_pings") } else { t("app.tabs.mute_pings") }.into()));
-    v.extend(self.plat_rows(i).into_iter().map(|(p, l)| (Act::Show(p), l)));
     if let Some(c) = twitch.filter(|_| self.me.is_some()) {
       let caster = self.is_caster(&c);
       if caster || self.can_mod(Platform::Twitch, &c) {
@@ -717,12 +714,7 @@ impl App {
       Act::Popout => self.pop_ask = self.tabs.get(tab).map(|t| t.uid),
       Act::Pred => chan.into_iter().for_each(|c| self.pred_open(c)),
       Act::Status => chan.into_iter().for_each(|c| self.status_open(c)),
-      Act::Move(down) => {
-        self.carry_tab(tab, down);
-      }
       Act::Bell => self.cycle_tab_bell(tab),
-      Act::Mute => self.toggle_tab_mute(tab),
-      Act::Show(p) => self.toggle_plat(tab, p),
       Act::Announce => self.type_in_tab(tab, "/announce ", t("app.tabs.hint_announce")),
       Act::Poll => self.type_in_tab(tab, "/poll ", t("app.tabs.hint_poll")),
       Act::Predict => self.type_in_tab(tab, "/prediction ", t("app.tabs.hint_predict")),
@@ -752,6 +744,11 @@ impl App {
           f.add_extra(p);
         }
       }
+      Key::Named(NamedKey::Space | NamedKey::Enter) if matches!(f.at(), Stop::Ctl(_)) => {
+        if let Stop::Ctl(n) = f.at() {
+          return self.form_ctl(n);
+        }
+      }
       Key::Named(NamedKey::Space) if f.act().is_some() => return self.form_act(),
       Key::Named(NamedKey::Enter) if f.act().is_some() => return self.form_act(),
       Key::Named(NamedKey::Enter) => return self.submit_form(),
@@ -776,11 +773,13 @@ impl App {
     self.wake();
   }
 
-  fn form_geo(&mut self) -> form::Geo {
+  pub(super) fn form_geo(&mut self) -> form::Geo {
     let em = self.res.text.em();
-    let (n, extras) =
-      self.form.as_ref().map_or((0, Vec::new()), |f| (f.acts.len(), f.extras.iter().map(|e| e.0).collect()));
-    form::geo(self.chat_area(), self.res.text.line_px as i32, em, n, &extras)
+    let line = self.res.text.line_px as i32;
+    let Some(f) = self.form.as_ref() else { return form::geo(self.chat_area(), line, em, 0, &[], &[]) };
+    let (n, extras) = (f.acts.len(), f.extras.iter().map(|e| e.0).collect::<Vec<_>>());
+    let shapes = form::ctl_shapes(&mut self.res.text, f, line);
+    form::geo(self.chat_area(), line, em, n, &extras, &shapes)
   }
 
   pub(super) fn form_at(&mut self) -> Option<Hit> {
@@ -821,6 +820,10 @@ impl App {
           f.drop_extra(k);
         }
         self.wake();
+      }
+      Some(Hit::Ctl(n)) => {
+        self.form_go(Stop::Ctl(n));
+        self.form_ctl(n);
       }
       Some(Hit::Act(i)) => {
         self.form_go(Stop::Act(i));

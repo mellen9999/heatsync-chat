@@ -35,29 +35,6 @@ impl App {
     }
   }
 
-  // the menu's rows: one per feed of a merged tab, `show kick: on`
-  pub(super) fn plat_rows(&self, i: usize) -> Vec<(Platform, String)> {
-    // only a tab that merges platforms has anything to show or hide: two channels of one platform are one row
-    let Some(t) = self.tabs.get(i).filter(|t| ALL.iter().filter(|p| t.sources.iter().any(|s| s.0 == **p)).count() > 1)
-    else {
-      return Vec::new();
-    };
-    let off = self.tab_hides(i);
-    ALL
-      .into_iter()
-      .filter(|p| t.sources.iter().any(|s| s.0 == *p))
-      .map(|p| {
-        (
-          p,
-          f(
-            if off & bit(p) == 0 { "app.platforms.show_on" } else { "app.platforms.show_off" },
-            &[("platform", p.name())],
-          ),
-        )
-      })
-      .collect()
-  }
-
   pub(super) fn toggle_plat(&mut self, i: usize, p: Platform) {
     let Some(t) = self.tabs.get(i) else { return };
     let (key, feeds) = (t.plat_key(), linked(&t.sources));

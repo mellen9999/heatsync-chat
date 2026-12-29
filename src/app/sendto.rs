@@ -220,7 +220,12 @@ impl App {
   // alt-shift-1 .. 6, a channel's chip: that channel in or out of the send, never the last one out. false when the
   // tab has no such channel
   pub(super) fn toggle_leg(&mut self, i: usize) -> bool {
-    let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.sources.len() > 1) else {
+    self.toggle_leg_of(self.active, i)
+  }
+
+  // the same for tab `at`'s channel `i` (the edit form's send to row)
+  pub(super) fn toggle_leg_of(&mut self, at: usize, i: usize) -> bool {
+    let Some(t) = self.tabs.get(at).filter(|t| t.kind == Kind::Chat && t.sources.len() > 1) else {
       return false;
     };
     if i >= t.sources.len() {
@@ -230,7 +235,7 @@ impl App {
     let leg = t.leg_id(i);
     let on = !t.send.resolve(&linked, &unable, &live, None).iter().any(|l| l == leg);
     match t.send.toggled(&linked, &unable, &live, leg, on) {
-      Some(next) => self.set_send(next),
+      Some(next) => self.set_send_on(at, next),
       None => {
         let name = t.leg_name(i);
         self.say(f("app.sendto.last", &[("platform", &name)]))
@@ -249,7 +254,11 @@ impl App {
   }
 
   fn set_send(&mut self, next: Targets) {
-    let Some(t) = self.tabs.get_mut(self.active) else { return };
+    self.set_send_on(self.active, next)
+  }
+
+  fn set_send_on(&mut self, at: usize, next: Targets) {
+    let Some(t) = self.tabs.get_mut(at) else { return };
     t.send = next;
     t.target = t.legs(&[], &self.live, None).first().copied().unwrap_or(0);
     self.send_targets_up();

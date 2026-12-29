@@ -442,7 +442,8 @@ pub fn command(text: &str) -> Option<Cmd> {
   }
 }
 
-// a button in the edit form: every per-tab action beside edit, watch and remove, which the right-click menu holds
+// a tool button in the edit form: the per-tab actions the ext's edit panel does not have (the rows under the fields
+// are `Ctl`)
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Act {
   // its twitch channel's stream and chat modes (/status)
@@ -452,13 +453,8 @@ pub enum Act {
   Summary,
   // the tab in a window of its own (alt-o)
   Popout,
-  // one place along the strip (down = later): the same reorder as tab mode's JK
-  Move(bool),
-  // its go-live bell (default → on → off) and muted pings
+  // its go-live bell (default → on → off)
   Bell,
-  Mute,
-  // show or hide one platform's lines on a merged tab
-  Show(crate::model::message::Platform),
   // twitch channel tools for the broadcaster / mods: the tab opens with the command typed, ready to finish
   Announce,
   Poll,
@@ -471,7 +467,37 @@ pub enum Stop {
   Field(usize),
   Plus(usize),
   Extra(usize),
+  // one control of the rows under the fields (`Form::ctls`, counted across the rows)
+  Ctl(usize),
   Act(usize),
+}
+
+// what a control under the fields does, as the ext's edit panel has them: it acts at once and the form stays open
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ctl {
+  // show or hide one platform's lines on a merged tab
+  Show(Platform),
+  // send to one platform's channel, or not
+  Send(Platform),
+  // one place along the strip (down = later): the same reorder as tab mode's JK
+  Move(bool),
+  // muted pings
+  Mute,
+  // that platform's subscribe page, in the browser
+  Sub(Platform),
+}
+
+pub struct CtlItem {
+  pub ctl: Ctl,
+  pub text: String,
+  // a toggle that is on (drawn bright); a plain button is never on
+  pub on: bool,
+}
+
+// a label and its controls: `show T K Y`, `move [move left] [move right]`; a row with no label is the sub links
+pub struct CtlRow {
+  pub label: String,
+  pub items: Vec<CtlItem>,
 }
 
 // the add/edit form: a field per platform (twitch, kick, youtube) with a + at its end that adds a row under it for
@@ -487,7 +513,9 @@ pub struct Form {
   pub welcome: bool,
   // Some(the tab's uid) while editing: a place in the list moves under an open form, a uid does not
   pub edit: Option<u64>,
-  // edit only: the buttons under the fields
+  // edit only: the rows of controls under the fields (show, send to, move, mute, sub links)
+  pub ctls: Vec<CtlRow>,
+  // edit only: the tool buttons under those
   pub acts: Vec<(Act, String)>,
 }
 
@@ -505,18 +533,28 @@ impl Form {
     for (i, p) in ORDER.into_iter().enumerate() {
       extras.extend(spec.more.iter().filter(|(mp, _)| *mp == p).map(|(_, v)| (i, line_of(v))));
     }
-    Self { fields, extras, focus: 0, err: None, welcome: false, edit, acts: Vec::new() }
+    Self { fields, extras, focus: 0, err: None, welcome: false, edit, ctls: Vec::new(), acts: Vec::new() }
   }
 
   pub fn stops(&self) -> Vec<Stop> {
-    let mut v = Vec::with_capacity(6 + self.extras.len() + self.acts.len());
+    let mut v = Vec::with_capacity(6 + self.extras.len() + self.ctl_count() + self.acts.len());
     for p in 0..3 {
       v.push(Stop::Field(p));
       v.push(Stop::Plus(p));
       v.extend(self.extras.iter().enumerate().filter(|(_, e)| e.0 == p).map(|(k, _)| Stop::Extra(k)));
     }
+    v.extend((0..self.ctl_count()).map(Stop::Ctl));
     v.extend((0..self.acts.len()).map(Stop::Act));
     v
+  }
+
+  pub fn ctl_count(&self) -> usize {
+    self.ctls.iter().map(|r| r.items.len()).sum()
+  }
+
+  // the control at a flat index
+  pub fn ctl(&self, i: usize) -> Option<&CtlItem> {
+    self.ctls.iter().flat_map(|r| r.items.iter()).nth(i)
   }
 
   pub fn at(&self) -> Stop {
@@ -554,7 +592,7 @@ impl Form {
 
   // on a + or a button: letters are keys here, not text
   pub fn on_button(&self) -> bool {
-    matches!(self.at(), Stop::Plus(_) | Stop::Act(_))
+    matches!(self.at(), Stop::Plus(_) | Stop::Ctl(_) | Stop::Act(_))
   }
 
   // can platform `p` take one more row: a tab holds MAX_LEGS channels in all and MAX_YOUTUBE_LEGS youtube ones

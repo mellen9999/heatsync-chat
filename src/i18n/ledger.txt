@@ -352,8 +352,6 @@ app.pings.too_many	82a2af6d	c7a1c802
 app.pinned.failed_empty	a85874ca	edc46c71
 app.pinned.failed_stale	e7575c27	ab178d34
 app.platforms.cant_hide	590b099d	98c14ebc
-app.platforms.show_off	984e33e4	b95f475d
-app.platforms.show_on	c811eed2	54520618
 app.pop.add_note	6653ee68	d98eb837
 app.pop.allow	aeb1a832	f6ea7a30
 app.pop.allow_automod	43036731	bb5cbf94
@@ -532,7 +530,6 @@ app.tabs.move_down	4fa38b08	c04fac12
 app.tabs.move_left	41c5704d	e3ee8b0a
 app.tabs.move_right	bde2f706	55cd632c
 app.tabs.move_up	3357b8a1	c3dca5a9
-app.tabs.mute_pings	f4a00725	d39c5e2f
 app.tabs.no_channel_to_leave	ae61bb79	cbc67dbb
 app.tabs.not_a_link	ed2c8b7c	fb279de7
 app.tabs.nothing_skipped	4e830ae3	ff743d03
@@ -547,7 +544,6 @@ app.tabs.predictions	d8d686f5	4bddc9ab
 app.tabs.remove	db9215fd	a18001d9
 app.tabs.status	ba4b77ef	cb1d082f
 app.tabs.summary	10a44713	edbcf31c
-app.tabs.unmute_pings	95c1be92	25529c07
 app.tabs.watch	5fb7b228	78a763be
 app.tabs.watch_on	fbcf78e9	9b7d5928
 app.tags.bad	4b0c9a82	fbe78385
@@ -2254,9 +2250,16 @@ ui.chat.media_hidden	debf4d19	6f4518eb
 ui.chat.resolving	6d8eebd0	4c7395cf
 ui.form.add	3b391274	23cd3d7b
 ui.form.cancel	066e9c1b	8c93daf8
-ui.form.hold_name	981f5867	ccf257b4
-ui.form.hold_youtube	f73db61c	21fbb732
+ui.form.hold_name	4eaf15b9	a6d96e4d
+ui.form.hold_youtube	6e76a22f	26d0ca08
+ui.form.move	184b0014	ea4174ee
+ui.form.mute	66fd0759	5cd7f923
+ui.form.off	ab3a8a0a	e96a654c
+ui.form.on	61342fd0	51450e89
 ui.form.save	ccff7e48	99d84ce9
+ui.form.send_to	d617d8ac	7ce12cd4
+ui.form.show	a947e23c	50a704d0
+ui.form.sub	89333ab8	5feb474b
 ui.form.welcome	7c495e7c	e73cf0ea
 ui.input.editing	ee0b6445	a3297855
 ui.jump.new	b7fc0f7d	b1930512

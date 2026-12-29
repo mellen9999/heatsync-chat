@@ -900,7 +900,7 @@ fn on_button() -> App {
   app.resized(700, 300);
   app.redraw();
   let mut f = crate::model::chan::Form::new(None, &crate::model::chan::Spec::default());
-  f.acts.push((crate::model::chan::Act::Mute, "mute".into()));
+  f.acts.push((crate::model::chan::Act::Bell, "bell".into()));
   f.go(crate::model::chan::Stop::Act(0));
   app.form = Some(f);
   app

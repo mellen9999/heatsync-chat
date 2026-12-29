@@ -62,13 +62,16 @@ fn the_edit_panel_offers_a_show_row_per_feed_on_a_merged_tab_only() {
     let i = at(&a, "fo_one");
     menu(&mut a, i)
   };
-  assert!(m.contains(&"show twitch: on".to_string()) && m.contains(&"show kick: on".to_string()), "{m:?}");
-  assert!(!m.iter().any(|l| l.contains("youtube")), "a feed the tab lacks has no row: {m:?}");
+  assert!(m.contains(&"show:T".to_string()) && m.contains(&"show:K".to_string()), "{m:?}");
+  assert!(
+    !m.iter().any(|l| l.starts_with("show:") && l.to_lowercase().ends_with('y')),
+    "a feed the tab lacks has no letter: {m:?}"
+  );
   let single = {
     let i = at(&a, "po_demo1");
     menu(&mut a, i)
   };
-  assert!(!single.iter().any(|l| l.starts_with("show ")), "a one-feed tab has no filter: {single:?}");
+  assert!(!single.iter().any(|l| l.starts_with("show:")), "a one-feed tab has no filter: {single:?}");
 }
 
 #[test]
@@ -77,26 +80,26 @@ fn a_hidden_platform_is_not_drawn_and_comes_back() {
   say_twitch(&mut a, "ann", "from twitch");
   say_kick(&mut a, "bob", "from kick");
   assert_eq!(shown(&a), 2);
-  pick(&mut a, "show kick: on");
+  pick(&mut a, "show:K");
   assert_eq!(shown(&a), 1, "the kick line is gone from the tab");
   assert!(
     {
       let i = at(&a, "fo_one");
       menu(&mut a, i)
     }
-    .contains(&"show kick: off".to_string())
+    .contains(&"show:k".to_string())
   );
   say_kick(&mut a, "bob", "more kick");
   say_twitch(&mut a, "ann", "more twitch");
   assert_eq!(shown(&a), 2, "new kick lines stay out, twitch stays");
-  pick(&mut a, "show kick: off");
+  pick(&mut a, "show:k");
   assert_eq!(shown(&a), 4, "nothing was deleted: all four are back");
 }
 
 #[test]
 fn notices_are_never_filtered() {
   let mut a = app();
-  pick(&mut a, "show kick: on");
+  pick(&mut a, "show:K");
   let f = at(&a, "fo_one");
   a.tabs[f].view.push(Message::system(now_ms(), Platform::Kick, "somebody was timed out"));
   assert!(a.tabs[at(&a, "fo_one")].view.msgs().any(|m| &*m.body == "somebody was timed out"));
@@ -106,20 +109,20 @@ fn notices_are_never_filtered() {
 #[test]
 fn the_last_feed_showing_cannot_be_hidden() {
   let mut a = app();
-  pick(&mut a, "show kick: on");
-  pick(&mut a, "show twitch: on");
+  pick(&mut a, "show:K");
+  pick(&mut a, "show:T");
   let m = {
     let i = at(&a, "fo_one");
     menu(&mut a, i)
   };
-  assert!(m.contains(&"show twitch: on".to_string()), "twitch is still on: {m:?}");
+  assert!(m.contains(&"show:T".to_string()), "twitch is still on: {m:?}");
   assert!(a.tabs[at(&a, "fo_one")].view.msgs().any(|m| m.body.contains("at least one")), "it says why");
 }
 
 #[test]
 fn a_hidden_line_does_not_ping_or_light_the_tab() {
   let mut a = app();
-  pick(&mut a, "show kick: on");
+  pick(&mut a, "show:K");
   a.close_tab_menu();
   a.active = at(&a, "po_demo1");
   let f = at(&a, "fo_one");
@@ -138,7 +141,7 @@ fn a_hidden_line_does_not_ping_or_light_the_tab() {
 fn the_choice_is_kept_between_runs_and_wears_a_mark() {
   let mut a = app();
   assert!(!a.tab_filtered(at(&a, "fo_one")));
-  pick(&mut a, "show kick: on");
+  pick(&mut a, "show:K");
   assert!(a.tab_filtered(at(&a, "fo_one")) && !a.tab_filtered(at(&a, "po_demo1")));
   let mut b = app_of(&["fo_one kick:x_q", "po_demo1"]);
   assert!(b.tab_filtered(at(&a, "fo_one")));
@@ -158,7 +161,7 @@ fn the_filtered_tab_is_marked_in_the_bar() {
   a.redraw();
   let bar = a.bar();
   let plain = rows(&a, bar);
-  pick(&mut a, "show kick: on");
+  pick(&mut a, "show:K");
   a.close_tab_menu();
   a.bar_dirty = true;
   a.redraw();
@@ -178,7 +181,7 @@ fn an_unreadable_file_hides_nothing() {
 #[test]
 fn editing_a_tab_keeps_what_it_hid_for_the_feeds_that_stay() {
   let mut a = app();
-  pick(&mut a, "show kick: on");
+  pick(&mut a, "show:K");
   a.close_tab_menu();
   let spec = crate::model::chan::Spec::from_line("fo_one kick:x_q yt:@abcdef").unwrap();
   let f = at(&a, "fo_one");
@@ -189,6 +192,6 @@ fn editing_a_tab_keeps_what_it_hid_for_the_feeds_that_stay() {
       let i = at(&a, "fo_one");
       menu(&mut a, i)
     }
-    .contains(&"show kick: off".to_string())
+    .contains(&"show:k".to_string())
   );
 }
