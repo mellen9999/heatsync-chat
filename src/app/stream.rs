@@ -420,6 +420,7 @@ impl App {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use crate::model::tabs::Kind;
   use crate::net::Net;
 
   fn line(tone: Tone, game: &str) -> Line {
@@ -646,6 +647,37 @@ mod tests {
     app.set.moments = false;
     app.on_moment(Platform::Twitch, "fo_one", "x");
     assert_eq!(texts(&mut app, tabs[0]).len(), 1);
+  }
+
+  // the mentions tab holds the lines that ping you and nothing else: no stream line of any tone and no hot-chat
+  // callout reaches it, whether the channel is a tab or not, and it holds none of them after the tab is opened
+  #[test]
+  fn the_mentions_tab_never_holds_news() {
+    let mut app = App::new(Net::tap().0, vec!["fo_one".into(), "x_q".into()], false);
+    let m = app.tab_of(Kind::Mentions).expect("mentions is open");
+    for tone in [
+      Tone::Online,
+      Tone::Offline,
+      Tone::Switch,
+      Tone::Moment,
+      Tone::Raid,
+      Tone::Gift,
+      Tone::Redeem,
+      Tone::Pred,
+      Tone::Hype,
+      Tone::Shout,
+    ] {
+      for active in [0, m] {
+        app.active = active;
+        app.on_stream(line(tone, "Super Metroid"));
+      }
+    }
+    app.on_stream_history(vec![(1, line(Tone::Online, "Super Metroid"))]);
+    app.on_moment(Platform::Twitch, "x_q", "x_q chat is exploding — 24 msgs/30s (usually ~3)");
+    assert_eq!(texts(&mut app, m), Vec::<String>::new());
+    // and the tabs for the channel did get them: the filter is the mentions tab's, not a dead path
+    let room = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
+    assert!(!texts(&mut app, room).is_empty());
   }
 
   #[test]
