@@ -216,3 +216,43 @@ fn a_row_with_missing_or_loading_badge_data_draws_no_empty_brackets_or_chip() {
     }
   }
 }
+
+// every badge leaves the same gap: the heatsync sub badge sits as far from the badge before it and from the
+// next mark as twitch's, ffz's and chatterino's sit from each other. measured as the layout's x positions
+// (ext: 2px between badges)
+#[test]
+fn the_sub_badge_leaves_the_same_gap_as_the_other_badges() {
+  use parley::PositionedLayoutItem as P;
+  let since = crate::util::time::now_ms() - 5 * 30 * 86_400_000 - 60_000;
+  for scale in [1.0f32, 2.0] {
+    let mut res = with_art(scale);
+    res.cosmetics.seed(
+      PaintId::Twitch(42),
+      Cosmetic {
+        plus: Some(since),
+        badge: Some(Badge { url: "https://cdn.7tv.app/badge/B/2x.webp".into(), bg: None }),
+        ..Default::default()
+      },
+    );
+    let l = layout_row(&mut res, "c", &chatter(), 0, 600, NO_OPTS);
+    // the badge pictures left to right as (left, right); the gap boxes (id MAX) are the spacing between them
+    let mut at: Vec<(f32, f32)> = Vec::new();
+    for line in l.layout.lines() {
+      for it in line.items() {
+        if let P::InlineBox(b) = it
+          && l.boxes.get(b.id as usize).is_some()
+        {
+          at.push((b.x, b.x + b.width));
+        }
+      }
+    }
+    at.sort_by(|a, b| a.0.total_cmp(&b.0));
+    // twitch, chatterino, ffz, the sub badge (7tv's art, when set, is the badge slot too)
+    assert!(at.len() >= 4, "scale {scale}: {at:?}");
+    let gaps: Vec<f32> = at.windows(2).map(|w| w[1].0 - w[0].1).collect();
+    let want = res.images.px(2) as f32;
+    for (i, g) in gaps.iter().enumerate() {
+      assert!((g - want).abs() < 0.5, "scale {scale}: gap {i} is {g}px, the others {want}px: {at:?}");
+    }
+  }
+}
