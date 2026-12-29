@@ -366,6 +366,8 @@ mod tests_mods;
 mod tests_own;
 #[cfg(test)]
 mod tests_select;
+#[cfg(test)]
+mod tests_tag;
 mod visual;
 mod words;
 

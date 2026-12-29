@@ -13,11 +13,10 @@ const TTL: Duration = Duration::from_secs(60);
 // an ask with no answer yet; past this it may go again
 const ASKING: Duration = Duration::from_secs(15);
 const CAP: usize = 200;
-// the most tags marked in one line
-const MAX_TAGS: usize = 8;
 
-// `#tag` in `s` from `from` on: a letter then 1-29 letters, digits or `_`, ending at a word's end
-// (the ext's /#([a-zA-Z][a-zA-Z0-9_]{1,29})\b/). (range of `#tag`, the tag)
+// `#tag` in `s` from `from` on, the site's one rule (parseLiveHashtags): a letter then 1-29 letters,
+// digits or `_`, ending where no ascii letter, digit or `_` follows (/#([a-zA-Z][a-zA-Z0-9_]{1,29})\b/,
+// so an accent cuts a tag short, it never stops one). no cap on how many. (range of `#tag`, the tag)
 pub fn find(s: &str, from: usize) -> Vec<(Range<usize>, Box<str>)> {
   let b = s.as_bytes();
   let mut out = Vec::new();
@@ -26,12 +25,8 @@ pub fn find(s: &str, from: usize) -> Vec<(Range<usize>, Box<str>)> {
     let a = i + k;
     let n = b[a + 1..].iter().take_while(|c| c.is_ascii_alphanumeric() || **c == b'_').count();
     let end = a + 1 + n;
-    let ends = s[end..].chars().next().is_none_or(|c| !c.is_alphanumeric());
-    if ends && (2..=30).contains(&n) && b[a + 1].is_ascii_alphabetic() {
+    if (2..=30).contains(&n) && b[a + 1].is_ascii_alphabetic() {
       out.push((a..end, s[a + 1..end].into()));
-      if out.len() == MAX_TAGS {
-        break;
-      }
     }
     i = end.max(a + 1);
   }
@@ -157,7 +152,13 @@ mod tests {
     assert!(tags("#a #1abc &#39 #").is_empty());
     assert!(tags(&format!("#{}", "x".repeat(31))).is_empty());
     assert_eq!(tags(&format!("#{}", "x".repeat(30))).len(), 1);
-    assert_eq!(find(&"#tag ".repeat(20), 0).len(), MAX_TAGS);
+    // the site's own cases (core/src/hashtag.rs in the terminal app, the extension's tests): no cap, an
+    // accent ends a tag rather than voiding it, a hash after a letter still starts one
+    assert_eq!(find(&"#tag ".repeat(20), 0).len(), 20);
+    assert_eq!(tags("#tagé #naïve"), ["#tag=tag", "#na=na"]);
+    assert_eq!(tags("end#tag ##tag #a#bc"), ["#tag=tag", "#tag=tag", "#bc=bc"]);
+    assert_eq!(tags("#ab. (#ab) #ab!"), ["#ab=ab", "#ab=ab", "#ab=ab"]);
+    assert!(tags("#a #1abc #_ab # ##").is_empty());
     // only from `from` on
     let s = "#name: #tag";
     assert_eq!(find(s, 6), vec![(7..11, "tag".into())]);
