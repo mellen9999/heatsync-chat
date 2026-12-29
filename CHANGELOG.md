@@ -2,6 +2,24 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.86 · 2026-12-29
+
+- feat(rows): went-live and switched-to rows for the channels you follow now show with no heatsync login, read from your twitch sign-in. went live is green, switched to is cyan, both on the olive row; a switched-to row carries no stream title
+- feat(login): no browser opens by itself. one login now asks for everything once (twitch: follows, mod, whispers, all tools; kick: mod). an older twitch sign-in keeps working, gets one quiet line a run, and ctrl-l offers "allow everything" when you want it
+- feat(menu): a line's menu hides what cannot work for you, in the shared order; right-click on an emote always opens its menu
+- feat(tabs): resting the pointer on a tab of several chats lists them all
+- feat(input): the + button is the same size in every app (23px ink); emotes are 32px in chat and the box; the box is never shorter than a line holding one; the whisper hint's missing space is back, in every language
+- feat(complete): the : list leads with emoji by default and tab takes its first row; a picked "emotes first" is kept
+- fix(chat): a #hashtag is found by the site's one rule: an accent after it no longer voids it, and there is no cap of 8 a line
+- fix(emotes): a very wide emote is fitted inside the 3:1 box, never stretched, so a 96x1 line no longer draws a 512x32 bar
+- fix(chat): a line the catch-up or the archive already holds is not drawn twice when the socket hands it over after, and a line of yours from another device in a merged tab no longer holds for good (a busy core on the desktop)
+- fix(chat): after a restart the history of a tab's second channel is drawn, not only the first's
+- fix(chat): a timeout reads "bob timed out for 10m", highlighted rows say "highlighted message", a 7tv picture paint draws like 7tv
+- fix(net): a machine that slept drops its sockets at the next look and catches up the whole gap; a catch-up that failed is asked again, never faster than once a minute
+- fix(chat): no yellow edge on a person's first line of the session; twitch's purple first-message row stays
+- fix(settings): reset to defaults is the first row
+- feat(trace): HS_TRACE_FOLLOW=1 and HSC_TRACE_OWN=1 write a words-free trace file for a bug report; off by default
+
 ## 0.4.85 · 2026-12-27
 
 - fix(youtube): a youtube tab whose channel is not live (not yet, ended, chat off, relay full) is asked again every 90s, then every 5 min, so it connects when the next stream starts, not only after a restart
