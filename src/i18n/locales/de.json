@@ -536,6 +536,7 @@
  "app.whispers.dm_failed": "DM fehlgeschlagen: {why}",
  "app.whispers.dm_too_long": "DM zu lang: höchstens {max} Zeichen",
  "app.whispers.empty": "noch nichts. /w user msg flüstert, /dm user msg schickt DMs, /r msg antwortet auf die letzte",
+ "app.whispers.empty_device": "höre auf Flüsternachrichten. Senden braucht einen Login auf heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "noch keine DMs. /dm user msg startet eine. flüstern braucht twitch (/w user msg)",
  "app.whispers.label_dm": "dm an {name} ",
  "app.whispers.label_whisper": "flüstern an {name} ",

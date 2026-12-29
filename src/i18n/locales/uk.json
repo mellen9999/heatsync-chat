@@ -540,6 +540,7 @@
  "app.whispers.dm_failed": "dm не вдалося: {why}",
  "app.whispers.dm_too_long": "dm задовгий: максимум {max} символів",
  "app.whispers.empty": "поки нічого. /w user msg — шепіт, /dm user msg — dm, /r msg відповідає на останнє",
+ "app.whispers.empty_device": "слухаю шепіт. для надсилання потрібен вхід на heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "dm ще немає. /dm user msg, щоб почати. шепіт потребує twitch (/w user msg)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "шепіт {name} ",

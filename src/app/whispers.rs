@@ -21,6 +21,8 @@ pub(super) struct Whispers {
   pub(super) timeline: Timeline,
   pub(super) loaded: bool,
   pub(super) epoch: u32,
+  // twitch's own socket carries this device's whispers, or cannot yet (devwhispers.rs)
+  pub(super) device: crate::net::devwhispers::Dev,
   // the picks of the line being sent, taken from the box before it is cleared; the send takes them
   pub(super) picks: crate::model::catalog::Registry,
   // the picks of each dm or whisper still waiting on its answer (by row key): they join your emotes when it went
@@ -117,7 +119,7 @@ impl App {
   // what the empty tab says: it depends on who you are
   pub(super) fn whisper_empty(&mut self) {
     let text = match &self.me {
-      None => t("app.builtin.empty_whispers"),
+      None => self.device_empty(),
       Some(m) if m.twitch_id.is_none() => t("app.whispers.empty_no_twitch"),
       Some(_) => t("app.whispers.empty"),
     };

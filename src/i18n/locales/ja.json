@@ -532,6 +532,7 @@
  "app.whispers.dm_failed": "dm 失敗: {why}",
  "app.whispers.dm_too_long": "dm が長すぎます: 最大 {max} 文字",
  "app.whispers.empty": "まだありません。/w user msg で whisper、/dm user msg で dm、/r msg で直前に返信",
+ "app.whispers.empty_device": "whisper を受信中。送信には heatsync.org へのログインが必要 (ctrl-l)",
  "app.whispers.empty_no_twitch": "dm はまだありません。/dm user msg で開始。whisper には twitch が必要 (/w user msg)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "whisper {name} ",

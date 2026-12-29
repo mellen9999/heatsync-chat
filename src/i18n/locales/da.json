@@ -536,6 +536,7 @@
  "app.whispers.dm_failed": "dm mislykkedes: {why}",
  "app.whispers.dm_too_long": "dm for lang: højst {max} tegn",
  "app.whispers.empty": "intet endnu. /w bruger besked whisper, /dm bruger besked dm, /r besked svarer den sidste",
+ "app.whispers.empty_device": "lytter efter whispers. at sende kræver login på heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "ingen dm'er endnu. /dm bruger besked starter en. whispers kræver twitch (/w bruger besked)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "whisper {name} ",

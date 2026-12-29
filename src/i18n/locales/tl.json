@@ -536,6 +536,7 @@
  "app.whispers.dm_failed": "nabigo ang dm: {why}",
  "app.whispers.dm_too_long": "masyadong mahaba ang dm: {max} character ang pinakamarami",
  "app.whispers.empty": "wala pa. /w user msg para mag-whisper, /dm user msg para mag-dm, /r msg para sagutin ang huli",
+ "app.whispers.empty_device": "nakikinig sa whispers. kailangan ng login sa heatsync.org para magpadala (ctrl-l)",
  "app.whispers.empty_no_twitch": "wala pang dm. /dm user msg para magsimula. kailangan ng twitch ang whispers (/w user msg)",
  "app.whispers.label_dm": "dm kay {name} ",
  "app.whispers.label_whisper": "whisper kay {name} ",

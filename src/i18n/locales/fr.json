@@ -536,6 +536,7 @@
  "app.whispers.dm_failed": "dm échoué : {why}",
  "app.whispers.dm_too_long": "dm trop long : {max} caractères maximum",
  "app.whispers.empty": "rien pour l'instant. /w user msg chuchote, /dm user msg envoie un dm, /r msg répond au dernier",
+ "app.whispers.empty_device": "à l'écoute des chuchotements. pour envoyer, connecte-toi sur heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "aucun dm pour l'instant. /dm user msg pour en lancer un. les chuchotements nécessitent twitch (/w user msg)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "chuchoter à {name} ",

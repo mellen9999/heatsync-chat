@@ -536,6 +536,7 @@
  "app.whispers.dm_failed": "dm не успя: {why}",
  "app.whispers.dm_too_long": "dm е твърде дълго: до {max} знака",
  "app.whispers.empty": "още нищо. /w user msg за whisper, /dm user msg за dm, /r msg отговаря на последното",
+ "app.whispers.empty_device": "слушам за whispers. за изпращане трябва вход в heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "още няма dm. /dm user msg за начало. whispers искат twitch (/w user msg)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "whisper {name} ",

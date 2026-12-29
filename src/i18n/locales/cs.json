@@ -540,6 +540,7 @@
  "app.whispers.dm_failed": "dm selhala: {why}",
  "app.whispers.dm_too_long": "dm je příliš dlouhá: max. {max} znaků",
  "app.whispers.empty": "zatím nic. /w user msg whisper, /dm user msg dm, /r msg odpoví na poslední",
+ "app.whispers.empty_device": "poslouchám whispery. odesílání potřebuje přihlášení na heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "zatím žádné dm. /dm user msg ji začne. whispery vyžadují twitch (/w user msg)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "whisper {name} ",

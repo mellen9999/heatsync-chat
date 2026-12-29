@@ -16,7 +16,7 @@ use crate::util::time::{now_ms, parse_iso};
 
 // the ext keeps 500 read + 500 unread; one ring of 500 here
 pub const MAX: usize = 500;
-const MAX_TEXT: usize = 2000;
+pub(super) const MAX_TEXT: usize = 2000;
 const MAX_SEEN: usize = 2000;
 // a local echo and the server's copy of the same send land within this of each other
 const ECHO_MS: i64 = 120_000;
@@ -127,7 +127,7 @@ pub struct Timeline {
   pub last: Option<Who>,
 }
 
-fn clean(s: &str, max: usize) -> String {
+pub(super) fn clean(s: &str, max: usize) -> String {
   crate::util::blank(s).take(max).collect::<String>().trim().to_string()
 }
 
@@ -140,7 +140,7 @@ pub fn digits(v: Option<&Value>) -> Option<Box<str>> {
   (1..=20).contains(&s.len()).then_some(s).filter(|s| s.bytes().all(|b| b.is_ascii_digit())).map(Into::into)
 }
 
-fn text_of(v: &Value, k: &str) -> Option<String> {
+pub(super) fn text_of(v: &Value, k: &str) -> Option<String> {
   v.get(k).and_then(Value::as_str).map(|s| clean(s, 100)).filter(|s| !s.is_empty())
 }
 

@@ -532,6 +532,7 @@
  "app.whispers.dm_failed": "私訊失敗：{why}",
  "app.whispers.dm_too_long": "私訊太長：最多 {max} 字",
  "app.whispers.empty": "目前沒有內容。/w user msg 傳私語，/dm user msg 傳私訊，/r msg 回覆最後一則",
+ "app.whispers.empty_device": "正在接收私語。傳送需要登入 heatsync.org（ctrl-l）",
  "app.whispers.empty_no_twitch": "還沒有私訊。/dm user msg 開始一則。私語需要 twitch（/w user msg）",
  "app.whispers.label_dm": "私訊 {name} ",
  "app.whispers.label_whisper": "私語 {name} ",

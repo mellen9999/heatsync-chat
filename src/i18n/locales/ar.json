@@ -552,6 +552,7 @@
  "app.whispers.dm_failed": "فشلت الرسالة الخاصة: {why}",
  "app.whispers.dm_too_long": "الرسالة الخاصة طويلة: {max} حرفًا كحد أقصى",
  "app.whispers.empty": "لا شيء بعد. /w user msg همس، /dm user msg رسالة خاصة، /r msg رد على الأخيرة",
+ "app.whispers.empty_device": "أستمع إلى الهمسات. الإرسال يحتاج تسجيل الدخول إلى heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "لا رسائل خاصة بعد. /dm user msg للبدء. الهمسات تحتاج twitch (/w user msg)",
  "app.whispers.label_dm": "رسالة خاصة {name} ",
  "app.whispers.label_whisper": "همس {name} ",

@@ -536,6 +536,7 @@
  "app.whispers.dm_failed": "το dm απέτυχε: {why}",
  "app.whispers.dm_too_long": "πολύ μεγάλο dm: το πολύ {max} χαρακτήρες",
  "app.whispers.empty": "τίποτα ακόμα. /w user msg κάνει whisper, /dm user msg κάνει dm, /r msg απαντά στο τελευταίο",
+ "app.whispers.empty_device": "ακούω για whispers. η αποστολή θέλει σύνδεση στο heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "κανένα dm ακόμα. /dm user msg για να ξεκινήσεις. τα whispers θέλουν twitch (/w user msg)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "whisper {name} ",

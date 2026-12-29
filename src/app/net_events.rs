@@ -680,6 +680,7 @@ impl App {
       NetEvent::FollowChange(c) => self.on_follow_change(c),
       NetEvent::FollowRows(on) => self.rows_twitch = on,
       NetEvent::NeedsMore => self.ask_older_login(),
+      NetEvent::DeviceWhispers(d) => self.on_device_whispers(d),
       NetEvent::ModesDone { chan, set, res } => self.on_modes_done(chan, set, res),
       NetEvent::StreamInfo { chan, info } => self.on_stream_info(chan, info),
       NetEvent::KickLeg { slug, streamer } => self.on_kick_leg(&slug, streamer),

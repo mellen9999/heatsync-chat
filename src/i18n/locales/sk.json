@@ -540,6 +540,7 @@
  "app.whispers.dm_failed": "dm zlyhala: {why}",
  "app.whispers.dm_too_long": "dm je príliš dlhá: najviac {max} znakov",
  "app.whispers.empty": "zatiaľ nič. /w user msg pošle šepot, /dm user msg dm, /r msg odpovie na posledné",
+ "app.whispers.empty_device": "počúvam šepoty. odosielanie vyžaduje prihlásenie na heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "zatiaľ žiadne dm. /dm user msg na začatie. šepoty potrebujú twitch (/w user msg)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "šepot {name} ",

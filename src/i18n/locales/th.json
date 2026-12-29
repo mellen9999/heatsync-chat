@@ -532,6 +532,7 @@
  "app.whispers.dm_failed": "ส่ง dm ไม่สำเร็จ: {why}",
  "app.whispers.dm_too_long": "dm ยาวเกินไป: สูงสุด {max} ตัวอักษร",
  "app.whispers.empty": "ยังไม่มีอะไร /w user msg เพื่อกระซิบ, /dm user msg เพื่อ dm, /r msg เพื่อตอบข้อความล่าสุด",
+ "app.whispers.empty_device": "กำลังฟังกระซิบ การส่งต้องล็อกอินที่ heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "ยังไม่มี dm /dm user msg เพื่อเริ่ม กระซิบต้องมี twitch (/w user msg)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "กระซิบ {name} ",

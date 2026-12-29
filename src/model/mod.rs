@@ -134,3 +134,4 @@ pub mod usercmd;
 pub mod vi;
 pub mod video;
 pub mod whisper;
+pub mod whisper_direct;

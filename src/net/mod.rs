@@ -16,10 +16,12 @@ mod crowd;
 pub mod device;
 mod devmod;
 pub mod devtools;
+pub mod devwhispers;
 pub mod dmdel;
 mod dmthreads;
 pub mod dupe;
 pub mod emote_ops;
+mod eventsub;
 pub mod followevents;
 pub mod following;
 pub mod followrows;
@@ -651,6 +653,9 @@ pub enum NetEvent {
   FollowRows(bool),
   // the twitch sign-in held is older than the one login (it lacks some of its permissions): asked once, in the browser
   NeedsMore,
+  // twitch's own socket carries this device's whispers (a twitch sign-in, no heatsync login), or cannot yet: the
+  // sign-in lacks the permission
+  DeviceWhispers(devwhispers::Dev),
   FollowSnapshot(Vec<crate::model::following::Live>),
   FollowChange(crate::model::following::Change),
   // a room's blocked terms answered (by twitch room id)

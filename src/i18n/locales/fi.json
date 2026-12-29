@@ -536,6 +536,7 @@
  "app.whispers.dm_failed": "DM epäonnistui: {why}",
  "app.whispers.dm_too_long": "DM liian pitkä: enintään {max} merkkiä",
  "app.whispers.empty": "ei vielä mitään. /w käyttäjä viesti kuiskaa, /dm käyttäjä viesti lähettää DM:n, /r viesti vastaa viimeisimpään",
+ "app.whispers.empty_device": "kuuntelen whispereitä. lähettäminen vaatii kirjautumisen osoitteessa heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "ei vielä DM:iä. /dm käyttäjä viesti aloittaa. whisperit vaativat twitchin (/w käyttäjä viesti)",
  "app.whispers.label_dm": "DM {name} ",
  "app.whispers.label_whisper": "whisper {name} ",

@@ -12,7 +12,7 @@ impl App {
   }
 
   // this platform's login lacks permissions: ctrl-l offers the one combined ask from now on
-  fn older(&mut self, p: Platform) {
+  pub(super) fn older(&mut self, p: Platform) {
     if !self.older.contains(&p) {
       self.older.push(p);
     }

@@ -540,6 +540,7 @@
  "app.whispers.dm_failed": "ה-DM נכשל: {why}",
  "app.whispers.dm_too_long": "ה-DM ארוך מדי: עד {max} תווים",
  "app.whispers.empty": "עדיין אין כלום. /w משתמש הודעה שולח whisper, /dm משתמש הודעה שולח DM, /r הודעה עונה לאחרון",
+ "app.whispers.empty_device": "מקשיב ל-whispers. שליחה דורשת התחברות ל-heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "עדיין אין DM. /dm משתמש הודעה כדי להתחיל. whispers דורשים twitch (/w משתמש הודעה)",
  "app.whispers.label_dm": "DM ל-{name} ",
  "app.whispers.label_whisper": "whisper ל-{name} ",

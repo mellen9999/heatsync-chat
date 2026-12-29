@@ -532,6 +532,7 @@
  "app.whispers.dm_failed": "dm gagal: {why}",
  "app.whispers.dm_too_long": "dm terlalu panjang: maksimal {max} karakter",
  "app.whispers.empty": "belum ada. /w user pesan untuk whisper, /dm user pesan untuk dm, /r pesan menjawab yang terakhir",
+ "app.whispers.empty_device": "mendengarkan whisper. mengirim butuh masuk ke heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "belum ada dm. /dm user pesan untuk memulai. whisper butuh twitch (/w user pesan)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "whisper {name} ",

@@ -56,6 +56,19 @@ impl State {
     crate::net::followrows::run(rows, self.hs.clone(), self.rows_wake.clone(), self.out.clone())
   }
 
+  // whispers heard from twitch itself with this device's sign-in (devwhispers.rs): open only when there is no heatsync
+  // login (the token file) and a twitch sign-in holds the whispers permission
+  pub(super) fn device_whispers(&self) -> impl std::future::Future<Output = ()> + Send + 'static {
+    let reader = crate::net::devwhispers::Reader::new(
+      self.sealed.clone(),
+      self.twitch_g.clone(),
+      Default::default(),
+      Default::default(),
+      || crate::store::read(super::TOKEN).is_some_and(|t| auth::valid_token(t.trim())),
+    );
+    crate::net::devwhispers::run(reader, self.whisper_wake.clone(), self.out.clone())
+  }
+
   // who does a mod call: the account if there is one, else this machine's twitch sign-in
   pub(super) fn via(&self) -> Option<Via> {
     let account = self.token.clone().map(Via::Account);
@@ -112,6 +125,7 @@ impl State {
     // the went-live rows look at the new sign-in's permissions at once
     if p == Platform::Twitch {
       self.rows_wake.notify_one();
+      self.whisper_wake.notify_one();
     }
     // "import my follows": the login that can read them is in; read them with it (the app has nothing to press again)
     if w.follows && !w.rows {
@@ -143,8 +157,12 @@ impl State {
       let _ = self.irc.send(irc::Cmd::Login(None));
     }
     let (http, ends) = (self.sealed.clone(), self.ends.clone());
+    let whispers = self.whisper_wake.clone();
     tokio::spawn(async move {
-      if let Some(g) = keep.take().await {
+      let taken = keep.take().await;
+      // the device's whispers socket closes now, not at its next look
+      whispers.notify_one();
+      if let Some(g) = taken {
         // the platform is asked to end it there too; one that would not (or could not be reached) is said plainly:
         // the sign-in is gone here either way, and the person knows where to end it
         let ended = grant::revoke(&http, p, &g, &ends).await;

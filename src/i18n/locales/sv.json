@@ -536,6 +536,7 @@
  "app.whispers.dm_failed": "dm misslyckades: {why}",
  "app.whispers.dm_too_long": "dm för långt: max {max} tecken",
  "app.whispers.empty": "inget än. /w user msg viskar, /dm user msg skickar dm, /r msg svarar på senaste",
+ "app.whispers.empty_device": "lyssnar efter viskningar. att skicka kräver inloggning på heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "inga dm än. /dm user msg för att starta ett. viskningar kräver twitch (/w user msg)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "viska {name} ",

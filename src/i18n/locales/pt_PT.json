@@ -536,6 +536,7 @@
  "app.whispers.dm_failed": "falha na dm: {why}",
  "app.whispers.dm_too_long": "dm demasiado longa: {max} caracteres no máximo",
  "app.whispers.empty": "ainda nada. /w user msg sussurra, /dm user msg envia dm, /r msg responde à última",
+ "app.whispers.empty_device": "a ouvir sussurros. enviar exige iniciar sessão em heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "ainda sem dms. /dm user msg para começar uma. sussurros precisam da twitch (/w user msg)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "sussurro {name} ",

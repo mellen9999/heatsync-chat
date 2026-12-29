@@ -536,6 +536,7 @@
  "app.whispers.dm_failed": "dm başarısız: {why}",
  "app.whispers.dm_too_long": "dm çok uzun: en fazla {max} karakter",
  "app.whispers.empty": "henüz yok. /w kullanıcı mesaj fısıldar, /dm kullanıcı mesaj dm atar, /r mesaj sonuncuyu yanıtlar",
+ "app.whispers.empty_device": "fısıltılar dinleniyor. göndermek için heatsync.org'a giriş gerekir (ctrl-l)",
  "app.whispers.empty_no_twitch": "henüz dm yok. başlatmak için /dm kullanıcı mesaj. fısıltı için twitch gerekir (/w kullanıcı mesaj)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "fısılda {name} ",

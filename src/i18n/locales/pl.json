@@ -540,6 +540,7 @@
  "app.whispers.dm_failed": "dm nie wyszedł: {why}",
  "app.whispers.dm_too_long": "dm za długi: najwyżej {max} znaków",
  "app.whispers.empty": "jeszcze nic. /w nick wiad — whisper, /dm nick wiad — dm, /r wiad odpowiada na ostatni",
+ "app.whispers.empty_device": "nasłuchuję whisperów. wysyłanie wymaga logowania na heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "brak dm. /dm nick wiad zaczyna rozmowę. whispery wymagają twitch (/w nick wiad)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "whisper {name} ",

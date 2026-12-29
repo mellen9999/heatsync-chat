@@ -158,6 +158,8 @@ struct State {
   grant_refused_at: Option<Instant>,
   // a twitch sign-in just landed: the went-live rows read its follows permission again at once
   rows_wake: std::sync::Arc<tokio::sync::Notify>,
+  // the same for the device's whispers (devwhispers.rs)
+  whisper_wake: std::sync::Arc<tokio::sync::Notify>,
 }
 
 // a send-only sign-in waiting on the browser
@@ -260,6 +262,7 @@ pub async fn run(
     grant_refused: None,
     grant_refused_at: None,
     rows_wake: Default::default(),
+    whisper_wake: Default::default(),
     sealed,
     ends: grant::Ends::default(),
     standing,
@@ -271,6 +274,7 @@ pub async fn run(
   let (mutes, mutes_rx) = tokio::sync::mpsc::unbounded_channel();
   super::watch("mute sync", super::mutes::run(st.http.clone(), mutes_rx, st.out.clone()), st.out.clone());
   super::watch("follow rows", st.follow_rows(), st.out.clone());
+  super::watch("device whispers", st.device_whispers(), st.out.clone());
   let mut next = Instant::now();
   // irc waits for one identity answer before its first connect: no stored login is an answer now, a stored
   // one answers when its first step ends, whatever the outcome (see `settle`)
@@ -992,6 +996,7 @@ mod tests {
       grant_refused: None,
       grant_refused_at: None,
       rows_wake: Default::default(),
+      whisper_wake: Default::default(),
       standing,
     };
     (st, orx, irx)

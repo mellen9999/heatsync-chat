@@ -532,6 +532,7 @@
  "app.whispers.dm_failed": "gửi dm thất bại: {why}",
  "app.whispers.dm_too_long": "dm quá dài: tối đa {max} ký tự",
  "app.whispers.empty": "chưa có gì. /w user msg để whisper, /dm user msg để dm, /r msg để trả lời tin cuối",
+ "app.whispers.empty_device": "đang nghe whisper. muốn gửi cần đăng nhập heatsync.org (ctrl-l)",
  "app.whispers.empty_no_twitch": "chưa có dm. /dm user msg để bắt đầu. whisper cần twitch (/w user msg)",
  "app.whispers.label_dm": "dm {name} ",
  "app.whispers.label_whisper": "whisper {name} ",

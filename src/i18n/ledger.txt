@@ -586,6 +586,7 @@ app.vod.unread	1d2f78fe	d1441e02
 app.whispers.dm_failed	a8bf151b	5d924784
 app.whispers.dm_too_long	26a24f10	d2757908
 app.whispers.empty	50ecac4f	9180c686
+app.whispers.empty_device	37f1801d	bad73272
 app.whispers.empty_no_twitch	eabf940a	9b9af7f8
 app.whispers.label_dm	5df82d79	19169bcc
 app.whispers.label_whisper	77ebec52	c4cc16a1

@@ -31,6 +31,7 @@ mod clip;
 mod complete;
 mod crowd;
 mod devtools;
+mod devwhispers;
 mod dmdel;
 mod dmthread;
 mod dmtyping;

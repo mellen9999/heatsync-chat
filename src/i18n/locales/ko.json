@@ -532,6 +532,7 @@
  "app.whispers.dm_failed": "dm 실패: {why}",
  "app.whispers.dm_too_long": "dm이 너무 김: 최대 {max}자",
  "app.whispers.empty": "아직 없음. /w user msg로 whisper, /dm user msg로 dm, /r msg로 마지막에 답장",
+ "app.whispers.empty_device": "whisper 수신 중. 보내려면 heatsync.org 로그인이 필요 (ctrl-l)",
  "app.whispers.empty_no_twitch": "아직 dm 없음. /dm user msg로 시작. whisper는 twitch 필요 (/w user msg)",
  "app.whispers.label_dm": "{name}에게 dm ",
  "app.whispers.label_whisper": "{name}에게 whisper ",
