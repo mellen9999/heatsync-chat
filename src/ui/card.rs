@@ -25,7 +25,7 @@ pub struct View<'a> {
   // the paint their name wears, as a chat row draws it (hidden paints and 7tv-off already left out); None = the
   // plain colour
   pub paint: Option<(&'a PaintId, &'a Arc<Paint>)>,
-  // "he/they" beside the name (ext .hs-card-pronouns, dim); None = unknown or switched off
+  // "he/they" beside the name (ext .hs-card-pronouns, white); None = unknown or switched off
   pub pronouns: Option<&'a str>,
   // an active plus member's sub words ("heatsync sub · 14 months") and their color; None = not one
   pub sub: Option<(&'a str, u32)>,
@@ -36,7 +36,7 @@ pub struct View<'a> {
   pub rows: &'a [(&'static str, String)],
   // loading / failed / not on heatsync
   pub note: Option<&'a str>,
-  // the note is a failed lookup: red, where the others sit dim
+  // the note is a failed lookup: red, where the others sit white
   pub bad: bool,
   // your private note on them (ext card notes section)
   pub mine: Option<&'a str>,
@@ -88,7 +88,7 @@ pub fn head(text: &mut Text, v: &View) -> (String, Vec<Span>) {
   put(&mut s, v.nick, v.color | tag, true);
   if let Some(p) = v.pronouns {
     put(&mut s, " ", theme::fg(), false);
-    put(&mut s, p, theme::dim(), false);
+    put(&mut s, p, theme::fg(), false);
   }
   if let Some((words, ink)) = v.sub {
     put(&mut s, " ", theme::fg(), false);
@@ -102,20 +102,20 @@ pub fn head(text: &mut Text, v: &View) -> (String, Vec<Span>) {
   }
   s.push('\n');
   for (label, value) in v.rows {
-    put(&mut s, &padded(text, label, col, cell), theme::dim(), false);
+    put(&mut s, &padded(text, label, col, cell), theme::fg(), false);
     put(&mut s, value, value_ink(label, value), false);
     s.push('\n');
   }
   if let Some(n) = v.note {
-    put(&mut s, n, if v.bad { theme::red() } else { theme::dim() }, false);
+    put(&mut s, n, if v.bad { theme::red() } else { theme::fg() }, false);
     s.push('\n');
   }
   if let Some(n) = v.mine {
-    put(&mut s, &padded(text, mine, col, cell), theme::dim(), false);
+    put(&mut s, &padded(text, mine, col, cell), theme::fg(), false);
     let shown: String = n.chars().take(NOTE_SHOWN).collect();
     put(&mut s, &shown, theme::fg(), false);
     if shown.len() < n.len() {
-      put(&mut s, "…", theme::dim(), false);
+      put(&mut s, "…", theme::fg(), false);
     }
     s.push('\n');
   }
@@ -132,15 +132,10 @@ pub fn draw<T: Copy>(c: &mut Canvas, res: &mut Res, area: Rect, v: &View, menu: 
     spans.push(Span { range: a..s.len(), ink: Ink(ink), bold });
   };
   s.push('\n');
-  put(
-    &mut s,
-    if v.recent.is_empty() { t("ui.card.none_seen") } else { t("ui.card.this_session") },
-    theme::dim(),
-    false,
-  );
+  put(&mut s, if v.recent.is_empty() { t("ui.card.none_seen") } else { t("ui.card.this_session") }, theme::fg(), false);
   s.push('\n');
   for (when, body) in v.recent {
-    put(&mut s, &format!("{when} "), theme::dim(), false);
+    put(&mut s, &format!("{when} "), theme::fg(), false);
     put(&mut s, &one_line(body), theme::fg(), false);
     s.push('\n');
   }
@@ -198,7 +193,7 @@ mod tests {
   }
 
   #[test]
-  fn pronouns_sit_dim_right_after_the_name() {
+  fn pronouns_sit_white_right_after_the_name() {
     let v = View {
       hint: "",
       nick: "bob",
@@ -217,7 +212,7 @@ mod tests {
     let (s, spans) = head(&mut text, &v);
     assert!(s.starts_with("bob she/they  [T]\n"), "{s:?}");
     let p = spans.iter().find(|sp| &s[sp.range.clone()] == "she/they").expect("a span of its own");
-    assert_eq!((p.ink.0, p.bold), (theme::dim(), false));
+    assert_eq!((p.ink.0, p.bold), (theme::fg(), false));
     assert!(head(&mut text, &View { pronouns: None, ..v }).0.starts_with("bob  [T]\n"));
     // a plus member: the sub words after the pronouns, no `+`
     let (s, spans) = head(&mut text, &View { sub: Some(("heatsync sub · 14 months", theme::dim())), ..v });
@@ -309,15 +304,15 @@ mod tests {
     for l in ["seen", "posts", "followers", "following"] {
       assert_eq!(value_ink(l, "19"), theme::fg(), "{l}");
     }
-    // every label is the dim gray
+    // every label is white like the ext's card
     for l in ["you", "they", "age", "heat"] {
-      let at = spans.iter().find(|sp| s[sp.range.clone()].starts_with(l) && sp.ink.0 == theme::dim());
+      let at = spans.iter().find(|sp| s[sp.range.clone()].starts_with(l) && sp.ink.0 == theme::fg());
       assert!(at.is_some(), "{l}");
     }
   }
 
   #[test]
-  fn a_failed_lookup_is_red_and_the_other_notes_dim() {
+  fn a_failed_lookup_is_red_and_the_other_notes_white() {
     let mut text = Text::new(1.0);
     let ink_of = |v: &View, text: &mut Text| {
       let (s, spans) = head(text, v);
@@ -325,7 +320,7 @@ mod tests {
     };
     let failed = View { note: Some("no answer"), bad: true, ..view() };
     assert_eq!(ink_of(&failed, &mut text), Some(theme::red()));
-    assert_eq!(ink_of(&View { bad: false, ..failed }, &mut text), Some(theme::dim()));
+    assert_eq!(ink_of(&View { bad: false, ..failed }, &mut text), Some(theme::fg()));
   }
 
   // a painted name is drawn from its bitmap, as a chat row draws it: the gradient is on the card, the plain
