@@ -19,6 +19,8 @@ pub struct Row {
   pub title: Box<str>,
   pub name: Box<str>,
   pub id: Box<str>,
+  // when the stream started, unix ms (0: not known): two go-lives found by one poll are told in this order
+  pub started: i64,
 }
 
 // one page of Get Followed Streams: (login, row) in twitch's order, and the next cursor. None = no list in the body.
@@ -46,6 +48,7 @@ pub fn parse_page(v: &Value) -> Option<Page> {
         title: title(s.get("title").and_then(Value::as_str).unwrap_or("")),
         name: if name.eq_ignore_ascii_case(&login) { name } else { "".into() },
         id: id.unwrap_or("").into(),
+        started: s.get("started_at").and_then(Value::as_str).and_then(crate::util::time::parse_iso).unwrap_or(0),
       };
       Some((login.into(), row))
     })
@@ -121,6 +124,15 @@ impl Tracker {
       }
     }
     self.live = Some(kept);
+    // go-lives of one poll are told in the order the streams started (what the server's pushes say), the login's order
+    // only between ones that started in the same second or have no start
+    let at: Vec<usize> = (0..out.len()).filter(|&i| out[i]["type"] == "follow:stream:online").collect();
+    let started = |f: &Value| now.get(f["channel"].as_str().unwrap_or("")).map_or(0, |r| r.started);
+    let mut ons: Vec<Value> = at.iter().map(|&i| out[i].clone()).collect();
+    ons.sort_by_key(&started);
+    for (i, f) in at.into_iter().zip(ons) {
+      out[i] = f;
+    }
     out
   }
 }
@@ -176,6 +188,7 @@ pub fn parse_channels(v: &Value) -> Option<Vec<(Box<str>, Row)>> {
           title: title(s.get("title").and_then(Value::as_str).unwrap_or("")),
           name: if name.eq_ignore_ascii_case(&login) { name } else { "".into() },
           id: id.unwrap_or("").into(),
+          started: 0,
         };
         Some((login.into(), row))
       })
@@ -236,7 +249,7 @@ mod tests {
   use super::*;
 
   fn row(game: &str) -> Row {
-    Row { game: game.into(), title: "t".into(), name: "".into(), id: "11".into() }
+    Row { game: game.into(), title: "t".into(), name: "".into(), id: "11".into(), started: 0 }
   }
 
   fn poll(list: &[(&str, &str)]) -> Vec<(Box<str>, Row)> {
@@ -287,6 +300,26 @@ mod tests {
     assert_eq!(kinds(&f), ["follow:stream:offline alpha Chess"]);
     // and a later return is a new go-live
     assert_eq!(kinds(&t.step(poll(&[("alpha", "Chess"), ("beta", "Go")]), true)), ["follow:stream:online alpha Chess"]);
+  }
+
+  // greekgodx and itsaident, 12-29: found by one poll, told in the order the streams started, not the alphabet
+  #[test]
+  fn two_go_lives_of_one_poll_come_in_the_order_the_streams_started() {
+    let mut t = Tracker::default();
+    t.step(poll(&[("other", "Go")]), true);
+    let page = json!({"data": [
+      {"user_login": "other", "game_name": "Go", "type": "live"},
+      {"user_login": "greekgodx", "game_name": "Go", "type": "live", "started_at": "2026-12-29T19:03:10Z"},
+      {"user_login": "itsaident", "game_name": "Go", "type": "live", "started_at": "2026-12-29T19:01:40Z"},
+      {"user_login": "zed_9", "game_name": "Go", "type": "live", "started_at": "garbage"}
+    ]});
+    let (rows, _) = parse_page(&page).unwrap();
+    let f = t.step(rows, true);
+    assert_eq!(
+      kinds(&f),
+      ["follow:stream:online zed_9 Go", "follow:stream:online itsaident Go", "follow:stream:online greekgodx Go"],
+      "no start sorts first, then by start"
+    );
   }
 
   #[test]

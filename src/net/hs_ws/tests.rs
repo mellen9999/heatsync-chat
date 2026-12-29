@@ -1683,7 +1683,7 @@ fn a_youtube_status_that_is_not_live_is_asked_again_and_a_live_one_is_not() {
 #[test]
 fn the_devices_own_poll_makes_the_same_lines_as_the_servers_frames() {
   use crate::model::followrows::{Row, Tracker};
-  let row = |g: &str| Row { game: g.into(), title: "t".into(), name: "".into(), id: "11".into() };
+  let row = |g: &str| Row { game: g.into(), title: "t".into(), name: "".into(), id: "11".into(), started: 0 };
   let (tx, rx) = std::sync::mpsc::channel();
   let out = Out::Pipe(tx);
   let mut st = State::default();
