@@ -1685,3 +1685,28 @@ fn the_room_copy_of_your_own_line_is_read_and_nobody_elses() {
   hostile["message"]["id"] = json!("a".repeat(101));
   assert!(said(&hostile).is_empty(), "an id too long");
 }
+
+// HS_TRACE_FOLLOW: sign-in and follow frames say their type and channel, and nothing anyone said
+#[test]
+fn the_follow_trace_names_the_sign_in_and_each_follow_frame_and_no_words() {
+  let mut st = State::default();
+  st.rooms.insert(("kick", "asmon".into()));
+  let line = |v: Value| follow_line(v.get("type").and_then(Value::as_str).unwrap(), &v, &st);
+  assert_eq!(
+    line(json!({"type": "authenticated", "userId": "u1", "worker": "w2"})).as_deref(),
+    Some("authenticated yes fields=type,userId,worker")
+  );
+  assert_eq!(line(json!({"type": "authentication_failed"})).as_deref(), Some("authenticated no"));
+  assert_eq!(
+    line(json!({"type": "error", "message": "too many connections"})).as_deref(),
+    Some("error too many connections")
+  );
+  let f = json!({"type": "follow:stream:online", "platform": "kick", "channel": "Asmon", "game": "SECRETGAME", "title": "SECRETTITLE"});
+  let got = line(f.clone()).unwrap();
+  assert_eq!(got, "follow:stream:online kick/Asmon tabbed=true socket_authed=false");
+  assert!(!got.contains("SECRET"));
+  assert!(
+    line(json!({"type": "follow:stream:update", "platform": "twitch", "channel": "a b"})).unwrap().contains("twitch/?")
+  );
+  assert!(line(json!({"type": "chat:message"})).is_none());
+}

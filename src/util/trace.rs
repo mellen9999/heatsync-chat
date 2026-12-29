@@ -17,11 +17,29 @@ pub fn own(what: std::fmt::Arguments) {
   }
 }
 
+// `HS_TRACE_FOLLOW=1 heatsync-chat`: one line per socket event that decides whether a followed channel's row can reach
+// this device, in `follow-trace.log` beside the settings (private, over 256 KiB it starts over): the socket signed in
+// or not (and the names of the fields the server sent, so a worker id would show), a server error, and each
+// follow:stream:* frame's type and channel. never a word anyone said, never a token. off unless exactly 1
+pub const FOLLOW_LOG: &str = "follow-trace.log";
+
+pub fn follow_on() -> bool {
+  static ON: OnceLock<bool> = OnceLock::new();
+  *ON.get_or_init(|| std::env::var_os("HS_TRACE_FOLLOW").is_some_and(|v| v == "1"))
+}
+
+pub fn follow(what: std::fmt::Arguments) {
+  if follow_on() {
+    let _ = crate::store::append(FOLLOW_LOG, &format!("{} {what}\n", crate::util::time::now_ms()), MAX);
+  }
+}
+
 #[cfg(test)]
 mod tests {
   // off unless the variable says 1: a run without it writes nothing, so nothing here can leak by default
   #[test]
   fn off_by_default() {
     assert!(!super::on());
+    assert!(!super::follow_on());
   }
 }

@@ -363,6 +363,30 @@ fn resubscribed(st: &State) -> BTreeSet<Box<str>> {
   if st.resumed { st.yt.iter().map(|h| h.to_ascii_lowercase().into()).collect() } else { BTreeSet::new() }
 }
 
+// HS_TRACE_FOLLOW: what a frame says about the sign-in and about followed channels, never what anyone said
+fn follow_line(ty: &str, v: &Value, st: &State) -> Option<String> {
+  Some(match ty {
+    "authenticated" => {
+      let fields =
+        v.as_object().map(|o| o.keys().map(String::as_str).collect::<Vec<_>>().join(",")).unwrap_or_default();
+      format!("authenticated yes fields={fields}")
+    }
+    "authentication_failed" => "authenticated no".into(),
+    "error" => {
+      let m: String = v.get("message").and_then(Value::as_str).unwrap_or("").chars().take(60).collect();
+      format!("error {}", m.escape_default())
+    }
+    "follow:stream:online" | "follow:stream:offline" | "follow:stream:update" => {
+      let at =
+        |k: &str| v.get(k).and_then(Value::as_str).filter(|s| ident::relay_key(&s.to_ascii_lowercase())).unwrap_or("?");
+      let (p, c) = (at("platform"), at("channel"));
+      let tabbed = st.rooms.iter().any(|(rp, rc)| *rp == p && rc.eq_ignore_ascii_case(c));
+      format!("{ty} {p}/{c} tabbed={tabbed} socket_authed={}", st.socket_authed)
+    }
+    _ => return None,
+  })
+}
+
 fn authenticate(token: &String) -> Value {
   json!({"type": "authenticate", "token": token})
 }
@@ -574,6 +598,11 @@ pub(crate) fn cosmetic_ids(v: &Value) -> Vec<PaintId> {
 fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
   let ty = v.get("type").and_then(Value::as_str)?;
   let send = |ev: NetEvent| (!out.send(ev)).then_some(End::Quit);
+  if crate::util::trace::follow_on()
+    && let Some(line) = follow_line(ty, v, st)
+  {
+    crate::util::trace::follow(format_args!("{line}"));
+  }
   // a frame the server numbered, for a room we are in: counted for the resume, and not drawn twice if it came back
   if let Some((ch, n)) = seq::of(v)
     && in_room(st, ch)
