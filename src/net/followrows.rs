@@ -4,7 +4,8 @@
 // socket (model::followrows). so routing to open tabs, the went-live hold, the switches and the followed list
 // are the ones that already exist, and nothing is drawn twice: with a heatsync login the server sends them and this
 // does not poll. the token goes to twitch and nowhere else; heatsync keeps nothing.
-// one poll at a time, about every 90s, the first soon after start, slower after a refusal or a busy twitch.
+// one poll at a time, about every 30s (a go-live is heard that late at most), the first soon after start, slower after
+// a refusal or a busy twitch.
 // twitch's list holds live streams only, so a category set before going live is read apart, from every followed channel's own page (Get Followed Channels, then Get Channel Information a hundred at a time),
 // about once a minute: the switch heatsync's server tells a signed-in account the moment the streamer makes it
 use std::sync::Arc;
@@ -58,7 +59,7 @@ impl Default for Pace {
   fn default() -> Pace {
     Pace {
       first: Duration::from_secs(15),
-      every: Duration::from_secs(90),
+      every: Duration::from_secs(30),
       games: Duration::from_secs(60),
       idle: Duration::from_secs(30),
       ask_again: Duration::from_secs(600),
@@ -555,6 +556,16 @@ mod tests {
     account.store(false, std::sync::atomic::Ordering::Relaxed);
     let d = r2.step().await;
     assert!(d.frames.is_empty() && d.active);
+  }
+
+  // the extension hears a go-live the moment heatsync's server pushes it; a device with no heatsync login only hears it at
+  // its next read of twitch's list, so that gap is the wait: no more than half a minute, the category pages a minute
+  #[test]
+  fn a_go_live_is_heard_within_half_a_minute_of_twitchs_list_showing_it() {
+    let p = Pace::default();
+    assert!(p.every <= Duration::from_secs(30), "{:?}", p.every);
+    assert!(p.games <= Duration::from_secs(60), "{:?}", p.games);
+    assert!(p.first <= Duration::from_secs(15));
   }
 
   #[tokio::test]
