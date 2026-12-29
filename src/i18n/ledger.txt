@@ -1171,8 +1171,8 @@ keys.tabs.02	611c8ac6	d0a63c17
 keys.tabs.03	8962448e	6e21f024
 keys.tabs.04	e8acaba9	2036bfac
 keys.tabs.05	1e855bab	1521f78f
-keys.tabs.06	c6037590	1cf834be
-keys.tabs.07	ab004294	5bdf9b5a
+keys.tabs.06	ac0f4446	d6ecea9f
+keys.tabs.07	676fb472	fd818054
 keys.tabs.08	61549902	ae30285d
 keys.tabs.09	69ac2d96	83efa0bd
 keys.tabs.10	d858a50f	c471a548
