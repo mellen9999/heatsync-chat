@@ -323,6 +323,17 @@ impl App {
     }
   }
 
+  // the paint the open card's name wears, by the one rule every row follows (`Cosmetics::paint`: none while its
+  // wearer is hidden or the switch for its kind is off): the line's own, else what a lookup taught the chatters
+  // (a card opened from an @name)
+  fn card_paint(&mut self) -> Option<(PaintId, std::sync::Arc<crate::cosmetics::paint::Paint>)> {
+    let c = self.card()?;
+    let (platform, login, own) = (c.who.platform, c.who.login.clone(), c.who.paint.clone());
+    let id = own.or_else(|| self.res.chatters.person(platform, &login, true).and_then(|p| p.paint))?;
+    let paint = self.res.cosmetics.paint(&id)?;
+    Some((id, paint))
+  }
+
   pub(super) fn draw_card(&mut self) -> Option<Rect> {
     let area = self.chat_area();
     let mine = self.card().and_then(|c| self.note_of(c.who.platform, &c.who.login));
@@ -331,8 +342,10 @@ impl App {
       let twitch = self.card_twitch_id();
       self.sub_line(p, &uid, twitch)
     });
+    let paint = self.card_paint();
     let Some(Overlay::Card(c)) = &mut self.overlay else { return None };
     let note = note_of(&c.info);
+    let bad = matches!(c.info, Load::Failed(_));
     let rows: &[(&'static str, String)] = match &c.info {
       Load::Done(i) => &i.rows,
       _ => &[],
@@ -342,15 +355,17 @@ impl App {
       hint: t("app.card.esc_closes"),
       nick: &c.who.nick,
       color: c.who.color,
+      paint: paint.as_ref().map(|(id, p)| (id, p)),
       pronouns: pronouns.as_deref(),
       sub: sub.as_ref().map(|(w, ink)| (w.as_str(), *ink)),
       tag: tag(c.who.platform),
       rows,
       note,
+      bad,
       mine: mine.as_deref(),
       recent: &recent,
     };
-    let r = view::draw(&mut self.canvas, &mut self.res.text, area, &v, &mut c.menu);
+    let r = view::draw(&mut self.canvas, &mut self.res, area, &v, &mut c.menu);
     c.rect = r;
     Some(r)
   }
@@ -452,5 +467,39 @@ mod tests {
       acts(&app, known),
       [Act::Open(Profile), Act::Open(Chatter), Act::Open(Page(Platform::Kick)), Act::Open(Page(Platform::Twitch))]
     );
+  }
+
+  // the card's name wears the paint a chat row would: gone while its wearer is hidden or the 7tv paints are off
+  #[test]
+  fn the_cards_name_follows_the_rows_paint_rules() {
+    use crate::cosmetics::{Cosmetic, paint::Paint};
+    let (net, _rx) = Net::tap();
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    let id = PaintId::Twitch(42);
+    let paint = Paint::parse(&serde_json::json!({"id": "G", "function": "linear-gradient", "angle": 90,
+      "stops": [{"at": 0, "color": 0xff0000ffu32 as i32}, {"at": 1, "color": 0x0000ffffu32 as i32}]}))
+    .unwrap();
+    app.res.cosmetics.seed(id.clone(), Cosmetic { paint: Some(std::sync::Arc::new(paint)), ..Default::default() });
+    let who = Subject {
+      platform: Platform::Twitch,
+      chan: "room".into(),
+      login: "kim".into(),
+      nick: "kim".into(),
+      user_id: "42".into(),
+      msg_id: "".into(),
+      color: 0,
+      own: false,
+      paint: Some(id.clone()),
+    };
+    let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+    app.select(chat);
+    app.open_card(who);
+    assert!(app.card().is_some());
+    assert!(app.card_paint().is_some(), "worn");
+    app.res.cosmetics.hidden.toggle(&id);
+    assert!(app.card_paint().is_none(), "hidden");
+    app.res.cosmetics.hidden.toggle(&id);
+    app.res.cosmetics.on = false;
+    assert!(app.card_paint().is_none(), "7tv paints off");
   }
 }

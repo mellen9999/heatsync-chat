@@ -106,11 +106,13 @@ impl App {
       hint: "",
       nick: &nick,
       color: theme::magenta(),
+      paint: None,
       pronouns: None,
       sub: None,
       tag: ("", theme::fg()),
       rows: &card.rows,
       note: None,
+      bad: false,
       mine: None,
       recent: &[],
     };

@@ -7,6 +7,7 @@ use std::collections::HashMap;
 pub mod anim;
 mod fill;
 mod motion;
+pub mod place;
 pub mod raster;
 pub mod scene;
 mod scene_cat;

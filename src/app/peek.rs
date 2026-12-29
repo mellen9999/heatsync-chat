@@ -264,11 +264,13 @@ impl App {
       hint: "",
       nick: &p.nick,
       color: if p.color == 0 { theme::fg() } else { p.color },
+      paint: None,
       pronouns: pronouns.as_deref(),
       sub: sub.as_ref().map(|(w, ink)| (w.as_str(), *ink)),
       tag: tag(p.platform),
       rows,
       note,
+      bad: false,
       mine: None,
       recent: &[],
     };

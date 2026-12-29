@@ -31,11 +31,13 @@ impl App {
       hint: "",
       nick: &name,
       color: theme::fg(),
+      paint: None,
       pronouns: None,
       sub: None,
       tag: ("", theme::fg()),
       rows: &rows,
       note: None,
+      bad: false,
       mine: None,
       recent: &[],
     };

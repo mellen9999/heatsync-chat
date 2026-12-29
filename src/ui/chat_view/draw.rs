@@ -3,20 +3,17 @@
 use super::fill;
 use super::layout::layout_row;
 use super::{Anim, ChatView, Frame, MARK_W, NameAnim, TICK_SCENE_MS, TICK_SMOOTH_MS};
-use crate::cosmetics::paint::Fill;
 use crate::emotes::mods::Fx;
 use crate::emotes::motion::{Affine, Pose};
 use crate::images::{Images, ImgId};
 use crate::model::message::flag;
 use crate::ui::canvas::{Canvas, Rect};
 use crate::ui::input_bar::underline_in;
-use crate::ui::name_art::anim::AnimArt;
-use crate::ui::name_art::{ArtKey, PAINT_IMG_PX};
+use crate::ui::name_art::place::Worn;
 use crate::ui::res::Res;
 use crate::ui::text::{Ink, Span, Text, TextLayout};
 use crate::ui::{name_art, theme, union};
 use parley::PositionedLayoutItem;
-use std::sync::Arc;
 
 // the letter of a name's picture that is not here: colored text in a 1px box of that color, on black
 pub(super) fn stand_in(c: &mut Canvas, text: &mut Text, r: Rect, ch: char, ink: u32, clip: Rect) {
@@ -462,53 +459,15 @@ impl ChatView {
             picks.iter().any(|q| n.x < q[2] && q[0] < n.x + n.w && q[1] < n.baseline && n.baseline <= q[3] + 1.0)
           };
           for n in laid.names.iter().filter(|n| !picked && !in_pick(n)) {
-            let key = ArtKey {
-              uid: n.uid.clone(),
-              text: name_art::text_key(&n.nick),
-              color: n.color,
-              font_px: text.font_px.to_bits(),
-              paint: Arc::as_ptr(&n.paint) as usize,
-              hang: n.hang,
-            };
-            let w = n.w.ceil() as i32;
-            if let Some(fx) = &n.paint.fx {
-              // scene + effects: built once, then a premultiplied frame per tick
-              let pad = if n.hang { (images.px(theme::CUT_PAD_X) as i32, images.px(1) as i32) } else { (0, 0) };
-              let (aw, ah, base, padx, animated, smooth) = {
-                let a = arts.anim(&key, &n.nick, |motion| AnimArt::build(text, &n.nick, w, fx, motion, n.color, pad));
-                (a.w, a.h, a.base, a.pad.0, a.animated(), a.smooth())
-              };
-              // the plate reaches past the name: its bitmap starts that much before it
-              let (ax, ay) = ((x + n.x).round() as i32 - padx, (top as f32 + n.baseline - base).round() as i32);
-              if animated {
-                if let Some((_, px)) = arts.frame(&key, name_art::clock()) {
-                  c.rgba_pm(ax, ay, aw, ah, px, clip);
-                }
-                name_anims.push(NameAnim {
-                  rect: Rect::new(ax, ay, aw, ah),
-                  bg: if laid.cut > 0 && !picked { theme::bg() } else { bg },
-                  key,
-                  smooth,
-                });
-              } else if let Some(art) = arts.still(&key) {
-                c.rgba(ax, ay, art.w, art.h, &art.rgba, clip);
-              }
-            } else {
-              // image paints wait for their (still) picture; the first bitmap is redone when it lands
-              let pic_id = match &n.paint.fill {
-                Fill::Image { still, full } => {
-                  // a plain (not animated) paint has no still: the picture itself, held on its first frame
-                  let id = images.id(still, PAINT_IMG_PX);
-                  Some(if images.failed(id) { images.id(full, PAINT_IMG_PX) } else { id })
-                }
-                _ => None,
-              };
-              let pic = pic_id.and_then(|id| images.frame_with(id, false)).map(|(f, w, h, _)| (&f.rgba[..], w, h));
-              let art = arts.get(&key, &n.nick, pic.is_some() || pic_id.is_none(), || {
-                name_art::build(text, &n.nick, w, n.color, &n.paint, pic)
+            let worn = Worn { uid: &n.uid, nick: &n.nick, color: n.color, paint: &n.paint, w: n.w, hang: n.hang };
+            let at = (x + n.x, top as f32 + n.baseline);
+            if let Some(m) = name_art::place::draw(c, text, images, arts, &worn, at, clip) {
+              name_anims.push(NameAnim {
+                rect: m.rect,
+                bg: if laid.cut > 0 && !picked { theme::bg() } else { bg },
+                key: m.key,
+                smooth: m.smooth,
               });
-              let (ax, ay) = ((x + n.x).round() as i32, (top as f32 + n.baseline - art.base).round() as i32);
-              c.rgba(ax, ay, art.w, art.h, &art.rgba, clip);
             }
           }
         }

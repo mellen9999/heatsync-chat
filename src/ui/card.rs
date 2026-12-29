@@ -3,9 +3,14 @@
 // the actions are a Menu inside the box so keys, mouse and hover work like every other menu
 use super::canvas::{Canvas, Rect};
 use super::menu::Menu;
+use super::name_art::place::{self, Worn};
+use super::res::Res;
 use super::text::{Ink, Span, Text};
 use super::theme;
+use crate::cosmetics::id::PaintId;
+use crate::cosmetics::paint::Paint;
 use crate::i18n::t;
+use std::sync::Arc;
 
 const PAD: i32 = 8;
 // the label column is at least this many cells wide, and as wide as its longest label (translations run long)
@@ -17,6 +22,9 @@ const NOTE_SHOWN: usize = 600;
 pub struct View<'a> {
   pub nick: &'a str,
   pub color: u32,
+  // the paint their name wears, as a chat row draws it (hidden paints and 7tv-off already left out); None = the
+  // plain colour
+  pub paint: Option<(&'a PaintId, &'a Arc<Paint>)>,
   // "he/they" beside the name (ext .hs-card-pronouns, dim); None = unknown or switched off
   pub pronouns: Option<&'a str>,
   // an active plus member's sub words ("heatsync sub · 14 months") and their color; None = not one
@@ -28,10 +36,26 @@ pub struct View<'a> {
   pub rows: &'a [(&'static str, String)],
   // loading / failed / not on heatsync
   pub note: Option<&'a str>,
+  // the note is a failed lookup: red, where the others sit dim
+  pub bad: bool,
   // your private note on them (ext card notes section)
   pub mine: Option<&'a str>,
   // (time, text), oldest first
   pub recent: &'a [(String, &'a str)],
+}
+
+// a fact's value: the follow rows and a partner / staff type in their tone (you follow cyan, they follow magenta,
+// mutual yellow, as the ext's sheet and the tui draw them), ages, dates and counts dim so the name reads first
+fn value_ink(label: &str, value: &str) -> u32 {
+  match label {
+    "rel" => theme::yellow(),
+    "you" => theme::cyan(),
+    "they" => theme::magenta(),
+    "type" if value == t("chat1.card.type.partner") || value == t("chat1.card.type.admin") => theme::magenta(),
+    "type" => theme::yellow(),
+    "age" | "ch follow" | "seen" | "posts" | "followers" | "following" => theme::dim(),
+    _ => theme::fg(),
+  }
 }
 
 fn one_line(s: &str) -> String {
@@ -60,7 +84,9 @@ pub fn head(text: &mut Text, v: &View) -> (String, Vec<Span>) {
     s.push_str(t);
     spans.push(Span { range: a..s.len(), ink: Ink(ink), bold });
   };
-  put(&mut s, v.nick, v.color, true);
+  // a painted name's glyphs are left to its bitmap (`draw`), as in a chat row
+  let tag = if v.paint.is_some() { Ink::PAINTED } else { 0 };
+  put(&mut s, v.nick, v.color | tag, true);
   if let Some(p) = v.pronouns {
     put(&mut s, " ", theme::fg(), false);
     put(&mut s, p, theme::dim(), false);
@@ -78,11 +104,11 @@ pub fn head(text: &mut Text, v: &View) -> (String, Vec<Span>) {
   s.push('\n');
   for (label, value) in v.rows {
     put(&mut s, &padded(text, label, col, cell), theme::dim(), false);
-    put(&mut s, value, theme::fg(), false);
+    put(&mut s, value, value_ink(label, value), false);
     s.push('\n');
   }
   if let Some(n) = v.note {
-    put(&mut s, n, theme::dim(), false);
+    put(&mut s, n, if v.bad { theme::red() } else { theme::dim() }, false);
     s.push('\n');
   }
   if let Some(n) = v.mine {
@@ -98,7 +124,8 @@ pub fn head(text: &mut Text, v: &View) -> (String, Vec<Span>) {
 }
 
 // the whole card; returns its rect so the caller can tell a click outside it
-pub fn draw<T: Copy>(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, menu: &mut Menu<T>) -> Rect {
+pub fn draw<T: Copy>(c: &mut Canvas, res: &mut Res, area: Rect, v: &View, menu: &mut Menu<T>) -> Rect {
+  let Res { text, images, arts, .. } = res;
   let (mut s, mut spans) = head(text, v);
   let mut put = |s: &mut String, t: &str, ink: u32, bold: bool| {
     let a = s.len();
@@ -127,7 +154,16 @@ pub fn draw<T: Copy>(c: &mut Canvas, text: &mut Text, area: Rect, v: &View, menu
   c.fill(r, theme::fg());
   let inner = Rect::new(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
   c.fill(inner, theme::bg());
-  text.draw(&layout, c, (inner.x + PAD) as f32, (inner.y + PAD) as f32, inner, |_, _| {});
+  let (ox, oy) = ((inner.x + PAD) as f32, (inner.y + PAD) as f32);
+  text.draw(&layout, c, ox, oy, inner, |_, _| {});
+  // the painted name, over the spot its plain glyphs were left from: the one drawing a chat row uses. a name that
+  // moves holds the frame of this draw (the card redraws with every wake, it keeps no tick of its own)
+  if let Some((uid, paint)) = &v.paint
+    && let Some((x, w, base)) = place::painted_run(&layout, &(0..v.nick.len()))
+  {
+    let worn = Worn { uid, nick: v.nick, color: v.color, paint, w, hang: false };
+    place::draw(c, text, images, arts, &worn, (ox + x, oy + base), inner);
+  }
   // the actions sit under the text, inside the box
   let top = inner.y + PAD + layout.height().ceil() as i32;
   menu.anchor_to((inner.x + PAD, top));
@@ -145,11 +181,13 @@ mod tests {
       hint: "",
       nick: "bob",
       color: 0,
+      paint: None,
       pronouns: None,
       sub: None,
       tag: ("[T] ", theme::TWITCH),
       rows: &[],
       note: None,
+      bad: false,
       mine: Some("likes cats"),
       recent: &[],
     };
@@ -166,11 +204,13 @@ mod tests {
       hint: "",
       nick: "bob",
       color: theme::green(),
+      paint: None,
       pronouns: Some("she/they"),
       sub: None,
       tag: ("[T] ", theme::TWITCH),
       rows: &[],
       note: None,
+      bad: false,
       mine: None,
       recent: &[],
     };
@@ -190,7 +230,7 @@ mod tests {
 
   #[test]
   fn the_card_draws_a_square_box_with_clickable_rows() {
-    let mut text = Text::new(1.0);
+    let mut res = Res::new(1.0);
     let mut c = Canvas::new(800, 600);
     let area = Rect::new(0, 24, 800, 500);
     let rows = [("age", "4y".to_owned()), ("heat", "1.2k".to_owned())];
@@ -199,25 +239,124 @@ mod tests {
       hint: "esc closes",
       nick: "Bob",
       color: theme::green(),
+      paint: None,
       pronouns: Some("he/they"),
       sub: None,
       tag: ("[T] ", theme::TWITCH),
       rows: &rows,
       note: None,
+      bad: false,
       mine: Some("likes cats"),
       recent: &recent,
     };
     let mut menu = Menu::new(vec![(1, "mention"), (2, "mute")], (0, 0));
-    let r = draw(&mut c, &mut text, area, &v, &mut menu);
+    let r = draw(&mut c, &mut res, area, &v, &mut menu);
     assert!(r.x >= 0 && r.right() <= 800 && r.y >= area.y && r.bottom() <= area.bottom());
     // 1px white border, black inside, nothing outside
     assert_eq!(c.px[(r.y * 800 + r.x) as usize], theme::fg());
     assert_eq!(c.px[((r.y + 1) * 800 + r.x + 1) as usize], theme::bg());
     assert_eq!(c.px[(area.y * 800 + 2) as usize], theme::bg());
     // the action rows sit inside the box, last row near its bottom
-    let line = text.line_px as i32;
+    let line = res.text.line_px as i32;
     let last = r.bottom() - 2 - line / 2;
     assert_eq!(menu.row_at(r.x + 20, last, line), Some(1));
     assert_eq!(menu.row_at(r.x + 20, r.y + 2, line), None);
+  }
+
+  fn view<'a>() -> View<'a> {
+    View {
+      hint: "",
+      nick: "wwwwwwwwwwww",
+      color: theme::green(),
+      paint: None,
+      pronouns: None,
+      sub: None,
+      tag: ("[T] ", theme::TWITCH),
+      rows: &[],
+      note: None,
+      bad: false,
+      mine: None,
+      recent: &[],
+    }
+  }
+
+  // the follow rows wear the ext sheet's tones, ages and counts sit dim, the rest stays white
+  #[test]
+  fn the_facts_wear_their_tones() {
+    let rows = [
+      ("you", "following 2y".to_owned()),
+      ("they", "follows you 1y".to_owned()),
+      ("rel", "mutual 3y".to_owned()),
+      ("type", t("chat1.card.type.partner").to_owned()),
+      ("type", t("chat1.card.type.affiliate").to_owned()),
+      ("age", "4y".to_owned()),
+      ("ch follow", "9mo".to_owned()),
+      ("heat", "1.2k".to_owned()),
+    ];
+    let mut text = Text::new(1.0);
+    let (s, spans) = head(&mut text, &View { rows: &rows, ..view() });
+    let ink = |word: &str| {
+      let sp = spans.iter().find(|sp| &s[sp.range.clone()] == word).unwrap_or_else(|| panic!("{word}: {s:?}"));
+      sp.ink.0
+    };
+    assert_eq!(ink("following 2y"), theme::cyan());
+    assert_eq!(ink("follows you 1y"), theme::magenta());
+    assert_eq!(ink("mutual 3y"), theme::yellow());
+    assert_eq!(ink("partner"), theme::magenta());
+    assert_eq!(ink("affiliate"), theme::yellow());
+    assert_eq!(ink("4y"), theme::dim());
+    assert_eq!(ink("9mo"), theme::dim());
+    assert_eq!(ink("1.2k"), theme::fg());
+    // every label is the dim gray
+    for l in ["you", "they", "age", "heat"] {
+      let at = spans.iter().find(|sp| s[sp.range.clone()].starts_with(l) && sp.ink.0 == theme::dim());
+      assert!(at.is_some(), "{l}");
+    }
+  }
+
+  #[test]
+  fn a_failed_lookup_is_red_and_the_other_notes_dim() {
+    let mut text = Text::new(1.0);
+    let ink_of = |v: &View, text: &mut Text| {
+      let (s, spans) = head(text, v);
+      spans.iter().find(|sp| &s[sp.range.clone()] == "no answer").map(|sp| sp.ink.0)
+    };
+    let failed = View { note: Some("no answer"), bad: true, ..view() };
+    assert_eq!(ink_of(&failed, &mut text), Some(theme::red()));
+    assert_eq!(ink_of(&View { bad: false, ..failed }, &mut text), Some(theme::dim()));
+  }
+
+  // a painted name is drawn from its bitmap, as a chat row draws it: the gradient is on the card, the plain
+  // colour is not
+  #[test]
+  fn the_name_wears_its_paint() {
+    use crate::cosmetics::paint::Paint;
+    let paint = Paint::parse(&serde_json::json!({"id": "G", "function": "linear-gradient", "angle": 90,
+      "stops": [{"at": 0, "color": 0xff0000ffu32 as i32}, {"at": 1, "color": 0x0000ffffu32 as i32}]}))
+    .unwrap();
+    let id = PaintId::Twitch(42);
+    let mut res = Res::new(1.0);
+    let area = Rect::new(0, 24, 800, 500);
+    let tint = |c: &Canvas| {
+      let (mut red, mut blue, mut green) = (0, 0, 0);
+      for p in &c.px {
+        let (r, g, b) = (p >> 16 & 255, p >> 8 & 255, p & 255);
+        red += (r > 200 && g < 60 && b < 100) as u32;
+        blue += (b > 200 && r < 100 && g < 60) as u32;
+        green += (g > 200 && r < 60 && b < 60) as u32;
+      }
+      (red, blue, green)
+    };
+    let mut menu: Menu<u8> = Menu::new(Vec::<(u8, &str)>::new(), (0, 0));
+    let mut plain = Canvas::new(800, 600);
+    draw(&mut plain, &mut res, area, &view(), &mut menu);
+    let (r0, b0, g0) = tint(&plain);
+    assert!(g0 > 20 && r0 == 0 && b0 == 0, "{r0} {b0} {g0}");
+    let mut c = Canvas::new(800, 600);
+    let paint = Arc::new(paint);
+    let worn = View { paint: Some((&id, &paint)), ..view() };
+    draw(&mut c, &mut res, area, &worn, &mut menu);
+    let (r1, b1, g1) = tint(&c);
+    assert!(r1 > 10 && b1 > 10 && g1 == 0, "{r1} {b1} {g1}");
   }
 }

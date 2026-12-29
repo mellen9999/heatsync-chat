@@ -65,11 +65,13 @@ mod tests {
       hint: "",
       nick: "bob",
       color: theme::green(),
+      paint: None,
       pronouns: Some("he/him"),
       sub: None,
       tag: ("[T] ", theme::TWITCH),
       rows: &rows,
       note: None,
+      bad: false,
       mine: None,
       recent: &[],
     };

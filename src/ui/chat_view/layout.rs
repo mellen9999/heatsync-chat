@@ -16,11 +16,12 @@ use crate::model::message::{Kind, Message, Notice, Platform, Seg, flag};
 use crate::model::preview::{Kind as PreviewKind, Preview};
 use crate::model::video;
 use crate::model::{chatgif, filter};
+use crate::ui::name_art;
 use crate::ui::res::{AVATAR_PX, BADGE_PX, CARD_PX, EMBED_PX, EMOJI_MUL, MEDIA_MULTI_PX, MEDIA_PX, Res};
-use crate::ui::text::{Ink, Span, TextLayout};
+use crate::ui::text::{Ink, Span};
 use crate::ui::{badge_text, embed, theme};
 use crate::util::time::clock;
-use parley::{Cluster, InlineBox, InlineBoxKind, PositionedLayoutItem, VerticalAlign};
+use parley::{Cluster, InlineBox, InlineBoxKind, VerticalAlign};
 use std::sync::Arc;
 
 pub(super) fn seg(s: &mut String, spans: &mut Vec<Span>, g: &Seg) {
@@ -510,13 +511,13 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   let layout = res.text.layout_at(&s, &spans, &ib, room, line, emoji);
   let mut names = Vec::new();
   if let Some((uid, paint)) = painted
-    && let Some((x, w, baseline)) = painted_run(&layout, &nick)
+    && let Some((x, w, baseline)) = name_art::place::painted_run(&layout, &nick)
   {
     names.push(PaintedName { uid, nick: m.nick.clone(), color: res.look.ink(color), paint, x, w, baseline, hang });
   }
   for n in &mentions {
     if let (Some(uid), Some(paint)) = (&n.paint, &n.art)
-      && let Some((x, w, baseline)) = painted_run(&layout, &n.range)
+      && let Some((x, w, baseline)) = name_art::place::painted_run(&layout, &n.range)
     {
       let text = s.get(n.range.clone()).unwrap_or("").into();
       // a name in the words has no room kept for a plate: it is drawn flush
@@ -706,29 +707,6 @@ pub(super) fn post_media(
       fx: Vec::new(),
     });
   }
-}
-
-// (x, width, baseline) of the painted name at `range`: its glyph runs, which share a line
-pub(super) fn painted_run(layout: &TextLayout, range: &std::ops::Range<usize>) -> Option<(f32, f32, f32)> {
-  let mut found: Option<(f32, f32, f32)> = None;
-  for line in layout.lines() {
-    for item in line.items() {
-      let PositionedLayoutItem::GlyphRun(gr) = item else { continue };
-      let at = gr.run().text_range();
-      if gr.style().brush.0 & Ink::PAINTED == 0 || at.start >= range.end || range.start >= at.end {
-        continue;
-      }
-      let (a, b) = (gr.offset(), gr.offset() + gr.advance());
-      found = Some(match found {
-        None => (a, b, gr.baseline()),
-        Some((x0, x1, base)) => (x0.min(a), x1.max(b), base),
-      });
-    }
-    if found.is_some() {
-      break;
-    }
-  }
-  found.map(|(x0, x1, base)| (x0, x1 - x0, base))
 }
 
 // search hits in reverse video: the term wherever it sits in the name or the words; for @name, the name
