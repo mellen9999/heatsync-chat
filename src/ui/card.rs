@@ -57,9 +57,21 @@ fn value_ink(label: &str, value: &str) -> u32 {
   }
 }
 
+// a recent line as one line: control chars are spaces, a run of spaces shows as one and the ends are trimmed (the
+// chat row's rule), then cut to RECENT_MAX chars
 fn one_line(s: &str) -> String {
-  let t: String = crate::util::blank(s).take(RECENT_MAX).collect();
-  t
+  let flat: String = crate::util::blank(s).collect();
+  let mut out = String::new();
+  for w in flat.split_whitespace() {
+    if !out.is_empty() {
+      out.push(' ');
+    }
+    out.push_str(w);
+    if out.chars().count() >= RECENT_MAX {
+      break;
+    }
+  }
+  out.chars().take(RECENT_MAX).collect()
 }
 
 // `label` padded with spaces out to `col` px of real laid-out width (at least one space after it)
@@ -220,6 +232,14 @@ mod tests {
     assert!(!s.contains('+'));
     let p = spans.iter().find(|sp| &s[sp.range.clone()] == "heatsync sub · 14 months").expect("a span of its own");
     assert_eq!((p.ink.0, p.bold), (theme::dim(), false));
+  }
+
+  #[test]
+  fn a_recent_line_shows_one_space_between_words_and_trims_the_ends() {
+    assert_eq!(super::one_line("  another   day \t  now  "), "another day now");
+    assert_eq!(super::one_line("a\nb"), "a b");
+    let long = "word ".repeat(100);
+    assert_eq!(super::one_line(&long).chars().count(), super::RECENT_MAX);
   }
 
   #[test]
