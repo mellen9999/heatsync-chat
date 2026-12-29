@@ -294,7 +294,10 @@ impl Gate {
     self.shown.insert(k, now);
     let mut l = Line::new(e.platform, &e.channel, "", e.color, tone, what);
     l.user_id = e.user_id.clone();
-    l.title = e.title.clone();
+    // only a go-live carries the stream's title: a switch is the streamer and the game, whatever the frame held
+    if tone == Tone::Online {
+      l.title = e.title.clone();
+    }
     Some(l)
   }
 
@@ -706,6 +709,24 @@ mod tests {
     // same game as before = nothing to say
     assert!(g.event(LATE + 200_000, ev(Kind::Update, "Go", "Go")).is_none());
     assert!(g.event(LATE + 200_000, ev(Kind::Update, "", "Go")).is_none());
+  }
+
+  #[test]
+  fn a_go_live_keeps_the_streams_title_and_a_switch_never_does() {
+    let mut g = Gate::default();
+    let mut switch = ev(Kind::Update, "Go", "Chess");
+    switch.title = "opening theory".into();
+    assert_eq!(&*g.event(LATE, switch).unwrap().title, "");
+    // the held first-game switch drops it too
+    let mut first = ev(Kind::Update, "Chess", "");
+    first.channel = "x_q".into();
+    first.title = "opening theory".into();
+    assert!(g.event(LATE + 1000, first).is_none());
+    assert_eq!(&*g.due(LATE + 4000)[0].title, "");
+    let mut live = ev(Kind::Online, "Go", "");
+    live.channel = "y_q".into();
+    live.title = "rated blitz".into();
+    assert_eq!(&*g.event(LATE + 300_000, live).unwrap().title, "rated blitz");
   }
 
   #[test]
