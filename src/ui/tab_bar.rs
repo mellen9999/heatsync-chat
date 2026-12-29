@@ -94,7 +94,10 @@ fn plan(
     let count = if t.count.is_empty() { String::new() } else { format!(" {}", t.count) };
     let count = if t.muted { format!("{count} ⊘") } else { count };
     let count = if t.filtered { format!("{count} ◐") } else { count };
-    let label = if column { format!(" {}{count}", t.name) } else { format!(" {}{count} ", t.name) };
+    // a channel name draws lowercase whatever case it was kept in (a youtube channel id is case-sensitive, so its key is
+    // stored as typed): drawn here, the one place a label is made, never rewritten where it is stored
+    let name = t.name.to_lowercase();
+    let label = if column { format!(" {name}{count}") } else { format!(" {name}{count} ") };
     let w = width(text, &label, t.unread || t.active) + if t.live && !column { d + 2 } else { 0 };
     // the 1px line after it goes with it
     fit(&mut x, &mut y, w + 1);
@@ -441,6 +444,29 @@ mod tests {
     // a white line closes each line of tabs
     assert!((0..w).all(|x| c.px[(line * w + x) as usize] == theme::fg()), "line between");
     assert!((0..w).all(|x| c.px[((h - 1) * w + x) as usize] == theme::fg()), "edge line");
+  }
+
+  // a channel name draws lowercase, a youtube channel id (kept as typed: it is case-sensitive) and a name with
+  // capitals alike; the stored name is not touched
+  #[test]
+  fn a_tab_label_is_lowercase() {
+    let mut text = Text::new(1.0);
+    let line = text.line_px as i32;
+    let tabs = [tab("DrDisrespect", "3", false), tab("UCabcDEF1234567890abcdEF", "", false), tab("ÄÖ_Ñame", "", false)];
+    for column in [false, true] {
+      let p = plan(&mut text, Rect::new(0, 0, 900, line), column, &tabs, None, None);
+      let got: Vec<&str> = p.tabs.iter().map(|(_, l)| l.trim()).collect();
+      assert_eq!(got, ["drdisrespect 3", "ucabcdef1234567890abcdef", "äö_ñame"], "column={column}");
+    }
+    assert_eq!(tabs[1].name, "UCabcDEF1234567890abcdEF", "the name the tab keeps is as it was");
+    // a restart reads the saved line back: the same name, drawn the same
+    let saved = crate::model::chan::Spec::from_line("yt:UCabcDEF1234567890abcdEF").unwrap();
+    let restored = crate::model::chan::Spec::from_line(&saved.line()).unwrap();
+    assert_eq!(restored.label(), "UCabcDEF1234567890abcdEF");
+    let name = restored.label();
+    let t = TabLabel { name: &name, ..tab("", "", false) };
+    let p = plan(&mut text, Rect::new(0, 0, 900, line), false, &[t], None, None);
+    assert_eq!(p.tabs[0].1, " ucabcdef1234567890abcdef ");
   }
 
   // one tab keeps a one-line bar, and a tab wider than the bar sits alone on its line, clipped
