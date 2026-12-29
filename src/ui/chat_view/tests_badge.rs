@@ -180,3 +180,39 @@ fn shrunk_art_is_sharper_than_the_18px_stretched() {
   // 18 drawn at 18 is the file itself
   assert_eq!(score(18, 18).0, 0.0);
 }
+
+// whatever a line's badge data is (missing, half-formed, its art not loaded yet), the badge area draws a word, a
+// picture or nothing: never empty brackets, a bare chip, or a hole the width of a word
+#[test]
+fn a_row_with_missing_or_loading_badge_data_draws_no_empty_brackets_or_chip() {
+  use crate::model::message::Kind as K;
+  let odd: [&[(&str, &str)]; 8] = [
+    &[("", "")],
+    &[("subscriber", "")],
+    &[("subscriber", "0")],
+    &[("subscriber", "x"), ("subscriber", "-3")],
+    &[("badge", "1"), ("first-msg", "1")],
+    &[("member", ""), ("verified", ""), ("moderator", "")],
+    &[("enchantedbigboiboxers", "1")],
+    &[("subscriber", "3"), ("subscriber", "3"), ("vip", "1")],
+  ];
+  for platform in [Platform::Kick, Platform::Twitch, Platform::Youtube] {
+    for badges in odd {
+      let mut res = Res::new(1.0);
+      let mut m = Message::system(1, platform, "x");
+      m.kind = K::Chat;
+      m.user_id = "42".into();
+      m.nick = "bob".into();
+      m.login = "bob".into();
+      m.body = "hi".into();
+      m.badges = badges.iter().map(|(a, b)| ((*a).into(), (*b).into())).collect();
+      let l = layout_row(&mut res, "c", &m, 0, 600, NO_OPTS);
+      let head = &l.text[..l.nick.start.min(l.text.len())];
+      for bad in ["()", "( )", "[]", "[ ]", "{}"] {
+        assert!(!head.contains(bad), "{platform:?} {badges:?}: {head:?}");
+      }
+      // a chip is ` word `: no run of spaces wider than one chip's own pair, so no chip with nothing in it
+      assert!(!head.contains("   "), "{platform:?} {badges:?}: {head:?}");
+    }
+  }
+}
