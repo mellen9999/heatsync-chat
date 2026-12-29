@@ -456,7 +456,10 @@ mod tests {
         .collect()
     };
     use Link::*;
-    assert_eq!(acts(&app, Info::default()), [Act::Open(Chatter), Act::Open(Page(Platform::Kick))]);
+    assert_eq!(
+      acts(&app, Info::default()),
+      [Act::Open(Chatter), Act::Open(Page(Platform::Kick)), Act::Open(Follow(Platform::Kick))]
+    );
     let known = Info {
       registered: true,
       username: Some("kim".into()),
@@ -465,7 +468,15 @@ mod tests {
     };
     assert_eq!(
       acts(&app, known),
-      [Act::Open(Profile), Act::Open(Chatter), Act::Open(Page(Platform::Kick)), Act::Open(Page(Platform::Twitch))]
+      [
+        Act::Open(Profile),
+        Act::Open(Chatter),
+        Act::Open(Page(Platform::Kick)),
+        Act::Open(Page(Platform::Twitch)),
+        // follow where they are: kick and twitch, not youtube (no page for it)
+        Act::Open(Follow(Platform::Twitch)),
+        Act::Open(Follow(Platform::Kick)),
+      ]
     );
   }
 

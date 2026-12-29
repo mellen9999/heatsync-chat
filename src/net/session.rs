@@ -904,8 +904,22 @@ async fn followers_mins(http: &reqwest::Client, chan: &str, refused: Option<&Ref
   super::kickroom::follow_mins(http, chan).await
 }
 
+// kick's refusal as the row says it: for a room that takes only followers, the way to follow (its page, a link
+// in the row) comes after the words
+fn kick_refusal_words(why: String, room: &str, followers: bool) -> String {
+  match followers {
+    true => crate::model::cardlinks::follow_words(Platform::Kick, room)
+      .map_or_else(|| why.clone(), |w| format!("{why} · {w}")),
+    false => why,
+  }
+}
+
 // what a kick leg's end means to the app, whichever way it went out. `mins`: the room's followers-only minimum
 fn kick_done(out: &Out, send: Option<Box<str>>, chan: Box<str>, refused: Option<Refused>, mins: Option<u32>) {
+  // asked of kick's own words, before they are re-said with the minimum (the page to follow on goes after them)
+  let followers = refused
+    .as_ref()
+    .is_some_and(|r| crate::model::lock::from_kick(&r.why) == Some(crate::model::lock::Cause::Followers));
   // a followers-only refusal says how long the room asks to have followed, when that is known
   let refused = refused.map(|mut r| {
     r.why = crate::model::lock::kick_told(&r.why, mins).0;
@@ -930,6 +944,7 @@ fn kick_done(out: &Out, send: Option<Box<str>>, chan: Box<str>, refused: Option<
       out.send(NetEvent::NeedsLink(Platform::Kick, chan, why));
       return;
     }
+    let why = kick_refusal_words(why, &chan, followers);
     let m = Message::system(now_ms(), Platform::Kick, f("net1.session.not_sent_kick", &[("why", &why)]));
     out.send(NetEvent::Relay { platform: Platform::Kick, key: chan, msgs: vec![m], history: false });
   }
@@ -968,6 +983,23 @@ mod tests {
   use super::*;
   use std::sync::atomic::{AtomicBool, Ordering};
   use tokio::sync::mpsc::unbounded_channel;
+
+  // a kick room that takes only followers says where to follow after its words; any other refusal is as it was
+  #[test]
+  fn a_followers_only_refusal_from_kick_names_the_page_to_follow_on() {
+    assert_eq!(
+      kick_refusal_words("followers only chat is on (403)".into(), "Zq-7", true),
+      "followers only chat is on (403) · follow on kick: https://kick.com/zq-7"
+    );
+    for other in ["you are banned (403)", "slow mode (429)", "subscribers only (403)"] {
+      assert_eq!(kick_refusal_words(other.into(), "zq-7", false), other);
+    }
+    assert_eq!(
+      kick_refusal_words("followers only (403)".into(), "a/b", true),
+      "followers only (403)",
+      "a hostile room: no page"
+    );
+  }
 
   pub(super) type Rig = (State, std::sync::mpsc::Receiver<NetEvent>, UnboundedReceiver<irc::Cmd>);
 

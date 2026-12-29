@@ -361,7 +361,13 @@ pub fn to_chat(l: &Line) -> Option<(Box<str>, Chat)> {
     }
     "NOTICE" => {
       let id = l.tag("msg-id");
-      let text = crate::model::notice::plain(id.as_deref(), l.trailing()?);
+      let mut text = crate::model::notice::plain(id.as_deref(), l.trailing()?);
+      // a room that takes only followers: the same line says where to follow (its page, a link in the row)
+      if id.as_deref().is_some_and(|i| i.starts_with("msg_followersonly"))
+        && let Some(w) = crate::model::cardlinks::follow_words(Platform::Twitch, &ch)
+      {
+        text = format!("{text} · {w}");
+      }
       let m = Message::system(ts_of(l), Platform::Twitch, clamp(&text, MAX_BODY));
       match unbanned(id.as_deref(), l.trailing()?) {
         Some(login) => Chat::Unban(login, m),
@@ -1122,6 +1128,20 @@ mod tests {
     assert!(matches!(to_chat(&l), Some((_, Chat::Unban(..)))));
     let l = parse("@msg-id=slow_off :tmi.twitch.tv NOTICE #c :This room is no longer in slow mode.").unwrap();
     assert!(matches!(to_chat(&l), Some((_, Chat::Msg(_)))));
+  }
+
+  // a room that takes only followers: the refusal line says where to follow, as words with the page in them
+  #[test]
+  fn a_followers_only_notice_names_the_page_to_follow_on() {
+    for id in ["msg_followersonly", "msg_followersonly_followed", "msg_followersonly_zero"] {
+      let raw = format!("@msg-id={id} :tmi.twitch.tv NOTICE #Zq_7 :This room is in followers-only mode.");
+      let Some((_, Chat::Msg(m))) = to_chat(&parse(&raw).unwrap()) else { panic!("{id}") };
+      assert!(m.body.ends_with(" · follow on twitch: https://www.twitch.tv/zq_7"), "{id}: {}", m.body);
+    }
+    // any other refusal is as it was
+    let l = parse("@msg-id=msg_subsonly :tmi.twitch.tv NOTICE #zq_7 :subs only").unwrap();
+    let Some((_, Chat::Msg(m))) = to_chat(&l) else { panic!() };
+    assert!(!m.body.contains("https://"), "{}", m.body);
   }
 
   #[test]

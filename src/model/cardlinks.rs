@@ -1,15 +1,20 @@
 // where a user card can send you: their heatsync profile, their chatter page (public, no login), and their
 // own page on each platform they are known on (the shared card model's nav row, client/card/card-render.js).
+// "follow on twitch", "follow on kick" and "subscribe on youtube" are that same page said as what to do there: the
+// person follows or subscribes themselves, no follow api, no scope, nothing sent to heatsync.
 // every address is built here from names that passed their platform's own rule, never from a server string
 use super::card::Info;
 use super::ident;
 use super::message::Platform;
+use crate::i18n::t;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Link {
   Profile,
   Chatter,
   Page(Platform),
+  // the page above, as the thing to do on it
+  Follow(Platform),
 }
 
 impl Link {
@@ -21,6 +26,9 @@ impl Link {
       Link::Page(Platform::Twitch) => "app.card.link_twitch",
       Link::Page(Platform::Kick) => "app.card.link_kick",
       Link::Page(Platform::Youtube) => "app.card.link_youtube",
+      Link::Follow(Platform::Twitch) => "app.card.follow_twitch",
+      Link::Follow(Platform::Kick) => "app.card.follow_kick",
+      Link::Follow(Platform::Youtube) => "app.card.subscribe_youtube",
     }
   }
 }
@@ -69,7 +77,7 @@ pub fn url(l: Link, platform: Platform, login: &str, user_id: &str, info: Option
       }?;
       Some(format!("{}/chatter/{}/{}", crate::net::ORIGIN, platform.name(), seg(&who)))
     }
-    Link::Page(p) => {
+    Link::Page(p) | Link::Follow(p) => {
       let n = page_name(p, login, user_id, platform, info)?;
       Some(match p {
         Platform::Twitch => format!("https://www.twitch.tv/{}", seg(&n)),
@@ -81,13 +89,26 @@ pub fn url(l: Link, platform: Platform, login: &str, user_id: &str, info: Option
   }
 }
 
-// the rows a card offers, in order: profile, chatter page, then the person's own platform first, then the others
+// the rows a card offers, in order: profile, chatter page, then the person's own platform first, then the others,
+// then what to do on each of those pages (follow, subscribe) in the same order
 pub fn links(platform: Platform, login: &str, user_id: &str, info: Option<&Info>) -> Vec<Link> {
-  let mut order = vec![Link::Profile, Link::Chatter, Link::Page(platform)];
-  order.extend(
-    [Platform::Twitch, Platform::Kick, Platform::Youtube].into_iter().filter(|p| *p != platform).map(Link::Page),
-  );
+  let mut pages = vec![platform];
+  pages.extend([Platform::Twitch, Platform::Kick, Platform::Youtube].into_iter().filter(|p| *p != platform));
+  let mut order = vec![Link::Profile, Link::Chatter];
+  order.extend(pages.iter().copied().map(Link::Page));
+  order.extend([Platform::Twitch, Platform::Kick, Platform::Youtube].into_iter().map(Link::Follow));
   order.into_iter().filter(|l| url(*l, platform, login, user_id, info).is_some()).collect()
+}
+
+// a refused line's words for a followers-only room: the way to follow, as `follow on kick: https://kick.com/room`.
+// the room is a name that passed its platform's rule or there are no words (youtube has no followers-only mode)
+pub fn follow_words(platform: Platform, room: &str) -> Option<String> {
+  if platform == Platform::Youtube {
+    return None;
+  }
+  let link = Link::Follow(platform);
+  let addr = url(link, platform, room, "", None)?;
+  Some(format!("{}: {addr}", t(link.label())))
 }
 
 // the other platforms' pages offered right after a heatsync follow: the twitch and kick accounts the card already
@@ -188,10 +209,16 @@ mod tests {
         Link::Chatter,
         Link::Page(Platform::Kick),
         Link::Page(Platform::Twitch),
-        Link::Page(Platform::Youtube)
+        Link::Page(Platform::Youtube),
+        Link::Follow(Platform::Twitch),
+        Link::Follow(Platform::Kick),
+        Link::Follow(Platform::Youtube)
       ]
     );
-    assert_eq!(links(Platform::Twitch, "bob", "", None), [Link::Chatter, Link::Page(Platform::Twitch)]);
+    assert_eq!(
+      links(Platform::Twitch, "bob", "", None),
+      [Link::Chatter, Link::Page(Platform::Twitch), Link::Follow(Platform::Twitch)]
+    );
   }
 
   #[test]
@@ -221,5 +248,41 @@ mod tests {
       let tail = u.strip_prefix("https://kick.com/").or_else(|| u.strip_prefix("https://www.twitch.tv/")).unwrap();
       assert!(!tail.contains(['/', '?', '#', ' ']) && !tail.contains("%%"), "{u}");
     }
+  }
+
+  // follow on twitch / follow on kick / subscribe on youtube open the person's own page, for the platforms the card
+  // names a page on and no others
+  #[test]
+  fn a_follow_row_opens_the_own_page_and_only_where_the_card_has_one() {
+    let i = info();
+    let got = |l, p, login: &str, i: Option<&Info>| url(l, p, login, "", i);
+    assert_eq!(
+      got(Link::Follow(Platform::Twitch), Platform::Twitch, "Bob", None).as_deref(),
+      Some("https://www.twitch.tv/bob")
+    );
+    assert_eq!(got(Link::Follow(Platform::Kick), Platform::Kick, "sov", None).as_deref(), Some("https://kick.com/sov"));
+    assert_eq!(
+      got(Link::Follow(Platform::Youtube), Platform::Kick, "sov", Some(&i)).as_deref(),
+      Some("https://www.youtube.com/%40alice")
+    );
+    assert_eq!(got(Link::Follow(Platform::Kick), Platform::Twitch, "bob", Some(&i)), None, "no kick page known");
+    assert_eq!(got(Link::Follow(Platform::Twitch), Platform::Twitch, "a/b", None), None, "a hostile name is no row");
+    // the same address as the page row, so the two can never disagree
+    for p in [Platform::Twitch, Platform::Kick, Platform::Youtube] {
+      assert_eq!(
+        got(Link::Follow(p), Platform::Kick, "sov", Some(&i)),
+        got(Link::Page(p), Platform::Kick, "sov", Some(&i))
+      );
+    }
+  }
+
+  // a followers-only refusal says where to follow, as words with the address in them (a link in the row)
+  #[test]
+  fn a_followers_only_refusal_names_the_page_to_follow_on() {
+    assert_eq!(follow_words(Platform::Twitch, "Zq7").as_deref(), Some("follow on twitch: https://www.twitch.tv/zq7"));
+    assert_eq!(follow_words(Platform::Kick, "zq-7").as_deref(), Some("follow on kick: https://kick.com/zq-7"));
+    assert_eq!(follow_words(Platform::Kick, "a/../b"), None);
+    assert_eq!(follow_words(Platform::Twitch, ""), None);
+    assert_eq!(follow_words(Platform::Youtube, "@zq7"), None, "youtube has no followers-only room");
   }
 }
