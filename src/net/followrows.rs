@@ -7,7 +7,7 @@
 // one poll at a time, about every 30s (a go-live is heard that late at most), the first soon after start, slower after
 // a refusal or a busy twitch.
 // twitch's list holds live streams only, so a category set before going live is read apart, from every followed channel's own page (Get Followed Channels, then Get Channel Information a hundred at a time),
-// about once a minute: the switch heatsync's server tells a signed-in account the moment the streamer makes it
+// about every 30s: the switch heatsync's server tells a signed-in account the moment the streamer makes it
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -60,7 +60,7 @@ impl Default for Pace {
     Pace {
       first: Duration::from_secs(15),
       every: Duration::from_secs(30),
-      games: Duration::from_secs(60),
+      games: Duration::from_secs(30),
       idle: Duration::from_secs(30),
       ask_again: Duration::from_secs(600),
       cap: Duration::from_secs(600),
@@ -294,10 +294,11 @@ pub async fn run<A: Fn() -> bool>(mut rows: Rows<A>, hs: UnboundedSender<hs_ws::
       }
     }
     let mut frames = d.frames;
-    // the channels' own categories: with the stream list's first answer, then once a minute
+    // the channels' own categories: with the stream list's first answer, then every 30s. a switch into a go-live of
+    // this same cycle is told ahead of it
     if d.active && games_at.is_none_or(|at| at.elapsed() >= rows.pace.games) {
       games_at = Some(Instant::now());
-      frames.extend(rows.games().await);
+      frames = followrows::in_order(frames, rows.games().await);
     }
     if !d.active {
       games_at = None;
@@ -559,12 +560,12 @@ mod tests {
   }
 
   // the extension hears a go-live the moment heatsync's server pushes it; a device with no heatsync login only hears it at
-  // its next read of twitch's list, so that gap is the wait: no more than half a minute, the category pages a minute
+  // its next read of twitch's list, so that gap is the wait: no more than half a minute, the category pages the same
   #[test]
   fn a_go_live_is_heard_within_half_a_minute_of_twitchs_list_showing_it() {
     let p = Pace::default();
     assert!(p.every <= Duration::from_secs(30), "{:?}", p.every);
-    assert!(p.games <= Duration::from_secs(60), "{:?}", p.games);
+    assert!(p.games <= Duration::from_secs(30), "{:?}", p.games);
     assert!(p.first <= Duration::from_secs(15));
   }
 

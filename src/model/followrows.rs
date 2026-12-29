@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 use super::ident;
-use super::stream_events::clean;
+use super::stream_events::{clean, title};
 
 // most live follows read in one poll (10 pages of 100): a poll that runs into it is partial, and says nobody left
 pub const MAX_LIVE: usize = 1000;
@@ -43,7 +43,7 @@ pub fn parse_page(v: &Value) -> Option<Page> {
       let name = text(s, "user_name");
       let row = Row {
         game: text(s, "game_name"),
-        title: text(s, "title"),
+        title: title(s.get("title").and_then(Value::as_str).unwrap_or("")),
         name: if name.eq_ignore_ascii_case(&login) { name } else { "".into() },
         id: id.unwrap_or("").into(),
       };
@@ -125,6 +125,18 @@ impl Tracker {
   }
 }
 
+// one cycle's frames, the live list's and the channels' own pages': a category set before going live is read on the
+// same cycle that finds the stream, and it came first (the extension's order: "switched to X", then "went live — X").
+// so a switch to the game a channel went live with is told ahead of that go-live; every other frame keeps its place
+pub fn in_order(live: Vec<Value>, pages: Vec<Value>) -> Vec<Value> {
+  let key = |f: &Value, k: &str| f.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+  let went: Vec<(String, String)> =
+    live.iter().filter(|f| f["type"] == "follow:stream:online").map(|f| (key(f, "channel"), key(f, "game"))).collect();
+  let (before, after): (Vec<Value>, Vec<Value>) =
+    pages.into_iter().partition(|f| went.contains(&(key(f, "channel"), key(f, "game"))));
+  before.into_iter().chain(live).chain(after).collect()
+}
+
 // most follows whose game is read (twitch lets nobody follow more than 2000)
 pub const MAX_FOLLOWS: usize = 2000;
 
@@ -161,7 +173,7 @@ pub fn parse_channels(v: &Value) -> Option<Vec<(Box<str>, Row)>> {
         let name = text(s, "broadcaster_name");
         let row = Row {
           game: text(s, "game_name"),
-          title: text(s, "title"),
+          title: title(s.get("title").and_then(Value::as_str).unwrap_or("")),
           name: if name.eq_ignore_ascii_case(&login) { name } else { "".into() },
           id: id.unwrap_or("").into(),
         };
@@ -324,6 +336,28 @@ mod tests {
     assert!(g.step(chans(&[("b_2", "Slots")]), true).is_empty(), "left the book, so back as a new channel");
   }
 
+  // heller, 12-29: Dune -> Stonewards offline, live on Stonewards 22s later, then WARDOGS. the page read and the live list
+  // meet on one cycle: the switch is told before the go-live it led into, a later switch after it
+  #[test]
+  fn an_offline_switch_into_a_go_live_comes_first_and_a_later_switch_stays_after() {
+    let mut t = Tracker::default();
+    let mut g = Games::default();
+    t.step(poll(&[("other", "Go")]), true);
+    g.step(chans(&[("heller", "Dune"), ("other", "Go")]), true);
+    let cycle = |t: &mut Tracker, g: &mut Games, live: &[(&str, &str)], now: &[(&str, &str)]| {
+      in_order(t.step(poll(live), true), g.step(chans(now), true))
+    };
+    let f =
+      cycle(&mut t, &mut g, &[("other", "Go"), ("heller", "Stonewards")], &[("heller", "Stonewards"), ("other", "Go")]);
+    assert_eq!(kinds(&f), ["follow:stream:update heller Stonewards", "follow:stream:online heller Stonewards"]);
+    assert_eq!(f[0]["prevGame"], "Dune");
+    let f = cycle(&mut t, &mut g, &[("other", "Go"), ("heller", "WARDOGS")], &[("heller", "WARDOGS"), ("other", "Go")]);
+    // both lists say it; the gate (stream_events::Gate) shows the same words once
+    assert_eq!(kinds(&f), ["follow:stream:update heller WARDOGS", "follow:stream:update heller WARDOGS"]);
+    assert_eq!(f[0].get("by"), None);
+    assert_eq!(f[1]["by"], "channel");
+  }
+
   #[test]
   fn a_reset_makes_the_next_game_read_a_baseline_again() {
     let mut g = Games::default();
@@ -353,6 +387,21 @@ mod tests {
     assert_eq!((&*rows[0].0, &*rows[0].1.name, &*rows[0].1.id), ("alpha", "Alpha", "5"));
     assert!(!rows[0].1.game.contains('\n'));
     assert!(parse_channels(&Value::Null).is_none());
+  }
+
+  // twitch lets a title run to 140: a go-live row shows it whole, never cut at a game name's 100
+  #[test]
+  fn a_long_stream_title_is_kept_to_twitchs_own_cap() {
+    let t = format!("{} !starforge !build", "word ".repeat(24));
+    assert!((100..=140).contains(&t.chars().count()));
+    let page = json!({"data": [{"user_login": "alpha", "game_name": "Go", "title": &t, "type": "live"}]});
+    let (rows, _) = parse_page(&page).unwrap();
+    assert_eq!(&*rows[0].1.title, t.as_str());
+    let chans = json!({"data": [{"broadcaster_login": "alpha", "game_name": "Go", "title": &t}]});
+    assert_eq!(&*parse_channels(&chans).unwrap()[0].1.title, t.as_str());
+    let long = "x".repeat(300);
+    let page = json!({"data": [{"user_login": "alpha", "title": &long, "type": "live"}]});
+    assert_eq!(parse_page(&page).unwrap().0[0].1.title.chars().count(), 140);
   }
 
   #[test]
