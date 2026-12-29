@@ -7,7 +7,7 @@ use super::overlay::Overlay;
 use super::screen::Page;
 use super::temp::overlaps;
 use super::{App, SCROLLBACK, Tab};
-use crate::model::chan::{Act, Cmd as ChanCmd, Form, Spec};
+use crate::model::chan::{Act, Cmd as ChanCmd, Form, Spec, Stop};
 use crate::model::layout_link;
 use crate::model::message::{Kind as MsgKind, Platform};
 use crate::model::settings::Side;
@@ -63,7 +63,7 @@ impl App {
   pub fn edit_pick(&mut self, i: usize, label: &str) {
     let labels = self.edit_labels(i);
     let at = labels.iter().position(|l| l == label).unwrap_or_else(|| panic!("{label} in {labels:?}"));
-    self.form.as_mut().unwrap().focus = 3 + at;
+    self.form.as_mut().unwrap().go(crate::model::chan::Stop::Act(at));
     self.form_key(Key::Named(NamedKey::Enter), None);
   }
 }
@@ -724,8 +724,8 @@ impl App {
   pub(super) fn form_key(&mut self, key: Key<&str>, text: Option<&str>) {
     let (ctrl, shift, alt) = (self.mods.control_key(), self.mods.shift_key(), self.mods.alt_key());
     let Some(f) = self.form.as_mut() else { return };
-    // on a button the letters are keys, not text: j l next, k h back, enter or space runs it
-    if let (Some(_), Key::Character(c)) = (f.act(), &key)
+    // on a + or a button the letters are keys, not text: j l next, k h back, enter or space runs it
+    if let (true, Key::Character(c)) = (f.on_button(), &key)
       && !ctrl
       && !alt
     {
@@ -739,9 +739,20 @@ impl App {
     }
     match key {
       Key::Named(NamedKey::Escape) => return self.close_form(),
+      Key::Named(NamedKey::Space | NamedKey::Enter) if matches!(f.at(), Stop::Plus(_)) => {
+        if let Stop::Plus(p) = f.at() {
+          f.add_extra(p);
+        }
+      }
       Key::Named(NamedKey::Space) if f.act().is_some() => return self.form_act(),
       Key::Named(NamedKey::Enter) if f.act().is_some() => return self.form_act(),
       Key::Named(NamedKey::Enter) => return self.submit_form(),
+      // backspace in an empty extra row takes the row away
+      Key::Named(NamedKey::Backspace) if matches!(f.at(), Stop::Extra(k) if f.extras[k].1.text.is_empty()) => {
+        if let Stop::Extra(k) = f.at() {
+          f.drop_extra(k);
+        }
+      }
       Key::Named(NamedKey::Tab) => f.cycle(shift),
       Key::Named(NamedKey::ArrowDown) => f.cycle(false),
       Key::Named(NamedKey::ArrowUp) => f.cycle(true),
@@ -759,8 +770,9 @@ impl App {
 
   fn form_geo(&mut self) -> form::Geo {
     let em = self.res.text.em();
-    let n = self.form.as_ref().map_or(0, |f| f.acts.len());
-    form::geo(self.chat_area(), self.res.text.line_px as i32, em, n)
+    let (n, extras) =
+      self.form.as_ref().map_or((0, Vec::new()), |f| (f.acts.len(), f.extras.iter().map(|e| e.0).collect()));
+    form::geo(self.chat_area(), self.res.text.line_px as i32, em, n, &extras)
   }
 
   pub(super) fn form_at(&mut self) -> Option<Hit> {
@@ -779,18 +791,31 @@ impl App {
     }
   }
 
+  fn form_go(&mut self, to: Stop) {
+    if let Some(f) = &mut self.form {
+      f.go(to);
+    }
+    self.wake();
+  }
+
   pub(super) fn form_click(&mut self) {
     match self.form_at() {
-      Some(Hit::Field(i)) => {
+      Some(Hit::Field(i)) => self.form_go(Stop::Field(i)),
+      Some(Hit::Extra(k)) => self.form_go(Stop::Extra(k)),
+      Some(Hit::Plus(p)) => {
         if let Some(f) = &mut self.form {
-          f.focus = i;
+          f.add_extra(p);
+        }
+        self.wake();
+      }
+      Some(Hit::Drop(k)) => {
+        if let Some(f) = &mut self.form {
+          f.drop_extra(k);
         }
         self.wake();
       }
       Some(Hit::Act(i)) => {
-        if let Some(f) = &mut self.form {
-          f.focus = 3 + i;
-        }
+        self.form_go(Stop::Act(i));
         self.form_act();
       }
       Some(Hit::Ok) => self.submit_form(),

@@ -743,18 +743,18 @@ fn headless_tab_menu_is_edit_watch_remove() {
   let names: Vec<_> = f.acts.iter().map(|a| a.1.as_str()).collect();
   assert!(names.contains(&"summary") && !names.contains(&"watch"), "watch left the form: {names:?}");
   assert!(names.contains(&"bell: default") && names.contains(&"mute pings"), "per-tab actions live here: {names:?}");
-  // tab walks past the three fields onto the buttons; hjkl move there, enter runs
-  for _ in 0..3 {
+  // tab walks past the three fields and their + onto the buttons; hjkl move there, enter runs
+  for _ in 0..6 {
     app.form_key(Key::Named(NamedKey::Tab), None);
   }
-  let at = |app: &App| app.form.as_ref().map(|f| f.focus);
-  assert_eq!(at(&app), Some(3));
+  let at = |app: &App| app.form.as_ref().map(|f| f.at());
+  assert_eq!(at(&app), Some(crate::model::chan::Stop::Act(0)));
   app.form_key(Key::Character("j"), Some("j"));
-  assert_eq!(at(&app), Some(4));
+  assert_eq!(at(&app), Some(crate::model::chan::Stop::Act(1)));
   app.form_key(Key::Character("k"), Some("k"));
-  assert_eq!(at(&app), Some(3));
+  assert_eq!(at(&app), Some(crate::model::chan::Stop::Act(0)));
   let sum = app.form.as_ref().unwrap().acts.iter().position(|a| a.0 == crate::model::chan::Act::Summary).unwrap();
-  app.form.as_mut().unwrap().focus = 3 + sum;
+  app.form.as_mut().unwrap().go(crate::model::chan::Stop::Act(sum));
   app.redraw();
   crate::bench::dump(&app.canvas);
   app.form_key(Key::Named(NamedKey::Enter), None);
@@ -1224,4 +1224,60 @@ fn headless_a_tab_of_several_channels_is_its_name_alone() {
   }
   let whispers = app.tabs.iter().find(|t| t.kind == Kind::Whispers).unwrap();
   assert_eq!(whispers.bar_name(), Kind::Whispers.label(), "a built-in tab is its kind's word");
+}
+
+// the edit panel: + under a platform adds a row for one more channel, enter on it (or a click) does the same, saving
+// keeps the old legs and gains the new one; the panel never says "tab next" or "hjkl"
+#[test]
+fn the_edit_panel_adds_a_channel_with_the_plus_and_has_no_key_hints() {
+  use crate::model::chan::Stop;
+  let mut app = App::new(Net::tap().0, vec!["fo_one".into(), "x_q".into()], false);
+  app.resized(900, 600);
+  let i = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+  let before = app.tabs[i].sources.clone();
+  app.open_form(Some(i));
+  // tab: twitch field, then its +
+  app.form_key(Key::Named(NamedKey::Tab), None);
+  assert_eq!(app.form.as_ref().unwrap().at(), Stop::Plus(0));
+  // letters are keys on a +, not text
+  app.form_key(Key::Character("x"), Some("x"));
+  assert!(app.form.as_ref().unwrap().extras.is_empty() && app.form.as_ref().unwrap().fields[0].text == "fo_one");
+  app.form_key(Key::Named(NamedKey::Enter), None);
+  let f = app.form.as_ref().unwrap();
+  assert_eq!(f.extras.len(), 1, "enter on the + adds a row");
+  assert_eq!(f.at(), Stop::Extra(0), "and stands in it");
+  for c in "new_leg".chars() {
+    let s = c.to_string();
+    app.form_key(Key::Character(&s), Some(&s));
+  }
+  app.redraw();
+  app.form_key(Key::Named(NamedKey::Enter), None);
+  assert!(app.form.is_none(), "enter saves");
+  let now = &app.tabs.iter().find(|t| &*t.name == "fo_one").unwrap().sources;
+  for s in &before {
+    assert!(now.contains(s), "the old leg {s:?} is kept");
+  }
+  assert!(now.iter().any(|s| &*s.1 == "new_leg"), "the new one is added: {now:?}");
+}
+
+#[test]
+fn backspace_in_an_empty_extra_row_takes_it_away() {
+  let mut app = App::new(Net::tap().0, vec!["fo_one".into(), "x_q".into()], false);
+  app.resized(900, 600);
+  let i = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+  app.open_form(Some(i));
+  app.form.as_mut().unwrap().add_extra(0);
+  app.form_key(Key::Named(NamedKey::Backspace), None);
+  let f = app.form.as_ref().unwrap();
+  assert!(f.extras.is_empty());
+  assert_eq!(f.at(), crate::model::chan::Stop::Field(0));
+}
+
+#[test]
+fn the_edit_panel_prints_no_key_hint_line() {
+  for i in 0..crate::i18n::lang::CODES.len() {
+    for k in ["ui.form.hint_buttons", "ui.form.hint_fields", "ui.form.hint_more"] {
+      assert!(crate::i18n::raw(i, k).is_none(), "{} still has {k}", crate::i18n::lang::CODES[i]);
+    }
+  }
 }

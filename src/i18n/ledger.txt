@@ -2253,9 +2253,6 @@ ui.chat.media_hidden	debf4d19	6f4518eb
 ui.chat.resolving	6d8eebd0	4c7395cf
 ui.form.add	3b391274	23cd3d7b
 ui.form.cancel	066e9c1b	8c93daf8
-ui.form.hint_buttons	af8f1cc0	c918a44c
-ui.form.hint_fields	d6b6a338	e427696f
-ui.form.hint_more	8907bfea	58bafb76
 ui.form.hold_name	981f5867	ccf257b4
 ui.form.hold_youtube	f73db61c	21fbb732
 ui.form.save	ccff7e48	99d84ce9

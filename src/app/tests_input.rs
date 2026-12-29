@@ -901,7 +901,7 @@ fn on_button() -> App {
   app.redraw();
   let mut f = crate::model::chan::Form::new(None, &crate::model::chan::Spec::default());
   f.acts.push((crate::model::chan::Act::Mute, "mute".into()));
-  f.focus = 3;
+  f.go(crate::model::chan::Stop::Act(0));
   app.form = Some(f);
   app
 }
@@ -924,7 +924,7 @@ fn editing_keys_on_a_form_button_change_nothing_and_do_not_panic() {
     app.on_key(Key::Character(c), Some(c));
   }
   let f = app.form.as_ref().expect("form stays open");
-  assert_eq!(f.focus, 3);
+  assert_eq!(f.at(), crate::model::chan::Stop::Act(0));
   assert!(f.fields.iter().all(|l| l.text.is_empty()));
 }
 

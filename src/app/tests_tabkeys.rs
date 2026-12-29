@@ -40,7 +40,7 @@ fn alt_m_opens_the_menu_and_enter_on_edit_opens_the_panel() {
   let f = app.form.as_ref().expect("edit opens the panel");
   assert_eq!(app.form_tab(), Some(app.active));
   // tab walks every field and every button, round to the start; esc backs out
-  let n = 3 + f.acts.len();
+  let n = f.stops().len();
   let mut seen = std::collections::HashSet::new();
   for _ in 0..n {
     seen.insert(app.form.as_ref().unwrap().focus);

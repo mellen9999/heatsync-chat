@@ -201,9 +201,15 @@ fn words(field: &str) -> impl Iterator<Item = &str> {
 }
 
 impl Spec {
-  // clean what was typed and apply the charset gates (twitch [a-z0-9_], kick adds `-`, 1-25). each field takes
-  // several channels, the first is the primary: the caps and the one-tab-per-channel rule hold for all of them
+  // clean what was typed and apply the charset gates (twitch [a-z0-9_], kick adds `-`, 1-25). a field may still hold
+  // several channels (words), the first is the primary: the caps and the one-tab-per-channel rule hold for all of them
   pub fn parse(twitch: &str, kick: &str, youtube: &str) -> Result<Spec, Err> {
+    Self::parse_with(twitch, kick, youtube, &[])
+  }
+
+  // `parse` plus the form's extra rows, each one channel of its platform (a blank row is skipped, as the ext does).
+  // an extra stays an extra even when its platform's own field is empty: saving never promotes it
+  pub fn parse_with(twitch: &str, kick: &str, youtube: &str, rows: &[(Platform, &str)]) -> Result<Spec, Err> {
     let mut primary: [String; 3] = Default::default();
     let mut more = Vec::new();
     // youtube first: its refusals (a video link, a bare handle's shape) are the more helpful ones
@@ -214,6 +220,12 @@ impl Spec {
         if n == 0 {
           primary[i] = v;
         } else if !v.is_empty() {
+          more.push((ORDER[i], v));
+        }
+      }
+      for (_, raw) in rows.iter().filter(|(p, _)| *p == ORDER[i]) {
+        let v = leg(ORDER[i], raw.trim())?;
+        if !v.is_empty() {
           more.push((ORDER[i], v));
         }
       }
@@ -453,50 +465,143 @@ pub enum Act {
   Predict,
 }
 
-// the add/edit form: three fields (twitch, kick, youtube), which one has focus, the last error
+// where the form's focus can stand, in tab order: a platform's field, its + , the extra rows under it; then the buttons
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stop {
+  Field(usize),
+  Plus(usize),
+  Extra(usize),
+  Act(usize),
+}
+
+// the add/edit form: a field per platform (twitch, kick, youtube) with a + at its end that adds a row under it for
+// one more channel of that platform, which stop has focus, the last error
 pub struct Form {
   pub fields: [Line; 3],
+  // the extra rows: (platform index, the row), kept in platform order, a new one last in its platform
+  pub extras: Vec<(usize, Line)>,
+  // an index into `stops()`: move it with `go`
   pub focus: usize,
   pub err: Option<&'static str>,
   // the first window of a run with no channels: a title and a line that say what to do
   pub welcome: bool,
   // Some(the tab's uid) while editing: a place in the list moves under an open form, a uid does not
   pub edit: Option<u64>,
-  // edit only: the buttons under the fields. focus 3.. lands on them (vim keys move there)
+  // edit only: the buttons under the fields
   pub acts: Vec<(Act, String)>,
+}
+
+fn line_of(text: &str) -> Line {
+  let mut l = Line::default();
+  l.set_text(text.to_owned());
+  l.end();
+  l
 }
 
 impl Form {
   pub fn new(edit: Option<u64>, spec: &Spec) -> Self {
-    let mut fields: [Line; 3] = Default::default();
-    for ((f, v), p) in fields.iter_mut().zip([&spec.twitch, &spec.kick, &spec.youtube]).zip(ORDER) {
-      // a channel per word: the tab's own, then the extras it holds on this platform
-      let own = (!v.is_empty()).then_some(v.as_str());
-      let text: Vec<&str> =
-        own.into_iter().chain(spec.more.iter().filter(|(mp, _)| *mp == p).map(|(_, m)| m.as_str())).collect();
-      f.set_text(text.join(" "));
-      f.end();
+    let fields = [&spec.twitch, &spec.kick, &spec.youtube].map(|v| line_of(v));
+    let mut extras = Vec::new();
+    for (i, p) in ORDER.into_iter().enumerate() {
+      extras.extend(spec.more.iter().filter(|(mp, _)| *mp == p).map(|(_, v)| (i, line_of(v))));
     }
-    Self { fields, focus: 0, err: None, welcome: false, edit, acts: Vec::new() }
+    Self { fields, extras, focus: 0, err: None, welcome: false, edit, acts: Vec::new() }
+  }
+
+  pub fn stops(&self) -> Vec<Stop> {
+    let mut v = Vec::with_capacity(6 + self.extras.len() + self.acts.len());
+    for p in 0..3 {
+      v.push(Stop::Field(p));
+      v.push(Stop::Plus(p));
+      v.extend(self.extras.iter().enumerate().filter(|(_, e)| e.0 == p).map(|(k, _)| Stop::Extra(k)));
+    }
+    v.extend((0..self.acts.len()).map(Stop::Act));
+    v
+  }
+
+  pub fn at(&self) -> Stop {
+    let s = self.stops();
+    s[self.focus.min(s.len() - 1)]
+  }
+
+  pub fn go(&mut self, to: Stop) {
+    if let Some(i) = self.stops().iter().position(|s| *s == to) {
+      self.focus = i;
+    }
   }
 
   pub fn cycle(&mut self, back: bool) {
-    let n = 3 + self.acts.len();
+    let n = self.stops().len();
     self.focus = (self.focus + if back { n - 1 } else { 1 }) % n;
   }
 
-  // the focused text field; none while focus is on a button
+  // the focused text field (a platform's own or an extra row); none while focus is on a + or a button
   pub fn field_mut(&mut self) -> Option<&mut Line> {
-    self.fields.get_mut(self.focus)
+    match self.at() {
+      Stop::Field(i) => self.fields.get_mut(i),
+      Stop::Extra(k) => self.extras.get_mut(k).map(|e| &mut e.1),
+      _ => None,
+    }
   }
 
   // the focused button, if focus is on one
   pub fn act(&self) -> Option<Act> {
-    self.focus.checked_sub(3).and_then(|i| self.acts.get(i)).map(|a| a.0)
+    match self.at() {
+      Stop::Act(i) => self.acts.get(i).map(|a| a.0),
+      _ => None,
+    }
+  }
+
+  // on a + or a button: letters are keys here, not text
+  pub fn on_button(&self) -> bool {
+    matches!(self.at(), Stop::Plus(_) | Stop::Act(_))
+  }
+
+  // can platform `p` take one more row: a tab holds MAX_LEGS channels in all and MAX_YOUTUBE_LEGS youtube ones
+  // (counted as the ext does: a filled field, plus every extra row)
+  pub fn full(&self, p: usize) -> Option<Err> {
+    let on =
+      |q: usize| usize::from(!self.fields[q].text.trim().is_empty()) + self.extras.iter().filter(|e| e.0 == q).count();
+    if (0..3).map(on).sum::<usize>() >= MAX_LEGS {
+      Some(Err::TooMany)
+    } else if p == 2 && on(2) >= MAX_YOUTUBE_LEGS {
+      Some(Err::TooManyYoutube)
+    } else {
+      None
+    }
+  }
+
+  // the cap that stops a + now, for the line under the rows
+  pub fn cap(&self) -> Option<Err> {
+    (0..3).find_map(|p| self.full(p))
+  }
+
+  // + : a new empty row under platform `p`'s rows, focused. false at the cap
+  pub fn add_extra(&mut self, p: usize) -> bool {
+    if self.full(p).is_some() {
+      return false;
+    }
+    let at = self.extras.iter().rposition(|e| e.0 <= p).map_or(0, |k| k + 1);
+    self.extras.insert(at, (p, Line::default()));
+    self.go(Stop::Extra(at));
+    true
+  }
+
+  // x (or backspace in an empty row): the row goes, focus lands on the row above it, or the platform's own field
+  pub fn drop_extra(&mut self, k: usize) {
+    if k >= self.extras.len() {
+      return;
+    }
+    let p = self.extras.remove(k).0;
+    match self.extras.iter().enumerate().rev().find(|(i, e)| e.0 == p && *i < k) {
+      Some((i, _)) => self.go(Stop::Extra(i)),
+      None => self.go(Stop::Field(p)),
+    }
   }
 
   pub fn spec(&self) -> Result<Spec, Err> {
-    Spec::parse(&self.fields[0].text, &self.fields[1].text, &self.fields[2].text)
+    let rows: Vec<(Platform, &str)> = self.extras.iter().map(|(p, l)| (ORDER[*p], l.text.as_str())).collect();
+    Spec::parse_with(&self.fields[0].text, &self.fields[1].text, &self.fields[2].text, &rows)
   }
 
   // validate against the other tabs
@@ -743,13 +848,75 @@ mod tests {
   }
 
   #[test]
-  fn the_form_shows_extras_beside_their_platform_and_reads_them_back() {
+  fn the_form_shows_extras_under_their_platform_and_reads_them_back() {
     let s = plus("a b", "k1 k2", "@yyy");
     let f = Form::new(Some(1), &s);
-    assert_eq!(f.fields[0].text, "a b");
-    assert_eq!(f.fields[1].text, "k1 k2");
+    assert_eq!(f.fields[0].text, "a");
+    assert_eq!(f.fields[1].text, "k1");
     assert_eq!(f.fields[2].text, "@yyy");
+    let rows: Vec<_> = f.extras.iter().map(|(p, l)| (*p, l.text.as_str())).collect();
+    assert_eq!(rows, [(0, "b"), (1, "k2")]);
     assert_eq!(f.spec(), Ok(s));
+  }
+
+  // a saved tab opens as it was kept: the primaries in their fields, every extra in a row, saved unchanged
+  #[test]
+  fn an_old_tab_opens_and_saves_unchanged() {
+    for line in ["fo_one", "fo_one kick:fo_one yt:@fors", "a kick:k1 +b +kick:k2 +yt:@yyy", "kick:k1 +x_q"] {
+      let s = Spec::from_line(line).unwrap();
+      let f = Form::new(Some(1), &s);
+      assert_eq!(f.spec(), Ok(s.clone()), "{line}");
+      assert_eq!(f.spec().unwrap().full_line(), s.full_line(), "{line}");
+    }
+    // an extra whose platform has no field of its own stays an extra
+    let s = Spec::from_line("kick:k1 +x_q").unwrap();
+    let f = Form::new(Some(1), &s);
+    assert_eq!(f.fields[0].text, "");
+    assert_eq!(f.extras.len(), 1);
+    assert_eq!(f.spec().unwrap().more, s.more);
+  }
+
+  #[test]
+  fn plus_adds_a_row_under_its_platform_and_reads_back() {
+    let mut f = Form::new(None, &sp("a", "k1", ""));
+    assert!(f.add_extra(0));
+    assert_eq!(f.at(), Stop::Extra(0), "the new row has focus");
+    f.field_mut().unwrap().insert("B_2");
+    assert!(f.add_extra(1));
+    f.field_mut().unwrap().insert("k2");
+    assert!(f.add_extra(0));
+    f.field_mut().unwrap().insert("c");
+    let s = f.spec().unwrap();
+    assert_eq!(
+      s.more,
+      [(Platform::Twitch, "b_2".into()), (Platform::Twitch, "c".into()), (Platform::Kick, "k2".into())]
+    );
+    // a blank row is skipped, not an error
+    assert!(f.add_extra(2));
+    assert_eq!(f.spec().unwrap().more.len(), 3);
+    // tab order: a platform's field, its +, its rows
+    let t = f.stops();
+    assert_eq!(&t[..4], [Stop::Field(0), Stop::Plus(0), Stop::Extra(0), Stop::Extra(1)]);
+  }
+
+  #[test]
+  fn plus_stops_at_the_caps_and_x_takes_a_row_away() {
+    let mut f = Form::new(None, &sp("a", "k1", "@yyy"));
+    for _ in 0..3 {
+      assert!(f.add_extra(0));
+    }
+    assert_eq!(f.full(0), Some(Err::TooMany));
+    assert!(!f.add_extra(0), "six channels is the most");
+    f.drop_extra(2);
+    assert_eq!(f.extras.len(), 2);
+    assert_eq!(f.at(), Stop::Extra(1), "focus lands on the row above");
+    f.drop_extra(0);
+    f.drop_extra(0);
+    assert_eq!(f.at(), Stop::Field(0), "or the platform's own field");
+    let mut y = Form::new(None, &sp("", "", "@yyy"));
+    assert!(y.add_extra(2));
+    assert_eq!(y.full(2), Some(Err::TooManyYoutube));
+    assert!(!y.add_extra(2));
   }
 
   #[test]
@@ -792,8 +959,8 @@ mod tests {
     assert_eq!(f.submit(&[sp("fo_one", "", "")]), Err(Err::TwitchExists));
     assert_eq!(f.submit(&[]), Ok(sp("fo_one", "", "")));
     f.cycle(true);
-    assert_eq!(f.focus, 2);
+    assert_eq!(f.at(), Stop::Plus(2), "back from the first field wraps to the last stop");
     f.cycle(false);
-    assert_eq!(f.focus, 0);
+    assert_eq!(f.at(), Stop::Field(0));
   }
 }

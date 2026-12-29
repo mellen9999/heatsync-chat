@@ -149,7 +149,7 @@ fn the_edit_panel_offers_popout_and_alt_o_asks_for_it_on_the_open_tab() {
   assert!(app.form_acts(i).iter().any(|a| a.0 == crate::model::chan::Act::Popout), "the edit panel has it");
   app.open_form(Some(i));
   let at = app.form.as_ref().unwrap().acts.iter().position(|a| a.0 == crate::model::chan::Act::Popout).unwrap();
-  app.form.as_mut().unwrap().focus = 3 + at;
+  app.form.as_mut().unwrap().go(crate::model::chan::Stop::Act(at));
   app.form_act();
   assert_eq!(app.pop_ask, Some(app.tabs[i].uid));
   app.pop_ask = None;

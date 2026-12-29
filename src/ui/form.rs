@@ -4,7 +4,7 @@ use super::canvas::{Canvas, Rect};
 use super::text::{Ink, Span, Text};
 use super::theme;
 use crate::i18n::t as t_;
-use crate::model::chan::Form;
+use crate::model::chan::{Form, Stop};
 
 const LABELS: [&str; 3] = ["twitch", "kick", "youtube"];
 // the greyed hint in an empty row
@@ -15,7 +15,14 @@ const PAD: i32 = 6;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hit {
+  // a platform's own field
   Field(usize),
+  // an extra row's field
+  Extra(usize),
+  // the + at the end of a platform's field: one more channel of it
+  Plus(usize),
+  // the x at the end of an extra row
+  Drop(usize),
   Act(usize),
   Ok,
   Cancel,
@@ -24,26 +31,34 @@ pub enum Hit {
 // lines the error (or the welcome hint) may take: a translation runs longer than the english one-liner
 const ERR_LINES: i32 = 2;
 
+// one row of fields: a platform's own (with its label and a +) or an extra under it (indented, with an x)
+pub struct Row {
+  pub plat: usize,
+  pub extra: Option<usize>,
+  pub label: Option<(i32, i32)>,
+  pub field: Rect,
+  pub knob: Rect,
+}
+
 pub struct Geo {
   pub panel: Rect,
   pub title: (i32, i32),
-  pub fields: [Rect; 3],
-  pub labels: [(i32, i32); 3],
+  pub rows: Vec<Row>,
   pub err: (i32, i32),
   pub acts: Vec<Rect>,
   pub ok: Rect,
   pub cancel: Rect,
-  pub hint: (i32, i32),
 }
 
-pub fn geo(area: Rect, line: i32, em: i32, n_acts: usize) -> Geo {
+// `extras`: the platform of each extra row, in the form's order (platform order)
+pub fn geo(area: Rect, line: i32, em: i32, n_acts: usize, extras: &[usize]) -> Geo {
   let row = line + 2 * PAD;
   let w = (em * 46).min(area.w - 2 * PAD).max(em * 20);
   let (abw, per) = (em * 14, ((w - 2 * PAD) / (em * 14 + PAD)).max(1) as usize);
   let act_rows = n_acts.div_ceil(per) as i32;
-  // title, 3 rows, error lines, action rows, buttons, hint
-  let h =
-    PAD + line + 2 * PAD + 3 * (row + PAD) + ERR_LINES * line + PAD + act_rows * (row + PAD) + row + PAD + line + PAD;
+  let n_rows = 3 + extras.len() as i32;
+  // title, a row per field, error lines, action rows, buttons
+  let h = PAD + line + 2 * PAD + n_rows * (row + PAD) + ERR_LINES * line + PAD + act_rows * (row + PAD) + row + PAD;
   let x = area.x + ((area.w - w) / 2).max(0);
   let y = area.y + ((area.h - h) / 3).max(0);
   let panel = Rect::new(x, y, w, h);
@@ -51,12 +66,19 @@ pub fn geo(area: Rect, line: i32, em: i32, n_acts: usize) -> Geo {
   let mut cy = y + PAD;
   let title = (x + PAD, cy);
   cy += line + 2 * PAD;
-  let mut fields = [Rect::new(0, 0, 0, 0); 3];
-  let mut labels = [(0, 0); 3];
-  for i in 0..3 {
-    labels[i] = (x + PAD, cy + PAD);
-    fields[i] = Rect::new(x + PAD + lw, cy, w - 2 * PAD - lw, row);
-    cy += row + PAD;
+  let mut rows = Vec::with_capacity(n_rows as usize);
+  let mut at = |plat: usize, extra: Option<usize>, cy: &mut i32| {
+    let field = Rect::new(x + PAD + lw, *cy, w - 2 * PAD - lw - row - PAD, row);
+    let knob = Rect::new(field.right() + PAD, *cy, row, row);
+    let label = extra.is_none().then_some((x + PAD, *cy + PAD));
+    rows.push(Row { plat, extra, label, field, knob });
+    *cy += row + PAD;
+  };
+  for p in 0..3 {
+    at(p, None, &mut cy);
+    for (k, _) in extras.iter().enumerate().filter(|(_, q)| **q == p) {
+      at(p, Some(k), &mut cy);
+    }
   }
   let err = (x + PAD, cy);
   cy += ERR_LINES * line + PAD;
@@ -67,8 +89,7 @@ pub fn geo(area: Rect, line: i32, em: i32, n_acts: usize) -> Geo {
   let bw = em * 10;
   let ok = Rect::new(x + PAD, cy, bw, row);
   let cancel = Rect::new(x + PAD + bw + PAD, cy, bw, row);
-  cy += row + PAD;
-  Geo { panel, title, fields, labels, err, acts, ok, cancel, hint: (x + PAD, cy) }
+  Geo { panel, title, rows, err, acts, ok, cancel }
 }
 
 pub fn hit(g: &Geo, x: i32, y: i32) -> Option<Hit> {
@@ -81,7 +102,15 @@ pub fn hit(g: &Geo, x: i32, y: i32) -> Option<Hit> {
   if let Some(i) = g.acts.iter().position(|r| r.contains(x, y)) {
     return Some(Hit::Act(i));
   }
-  g.fields.iter().position(|f| f.contains(x, y)).map(Hit::Field)
+  g.rows.iter().find_map(|r| {
+    if r.knob.contains(x, y) {
+      Some(r.extra.map_or(Hit::Plus(r.plat), Hit::Drop))
+    } else if r.field.contains(x, y) {
+      Some(r.extra.map_or(Hit::Field(r.plat), Hit::Extra))
+    } else {
+      None
+    }
+  })
 }
 
 pub(super) fn put(c: &mut Canvas, t: &mut Text, s: &str, at: (i32, i32), ink: u32, bold: bool, clip: Rect) {
@@ -136,37 +165,62 @@ pub(super) fn button(c: &mut Canvas, t: &mut Text, r: Rect, label: &str, on: boo
   put(c, t, label, (r.x + (r.w - w) / 2, r.y + (r.h - line) / 2), fg, true, r);
 }
 
+// the + / x at the end of a row: a button's look, dimmed while the + has nowhere to go (the tab is full)
+fn knob(c: &mut Canvas, t: &mut Text, r: Rect, glyph: &str, on: bool, off: bool, line: i32) {
+  if !off {
+    return button(c, t, r, glyph, on, line);
+  }
+  let d = theme::dim();
+  c.fill(r, d);
+  c.fill(Rect::new(r.x + 1, r.y + 1, r.w - 2, r.h - 2), theme::bg());
+  let w = t.layout(glyph, &[], &[], f32::MAX).full_width() as i32;
+  put(c, t, glyph, (r.x + (r.w - w) / 2, r.y + (r.h - line) / 2), d, true, r);
+}
+
 // returns the caret rect (for the input method) and the panel
 pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hover: Option<Hit>) -> (Rect, Rect) {
   let line = t.line_px as i32;
   let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-  let g = geo(area, line, em, f.acts.len());
+  let plats: Vec<usize> = f.extras.iter().map(|e| e.0).collect();
+  let g = geo(area, line, em, f.acts.len(), &plats);
   c.fill(area, theme::bg());
   boxed(c, g.panel, theme::bg());
   let title = t.elide(title, g.panel.w - 2 * PAD);
   put(c, t, &title, g.title, theme::fg(), true, g.panel);
-  let mut caret = Rect::new(g.fields[0].x, g.fields[0].y, 1, line);
-  #[allow(clippy::needless_range_loop)] // i walks four parallel tables
-  for i in 0..3 {
-    let on = f.focus == i;
-    put(c, t, LABELS[i], g.labels[i], theme::fg(), on, g.panel);
-    let r = g.fields[i];
-    boxed(c, r, theme::bg());
-    let inner = Rect::new(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-    let ln = &f.fields[i];
-    let at_y = r.y + (r.h - line) / 2;
+  let mut caret = Rect::new(g.rows[0].field.x, g.rows[0].field.y, 1, line);
+  let here = f.at();
+  for r in &g.rows {
+    let (stop, ln) = match r.extra {
+      None => (Stop::Field(r.plat), &f.fields[r.plat]),
+      Some(k) => (Stop::Extra(k), &f.extras[k].1),
+    };
+    let on = here == stop;
+    if let Some(at) = r.label {
+      put(c, t, LABELS[r.plat], at, theme::fg(), here == Stop::Field(r.plat), g.panel);
+    }
+    let fr = r.field;
+    boxed(c, fr, theme::bg());
+    let inner = Rect::new(fr.x + 1, fr.y + 1, fr.w - 2, fr.h - 2);
+    let at_y = fr.y + (fr.h - line) / 2;
     if ln.text.is_empty() {
-      let h = t.elide(hold(i), inner.w - 2 * PAD);
-      put(c, t, &h, (r.x + PAD, at_y), theme::dim(), false, inner);
+      let h = t.elide(hold(r.plat), inner.w - 2 * PAD);
+      put(c, t, &h, (fr.x + PAD, at_y), theme::dim(), false, inner);
     }
     // scroll the text so the caret stays inside the box
     let cx = t.width(&ln.text[..ln.cursor]).ceil() as i32;
     let shift = (cx - (inner.w - 2 * PAD)).max(0);
-    put_picked(c, t, &ln.text, ln.selection(), (r.x + PAD - shift, at_y), theme::fg(), inner);
+    put_picked(c, t, &ln.text, ln.selection(), (fr.x + PAD - shift, at_y), theme::fg(), inner);
     if on {
       let back = if ln.text.is_empty() { theme::HINT_CARET_BACK } else { 0 };
-      caret = Rect::new(r.x + PAD - shift + cx - back, at_y, 2, line);
+      caret = Rect::new(fr.x + PAD - shift + cx - back, at_y, 2, line);
       c.fill(caret.intersect(inner), theme::fg());
+    }
+    match r.extra {
+      None => {
+        let hot = here == Stop::Plus(r.plat) || hover == Some(Hit::Plus(r.plat));
+        knob(c, t, r.knob, "+", hot, f.full(r.plat).is_some(), line);
+      }
+      Some(k) => knob(c, t, r.knob, "×", hover == Some(Hit::Drop(k)), false, line),
     }
   }
   // the error or the welcome hint wraps onto its second line; past that it is elided
@@ -174,8 +228,11 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
   let (words, ink) = match (f.err, f.welcome) {
     (Some(e), _) => (e, theme::red()),
     (None, true) => (t_("ui.form.welcome"), theme::dim()),
-    // nothing wrong: the way to add a second channel of a platform, where a person looks when typing
-    _ => (t_("ui.form.hint_more"), theme::dim()),
+    // nothing wrong, but a + has nowhere to go: say why
+    _ => match f.cap() {
+      Some(e) => (e.msg(), theme::yellow()),
+      None => ("", theme::dim()),
+    },
   };
   if !words.is_empty() {
     let l = t.layout(words, &[], &[], room as f32);
@@ -187,13 +244,11 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
     }
   }
   for (i, (_, label)) in f.acts.iter().enumerate() {
-    button(c, t, g.acts[i], label, f.focus == 3 + i || hover == Some(Hit::Act(i)), line);
+    button(c, t, g.acts[i], label, here == Stop::Act(i) || hover == Some(Hit::Act(i)), line);
   }
   let go = t_(if f.edit.is_some() { "ui.form.save" } else { "ui.form.add" });
   button(c, t, g.ok, go, hover == Some(Hit::Ok), line);
   button(c, t, g.cancel, t_("ui.form.cancel"), hover == Some(Hit::Cancel), line);
-  let hint = t.elide_keys(t_(if f.acts.is_empty() { "ui.form.hint_fields" } else { "ui.form.hint_buttons" }), room);
-  put(c, t, &hint, g.hint, theme::dim(), false, g.panel);
   (caret, g.panel)
 }
 
@@ -207,7 +262,7 @@ mod tests {
   fn no_form_message_in_any_language_is_cut() {
     let mut t = Text::new(1.0);
     let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-    let g = geo(Rect::new(0, 20, 420, 760), t.line_px as i32, em, 0);
+    let g = geo(Rect::new(0, 20, 420, 760), t.line_px as i32, em, 0, &[]);
     let room = (g.panel.w - 2 * PAD) as f32;
     for i in 0..crate::i18n::lang::CODES.len() {
       for k in [
@@ -222,7 +277,6 @@ mod tests {
         "chat1.chan.err.too_many",
         "chat1.chan.err.too_many_youtube",
         "ui.form.welcome",
-        "ui.form.hint_more",
       ] {
         let v = crate::i18n::raw(i, k).unwrap();
         let n = t.layout(v, &[], &[], room).lines().count();
@@ -240,11 +294,40 @@ mod tests {
     let (_, panel) = draw(&mut c, &mut t, area, &f, "add channel", Some(Hit::Ok));
     assert!(panel.x >= 0 && panel.right() <= 900 && panel.y >= area.y && panel.bottom() <= area.bottom());
     let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-    let g = geo(area, t.line_px as i32, em, 0);
+    let g = geo(area, t.line_px as i32, em, 0, &[]);
     assert_eq!(hit(&g, g.ok.x + 2, g.ok.y + 2), Some(Hit::Ok));
     assert_eq!(hit(&g, g.cancel.x + 2, g.cancel.y + 2), Some(Hit::Cancel));
-    assert_eq!(hit(&g, g.fields[1].x + 2, g.fields[1].y + 2), Some(Hit::Field(1)));
+    assert_eq!(hit(&g, g.rows[1].field.x + 2, g.rows[1].field.y + 2), Some(Hit::Field(1)));
     assert_eq!(hit(&g, 0, 0), None);
+  }
+
+  // extra rows sit under their platform, the + and x are hit, and below the buttons is the panel's edge: no hint line
+  #[test]
+  fn extra_rows_get_a_knob_and_the_panel_ends_under_the_buttons() {
+    let mut c = Canvas::new(900, 600);
+    let mut t = Text::new(1.0);
+    let area = Rect::new(0, 20, 900, 560);
+    let spec = Spec::from_line("a kick:k1 +b +kick:k2").unwrap();
+    let mut f = Form::new(Some(1), &spec);
+    f.acts.push((crate::model::chan::Act::Mute, "mute pings".into()));
+    let (_, panel) = draw(&mut c, &mut t, area, &f, "edit a", None);
+    crate::bench::dump(&c);
+    let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
+    let g = geo(area, t.line_px as i32, em, 1, &[0, 1]);
+    let order: Vec<_> = g.rows.iter().map(|r| (r.plat, r.extra)).collect();
+    assert_eq!(order, [(0, None), (0, Some(0)), (1, None), (1, Some(1)), (2, None)]);
+    assert!(g.rows.iter().all(|r| panel.contains(r.knob.x, r.knob.y) && r.knob.right() <= panel.right()));
+    assert_eq!(hit(&g, g.rows[0].knob.x + 2, g.rows[0].knob.y + 2), Some(Hit::Plus(0)));
+    assert_eq!(hit(&g, g.rows[1].knob.x + 2, g.rows[1].knob.y + 2), Some(Hit::Drop(0)));
+    assert_eq!(hit(&g, g.rows[3].field.x + 2, g.rows[3].field.y + 2), Some(Hit::Extra(1)));
+    assert!(g.rows[1].label.is_none() && g.rows[0].label.is_some(), "only a platform's own row is labelled");
+    assert_eq!(g.panel.bottom(), g.ok.bottom() + PAD, "nothing under the save and cancel buttons");
+    let below = Rect::new(panel.x + 2, g.ok.bottom() + 1, panel.w - 4, PAD - 2);
+    let bg = theme::bg();
+    assert!(
+      (below.y..below.bottom()).all(|y| (below.x..below.right()).all(|x| c.px[(y * c.w + x) as usize] == bg)),
+      "no hint line"
+    );
   }
 
   // "channel name" read "dhannel name" on the first screen of a new install: the caret stood on the c
@@ -256,8 +339,8 @@ mod tests {
     let f = Form::new(None, &Spec::default());
     let (caret, _) = draw(&mut c, &mut t, area, &f, "add channel", None);
     let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-    let g = geo(area, t.line_px as i32, em, 0);
-    let field = g.fields[0];
+    let g = geo(area, t.line_px as i32, em, 0, &[]);
+    let field = g.rows[0].field;
     let bg = theme::bg();
     let drawn = |r: Rect| {
       (r.y..r.bottom())
@@ -302,19 +385,6 @@ mod tests {
     let lit = |x: i32| (0..line).filter(|&y| c.px[(y * c.w + x) as usize] != theme::bg()).count() as i32;
     assert!(lit(10 + cell / 2) < line - 6, "the a is not in the block");
     assert!(lit(10 + cell + 1) >= line - 6, "the block starts at the b");
-  }
-
-  #[test]
-  fn the_english_hints_fit_the_panel_whole() {
-    let mut t = Text::new(1.0);
-    let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-    let g = geo(Rect::new(0, 20, 420, 700), t.line_px as i32, em, 0);
-    for k in ["ui.form.hint_fields", "ui.form.hint_buttons"] {
-      let s = t_(k);
-      // 40 letters is what a 420 wide window's panel holds at the default size
-      assert!(s.chars().count() <= 40, "{k} is {} letters, too long for a narrow panel", s.chars().count());
-      assert_eq!(&*t.elide(s, g.panel.w - 2 * PAD), s, "{k} is cut short");
-    }
   }
 
   // an error line is one line in the panel: at 420 wide it holds about 40 letters, and a cut error loses its advice
