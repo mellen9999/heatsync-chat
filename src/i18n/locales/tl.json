@@ -1663,7 +1663,7 @@
  "settings.cat.system": "system",
  "settings.chat_logs.label": "i-save ang chat log",
  "settings.chat_logs.tip": "sine-save sa computer na ito, isang file bawat araw bawat channel. hindi kailanman ina-upload, hindi kailanman sine-save ang whispers",
- "settings.clock.label": "orasan",
+ "settings.clock.label": "mga timestamp",
  "settings.clock.tip": "oras sa bawat mensahe: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "tupiin ang hanay ng timeout",
  "settings.collapse_timeouts.tip": "ang magkakasunod na timeout at ban ay tutupiin sa isang linya, 5 tao ang na-timeout. i-click o enter para buksan. tinatapos ng linya ng chat sa pagitan ang hanay. off para ipakita ang bawat isa",

@@ -1663,7 +1663,7 @@
  "settings.cat.system": "σύστημα",
  "settings.chat_logs.label": "αποθήκευση logs συνομιλίας",
  "settings.chat_logs.tip": "αποθηκεύονται σε αυτό τον υπολογιστή, ένα αρχείο τη μέρα ανά κανάλι. δεν ανεβαίνουν ποτέ, τα whispers δεν αποθηκεύονται ποτέ",
- "settings.clock.label": "ρολόι",
+ "settings.clock.label": "χρονοσημάνσεις",
  "settings.clock.tip": "ώρα σε κάθε μήνυμα: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "σύμπτυξη σειρών timeout",
  "settings.collapse_timeouts.tip": "timeouts και bans στη σειρά συμπτύσσονται σε μία γραμμή, 5 άτομα με timeout. κλικ ή enter την ανοίγει. μια γραμμή chat ανάμεσα τερματίζει τη σειρά. το off δείχνει το καθένα",

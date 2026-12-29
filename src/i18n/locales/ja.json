@@ -1653,7 +1653,7 @@
  "settings.cat.system": "システム",
  "settings.chat_logs.label": "チャットログを保存",
  "settings.chat_logs.tip": "このコンピューターに、チャンネルごとに1日1ファイルで保存。アップロードはされず、whisper は保存されません",
- "settings.clock.label": "時計",
+ "settings.clock.label": "タイムスタンプ",
  "settings.clock.tip": "各メッセージに時刻を表示: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "タイムアウトの連続を折りたたむ",
  "settings.collapse_timeouts.tip": "連続するタイムアウトと ban を「5人をタイムアウト」の1行に折りたたみ。クリックか enter で開く。間にチャット行があると連続が途切れる。オフで個別に表示",

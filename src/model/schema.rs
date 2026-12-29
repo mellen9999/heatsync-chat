@@ -338,7 +338,7 @@ pub static DEFS: [Def; 101] = [
     cmd: Some("/clock"),
     cat: Cat::Display,
     section: "chat messages",
-    label: "clock",
+    label: "timestamps",
     tip: "a time on each message: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
     alias: "clock timestamp timestamps time 12h 24h seconds am pm precise",
     ctl: Ctl::Pick(&crate::model::settings::CLOCK, |s| s.clock(), |s, i| s.set_clock(i)),

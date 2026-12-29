@@ -1663,7 +1663,7 @@
  "settings.cat.system": "järjestelmä",
  "settings.chat_logs.label": "tallenna chat-lokit",
  "settings.chat_logs.tip": "tallennetaan tälle koneelle, yksi tiedosto päivässä kanavaa kohti. ei koskaan ladata mihinkään, whispereitä ei koskaan tallenneta",
- "settings.clock.label": "kello",
+ "settings.clock.label": "aikaleimat",
  "settings.clock.tip": "kellonaika jokaisessa viestissä: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "tiivistä timeout-jonot",
  "settings.collapse_timeouts.tip": "peräkkäiset timeoutit ja bannit tiivistyvät yhdeksi riviksi, 5 ihmistä sai timeoutin. klikkaus tai enter avaa sen. chat-rivi niiden välissä katkaisee jonon. off näyttää jokaisen",

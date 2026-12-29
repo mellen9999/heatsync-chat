@@ -1663,7 +1663,7 @@
  "settings.cat.system": "systeem",
  "settings.chat_logs.label": "chatlogs opslaan",
  "settings.chat_logs.tip": "opgeslagen op deze computer, één bestand per dag per kanaal. nooit geüpload, whispers worden nooit opgeslagen",
- "settings.clock.label": "klok",
+ "settings.clock.label": "tijdstempels",
  "settings.clock.tip": "een tijd bij elk bericht: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "timeoutreeksen inklappen",
  "settings.collapse_timeouts.tip": "timeouts en bans achter elkaar klappen in tot één regel, 5 mensen in timeout. klik of enter opent hem. een chatregel ertussen beëindigt de reeks. uit toont ze elk apart",

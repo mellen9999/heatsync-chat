@@ -1663,7 +1663,7 @@
  "settings.cat.system": "system",
  "settings.chat_logs.label": "spara chattloggar",
  "settings.chat_logs.tip": "sparas på den här datorn, en fil per dag och kanal. laddas aldrig upp, viskningar sparas aldrig",
- "settings.clock.label": "klocka",
+ "settings.clock.label": "tidsstämplar",
  "settings.clock.tip": "en tid vid varje meddelande: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "fäll ihop timeout-serier",
  "settings.collapse_timeouts.tip": "timeouts och bans i rad fälls ihop till en rad, 5 personer fick timeout. klick eller enter öppnar den. en chattrad emellan avslutar serien. av visar varje för sig",

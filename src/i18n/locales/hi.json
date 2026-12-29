@@ -1663,7 +1663,7 @@
  "settings.cat.system": "सिस्टम",
  "settings.chat_logs.label": "चैट लॉग सहेजो",
  "settings.chat_logs.tip": "इसी कंप्यूटर पर सहेजे जाते हैं, हर चैनल की दिन में एक फ़ाइल। कभी अपलोड नहीं होते, whisper कभी नहीं सहेजे जाते",
- "settings.clock.label": "घड़ी",
+ "settings.clock.label": "टाइमस्टैम्प",
  "settings.clock.tip": "हर संदेश पर समय: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "timeout लड़ी समेटो",
  "settings.collapse_timeouts.tip": "लगातार timeout और बैन एक लाइन में समेट जाते हैं, 5 लोग timeout। क्लिक या enter से खुलती है। बीच में चैट लाइन आए तो लड़ी टूटती है। off में हर एक दिखता है",

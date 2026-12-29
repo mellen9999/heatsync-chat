@@ -1673,7 +1673,7 @@
  "settings.cat.system": "система",
  "settings.chat_logs.label": "зберігати логи чату",
  "settings.chat_logs.tip": "зберігаються на цьому комп’ютері, файл на день для каналу. нікуди не вивантажуються, шепіт не зберігається",
- "settings.clock.label": "годинник",
+ "settings.clock.label": "позначки часу",
  "settings.clock.tip": "час біля кожного повідомлення: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "згортати ряди таймаутів",
  "settings.collapse_timeouts.tip": "таймаути й бани підряд згортаються в один рядок, 5 людей у таймауті. клік чи enter розгортає. рядок чату між ними обриває ряд. вимк показує кожен",

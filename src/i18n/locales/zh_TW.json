@@ -1653,7 +1653,7 @@
  "settings.cat.system": "系統",
  "settings.chat_logs.label": "儲存聊天紀錄",
  "settings.chat_logs.tip": "存在這台電腦上，每個頻道每天一個檔案。永不上傳，私語永不儲存",
- "settings.clock.label": "時鐘",
+ "settings.clock.label": "時間戳記",
  "settings.clock.tip": "每則訊息顯示時間: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "折疊禁言連續行",
  "settings.collapse_timeouts.tip": "連續的禁言與封鎖會折疊成一行，如 5 人被禁言。點擊或 enter 展開。其間有聊天行就會結束連續。關閉則逐一顯示",

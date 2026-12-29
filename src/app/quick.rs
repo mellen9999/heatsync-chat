@@ -16,9 +16,13 @@ impl App {
     if key.is_empty() || val.is_empty() {
       return self.say(t("app.quick.usage_set"));
     }
-    let Some(d) = quick::setting(key) else {
+    let Some(mut d) = quick::setting(key) else {
       return self.say(f("app.quick.no_setting", &[("key", key)]));
     };
+    // the clock row is called timestamps on the screen: `/set timestamps 12h` is that row, `on` and `off` the switch
+    if d.id == "timestamps" && quick::switch(val).is_none() {
+      d = crate::model::schema::def("clock").unwrap_or(d);
+    }
     match d.ctl {
       Ctl::Pill(..) => match quick::switch(val) {
         Some(on) => {
@@ -123,6 +127,8 @@ mod tests {
     assert!(app.set.timestamps);
     app.set_cmd("timestamps", "off");
     assert!(!app.set.timestamps);
+    app.set_cmd("timestamps", "12h");
+    assert_eq!((app.set.timestamps, app.set.clock()), (true, 3), "its words reach the clock row");
     app.local(Local::Set("zoom".into(), "150".into()));
     assert_eq!(app.set.zoom, 150);
     app.goto_tab("#FO_ONE");

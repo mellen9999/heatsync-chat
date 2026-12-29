@@ -1653,7 +1653,7 @@
  "settings.cat.system": "시스템",
  "settings.chat_logs.label": "채팅 로그 저장",
  "settings.chat_logs.tip": "이 컴퓨터에 채널당 하루 한 파일로 저장. 업로드되지 않으며 whisper는 저장되지 않음",
- "settings.clock.label": "시계",
+ "settings.clock.label": "타임스탬프",
  "settings.clock.tip": "각 메시지에 시간 표시: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "타임아웃 묶음 접기",
  "settings.collapse_timeouts.tip": "연속된 타임아웃과 밴을 한 줄로 접음: 5명 타임아웃. 클릭 또는 enter로 열기. 사이에 채팅 줄이 있으면 묶음이 끝남. 끄면 각각 표시",

@@ -1653,7 +1653,7 @@
  "settings.cat.system": "系统",
  "settings.chat_logs.label": "保存聊天记录",
  "settings.chat_logs.tip": "保存在这台电脑上，每个频道每天一个文件。绝不上传，悄悄话绝不保存",
- "settings.clock.label": "时钟",
+ "settings.clock.label": "时间戳",
  "settings.clock.tip": "每条消息显示时间: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "折叠连续禁言",
  "settings.collapse_timeouts.tip": "连续的禁言和封禁折叠为一行，如 5 人被禁言。点击或按 enter 展开。中间出现聊天消息则结束折叠。关闭则逐条显示",

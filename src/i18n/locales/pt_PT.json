@@ -1663,7 +1663,7 @@
  "settings.cat.system": "sistema",
  "settings.chat_logs.label": "guardar registos do chat",
  "settings.chat_logs.tip": "guardados neste computador, um ficheiro por dia e canal. nunca enviados, sussurros nunca guardados",
- "settings.clock.label": "relógio",
+ "settings.clock.label": "marcas de tempo",
  "settings.clock.tip": "a hora em cada mensagem: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "dobrar séries de timeouts",
  "settings.collapse_timeouts.tip": "timeouts e bans seguidos dobram-se numa só linha, 5 pessoas em timeout. clica ou enter abre-a. uma linha de chat pelo meio termina a série. desligado mostra cada um",

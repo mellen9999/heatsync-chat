@@ -1663,7 +1663,7 @@
  "settings.cat.system": "rendszer",
  "settings.chat_logs.label": "chat naplók mentése",
  "settings.chat_logs.tip": "ezen a gépen tárolva, csatornánként napi egy fájl. soha nincs feltöltve, a whisperek sosem mentődnek",
- "settings.clock.label": "óra",
+ "settings.clock.label": "időbélyegek",
  "settings.clock.tip": "idő minden üzeneten: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "timeout sorozatok összevonása",
  "settings.collapse_timeouts.tip": "egymás utáni timeoutok és banok egy sorba olvadnak, 5 ember timeoutolva. kattintás vagy enter kinyitja. egy közéjük eső chatsor véget vet a sorozatnak. off: mindegyiket mutatja",

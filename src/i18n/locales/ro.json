@@ -1673,7 +1673,7 @@
  "settings.cat.system": "sistem",
  "settings.chat_logs.label": "salvează logurile de chat",
  "settings.chat_logs.tip": "salvate pe acest calculator, un fișier pe zi pentru fiecare canal. niciodată încărcate, whisper-urile nu se salvează niciodată",
- "settings.clock.label": "ceas",
+ "settings.clock.label": "marcaje de timp",
  "settings.clock.tip": "ora la fiecare mesaj: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "pliază șirurile de timeout",
  "settings.collapse_timeouts.tip": "timeout-urile și ban-urile la rând se pliază într-o linie, 5 persoane în timeout. click sau enter o deschide. o linie de chat între ele încheie șirul. off le arată pe fiecare",

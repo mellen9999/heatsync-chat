@@ -1673,7 +1673,7 @@
  "settings.cat.system": "system",
  "settings.chat_logs.label": "zapisuj logi czatu",
  "settings.chat_logs.tip": "zapisane na tym komputerze, jeden plik dziennie na kanał. nigdy nie wysyłane, whispery nigdy nie zapisywane",
- "settings.clock.label": "zegar",
+ "settings.clock.label": "znaczniki czasu",
  "settings.clock.tip": "godzina przy każdej wiadomości: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "zwijaj serie timeoutów",
  "settings.collapse_timeouts.tip": "timeouty i bany z rzędu zwijają się w jedną linię, 5 osób dostało timeout. klik lub enter ją otwiera. linia czatu między nimi kończy serię. wył. pokazuje każdy osobno",

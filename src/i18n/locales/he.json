@@ -1673,7 +1673,7 @@
  "settings.cat.system": "מערכת",
  "settings.chat_logs.label": "שמור לוגי צ'אט",
  "settings.chat_logs.tip": "נשמר במחשב זה, קובץ ליום לכל ערוץ. לא מועלה לעולם, whispers לא נשמרים",
- "settings.clock.label": "שעון",
+ "settings.clock.label": "חותמות זמן",
  "settings.clock.tip": "שעה על כל הודעה: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "קפל רצפי timeout",
  "settings.collapse_timeouts.tip": "timeouts ובאנים ברצף מתקפלים לשורה אחת, 5 אנשים ב-timeout. קליק או enter פותח אותה. שורת צ'אט ביניהם מסיימת את הרצף. כבוי מציג כל אחד",

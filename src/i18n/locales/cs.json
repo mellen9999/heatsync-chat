@@ -1673,7 +1673,7 @@
  "settings.cat.system": "systém",
  "settings.chat_logs.label": "ukládat logy chatu",
  "settings.chat_logs.tip": "uloženo na tomto počítači, jeden soubor denně na kanál. nikdy se nenahrává, whispery se neukládají",
- "settings.clock.label": "hodiny",
+ "settings.clock.label": "časové značky",
  "settings.clock.tip": "čas u každé zprávy: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "sbalit řady timeoutů",
  "settings.collapse_timeouts.tip": "timeouty a bany za sebou se sbalí do jednoho řádku, 5 lidí dostalo timeout. klik nebo enter ho otevře. řádek chatu mezi nimi řadu ukončí. vyp. zobrazí každý zvlášť",

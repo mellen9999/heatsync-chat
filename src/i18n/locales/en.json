@@ -1663,7 +1663,7 @@
  "settings.cat.system": "system",
  "settings.chat_logs.label": "save chat logs",
  "settings.chat_logs.tip": "saved on this computer, one file a day per channel. never uploaded, whispers never saved",
- "settings.clock.label": "clock",
+ "settings.clock.label": "timestamps",
  "settings.clock.tip": "a time on each message: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "fold timeout runs",
  "settings.collapse_timeouts.tip": "timeouts and bans in a row fold into one line, 5 people timed out. click or enter opens it. a chat line between them ends the run. off shows each one",

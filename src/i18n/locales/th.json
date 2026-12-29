@@ -1653,7 +1653,7 @@
  "settings.cat.system": "ระบบ",
  "settings.chat_logs.label": "บันทึกประวัติแชท",
  "settings.chat_logs.tip": "บันทึกบนคอมพิวเตอร์เครื่องนี้ หนึ่งไฟล์ต่อวันต่อช่อง ไม่อัปโหลด ไม่บันทึกกระซิบ",
- "settings.clock.label": "นาฬิกา",
+ "settings.clock.label": "เวลา",
  "settings.clock.tip": "เวลาในแต่ละข้อความ: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "พับ timeout ต่อเนื่อง",
  "settings.collapse_timeouts.tip": "timeout และแบนที่ต่อเนื่องกันพับเป็นบรรทัดเดียว เช่น 5 คนถูก timeout คลิกหรือ enter เพื่อเปิด ข้อความแชทคั่นกลางจะจบกลุ่ม ปิดจะแสดงทีละรายการ",

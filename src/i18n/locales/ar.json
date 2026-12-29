@@ -1703,7 +1703,7 @@
  "settings.cat.system": "النظام",
  "settings.chat_logs.label": "حفظ سجلات الدردشة",
  "settings.chat_logs.tip": "تُحفظ على هذا الحاسوب، ملف واحد يوميًا لكل قناة. لا تُرفع أبدًا، والهمسات لا تُحفظ أبدًا",
- "settings.clock.label": "ساعة",
+ "settings.clock.label": "الطوابع الزمنية",
  "settings.clock.tip": "وقت على كل رسالة: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "طي سلاسل timeout",
  "settings.collapse_timeouts.tip": "الـ timeout والحظر المتتالي تُطوى في سطر واحد، 5 أشخاص في timeout. النقر أو enter يفتحه. سطر دردشة بينها ينهي السلسلة. الإيقاف يعرض كل واحد",

@@ -1663,7 +1663,7 @@
  "settings.cat.system": "système",
  "settings.chat_logs.label": "enregistrer les logs du chat",
  "settings.chat_logs.tip": "enregistrés sur cet ordinateur, un fichier par jour et par chaîne. jamais envoyés, chuchotements jamais enregistrés",
- "settings.clock.label": "horloge",
+ "settings.clock.label": "horodatages",
  "settings.clock.tip": "l'heure sur chaque message: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "replier les séries de timeouts",
  "settings.collapse_timeouts.tip": "timeouts et bans à la suite se replient en une ligne, 5 personnes en timeout. clic ou entrée l'ouvre. une ligne de chat entre eux met fin à la série. off affiche chacun",

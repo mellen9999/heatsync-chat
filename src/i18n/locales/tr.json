@@ -1663,7 +1663,7 @@
  "settings.cat.system": "sistem",
  "settings.chat_logs.label": "sohbet günlüklerini kaydet",
  "settings.chat_logs.tip": "bu bilgisayarda saklanır, kanal başına günde bir dosya. asla yüklenmez, fısıltılar asla kaydedilmez",
- "settings.clock.label": "saat",
+ "settings.clock.label": "zaman damgaları",
  "settings.clock.tip": "her mesajda saat: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "timeout dizilerini katla",
  "settings.collapse_timeouts.tip": "art arda timeout ve banlar tek satıra katlanır, 5 kişi timeout'a alındı. tıkla veya enter açar. aralarındaki bir sohbet satırı diziyi bitirir. kapalıyken her biri gösterilir",

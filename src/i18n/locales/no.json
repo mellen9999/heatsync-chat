@@ -1663,7 +1663,7 @@
  "settings.cat.system": "system",
  "settings.chat_logs.label": "lagre chatlogger",
  "settings.chat_logs.tip": "lagres på denne datamaskinen, én fil per dag per kanal. lastes aldri opp, whispers lagres aldri",
- "settings.clock.label": "klokke",
+ "settings.clock.label": "tidsstempler",
  "settings.clock.tip": "et klokkeslett på hver melding: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "fold timeout-rekker",
  "settings.collapse_timeouts.tip": "timeouts og bans på rad foldes til én linje, 5 personer fikk timeout. klikk eller enter åpner den. en chatlinje imellom avslutter rekken. av viser hver for seg",

@@ -1663,7 +1663,7 @@
  "settings.cat.system": "система",
  "settings.chat_logs.label": "запази логове на чата",
  "settings.chat_logs.tip": "пазят се на този компютър, по един файл на ден за канал. никога не се качват, whispers никога не се пазят",
- "settings.clock.label": "часовник",
+ "settings.clock.label": "времеви маркери",
  "settings.clock.tip": "час на всяко съобщение: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "свий серии от timeouts",
  "settings.collapse_timeouts.tip": "timeouts и банове подред се свиват в един ред, 5 души в timeout. клик или enter го отваря. чат ред между тях прекъсва серията. изкл. показва всеки",

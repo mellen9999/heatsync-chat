@@ -1738,7 +1738,7 @@ settings.cat.notifications	f352e36f	d5dde3a2
 settings.cat.system	491e0a9c	2f883e85
 settings.chat_logs.label	b7ef3859	a54cbd4e
 settings.chat_logs.tip	1638ce11	368f7ba4
-settings.clock.label	15a40f5d	7273dbe0
+settings.clock.label	5588ccf0	c41341a6
 settings.clock.tip	a8f9a607	6861a098
 settings.collapse_timeouts.label	81107b4d	d1585340
 settings.collapse_timeouts.tip	15018b66	80061293

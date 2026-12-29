@@ -42,6 +42,20 @@ fn the_clock_pick_drives_timestamps_format_and_seconds() {
   assert_eq!(Settings::parse("clock=12h+s\n"), Settings::default());
 }
 
+// the row reads "timestamps" now (it was "clock"); the stored keys are the same ones, so a file saved before the rename
+// still shows its times, and anyone searching or typing "clock" still lands on the row
+#[test]
+fn the_clock_row_is_called_timestamps_and_old_files_still_show_times() {
+  let d = schema::def("clock").unwrap();
+  assert_eq!(d.label, "timestamps");
+  assert_eq!(d.label_t(), "timestamps", "the screen's word, english");
+  assert!(d.matches("clock") && d.matches("timestamps"), "both words find the row");
+  let old = Settings::parse("timestamps=true\ntime_fmt=12h\ntimestamp_seconds=true\n");
+  assert_eq!((old.clock(), d.picked(&old)), (4, Some("12h+s")), "an old file with times on still shows them");
+  assert_eq!(Settings::parse("timestamps=true\n").clock(), 1);
+  assert_eq!(local_cmd("/clock 12h"), Some(Local::Pick("clock", Some(3))), "/clock keeps working");
+}
+
 // what a removed row had saved stays in the file: (key, a value an old file holds)
 const KEPT: [(&str, &str); 3] = [("line_height", "26"), ("show_weapons", "true"), ("taskbar_flash", "false")];
 

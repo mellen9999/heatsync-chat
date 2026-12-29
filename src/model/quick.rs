@@ -17,15 +17,15 @@ pub fn face(text: &str) -> Option<String> {
 }
 
 // a /set key: the row's id (`tab_modlog`), its command (`glow`, `/glow`) or its label (`mod log tab`,
-// `mod_log_tab`)
+// `mod_log_tab`). an id or a command wins over a label: the clock row is labelled `timestamps`, and `timestamps`
+// stays the on/off switch it always named
 pub fn setting(key: &str) -> Option<&'static Def> {
   let k = key.trim().to_ascii_lowercase().replace(['-', ' '], "_");
   let k = k.trim_start_matches('/');
   DEFS
     .iter()
-    .find(|d| {
-      d.id == k || d.cmd.is_some_and(|c| c.trim_start_matches('/') == k) || d.label.replace([' ', '-'], "_") == k
-    })
+    .find(|d| d.id == k || d.cmd.is_some_and(|c| c.trim_start_matches('/') == k))
+    .or_else(|| DEFS.iter().find(|d| d.label.replace([' ', '-'], "_") == k))
     .or_else(|| super::schema::merged_into(k))
     .or_else(|| by_ext_key(key.trim()))
 }
@@ -64,6 +64,8 @@ mod tests {
     assert_eq!(setting("hs_readable_names").map(|d| d.id), Some("readable"));
     // plain search words never are keys: `rows` is on one row but is not key-like. `clock` is a row of its own
     assert_eq!(setting("clock").map(|d| d.id), Some("clock"));
+    // the clock row's label is `timestamps`, but the word is still the switch's id: only `clock` is the row
+    assert_eq!(setting("timestamps").map(|d| d.id), Some("timestamps"));
     assert!(setting("rows").is_none());
     assert!(setting("nosuchkey").is_none());
   }

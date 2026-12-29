@@ -1663,7 +1663,7 @@
  "settings.cat.system": "system",
  "settings.chat_logs.label": "chat-logs speichern",
  "settings.chat_logs.tip": "auf diesem Computer gespeichert, eine Datei pro Tag und Kanal. nie hochgeladen, flüstern werden nie gespeichert",
- "settings.clock.label": "uhr",
+ "settings.clock.label": "zeitstempel",
  "settings.clock.tip": "eine uhrzeit an jeder nachricht: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "timeout-reihen falten",
  "settings.collapse_timeouts.tip": "aufeinanderfolgende Timeouts und Bans falten sich zu einer Zeile, 5 Leute im Timeout. Klick oder enter öffnet sie. eine Chatzeile dazwischen beendet die Reihe. aus zeigt jeden einzeln",

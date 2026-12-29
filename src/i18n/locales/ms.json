@@ -1653,7 +1653,7 @@
  "settings.cat.system": "sistem",
  "settings.chat_logs.label": "simpan log sembang",
  "settings.chat_logs.tip": "disimpan pada komputer ini, satu fail sehari setiap saluran. tak pernah dimuat naik, whisper tak pernah disimpan",
- "settings.clock.label": "jam",
+ "settings.clock.label": "cap masa",
  "settings.clock.tip": "masa pada setiap mesej: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "lipat larian timeout",
  "settings.collapse_timeouts.tip": "timeout dan ban berturut-turut dilipat jadi satu baris, 5 orang di-timeout. klik atau enter membukanya. baris sembang di antaranya menamatkan larian. off tunjuk setiap satu",

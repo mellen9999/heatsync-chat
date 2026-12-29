@@ -1663,7 +1663,7 @@
  "settings.cat.system": "sistema",
  "settings.chat_logs.label": "salva i log della chat",
  "settings.chat_logs.tip": "salvati su questo computer, un file al giorno per canale. mai caricati, i whisper mai salvati",
- "settings.clock.label": "orologio",
+ "settings.clock.label": "timestamp",
  "settings.clock.tip": "l'ora su ogni messaggio: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "comprimi serie di timeout",
  "settings.collapse_timeouts.tip": "timeout e ban di fila si comprimono in una riga, 5 persone in timeout. clic o enter la apre. una riga di chat in mezzo chiude la serie. off mostra ognuno",

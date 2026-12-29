@@ -1653,7 +1653,7 @@
  "settings.cat.system": "hệ thống",
  "settings.chat_logs.label": "lưu nhật ký chat",
  "settings.chat_logs.tip": "lưu trên máy này, mỗi kênh một tệp mỗi ngày. không bao giờ tải lên, whisper không bao giờ được lưu",
- "settings.clock.label": "đồng hồ",
+ "settings.clock.label": "dấu thời gian",
  "settings.clock.tip": "giờ trên mỗi tin nhắn: off, 24h (16:05), 24h+s (16:05:09), 12h (4:05pm), 12h+s (4:05:09pm). /clock 12h",
  "settings.collapse_timeouts.label": "gập chuỗi timeout",
  "settings.collapse_timeouts.tip": "timeout và cấm liên tiếp gập thành một dòng, 5 người bị timeout. bấm hoặc enter để mở. một dòng chat xen giữa sẽ kết thúc chuỗi. tắt thì hiện từng cái",
