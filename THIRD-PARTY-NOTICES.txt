@@ -403,6 +403,8 @@ zerotrie 0.2.5 — Unicode-3.0 — https://github.com/unicode-org/icu4x
 zerovec 0.11.9 — Unicode-3.0 — https://github.com/unicode-org/icu4x
 zerovec-derive 0.11.7 — Unicode-3.0 — https://github.com/unicode-org/icu4x
 zmij 1.0.23 — MIT — https://github.com/dtolnay/zmij
+zune-core 0.5.6 — MIT OR Apache-2.0 OR Zlib — https://github.com/etemesi254/zune-image
+zune-jpeg 0.5.19 — MIT OR Apache-2.0 OR Zlib — https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg
 zvariant 5.15.1 — MIT — https://github.com/z-galaxy/zbus/
 zvariant_derive 5.15.1 — MIT — https://github.com/z-galaxy/zbus/
 zvariant_utils 4.2.0 — MIT — https://github.com/z-galaxy/zbus/
@@ -1434,6 +1436,8 @@ used by: tokio 1.54.1, tokio-util 0.7.20
 Copyright (c) Tokio Contributors
 used by: simd-adler32 0.3.10
 Copyright (c) [2021] [Marvin Countryman]
+used by: zune-core 0.5.6, zune-jpeg 0.5.19
+Copyright (c) zune-image developers
 
 MIT License
 
@@ -1944,7 +1948,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------------------------------------
-used by: as-raw-xcb-connection 1.0.1, rustls-platform-verifier 0.7.1, siphasher 1.0.5, static_assertions 1.1.0, utf8_iter 1.1.0, utf_types 1.0.0, x11rb 0.13.2, x11rb-protocol 0.13.2, zeroize 1.9.1
+used by: as-raw-xcb-connection 1.0.1, rustls-platform-verifier 0.7.1, siphasher 1.0.5, static_assertions 1.1.0, utf8_iter 1.1.0, utf_types 1.0.0, x11rb 0.13.2, x11rb-protocol 0.13.2, zeroize 1.9.1, zune-core 0.5.6, zune-jpeg 0.5.19
 (c) You must retain, in the Source form of any Derivative Works
 
                                  Apache License
@@ -4416,6 +4420,28 @@ is licensed under:
    <http://opensource.org/licenses/MIT>,
 
 at your option.
+
+----------------------------------------
+used by: zune-core 0.5.6, zune-jpeg 0.5.19
+(C) zune-image developers
+
+zlib License
+
+This software is provided 'as-is', without any express or implied
+warranty. In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
 
 ----------------------------------------
 used by: ring 0.17.14

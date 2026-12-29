@@ -437,7 +437,7 @@ impl App {
     if let Some(r) = self.draw_tag_peek() {
       over = Some(over.map_or(r, |o| union(o, r)));
     }
-    if let Some(r) = self.draw_tab_peek() {
+    if let Some(r) = self.draw_tab_card() {
       over = Some(over.map_or(r, |o| union(o, r)));
     }
     if let Some(r) = self.draw_media_peek() {

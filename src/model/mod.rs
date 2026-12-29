@@ -123,6 +123,7 @@ pub mod sync;
 pub mod tab_count;
 pub mod tab_legs;
 pub mod tab_rows;
+pub mod tabcard;
 pub mod tabs;
 pub mod tabsync;
 pub mod tagcard;

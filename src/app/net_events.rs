@@ -682,6 +682,7 @@ impl App {
       NetEvent::NeedsMore => self.ask_older_login(),
       NetEvent::DeviceWhispers(d) => self.on_device_whispers(d),
       NetEvent::ModesDone { chan, set, res } => self.on_modes_done(chan, set, res),
+      NetEvent::TabCard(p, key, info) => self.on_tab_card(p, &key, info),
       NetEvent::StreamInfo { chan, info } => self.on_stream_info(chan, info),
       NetEvent::KickLeg { slug, streamer } => self.on_kick_leg(&slug, streamer),
       NetEvent::Pred { chan, res } => self.on_pred(chan, res),

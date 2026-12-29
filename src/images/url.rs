@@ -1,6 +1,6 @@
 // image host allowlist: https only, no userinfo, bare host, exact or dot-suffix match.
 // (the `kick.com:@evil.com` bypass is why userinfo is rejected outright)
-const HOSTS: [&str; 11] = [
+const HOSTS: [&str; 12] = [
   "7tv.app",
   "7tv.io",
   "betterttv.net",
@@ -8,6 +8,8 @@ const HOSTS: [&str; 11] = [
   "kick.com",
   "ggpht.com",
   "googleusercontent.com",
+  // a youtube stream's live preview, for the tab card
+  "ytimg.com",
   "static-cdn.jtvnw.net",
   "heatsync.org",
   "fourtf.com",

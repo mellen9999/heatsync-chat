@@ -21,6 +21,7 @@ pub mod scrollbar;
 pub mod sheet;
 pub mod suggest;
 pub mod tab_bar;
+pub mod tabcard;
 pub mod text;
 pub mod theme;
 pub mod theme_engine;

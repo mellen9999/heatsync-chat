@@ -79,6 +79,7 @@ mod session;
 pub mod seventv;
 pub mod social;
 pub mod standing;
+pub mod tabcard;
 pub mod tags;
 pub mod ticketmint;
 pub mod tickets;
@@ -669,6 +670,8 @@ pub enum NetEvent {
     set: crate::model::modes::Set,
     res: Result<(), modact::Fail>,
   },
+  // one channel of a tab's card answered (None = no answer)
+  TabCard(Platform, Box<str>, Option<crate::model::tabcard::Info>),
   // a twitch channel's stream for /status (None = no answer)
   StreamInfo {
     chan: Box<str>,
@@ -901,6 +904,8 @@ pub enum Cmd {
   Blocked(Box<str>, blocked::Op),
   // set a twitch room's chat mode (by login)
   Modes(Box<str>, crate::model::modes::Set),
+  // the channels a tab reads, for its hover card
+  TabCard(Vec<(Platform, Box<str>)>),
   // a twitch channel's stream, for /status
   StreamInfo(Box<str>),
   // is this kick channel a streamer (a tab's guessed kick leg)
@@ -1334,6 +1339,9 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       }
       Cmd::Modes(chan, set) => {
         let _ = sess_tx.send(session::Cmd::Modes(chan, set));
+      }
+      Cmd::TabCard(legs) => {
+        watch("tab card", tabcard::ask(http.clone(), legs, out.clone()), out.clone());
       }
       Cmd::StreamInfo(chan) => {
         let _ = sess_tx.send(session::Cmd::StreamInfo(chan));

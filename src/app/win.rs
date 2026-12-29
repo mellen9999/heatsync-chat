@@ -79,6 +79,7 @@ window_state! {
   hints: Option<super::hints::Hints> = None,
   tip: Option<crate::ui::tip::Tip> = None,
   tip_next: Option<std::time::Instant> = None,
+  tabcard: super::tabcard::TabCard = Default::default(),
   peek: Option<super::peek::Peek> = None,
   media_peek: Option<super::media_peek::MediaPeek> = None,
   peek_due: Option<std::time::Instant> = None,

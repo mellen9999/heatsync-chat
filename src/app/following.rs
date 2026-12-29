@@ -99,6 +99,11 @@ impl Following {
     self.list.person(p, key).map_or(&[], |l| &l.legs)
   }
 
+  // when this channel's stream began, where the followed list says so
+  pub(super) fn since(&self, p: Platform, key: &str) -> Option<i64> {
+    self.list.person(p, &key.to_ascii_lowercase())?.since
+  }
+
   // the screen's heading: how many are live, and how many of them the filter keeps
   pub(super) fn title(&self, me: bool, filtering: bool, shown: usize) -> String {
     let n = self.list.rows().len();

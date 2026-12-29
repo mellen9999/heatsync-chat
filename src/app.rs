@@ -129,7 +129,7 @@ mod status;
 mod stream;
 mod streamer;
 mod suggest;
-mod tabpeek;
+mod tabcard;
 mod tabs;
 mod tabseen;
 mod tabsync;
@@ -520,6 +520,7 @@ pub struct App {
   // the emote hover popup, and when its animated emote flips next
   tip: Option<crate::ui::tip::Tip>,
   tip_next: Option<Instant>,
+  tabcard: tabcard::TabCard,
   // heat counts fall with the clock: the tab bar repaints each second while one shows
   heat_due: Option<Instant>,
   // a feed post's heat moved live: the redraw waits this long so a run of frames is one (react.rs)
@@ -894,6 +895,7 @@ impl App {
       spun: Default::default(),
       tip: None,
       tip_next: None,
+      tabcard: Default::default(),
       heat_due: None,
       feed_heat_due: None,
       feed_room: false,
@@ -1320,8 +1322,8 @@ impl App {
       WindowEvent::CursorLeft { .. } => {
         self.hide_tip();
         if self.hover.tab.is_some() {
-          self.tip_repaint();
           self.hover.tab = None;
+          self.tabcard_left();
           self.bar_dirty = true;
           self.wake();
         }

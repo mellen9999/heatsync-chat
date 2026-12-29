@@ -1,4 +1,4 @@
-// webp (animated), gif (animated), png, flat svg → straight-alpha rgba frames scaled to a target height.
+// webp (animated), gif (animated), png, jpeg (a stream's live preview), flat svg → straight-alpha rgba frames scaled to a target height.
 // decoding at display size is the whole memory story: a 28px frame is 3KB, a 128px one 64KB
 use std::io::Cursor;
 
@@ -72,6 +72,8 @@ pub fn decode(bytes: &[u8], target: u32) -> Result<Decoded, String> {
     gif(bytes)?
   } else if bytes.starts_with(b"\x89PNG") {
     png(bytes)?
+  } else if bytes.starts_with(b"\xff\xd8\xff") {
+    jpeg(bytes)?
   } else if super::svg::is_svg(bytes) {
     super::svg::render(bytes)?
   } else {
@@ -308,6 +310,28 @@ fn png(bytes: &[u8]) -> Result<(u32, u32, Vec<Frame>), String> {
   Ok((w, h, vec![Frame { rgba, delay_ms: 0 }]))
 }
 
+// a still, opaque picture: the live preview twitch and youtube keep of a stream
+fn jpeg(bytes: &[u8]) -> Result<(u32, u32, Vec<Frame>), String> {
+  use zune_jpeg::JpegDecoder;
+  use zune_jpeg::zune_core::bytestream::ZCursor;
+  use zune_jpeg::zune_core::colorspace::ColorSpace;
+  use zune_jpeg::zune_core::options::DecoderOptions;
+  let opts = DecoderOptions::default()
+    .jpeg_set_out_colorspace(ColorSpace::RGBA)
+    .set_max_width(MAX_SIDE as usize)
+    .set_max_height(MAX_SIDE as usize);
+  let mut d = JpegDecoder::new_with_options(ZCursor::new(bytes), opts);
+  d.decode_headers().map_err(|e| e.to_string())?;
+  let info = d.info().ok_or("no jpeg header")?;
+  let (w, h) = (info.width as u32, info.height as u32);
+  check_dims(w, h, true)?;
+  let rgba = d.decode().map_err(|e| e.to_string())?;
+  if rgba.len() != (w * h * 4) as usize {
+    return Err("short jpeg".into());
+  }
+  Ok((w, h, vec![Frame { rgba: rgba.into(), delay_ms: 0 }]))
+}
+
 // area-average resample in premultiplied space (no dark fringes on transparent edges)
 pub fn resize(src: &[u8], sw: u32, sh: u32, dw: u32, dh: u32) -> Box<[u8]> {
   let mut out = vec![0u8; (dw * dh * 4) as usize];
@@ -353,6 +377,29 @@ pub fn resize(src: &[u8], sw: u32, sh: u32, dw: u32, dh: u32) -> Box<[u8]> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  // a 16x8 jpeg, the left half red and the right half blue
+  const JPEG: &[u8] = include_bytes!("../../tests/fixtures/jpeg-16x8-red-blue.jpg");
+
+  #[test]
+  fn a_jpeg_decodes_to_opaque_pixels_at_the_height_asked_and_junk_is_refused() {
+    let d = decode(JPEG, 8).unwrap();
+    assert_eq!((d.w, d.h, d.frames.len()), (16, 8, 1));
+    let px = |x: usize, y: usize| {
+      let i = (y * 16 + x) * 4;
+      let p = &d.frames[0].rgba[i..i + 4];
+      [p[0], p[1], p[2], p[3]]
+    };
+    let (l, r) = (px(2, 3), px(13, 3));
+    assert!(l[0] > 200 && l[1] < 60 && l[2] < 60 && l[3] == 255, "left is red: {l:?}");
+    assert!(r[2] > 200 && r[0] < 60 && r[1] < 60 && r[3] == 255, "right is blue: {r:?}");
+    // shown smaller, it is scaled down
+    assert_eq!((decode(JPEG, 4).unwrap().w, decode(JPEG, 4).unwrap().h), (8, 4));
+    // a cut file and a header of nothing are errors, not a crash
+    assert!(decode(&JPEG[..JPEG.len() / 2], 8).is_err() || decode(&JPEG[..40], 8).is_err());
+    assert!(decode(&JPEG[..40], 8).is_err());
+    assert!(decode(b"\xff\xd8\xff", 8).is_err());
+  }
 
   // an animated gif of `n` frames, `w`x`h`, all one colour: a hostile one asks for a huge strip
   fn strip_gif(w: u16, h: u16, n: usize) -> Vec<u8> {

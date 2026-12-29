@@ -90,6 +90,7 @@ impl App {
   }
 
   pub(super) fn hide_tip(&mut self) {
+    self.tabcard_cancel();
     self.hide_peek();
     self.hide_tag_peek();
     self.hide_media_peek();

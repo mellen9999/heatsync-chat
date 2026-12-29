@@ -41,6 +41,7 @@ impl App {
         ("own wait", self.own_wait.due(now)),
         ("own copy", self.own_copy.due(now)),
         ("ticket wait", self.tickets.due(now)),
+        ("tab card", self.tabcard_due()),
         ("flash", self.flash_due),
         ("resend", self.resend_due(now)),
         ("streamer", self.streamer.due),

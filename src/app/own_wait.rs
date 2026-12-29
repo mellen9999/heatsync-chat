@@ -46,6 +46,9 @@ impl App {
     if self.tickets.due(now).is_some_and(|t| t <= now) {
       self.ticket_tick();
     }
+    if self.tabcard_due().is_some_and(|t| t <= now) {
+      self.tabcard_tick(now);
+    }
   }
 
   // true when this line should wait: yours, said live, nothing here explains it, on a room a merged tab draws two
