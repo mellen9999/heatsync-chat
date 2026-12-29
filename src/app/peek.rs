@@ -284,8 +284,8 @@ impl App {
   // a lookup answered: share it (popup, full card, mention colors)
   pub(super) fn learn_card(&mut self, platform: Platform, login: &str, res: Result<Info, u16>) {
     if let Ok(i) = &res {
-      // their heatsync color, else twitch's hash palette (ext hsResolveUserColor step 3)
-      let c = i.color.unwrap_or_else(|| color::default_for(login));
+      // their color, else the one heatsync gives a name with none (the same in every client)
+      let c = i.color.unwrap_or_else(|| color::heatsync_for(login));
       use crate::cosmetics::id::PaintId;
       let paint = match platform {
         Platform::Twitch => i.twitch_id.map(PaintId::Twitch),

@@ -891,8 +891,7 @@ pub(super) fn card(
     let when =
       if c.p.ts > 0 { format!(" {}", clock(c.p.ts, res.look.twelve, res.look.seconds)) } else { String::new() };
     part(s, &format!("{}{when} ", c.p.place), theme::dim(), false);
-    let ink =
-      if c.p.color == 0 { crate::model::color::default_for(&c.p.author.to_ascii_lowercase()) } else { c.p.color };
+    let ink = if c.p.color == 0 { crate::model::color::heatsync_for(&c.p.author) } else { c.p.color };
     part(s, &c.p.author, crate::model::color::readable(ink), true);
     part(s, &format!(": {}", c.p.title), theme::fg(), false);
   } else {

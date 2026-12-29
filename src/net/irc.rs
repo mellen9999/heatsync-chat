@@ -183,7 +183,7 @@ fn user_message(l: &Line, body: &str, kind: Kind) -> Message {
   let login: Box<str> = l.tag("login").as_deref().or(l.nick).unwrap_or("").to_ascii_lowercase().into();
   let nick: Box<str> = l.tag("display-name").map_or_else(|| login.clone(), |n| clamp(&n, MAX_NAME).into());
   // as sent: the view lifts it (or not) at draw time, so the setting works on lines already shown
-  let color = l.tag("color").and_then(|c| color::parse_hex(&c)).unwrap_or_else(|| color::default_for(&login));
+  let color = l.tag("color").and_then(|c| color::parse_hex(&c)).unwrap_or_else(|| color::heatsync_for(&login));
   let (body, ticket) = super::dupe::strip(body);
   let body = clamp(body, MAX_BODY);
   let mut flags = 0;

@@ -79,7 +79,7 @@ fn base(platform: Platform, id: &str, login: &str, nick: &str, color: Option<&st
   // (one byte for one, so the emote positions already read off it still fit)
   let body = body.replace(['\n', '\r'], " ");
   let login: Box<str> = clamp(login, MAX_NAME).to_lowercase().into();
-  let c = color.and_then(color::parse_hex).unwrap_or_else(|| color::default_for(&login));
+  let c = color.and_then(color::parse_hex).unwrap_or_else(|| color::heatsync_for(&login));
   Message {
     id: clamp(id, 100).into(),
     ts,
@@ -750,7 +750,10 @@ mod tests {
     let sc = json!({"type": "superchat", "user": "@Alpha_One", "text": "hi", "amount": "$5.00", "color": "#00bfa5"});
     assert_eq!(youtube(&sc).unwrap().color, 0x00bfa5);
     // kick keeps its own: the frame colour, else twitch's default for the login
-    assert_eq!(kick(&json!({"username": "Alpha_One", "content": "x"})).unwrap().color, color::default_for("alpha_one"));
+    assert_eq!(
+      kick(&json!({"username": "Alpha_One", "content": "x"})).unwrap().color,
+      color::heatsync_for("alpha_one")
+    );
   }
 
   // a real `/api/recent/youtube` row (names redacted): the archive keeps the line's emoji pictures under

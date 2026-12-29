@@ -1,30 +1,24 @@
-// name colors: twitch defaults for colorless users + the ext's readability lift
+// name colors: heatsync's own for anyone with none of their own, and the ext's readability lift
 // (ext src/lib/utils.js boostReadability: hsl lightness only, until 3:1 on the #444444 zebra)
 use crate::ui::theme;
 
-// twitch's default palette, picked by login hash like the web client does
-const DEFAULTS: [u32; 15] = [
-  0xff0000, 0x0000ff, 0x008000, 0xb22222, 0xff7f50, 0x9acd32, 0xff4500, 0x2e8b57, 0xdaa520, 0xd2691e, 0x5f9ea0,
-  0x1e90ff, 0xff69b4, 0x8a2be2, 0x00ff7f,
-];
-
-pub fn default_for(login: &str) -> u32 {
-  let h = login.bytes().fold(0u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32));
-  DEFAULTS[(h % DEFAULTS.len() as u32) as usize]
-}
-
-// heatsync's own name colors, for people with none of their own (youtube has no native color). picked by
-// djb2 over the lowercased name, the ext's `hsUsernameColor` and the site's `usernameColor` byte for byte, so
-// a chatter is the same color in all three
+// heatsync's own name colors, for anyone with none of their own: a twitch chatter who never picked one, a kick
+// or youtube one. picked by djb2 over the lowercased name, the site's `usernameColor` byte for byte (the ext's
+// `hsUsernameColor`, the tui's `namecolor::hashed`), so a chatter is the same color in all five chats.
+// tests/name-colour.vectors.json holds the same cases in every client
 const HEATSYNC: [u32; 15] = [
   0xff7a7a, 0xff9d4d, 0xffd24d, 0xb3e833, 0x5fd75f, 0x33d9b2, 0x5fbfd7, 0x69a8ff, 0xa675ff, 0xd76bcb, 0xff6e9c,
   0xff8fc0, 0xe57373, 0xf0a23a, 0x7bc46c,
 ];
 
-// `login` as the line holds it (lowercased; a youtube name keeps its `@`)
+// `login` as the line holds it (a youtube name keeps its `@`); the case never changes the color
 pub fn heatsync_for(login: &str) -> u32 {
   // js: h = ((h << 5) + h + charCodeAt(i)) | 0 over utf-16 units, then Math.abs(h) % 15
-  let h = login.encode_utf16().fold(5381i32, |h, c| h.wrapping_shl(5).wrapping_add(h).wrapping_add(c as i32));
+  let h = login
+    .trim()
+    .to_lowercase()
+    .encode_utf16()
+    .fold(5381i32, |h, c| h.wrapping_shl(5).wrapping_add(h).wrapping_add(c as i32));
   HEATSYNC[(h.unsigned_abs() as usize) % HEATSYNC.len()]
 }
 
@@ -140,6 +134,22 @@ mod tests {
     ] {
       assert_eq!(heatsync_for(login), want, "{login}");
     }
+  }
+
+  // the contract every client runs: names with no color of their own, run through the site's `usernameColor`
+  #[test]
+  fn name_colour_vectors_hold() {
+    let v: serde_json::Value = serde_json::from_str(include_str!("../../tests/name-colour.vectors.json")).unwrap();
+    let hex = |c: u32| format!("#{c:06x}");
+    let cases = v["hash"].as_array().unwrap();
+    assert!(cases.len() >= 30);
+    for c in cases {
+      let name = c["name"].as_str().unwrap();
+      assert_eq!(hex(heatsync_for(name)), c["colour"].as_str().unwrap(), "{name:?}");
+    }
+    let palette: Vec<String> =
+      v["palette"].as_array().unwrap().iter().map(|p| p.as_str().unwrap().to_string()).collect();
+    assert_eq!(palette, HEATSYNC.iter().map(|&p| hex(p)).collect::<Vec<_>>());
   }
 
   #[test]

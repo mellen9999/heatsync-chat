@@ -52,7 +52,7 @@ fn stream_lines_resolve_late() {
   // before: palette color, no id (a new game each time: the same switch told twice is one row)
   app.on_stream(line("knut", None, "Go"));
   let before = last(&app);
-  assert_eq!(before, (color::readable(color::default_for("knut")), String::new()));
+  assert_eq!(before, (color::readable(color::heatsync_for("knut")), String::new()));
   // a lookup lands: chat's color + the id for badges and paints
   let info = Info { color: Some(0xff0000), twitch_id: Some(4242), ..Info::default() };
   app.learn_card(Platform::Twitch, "knut", Ok(info));

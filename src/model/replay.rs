@@ -193,7 +193,7 @@ fn line(r: &Value, channel: &str) -> Option<Message> {
     login: login.into(),
     user_id: "".into(),
     nick: clamp(text(r.get(2)).unwrap_or(login), MAX_NAME).into(),
-    color: text(r.get(3)).and_then(color::parse_hex).unwrap_or_else(|| color::default_for(login)),
+    color: text(r.get(3)).and_then(color::parse_hex).unwrap_or_else(|| color::heatsync_for(login)),
     body: body.into(),
     emotes: emotes.into(),
     hs: Box::default(),

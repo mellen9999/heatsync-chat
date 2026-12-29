@@ -262,7 +262,7 @@ pub fn parse_row(v: &Value, who: &Who) -> Option<Row> {
     login: who.login.clone(),
     user_id: who.user_id.clone(),
     nick: nick.into(),
-    color: colour.unwrap_or_else(|| color::default_for(&who.login)),
+    color: colour.unwrap_or_else(|| color::heatsync_for(&who.login)),
     body: body.into(),
     emotes,
     hs,
@@ -673,7 +673,7 @@ mod tests {
     .unwrap();
     assert!(r.msg.body.len() <= MAX_TEXT && r.msg.nick.len() <= MAX_NAME && r.msg.id.len() <= 100);
     assert!(r.channel.is_empty(), "a room that is no room name is none");
-    assert_eq!(r.msg.color, color::default_for("bob"), "a bad color is the default one");
+    assert_eq!(r.msg.color, color::heatsync_for("bob"), "a bad color is the default one");
     assert_eq!(r.msg.badges.len(), MAX_BADGES);
     let many: Vec<Value> = (0..5000).map(row).collect();
     assert_eq!(parse_page(&json!({"results": many}), &w).rows.len(), PAGE, "rows past a page are not read");

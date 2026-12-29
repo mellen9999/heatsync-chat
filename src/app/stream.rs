@@ -94,13 +94,13 @@ fn row(l: &Line, color: u32, user_id: Option<Box<str>>) -> Message {
 }
 
 // a stream line's name color without the frame's: followed colors (twitch only), else who chat or a
-// lookup on that platform says they are (the lookup is queued if no one has), else twitch's palette
+// lookup on that platform says they are (the lookup is queued if no one has), else the heatsync name palette
 fn hue(follow: &HashMap<Box<str>, u32>, chatters: &mut Chatters, p: Platform, login: &str) -> u32 {
   let c = (p == Platform::Twitch)
     .then(|| follow.get(login.to_ascii_lowercase().as_str()).copied())
     .flatten()
     .or(chatters.known(p, login).map(|x| x.color))
-    .unwrap_or_else(|| color::default_for(login));
+    .unwrap_or_else(|| color::heatsync_for(login));
   color::readable(c)
 }
 
@@ -176,7 +176,7 @@ impl App {
   }
 
   // the row for a line. their color: the frame's, else the followed colors, else what chat has seen of them
-  // on that platform (a lookup is queued if nobody has), else twitch's name palette. their id: the frame's
+  // on that platform (a lookup is queued if nobody has), else the heatsync name palette. their id: the frame's
   // `userId`, else what chat learned, else a lookup (queued). a color or id still missing follows the
   // lookup when it lands (`restyle_stream_lines`); a frame's color stays
   fn stream_row(&mut self, l: &Line) -> Message {
