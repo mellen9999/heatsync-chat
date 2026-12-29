@@ -130,6 +130,14 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       );
     }
   }
+  // the time opens the first line of every row (as the extension and the terminal do): before a sub's headline, and
+  // before the first-message label; a reply's `↪@name` line is the one thing above it, the time then opens the line under
+  let mut stamped = false;
+  if ts && m.system.is_some() {
+    dim(&mut s, &mut spans, &clock(m.ts, res.look.twelve, res.look.seconds));
+    s.push(' ');
+    stamped = true;
+  }
   if let Some(sys) = &m.system {
     match event {
       Some(ink) => {
@@ -179,16 +187,16 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     hdr = r0..s.len();
     s.push('\n');
   }
+  if ts && !stamped {
+    dim(&mut s, &mut spans, &clock(m.ts, res.look.twelve, res.look.seconds));
+    s.push(' ');
+  }
   // twitch's first message in this channel says so in its ring's color (ext .hs-mc-first-label)
   if res.look.first_row && m.has(flag::FIRST) && m.kind.said() {
     let a = s.len();
     s.push_str(t("ui.chat.first_message"));
     spans.push(Span { range: a..s.len(), ink: Ink(ink_of(theme::magenta())), bold: true });
     s.push('\n');
-  }
-  if ts {
-    dim(&mut s, &mut spans, &clock(m.ts, res.look.twelve, res.look.seconds));
-    s.push(' ');
   }
   // a row of two or more legs of one send says so even where platform tags are off (ext: [H] is never the host)
   let hs = x.is_some_and(|x| x.multi);
