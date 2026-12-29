@@ -1299,8 +1299,15 @@ fn a_youtube_not_live_row_is_dim_gray_with_no_fill() {
   c.fill(area, theme::bg());
   v.draw(&mut c, &mut res, area, area);
   assert_eq!(theme::dim(), 0x808080, "the dim ink is #808080");
-  assert!(c.inked(theme::dim()) > 20, "the words are dim gray");
-  assert_eq!(c.inked(theme::red()) + c.inked(theme::yellow()) + c.inked(theme::fg()), 0, "no other ink");
+  // the words are drawn in #808080 over black, so every inked pixel is a blend of the two: never brighter than the
+  // gray in any channel, and there are enough of them to be words (`inked` knows only the palette's pure inks, and counts any lit pixel as white)
+  let inked: Vec<u32> = c.px.iter().copied().filter(|&p| p != theme::bg()).collect();
+  assert!(inked.len() > 20, "the words are drawn");
+  assert!(
+    inked.iter().all(|&p| [16, 8, 0].iter().all(|&s| (p >> s) & 0xff <= 0x80)),
+    "nothing brighter than the dim gray"
+  );
+  assert_eq!(c.inked(theme::red()) + c.inked(theme::yellow()), 0, "no red or yellow ink");
   // no fill: the row's far edge is the box's own background all the way down
   assert!((0..60usize).all(|y| c.px[y * 400 + 399] == theme::bg()), "no fill behind the row");
 }
