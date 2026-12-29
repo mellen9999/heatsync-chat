@@ -98,11 +98,14 @@ struct Chatter {
   spoke: bool,
   // the owner of a channel we sit in
   host: bool,
+  // when it was last heard or learned (Chatters::tick): the table forgets the oldest first
+  at: u64,
 }
 
 #[derive(Default)]
 pub struct Chatters {
   by: [HashMap<Box<str>, Chatter>; 3],
+  tick: u64,
   want: Vec<(Platform, Box<str>)>,
   asked: [HashSet<Box<str>>; 3],
 }
@@ -134,11 +137,14 @@ impl Chatters {
       return false;
     }
     let paint = PaintId::of_message(m);
+    self.tick += 1;
+    let at = self.tick;
     let map = &mut self.by[slot(m.platform)];
     let key: &str = &m.login;
     if let Some(c) = map.get_mut(key) {
       c.color = m.color;
       c.spoke = true;
+      c.at = at;
       let first = paint.is_some() && c.paint.is_none();
       if paint.is_some() {
         c.paint = paint;
@@ -151,7 +157,7 @@ impl Chatters {
     let key =
       if key.bytes().any(|b| b.is_ascii_uppercase()) { key.to_ascii_lowercase().into() } else { m.login.clone() };
     let first = paint.is_some();
-    map.insert(key, Chatter { color: m.color, paint, spoke: true, host: false });
+    map.insert(key, Chatter { color: m.color, paint, spoke: true, host: false, at });
     first
   }
 
@@ -196,7 +202,7 @@ impl Chatters {
         if map.len() >= CAP {
           shed(map);
         }
-        map.insert(l.into(), Chatter { color: NO_COLOUR, paint: None, spoke: false, host: true });
+        map.insert(l.into(), Chatter { color: NO_COLOUR, paint: None, spoke: false, host: true, at: 0 });
       }
     }
   }
@@ -207,6 +213,8 @@ impl Chatters {
   pub fn learned(&mut self, p: Platform, login: &str, color: u32, paint: Option<PaintId>) {
     let mut buf = [0u8; NAME_MAX];
     let Some(l) = lower(login, &mut buf) else { return };
+    self.tick += 1;
+    let at = self.tick;
     let map = &mut self.by[slot(p)];
     if let Some(c) = map.get_mut(l) {
       if !c.spoke {
@@ -220,7 +228,7 @@ impl Chatters {
     if map.len() >= CAP {
       shed(map);
     }
-    map.insert(l.into(), Chatter { color, paint, spoke: false, host: false });
+    map.insert(l.into(), Chatter { color, paint, spoke: false, host: false, at });
   }
 
   // the person a name in text means, or None when it is plain text. an unknown `@name` is white
@@ -277,13 +285,16 @@ impl Chatters {
   }
 }
 
-// drop a quarter of a full table (arbitrary ones): they come back with their next line
+// drop the quarter of a full table that was heard longest ago (a channel's owner stays): they come back with their
+// next line. never an arbitrary quarter: a chatter whose lines are still on screen stays a person
 fn shed(map: &mut HashMap<Box<str>, Chatter>) {
-  let mut n = 0usize;
-  map.retain(|_, _| {
-    n += 1;
-    !n.is_multiple_of(4)
-  });
+  let mut at: Vec<u64> = map.values().filter(|c| !c.host).map(|c| c.at).collect();
+  let n = at.len() / 4;
+  if n == 0 {
+    return;
+  }
+  let (_, &mut cut, _) = at.select_nth_unstable(n);
+  map.retain(|_, c| c.host || c.at >= cut);
 }
 
 #[cfg(test)]
@@ -391,6 +402,27 @@ mod tests {
     assert_eq!(c.person(Platform::Twitch, "erin", false).unwrap().color, 0x00ff00);
     c.learned(Platform::Twitch, "erin", 0xff00ff, None);
     assert_eq!(c.person(Platform::Twitch, "erin", true).unwrap().color, 0x00ff00);
+  }
+
+  // a busy session (the history of several tabs) fills the table: the quarter forgotten is the one heard longest ago,
+  // never one whose lines are still on screen (an arbitrary quarter drew a chatter's name plain in the next line)
+  #[test]
+  fn a_full_table_forgets_the_longest_silent_and_never_a_recent_speaker_or_an_owner() {
+    let mut c = Chatters::default();
+    c.heard(&msg(Platform::Twitch, "wollip", 0x00ff00, "7"));
+    c.host(Platform::Twitch, "owner_one");
+    for i in 0..CAP - 2 {
+      c.heard(&msg(Platform::Twitch, &format!("user{i}"), 0xffffff, ""));
+    }
+    c.heard(&msg(Platform::Twitch, "wollip", 0x00ff00, "7")); // spoke again, most recently
+    for i in 0..CAP / 2 {
+      c.heard(&msg(Platform::Twitch, &format!("later{i}"), 0xffffff, ""));
+    }
+    assert!(c.by[0].len() <= CAP);
+    assert!(c.person(Platform::Twitch, "wollip", false).is_some(), "a recent speaker is still a person");
+    assert!(c.person(Platform::Twitch, "owner_one", false).is_some(), "the channel's owner stays");
+    assert_eq!(c.person(Platform::Twitch, "user0", false), None, "the one silent longest went first");
+    assert!(c.person(Platform::Twitch, &format!("later{}", CAP / 2 - 1), false).is_some());
   }
 
   #[test]
