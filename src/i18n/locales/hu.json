@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "{login} üzenete törölve",
  "app.net.removed_line": "üzenet törölve",
  "app.net.removed_line_of": "{who} üzenete törölve",
+ "app.net.rooms_full": "túl sok szoba van nyitva: a heatsync egyszerre {n}-et bír",
  "app.net.timed_out": "{who} timeoutolva {secs}s-re",
  "app.net.timed_out_for": "{who} timeoutolva {dur}-re",
  "app.net.timed_out_open": "{who} timeoutolva",

@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "{login} のメッセージを削除した",
  "app.net.removed_line": "メッセージを削除しました",
  "app.net.removed_line_of": "{who} のメッセージを削除",
+ "app.net.rooms_full": "開いているルームが多すぎます: heatsync は同時に {n} 個まで対応します",
  "app.net.timed_out": "{who} を {secs} 秒タイムアウト",
  "app.net.timed_out_for": "{who} を {dur}タイムアウト",
  "app.net.timed_out_open": "{who} をタイムアウト",

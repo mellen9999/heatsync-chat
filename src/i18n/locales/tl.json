@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "binura ang mensahe ni {login}",
  "app.net.removed_line": "nabura ang mensahe",
  "app.net.removed_line_of": "nabura ang mensahe ni {who}",
+ "app.net.rooms_full": "masyadong maraming bukas na room: {n} lang ang kayang dalhin ng heatsync nang sabay",
  "app.net.timed_out": "na-timeout si {who} nang {secs}s",
  "app.net.timed_out_for": "na-timeout si {who} nang {dur}",
  "app.net.timed_out_open": "na-timeout si {who}",

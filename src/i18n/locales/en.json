@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "deleted {login}'s message",
  "app.net.removed_line": "message deleted",
  "app.net.removed_line_of": "message from {who} deleted",
+ "app.net.rooms_full": "too many rooms open: heatsync carries {n} at once",
  "app.net.timed_out": "{who} timed out for {secs}s",
  "app.net.timed_out_for": "{who} timed out for {dur}",
  "app.net.timed_out_open": "{who} timed out",

@@ -15,15 +15,27 @@ const SLOW: Duration = Duration::from_secs(300);
 // at most one ask across all tabs this often: a typed tab or a reconnect shares the same 5 a minute
 const GAP: Duration = Duration::from_secs(20);
 const MAX: usize = 64;
+// a subscribe the server answers always gets a `youtube:status`. one that has none after this long was lost (the
+// server drops frames past its rate silently, and a busy relay may not say) and is asked again, this many times at
+// most on one socket: past that the feed waits for the next socket's hello
+const ANSWER_WAIT: Duration = Duration::from_secs(45);
+const REASKS: u32 = 3;
 
 struct Slot {
   at: Instant,
   misses: u32,
 }
 
+// a subscribe that went out and has no answer yet
+struct Unanswered {
+  at: Instant,
+  asks: u32,
+}
+
 #[derive(Default)]
 pub(super) struct Asks {
   by: HashMap<Box<str>, Slot>,
+  unanswered: HashMap<Box<str>, Unanswered>,
   last: Option<Instant>,
 }
 
@@ -37,6 +49,7 @@ impl Asks {
   // a status came for the feed (the name its frames carry). a stream that is up needs no asking; one that is not
   // waits its turn, counting from this answer
   pub(super) fn note(&mut self, feed: &str, status: &str, now: Instant) {
+    self.unanswered.remove(feed);
     if !waiting(status) {
       self.by.remove(feed);
       return;
@@ -49,6 +62,21 @@ impl Asks {
 
   pub(super) fn forget(&mut self, feed: &str) {
     self.by.remove(feed);
+    self.unanswered.remove(feed);
+  }
+
+  // a subscribe for the feed went out on the socket: its answer is waited for
+  pub(super) fn sent(&mut self, feed: &str, now: Instant) {
+    if let Some(u) = self.unanswered.get_mut(feed) {
+      u.at = now;
+    } else if self.unanswered.len() < MAX {
+      self.unanswered.insert(feed.into(), Unanswered { at: now, asks: 0 });
+    }
+  }
+
+  // a new socket: what the old one never answered is the hello's to ask again, from the start
+  pub(super) fn fresh(&mut self) {
+    self.unanswered.clear();
   }
 
   // the one open feed to ask again now, if any, the way it is named in its frames
@@ -57,6 +85,15 @@ impl Asks {
       return None;
     }
     for feed in open {
+      if let Some(u) = self.unanswered.get_mut(feed)
+        && u.asks < REASKS
+        && now.duration_since(u.at) >= ANSWER_WAIT
+      {
+        u.at = now;
+        u.asks += 1;
+        self.last = Some(now);
+        return Some(feed);
+      }
       let Some(s) = self.by.get_mut(feed) else { continue };
       let wait = if s.misses >= GIVE_UP_AFTER { SLOW } else { RETRY };
       if now.duration_since(s.at) >= wait {
@@ -124,6 +161,35 @@ mod tests {
     assert_eq!(a.due(open.iter().copied(), at(110)), Some("@b"));
     assert_eq!(a.due(open.iter().copied(), at(130)), None, "@a was asked at 90: not due before 180");
     assert_eq!(a.due(["@c"].into_iter(), at(500)), None, "forgotten");
+  }
+
+  #[test]
+  fn a_subscribe_with_no_answer_is_asked_again_a_few_times_and_an_answer_ends_it() {
+    let t0 = Instant::now();
+    let at = |s: u64| t0 + Duration::from_secs(s);
+    let mut a = Asks::default();
+    let open = ["@lost", "@fine"];
+    a.sent("@lost", at(0));
+    a.sent("@fine", at(0));
+    a.note("@fine", "connected", at(1));
+    assert_eq!(a.due(open.iter().copied(), at(44)), None, "still inside the wait");
+    assert_eq!(a.due(open.iter().copied(), at(45)), Some("@lost"));
+    a.sent("@lost", at(46));
+    assert_eq!(a.due(open.iter().copied(), at(90)), None, "asked at 46: not due before 91");
+    assert_eq!(a.due(open.iter().copied(), at(91)), Some("@lost"));
+    a.sent("@lost", at(92));
+    assert_eq!(a.due(open.iter().copied(), at(137)), Some("@lost"));
+    a.sent("@lost", at(138));
+    assert_eq!(a.due(open.iter().copied(), at(9000)), None, "three asks again, then the next socket's hello");
+    // a socket that came up knows nothing of it, and an answer at any time ends the wait
+    a.fresh();
+    a.sent("@lost", at(9000));
+    a.note("@lost", "connected", at(9001));
+    assert_eq!(a.due(open.iter().copied(), at(99999)), None);
+    // a tab closed has nothing to ask
+    a.sent("@lost", at(10000));
+    a.forget("@lost");
+    assert_eq!(a.due(open.iter().copied(), at(99999)), None);
   }
 
   #[test]

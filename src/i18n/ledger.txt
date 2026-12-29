@@ -292,6 +292,7 @@ app.net.deleted_a_message	53f89ed6	ec2e73c4
 app.net.deleted_message_of	c64d380e	9ce2d7ad
 app.net.removed_line	baf36cf9	7b85fc9b
 app.net.removed_line_of	5d27385b	a1ab4bb3
+app.net.rooms_full	85bdf3ea	7c29f983
 app.net.timed_out	ad514e7e	cefa9409
 app.net.timed_out_for	1059701e	30c0ac4a
 app.net.timed_out_open	d51f1e22	59bdf451

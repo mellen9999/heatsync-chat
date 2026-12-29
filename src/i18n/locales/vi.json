@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "đã xóa tin nhắn của {login}",
  "app.net.removed_line": "tin nhắn đã bị xóa",
  "app.net.removed_line_of": "đã xóa tin nhắn của {who}",
+ "app.net.rooms_full": "mở quá nhiều phòng: heatsync giữ tối đa {n} phòng cùng lúc",
  "app.net.timed_out": "{who} bị timeout {secs}s",
  "app.net.timed_out_for": "{who} bị timeout {dur}",
  "app.net.timed_out_open": "{who} bị timeout",

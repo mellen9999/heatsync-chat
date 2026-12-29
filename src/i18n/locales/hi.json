@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "{login} का मैसेज हटाया",
  "app.net.removed_line": "संदेश हटाया गया",
  "app.net.removed_line_of": "{who} का मैसेज हटाया गया",
+ "app.net.rooms_full": "बहुत ज़्यादा रूम खुले हैं: heatsync एक साथ {n} रखता है",
  "app.net.timed_out": "{who} को {secs}s के लिए timeout",
  "app.net.timed_out_for": "{who} को {dur} के लिए timeout",
  "app.net.timed_out_open": "{who} को timeout",

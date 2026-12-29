@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "memadam mesej {login}",
  "app.net.removed_line": "mesej dipadam",
  "app.net.removed_line_of": "mesej daripada {who} dipadam",
+ "app.net.rooms_full": "terlalu banyak bilik dibuka: heatsync menampung {n} serentak",
  "app.net.timed_out": "{who} di-timeout selama {secs}s",
  "app.net.timed_out_for": "{who} di-timeout selama {dur}",
  "app.net.timed_out_open": "{who} di-timeout",

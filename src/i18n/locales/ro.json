@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "a șters mesajul lui {login}",
  "app.net.removed_line": "mesaj șters",
  "app.net.removed_line_of": "mesajul lui {who} a fost șters",
+ "app.net.rooms_full": "prea multe camere deschise: heatsync ține {n} deodată",
  "app.net.timed_out": "{who} în timeout pentru {secs}s",
  "app.net.timed_out_for": "{who} în timeout pentru {dur}",
  "app.net.timed_out_open": "{who} în timeout",

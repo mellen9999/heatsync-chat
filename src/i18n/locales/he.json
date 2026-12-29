@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "ההודעה של {login} נמחקה",
  "app.net.removed_line": "ההודעה נמחקה",
  "app.net.removed_line_of": "הודעה מ-{who} נמחקה",
+ "app.net.rooms_full": "יותר מדי חדרים פתוחים: heatsync מחזיק {n} בו זמנית",
  "app.net.timed_out": "{who} ב-timeout ל-{secs} שניות",
  "app.net.timed_out_for": "{who} ב-timeout ל-{dur}",
  "app.net.timed_out_open": "{who} ב-timeout",

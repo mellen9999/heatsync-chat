@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "pesan {login} dihapus",
  "app.net.removed_line": "pesan dihapus",
  "app.net.removed_line_of": "pesan dari {who} dihapus",
+ "app.net.rooms_full": "terlalu banyak ruang terbuka: heatsync membawa {n} sekaligus",
  "app.net.timed_out": "{who} di-timeout {secs}d",
  "app.net.timed_out_for": "{who} di-timeout {dur}",
  "app.net.timed_out_open": "{who} di-timeout",

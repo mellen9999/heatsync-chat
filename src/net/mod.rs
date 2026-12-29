@@ -209,6 +209,8 @@ pub enum NetEvent {
     key: Box<str>,
     status: Box<str>,
   },
+  // heatsync holds 50 rooms a socket and turned this one away: its tab says so (the key as the tab names it)
+  RoomFull(Platform, Box<str>),
   // a twitch tab's publicly linked accounts: kick slug, youtube (handle, UC id)
   Links {
     tab: Box<str>,

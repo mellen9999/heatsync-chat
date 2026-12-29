@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "διαγράφηκε μήνυμα του {login}",
  "app.net.removed_line": "το μήνυμα διαγράφηκε",
  "app.net.removed_line_of": "διαγράφηκε μήνυμα του {who}",
+ "app.net.rooms_full": "πάρα πολλά ανοιχτά δωμάτια: το heatsync κρατά {n} ταυτόχρονα",
  "app.net.timed_out": "timeout στον {who} για {secs}s",
  "app.net.timed_out_for": "timeout στον {who} για {dur}",
  "app.net.timed_out_open": "timeout στον {who}",

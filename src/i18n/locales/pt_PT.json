@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "mensagem de {login} apagada",
  "app.net.removed_line": "mensagem eliminada",
  "app.net.removed_line_of": "mensagem de {who} apagada",
+ "app.net.rooms_full": "demasiadas salas abertas: o heatsync suporta {n} em simultâneo",
  "app.net.timed_out": "{who} em timeout por {secs}s",
  "app.net.timed_out_for": "{who} em timeout por {dur}",
  "app.net.timed_out_open": "{who} em timeout",

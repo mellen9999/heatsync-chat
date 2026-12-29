@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "poistettiin käyttäjän {login} viesti",
  "app.net.removed_line": "viesti poistettu",
  "app.net.removed_line_of": "käyttäjän {who} viesti poistettu",
+ "app.net.rooms_full": "liian monta huonetta auki: heatsync kantaa {n} kerrallaan",
  "app.net.timed_out": "{who} sai timeoutin: {secs}s",
  "app.net.timed_out_for": "{who} sai timeoutin: {dur}",
  "app.net.timed_out_open": "{who} sai timeoutin",

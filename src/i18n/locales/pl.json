@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "usunięto wiadomość {login}",
  "app.net.removed_line": "wiadomość usunięta",
  "app.net.removed_line_of": "wiadomość od {who} usunięta",
+ "app.net.rooms_full": "za dużo otwartych pokoi: heatsync obsługuje {n} naraz",
  "app.net.timed_out": "{who} dostał timeout na {secs}s",
  "app.net.timed_out_for": "{who} dostał timeout na {dur}",
  "app.net.timed_out_open": "{who} dostał timeout",

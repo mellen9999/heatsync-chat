@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "slettet {login} sin melding",
  "app.net.removed_line": "melding slettet",
  "app.net.removed_line_of": "melding fra {who} slettet",
+ "app.net.rooms_full": "for mange rom åpne: heatsync tar {n} om gangen",
  "app.net.timed_out": "{who} fikk timeout i {secs}s",
  "app.net.timed_out_for": "{who} fikk timeout i {dur}",
  "app.net.timed_out_open": "{who} fikk timeout",

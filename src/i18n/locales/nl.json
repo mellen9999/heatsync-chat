@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "bericht van {login} verwijderd",
  "app.net.removed_line": "bericht verwijderd",
  "app.net.removed_line_of": "bericht van {who} verwijderd",
+ "app.net.rooms_full": "te veel kamers open: heatsync draagt er {n} tegelijk",
  "app.net.timed_out": "{who} {secs}s in timeout",
  "app.net.timed_out_for": "{who} {dur} in timeout",
  "app.net.timed_out_open": "{who} in timeout",

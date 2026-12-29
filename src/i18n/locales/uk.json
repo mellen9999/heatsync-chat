@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "видалено повідомлення {login}",
  "app.net.removed_line": "повідомлення видалено",
  "app.net.removed_line_of": "повідомлення від {who} видалено",
+ "app.net.rooms_full": "забагато відкритих кімнат: heatsync тримає {n} одночасно",
  "app.net.timed_out": "{who} у таймауті на {secs}с",
  "app.net.timed_out_for": "{who} у таймауті на {dur}",
  "app.net.timed_out_open": "{who} у таймауті",

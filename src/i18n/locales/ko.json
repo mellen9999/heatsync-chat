@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "{login}의 메시지 삭제됨",
  "app.net.removed_line": "메시지가 삭제되었습니다",
  "app.net.removed_line_of": "{who}의 메시지 삭제됨",
+ "app.net.rooms_full": "열린 방이 너무 많습니다: heatsync는 한 번에 {n}개까지 지원합니다",
  "app.net.timed_out": "{who} {secs}초 타임아웃",
  "app.net.timed_out_for": "{who} {dur} 타임아웃",
  "app.net.timed_out_open": "{who} 타임아웃",

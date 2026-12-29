@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "حُذفت رسالة {login}",
  "app.net.removed_line": "تم حذف الرسالة",
  "app.net.removed_line_of": "حُذفت رسالة من {who}",
+ "app.net.rooms_full": "عدد الغرف المفتوحة كبير جدًا: يستوعب heatsync {n} غرفة في وقت واحد",
  "app.net.timed_out": "{who} في timeout لمدة {secs}ث",
  "app.net.timed_out_for": "{who} في timeout لمدة {dur}",
  "app.net.timed_out_open": "{who} في timeout",

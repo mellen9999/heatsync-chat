@@ -1330,6 +1330,13 @@ impl App {
           self.touched(i);
         }
       }
+      NetEvent::RoomFull(p, key) => {
+        let line = f("app.net.rooms_full", &[("n", &crate::net::hs_ws::MAX_ROOMS.to_string())]);
+        for i in self.tabs_with(p, &key) {
+          self.tabs[i].chat().push(Message::system(now_ms(), p, line.clone()));
+          self.touched(i);
+        }
+      }
       NetEvent::Links { tab, kick, yt } => self.on_links(&tab, kick, yt),
       NetEvent::Upload(u) => self.on_upload(u),
       NetEvent::Pasted { to_picker, got } => self.on_pasted(to_picker, got),

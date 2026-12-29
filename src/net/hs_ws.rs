@@ -14,6 +14,7 @@ use tokio_tungstenite::tungstenite::Message as Ws;
 
 mod more;
 mod ownline;
+mod pace;
 mod seq;
 mod tags;
 mod ytask;
@@ -38,7 +39,7 @@ const STABLE: Duration = Duration::from_secs(30);
 // a `batch` of 256 chat lines or a kick backfill is the biggest legit frame
 const MAX_FRAME: usize = 2 << 20;
 const MAX_BATCH: usize = 256;
-const MAX_ROOMS: usize = 50;
+pub const MAX_ROOMS: usize = 50;
 // the notices one join's `kick-notices-backfill` is read for (the server keeps 100 a room)
 const NOTICES_MAX: usize = 100;
 
@@ -76,6 +77,9 @@ pub enum Cmd {
   // the twitch logins that are yours (every name your sign-ins send as), whose lines said elsewhere the room's copy
   // may have to hand over (ownline.rs)
   Mine(Vec<Box<str>>),
+  // the channels of the tab now on screen: their rooms are joined first, on the next socket and among the joins
+  // still waiting on this one (the socket sends 12 frames a second, so a long tab list takes a while to join)
+  Front(Vec<(Platform, Box<str>)>),
 }
 
 // one picked emote: name, image, provider label
@@ -106,6 +110,9 @@ fn plat(p: Platform) -> &'static str {
   p.name()
 }
 
+// rooms turned away that are remembered (and told): a tab list never gets near this
+const MAX_FULL: usize = 128;
+
 #[derive(Default)]
 struct State {
   // what a copy of your own line looks like on the wire, one per login of yours (ownline.rs)
@@ -125,6 +132,14 @@ struct State {
   yt_video: HashMap<Box<str>, Box<str>>,
   gate: Gate,
   token: Option<String>,
+  // the rooms in the order the tabs asked for them (a hello joins in this order, the tab on screen first)
+  order: Vec<(&'static str, Box<str>)>,
+  // rooms the server or this app turned away for the 50-room cap, each told to its tab once
+  full: BTreeSet<(&'static str, Box<str>)>,
+  said_full: Vec<(&'static str, Box<str>)>,
+  // the last room a join frame went out for: the server's "max channels reached" names no room, it answers
+  // the join just sent
+  last_join: Option<(&'static str, Box<str>)>,
   // a socket has run before, so the next one is a comeback
   resumed: bool,
   // signed in on some socket before / on this one: a later socket's sign-in re-reads the account
@@ -137,6 +152,64 @@ struct State {
   catching: BTreeSet<Box<str>>,
   // frame types nothing reads, with how many came (more.rs): a missing arm is visible
   unknown: HashMap<Box<str>, u32>,
+}
+
+impl State {
+  // a room asked for: true when it is new (and now last in line to join)
+  fn seat(&mut self, room: (&'static str, Box<str>)) -> bool {
+    let new = self.rooms.insert(room.clone());
+    if new {
+      self.order.push(room);
+    }
+    new
+  }
+
+  fn unseat(&mut self, room: &(&'static str, Box<str>)) -> bool {
+    self.order.retain(|r| r != room);
+    self.full.remove(room);
+    self.rooms.remove(room)
+  }
+
+  // a room the cap turned away: its tab hears once (a feed key for youtube, as its frames name it)
+  fn refuse(&mut self, p: &'static str, key: Box<str>) {
+    if self.full.len() < MAX_FULL && self.full.insert((p, key.clone())) {
+      self.said_full.push((p, key));
+    }
+  }
+
+  // the rooms by seat: the order the tabs asked in, then any left over by name
+  fn seated(&self) -> Vec<(&'static str, Box<str>)> {
+    let mut out: Vec<_> = self.order.iter().filter(|r| self.rooms.contains(*r)).cloned().collect();
+    let rest: Vec<_> = self.rooms.iter().filter(|r| !out.contains(r)).cloned().collect();
+    out.extend(rest);
+    out
+  }
+
+  // the server said "max channels reached" to the join sent last
+  fn refused_by_server(&mut self) {
+    let Some((p, key)) = self.last_join.clone() else { return };
+    let key = if p == "youtube" {
+      self.yt.iter().find(|h| *crate::model::hsorigin::room(h) == *key).map_or(key, |h| yt_feed(h))
+    } else {
+      key
+    };
+    self.refuse(p, key);
+  }
+}
+
+// a refused room's tab says so, once (the cap is the server's: heatsync carries 50 rooms a socket)
+fn tell_full(st: &mut State, out: &Out) -> bool {
+  for (p, key) in std::mem::take(&mut st.said_full) {
+    let p = match p {
+      "kick" => Platform::Kick,
+      "youtube" => Platform::Youtube,
+      _ => Platform::Twitch,
+    };
+    if !out.send(NetEvent::RoomFull(p, key)) {
+      return false;
+    }
+  }
+  true
 }
 
 enum End {
@@ -224,7 +297,12 @@ pub async fn run(
               return;
             }
           }
-          Some(c) => { apply(&mut st, c); }
+          Some(c) => {
+            apply(&mut st, c);
+            if !tell_full(&mut st, &out) {
+              return;
+            }
+          }
           None => return,
         },
       }
@@ -243,12 +321,21 @@ fn followed_frame(v: &Value) -> bool {
 // update desired state; returns the frames to send if connected
 fn apply(st: &mut State, c: Cmd) -> Vec<Value> {
   match c {
-    Cmd::Join(p, ch) if ident::relay_key(&ch) && st.rooms.len() < MAX_ROOMS => {
-      if st.rooms.insert((plat(p), ch.clone())) { join(plat(p), &ch) } else { Vec::new() }
+    Cmd::Join(p, ch) if ident::relay_key(&ch) => {
+      let room = (plat(p), ch.clone());
+      if st.rooms.contains(&room) {
+        Vec::new()
+      } else if st.rooms.len() >= MAX_ROOMS {
+        st.refuse(room.0, ch);
+        Vec::new()
+      } else {
+        st.seat(room);
+        join(plat(p), &ch)
+      }
     }
     Cmd::Leave(p, ch) => {
       st.seqs.forget(&format!("{}/{ch}", plat(p)));
-      if !st.rooms.remove(&(plat(p), ch.clone())) {
+      if !st.unseat(&(plat(p), ch.clone())) {
         return Vec::new();
       }
       let mut out = vec![json!({"type": "channel:leave", "platform": plat(p), "channel": &*ch})];
@@ -310,12 +397,30 @@ fn apply(st: &mut State, c: Cmd) -> Vec<Value> {
     Cmd::Feed(key, on) => more::feed_cmd(st, key, on),
     // `youtube:subscribe` joins no room: chat:origin comes to `youtube/<handle>`, joined like any other room
     Cmd::YtSub(h) if ident::relay_key(&h) => {
-      let mut out: Vec<Value> = st.yt.insert(h.clone()).then(|| yt_sub(&h)).into_iter().collect();
       let key = crate::model::hsorigin::room(&h);
-      if st.rooms.len() < MAX_ROOMS && st.rooms.insert(("youtube", key.clone())) {
+      let room = ("youtube", key.clone());
+      // a feed with no room to join is no use: its lines come to the room
+      if !st.rooms.contains(&room) && st.rooms.len() >= MAX_ROOMS {
+        st.refuse("youtube", yt_feed(&h));
+        return Vec::new();
+      }
+      let mut out: Vec<Value> = st.yt.insert(h.clone()).then(|| yt_sub(&h)).into_iter().collect();
+      if st.seat(room) {
         out.extend(join("youtube", &key));
       }
       out
+    }
+    Cmd::Front(legs) => {
+      let front: Vec<(&'static str, Box<str>)> = legs
+        .into_iter()
+        .map(|(p, k)| (plat(p), if p == Platform::Youtube { crate::model::hsorigin::room(&k) } else { k }))
+        .filter(|r| st.rooms.contains(r))
+        .collect();
+      // the front goes first in the order, in the order given; the rest keep theirs
+      let mut order = front.clone();
+      order.extend(st.seated().into_iter().filter(|r| !front.contains(r)));
+      st.order = order;
+      Vec::new()
     }
     Cmd::YtUnsub(h) => {
       st.yt.remove(&h);
@@ -333,7 +438,7 @@ fn apply(st: &mut State, c: Cmd) -> Vec<Value> {
       // the room: the server's leave takes twitch and kick only, so for now this one is ignored there
       let key = crate::model::hsorigin::room(&h);
       st.seqs.forget(&format!("youtube/{key}"));
-      if st.rooms.remove(&("youtube", key.clone())) {
+      if st.unseat(&("youtube", key.clone())) {
         out.push(json!({"type": "channel:leave", "platform": "youtube", "channel": &*key}));
       }
       out
@@ -421,20 +526,15 @@ async fn session(
   out: &Out,
 ) -> End {
   let (mut tx, mut read) = ws.split();
-  let mut hello: Vec<Value> = st.token.iter().map(authenticate).collect();
-  hello.extend(st.rooms.iter().flat_map(|(p, c)| join(p, c)));
-  hello.extend(ack(st));
-  hello.extend(st.yt.iter().map(|h| yt_sub(h)));
-  hello.extend(st.thread.iter().map(|i| feed_room("feed:join", i)));
-  hello.extend(st.feeds.iter().map(|k| json!({"type": "feed:join", "feed": &**k})));
+  let mut pace = pace::Pace::default();
+  for f in hello(st) {
+    pace.push(f);
+  }
   st.catching = resubscribed(st);
   st.socket_authed = false;
+  // an earlier socket's unanswered subscribes are not this one's: the hello asks them again
+  st.yt_asks.fresh();
   crate::util::trace::follow(format_args!("socket up token_sent={}", st.token.is_some()));
-  for f in hello {
-    if tx.send(Ws::text(f.to_string())).await.is_err() {
-      return End::Reconnect;
-    }
-  }
   // a comeback: pushes missed in the drop are re-read (the app seeds every open room again)
   if st.resumed {
     out.send(NetEvent::HsUp);
@@ -451,7 +551,13 @@ async fn session(
   let mut look = interval(pulse::TICK);
   look.tick().await;
   loop {
+    // at most one frame, when the last went 80ms ago or more: the sign-in at once, the rest as the line allows
+    if send_next(&mut tx, &mut pace, st).await.is_err() {
+      return End::Reconnect;
+    }
+    let next = pace.next_at(Instant::now());
     tokio::select! {
+      _ = until(next) => {}
       frame = read.next() => {
         let text = match frame {
           Some(Ok(Ws::Text(t))) => t,
@@ -477,9 +583,7 @@ async fn session(
           return e;
         }
         for f in st.tags.due(st.socket_authed, Instant::now()) {
-          if tx.send(Ws::text(f.to_string())).await.is_err() {
-            return End::Reconnect;
-          }
+          pace.push(f);
         }
       }
       c = rx.recv() => {
@@ -488,11 +592,7 @@ async fn session(
           let (changed, was) = (st.token != t, st.token.is_some());
           st.token = t;
           match &st.token {
-            Some(t) if changed => {
-              if tx.send(Ws::text(authenticate(t).to_string())).await.is_err() {
-                return End::Reconnect;
-              }
-            }
+            Some(t) if changed => pace.push(authenticate(t)),
             // a signed-out socket must not keep receiving someone's whispers: start a fresh one
             None if was => return End::Reconnect,
             _ => {}
@@ -507,14 +607,19 @@ async fn session(
           continue;
         }
         let joined = if let Cmd::Join(p, ch) = &c { Some((*p, ch.clone())) } else { None };
+        let front = matches!(c, Cmd::Front(_));
         let frames = apply(st, c);
         if let Some(a) = joined.filter(|_| !frames.is_empty()) {
           let _ = pins.send(a);
         }
+        if front {
+          pace.promote(&st.order);
+        }
         for f in frames {
-          if tx.send(Ws::text(f.to_string())).await.is_err() {
-            return End::Reconnect;
-          }
+          pace.push(f);
+        }
+        if !tell_full(st, out) {
+          return End::Quit;
         }
       }
       _ = hold(st.gate.next_due()) => {
@@ -534,17 +639,56 @@ async fn session(
         let feeds: Vec<(Box<str>, &Box<str>)> = st.yt.iter().map(|h| (yt_feed(h), h)).collect();
         if let Some(h) = st.yt_asks.due(feeds.iter().map(|(f, _)| &**f), now)
           && let Some((_, handle)) = feeds.iter().find(|(f, _)| **f == *h)
-          && tx.send(Ws::text(yt_sub(handle).to_string())).await.is_err()
         {
-          return End::Reconnect;
+          pace.push(yt_sub(handle));
         }
       }
       _ = beat.tick() => {
-        if tx.send(Ws::text(r#"{"type":"presence:heartbeat"}"#)).await.is_err() {
-          return End::Reconnect;
-        }
+        pace.push(json!({"type": "presence:heartbeat"}));
       }
     }
+  }
+}
+
+// a new socket's frames, in the order they go: the sign-in, the rooms in tab order (the one on screen first), the
+// resume ack, the youtube subscribes in the same order, the thread, the feeds (pace.rs sorts them into lanes)
+fn hello(st: &State) -> Vec<Value> {
+  let seated = st.seated();
+  let mut out: Vec<Value> = st.token.iter().map(authenticate).collect();
+  out.extend(seated.iter().flat_map(|(p, c)| join(p, c)));
+  out.extend(ack(st));
+  let rank = |h: &str| seated.iter().position(|r| r.0 == "youtube" && *r.1 == *crate::model::hsorigin::room(h));
+  let mut subs: Vec<&Box<str>> = st.yt.iter().collect();
+  subs.sort_by_key(|h| rank(h).unwrap_or(usize::MAX));
+  out.extend(subs.into_iter().map(|h| yt_sub(h)));
+  out.extend(st.thread.iter().map(|i| feed_room("feed:join", i)));
+  out.extend(st.feeds.iter().map(|k| json!({"type": "feed:join", "feed": &**k})));
+  out
+}
+
+type Tx = futures_util::stream::SplitSink<Socket, Ws>;
+
+// sends the next waiting frame if the pace allows, noting what it was for the answers that name nothing
+async fn send_next(tx: &mut Tx, pace: &mut pace::Pace, st: &mut State) -> Result<(), ()> {
+  let now = Instant::now();
+  let Some(f) = pace.take(now) else { return Ok(()) };
+  match f.get("type").and_then(Value::as_str) {
+    Some("channel:join" | "irc:join") => st.last_join = pace::room_of(&f),
+    Some("youtube:subscribe") => {
+      if let Some(feed) = f.get("channelId").and_then(Value::as_str) {
+        st.yt_asks.sent(feed, now);
+      }
+    }
+    _ => {}
+  }
+  tx.send(Ws::text(f.to_string())).await.map_err(|_| ())
+}
+
+// sleeps until the next waiting frame may go; forever when none waits
+async fn until(at: Option<Instant>) {
+  match at {
+    Some(t) => tokio::time::sleep_until(t).await,
+    None => std::future::pending().await,
   }
 }
 
@@ -1204,3 +1348,5 @@ impl Tap {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_pace;

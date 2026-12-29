@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "message de {login} supprimé",
  "app.net.removed_line": "message supprimé",
  "app.net.removed_line_of": "message de {who} supprimé",
+ "app.net.rooms_full": "trop de salons ouverts : heatsync en porte {n} à la fois",
  "app.net.timed_out": "{who} en timeout pour {secs}s",
  "app.net.timed_out_for": "{who} en timeout pour {dur}",
  "app.net.timed_out_open": "{who} en timeout",

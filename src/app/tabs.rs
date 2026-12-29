@@ -298,6 +298,13 @@ impl App {
     }
   }
 
+  // the channels of the tab on screen join first on heatsync's socket, which takes a frame every 80ms
+  fn front_rooms(&self) {
+    if let Some(t) = self.tabs.get(self.active).filter(|t| !t.sources.is_empty()) {
+      self.net.send(Cmd::Hs(HsCmd::Front(t.sources.clone())));
+    }
+  }
+
   pub(super) fn activate(&mut self, i: usize) {
     // a popped-out window keeps its one tab; a tab opened from it shows in the main window
     if self.in_pop() {
@@ -305,6 +312,7 @@ impl App {
     }
     self.find_clear();
     self.active = i;
+    self.front_rooms();
     if self.kind() != Kind::Whispers {
       self.line.leave_whispers();
     }

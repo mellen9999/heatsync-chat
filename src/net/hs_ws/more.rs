@@ -113,6 +113,11 @@ pub(super) fn more(ty: &str, v: &Value, st: &mut State, out: &Out) -> Option<End
       st.tags.refused(tokio::time::Instant::now());
       Some(End::Reconnect)
     }
+    // the server holds 50 rooms a socket and turned a join away: it names no room, it answers the join sent last
+    "error" if v.get("message").and_then(Value::as_str) == Some("max channels reached") => {
+      st.refused_by_server();
+      (!super::tell_full(st, out)).then_some(End::Quit)
+    }
     // the sign-in is too old: the server closes the socket (4001) right after this frame
     "session_expired" => {
       st.tags.refused(tokio::time::Instant::now());

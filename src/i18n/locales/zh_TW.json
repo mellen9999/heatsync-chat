@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "刪除了 {login} 的訊息",
  "app.net.removed_line": "訊息已刪除",
  "app.net.removed_line_of": "{who} 的訊息已刪除",
+ "app.net.rooms_full": "開啟的房間太多：heatsync 同時最多支援 {n} 個",
  "app.net.timed_out": "{who} 被禁言 {secs} 秒",
  "app.net.timed_out_for": "{who} 被禁言 {dur}",
  "app.net.timed_out_open": "{who} 被禁言",

@@ -286,6 +286,7 @@
  "app.net.deleted_message_of": "smazána zpráva uživatele {login}",
  "app.net.removed_line": "zpráva smazána",
  "app.net.removed_line_of": "zpráva od {who} smazána",
+ "app.net.rooms_full": "příliš mnoho otevřených místností: heatsync jich unese {n} naráz",
  "app.net.timed_out": "{who} dostal timeout na {secs}s",
  "app.net.timed_out_for": "{who} dostal timeout na {dur}",
  "app.net.timed_out_open": "{who} dostal timeout",
