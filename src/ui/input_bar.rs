@@ -570,7 +570,8 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   let (bg, fg) = if b.upload_on { (theme::fg(), theme::bg()) } else { (theme::bg(), theme::fg()) };
   c.fill(up, bg);
   // a big bold plus (the ext's image icon is an svg; glyphs only here), drawn square from two bars
-  let arm = (row * 3 / 4).max(5) | 1;
+  // 64% of the button (23px of 36): the middle of the old desktop (27) and ext (19-20) plus, one size in every app
+  let arm = (row * 16 / 25).max(5) | 1;
   let bar = (arm / 5).max(2) | 1;
   let (cx, cy) = (up.x + up.w / 2, up.y + up.h / 2);
   c.fill(Rect::new(cx - arm / 2, cy - bar / 2, arm, bar), fg);
@@ -795,7 +796,7 @@ mod tests {
 
   // what the plus and the mark fill of their button, read off the drawn pixels: most of it, the same either way
   #[test]
-  fn the_plus_and_the_mark_fill_most_of_their_button() {
+  fn the_plus_is_the_middle_size_and_the_mark_fills_most_of_its_button() {
     for scale in [1.0f32, 1.5, 2.0] {
       let mut t = Text::new(scale);
       let mut imgs = Images::new(scale);
@@ -815,14 +816,11 @@ mod tests {
         let xs: Vec<i32> = (r.x..r.right()).filter(|&x| (r.y..r.bottom()).any(|y| drawn(x, y))).collect();
         (ys.last().unwrap() - ys[0] + 1, xs.last().unwrap() - xs[0] + 1)
       };
-      for (name, r) in [("plus", upload_button(area, row)), ("mark", button(area, row))] {
+      for (name, r, band) in [("plus", upload_button(area, row), 0.6..=0.68), ("mark", button(area, row), 0.7..=0.82)] {
         let (ih, iw) = ink(r);
         let (fh, fw) = (ih as f32 / r.h as f32, iw as f32 / r.w as f32);
         println!("x{scale} {name}: ink {iw}x{ih} in {}x{} = {:.0}% x {:.0}%", r.w, r.h, fw * 100.0, fh * 100.0);
-        assert!(
-          (0.7..=0.82).contains(&fh) && (0.7..=0.82).contains(&fw),
-          "x{scale} {name}: fills {fw:.2} x {fh:.2} of its button"
-        );
+        assert!(band.contains(&fh) && band.contains(&fw), "x{scale} {name}: fills {fw:.2} x {fh:.2} of its button");
       }
     }
   }
