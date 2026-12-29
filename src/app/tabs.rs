@@ -856,6 +856,10 @@ impl App {
   pub(super) fn bar_hover(&mut self) {
     let tab = self.tab_at(self.pointer.0, self.pointer.1).filter(|&p| p < self.bar_map.len());
     if tab != self.hover.tab {
+      // a merged tab's card goes up and comes down over the chat: that part of the view draws again
+      if self.bar_tab_is_merged(tab) || self.bar_tab_is_merged(self.hover.tab) {
+        self.tip_repaint();
+      }
       self.hover.tab = tab;
       self.bar_dirty = true;
       self.wake();

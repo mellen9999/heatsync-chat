@@ -127,6 +127,7 @@ mod status;
 mod stream;
 mod streamer;
 mod suggest;
+mod tabpeek;
 mod tabs;
 mod tabseen;
 mod tabsync;
@@ -1309,7 +1310,9 @@ impl App {
       WindowEvent::DroppedFile(p) => self.upload_file(p),
       WindowEvent::CursorLeft { .. } => {
         self.hide_tip();
-        if self.hover.tab.take().is_some() {
+        if self.hover.tab.is_some() {
+          self.tip_repaint();
+          self.hover.tab = None;
           self.bar_dirty = true;
           self.wake();
         }
