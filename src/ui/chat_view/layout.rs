@@ -30,10 +30,12 @@ pub(super) fn seg(s: &mut String, spans: &mut Vec<Span>, g: &Seg) {
   spans.push(Span { range: a..s.len(), ink: Ink(g.ink), bold: g.bold });
 }
 
-// ": words" after `head`, cut with … so the two fit one line `w` wide. control chars become spaces
+// ": words" after `head`, cut with … so the two fit one line `w` wide. control chars become spaces and a run of
+// spaces shows as one, the ends trimmed (the words of the row below do the same)
 pub(super) fn one_line(res: &mut Res, head: &str, words: &str, w: f32) -> String {
   let mut out = String::from(": ");
-  out.extend(crate::util::blank(words));
+  let flat: String = crate::util::blank(words).collect();
+  out.push_str(&flat.split_whitespace().collect::<Vec<_>>().join(" "));
   let full = format!("{head}{out}");
   let l = res.text.layout(&full, &[], &[], f32::MAX);
   if l.full_width() <= w {

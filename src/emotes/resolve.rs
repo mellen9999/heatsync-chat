@@ -25,13 +25,13 @@ pub struct Sources<'a> {
 // url, native size (0 = unknown), zero-width overlay, where it came from
 pub type Found = (Box<str>, (u16, u16), bool, Scope);
 
-// the words of a line the way a row is laid out: split on single spaces, each with its body byte range. layout,
-// its modifier read and `place_own` all walk a body through this, so a range means the same word in all three
+// the words of a line the way a row is laid out: split on whitespace like the tui, a run of it is one gap and the
+// ends are trimmed (the ext's html does the same), each word with its body byte range. layout, its modifier read,
+// history and `place_own` all walk a body through this, so a range means the same word everywhere. the body itself
+// is never changed: copy, search and sending read every space the sender typed
 pub fn words(body: &str) -> impl Iterator<Item = (usize, usize, &str)> {
-  let mut at = 0usize;
-  body.split(' ').map(move |w| {
-    let a = at;
-    at = a + w.len() + 1;
+  body.split(char::is_whitespace).filter(|w| !w.is_empty()).map(move |w| {
+    let a = w.as_ptr() as usize - body.as_ptr() as usize;
     (a, a + w.len(), w)
   })
 }

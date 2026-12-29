@@ -89,8 +89,8 @@ fn cheer_art(res: &mut Res, room: &str, m: &Message, word: &str) -> Option<(Box<
 // case, and only when words follow it. the body is untouched: copy, search, hover and sending read all of it
 fn lead_is_parent(m: &Message) -> bool {
   let Some(parent) = m.reply_to.as_deref().filter(|p| !p.is_empty()) else { return false };
-  let Some(rest) = m.body.strip_prefix('@') else { return false };
-  let (name, tail) = rest.split_once(' ').unwrap_or((rest, ""));
+  let Some(rest) = m.body.trim_start().strip_prefix('@') else { return false };
+  let (name, tail) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
   name.to_lowercase() == parent.trim_start_matches('@').to_lowercase() && !tail.trim().is_empty()
 }
 
@@ -158,7 +158,7 @@ fn lay_words(
       if prev_emote && let Some(top) = boxes.last() {
         read.push(only::Kind::Mod);
         // it lands on an emoji overlay, which a glyph cannot carry: the word is spent and nothing turns
-        if m.body.split(' ').nth(to).is_some_and(|w| text::emoji_overlay(w).is_some()) {
+        if crate::emotes::resolve::words(&m.body).nth(to).is_some_and(|(_, _, w)| text::emoji_overlay(w).is_some()) {
           continue;
         }
         let mut fx = top.fx.iter().find(|f| f.0 as usize == top.zw.len()).map(|f| f.1.clone()).unwrap_or_default();
@@ -423,7 +423,7 @@ fn lay_words(
             });
           }
         }
-        prev_emote = word.is_empty() && prev_emote;
+        prev_emote = false;
       }
     }
     first = false;

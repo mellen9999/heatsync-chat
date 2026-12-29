@@ -370,6 +370,8 @@ mod tests_own;
 #[cfg(test)]
 mod tests_select;
 #[cfg(test)]
+mod tests_space;
+#[cfg(test)]
 mod tests_stamp;
 #[cfg(test)]
 mod tests_tag;

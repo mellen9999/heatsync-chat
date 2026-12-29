@@ -54,7 +54,7 @@ pub(super) fn bindings(
   }
   let mut line = Vec::new();
   for (a, b, word) in crate::emotes::resolve::words(&m.body) {
-    let kind = if word.is_empty() || folded(fold, a, b) {
+    let kind = if folded(fold, a, b) {
       Word::Gap
     } else {
       // a platform's own emote sits where the platform put it, whatever its name
