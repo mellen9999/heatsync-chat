@@ -1,7 +1,8 @@
 // the edit form's rows under the fields, as the ext's edit panel has them (channel-mgmt.js makePlatformFilterRow,
 // makeSendTargetsRow, makeMoveRow, makePingMuteRow, makeSubLinksRow): label, then controls that act at once while the
-// form stays open. what the ext also has and this app cannot do: the go-live toast row (the site account's own list of
-// channels to toast for; here the bell button covers a channel's go-live popups on this device)
+// form stays open. the go-live toast row is the bell here: the ext's picks live on the site account, this app's on
+// this device (the streamer tools that used to be buttons here are commands: /status /predictions /summary /announce
+// /poll /prediction, and alt-o for a window of its own)
 use super::App;
 use super::platforms::ALL;
 use crate::i18n::{f, t};
@@ -53,6 +54,11 @@ impl App {
     if !items.is_empty() {
       rows.push(CtlRow { label: t("ui.form.move").into(), items });
     }
+    // the bell is this app's go-live toast: default follows the settings switch, on tells you always, off never
+    rows.push(CtlRow {
+      label: t("ui.form.golive").into(),
+      items: vec![CtlItem { ctl: Ctl::Bell, text: self.tab_bell(i).label().into(), on: false }],
+    });
     let muted = self.tab_muted(i);
     let word = t(if muted { "ui.form.on" } else { "ui.form.off" });
     rows.push(CtlRow {
@@ -85,6 +91,7 @@ impl App {
       Ctl::Move(down) => {
         self.carry_tab(tab, down);
       }
+      Ctl::Bell => self.cycle_tab_bell(tab),
       Ctl::Mute => self.toggle_tab_mute(tab),
       Ctl::Sub(p) => {
         let url = self.tabs[tab].sources.iter().find(|s| s.0 == p).and_then(|s| video::sub_page(p, &s.1));

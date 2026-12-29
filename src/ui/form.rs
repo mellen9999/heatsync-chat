@@ -12,6 +12,8 @@ fn hold(i: usize) -> &'static str {
   t_(if i == 2 { "ui.form.hold_youtube" } else { "ui.form.hold_name" })
 }
 const PAD: i32 = 6;
+// the label column's width in ems: wide enough for `go-live toast`
+const LABEL_EM: i32 = 14;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hit {
@@ -25,7 +27,6 @@ pub enum Hit {
   Drop(usize),
   // a control under the fields, counted across the rows
   Ctl(usize),
-  Act(usize),
   Ok,
   Cancel,
 }
@@ -58,7 +59,6 @@ pub struct Geo {
   pub ctl_labels: Vec<Option<(i32, i32)>>,
   pub ctls: Vec<Rect>,
   pub err: (i32, i32),
-  pub acts: Vec<Rect>,
   pub ok: Rect,
   pub cancel: Rect,
 }
@@ -66,7 +66,7 @@ pub struct Geo {
 // a control's width: a toggle's letter is a square, a button is its words
 pub fn ctl_shapes(t: &mut Text, f: &Form, line: i32) -> Vec<CtlShape> {
   let row = line + 2 * PAD;
-  let room = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32 * 9 - PAD;
+  let room = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32 * LABEL_EM - PAD;
   f.ctls
     .iter()
     .map(|r| CtlShape {
@@ -85,11 +85,10 @@ pub fn ctl_shapes(t: &mut Text, f: &Form, line: i32) -> Vec<CtlShape> {
 }
 
 // `extras`: the platform of each extra row, in the form's order (platform order)
-pub fn geo(area: Rect, line: i32, em: i32, n_acts: usize, extras: &[usize], ctl: &[CtlShape]) -> Geo {
+pub fn geo(area: Rect, line: i32, em: i32, extras: &[usize], ctl: &[CtlShape]) -> Geo {
   let row = line + 2 * PAD;
   let w = (em * 46).min(area.w - 2 * PAD).max(em * 20);
-  let (abw, per) = (em * 14, ((w - 2 * PAD) / (em * 14 + PAD)).max(1) as usize);
-  let lw = em * 9;
+  let lw = em * LABEL_EM;
   // everything is placed from the panel's own corner (0, 0), then moved to where the panel sits
   let mut cy = PAD;
   let title = (PAD, cy);
@@ -124,11 +123,6 @@ pub fn geo(area: Rect, line: i32, em: i32, n_acts: usize, extras: &[usize], ctl:
     }
     cy = ly + row + PAD;
   }
-  let act_rows = n_acts.div_ceil(per) as i32;
-  let acts = (0..n_acts)
-    .map(|i| Rect::new(PAD + (i % per) as i32 * (abw + PAD), cy + (i / per) as i32 * (row + PAD), abw, row))
-    .collect::<Vec<_>>();
-  cy += act_rows * (row + PAD);
   let err = (PAD, cy);
   cy += ERR_LINES * line + PAD;
   let bw = em * 10;
@@ -148,7 +142,6 @@ pub fn geo(area: Rect, line: i32, em: i32, n_acts: usize, extras: &[usize], ctl:
     ctl_labels: ctl_labels.into_iter().map(|l| l.map(pt)).collect(),
     ctls: ctls.into_iter().map(mv).collect(),
     err: pt(err),
-    acts: acts.into_iter().map(mv).collect(),
     ok: mv(ok),
     cancel: mv(cancel),
   }
@@ -160,9 +153,6 @@ pub fn hit(g: &Geo, x: i32, y: i32) -> Option<Hit> {
   }
   if g.cancel.contains(x, y) {
     return Some(Hit::Cancel);
-  }
-  if let Some(i) = g.acts.iter().position(|r| r.contains(x, y)) {
-    return Some(Hit::Act(i));
   }
   if let Some(i) = g.ctls.iter().position(|r| r.contains(x, y)) {
     return Some(Hit::Ctl(i));
@@ -248,7 +238,7 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
   let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
   let plats: Vec<usize> = f.extras.iter().map(|e| e.0).collect();
   let shapes = ctl_shapes(t, f, line);
-  let g = geo(area, line, em, f.acts.len(), &plats, &shapes);
+  let g = geo(area, line, em, &plats, &shapes);
   c.fill(area, theme::bg());
   boxed(c, g.panel, theme::bg());
   let title = t.elide(title, g.panel.w - 2 * PAD);
@@ -326,9 +316,6 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
       put(c, t, &shown, (g.err.0, g.err.1 + i as i32 * line), ink, false, g.panel);
     }
   }
-  for (i, (_, label)) in f.acts.iter().enumerate() {
-    button(c, t, g.acts[i], label, here == Stop::Act(i) || hover == Some(Hit::Act(i)), line);
-  }
   let go = t_(if f.edit.is_some() { "ui.form.save" } else { "ui.form.add" });
   button(c, t, g.ok, go, hover == Some(Hit::Ok), line);
   button(c, t, g.cancel, t_("ui.form.cancel"), hover == Some(Hit::Cancel), line);
@@ -346,7 +333,7 @@ mod tests {
   fn no_form_message_in_any_language_is_cut() {
     let mut t = Text::new(1.0);
     let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-    let g = geo(Rect::new(0, 20, 420, 760), t.line_px as i32, em, 0, &[], &[]);
+    let g = geo(Rect::new(0, 20, 420, 760), t.line_px as i32, em, &[], &[]);
     let room = (g.panel.w - 2 * PAD) as f32;
     for i in 0..crate::i18n::lang::CODES.len() {
       for k in [
@@ -378,7 +365,7 @@ mod tests {
     let (_, panel) = draw(&mut c, &mut t, area, &f, "add channel", Some(Hit::Ok));
     assert!(panel.x >= 0 && panel.right() <= 900 && panel.y >= area.y && panel.bottom() <= area.bottom());
     let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-    let g = geo(area, t.line_px as i32, em, 0, &[], &[]);
+    let g = geo(area, t.line_px as i32, em, &[], &[]);
     assert_eq!(hit(&g, g.ok.x + 2, g.ok.y + 2), Some(Hit::Ok));
     assert_eq!(hit(&g, g.cancel.x + 2, g.cancel.y + 2), Some(Hit::Cancel));
     assert_eq!(hit(&g, g.rows[1].field.x + 2, g.rows[1].field.y + 2), Some(Hit::Field(1)));
@@ -388,12 +375,11 @@ mod tests {
   // extra rows sit under their platform, the + and x are hit, and below the buttons is the panel's edge: no hint line
   #[test]
   fn extra_rows_get_a_knob_and_the_panel_ends_under_the_buttons() {
-    let mut c = Canvas::new(900, 600);
+    let mut c = Canvas::new(900, 800);
     let mut t = Text::new(1.0);
-    let area = Rect::new(0, 20, 900, 560);
+    let area = Rect::new(0, 20, 900, 760);
     let spec = Spec::from_line("a kick:k1 +b +kick:k2").unwrap();
     let mut f = Form::new(Some(1), &spec);
-    f.acts.push((crate::model::chan::Act::Bell, "bell: default".into()));
     let item = |ctl, text: &str, on| CtlItem { ctl, text: text.into(), on };
     let (tw, ki) = (Platform::Twitch, Platform::Kick);
     f.ctls = vec![
@@ -403,6 +389,7 @@ mod tests {
         label: "move".into(),
         items: vec![item(Ctl::Move(false), "move left", false), item(Ctl::Move(true), "move right", false)],
       },
+      CtlRow { label: "go-live toast".into(), items: vec![item(Ctl::Bell, "default", false)] },
       CtlRow { label: "mute sound and alerts here".into(), items: vec![item(Ctl::Mute, "off", false)] },
       CtlRow {
         label: String::new(),
@@ -415,13 +402,13 @@ mod tests {
     let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
     let line = t.line_px as i32;
     let shapes = ctl_shapes(&mut t, &f, line);
-    let g = geo(area, line, em, 1, &[0, 1], &shapes);
-    assert_eq!(g.ctls.len(), 9, "every control has a box");
+    let g = geo(area, line, em, &[0, 1], &shapes);
+    assert_eq!(g.ctls.len(), 10, "every control has a box");
     assert!(g.ctls.iter().all(|r| panel.contains(r.x, r.y) && r.right() <= panel.right()));
     assert_eq!(hit(&g, g.ctls[4].x + 2, g.ctls[4].y + 2), Some(Hit::Ctl(4)));
-    assert!(g.acts[0].y >= g.ctls[8].bottom(), "the tool buttons come under the controls");
-    let label = g.ctl_labels[3].expect("the mute row has a label");
-    assert!(g.ctls[6].y >= label.1 + t.line_px as i32, "a long label sits over its control, not under it");
+    assert!(g.err.1 >= g.ctls[9].bottom(), "the error line comes under the controls");
+    let label = g.ctl_labels[4].expect("the mute row has a label");
+    assert!(g.ctls[7].y >= label.1 + t.line_px as i32, "a long label sits over its control, not under it");
     let order: Vec<_> = g.rows.iter().map(|r| (r.plat, r.extra)).collect();
     assert_eq!(order, [(0, None), (0, Some(0)), (1, None), (1, Some(1)), (2, None)]);
     assert!(g.rows.iter().all(|r| panel.contains(r.knob.x, r.knob.y) && r.knob.right() <= panel.right()));
@@ -447,7 +434,7 @@ mod tests {
     let f = Form::new(None, &Spec::default());
     let (caret, _) = draw(&mut c, &mut t, area, &f, "add channel", None);
     let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-    let g = geo(area, t.line_px as i32, em, 0, &[], &[]);
+    let g = geo(area, t.line_px as i32, em, &[], &[]);
     let field = g.rows[0].field;
     let bg = theme::bg();
     let drawn = |r: Rect| {

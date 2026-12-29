@@ -32,51 +32,46 @@ fn tab_menu(app: &mut App) -> Vec<String> {
   app.edit_labels(i)
 }
 
-// open the edit panel, walk to the button by its label, enter
-fn pick(app: &mut App, label: &str) {
+// the streamer tools used to be buttons on the tab's edit panel; they are commands now (the ext has them as slash
+// commands too), and the panel holds only the ext's rows
+#[test]
+fn every_streamer_tool_is_a_command_and_none_is_a_panel_button() {
+  let (mut app, mut rx) = boot();
   let i = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
-  app.edit_pick(i, label);
-}
-
-#[test]
-fn the_edit_panel_holds_bell_and_mute_and_the_menu_only_edit_and_remove() {
-  let (mut app, _rx) = boot();
   let l = tab_menu(&mut app);
-  assert_eq!(
-    l[l.len() - 5..],
-    ["status", "predictions", "summary", "popout", "bell: default"],
-    "the tool buttons: {l:?}"
-  );
-  assert!(l.contains(&"off".to_string()), "and the mute row is a control: {l:?}");
-}
-
-#[test]
-fn channel_tools_in_the_tab_menu_follow_who_you_are_in_that_room() {
-  let (mut app, _rx) = boot();
-  // a stranger in the room: none
-  app.me = Some(me("someoneelse"));
-  let m = tab_menu(&mut app);
-  assert!(!m.contains(&"announce…".to_owned()) && !m.contains(&"poll…".to_owned()), "{m:?}");
-  // a moderator: announce only
-  app.on_chat("fo_one", crate::net::irc::Chat::Mod(true));
-  let m = tab_menu(&mut app);
-  assert!(m.contains(&"announce…".to_owned()) && !m.contains(&"poll…".to_owned()), "{m:?}");
-  // the broadcaster: all three
+  for gone in ["status", "predictions", "summary", "popout", "announce…", "poll…", "prediction…"] {
+    assert!(!l.iter().any(|x| x == gone), "{gone} is not on the panel: {l:?}");
+  }
+  assert!(l.contains(&"go-live toast:default".to_string()), "the bell is the ext's go-live toast row: {l:?}");
+  app.close_form();
+  app.select(i);
   app.me = Some(me("fo_one"));
-  let m = tab_menu(&mut app);
-  assert!(m.contains(&"announce…".to_owned()) && m.contains(&"poll…".to_owned()), "{m:?}");
-  assert!(m.contains(&"prediction…".to_owned()));
-  // picking one leaves the command typed, ready to finish
-  pick(&mut app, "poll…");
-  assert_eq!(app.line.text, "/poll ");
-  app.line.set_text(String::new());
-  app.line.home();
-  pick(&mut app, "prediction…");
-  assert_eq!(app.line.text, "/prediction ");
-  app.line.set_text(String::new());
-  app.line.home();
-  pick(&mut app, "announce…");
-  assert_eq!(app.line.text, "/announce ");
+  while rx.try_recv().is_ok() {}
+  let said = |app: &mut App, text: &str| {
+    app.line.set_text(text.into());
+    app.on_key(Key::Named(NamedKey::Enter), None);
+  };
+  // /summary, /status, /predictions open their pages
+  for (cmd, page) in [("/summary", Page::Summary), ("/status", Page::Status), ("/predictions", Page::Pred)] {
+    said(&mut app, cmd);
+    assert!(app.screen_is(page), "{cmd} opens its page");
+    app.close_screen();
+  }
+  // /announce, /poll, /prediction reach the room
+  said(&mut app, "/announce hello");
+  said(&mut app, "/poll best | a | b | 60");
+  said(&mut app, "/prediction win? | yes | no");
+  let sent: Vec<String> = std::iter::from_fn(|| rx.try_recv().ok())
+    .filter_map(|c| if let Cmd::Chan(room, cmd) = c { Some(format!("{room} {cmd:?}")) } else { None })
+    .collect();
+  for want in ["Announce", "Poll", "Prediction"] {
+    assert!(sent.iter().any(|c| c.contains(want)), "{want} was sent: {sent:?}");
+  }
+  // alt-o asks for the open tab in a window of its own
+  app.mods = winit::keyboard::ModifiersState::ALT;
+  app.on_key(Key::Character("o"), None);
+  app.mods = winit::keyboard::ModifiersState::empty();
+  assert_eq!(app.pop_ask, Some(app.tabs[i].uid));
 }
 
 // share and layout are commands, typed in the box; the tab menu does not carry them

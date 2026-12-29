@@ -143,22 +143,16 @@ fn a_tab_removed_while_popped_takes_its_window_with_it() {
 }
 
 #[test]
-fn the_edit_panel_offers_popout_and_alt_o_asks_for_it_on_the_open_tab() {
+fn alt_o_asks_for_a_window_on_the_open_tab_and_the_edit_panel_no_longer_holds_it() {
   let mut app = boot();
   let i = tab(&app, "fo_one");
-  assert!(app.form_acts(i).iter().any(|a| a.0 == crate::model::chan::Act::Popout), "the edit panel has it");
-  app.open_form(Some(i));
-  let at = app.form.as_ref().unwrap().acts.iter().position(|a| a.0 == crate::model::chan::Act::Popout).unwrap();
-  app.form.as_mut().unwrap().go(crate::model::chan::Stop::Act(at));
-  app.form_act();
-  assert_eq!(app.pop_ask, Some(app.tabs[i].uid));
-  app.pop_ask = None;
+  assert!(!app.edit_labels(i).iter().any(|l| l.contains("popout")), "popout is a key, not a panel button");
+  app.close_form();
   alt_o(&mut app);
   assert_eq!(app.pop_ask, Some(app.tabs[i].uid), "alt-o on the open tab");
-  // not offered inside a popped window
+  app.pop_ask = None;
   pop(&mut app, "fo_one");
   assert!(app.enter_pop(0));
-  assert!(!app.form_acts(app.active).iter().any(|a| a.0 == crate::model::chan::Act::Popout));
   app.leave_pop();
 }
 

@@ -513,8 +513,6 @@ app.tabs.added.other	57eb503d	cc271643
 app.tabs.added_skipped.one	bc2be57c	f7006b04
 app.tabs.added_skipped.other	8fc1cff5	cf452472
 app.tabs.already_open	77449fd9	ddc1e440
-app.tabs.announce	717c8faa	01c73ea1
-app.tabs.bell	8f11f4a3	60a9372c
 app.tabs.copied.one	c574f96a	43154884
 app.tabs.copied.other	f024225b	f7a6f754
 app.tabs.copied_cut.one	94350bf9	41fbbd5b
@@ -522,9 +520,6 @@ app.tabs.copied_cut.other	c1325186	a062d225
 app.tabs.edit	5be7d591	5da348a7
 app.tabs.edit_title	b8e85ee2	b50affe2
 app.tabs.hide	60e02fad	b31e179c
-app.tabs.hint_announce	7be6e5a0	8d867744
-app.tabs.hint_poll	57898c24	a4d92a40
-app.tabs.hint_predict	90939bfa	0e965f06
 app.tabs.keep	ee7b9448	88dd7dde
 app.tabs.move_down	4fa38b08	c04fac12
 app.tabs.move_left	41c5704d	e3ee8b0a
@@ -537,13 +532,7 @@ app.tabs.nothing_to_keep	19dba73e	d47111ac
 app.tabs.nothing_to_open	d168f967	98ac3e24
 app.tabs.nothing_to_share	6dfcc063	5ec985fa
 app.tabs.paste_layout	2af5bcde	68f383c2
-app.tabs.poll	e8a2c1a4	91d7fe91
-app.tabs.popout	d404e034	9f5862ba
-app.tabs.prediction	3701a030	0655745d
-app.tabs.predictions	d8d686f5	4bddc9ab
 app.tabs.remove	db9215fd	a18001d9
-app.tabs.status	ba4b77ef	cb1d082f
-app.tabs.summary	10a44713	edbcf31c
 app.tabs.watch	5fb7b228	78a763be
 app.tabs.watch_on	fbcf78e9	9b7d5928
 app.tags.bad	4b0c9a82	fbe78385
@@ -2250,6 +2239,7 @@ ui.chat.media_hidden	debf4d19	6f4518eb
 ui.chat.resolving	6d8eebd0	4c7395cf
 ui.form.add	3b391274	23cd3d7b
 ui.form.cancel	066e9c1b	8c93daf8
+ui.form.golive	134b5807	d0cff0b4
 ui.form.hold_name	4eaf15b9	a6d96e4d
 ui.form.hold_youtube	6e76a22f	26d0ca08
 ui.form.move	184b0014	ea4174ee

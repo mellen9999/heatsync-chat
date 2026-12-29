@@ -29,6 +29,8 @@ fn ping(a: &mut App, room: &str) {
   a.scan_mention(Platform::Twitch, room, &mut m);
 }
 
+const MUTE_OFF: &str = "mute sound and alerts here:off";
+
 fn menu(a: &mut App) -> Vec<String> {
   let i = a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   a.edit_labels(i)
@@ -40,19 +42,19 @@ fn pick(a: &mut App, label: &str) {
 }
 
 #[test]
-fn the_edit_panel_has_a_bell_button_and_a_mute_row_and_they_stick() {
+fn the_edit_panel_has_a_go_live_toast_row_and_a_mute_row_and_they_stick() {
   fresh();
   let mut a = app();
   let m = menu(&mut a);
-  assert!(m.contains(&"bell: default".to_string()) && m.contains(&"off".to_string()), "{m:?}");
-  pick(&mut a, "bell: default");
+  assert!(m.contains(&"go-live toast:default".to_string()) && m.contains(&MUTE_OFF.to_string()), "{m:?}");
+  pick(&mut a, "go-live toast:default");
   assert_eq!(a.pings.bell(Platform::Twitch, "fo_one"), Bell::On);
-  assert!(menu(&mut a).contains(&"bell: on".to_string()));
-  pick(&mut a, "bell: on");
+  assert!(menu(&mut a).contains(&"go-live toast:on".to_string()), "the go-live toast reads on");
+  pick(&mut a, "go-live toast:on");
   assert_eq!(a.pings.bell(Platform::Twitch, "fo_one"), Bell::Off);
-  pick(&mut a, "off");
+  pick(&mut a, MUTE_OFF);
   assert!(a.pings.muted(Platform::Twitch, "Fo_one"));
-  assert!(menu(&mut a).contains(&"on".to_string()), "the mute row now reads on");
+  assert!(menu(&mut a).contains(&"mute sound and alerts here:on".to_string()), "the mute row now reads on");
   // a restart keeps both
   let b = app();
   assert_eq!(b.pings.bell(Platform::Twitch, "fo_one"), Bell::Off);

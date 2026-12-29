@@ -740,27 +740,26 @@ fn headless_tab_menu_is_edit_watch_remove() {
   // j then enter picks remove's neighbour: edit is first, so enter opens the form
   app.tab_menu_key(Key::Named(NamedKey::Enter));
   let f = app.form.as_ref().expect("edit opens the form");
-  let names: Vec<_> = f.acts.iter().map(|a| a.1.as_str()).collect();
-  assert!(names.contains(&"summary") && !names.contains(&"watch"), "watch left the form: {names:?}");
-  assert!(names.contains(&"bell: default"), "per-tab actions live here: {names:?}");
-  // tab walks past the three fields and their +, then the control rows, onto the buttons; hjkl move there, enter runs
-  let ctls = app.form.as_ref().unwrap().ctl_count();
-  for _ in 0..6 + ctls {
-    app.form_key(Key::Named(NamedKey::Tab), None);
-  }
+  // the panel holds the ext's rows and no tool buttons; watch is not in it
+  let ctls = f.ctl_count();
+  assert!(ctls > 0, "the rows under the fields");
+  let f = app.form.as_ref().unwrap();
+  let words: Vec<&str> = f.ctls.iter().flat_map(|r| r.items.iter().map(|i| i.text.as_str())).collect();
+  assert!(!words.iter().any(|w| w.starts_with("watch")), "watch left the form: {words:?}");
+  // tab walks past the three fields and their +, onto the controls; hjkl move there, enter runs
+  let f = app.form.as_mut().unwrap();
+  f.go(crate::model::chan::Stop::Plus(2));
+  app.form_key(Key::Named(NamedKey::Tab), None);
   let at = |app: &App| app.form.as_ref().map(|f| f.at());
-  assert_eq!(at(&app), Some(crate::model::chan::Stop::Act(0)));
+  assert_eq!(at(&app), Some(crate::model::chan::Stop::Ctl(0)));
   app.form_key(Key::Character("j"), Some("j"));
-  assert_eq!(at(&app), Some(crate::model::chan::Stop::Act(1)));
+  assert_eq!(at(&app), Some(crate::model::chan::Stop::Ctl(1)));
   app.form_key(Key::Character("k"), Some("k"));
-  assert_eq!(at(&app), Some(crate::model::chan::Stop::Act(0)));
-  let sum = app.form.as_ref().unwrap().acts.iter().position(|a| a.0 == crate::model::chan::Act::Summary).unwrap();
-  app.form.as_mut().unwrap().go(crate::model::chan::Stop::Act(sum));
+  assert_eq!(at(&app), Some(crate::model::chan::Stop::Ctl(0)));
   app.redraw();
   crate::bench::dump(&app.canvas);
-  app.form_key(Key::Named(NamedKey::Enter), None);
-  assert!(app.form.is_none(), "running a button closes the form");
-  assert_eq!(app.screen.as_ref().map(|s| s.page()), Some(crate::app::screen::Page::Summary));
+  app.form_key(Key::Named(NamedKey::Escape), None);
+  assert!(app.form.is_none(), "esc closes the form");
 }
 
 // a merged tab's menu has one watch per channel, named for its platform, and picking one plays that stream

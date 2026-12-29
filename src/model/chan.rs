@@ -442,26 +442,7 @@ pub fn command(text: &str) -> Option<Cmd> {
   }
 }
 
-// a tool button in the edit form: the per-tab actions the ext's edit panel does not have (the rows under the fields
-// are `Ctl`)
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Act {
-  // its twitch channel's stream and chat modes (/status)
-  Status,
-  Pred,
-  // its stream stats (/summary)
-  Summary,
-  // the tab in a window of its own (alt-o)
-  Popout,
-  // its go-live bell (default → on → off)
-  Bell,
-  // twitch channel tools for the broadcaster / mods: the tab opens with the command typed, ready to finish
-  Announce,
-  Poll,
-  Predict,
-}
-
-// where the form's focus can stand, in tab order: a platform's field, its + , the extra rows under it; then the buttons
+// where the form's focus can stand, in tab order: a platform's field, its + , the extra rows under it; then the controls
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stop {
   Field(usize),
@@ -469,7 +450,6 @@ pub enum Stop {
   Extra(usize),
   // one control of the rows under the fields (`Form::ctls`, counted across the rows)
   Ctl(usize),
-  Act(usize),
 }
 
 // what a control under the fields does, as the ext's edit panel has them: it acts at once and the form stays open
@@ -481,6 +461,8 @@ pub enum Ctl {
   Send(Platform),
   // one place along the strip (down = later): the same reorder as tab mode's JK
   Move(bool),
+  // its go-live toast (default, on, off)
+  Bell,
   // muted pings
   Mute,
   // that platform's subscribe page, in the browser
@@ -513,10 +495,8 @@ pub struct Form {
   pub welcome: bool,
   // Some(the tab's uid) while editing: a place in the list moves under an open form, a uid does not
   pub edit: Option<u64>,
-  // edit only: the rows of controls under the fields (show, send to, move, mute, sub links)
+  // edit only: the rows of controls under the fields (show, send to, move, go-live toast, mute, sub links)
   pub ctls: Vec<CtlRow>,
-  // edit only: the tool buttons under those
-  pub acts: Vec<(Act, String)>,
 }
 
 fn line_of(text: &str) -> Line {
@@ -533,18 +513,17 @@ impl Form {
     for (i, p) in ORDER.into_iter().enumerate() {
       extras.extend(spec.more.iter().filter(|(mp, _)| *mp == p).map(|(_, v)| (i, line_of(v))));
     }
-    Self { fields, extras, focus: 0, err: None, welcome: false, edit, ctls: Vec::new(), acts: Vec::new() }
+    Self { fields, extras, focus: 0, err: None, welcome: false, edit, ctls: Vec::new() }
   }
 
   pub fn stops(&self) -> Vec<Stop> {
-    let mut v = Vec::with_capacity(6 + self.extras.len() + self.ctl_count() + self.acts.len());
+    let mut v = Vec::with_capacity(6 + self.extras.len() + self.ctl_count());
     for p in 0..3 {
       v.push(Stop::Field(p));
       v.push(Stop::Plus(p));
       v.extend(self.extras.iter().enumerate().filter(|(_, e)| e.0 == p).map(|(k, _)| Stop::Extra(k)));
     }
     v.extend((0..self.ctl_count()).map(Stop::Ctl));
-    v.extend((0..self.acts.len()).map(Stop::Act));
     v
   }
 
@@ -582,17 +561,9 @@ impl Form {
     }
   }
 
-  // the focused button, if focus is on one
-  pub fn act(&self) -> Option<Act> {
-    match self.at() {
-      Stop::Act(i) => self.acts.get(i).map(|a| a.0),
-      _ => None,
-    }
-  }
-
-  // on a + or a button: letters are keys here, not text
+  // on a + or a control: letters are keys here, not text
   pub fn on_button(&self) -> bool {
-    matches!(self.at(), Stop::Plus(_) | Stop::Ctl(_) | Stop::Act(_))
+    matches!(self.at(), Stop::Plus(_) | Stop::Ctl(_))
   }
 
   // can platform `p` take one more row: a tab holds MAX_LEGS channels in all and MAX_YOUTUBE_LEGS youtube ones

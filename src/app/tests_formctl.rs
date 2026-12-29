@@ -46,11 +46,12 @@ fn a_merged_tab_has_the_ext_rows_in_the_ext_order() {
   a.open_form(Some(at(&a, "fo_one")));
   let r = rows(&a);
   let labels: Vec<&str> = r.iter().map(|r| r.0.as_str()).collect();
-  assert_eq!(labels, ["show", "send to", "move", "mute sound and alerts here", ""], "{r:?}");
+  assert_eq!(labels, ["show", "send to", "move", "go-live toast", "mute sound and alerts here", ""], "{r:?}");
   assert_eq!(r[0].1, ["T", "K"], "both showing: bright capitals");
   assert_eq!(r[2].1, ["move right"], "the first tab has nowhere to go left");
-  assert_eq!(r[3].1, ["off"]);
-  assert_eq!(r[4].1, ["sub — twitch", "sub — kick"]);
+  assert_eq!(r[3].1, ["default"]);
+  assert_eq!(r[4].1, ["off"]);
+  assert_eq!(r[5].1, ["sub — twitch", "sub — kick"]);
 }
 
 #[test]
@@ -58,7 +59,7 @@ fn a_one_platform_tab_has_no_show_or_send_rows_and_a_tab_with_extras_has_no_send
   let mut a = app_of(&["po_demo1", "fo_one kick:x_q +b"]);
   a.open_form(Some(at(&a, "po_demo1")));
   let one: Vec<String> = rows(&a).into_iter().map(|r| r.0).collect();
-  assert_eq!(one, ["move", "mute sound and alerts here", ""]);
+  assert_eq!(one, ["move", "go-live toast", "mute sound and alerts here", ""]);
   a.open_form(Some(at(&a, "fo_one")));
   let l: Vec<String> = rows(&a).into_iter().map(|r| r.0).collect();
   assert!(
@@ -154,6 +155,6 @@ fn the_panel_draws_every_control_inside_itself_in_a_narrow_window_too() {
     for (i, r) in g.ctls.iter().enumerate() {
       assert!(g.ctls[i + 1..].iter().all(|o| o.intersect(*r).w * o.intersect(*r).h == 0), "{w}: controls overlap");
     }
-    assert!(g.acts.iter().all(|r| g.ctls.iter().all(|c| c.bottom() <= r.y)), "buttons come under the controls");
+    assert!(g.ctls.iter().all(|c| c.bottom() <= g.err.1), "the error line comes under the controls");
   }
 }

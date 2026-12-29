@@ -900,8 +900,10 @@ fn on_button() -> App {
   app.resized(700, 300);
   app.redraw();
   let mut f = crate::model::chan::Form::new(None, &crate::model::chan::Spec::default());
-  f.acts.push((crate::model::chan::Act::Bell, "bell".into()));
-  f.go(crate::model::chan::Stop::Act(0));
+  use crate::model::chan::{Ctl, CtlItem, CtlRow, Stop};
+  f.ctls =
+    vec![CtlRow { label: "mute".into(), items: vec![CtlItem { ctl: Ctl::Mute, text: "off".into(), on: false }] }];
+  f.go(Stop::Ctl(0));
   app.form = Some(f);
   app
 }
@@ -924,7 +926,7 @@ fn editing_keys_on_a_form_button_change_nothing_and_do_not_panic() {
     app.on_key(Key::Character(c), Some(c));
   }
   let f = app.form.as_ref().expect("form stays open");
-  assert_eq!(f.at(), crate::model::chan::Stop::Act(0));
+  assert_eq!(f.at(), crate::model::chan::Stop::Ctl(0));
   assert!(f.fields.iter().all(|l| l.text.is_empty()));
 }
 

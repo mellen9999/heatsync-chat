@@ -7,7 +7,7 @@ use super::overlay::Overlay;
 use super::screen::Page;
 use super::temp::overlaps;
 use super::{App, SCROLLBACK, Tab};
-use crate::model::chan::{Act, Cmd as ChanCmd, Form, Spec, Stop};
+use crate::model::chan::{Cmd as ChanCmd, Form, Spec, Stop};
 use crate::model::layout_link;
 use crate::model::message::{Kind as MsgKind, Platform};
 use crate::model::settings::Side;
@@ -31,7 +31,7 @@ enum Button {
 }
 
 // the right-click menu of a tab: edit, watch (one per channel), remove; keep for a temp tab, hide for a built-in one.
-// everything else a tab can do is a button in its edit form (model::chan::Act) or a command
+// everything else a tab can do is a control in its edit form (formctl.rs) or a command
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum TabAct {
   Edit,
@@ -53,28 +53,27 @@ impl TabMenu {
 
 #[cfg(test)]
 impl App {
-  // the edit panel's controls and buttons for tab `i`, as a user reads them: a show or send to letter is
-  // `show:K`, the rest are their own words
+  // the edit panel's controls for tab `i`, as a user reads them: a toggle is
+  // `row label:text` (`show:K`, `go-live toast:default`), the rest are their own words
   pub fn edit_labels(&mut self, i: usize) -> Vec<String> {
     use crate::model::chan::Ctl;
     self.open_form(Some(i));
     let Some(f) = self.form.as_ref() else { return Vec::new() };
     let ctls = f.ctls.iter().flat_map(|r| {
       r.items.iter().map(move |it| match it.ctl {
-        Ctl::Show(_) | Ctl::Send(_) => format!("{}:{}", r.label, it.text),
+        Ctl::Show(_) | Ctl::Send(_) | Ctl::Bell | Ctl::Mute => format!("{}:{}", r.label, it.text),
         _ => it.text.clone(),
       })
     });
-    ctls.chain(f.acts.iter().map(|a| a.1.clone())).collect()
+    ctls.collect()
   }
 
-  // open tab `i`'s edit panel, walk to the control or button by its label and press enter, as the keys do
+  // open tab `i`'s edit panel, walk to the control by its label and press enter, as the keys do
   pub fn edit_pick(&mut self, i: usize, label: &str) {
     let labels = self.edit_labels(i);
     let at = labels.iter().position(|l| l == label).unwrap_or_else(|| panic!("{label} in {labels:?}"));
     let f = self.form.as_mut().unwrap();
-    let n = f.ctl_count();
-    f.go(if at < n { Stop::Ctl(at) } else { Stop::Act(at - n) });
+    f.go(Stop::Ctl(at));
     self.form_key(Key::Named(NamedKey::Enter), None);
   }
 }
@@ -604,7 +603,6 @@ impl App {
     let mut form = Form::new(edit.and_then(|i| self.tabs.get(i)).map(|t| t.uid), &spec);
     if let Some(i) = edit.filter(|&i| i < self.tabs.len()) {
       form.ctls = self.form_ctls(i);
-      form.acts = self.form_acts(i);
     }
     self.form = Some(form);
     self.form_hover = None;
@@ -673,58 +671,10 @@ impl App {
     }
   }
 
-  // the tool buttons of the edit form: status and predictions for a twitch channel, summary, popout, bell, and the
-  // broadcaster's tools. the ext's rows (show, send to, move, mute, sub links) are `form_ctls`
-  pub(super) fn form_acts(&self, i: usize) -> Vec<(Act, String)> {
-    let src = &self.tabs[i].sources;
-    let mut v: Vec<(Act, String)> = Vec::new();
-    let twitch = src.iter().find(|s| s.0 == Platform::Twitch).map(|s| s.1.clone());
-    if twitch.is_some() {
-      v.push((Act::Status, t("app.tabs.status").into()));
-      v.push((Act::Pred, t("app.tabs.predictions").into()));
-    }
-    v.push((Act::Summary, t("app.tabs.summary").into()));
-    if !self.in_pop() {
-      v.push((Act::Popout, t("app.tabs.popout").into()));
-    }
-    v.push((Act::Bell, f("app.tabs.bell", &[("state", self.tab_bell(i).label())])));
-    if let Some(c) = twitch.filter(|_| self.me.is_some()) {
-      let caster = self.is_caster(&c);
-      if caster || self.can_mod(Platform::Twitch, &c) {
-        v.push((Act::Announce, t("app.tabs.announce").into()));
-      }
-      if caster {
-        v.push((Act::Poll, t("app.tabs.poll").into()));
-        v.push((Act::Predict, t("app.tabs.prediction").into()));
-      }
-    }
-    v
-  }
-
-  // run the focused button on the tab being edited; the form closes first, nothing is saved
-  pub(super) fn form_act(&mut self) {
-    let Some(f) = &self.form else { return };
-    let (Some(act), Some(tab)) = (f.act(), self.form_tab()) else { return };
-    let chan = self.tabs.get(tab).and_then(|t| t.sources.iter().find(|s| s.0 == Platform::Twitch)).map(|s| s.1.clone());
-    self.close_form();
-    match act {
-      Act::Summary => {
-        self.summary_open(tab);
-      }
-      Act::Popout => self.pop_ask = self.tabs.get(tab).map(|t| t.uid),
-      Act::Pred => chan.into_iter().for_each(|c| self.pred_open(c)),
-      Act::Status => chan.into_iter().for_each(|c| self.status_open(c)),
-      Act::Bell => self.cycle_tab_bell(tab),
-      Act::Announce => self.type_in_tab(tab, "/announce ", t("app.tabs.hint_announce")),
-      Act::Poll => self.type_in_tab(tab, "/poll ", t("app.tabs.hint_poll")),
-      Act::Predict => self.type_in_tab(tab, "/prediction ", t("app.tabs.hint_predict")),
-    }
-  }
-
   pub(super) fn form_key(&mut self, key: Key<&str>, text: Option<&str>) {
     let (ctrl, shift, alt) = (self.mods.control_key(), self.mods.shift_key(), self.mods.alt_key());
     let Some(f) = self.form.as_mut() else { return };
-    // on a + or a button the letters are keys, not text: j l next, k h back, enter or space runs it
+    // on a + or a control the letters are keys, not text: j l next, k h back, enter or space runs it
     if let (true, Key::Character(c)) = (f.on_button(), &key)
       && !ctrl
       && !alt
@@ -749,8 +699,6 @@ impl App {
           return self.form_ctl(n);
         }
       }
-      Key::Named(NamedKey::Space) if f.act().is_some() => return self.form_act(),
-      Key::Named(NamedKey::Enter) if f.act().is_some() => return self.form_act(),
       Key::Named(NamedKey::Enter) => return self.submit_form(),
       // backspace in an empty extra row takes the row away
       Key::Named(NamedKey::Backspace) if matches!(f.at(), Stop::Extra(k) if f.extras[k].1.text.is_empty()) => {
@@ -776,10 +724,10 @@ impl App {
   pub(super) fn form_geo(&mut self) -> form::Geo {
     let em = self.res.text.em();
     let line = self.res.text.line_px as i32;
-    let Some(f) = self.form.as_ref() else { return form::geo(self.chat_area(), line, em, 0, &[], &[]) };
-    let (n, extras) = (f.acts.len(), f.extras.iter().map(|e| e.0).collect::<Vec<_>>());
+    let Some(f) = self.form.as_ref() else { return form::geo(self.chat_area(), line, em, &[], &[]) };
+    let extras = f.extras.iter().map(|e| e.0).collect::<Vec<_>>();
     let shapes = form::ctl_shapes(&mut self.res.text, f, line);
-    form::geo(self.chat_area(), line, em, n, &extras, &shapes)
+    form::geo(self.chat_area(), line, em, &extras, &shapes)
   }
 
   pub(super) fn form_at(&mut self) -> Option<Hit> {
@@ -824,10 +772,6 @@ impl App {
       Some(Hit::Ctl(n)) => {
         self.form_go(Stop::Ctl(n));
         self.form_ctl(n);
-      }
-      Some(Hit::Act(i)) => {
-        self.form_go(Stop::Act(i));
-        self.form_act();
       }
       Some(Hit::Ok) => self.submit_form(),
       Some(Hit::Cancel) => self.close_form(),
@@ -1019,13 +963,6 @@ impl App {
       }
       None => {}
     }
-  }
-
-  // go to a tab and put a command in its box with a line saying what to type
-  pub(super) fn type_in_tab(&mut self, tab: usize, cmd: &str, hint: &str) {
-    self.select(tab);
-    self.type_into_line(cmd);
-    self.say(hint);
   }
 
   pub(super) fn tab_menu_key(&mut self, key: Key<&str>) {
