@@ -907,6 +907,13 @@ impl App {
           self.wake();
         }
       }
+      NetEvent::TitleRoom(leg, room) => {
+        // a streamer's room landed: every row that is that streamer's title is laid out again
+        if self.res.emotes.titles.put(leg, room) {
+          self.tabs.iter_mut().for_each(|t| t.views().for_each(ChatView::relayout));
+          self.wake();
+        }
+      }
       NetEvent::KickEmotes(slug, set) => {
         self.res.emotes.set_kick(&slug, set);
         self.route_kick();

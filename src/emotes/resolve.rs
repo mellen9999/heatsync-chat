@@ -172,6 +172,11 @@ fn exact(
   };
   // the one gate for renderInventoryEmotes: off, nothing that came through heatsync ever draws
   let inventory = src.inventory;
+  // a went-live row's title is the streamer's words, read in the streamer's room and the globals: no pick, no
+  // sender, no tab's own set (emotes/title.rs). while that room loads the word stays a word
+  if let Some(leg) = m.x.as_deref().and_then(|x| x.title.as_ref()) {
+    return title_word(src, leg, word, fold, inventory).map(|(x, sc)| e(x, sc));
+  }
   // our own echoed line carries no emote positions: twitch's globals and our sub emotes by name, there
   // only. twitch marks the exact word: `Kappa0` is never twitch's
   if !stripped
@@ -232,6 +237,36 @@ fn exact(
     return Some((x.url.clone(), (x.w, x.h), x.zero_width, Scope::Hs));
   }
   (if fold { src.emotes.global_fold(word) } else { src.emotes.global(word) }).map(|x| e(x, Scope::Global))
+}
+
+// a title's word: a tab that is the streamer's channel reads it in the tab's own room, else the streamer's room
+// of its own (loading: None, the word stays a word), then the globals
+fn title_word<'a>(
+  src: &'a Sources,
+  leg: &(Platform, Box<str>),
+  word: &str,
+  fold: bool,
+  owners: bool,
+) -> Option<(&'a Emote, Scope)> {
+  use super::title::Read;
+  if let Some(room) = src.emotes.room_of(leg) {
+    let hit = if fold {
+      src.emotes.room_fold(room, leg.0, word, owners).map(|(x, own)| (x, if own { Scope::Hs } else { Scope::Channel }))
+    } else {
+      let own = owners.then(|| src.emotes.owner_on(room, leg.0, word)).flatten().map(|x| (x, Scope::Hs));
+      own.or_else(|| src.emotes.channel_on(room, leg.0, word).map(|x| (x, Scope::Channel)))
+    };
+    if hit.is_some() {
+      return hit;
+    }
+  } else {
+    match src.emotes.titles.read(leg, word, fold, owners) {
+      Read::Loading => return None,
+      Read::Hit(x, own) => return Some((x, if own { Scope::Hs } else { Scope::Channel })),
+      Read::Miss => {}
+    }
+  }
+  (if fold { src.emotes.global_fold(word) } else { src.emotes.global(word) }).map(|x| (x, Scope::Global))
 }
 
 #[cfg(test)]
@@ -811,5 +846,66 @@ mod tests {
     w.emotes.set(Some("c"), Provider::Ffz, [("KEKW".into(), cdn("c-up"))].into());
     assert_eq!(drawn(&mut w, &theirs, "kekw").as_deref(), Some("inv"), "no channel kekw: theirs, exact");
     assert_eq!(drawn(&mut w, &theirs, "kEKW"), None);
+  }
+
+  // a went-live row's title is read in its streamer's room, never the tab that shows it. tab "c" is open here;
+  // the streamer "zed" has no tab: their room is the one asked of heatsync (emotes/title.rs). words while it loads
+  fn title_row(body: &str, who: &str) -> Message {
+    let mut m = plain("t1", body);
+    m.kind = Kind::Event;
+    m.extra().title = Some((Platform::Twitch, who.into()));
+    m
+  }
+
+  fn zed_room(w: &mut World) {
+    use crate::emotes::title::Room;
+    let leg = (Platform::Twitch, Box::<str>::from("zed"));
+    assert!(w.emotes.titles.want(&leg));
+    let room = Room::new(
+      [("ZedOwn".into(), cdn("zown"))].into(),
+      vec![(Provider::SevenTv, [("ZedPog".into(), cdn("zpog"))].into())],
+    );
+    assert!(w.emotes.titles.put(leg, Some(room)));
+  }
+
+  #[test]
+  fn a_title_is_words_while_its_streamers_room_loads_then_draws_their_emotes_and_the_globals() {
+    let mut w = World::new();
+    w.emotes.set(Some("c"), Provider::SevenTv, [("TabOnly".into(), cdn("tab"))].into());
+    w.emotes.set(None, Provider::Bttv, [("Glob".into(), cdn("glob"))].into());
+    let m = title_row("ZedPog Glob TabOnly", "zed");
+    // never asked, then asked: a room still loading borrows nothing from another, not even the globals
+    assert_eq!(drawn(&mut w, &m, "ZedPog"), None);
+    assert!(w.emotes.titles.want(&(Platform::Twitch, "zed".into())));
+    assert_eq!(drawn(&mut w, &m, "Glob"), None, "words while it loads");
+    let mut w2 = World::new();
+    w2.emotes.set(Some("c"), Provider::SevenTv, [("TabOnly".into(), cdn("tab"))].into());
+    w2.emotes.set(None, Provider::Bttv, [("Glob".into(), cdn("glob"))].into());
+    zed_room(&mut w2);
+    assert_eq!(drawn(&mut w2, &m, "ZedPog").as_deref(), Some("zpog"));
+    assert_eq!(drawn(&mut w2, &m, "ZedOwn").as_deref(), Some("zown"));
+    assert_eq!(drawn(&mut w2, &m, "Glob").as_deref(), Some("glob"));
+    assert_eq!(drawn(&mut w2, &m, "TabOnly"), None, "the tab it sits in is not the streamer's room");
+    // the heatsync emotes switch gates the streamer's own
+    w2.inventory = false;
+    assert_eq!(drawn(&mut w2, &m, "ZedOwn"), None);
+    assert_eq!(drawn(&mut w2, &m, "ZedPog").as_deref(), Some("zpog"));
+  }
+
+  #[test]
+  fn a_title_of_a_streamer_with_a_tab_reads_that_tabs_room_and_a_failed_ask_leaves_the_globals() {
+    let mut w = World::new();
+    w.emotes.set(Some("c"), Provider::SevenTv, [("TabPog".into(), cdn("tab"))].into());
+    w.emotes.set(None, Provider::Bttv, [("Glob".into(), cdn("glob"))].into());
+    w.emotes.route_owner([("c", &[(Platform::Twitch, Box::<str>::from("c"))][..])]);
+    assert_eq!(drawn(&mut w, &title_row("TabPog Glob", "c"), "TabPog").as_deref(), Some("tab"));
+    assert_eq!(drawn(&mut w, &title_row("TabPog Glob", "c"), "Glob").as_deref(), Some("glob"));
+    // a streamer whose ask failed: no emote of anyone else's room, the globals still draw
+    let leg = (Platform::Twitch, Box::<str>::from("zed"));
+    w.emotes.titles.want(&leg);
+    w.emotes.titles.put(leg, None);
+    let m = title_row("TabPog Glob", "zed");
+    assert_eq!(drawn(&mut w, &m, "TabPog"), None);
+    assert_eq!(drawn(&mut w, &m, "Glob").as_deref(), Some("glob"));
   }
 }

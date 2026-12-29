@@ -33,6 +33,7 @@ mod tests_history;
 mod tests_list;
 #[cfg(test)]
 mod tests_source;
+pub mod title;
 pub mod yours;
 
 use std::cell::RefCell;
@@ -217,6 +218,8 @@ pub struct Emotes {
   // last asked for and whether an answer came
   followers: HashMap<Box<str>, Set>,
   follower_asked: HashMap<Box<str>, (i64, bool)>,
+  // the rooms of the streamers a went-live row's title reads when no tab is theirs (title.rs)
+  pub titles: title::Rooms,
 }
 
 // a held answer is as fresh as the server keeps it; a room that has not answered is asked again after a pause
@@ -349,6 +352,11 @@ impl Emotes {
     n.owners.retain(|l, _| legs.values().flatten().any(|x| x == l));
     n.third.retain(|l, _| legs.values().flatten().any(|x| x == l));
     (new, gone)
+  }
+
+  // the room (a tab's chat key) a channel is, if any tab is it: a went-live row of that streamer reads its title there
+  pub fn room_of(&self, leg: &Leg) -> Option<&str> {
+    self.names.legs.iter().find(|(_, legs)| legs.contains(leg)).map(|(room, _)| &**room)
   }
 
   fn routed(&self, leg: &Leg) -> bool {

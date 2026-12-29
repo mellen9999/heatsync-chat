@@ -168,6 +168,9 @@ pub struct Extra {
   pub root: Box<str>,
   // a went-live line: a click or enter on it opens its channel (its tab, else the temp tab)
   pub opens: bool,
+  // a went-live line with a title: the channel that title is read in (its emotes are that streamer's own,
+  // whichever tab shows the row; emotes/title.rs)
+  pub title: Option<(Platform, Box<str>)>,
   // a went-live / switched / offline line: its row menu can stop that channel's event lines (followevents.rs)
   pub hideable: bool,
   // twitch shared chat: the room the line was said in when that is not this one (its numeric room id),

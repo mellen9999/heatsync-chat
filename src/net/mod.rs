@@ -84,6 +84,7 @@ pub mod tabcard;
 pub mod tags;
 pub mod ticketmint;
 pub mod tickets;
+mod title_room;
 pub mod twclip;
 mod twitch_sets;
 pub mod update;
@@ -144,6 +145,8 @@ pub enum NetEvent {
   KickEmotes(Box<str>, Set),
   // a streamer's own heatsync emotes, by the channel a tab is
   OwnerEmotes(Leg, Set),
+  // a went-live row's streamer's room (None = could not be read), by the streamer's channel
+  TitleRoom(Leg, Option<crate::emotes::title::Room>),
   // a kick or youtube channel's third-party emotes, a set per provider asked
   LegEmotes(Leg, Vec<(Provider, Set)>),
   // kick/youtube lines relayed by heatsync, keyed by kick slug / youtube handle
@@ -867,6 +870,8 @@ pub enum Cmd {
   Mint(ticketmint::Ask),
   // read (true) or stop reading (false) a channel's streamer's own heatsync emotes
   Owner(Leg, bool),
+  // read a went-live row's streamer's room, once (a title's emotes)
+  TitleRoom(Leg),
   // read (true) or stop reading (false) a kick or youtube channel's 7tv and bttv emotes
   LegEmotes(Leg, bool),
   // sign in with this platform
@@ -1437,6 +1442,7 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
         let _ = snd_tx.send((id, ver));
       }
       Cmd::Owner(leg, on) => owner::ask(&http, &open, &out, leg, on),
+      Cmd::TitleRoom(leg) => title_room::ask(&http, &out, leg),
       Cmd::LegEmotes(leg, on) => chan_emotes::leg(&http, &open, &out, leg, on),
       Cmd::Avatar(p, login) => {
         let _ = av_tx.send((p, login));

@@ -21,7 +21,7 @@ fn key(leg: &Leg) -> String {
 }
 
 // the route's address for a channel. None for a key that is no channel name: it goes into a path
-fn url(origin: &str, (p, k): &Leg) -> Option<String> {
+pub(super) fn url(origin: &str, (p, k): &Leg) -> Option<String> {
   let ok = match p {
     Platform::Twitch => ident::twitch_room(k),
     Platform::Kick | Platform::Youtube => ident::relay_key(k) && k.bytes().any(|b| b.is_ascii_alphanumeric()),

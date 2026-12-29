@@ -42,16 +42,28 @@ fn notice(t: Tone) -> Notice {
 
 // the words of a went-live or switched line, the terminal's look: `● went live — game` in green, dot, label and
 // game one run, then ` · ` dim and the stream's title white; `● switched to game` is the same shape in cyan, no
-// title. red does not read on the olive fill, so the dot wears the label's colour (red dots elsewhere stay red)
+// title. red does not read on the olive fill, so the dot wears the label's colour (red dots elsewhere stay red).
+// the title is the row's body (`row`), so it is drawn like any line's words, emotes included: the tail ends on
+// the dim dot and the row's own space after it
 fn look_tail(l: &Line) -> Vec<Seg> {
   let verb = l.verb.strip_prefix("◆ ").unwrap_or(&l.verb);
   let ink = if l.tone == Tone::Online { theme::green() } else { theme::cyan() };
   let mut tail = vec![Seg { text: format!(" ● {verb}{}", l.game).into(), ink, bold: false }];
-  if l.tone == Tone::Online && !l.title.is_empty() {
-    tail.push(Seg { text: " · ".into(), ink: theme::dim(), bold: false });
-    tail.push(Seg { text: l.title.clone(), ink: theme::fg(), bold: false });
+  if has_title(l) {
+    tail.push(Seg { text: " ·".into(), ink: theme::dim(), bold: false });
   }
   tail
+}
+
+// a went-live line with a title to draw
+fn has_title(l: &Line) -> bool {
+  l.tone == Tone::Online && !l.title.is_empty()
+}
+
+// the room a title's emotes are read in: the streamer's own channel on its platform. youtube has no named
+// room, so its title reads the globals alone
+fn title_leg(l: &Line) -> Option<(Platform, Box<str>)> {
+  matches!(l.platform, Platform::Twitch | Platform::Kick).then(|| (l.platform, l.channel.to_ascii_lowercase().into()))
 }
 
 // a stream line (ext .hs-mc-stream-event): the streamer's lowercase login as in chat (their color, their
@@ -78,7 +90,13 @@ fn row(l: &Line, color: u32, user_id: Option<Box<str>>) -> Message {
     tail
   };
   let opens = l.tone == Tone::Online;
+  // the title is the row's words: the same road a chat line's go, in its streamer's room
+  let title = has_title(l).then(|| title_leg(l)).flatten();
+  if has_title(l) {
+    m.body = l.title.clone();
+  }
   m.x = Some(Box::new(Extra {
+    title,
     tail: tail.into(),
     notice: notice(l.tone),
     late: l.color.is_none(),
@@ -300,6 +318,12 @@ impl App {
       self.live.joins.open(now_ms(), &l, &legs, &row);
       m.extra().row = row.into();
     }
+    // the title's emotes are the streamer's own room's: asked once (bounded, kept), words till it lands
+    if let Some(leg) = m.x.as_deref().and_then(|x| x.title.clone())
+      && self.res.emotes.titles.want(&leg)
+    {
+      self.net.send(Cmd::TitleRoom(leg));
+    }
     // a hype train is ONE line: its start, re-worded in place by every standing frame after it (a room with no such
     // line left on screen gets a new one, which the next frame rewrites). its end is a line of its own
     if let Some(train) = l.train {
@@ -451,16 +475,22 @@ mod tests {
     live.title = "rated blitz".into();
     assert_eq!(
       ink(&row(&live, theme::fg(), None)),
-      [
-        (" ● went live — Chess".into(), theme::green()),
-        (" · ".into(), theme::dim()),
-        ("rated blitz".into(), theme::fg())
-      ]
+      [(" ● went live — Chess".into(), theme::green()), (" ·".into(), theme::dim())]
     );
+    // the title is the row's words, read in its streamer's room (emotes/title.rs)
+    let m = row(&live, theme::fg(), None);
+    assert_eq!(&*m.body, "rated blitz");
+    assert_eq!(m.x.as_ref().unwrap().title, Some((Platform::Twitch, "x_q".into())));
+    // youtube has no room: the same words, no room to ask
+    let mut yt = Line::went_live(Platform::Youtube, "UCabc", "Chess");
+    yt.title = "rated blitz".into();
+    let m = row(&yt, theme::fg(), None);
+    assert_eq!((&*m.body, m.x.as_ref().unwrap().title.clone()), ("rated blitz", None));
     // a switch carries no title
     let mut sw = Line::switched(Platform::Twitch, "x_q", "Go", "Chess");
     sw.title = "opening theory".into();
     assert_eq!(ink(&row(&sw, theme::fg(), None)), [(" ● switched to Go".into(), theme::cyan())]);
+    assert!(row(&sw, theme::fg(), None).body.is_empty(), "a switch has no title words");
     // no title: the label alone; no game: `● went live`
     assert_eq!(ink(&row(&Line::went_live(Platform::Twitch, "x_q", "Chess"), theme::fg(), None)).len(), 1);
     assert_eq!(ink(&row(&Line::went_live(Platform::Twitch, "x_q", ""), theme::fg(), None))[0].0, " ● went live");
