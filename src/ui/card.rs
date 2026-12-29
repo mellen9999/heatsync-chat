@@ -45,7 +45,7 @@ pub struct View<'a> {
 }
 
 // a fact's value: the follow rows and a partner / staff type in their tone (you follow cyan, they follow magenta,
-// mutual yellow, as the ext's sheet and the tui draw them), ages, dates and counts dim so the name reads first
+// mutual yellow, as the ext's sheet and the tui draw them), every other value white like the ext's card
 fn value_ink(label: &str, value: &str) -> u32 {
   match label {
     "rel" => theme::yellow(),
@@ -53,7 +53,6 @@ fn value_ink(label: &str, value: &str) -> u32 {
     "they" => theme::magenta(),
     "type" if value == t("chat1.card.type.partner") || value == t("chat1.card.type.admin") => theme::magenta(),
     "type" => theme::yellow(),
-    "age" | "ch follow" | "seen" | "posts" | "followers" | "following" => theme::dim(),
     _ => theme::fg(),
   }
 }
@@ -280,7 +279,7 @@ mod tests {
     }
   }
 
-  // the follow rows wear the ext sheet's tones, ages and counts sit dim, the rest stays white
+  // the follow rows wear the ext sheet's tones, every other value is white
   #[test]
   fn the_facts_wear_their_tones() {
     let rows = [
@@ -304,9 +303,12 @@ mod tests {
     assert_eq!(ink("mutual 3y"), theme::yellow());
     assert_eq!(ink("partner"), theme::magenta());
     assert_eq!(ink("affiliate"), theme::yellow());
-    assert_eq!(ink("4y"), theme::dim());
-    assert_eq!(ink("9mo"), theme::dim());
+    assert_eq!(ink("4y"), theme::fg());
+    assert_eq!(ink("9mo"), theme::fg());
     assert_eq!(ink("1.2k"), theme::fg());
+    for l in ["seen", "posts", "followers", "following"] {
+      assert_eq!(value_ink(l, "19"), theme::fg(), "{l}");
+    }
     // every label is the dim gray
     for l in ["you", "they", "age", "heat"] {
       let at = spans.iter().find(|sp| s[sp.range.clone()].starts_with(l) && sp.ink.0 == theme::dim());
