@@ -672,3 +672,51 @@ fn reply_on_an_inline_post_row_answers_its_thread() {
   app.on_net(NetEvent::FeedLive(post("0000e2", "bob", None)));
   assert_eq!(app.feed.last_op().as_deref(), Some("0000e2"));
 }
+
+// a room's bttv set changed: the frame wakes that one set's read and no other, the read's answer lands in the room, and
+// the half-typed line (text, caret) and a chat scrolled up away from the newest line stay exactly where they were
+#[tokio::test]
+async fn a_room_emote_frame_reads_one_set_and_leaves_the_box_and_the_scroll_alone() {
+  use crate::emotes::{Emote, Provider};
+  use crate::model::message::{Message, Platform};
+  use crate::net::retry;
+  use futures_util::FutureExt;
+  let (net, _asked) = Net::tap();
+  let mut app = App::new(net, vec!["fo_nudgeroom".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(420, 400);
+  for i in 0..60 {
+    let mut m = Message::system(i, Platform::Twitch, format!("line {i}"));
+    m.id = format!("id{i}").into();
+    app.tabs[app.active].chat().push(m);
+  }
+  app.redraw();
+  app.tabs[app.active].view.scroll_by(300, &mut app.res);
+  app.redraw();
+  app.line.insert("half a lin");
+  let (text, cursor, scroll) = (app.line.text.clone(), app.line.cursor, app.tabs[app.active].view.scroll_px());
+  assert!(scroll > 0, "scrolled up");
+
+  let (bttv, ffz) = (retry::wake_of("twitch:fo_nudgeroom:bttv"), retry::wake_of("twitch:fo_nudgeroom:ffz"));
+  frame(
+    &mut app,
+    json!({"type": "channel-emotes:changed", "platform": "twitch", "channel": "fo_nudgeroom", "provider": "bttv"}),
+  );
+  assert!(bttv.notified().now_or_never().is_some(), "that set's read is woken");
+  assert!(ffz.notified().now_or_never().is_none(), "the room's other set is not");
+
+  // what the woken read brings: the room's new set
+  let e = Emote {
+    url: "https://cdn.betterttv.net/emote/5f1b0186cf6d2144653d2970/1x.webp".into(),
+    w: 28,
+    h: 28,
+    zero_width: false,
+    season: None,
+    cw: 0,
+  };
+  app.on_net(NetEvent::Emotes(Some("fo_nudgeroom".into()), Provider::Bttv, [("OMEGALUL".into(), e)].into()));
+  app.redraw();
+  assert_eq!((app.line.text.as_str(), app.line.cursor), (text.as_str(), cursor), "the box is as it was");
+  assert_eq!(app.tabs[app.active].view.scroll_px(), scroll, "the chat did not move");
+}

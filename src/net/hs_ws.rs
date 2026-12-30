@@ -899,6 +899,15 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
     // a bulk change to YOUR inventory from the site (apply a set, import, undo/redo): refetch it, exactly
     // like an add (the ext's scheduleInventoryRefresh). no payload is read; only your own sockets get it
     "emotes:refresh" => send(NetEvent::Inventory { removed: None }),
+    // a room's emote set changed (bttv, ffz, 7tv, twitch or kick): the one loop that reads that set again does so now.
+    // nothing is drawn from the frame itself, and the five-minute read stays as the fallback
+    "channel-emotes:changed" => {
+      let field = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("");
+      if let Some(key) = super::retry::room_key(field("platform"), field("channel"), field("provider")) {
+        super::retry::nudge(&key);
+      }
+      None
+    }
     // the server's heat push for chatters whose score moved (about every minute): kept for those on screen
     "user:heat_batch_update" => {
       let got = crate::heatsync::heat::parse_push(v);

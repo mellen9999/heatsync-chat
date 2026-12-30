@@ -72,7 +72,7 @@ pub mod readall;
 mod recent;
 pub mod relay;
 mod replay;
-mod retry;
+pub(crate) mod retry;
 mod roomname;
 pub mod savedlocal;
 mod senders;
