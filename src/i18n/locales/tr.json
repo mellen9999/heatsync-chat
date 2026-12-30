@@ -655,6 +655,8 @@
  "chat1.lock.follow_first": "sadece takipçiler — önce takip etmen gerekir",
  "chat1.lock.follow_longer": "sohbet için kanalı biraz daha uzun süre takip et",
  "chat1.lock.followers": "sadece takipçi modu — sohbet için kanalı takip et",
+ "chat1.lock.followers_for.one": "yalnızca takipçi modu: {n} dakikadır takip ediyor olmalısın",
+ "chat1.lock.followers_for.other": "yalnızca takipçi modu: {n} dakikadır takip ediyor olmalısın",
  "chat1.lock.slow": "yavaş mod — biraz bekle",
  "chat1.lock.slow_left": "yavaş mod — {left} bekle",
  "chat1.lock.subs": "sadece subscriber'lar — burada sohbet için sub ol",

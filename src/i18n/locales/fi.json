@@ -655,6 +655,8 @@
  "chat1.lock.follow_first": "followers-only — sinun pitää ensin seurata",
  "chat1.lock.follow_longer": "seuraa kanavaa vähän pidempään chatataksesi",
  "chat1.lock.followers": "followers-only-tila — seuraa kanavaa chatataksesi",
+ "chat1.lock.followers_for.one": "vain seuraajille: sinun pitää olla seurannut {n} min",
+ "chat1.lock.followers_for.other": "vain seuraajille: sinun pitää olla seurannut {n} min",
  "chat1.lock.slow": "slow mode — odota hetki",
  "chat1.lock.slow_left": "hidastustila — odota {left}",
  "chat1.lock.subs": "vain subeille — subaa chatataksesi täällä",

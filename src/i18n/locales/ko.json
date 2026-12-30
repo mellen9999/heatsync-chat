@@ -651,6 +651,7 @@
  "chat1.lock.follow_first": "팔로워 전용 — 먼저 팔로우해야 해",
  "chat1.lock.follow_longer": "채팅하려면 채널을 조금 더 오래 팔로우해",
  "chat1.lock.followers": "팔로워 전용 모드 — 채팅하려면 채널을 팔로우해",
+ "chat1.lock.followers_for.other": "팔로워 전용 모드: {n}분 이상 팔로우해야 합니다",
  "chat1.lock.slow": "슬로 모드 — 잠깐 기다려",
  "chat1.lock.slow_left": "슬로우 모드 — {left} 대기",
  "chat1.lock.subs": "sub 전용 — 채팅하려면 sub해",

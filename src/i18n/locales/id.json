@@ -651,6 +651,7 @@
  "chat1.lock.follow_first": "followers-only — kamu harus mengikuti dulu",
  "chat1.lock.follow_longer": "ikuti channel sedikit lebih lama untuk chat",
  "chat1.lock.followers": "mode followers-only — ikuti channel untuk chat",
+ "chat1.lock.followers_for.other": "mode khusus pengikut: kamu harus sudah mengikuti selama {n} menit",
  "chat1.lock.slow": "slow mode — tunggu sebentar",
  "chat1.lock.slow_left": "mode lambat — tunggu {left}",
  "chat1.lock.subs": "subscribers-only — sub untuk chat di sini",

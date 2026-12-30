@@ -651,6 +651,7 @@
  "chat1.lock.follow_first": "pengikut sahaja — anda perlu ikut dulu",
  "chat1.lock.follow_longer": "ikut saluran sedikit lebih lama untuk bersembang",
  "chat1.lock.followers": "mod pengikut sahaja — ikut saluran untuk bersembang",
+ "chat1.lock.followers_for.other": "mod pengikut sahaja: anda mesti telah mengikuti selama {n} minit",
  "chat1.lock.slow": "mod perlahan — tunggu sebentar",
  "chat1.lock.slow_left": "mod perlahan — tunggu {left}",
  "chat1.lock.subs": "pelanggan sahaja — langgan untuk bersembang di sini",

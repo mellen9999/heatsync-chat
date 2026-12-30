@@ -655,6 +655,8 @@
  "chat1.lock.follow_first": "followers-only — πρέπει πρώτα να κάνεις follow",
  "chat1.lock.follow_longer": "κάνε follow στο κανάλι λίγο περισσότερο για να γράψεις",
  "chat1.lock.followers": "λειτουργία followers-only — κάνε follow στο κανάλι για να γράψεις",
+ "chat1.lock.followers_for.one": "λειτουργία μόνο για ακόλουθους: πρέπει να ακολουθείς εδώ και {n} λεπτά",
+ "chat1.lock.followers_for.other": "λειτουργία μόνο για ακόλουθους: πρέπει να ακολουθείς εδώ και {n} λεπτά",
  "chat1.lock.slow": "slow mode — περίμενε λίγο",
  "chat1.lock.slow_left": "slow mode — περίμενε {left}",
  "chat1.lock.subs": "μόνο subs — γίνε sub για να γράψεις εδώ",

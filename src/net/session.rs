@@ -876,7 +876,8 @@ async fn kick_job(
     None => Some(Refused { why: t("net1.log_in_send").to_owned(), unsent: true, link: false }),
     Some(t) => super::kicksend::send(&http, t, &chan, &text, reply.as_deref(), send.as_deref()).await.err(),
   };
-  kick_done(&out, send, chan, refused);
+  let mins = followers_mins(&http, &chan, refused.as_ref()).await;
+  kick_done(&out, send, chan, refused, mins);
 }
 
 // a kick line straight to kick, for a person with no heatsync account
@@ -890,16 +891,31 @@ async fn kick_direct_job(
   out: Out,
 ) {
   let refused = super::kickdirect::send(&http, &keep, &chan, &text, reply.as_deref()).await.err();
-  kick_done(&out, send, chan, refused);
+  let mins = followers_mins(&http, &chan, refused.as_ref()).await;
+  kick_done(&out, send, chan, refused, mins);
 }
 
-// what a kick leg's end means to the app, whichever way it went out
-fn kick_done(out: &Out, send: Option<Box<str>>, chan: Box<str>, refused: Option<Refused>) {
+// the room's followers-only minimum, asked only when kick turned this line down for followers-only
+async fn followers_mins(http: &reqwest::Client, chan: &str, refused: Option<&Refused>) -> Option<u32> {
+  let r = refused?;
+  if crate::model::lock::from_kick(&r.why) != Some(crate::model::lock::Cause::Followers) {
+    return None;
+  }
+  super::kickroom::follow_mins(http, chan).await
+}
+
+// what a kick leg's end means to the app, whichever way it went out. `mins`: the room's followers-only minimum
+fn kick_done(out: &Out, send: Option<Box<str>>, chan: Box<str>, refused: Option<Refused>, mins: Option<u32>) {
+  // a followers-only refusal says how long the room asks to have followed, when that is known
+  let refused = refused.map(|mut r| {
+    r.why = crate::model::lock::kick_told(&r.why, mins).0;
+    r
+  });
   leg_done(out, send.as_deref(), Platform::Kick, &chan, refused.as_ref());
   // a line that got through frees the box; a refusal only speaks when its words name a lasting reason
   let told = match refused.as_ref() {
     None => Some(None),
-    Some(r) => crate::model::lock::from_kick(&r.why).map(Some),
+    Some(r) => crate::model::lock::kick_told(&r.why, mins).1.map(Some),
   };
   let lasting = matches!(told, Some(Some(_)));
   if let Some(cause) = told {

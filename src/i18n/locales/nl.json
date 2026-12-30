@@ -655,6 +655,8 @@
  "chat1.lock.follow_first": "alleen volgers — je moet eerst volgen",
  "chat1.lock.follow_longer": "volg het kanaal wat langer om te chatten",
  "chat1.lock.followers": "alleen-volgers-modus — volg het kanaal om te chatten",
+ "chat1.lock.followers_for.one": "alleen-volgersmodus: je moet al {n} min volgen",
+ "chat1.lock.followers_for.other": "alleen-volgersmodus: je moet al {n} min volgen",
  "chat1.lock.slow": "langzame modus — wacht even",
  "chat1.lock.slow_left": "langzame modus — wacht {left}",
  "chat1.lock.subs": "alleen abonnees — sub om hier te chatten",

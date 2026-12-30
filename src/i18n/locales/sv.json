@@ -655,6 +655,8 @@
  "chat1.lock.follow_first": "bara följare — du måste följa först",
  "chat1.lock.follow_longer": "följ kanalen lite längre för att chatta",
  "chat1.lock.followers": "bara följare — följ kanalen för att chatta",
+ "chat1.lock.followers_for.one": "endast följare: du måste ha följt i {n} min",
+ "chat1.lock.followers_for.other": "endast följare: du måste ha följt i {n} min",
  "chat1.lock.slow": "slow mode — vänta ett ögonblick",
  "chat1.lock.slow_left": "långsamt läge — vänta {left}",
  "chat1.lock.subs": "bara subs — bli sub för att chatta här",

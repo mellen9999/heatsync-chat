@@ -655,6 +655,8 @@
  "chat1.lock.follow_first": "csak követőknek — előbb követned kell",
  "chat1.lock.follow_longer": "kövesd a csatornát még egy kicsit a chateléshez",
  "chat1.lock.followers": "csak követőknek — kövesd a csatornát a chateléshez",
+ "chat1.lock.followers_for.one": "csak követőknek: legalább {n} perce kell követned",
+ "chat1.lock.followers_for.other": "csak követőknek: legalább {n} perce kell követned",
  "chat1.lock.slow": "lassú mód — várj egy kicsit",
  "chat1.lock.slow_left": "lassú mód — várj {left}",
  "chat1.lock.subs": "csak subscribereknek — subolj a chateléshez",

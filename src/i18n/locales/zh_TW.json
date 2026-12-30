@@ -651,6 +651,7 @@
  "chat1.lock.follow_first": "僅追蹤者 — 你需要先追蹤",
  "chat1.lock.follow_longer": "再多追蹤頻道一會兒才能聊天",
  "chat1.lock.followers": "僅追蹤者模式 — 追蹤頻道後才能聊天",
+ "chat1.lock.followers_for.other": "僅限追隨者模式：需要追隨滿 {n} 分鐘",
  "chat1.lock.slow": "慢速模式 — 請稍候",
  "chat1.lock.slow_left": "慢速模式 — 等待 {left}",
  "chat1.lock.subs": "僅限 sub — 成為 sub 才能在此聊天",

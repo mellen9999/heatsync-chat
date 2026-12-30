@@ -651,6 +651,7 @@
  "chat1.lock.follow_first": "chỉ người theo dõi — bạn cần theo dõi trước",
  "chat1.lock.follow_longer": "theo dõi kênh lâu hơn một chút để chat",
  "chat1.lock.followers": "chế độ chỉ người theo dõi — theo dõi kênh để chat",
+ "chat1.lock.followers_for.other": "chế độ chỉ người theo dõi: bạn cần theo dõi được {n} phút",
  "chat1.lock.slow": "chế độ chậm — chờ một lát",
  "chat1.lock.slow_left": "chế độ chậm — chờ {left}",
  "chat1.lock.subs": "chỉ dành cho sub — hãy sub để chat ở đây",

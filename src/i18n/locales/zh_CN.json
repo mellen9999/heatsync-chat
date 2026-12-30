@@ -651,6 +651,7 @@
  "chat1.lock.follow_first": "仅粉丝 — 你需要先关注",
  "chat1.lock.follow_longer": "再多关注频道一会儿才能聊天",
  "chat1.lock.followers": "仅粉丝模式 — 关注频道后才能聊天",
+ "chat1.lock.followers_for.other": "仅限关注者模式：需要关注满 {n} 分钟",
  "chat1.lock.slow": "慢速模式 — 请稍等",
  "chat1.lock.slow_left": "慢速模式 — 请等 {left}",
  "chat1.lock.subs": "仅限 sub — 成为 sub 才能在此聊天",

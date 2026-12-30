@@ -4,7 +4,7 @@
 // gets (msg_banned, msg_timedout, msg_followersonly*, msg_subsonly, msg_emoteonly, msg_slowmode) and kick's
 // refusal text. cleared by: the time running out, ROOMSTATE turning that mode off, or a line of yours getting through.
 // every number comes off the wire, so each is clamped
-use crate::i18n::{f, t};
+use crate::i18n::{f, t, tn};
 use std::collections::HashMap;
 
 use super::message::Platform;
@@ -21,6 +21,8 @@ pub enum Cause {
   // seconds left, as twitch told them
   Timeout(u32),
   Followers,
+  // kick's followers-only room, and how many minutes it asks to have followed for
+  FollowMin(u32),
   FollowLonger,
   FollowFirst,
   Subs,
@@ -32,7 +34,7 @@ impl Cause {
   // the room mode that, once off, frees you
   fn mode(self) -> Option<Mode> {
     match self {
-      Cause::Followers | Cause::FollowLonger | Cause::FollowFirst => Some(Mode::Followers),
+      Cause::Followers | Cause::FollowMin(_) | Cause::FollowLonger | Cause::FollowFirst => Some(Mode::Followers),
       Cause::Subs => Some(Mode::Subs),
       Cause::Emote => Some(Mode::Emote),
       _ => None,
@@ -89,6 +91,7 @@ impl Lock {
       (Cause::Timeout(_), Some(l)) => f("chat1.lock.timeout_left", &[("left", &l)]),
       (Cause::Timeout(_), None) => t("chat1.lock.timeout").into(),
       (Cause::Followers, _) => t("chat1.lock.followers").into(),
+      (Cause::FollowMin(n), _) => tn("chat1.lock.followers_for", u64::from(n), &[]),
       (Cause::FollowLonger, _) => t("chat1.lock.follow_longer").into(),
       (Cause::FollowFirst, _) => t("chat1.lock.follow_first").into(),
       (Cause::Subs, _) => t("chat1.lock.subs").into(),
@@ -148,6 +151,16 @@ pub fn from_kick(why: &str) -> Option<Cause> {
     Some(Cause::Subs)
   } else {
     None
+  }
+}
+
+// kick's refusal as the row and the box say it. when the room's followers-only minimum is known (`mins`, from
+// its public chatroom record) the words say how long to have followed instead of "follow the channel"; with no
+// minimum, kick's own words and the plain lock stay
+pub fn kick_told(why: &str, mins: Option<u32>) -> (String, Option<Cause>) {
+  match (from_kick(why), mins.filter(|m| *m > 0)) {
+    (Some(Cause::Followers), Some(n)) => (tn("chat1.lock.followers_for", u64::from(n), &[]), Some(Cause::FollowMin(n))),
+    (cause, _) => (why.to_owned(), cause),
   }
 }
 
@@ -237,6 +250,32 @@ mod tests {
     assert_eq!(from_kick("followers only chat"), Some(Cause::Followers));
     assert_eq!(from_kick("subscribers only"), Some(Cause::Subs));
     assert_eq!(from_kick("slow down"), None);
+  }
+
+  #[test]
+  fn a_followers_only_refusal_says_how_long_when_the_minimum_is_known() {
+    let said = "followers only chat (403)";
+    let (why, cause) = kick_told(said, Some(6));
+    assert_eq!(why, "followers-only mode: you need to have followed for 6 minutes");
+    assert_eq!(cause, Some(Cause::FollowMin(6)));
+    let lock = at(cause.unwrap());
+    assert_eq!(lock.text(0), why, "the box says what the row says");
+    assert!(!lock.blocks() && !lock.out());
+    assert_eq!(kick_told(said, Some(1)).0, "followers-only mode: you need to have followed for 1 minute");
+    // no minimum known (none, or zero): kick's words and the follow-the-channel lock stay
+    for none in [None, Some(0)] {
+      assert_eq!(kick_told(said, none), (said.to_owned(), Some(Cause::Followers)));
+    }
+    // a minimum belongs to followers-only alone
+    assert_eq!(kick_told("you are banned", Some(6)), ("you are banned".to_owned(), Some(Cause::Banned)));
+    assert_eq!(kick_told("slow down", Some(6)), ("slow down".to_owned(), None));
+  }
+
+  #[test]
+  fn a_minimum_lock_ends_when_followers_only_goes_off() {
+    let mut ls = Locks::default();
+    ls.put(Platform::Twitch, "c", at(Cause::FollowMin(6)), 0);
+    assert!(ls.modes("c", &[Set::new(Mode::Followers, None)]));
   }
 
   #[test]

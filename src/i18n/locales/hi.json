@@ -655,6 +655,8 @@
  "chat1.lock.follow_first": "followers-only — पहले फ़ॉलो करना होगा",
  "chat1.lock.follow_longer": "चैट के लिए चैनल को थोड़ी देर और फ़ॉलो करके रखो",
  "chat1.lock.followers": "followers-only मोड — चैट के लिए चैनल को फ़ॉलो करो",
+ "chat1.lock.followers_for.one": "केवल फ़ॉलोअर्स मोड: आपको {n} मिनट से फ़ॉलो करना होगा",
+ "chat1.lock.followers_for.other": "केवल फ़ॉलोअर्स मोड: आपको {n} मिनट से फ़ॉलो करना होगा",
  "chat1.lock.slow": "slow mode — ज़रा रुको",
  "chat1.lock.slow_left": "धीमा मोड — {left} रुको",
  "chat1.lock.subs": "सिर्फ़ subs के लिए — यहाँ चैट के लिए sub बनो",

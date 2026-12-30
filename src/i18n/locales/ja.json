@@ -651,6 +651,7 @@
  "chat1.lock.follow_first": "フォロワー限定 — 先にフォローが必要",
  "chat1.lock.follow_longer": "チャットするにはもう少し長くフォローして",
  "chat1.lock.followers": "フォロワー限定モード — チャットするにはチャンネルをフォローして",
+ "chat1.lock.followers_for.other": "フォロワー限定モード: {n}分以上フォローしている必要があります",
  "chat1.lock.slow": "スローモード — 少し待って",
  "chat1.lock.slow_left": "スローモード — 残り {left}",
  "chat1.lock.subs": "sub 限定 — チャットするには sub して",

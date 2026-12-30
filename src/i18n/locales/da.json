@@ -655,6 +655,8 @@
  "chat1.lock.follow_first": "followers-only — du skal følge først",
  "chat1.lock.follow_longer": "følg kanalen lidt længere for at chatte",
  "chat1.lock.followers": "followers-only-tilstand — følg kanalen for at chatte",
+ "chat1.lock.followers_for.one": "kun for følgere: du skal have fulgt i {n} min",
+ "chat1.lock.followers_for.other": "kun for følgere: du skal have fulgt i {n} min",
  "chat1.lock.slow": "langsom tilstand — vent et øjeblik",
  "chat1.lock.slow_left": "langsom tilstand — vent {left}",
  "chat1.lock.subs": "subscribers-only — sub for at chatte her",

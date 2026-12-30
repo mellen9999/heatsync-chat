@@ -651,6 +651,7 @@
  "chat1.lock.follow_first": "เฉพาะผู้ติดตาม — ต้องติดตามก่อน",
  "chat1.lock.follow_longer": "ติดตามช่องนานอีกหน่อยจึงจะแชทได้",
  "chat1.lock.followers": "โหมดเฉพาะผู้ติดตาม — ติดตามช่องเพื่อแชท",
+ "chat1.lock.followers_for.other": "โหมดเฉพาะผู้ติดตาม: คุณต้องติดตามมาแล้ว {n} นาที",
  "chat1.lock.slow": "โหมดช้า — โปรดรอสักครู่",
  "chat1.lock.slow_left": "โหมดช้า — รอ {left}",
  "chat1.lock.subs": "เฉพาะผู้ซับ — ซับเพื่อแชทที่นี่",

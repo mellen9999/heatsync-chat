@@ -655,6 +655,8 @@
  "chat1.lock.follow_first": "só seguidores — tens de seguir primeiro",
  "chat1.lock.follow_longer": "segue o canal há um pouco mais de tempo para escreveres",
  "chat1.lock.followers": "modo só seguidores — segue o canal para escreveres",
+ "chat1.lock.followers_for.one": "modo só seguidores: tens de seguir há {n} min",
+ "chat1.lock.followers_for.other": "modo só seguidores: tens de seguir há {n} min",
  "chat1.lock.slow": "modo lento — espera um momento",
  "chat1.lock.slow_left": "modo lento — espera {left}",
  "chat1.lock.subs": "só subs — faz sub para escreveres aqui",

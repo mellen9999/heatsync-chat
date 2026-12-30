@@ -741,6 +741,8 @@ chat1.lock.emote	814f4098	fd1ec0bc
 chat1.lock.follow_first	33b8f134	fe79f783
 chat1.lock.follow_longer	45f9de40	313fda40
 chat1.lock.followers	5efba75e	b843bedd
+chat1.lock.followers_for.one	62fdd0f7	8981a2d7
+chat1.lock.followers_for.other	598f3fcc	3c6e4b05
 chat1.lock.slow	136c878f	e8fbabb9
 chat1.lock.slow_left	f2d21195	430a2301
 chat1.lock.subs	9516bad6	e87e8e3b

@@ -41,6 +41,7 @@ mod joins;
 mod kick;
 mod kickdirect;
 mod kickleg;
+mod kickroom;
 mod kicksend;
 mod lanes;
 mod links;

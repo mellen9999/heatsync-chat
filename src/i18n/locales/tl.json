@@ -655,6 +655,8 @@
  "chat1.lock.follow_first": "followers-only — kailangan mo munang mag-follow",
  "chat1.lock.follow_longer": "mag-follow nang mas matagal para makapag-chat",
  "chat1.lock.followers": "followers-only mode — mag-follow sa channel para makapag-chat",
+ "chat1.lock.followers_for.one": "followers-only mode: kailangan mong naka-follow nang {n} min",
+ "chat1.lock.followers_for.other": "followers-only mode: kailangan mong naka-follow nang {n} min",
  "chat1.lock.slow": "slow mode — maghintay sandali",
  "chat1.lock.slow_left": "slow mode — maghintay ng {left}",
  "chat1.lock.subs": "subscribers-only — mag-sub para makapag-chat dito",

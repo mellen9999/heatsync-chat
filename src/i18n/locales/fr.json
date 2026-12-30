@@ -655,6 +655,8 @@
  "chat1.lock.follow_first": "followers-only — il faut d'abord suivre",
  "chat1.lock.follow_longer": "suis la chaîne un peu plus longtemps pour écrire",
  "chat1.lock.followers": "mode followers-only — suis la chaîne pour écrire",
+ "chat1.lock.followers_for.one": "mode followers uniquement : tu dois suivre depuis {n} min",
+ "chat1.lock.followers_for.other": "mode followers uniquement : tu dois suivre depuis {n} min",
  "chat1.lock.slow": "slow mode — patiente un instant",
  "chat1.lock.slow_left": "mode lent — attends {left}",
  "chat1.lock.subs": "subs-only — abonne-toi pour écrire ici",
