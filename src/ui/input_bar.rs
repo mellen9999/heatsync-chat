@@ -75,6 +75,9 @@ pub struct Bar<'a> {
   // the tag before the line, in pieces each with its own ink (a trailing space is not inked)
   pub target: &'a [(&'a str, u32)],
   pub hint: &'a str,
+  // the hint is a few things to try (`a · b · c`): whole groups drop, the one before the last first, until it is two
+  // lines. never cut; the first group stays, and so do the last `n` (the log in at the end). None: not that kind of hint
+  pub groups: Option<usize>,
   // the hint is a key hint (`a · b · c`): whole groups drop to keep it on one line, the first and last stay
   pub keys: bool,
   // the hint's color: dim, or red/yellow when the room won't let you chat
@@ -298,6 +301,8 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
   if hinting(b) {
     if b.keys {
       s.push_str(&text.elide_keys(b.hint, room as i32));
+    } else if let Some(tail) = b.groups {
+      s.push_str(&text.drop_groups(b.hint, room as i32, 2, tail));
     } else {
       s.push_str(b.hint);
     }
@@ -710,6 +715,7 @@ mod tests {
       mode: Mode::Insert,
       target: &[],
       hint: "",
+      groups: None,
       keys: false,
       hint_ink: theme::dim(),
       link: 0,

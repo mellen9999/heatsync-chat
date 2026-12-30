@@ -196,12 +196,14 @@ impl App {
       Key::Named(NamedKey::Escape) if self.set.vi => {
         let empty = l.text.is_empty();
         if empty {
+          self.refuse_clear();
           self.reply = None;
           self.edit_end();
         }
         return self.leave_insert();
       }
       Key::Named(NamedKey::Escape) => {
+        self.refuse_clear();
         self.reply = None;
         self.edit_end();
         self.find_clear();

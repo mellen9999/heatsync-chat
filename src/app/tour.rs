@@ -1,4 +1,4 @@
-// the first-run tour (model::tour): seven cards over the chat after the first channel is added, once per install,
+// the first-run tour (model::tour): three cards over the chat after the first channel is added, once per install,
 // /tour brings it back. enter or → next, ← back, esc skips. the first card is your look: stripes and text size, with
 // the chat showing behind it, changing as you try them (space or enter turn the picked one). the last card turns on
 // timestamps and vi. a switch goes through `flip` (the text size through `zoom_to`), the very paths settings and the
@@ -124,16 +124,13 @@ impl App {
   // the on-screen things the cards describe, from the layout as it is this frame
   pub(super) fn tour_anchors(&mut self) -> Anchors {
     let area = self.chat_area();
-    let n = self.bar_map.len();
-    let button = |i: usize| self.bar_hits.get(n + i).copied();
-    let (plus, gear) = (button(0), button(1));
     let row = match self.tabs.get_mut(self.active) {
       Some(t) if !area.is_empty() => t.view.line_at(area, area.bottom() - 1, &mut self.res).map(|(top, bottom, _)| {
         Rect::new(area.x, top.max(area.y), area.w, (bottom.min(area.bottom()) - top.max(area.y)).max(0))
       }),
       _ => None,
     };
-    Anchors { row, input: self.input_area(), plus, gear }
+    Anchors { row, input: self.input_area() }
   }
 
   pub(super) fn tour_target(&mut self) -> Option<Rect> {

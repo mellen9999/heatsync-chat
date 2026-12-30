@@ -109,6 +109,7 @@ mod quick;
 mod raise;
 mod react;
 mod readall;
+mod refuse;
 mod render;
 mod replay;
 mod report;
@@ -741,6 +742,8 @@ pub struct App {
   jump: jump::Jump,
   modbar: modbar::ModBar,
   pred_bar: pred::PredBar,
+  // a refusal that needs a sign-in, pinned above the box until dismissed or done
+  refuse: refuse::RefuseBar,
   // why you can't chat in each room, and when the box's countdown next changes a digit
   locks: crate::model::lock::Locks,
   lock_sec: Option<Instant>,
@@ -1029,6 +1032,7 @@ impl App {
       jump: Default::default(),
       modbar: Default::default(),
       pred_bar: Default::default(),
+      refuse: Default::default(),
       locks: Default::default(),
       lock_sec: None,
       moments: Moments::default(),
@@ -1231,6 +1235,7 @@ impl App {
     self.input_hover();
     self.jump_hover();
     self.pred_hover();
+    self.refuse_hover();
     self.modbar_hover();
     self.chat_hover();
     self.hold_pointer();

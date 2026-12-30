@@ -14,6 +14,9 @@ use crate::net::browse::{Ask, Got};
 use crate::net::{Cmd, social};
 use crate::ui::sheet::L;
 
+// the number the first-run form's live list asks under: no browse screen ever counts up to it
+pub(super) const LIVE_ASK: u32 = u32::MAX;
+
 #[derive(Default)]
 pub(super) struct Browse {
   ask: Option<Ask>,
@@ -88,6 +91,14 @@ impl App {
   }
 
   pub(super) fn on_browse(&mut self, id: u32, res: Result<Got, u16>) {
+    // the first-run form's live-now list: it is its own ask, never the browse screen's
+    if id == LIVE_ASK {
+      if let (Ok(got), Some(f)) = (res, self.form.as_mut().filter(|f| f.welcome && f.edit.is_none())) {
+        f.set_live(got.rows);
+        self.wake();
+      }
+      return;
+    }
     let b = &mut self.browse;
     if id != b.id {
       return;

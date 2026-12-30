@@ -205,3 +205,94 @@ fn a_failed_post_comes_back_only_to_the_tab_it_left_from() {
   app.on_net(NetEvent::Posted { res: Err(429), key: None });
   assert_eq!(app.line.text, "/op the old words");
 }
+
+// signed in on kick only: twitch has no login here, so a twitch refusal is still waiting on one
+fn no_twitch_login(app: &mut App) {
+  let me = app.me.as_mut().unwrap();
+  me.twitch = None;
+  me.platform = "kick".into();
+}
+
+// the refusal is pinned above the box: a busy room scrolls the dim row away, the strip stays
+#[test]
+fn a_refusal_that_needs_a_sign_in_stays_pinned_above_the_box_on_a_busy_room() {
+  use crate::net::standing::Why;
+  let (mut app, mut rx) = boot();
+  no_twitch_login(&mut app);
+  app.resized(420, 700);
+  type_and_send(&mut app, "gg");
+  let id = out(&mut rx)[0].2.clone();
+  app.redraw();
+  let before = app.chat_area();
+  assert_eq!(app.refuse.h, 0, "nothing pinned before a refusal");
+  held(&mut app, &id, Twitch, "fo_one", Why::Out);
+  app.redraw();
+  let strip = app.refuse_area();
+  assert!(strip.h > 0 && strip.bottom() == app.input_area().y, "right above the box: {strip:?}");
+  assert_eq!(app.chat_area().bottom(), strip.y, "the chat gives up exactly the strip's rows");
+  assert!(app.chat_area().h < before.h);
+  let lit = |app: &App, a: crate::ui::canvas::Rect| {
+    (a.y..a.bottom()).any(|y| {
+      (a.x..a.right()).any(|x| {
+        // the glyph edges blend with the black behind them: yellow keeps red well above blue, white or grey never does
+        let p = app.canvas.px[(y * app.canvas.w + x) as usize];
+        (p >> 16 & 255) > (p & 255) + 64
+      })
+    })
+  };
+  assert!(lit(&app, strip), "the words are drawn in the warning colour");
+  // a busy room: two hundred lines go by, the row scrolls off, the strip is still there
+  for i in 0..200 {
+    let mut m = crate::model::message::Message::system(now_ms(), Twitch, format!("line {i}").as_str());
+    m.kind = crate::model::message::Kind::Chat;
+    m.login = "bob".into();
+    m.nick = "bob".into();
+    m.id = format!("b{i}").into();
+    app.on_chat("fo_one", Chat::Msg(m));
+  }
+  app.redraw();
+  assert_eq!(notices(&app, "sign in with twitch to send"), 0, "the row has scrolled out of the room");
+  assert!(app.refuse.said.is_some() && lit(&app, app.refuse_area()), "the pinned strip has not");
+}
+
+#[test]
+fn the_pinned_refusal_goes_on_esc_a_click_a_login_or_a_send_that_went_through_and_not_before() {
+  use crate::net::standing::Why;
+  let pin = |app: &mut App, rx: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>, text: &'static str| {
+    std::thread::sleep(std::time::Duration::from_millis(3));
+    type_and_send(app, text);
+    let id = out(rx)[0].2.clone();
+    held(app, &id, Twitch, "fo_one", Why::Out);
+    app.redraw();
+    assert!(app.refuse.h > 0, "pinned");
+  };
+  let (mut app, mut rx) = boot();
+  no_twitch_login(&mut app);
+  app.resized(420, 700);
+  // not dismissed by time, by typing, or by another send's row
+  pin(&mut app, &mut rx, "one");
+  app.resend_tick(now_ms() + LATER);
+  app.redraw();
+  assert!(app.refuse.h > 0, "time does not take it");
+  // esc
+  app.on_key(Key::Named(NamedKey::Escape), None);
+  app.redraw();
+  assert_eq!((app.refuse.h, app.refuse.said.is_none()), (0, true), "esc dismisses it and the chat takes the rows back");
+  // a click on it
+  pin(&mut app, &mut rx, "two");
+  let r = app.refuse_area();
+  app.pointer = (r.x + 4, r.y + 2);
+  app.click();
+  app.redraw();
+  assert_eq!(app.refuse.h, 0, "a click dismisses it");
+  // a line of yours coming back is a send that went through
+  pin(&mut app, &mut rx, "three");
+  app.on_relay(Twitch, "fo_one", vec![own(Twitch, "hi")], false);
+  app.redraw();
+  assert_eq!(app.refuse.h, 0, "your own line came back: sending works");
+  // a send-only sign-in on that platform makes it moot
+  pin(&mut app, &mut rx, "four");
+  app.sendas.set(Twitch, Some("me_dev".into()));
+  app.redraw();
+  assert_eq!(app.refuse.h, 0, "signed in to send: nothing left to ask");
+}

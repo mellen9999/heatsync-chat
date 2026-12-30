@@ -16,6 +16,7 @@ pub mod peek;
 pub mod picker;
 pub mod pin_bar;
 pub mod pred_bar;
+pub mod refuse_bar;
 pub mod res;
 pub mod scrollbar;
 pub mod sheet;

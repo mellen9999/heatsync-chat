@@ -436,6 +436,17 @@ impl Text {
     self.elide(&parts.join(" · "), max)
   }
 
+  // a hint of things to try ("a · b · c") that has to fit `lines` lines of `max` px: whole `·` groups go, the one before
+  // the last `tail` first (the first group and the last `tail` stay), and what is left is never cut mid-word
+  pub fn drop_groups(&mut self, s: &str, max: i32, lines: usize, tail: usize) -> String {
+    let mut parts: Vec<&str> = s.split(" · ").collect();
+    let n = |t: &mut Self, p: &[&str]| t.layout(&p.join(" · "), &[], &[], max.max(1) as f32).lines().count();
+    while parts.len() > 1 + tail && n(self, &parts) > lines {
+      parts.remove(parts.len() - 1 - tail);
+    }
+    parts.join(" · ")
+  }
+
   // the same with each line `line` px tall (chat rows: the line-height setting)
   // `emoji` = (range, k): emoji inside the range draw k× the font size and their line grows to fit
   pub fn layout_at(

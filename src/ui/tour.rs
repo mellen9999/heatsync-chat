@@ -162,7 +162,7 @@ pub fn draw(
   button(c, t, g.next, word, under == Some(Hit::Next), line);
   button(c, t, g.skip, tr("settings.tour.skip"), under == Some(Hit::Skip), line);
   let hint = tr(match () {
-    _ if tour.last() => "settings.tour.hint_last",
+    _ if tour.last() => "settings.tour.hint_done",
     _ if tour.see_through() => "settings.tour.hint_look",
     _ => "settings.tour.hint",
   });
@@ -219,12 +219,12 @@ mod tests {
     }
   }
 
-  // card 6 says what the picked switch does under it, and its key hint is cut by whole groups, never mid-word
+  // the look card says what the picked switch does under it, and its key hint is cut by whole groups, never mid-word
   #[test]
-  fn the_last_card_explains_the_picked_switch() {
+  fn the_look_card_explains_the_picked_switch() {
     let area = Rect::new(0, 0, 420, 700);
     let mut text = Text::new(1.0);
-    let tour = Tour { at: CARDS.len() - 1, row: 1 };
+    let tour = Tour { at: 0, row: 1 };
     let line = text.line_px as i32;
     let em = text.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
     let g = geo(area, line, em, CARDS[tour.at].lines.len(), &tour);
@@ -244,14 +244,13 @@ mod tests {
   #[test]
   fn switch_rows_exist_only_on_the_cards_that_have_them() {
     let area = Rect::new(0, 0, 420, 700);
-    let mut tour = Tour { at: CARDS.len() - 1, row: 0 };
-    let g = geo(area, 16, 8, CARDS[tour.at].lines.len(), &tour);
-    assert_eq!(hit(&g, &tour, g.rows[1].x + 2, g.rows[1].y + 2), Some(Hit::Row(1)));
-    tour.at = 0;
+    let mut tour = Tour { at: 0, row: 0 };
     let g = geo(area, 16, 8, CARDS[tour.at].lines.len(), &tour);
     assert_eq!(hit(&g, &tour, g.rows[1].x + 2, g.rows[1].y + 2), Some(Hit::Row(1)), "the look card has two");
-    tour.at = 2;
-    let g = geo(area, 16, 8, CARDS[tour.at].lines.len(), &tour);
-    assert_eq!(hit(&g, &tour, g.rows[1].x + 2, g.rows[1].y + 2), None);
+    for at in 1..CARDS.len() {
+      tour.at = at;
+      let g = geo(area, 16, 8, CARDS[tour.at].lines.len(), &tour);
+      assert_eq!(hit(&g, &tour, g.rows[1].x + 2, g.rows[1].y + 2), None, "card {at} has no switches");
+    }
   }
 }

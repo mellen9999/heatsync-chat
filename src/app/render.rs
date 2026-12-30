@@ -60,6 +60,9 @@ impl App {
     if hit(self.find_area()) {
       self.find.sig = None;
     }
+    if hit(self.refuse_area()) {
+      self.refuse.sig_reset();
+    }
     if hit(self.input_area()) {
       self.input_dirty = true;
     }
@@ -154,6 +157,10 @@ impl App {
         hint: &hint,
         // the thread, mentions and whispers hints are lists of keys: they stay on one line
         keys: prompt.is_none() && (self.chain_shown() || matches!(self.kind(), Kind::Mentions | Kind::Whispers)),
+        // the no-channels hint is a few things to try: its `·` groups give way, the middle one first, until it is two
+        // lines (never cut, the log in at its end stays), so it never takes over a narrow window
+        groups: (prompt.is_none() && !self.tabs.iter().any(|t| t.kind == Kind::Chat))
+          .then_some(usize::from(self.me.is_none())),
         hint_ink: locked.map_or(crate::ui::theme::fg(), Self::lock_ink),
         over,
         count: count.as_ref().map(|(t, f)| (t.as_str(), count_ink(*f))),
@@ -210,6 +217,9 @@ impl App {
       dirty = Some(dirty.map_or(r, |d| union(d, r)));
     }
     if let Some(r) = self.sync_find() {
+      dirty = Some(dirty.map_or(r, |d| union(d, r)));
+    }
+    if let Some(r) = self.sync_refuse() {
       dirty = Some(dirty.map_or(r, |d| union(d, r)));
     }
     let area = self.chat_area();
@@ -575,6 +585,7 @@ impl App {
     self.pin_bar.sig = Default::default();
     self.pred_bar.sig = Default::default();
     self.find.sig = None;
+    self.refuse.sig_reset();
     self.bar_dirty = true;
     self.wake();
   }

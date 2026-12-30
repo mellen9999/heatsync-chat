@@ -1,4 +1,4 @@
-// the first-run tour: after the first channel of a new install, seven cards, keyboard-driven, once per install,
+// the first-run tour: after the first channel of a new install, three cards, keyboard-driven, once per install,
 // /tour brings it back. the first card is your look (stripes, text size) over the live chat, the last card's
 // switches are the settings' own
 use super::*;
@@ -145,32 +145,20 @@ fn esc_skips_from_any_card_and_the_keys_never_reach_the_box() {
 }
 
 #[test]
-fn the_last_card_flips_the_real_settings() {
+fn the_last_card_is_the_how_to_send_card_and_has_no_switches() {
   let (mut app, _rx) = fresh();
   first_channel(&mut app);
   for _ in 0..LAST {
     named(&mut app, NamedKey::ArrowRight);
   }
-  let before = (app.set.timestamps, app.set.vi);
-  assert_eq!(before, (false, false), "they start off");
-  // timestamps, then j to vi
-  typed(&mut app, " ");
+  assert_eq!(at(&app), Some(2), "three cards: 1/3, 2/3, 3/3");
+  assert!(CARDS[LAST].rows.is_empty());
+  let before = (app.set.timestamps, app.set.vi, app.set.zebra);
   named(&mut app, NamedKey::Space);
-  assert!(app.set.timestamps);
-  typed(&mut app, "j");
-  named(&mut app, NamedKey::Space);
-  assert!(app.set.vi);
-  // a second press turns it back off: it is a switch
-  named(&mut app, NamedKey::Space);
-  assert!(!app.set.vi);
-  named(&mut app, NamedKey::Space);
-  assert!(app.set.vi);
-  // the same row settings shows: one switch, two doors
-  let d = crate::model::schema::def("timestamps").unwrap();
-  assert_eq!(d.on(&app.set), Some(true));
+  assert_eq!(before, (app.set.timestamps, app.set.vi, app.set.zebra), "space turns nothing here");
   app.redraw();
   named(&mut app, NamedKey::Enter);
-  assert!(app.tour.is_none() && app.set.timestamps && app.set.vi, "done keeps what was turned on");
+  assert!(app.tour.is_none(), "enter on the last card is done");
   crate::store::remove("tour");
 }
 
@@ -244,7 +232,7 @@ fn every_card_draws_and_the_card_covers_the_chat() {
 }
 
 #[test]
-fn the_cards_point_at_the_real_bar_box_and_buttons_and_the_last_points_at_nothing() {
+fn the_cards_point_at_the_real_line_and_box_and_the_look_card_at_nothing() {
   let (mut app, _rx) = boot(&["fo_one"]);
   app.local(Local::Tour);
   let yellow = |app: &App| {
@@ -258,9 +246,7 @@ fn the_cards_point_at_the_real_bar_box_and_buttons_and_the_last_points_at_nothin
     let t = app.tour_target();
     match i {
       2 => assert_eq!(t, Some(app.input_area()), "the box"),
-      4 => assert_eq!(t, Some(app.bar_hits[app.bar_map.len()]), "the +"),
-      5 => assert_eq!(t, Some(app.bar_hits[app.bar_map.len() + 1]), "the gear"),
-      0 | LAST => assert!(t.is_none() && !yellow(&app), "no arrow on the switches"),
+      0 => assert!(t.is_none() && !yellow(&app), "no arrow on the switches"),
       // the newest line: an empty tab has none, so no arrow and the card still draws
       _ => {}
     }
@@ -273,7 +259,7 @@ fn the_cards_point_at_the_real_bar_box_and_buttons_and_the_last_points_at_nothin
       );
     }
   }
-  app.tour = None;
+  app.tour_close();
   app.redraw();
   assert!(!yellow(&app), "gone with the tour");
   crate::store::remove("tour");
@@ -415,4 +401,108 @@ fn done_keeps_the_look_that_was_picked() {
   app.redraw();
   assert_eq!(app.res.text.font_px, 14.0, "the chat stays as it was set");
   crate::store::remove("tour");
+}
+
+// the first-run form: tab goes row to row, not to the + at the end of each
+#[test]
+fn tab_in_the_first_run_form_goes_to_the_next_rows_field_and_not_the_plus() {
+  use crate::model::chan::Stop;
+  let (mut app, _rx) = fresh();
+  app.first_run();
+  assert_eq!(app.form.as_ref().unwrap().at(), Stop::Field(0));
+  named(&mut app, NamedKey::Tab);
+  assert_eq!(app.form.as_ref().unwrap().at(), Stop::Field(1), "kick's field, not twitch's +");
+  named(&mut app, NamedKey::Tab);
+  assert_eq!(app.form.as_ref().unwrap().at(), Stop::Field(2));
+  app.mods = winit::keyboard::ModifiersState::SHIFT;
+  named(&mut app, NamedKey::Tab);
+  app.mods = winit::keyboard::ModifiersState::empty();
+  assert_eq!(app.form.as_ref().unwrap().at(), Stop::Field(1), "shift-tab goes back the same way");
+  // the + is still reachable (the arrow keys visit every stop) and tab on it goes on as before
+  named(&mut app, NamedKey::ArrowUp);
+  assert_eq!(app.form.as_ref().unwrap().at(), Stop::Plus(0));
+  named(&mut app, NamedKey::Tab);
+  assert_eq!(app.form.as_ref().unwrap().at(), Stop::Field(1));
+  crate::store::remove("tour");
+}
+
+// the edit form keeps walking every field and button (the + included)
+#[test]
+fn tab_in_an_edit_form_still_walks_every_stop() {
+  use crate::model::chan::Stop;
+  let (mut app, _rx) = boot(&["fo_one"]);
+  let i = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+  app.open_form(Some(i));
+  named(&mut app, NamedKey::Tab);
+  assert_eq!(app.form.as_ref().unwrap().at(), Stop::Plus(0));
+}
+
+fn live_rows() -> Vec<crate::model::browse::Row> {
+  let v = serde_json::json!({"streams": [
+    {"platform": "twitch", "username": "fo_big", "displayName": "fo_big", "viewerCount": 4200, "category": "just chatting", "title": "hello"},
+    {"platform": "kick", "username": "x_kick", "displayName": "x_kick", "viewerCount": 900, "category": "slots", "title": "spin"},
+    {"platform": "youtube", "username": "ignored", "displayName": "yt one", "channelId": "UCabcdefghijklmnopqrstuv", "viewerCount": 5},
+    {"platform": "twitch", "username": "fo_b", "viewerCount": 4}, {"platform": "twitch", "username": "fo_c", "viewerCount": 3},
+    {"platform": "twitch", "username": "fo_d", "viewerCount": 2}]});
+  crate::model::browse::top(&v).unwrap()
+}
+
+#[test]
+fn the_first_run_form_asks_for_whos_live_and_lists_them_with_no_login() {
+  use crate::net::browse::Ask;
+  let (mut app, mut rx) = fresh();
+  assert!(app.me.is_none(), "no login anywhere in this test");
+  app.first_run();
+  let asked: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+  assert!(
+    asked.iter().any(|c| matches!(c, Cmd::Social(crate::net::social::Cmd::Browse { ask: Ask::Top, .. }))),
+    "the public live list is asked for"
+  );
+  assert!(app.form.as_ref().unwrap().live.is_empty(), "nothing shows until it answers");
+  app.on_browse(super::browse::LIVE_ASK, Ok(crate::net::browse::Got { rows: live_rows() }));
+  let f = app.form.as_ref().unwrap();
+  assert_eq!(f.live.len(), crate::model::chan::LIVE_MAX, "at most {} rows", crate::model::chan::LIVE_MAX);
+  app.redraw();
+  let g = app.form_geo();
+  assert_eq!(g.live.len(), crate::model::chan::LIVE_MAX);
+  assert!(g.live_head.is_some() && g.live.iter().all(|r| g.panel.contains(r.x, r.y) && r.right() <= g.panel.right()));
+  assert!(g.live[0].y >= g.rows.last().unwrap().field.bottom(), "under the fields");
+  assert!(g.live.last().unwrap().bottom() <= g.ok.y, "over the buttons");
+  assert!(g.panel.bottom() <= app.chat_area().bottom(), "the whole form is in the window at 420 wide");
+  // a click on the second row opens its channel and the tour follows, with nothing typed
+  let r = g.live[1];
+  app.pointer = (r.x + 4, r.y + 4);
+  app.click();
+  assert!(app.form.is_none(), "added");
+  assert!(app.tabs.iter().any(|t| t.sources.iter().any(|s| &*s.1 == "x_kick")), "kick's channel is a tab");
+  assert_eq!(at(&app), Some(0), "and the tour comes next, as after a typed name");
+  crate::store::remove("tour");
+}
+
+#[test]
+fn enter_on_a_live_row_picks_it_and_a_failed_list_shows_nothing() {
+  use crate::model::chan::Stop;
+  let (mut app, _rx) = fresh();
+  app.first_run();
+  // offline: no list, no noise, the form works as before
+  app.on_browse(super::browse::LIVE_ASK, Err(0));
+  assert!(app.form.as_ref().unwrap().live.is_empty());
+  app.on_browse(super::browse::LIVE_ASK, Ok(crate::net::browse::Got { rows: live_rows() }));
+  app.form.as_mut().unwrap().go(Stop::Live(0));
+  named(&mut app, NamedKey::Enter);
+  assert!(app.form.is_none());
+  assert!(app.tabs.iter().any(|t| t.sources.iter().any(|s| &*s.1 == "fo_big")));
+  crate::store::remove("tour");
+}
+
+// a late answer for a form that is gone, or an edit form, is dropped
+#[test]
+fn a_live_answer_never_lands_in_an_edit_form_or_a_closed_one() {
+  let (mut app, _rx) = boot(&["fo_one"]);
+  app.on_browse(super::browse::LIVE_ASK, Ok(crate::net::browse::Got { rows: live_rows() }));
+  assert!(app.form.is_none());
+  let i = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+  app.open_form(Some(i));
+  app.on_browse(super::browse::LIVE_ASK, Ok(crate::net::browse::Got { rows: live_rows() }));
+  assert!(app.form.as_ref().unwrap().live.is_empty(), "only the first-run form lists who is live");
 }

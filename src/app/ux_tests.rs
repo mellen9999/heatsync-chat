@@ -343,3 +343,40 @@ fn open_adds_a_links_tabs_and_skips_what_is_open() {
   typed(&mut app, "/sl");
   assert!(!said(&app).contains("no channel tabs"), "{}", said(&app));
 }
+
+// the box's lines: the first is at least an emote row tall, the rest are a text line each
+fn lines_of(app: &mut App, line: i32) -> i32 {
+  let first = app.res.text.row(app.res.images.px(crate::ui::res::EMOTE_PX));
+  1 + (app.input_h - first + line - 1).max(0) / line
+}
+
+// the empty window's hint at the default 420 wide, in every language: a few things to try, never a wall of text that
+// takes the window. its middle group gives way before it wraps past two lines, and the log in at its end stays
+#[test]
+fn the_no_channels_hint_stays_within_three_lines_at_420_wide_in_every_language() {
+  let (mut app, _rx) = boot(&[], 420, 800);
+  let line = app.res.text.line_px as i32;
+  for i in 0..crate::i18n::lang::CODES.len() {
+    crate::i18n::set(i);
+    for (signed_out, name) in [(true, "signed out"), (false, "signed in")] {
+      app.me = if signed_out { None } else { Some(me(Some("me_dev"), None)) };
+      app.input_dirty = true;
+      app.redraw();
+      let lines = lines_of(&mut app, line);
+      assert!(
+        lines <= 3,
+        "{} {name}: the hint takes {lines} lines ({} px): {}",
+        crate::i18n::lang::CODES[i],
+        app.input_h,
+        app.hint()
+      );
+    }
+  }
+  crate::i18n::set(crate::i18n::lang::EN);
+  // english, signed out: two lines, and the way in is still the last words
+  app.me = None;
+  app.input_dirty = true;
+  app.redraw();
+  assert!(lines_of(&mut app, line) <= 2, "english is two lines: {} px", app.input_h);
+  assert!(app.hint().ends_with("· ctrl-l log in"));
+}

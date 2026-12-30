@@ -1,6 +1,8 @@
-// the first-run tour (the ext's cards, adapted): one idea a card, keyboard-driven, shown once per install,
-// brought back by /tour. the first card is "your look" (stripes, text size), the last holds the switches that start
-// off: both are rows over the real settings. no drawing here
+// the first-run tour (the ext's three cards, adapted): one thing a new person would not find alone a card, keyboard-driven,
+// shown once per install, brought back by /tour. "your look" (stripes, text size: rows over the real settings), the
+// right-click menu and the alt-r picker, and how to send (no heatsync account, where to log in, tab for emotes).
+// nothing is saved but the seen marker, so a place from the longer tour can never strand: there is no place.
+// no drawing here
 use crate::model::schema::def;
 use crate::model::settings::{Settings, ZOOM_MIN};
 use crate::store;
@@ -62,7 +64,7 @@ impl Row {
 
 const NO_ROWS: &[Row] = &[];
 
-pub const CARDS: [Card; 7] = [
+pub const CARDS: [Card; 3] = [
   Card {
     title: "settings.tour.look.title",
     lines: &["settings.tour.look.line1"],
@@ -71,38 +73,14 @@ pub const CARDS: [Card; 7] = [
   },
   Card {
     title: "settings.tour.right_click.title",
-    lines: &["settings.tour.right_click.line1", "settings.tour.right_click.line2"],
+    lines: &["settings.tour.right_click.line1", "settings.tour.right_click.line2", "settings.tour.right_click.line3"],
     rows: NO_ROWS,
     see_through: false,
   },
   Card {
-    title: "settings.tour.slash.title",
-    lines: &["settings.tour.slash.line1", "settings.tour.slash.line2", "settings.tour.slash.line3"],
+    title: "settings.tour.send.title",
+    lines: &["settings.tour.send.line1", "settings.tour.send.line2"],
     rows: NO_ROWS,
-    see_through: false,
-  },
-  Card {
-    title: "settings.tour.find.title",
-    lines: &["settings.tour.find.line1", "settings.tour.find.line2"],
-    rows: NO_ROWS,
-    see_through: false,
-  },
-  Card {
-    title: "settings.tour.channel.title",
-    lines: &["settings.tour.channel.line1", "settings.tour.channel.line2", "settings.tour.channel.line3"],
-    rows: NO_ROWS,
-    see_through: false,
-  },
-  Card {
-    title: "settings.tour.settings.title",
-    lines: &["settings.tour.settings.line1", "settings.tour.settings.line2", "settings.tour.settings.line3"],
-    rows: NO_ROWS,
-    see_through: false,
-  },
-  Card {
-    title: "settings.tour.off.title",
-    lines: &["settings.tour.off.line1"],
-    rows: &[Row::Switch("timestamps"), Row::Switch("vi")],
     see_through: false,
   },
 ];
@@ -201,10 +179,10 @@ mod tests {
 
   #[test]
   fn the_switch_cursor_lives_on_the_cards_that_have_switches_and_stops_at_the_ends() {
-    let mut t = Tour { at: 2, row: 0 };
+    let mut t = Tour { at: 1, row: 0 };
     t.step(1);
     assert_eq!(t.row, 0, "a card without switches has no cursor");
-    for at in [0, LAST] {
+    for at in [0] {
       t = Tour { at, row: 0 };
       t.step(-1);
       assert_eq!(t.row, 0);
@@ -216,6 +194,17 @@ mod tests {
       t.back();
       assert_eq!(t.row, 0, "a new card starts on its first switch");
     }
+  }
+
+  #[test]
+  fn the_tour_is_three_cards_that_each_teach_something_not_obvious_and_one_says_how_to_send() {
+    assert_eq!(CARDS.len(), 3);
+    let words: String = CARDS.iter().flat_map(|c| c.lines.iter()).map(|k| t(k)).collect::<Vec<_>>().join("\n");
+    assert!(words.contains("ctrl-l") && words.contains("no account needed"), "{words}");
+    assert!(words.contains("alt-r") && words.contains("tab completes"), "{words}");
+    assert!(!words.contains("type in the box"), "{words}");
+    let last = &CARDS[LAST];
+    assert!(last.rows.is_empty(), "the how-to-send card is words, so its footer says done and not switch");
   }
 
   #[test]

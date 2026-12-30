@@ -38,7 +38,7 @@ impl App {
   pub(super) fn chat_area(&self) -> Rect {
     let b = self.body();
     let top = b.y + self.pin_bar.h + self.pred_bar.h + self.find.h;
-    Rect::new(b.x, top, b.w, (b.bottom() - top - self.input_h).max(0))
+    Rect::new(b.x, top, b.w, (b.bottom() - top - self.input_h - self.refuse.h).max(0))
   }
 
   pub(super) fn input_area(&self) -> Rect {

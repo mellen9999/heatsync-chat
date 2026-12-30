@@ -622,6 +622,12 @@ impl App {
     if let Some(f) = &mut self.form {
       f.welcome = true;
     }
+    // someone who knows no streamer picks one: the site's public hottest-live list, asked with no login. a failed
+    // or empty answer shows nothing (the form works without it)
+    self.net.send(Cmd::Social(crate::net::social::Cmd::Browse {
+      id: super::browse::LIVE_ASK,
+      ask: crate::net::browse::Ask::Top,
+    }));
   }
 
   pub(super) fn close_form(&mut self) {
@@ -696,6 +702,11 @@ impl App {
           f.add_extra(p);
         }
       }
+      Key::Named(NamedKey::Space | NamedKey::Enter) if matches!(f.at(), Stop::Live(_)) => {
+        if let Stop::Live(i) = f.at() {
+          return self.live_pick(i);
+        }
+      }
       Key::Named(NamedKey::Space | NamedKey::Enter) if matches!(f.at(), Stop::Ctl(_)) => {
         if let Stop::Ctl(n) = f.at() {
           return self.form_ctl(n);
@@ -707,6 +718,10 @@ impl App {
         if let Stop::Extra(k) = f.at() {
           f.drop_extra(k);
         }
+      }
+      // the first-run form: tab goes row to row (the + is an arrow away); anywhere else it walks every stop
+      Key::Named(NamedKey::Tab) if f.welcome && matches!(f.at(), Stop::Field(_) | Stop::Extra(_) | Stop::Live(_)) => {
+        f.cycle_fields(shift)
       }
       Key::Named(NamedKey::Tab) => f.cycle(shift),
       Key::Named(NamedKey::ArrowDown) => f.cycle(false),
@@ -726,10 +741,10 @@ impl App {
   pub(super) fn form_geo(&mut self) -> form::Geo {
     let em = self.res.text.em();
     let line = self.res.text.line_px as i32;
-    let Some(f) = self.form.as_ref() else { return form::geo(self.chat_area(), line, em, &[], &[]) };
+    let Some(f) = self.form.as_ref() else { return form::geo(self.chat_area(), line, em, &[], &[], 0) };
     let extras = f.extras.iter().map(|e| e.0).collect::<Vec<_>>();
     let shapes = form::ctl_shapes(&mut self.res.text, f, line);
-    form::geo(self.chat_area(), line, em, &extras, &shapes)
+    form::geo(self.chat_area(), line, em, &extras, &shapes, f.live.len())
   }
 
   pub(super) fn form_at(&mut self) -> Option<Hit> {
@@ -775,10 +790,31 @@ impl App {
         self.form_go(Stop::Ctl(n));
         self.form_ctl(n);
       }
+      Some(Hit::Live(i)) => {
+        self.form_go(Stop::Live(i));
+        self.live_pick(i);
+      }
       Some(Hit::Ok) => self.submit_form(),
       Some(Hit::Cancel) => self.close_form(),
       None => {}
     }
+  }
+
+  // a row of the live-now list: its channel goes in its platform's row and the form is submitted, as if its name
+  // had been typed and enter pressed (the other rows keep whatever was typed in them)
+  pub(super) fn live_pick(&mut self, i: usize) {
+    let Some((p, key)) = self.form.as_ref().and_then(|f| f.live_room(i)) else { return };
+    let at = match p {
+      Platform::Twitch => 0,
+      Platform::Kick => 1,
+      Platform::Youtube => 2,
+    };
+    if let Some(f) = &mut self.form {
+      f.fields[at].set_text(key.into());
+      f.fields[at].end();
+      f.err = None;
+    }
+    self.submit_form();
   }
 
   pub(super) fn draw_form(&mut self) -> Option<Rect> {
@@ -809,7 +845,7 @@ impl App {
   // menus float over the chat: the space under the tabs, above the input bar
   pub(super) fn menu_room(&self) -> Rect {
     let b = self.body();
-    Rect { h: (b.h - self.input_h).max(0), ..b }
+    Rect { h: (b.h - self.input_h - self.refuse.h).max(0), ..b }
   }
 
   // position in the drawn bar: shown tabs in order, then the + button, the gear, the ? and the update label

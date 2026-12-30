@@ -450,6 +450,8 @@ pub enum Stop {
   Extra(usize),
   // one control of the rows under the fields (`Form::ctls`, counted across the rows)
   Ctl(usize),
+  // one row of the live-now list (first-run form only), between the fields and the controls
+  Live(usize),
 }
 
 // what a control under the fields does, as the ext's edit panel has them: it acts at once and the form stays open
@@ -497,7 +499,13 @@ pub struct Form {
   pub edit: Option<u64>,
   // edit only: the rows of controls under the fields (show, send to, move, go-live toast, mute, sub links)
   pub ctls: Vec<CtlRow>,
+  // first run only: who is live now, from the site's public list, for someone who knows no streamer. never more than
+  // LIVE_MAX rows, each a channel that can be opened
+  pub live: Vec<crate::model::browse::Row>,
 }
+
+// the most rows of the live-now list
+pub const LIVE_MAX: usize = 4;
 
 fn line_of(text: &str) -> Line {
   let mut l = Line::default();
@@ -513,7 +521,7 @@ impl Form {
     for (i, p) in ORDER.into_iter().enumerate() {
       extras.extend(spec.more.iter().filter(|(mp, _)| *mp == p).map(|(_, v)| (i, line_of(v))));
     }
-    Self { fields, extras, focus: 0, err: None, welcome: false, edit, ctls: Vec::new() }
+    Self { fields, extras, focus: 0, err: None, welcome: false, edit, ctls: Vec::new(), live: Vec::new() }
   }
 
   pub fn stops(&self) -> Vec<Stop> {
@@ -523,8 +531,25 @@ impl Form {
       v.push(Stop::Plus(p));
       v.extend(self.extras.iter().enumerate().filter(|(_, e)| e.0 == p).map(|(k, _)| Stop::Extra(k)));
     }
+    v.extend((0..self.live.len()).map(Stop::Live));
     v.extend((0..self.ctl_count()).map(Stop::Ctl));
     v
+  }
+
+  // the live-now rows an answer holds: the ones that open a channel, the first LIVE_MAX. focus stays where it was
+  pub fn set_live(&mut self, rows: Vec<crate::model::browse::Row>) {
+    let at = self.at();
+    self.live =
+      rows.into_iter().filter(|r| matches!(r.act, crate::model::browse::Act::Room(..))).take(LIVE_MAX).collect();
+    self.go(at);
+  }
+
+  // the channel a live row opens: where it is and its key
+  pub fn live_room(&self, i: usize) -> Option<(Platform, Box<str>)> {
+    match &self.live.get(i)?.act {
+      crate::model::browse::Act::Room(p, k) => Some((*p, k.clone())),
+      _ => None,
+    }
   }
 
   pub fn ctl_count(&self) -> usize {
@@ -552,6 +577,22 @@ impl Form {
     self.focus = (self.focus + if back { n - 1 } else { 1 }) % n;
   }
 
+  // tab on a text field in the first-run form: straight to the next row's field (or live row), not to the + at the end of this one
+  // (the + is still one arrow away, and tab on it goes on as before). shift goes back the same way
+  pub fn cycle_fields(&mut self, back: bool) {
+    let stops = self.stops();
+    let n = stops.len();
+    let on_field = |s: &Stop| matches!(s, Stop::Field(_) | Stop::Extra(_) | Stop::Live(_));
+    let mut at = self.focus;
+    for _ in 0..n {
+      at = (at + if back { n - 1 } else { 1 }) % n;
+      if on_field(&stops[at]) {
+        self.focus = at;
+        return;
+      }
+    }
+  }
+
   // the focused text field (a platform's own or an extra row); none while focus is on a + or a button
   pub fn field_mut(&mut self) -> Option<&mut Line> {
     match self.at() {
@@ -563,7 +604,7 @@ impl Form {
 
   // on a + or a control: letters are keys here, not text
   pub fn on_button(&self) -> bool {
-    matches!(self.at(), Stop::Plus(_) | Stop::Ctl(_))
+    matches!(self.at(), Stop::Plus(_) | Stop::Ctl(_) | Stop::Live(_))
   }
 
   // can platform `p` take one more row: a tab holds MAX_LEGS channels in all and MAX_YOUTUBE_LEGS youtube ones
@@ -971,5 +1012,25 @@ mod tests {
     assert_eq!(f.at(), Stop::Plus(2), "back from the first field wraps to the last stop");
     f.cycle(false);
     assert_eq!(f.at(), Stop::Field(0));
+  }
+
+  #[test]
+  fn tab_in_the_first_run_form_goes_field_to_field_and_skips_the_plus() {
+    let mut f = Form::new(None, &Spec::default());
+    f.add_extra(0);
+    f.go(Stop::Field(0));
+    f.cycle_fields(false);
+    assert_eq!(f.at(), Stop::Extra(0), "the next row under it, not its +");
+    f.cycle_fields(false);
+    assert_eq!(f.at(), Stop::Field(1));
+    f.cycle_fields(false);
+    assert_eq!(f.at(), Stop::Field(2));
+    f.cycle_fields(false);
+    assert_eq!(f.at(), Stop::Field(0), "round to the start");
+    f.cycle_fields(true);
+    assert_eq!(f.at(), Stop::Field(2), "shift goes back the same way");
+    f.cycle_fields(true);
+    f.cycle_fields(true);
+    assert_eq!(f.at(), Stop::Extra(0));
   }
 }

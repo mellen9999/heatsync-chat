@@ -27,6 +27,8 @@ impl App {
   pub(super) fn leg_echo(&mut self, p: Platform, key: &str, m: &Message) {
     if m.kind.said() && self.mentions.mine(m) {
       self.pending.echo(p, key, &m.body);
+      // a line of yours came back: sending works, so a pinned refusal is out of date
+      self.refuse_clear();
     }
   }
 
@@ -89,6 +91,10 @@ impl App {
     }
     if let (Some(id), Why::Out) = (&send, why) {
       self.give_back(id);
+    }
+    // the row above scrolls away on a busy room: a refusal that needs a sign-in stays pinned over the box
+    if why == Why::Out {
+      self.pin_refusal(platform, &line);
     }
   }
 

@@ -25,6 +25,8 @@ pub enum Hit {
   Plus(usize),
   // the x at the end of an extra row
   Drop(usize),
+  // a row of the live-now list (first run)
+  Live(usize),
   // a control under the fields, counted across the rows
   Ctl(usize),
   Ok,
@@ -58,6 +60,9 @@ pub struct Geo {
   // where each control row's label goes (None: no label), then every control's box, across the rows
   pub ctl_labels: Vec<Option<(i32, i32)>>,
   pub ctls: Vec<Rect>,
+  // the live-now list: its heading and a row each (empty when there is none)
+  pub live_head: Option<(i32, i32)>,
+  pub live: Vec<Rect>,
   pub err: (i32, i32),
   pub ok: Rect,
   pub cancel: Rect,
@@ -85,7 +90,7 @@ pub fn ctl_shapes(t: &mut Text, f: &Form, line: i32) -> Vec<CtlShape> {
 }
 
 // `extras`: the platform of each extra row, in the form's order (platform order)
-pub fn geo(area: Rect, line: i32, em: i32, extras: &[usize], ctl: &[CtlShape]) -> Geo {
+pub fn geo(area: Rect, line: i32, em: i32, extras: &[usize], ctl: &[CtlShape], live: usize) -> Geo {
   let row = line + 2 * PAD;
   let w = (em * 46).min(area.w - 2 * PAD).max(em * 20);
   let lw = em * LABEL_EM;
@@ -106,6 +111,17 @@ pub fn geo(area: Rect, line: i32, em: i32, extras: &[usize], ctl: &[CtlShape]) -
     for (k, _) in extras.iter().enumerate().filter(|(_, q)| **q == p) {
       at(p, Some(k), &mut cy);
     }
+  }
+  // the live-now list: a dim heading, then a full-width row each, between the fields and the controls
+  let live_head = (live > 0).then(|| {
+    let at = (PAD, cy);
+    cy += line + PAD;
+    at
+  });
+  let mut live_rows = Vec::with_capacity(live);
+  for _ in 0..live {
+    live_rows.push(Rect::new(PAD, cy, w - 2 * PAD, row));
+    cy += row + PAD;
   }
   // the control rows: label, then the controls in a line that wraps when the panel is narrow
   let (mut ctl_labels, mut ctls) = (Vec::with_capacity(ctl.len()), Vec::new());
@@ -141,6 +157,8 @@ pub fn geo(area: Rect, line: i32, em: i32, extras: &[usize], ctl: &[CtlShape]) -
     rows,
     ctl_labels: ctl_labels.into_iter().map(|l| l.map(pt)).collect(),
     ctls: ctls.into_iter().map(mv).collect(),
+    live_head: live_head.map(pt),
+    live: live_rows.into_iter().map(mv).collect(),
     err: pt(err),
     ok: mv(ok),
     cancel: mv(cancel),
@@ -157,6 +175,9 @@ pub fn hit(g: &Geo, x: i32, y: i32) -> Option<Hit> {
   if let Some(i) = g.ctls.iter().position(|r| r.contains(x, y)) {
     return Some(Hit::Ctl(i));
   }
+  if let Some(i) = g.live.iter().position(|r| r.contains(x, y)) {
+    return Some(Hit::Live(i));
+  }
   g.rows.iter().find_map(|r| {
     if r.knob.contains(x, y) {
       Some(r.extra.map_or(Hit::Plus(r.plat), Hit::Drop))
@@ -166,6 +187,10 @@ pub fn hit(g: &Geo, x: i32, y: i32) -> Option<Hit> {
       None
     }
   })
+}
+
+fn em_of(t: &mut Text) -> i32 {
+  t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32
 }
 
 pub(super) fn put(c: &mut Canvas, t: &mut Text, s: &str, at: (i32, i32), ink: u32, bold: bool, clip: Rect) {
@@ -238,7 +263,7 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
   let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
   let plats: Vec<usize> = f.extras.iter().map(|e| e.0).collect();
   let shapes = ctl_shapes(t, f, line);
-  let g = geo(area, line, em, &plats, &shapes);
+  let g = geo(area, line, em, &plats, &shapes, f.live.len());
   c.fill(area, theme::bg());
   boxed(c, g.panel, theme::bg());
   let title = t.elide(title, g.panel.w - 2 * PAD);
@@ -278,6 +303,27 @@ pub fn draw(c: &mut Canvas, t: &mut Text, area: Rect, f: &Form, title: &str, hov
         knob(c, t, r.knob, "+", hot, full, line);
       }
       Some(k) => knob(c, t, r.knob, "×", hover == Some(Hit::Drop(k)), false, line),
+    }
+  }
+  // who is live now: each row is a channel that opens with enter or a click, white on black when it is the one in front
+  if let Some(at) = g.live_head {
+    put(c, t, t_("app.browse.title.top"), at, theme::dim(), false, g.panel);
+  }
+  for (i, (r, row)) in g.live.iter().zip(&f.live).enumerate() {
+    let hot = here == Stop::Live(i) || hover == Some(Hit::Live(i));
+    let (bg, ink) = if hot { (theme::fg(), theme::bg()) } else { (theme::bg(), theme::fg()) };
+    boxed(c, *r, bg);
+    let inner = Rect::new(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+    let at_y = r.y + (r.h - line) / 2;
+    let a = t.elide(&row.a, inner.w - 2 * PAD);
+    let used = t.width(&a).ceil() as i32;
+    let gap = em_of(t);
+    put(c, t, &a, (r.x + PAD, at_y), ink, false, inner);
+    // what it is playing, dim until it is the one in front
+    let rest = (inner.w - 2 * PAD - used - gap).max(0);
+    if rest > 0 {
+      let b = t.elide(&row.b, rest);
+      put(c, t, &b, (r.x + PAD + used + gap, at_y), if hot { theme::bg() } else { theme::dim() }, false, inner);
     }
   }
   // the controls: a label, then each one. a toggle shows its platform's letter bright when on, dim and lower case when off
@@ -333,7 +379,7 @@ mod tests {
   fn no_form_message_in_any_language_is_cut() {
     let mut t = Text::new(1.0);
     let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-    let g = geo(Rect::new(0, 20, 420, 760), t.line_px as i32, em, &[], &[]);
+    let g = geo(Rect::new(0, 20, 420, 760), t.line_px as i32, em, &[], &[], 0);
     let room = (g.panel.w - 2 * PAD) as f32;
     for i in 0..crate::i18n::lang::CODES.len() {
       for k in [
@@ -365,7 +411,7 @@ mod tests {
     let (_, panel) = draw(&mut c, &mut t, area, &f, "add channel", Some(Hit::Ok));
     assert!(panel.x >= 0 && panel.right() <= 900 && panel.y >= area.y && panel.bottom() <= area.bottom());
     let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-    let g = geo(area, t.line_px as i32, em, &[], &[]);
+    let g = geo(area, t.line_px as i32, em, &[], &[], 0);
     assert_eq!(hit(&g, g.ok.x + 2, g.ok.y + 2), Some(Hit::Ok));
     assert_eq!(hit(&g, g.cancel.x + 2, g.cancel.y + 2), Some(Hit::Cancel));
     assert_eq!(hit(&g, g.rows[1].field.x + 2, g.rows[1].field.y + 2), Some(Hit::Field(1)));
@@ -402,7 +448,7 @@ mod tests {
     let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
     let line = t.line_px as i32;
     let shapes = ctl_shapes(&mut t, &f, line);
-    let g = geo(area, line, em, &[0, 1], &shapes);
+    let g = geo(area, line, em, &[0, 1], &shapes, 0);
     assert_eq!(g.ctls.len(), 10, "every control has a box");
     assert!(g.ctls.iter().all(|r| panel.contains(r.x, r.y) && r.right() <= panel.right()));
     assert_eq!(hit(&g, g.ctls[4].x + 2, g.ctls[4].y + 2), Some(Hit::Ctl(4)));
@@ -434,7 +480,7 @@ mod tests {
     let f = Form::new(None, &Spec::default());
     let (caret, _) = draw(&mut c, &mut t, area, &f, "add channel", None);
     let em = t.layout("0", &[], &[], f32::MAX).full_width().ceil() as i32;
-    let g = geo(area, t.line_px as i32, em, &[], &[]);
+    let g = geo(area, t.line_px as i32, em, &[], &[], 0);
     let field = g.rows[0].field;
     let bg = theme::bg();
     let drawn = |r: Rect| {

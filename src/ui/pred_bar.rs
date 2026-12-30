@@ -19,13 +19,19 @@ pub fn hide_rect(text: &mut Text, area: Rect) -> Rect {
   Rect::new(area.right() - w, area.y, w, area.h)
 }
 
-pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, b: &Banner, hover: bool) {
-  c.fill(area, theme::bg());
+// the × cell: white on black, reversed while the pointer is on it. returns the cell
+pub fn draw_hide(c: &mut Canvas, text: &mut Text, area: Rect, hover: bool) -> Rect {
   let hide = hide_rect(text, area);
   let (bg, ink) = if hover { (theme::fg(), theme::bg()) } else { (theme::bg(), theme::fg()) };
   c.fill(hide, bg);
   let x = text.layout(HIDE, &[Span { range: 0..HIDE.len(), ink: Ink(ink), bold: true }], &[], f32::MAX);
   text.draw(&x, c, hide.x as f32, hide.y as f32, hide, |_, _| {});
+  hide
+}
+
+pub fn draw(c: &mut Canvas, text: &mut Text, area: Rect, b: &Banner, hover: bool) {
+  c.fill(area, theme::bg());
+  let hide = draw_hide(c, text, area, hover);
   let area = Rect::new(area.x, area.y, area.w - hide.w, area.h);
   let tail = format!(" {} ", b.tail);
   // locked and closing are the warnings; a running clock is plain
