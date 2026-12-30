@@ -6,7 +6,7 @@ use super::*;
 use crate::emotes::{Emote, Provider};
 use crate::ui::res::Res;
 
-const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
+const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None, yt: ("", "") };
 const URL: &str = "https://cdn.7tv.app/emote/kek/1x.webp";
 
 fn said(body: &str) -> Message {

@@ -8,7 +8,7 @@ use crate::model::chatgif::Picture;
 use crate::ui::res::EMBED_PX;
 use parley::PositionedLayoutItem;
 
-const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
+const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None, yt: ("", "") };
 const CAPTION: &str = "[Mood Lol GIF by Giphy]";
 const URL: &str = "https://media.giphy.com/media/joSNxeswxuc74Juo8X/giphy.gif";
 // every picture from another site is asked for through heatsync's proxy, so that site never sees the viewer

@@ -19,6 +19,7 @@ use crate::model::filter;
 use crate::model::find::Find;
 use crate::model::hsorigin::Sends;
 use crate::model::links::Link;
+use crate::model::mark::Mark;
 use crate::model::markup::Style;
 use crate::model::message::{Kind, Message, Platform, flag};
 use crate::model::platfilter;
@@ -257,6 +258,9 @@ pub struct Mentioned {
 
 pub struct ChatView {
   pub channel: Box<str>,
+  // the tab's youtube channel and live video (see Opts::yt)
+  yt_chan: Box<str>,
+  yt_video: Box<str>,
   rows: VecDeque<Row>,
   cap: usize,
   seq_back: i64,
@@ -338,12 +342,20 @@ struct Opts<'a> {
   ts: bool,
   tags: bool,
   find: Option<&'a Find>,
+  // the tab's youtube channel (a UC id or handle) and the video its newest line was said in: where youtube's logo
+  // links on a line that names neither of its own
+  yt: (&'a str, &'a str),
 }
 
 // built from fields, not a method, so a row can be borrowed mutably next to it
 macro_rules! opts {
   ($v:expr) => {
-    $crate::ui::chat_view::Opts { ts: $v.timestamps, tags: $v.tags, find: $v.search.as_ref() }
+    $crate::ui::chat_view::Opts {
+      ts: $v.timestamps,
+      tags: $v.tags,
+      find: $v.search.as_ref(),
+      yt: (&$v.yt_chan, &$v.yt_video),
+    }
   };
 }
 
@@ -404,6 +416,8 @@ impl ChatView {
   pub fn new(cap: usize, channel: Box<str>) -> Self {
     Self {
       channel,
+      yt_chan: "".into(),
+      yt_video: "".into(),
       rows: VecDeque::with_capacity(cap.min(1024)),
       cap,
       seq_back: 0,
@@ -497,9 +511,46 @@ impl ChatView {
     let look = self.look_of(&msg);
     let miss = self.missed(&msg);
     let folded = self.fold_of(&msg);
+    let said_in = self.learn_video(&msg);
     self.rows.push_back(Row { seq: self.seq_back, msg, height: 0, laid: None, look, miss, folded });
     self.pending += 1;
     self.settle_joined(heat::LEG_ROWS);
+    if said_in {
+      self.relink();
+    }
+  }
+
+  // the tab's youtube channel is these keys (the first youtube leg, as the tabs name it). rows that wear the youtube
+  // logo and name no link of their own are laid out again when it changed
+  pub fn set_youtube(&mut self, chan: &str) {
+    if *self.yt_chan == *chan {
+      return;
+    }
+    self.yt_chan = chan.into();
+    self.yt_video = "".into();
+    self.relink();
+  }
+
+  // a live youtube line of the tab's channel names the video it was said in: that is the tab's live video. true when
+  // it is the first one the tab learns (rows laid out before it have a link to gain)
+  fn learn_video(&mut self, m: &Message) -> bool {
+    let Some(x) = m.x.as_deref().filter(|x| m.platform == Platform::Youtube && !x.video.is_empty()) else {
+      return false;
+    };
+    if self.yt_chan.is_empty() || !self.yt_chan.eq_ignore_ascii_case(&x.ytchan) || *self.yt_video == *x.video {
+      return false;
+    }
+    let first = self.yt_video.is_empty();
+    self.yt_video = x.video.clone();
+    first
+  }
+
+  // rows that draw the youtube logo are laid out again: the link it needs has changed
+  fn relink(&mut self) {
+    for r in self.rows.iter_mut().filter(|r| Mark::drawn(&r.msg).contains(&Mark::Youtube)) {
+      Self::touch(r);
+      self.stale = true;
+    }
   }
 
   // a timeout or ban row: with `fold` on, it joins the timeout row just above it (that row, and only a row

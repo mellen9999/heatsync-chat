@@ -8,7 +8,7 @@ use crate::model::message::Notice;
 use crate::ui::res::Res;
 use crate::util::time::clock;
 
-const ON: Opts = Opts { ts: true, tags: false, find: None };
+const ON: Opts = Opts { ts: true, tags: false, find: None, yt: ("", "") };
 const TS: i64 = 1_700_000_000_000;
 
 fn said(body: &str) -> Message {

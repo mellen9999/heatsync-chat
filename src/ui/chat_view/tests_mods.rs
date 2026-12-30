@@ -9,7 +9,7 @@ use crate::images::decode::{Decoded, Frame};
 use crate::ui::canvas::Canvas;
 use parley::PositionedLayoutItem;
 
-const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
+const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None, yt: ("", "") };
 // the test picture: a blue band along the top, red on the left under it, green on the right
 const RED: u32 = 0xc80a0a;
 const GREEN: u32 = 0x0ac80a;

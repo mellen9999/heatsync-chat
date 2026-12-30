@@ -405,6 +405,19 @@ pub fn youtube_faces(list: Option<&Value>) -> Vec<(Box<str>, Box<str>)> {
   out
 }
 
+// a `youtube:chat` frame's lines. the frame names the video once (`videoId`), its lines carry none of their own: each
+// line that does not name one takes the frame's, kept only when it has a video id's shape (the logo's link)
+pub fn youtube_batch(frame: &Value) -> Vec<Message> {
+  let vid = str_of(frame, "videoId").filter(|i| crate::images::logo::video_url(i).is_some());
+  let mut out = batch(frame.get("messages"), youtube);
+  if let Some(id) = vid {
+    for m in out.iter_mut().filter(|m| m.x.as_ref().is_none_or(|x| x.video.is_empty())) {
+      m.extra().video = id.into();
+    }
+  }
+  out
+}
+
 // bounded list → messages, keeping the newest when oversized
 pub fn batch(list: Option<&Value>, parse: fn(&Value) -> Option<Message>) -> Vec<Message> {
   let Some(a) = list.and_then(Value::as_array) else { return Vec::new() };

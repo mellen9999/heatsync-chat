@@ -10,7 +10,7 @@ use crate::ui::canvas::Canvas;
 use crate::ui::res::Res;
 use crate::ui::tip::Tip;
 
-const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
+const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None, yt: ("", "") };
 const LEWD: &str = "https://cdn.7tv.app/emote/lewd/1x.webp";
 
 fn room(cw: u8, w: u16) -> Res {

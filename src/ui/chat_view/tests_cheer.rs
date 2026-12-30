@@ -5,7 +5,7 @@ use super::*;
 use crate::model::cheermotes::Art;
 use serde_json::json;
 
-const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
+const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None, yt: ("", "") };
 
 fn tier(p: &str, min: u32) -> serde_json::Value {
   let u = |kind: &str, ext: &str, r: u8| {

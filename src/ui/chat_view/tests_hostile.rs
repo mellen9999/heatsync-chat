@@ -5,7 +5,7 @@ use crate::ui::res::Res;
 use parley::Affinity;
 use parley::editing::Cursor;
 
-const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
+const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None, yt: ("", "") };
 
 // left edge, in px, of the character that starts at byte `at` of the laid-out text
 fn x_at(l: &Laid, at: usize) -> f64 {

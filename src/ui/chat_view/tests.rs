@@ -350,7 +350,7 @@ fn a_painted_mention_keeps_room_for_its_plate_off_the_neighbouring_glyphs() {
   }
 }
 
-const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
+const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None, yt: ("", "") };
 
 // a feed post: its author's twitch id asks for their paint, the paint animates like in chat, and
 // only the ▲ (not the heat or the replies beside it) answers a vote click
@@ -477,7 +477,9 @@ fn said(login: &str, body: &str) -> Message {
 fn avatars_off_ask_for_nothing_and_hold_no_room() {
   let mut res = Res::new(1.0);
   let m = said("bob", "hi");
-  let boxes = |res: &mut Res| layout_row(res, "c", &m, 0, 400, Opts { ts: false, tags: false, find: None }).boxes.len();
+  let boxes = |res: &mut Res| {
+    layout_row(res, "c", &m, 0, 400, Opts { ts: false, tags: false, find: None, yt: ("", "") }).boxes.len()
+  };
   assert!(!res.look.avatars, "off like the ext");
   assert_eq!(boxes(&mut res), 0);
   assert!(res.avatars.take_wanted().is_empty() && res.avatars.len() == 0);
@@ -489,13 +491,14 @@ fn avatars_off_ask_for_nothing_and_hold_no_room() {
   // the answer turns the stand-in into the picture, with the box unchanged
   let url = "https://static-cdn.jtvnw.net/jtv_user_pictures/a-70x70.png";
   assert!(res.avatars.put(Platform::Twitch, "bob", Some(url.into())));
-  let laid = layout_row(&mut res, "c", &m, 0, 400, Opts { ts: false, tags: false, find: None });
+  let laid = layout_row(&mut res, "c", &m, 0, 400, Opts { ts: false, tags: false, find: None, yt: ("", "") });
   assert_eq!(laid.boxes.len(), 1);
   assert_ne!(laid.boxes[0].img, ImgId::MAX);
   assert!(laid.boxes[0].stand_in.is_some());
   // a notice never gets one
   let sys = Message::system(1, Platform::Twitch, "x");
-  let n = layout_row(&mut res, "c", &sys, 0, 400, Opts { ts: false, tags: false, find: None }).boxes.len();
+  let n =
+    layout_row(&mut res, "c", &sys, 0, 400, Opts { ts: false, tags: false, find: None, yt: ("", "") }).boxes.len();
   assert_eq!(n, 0);
 }
 
@@ -520,7 +523,8 @@ fn a_youtube_line_wears_the_face_its_frame_brought() {
   res.look.avatars = true;
   let mut m = said("@alpha_one", "hi");
   m.platform = Platform::Youtube;
-  let laid = |res: &mut Res| layout_row(res, "c", &m, 0, 400, Opts { ts: false, tags: false, find: None });
+  let laid =
+    |res: &mut Res| layout_row(res, "c", &m, 0, 400, Opts { ts: false, tags: false, find: None, yt: ("", "") });
   assert_eq!(laid(&mut res).boxes[0].img, ImgId::MAX, "the stand-in until the picture lands");
   assert!(res.avatars.take_wanted().is_empty(), "youtube is never asked");
   assert!(res.avatars.put(Platform::Youtube, "@alpha_one", Some("https://yt4.ggpht.com/aaaa=s64-c-k".into())));
@@ -1138,6 +1142,95 @@ fn links_hit_test_to_their_canonical_target() {
   assert!(v.link_at(area, 2, 199, &mut res).is_none());
 }
 
+// a channel page is youtube content: a line with no video of its own draws the icon and links the tab's live video,
+// else the channel (its UC id or handle); only a line with no video and no channel keeps the letter [Y]. a twitch
+// line of a send that also reached youtube takes the tab's the same way
+#[test]
+fn youtubes_logo_falls_back_to_the_tabs_video_then_the_channel() {
+  const UC: &str = "UCaaaaaaaaaaaaaaaaaaaaaa";
+  let mut res = Res::new(1.0);
+  let tags = |yt| Opts { ts: false, tags: true, find: None, yt };
+  let href = |res: &mut Res, m: &Message, yt| {
+    let l = layout_row(res, "c", m, 0, 600, tags(yt));
+    (l.boxes.len(), l.mark_links.first().map(|l| l.1.to_string()))
+  };
+  let yt_line = |chan: &str| {
+    let mut m = said("amy", "hi");
+    m.platform = Platform::Youtube;
+    m.stamp_feed(chan);
+    m
+  };
+  // a youtube line with no video: the channel it came from
+  assert_eq!(
+    href(&mut res, &yt_line(UC), ("", "")).1.as_deref(),
+    Some("https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa")
+  );
+  assert_eq!(
+    href(&mut res, &yt_line("@theburntpeanut"), ("", "")).1.as_deref(),
+    Some("https://www.youtube.com/@theburntpeanut")
+  );
+  // the tab's live video comes before the channel, for a line of the tab's own channel
+  assert_eq!(
+    href(&mut res, &yt_line(UC), (UC, "dQw4w9WgXcQ")).1.as_deref(),
+    Some("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+  );
+  // another youtube channel's line never takes this tab's video
+  assert_eq!(
+    href(&mut res, &yt_line("@other.one"), (UC, "dQw4w9WgXcQ")).1.as_deref(),
+    Some("https://www.youtube.com/@other.one")
+  );
+  // a line that names no feed takes the tab's
+  let mut bare = said("amy", "hi");
+  bare.platform = Platform::Youtube;
+  assert_eq!(
+    href(&mut res, &bare, (UC, "")).1.as_deref(),
+    Some("https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa")
+  );
+  // a twitch line of a send that also reached youtube: its youtube mark links the tab's video, else channel
+  let mut multi = said("amy", "hi");
+  multi.extra().multi = true;
+  multi.extra().legs = [Platform::Twitch, Platform::Youtube].into();
+  assert_eq!(
+    href(&mut res, &multi, (UC, "dQw4w9WgXcQ")),
+    (2, Some("https://www.youtube.com/watch?v=dQw4w9WgXcQ".into()))
+  );
+  assert_eq!(
+    href(&mut res, &multi, (UC, "")).1.as_deref(),
+    Some("https://www.youtube.com/channel/UCaaaaaaaaaaaaaaaaaaaaaa")
+  );
+  // no video and no channel anywhere (or ids of no shape): the letter
+  for bad in [("", ""), ("not a channel!", "short")] {
+    let off = layout_row(&mut res, "c", &bare, 0, 600, tags(bad));
+    assert_eq!((off.boxes.len(), off.mark_links.len()), (0, 0), "{bad:?}: the letter [Y]");
+  }
+}
+
+// a view learns its live video from its channel's lines, and the rows that were drawn as the letter gain the link
+#[test]
+fn a_tab_learns_its_live_video_and_relinks_the_rows_that_had_none() {
+  const UC: &str = "UCaaaaaaaaaaaaaaaaaaaaaa";
+  let mut res = Res::new(1.0);
+  let mut v = ChatView::new(10, "c".into());
+  v.resize(600);
+  v.tags = true;
+  v.set_youtube(UC);
+  let mut multi = said("amy", "hi");
+  multi.extra().multi = true;
+  multi.extra().legs = [Platform::Twitch, Platform::Youtube].into();
+  v.push(multi);
+  let mut live = said("bo", "yo");
+  live.platform = Platform::Youtube;
+  live.stamp_feed(UC);
+  live.extra().video = "dQw4w9WgXcQ".into();
+  v.push(live);
+  let area = Rect::new(0, 0, 600, 80);
+  let mut c = Canvas::new(600, 80);
+  v.draw(&mut c, &mut res, area, area);
+  assert_eq!(&*v.yt_video, "dQw4w9WgXcQ");
+  let l = layout_row(&mut res, "c", &v.rows[0].msg, 0, 600, opts!(v));
+  assert_eq!(l.mark_links[0].1.as_ref(), "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "the earlier row links it too");
+}
+
 // youtube's icon must link to youtube content: it is drawn only on a line that knows its video (a valid id), and a
 // click on the picture opens that video. a line with none, or an id of the wrong shape, keeps the letter [Y]
 #[test]
@@ -1149,7 +1242,7 @@ fn youtubes_logo_is_a_link_to_its_video_or_the_letter() {
     m.extra().video = video.into();
     m
   };
-  let tags = Opts { ts: false, tags: true, find: None };
+  let tags = Opts { ts: false, tags: true, find: None, yt: ("", "") };
   let lay = |res: &mut Res, m: &Message| layout_row(res, "c", m, 0, 600, tags);
   let on = lay(&mut res, &row("dQw4w9WgXcQ"));
   assert_eq!((on.boxes.len(), on.nick.start), (1, 0), "the icon, no letters");
@@ -1377,7 +1470,7 @@ fn the_look_changes_what_a_row_is_made_of() {
   let mut m = plain("a", "hi");
   m.ts = 1_700_000_000_000;
   let at = |res: &mut Res, o: Opts| layout_row(res, "c", &m, 0, 600, o).nick.start;
-  let on = Opts { ts: true, tags: true, find: None };
+  let on = Opts { ts: true, tags: true, find: None, yt: ("", "") };
   // off (the ext's default): no time column at all
   assert_eq!(at(&mut res, on), 0, "just twitch's logo, no letters: the clock is off");
   res.look.tags = false;
@@ -3173,7 +3266,7 @@ fn brand_rows_each_wear_their_fill_and_plain_chat_none() {
 fn a_whisper_or_notification_row_wears_one_mark() {
   use crate::model::{inbox, whisper};
   let mut res = Res::new(1.0);
-  let on = Opts { ts: false, tags: true, find: None };
+  let on = Opts { ts: false, tags: true, find: None, yt: ("", "") };
   let who =
     whisper::Who { via: whisper::Via::Heatsync, id: "1".into(), login: "amy".into(), name: "amy".into(), color: 0 };
   let w = whisper::Whisper {
@@ -3198,7 +3291,10 @@ fn a_whisper_or_notification_row_wears_one_mark() {
 #[test]
 fn a_status_line_wears_no_mark_but_a_platform_row_and_a_heatsync_line_do() {
   let mut res = Res::new(1.0);
-  let (on, off) = (Opts { ts: false, tags: true, find: None }, Opts { ts: false, tags: false, find: None });
+  let (on, off) = (
+    Opts { ts: false, tags: true, find: None, yt: ("", "") },
+    Opts { ts: false, tags: false, find: None, yt: ("", "") },
+  );
   let width = |res: &mut Res, m: &Message, o: Opts| layout_row(res, "c", m, 0, 600, o).layout.width();
   let status = Message::status(1, "added MeN to slot 12");
   assert_eq!(width(&mut res, &status, on), width(&mut res, &status, off), "tags on or off, a status line is the same");
@@ -3222,7 +3318,7 @@ fn a_status_line_wears_no_mark_but_a_platform_row_and_a_heatsync_line_do() {
 fn a_feed_post_wears_only_its_own_mark() {
   use crate::model::post;
   let mut res = Res::new(1.0);
-  let on = Opts { ts: false, tags: true, find: None };
+  let on = Opts { ts: false, tags: true, find: None, yt: ("", "") };
   let mk = |platform: Option<&str>| {
     let mut v = serde_json::json!({"base36_id": "abc123", "content": "hi", "username": "amy", "user_id": 5});
     if let Some(p) = platform {

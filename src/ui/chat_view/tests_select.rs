@@ -10,7 +10,7 @@ use crate::ui::canvas::Canvas;
 
 const PIC: &str = "https://cdn.7tv.app/emote/pic/1x.webp";
 const LIFT: &str = "https://cdn.7tv.app/emote/lift/1x.webp";
-const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
+const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None, yt: ("", "") };
 const AREA: Rect = Rect { x: 0, y: 0, w: 400, h: 100 };
 
 fn said(nick: &str, body: &str) -> Message {

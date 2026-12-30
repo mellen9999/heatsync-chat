@@ -1,7 +1,8 @@
 // the platform logos that stand where [T] [K] [Y] stood: twitch's glitch, the K of kick's wordmark and youtube's
 // icon, each as the brand's own file drawn unmodified in its official colours. youtube's rules say its icon must link
-// to youtube content, so it is drawn only on a line that knows its video (the view opens it on a click on the
-// picture); with none the row keeps the letter [Y]. assets/logos/source holds the files and their sha256; the png
+// to youtube content, and a channel page is youtube content: a click on the picture opens the line's own video, else
+// the tab's live video, else the channel's page (`youtube_href`). only a line with no video and no channel keeps the
+// letter [Y]. assets/logos/source holds the files and their sha256; the png
 // beside each is that svg rasterised once, tall enough for a 4x screen. they are inside the exe: asked for by a
 // made-up address, made here, never fetched, never cached on disk.
 //
@@ -35,6 +36,26 @@ pub fn url(m: Mark) -> Option<&'static str> {
 pub fn video_url(id: &str) -> Option<String> {
   (id.len() == 11 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-'))
     .then(|| format!("https://www.youtube.com/watch?v={id}"))
+}
+
+/// where youtube's logo links when no video is known: the channel's page, by its UC id (`/channel/`) or its handle
+/// (`/@`, with or without the at sign). `None` unless the key has one of those shapes. built from nothing but the key
+pub fn channel_url(key: &str) -> Option<String> {
+  if crate::model::ident::yt_channel_id(key) {
+    return Some(format!("https://www.youtube.com/channel/{key}"));
+  }
+  let h = key.strip_prefix('@').unwrap_or(key);
+  ((3..=30).contains(&h.len()) && h.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-.".contains(&b)))
+    .then(|| format!("https://www.youtube.com/@{h}"))
+}
+
+/// where youtube's logo links: the first that passes its shape of the line's own video, the tab's live video, the
+/// line's own channel, the tab's channel. a line with none of them has no link, so it wears the letter
+pub fn youtube_href(own_video: &str, tab_video: &str, own_chan: &str, tab_chan: &str) -> Option<String> {
+  video_url(own_video)
+    .or_else(|| video_url(tab_video))
+    .or_else(|| channel_url(own_chan))
+    .or_else(|| channel_url(tab_chan))
 }
 
 pub fn is_logo(url: &str) -> bool {

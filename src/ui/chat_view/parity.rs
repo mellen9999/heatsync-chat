@@ -5,7 +5,7 @@ use super::layout::layout_row;
 use super::*;
 use parley::PositionedLayoutItem;
 
-const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
+const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None, yt: ("", "") };
 
 pub(crate) struct Seen {
   pub fill: Option<&'static str>,

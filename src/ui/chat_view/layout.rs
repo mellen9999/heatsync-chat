@@ -81,7 +81,7 @@ thread_local!(pub(crate) static LAYOUTS: std::cell::Cell<u32> = const { std::cel
 pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width: i32, o: Opts) -> Laid {
   #[cfg(test)]
   LAYOUTS.with(|n| n.set(n.get() + 1));
-  let Opts { ts, tags, find } = o;
+  let Opts { ts, tags, find, yt } = o;
   let muted = look & filter::MUTED != 0;
   // a filled row writes its words white and its chips in the fill's label colour
   let fill = fill::of(m, look, res.look.first_row);
@@ -230,10 +230,9 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       let n = if mk == base { tile } else { 0 };
       // twitch, kick and youtube are their own logos, a picture at the full badge height
       // and its own width; a leg number rides after the picture as text. youtube's is drawn only where it can
-      // link (this line's own video, a valid id): a click on it opens the video; with none the row keeps [Y]
-      let href = (mk == Mark::Youtube && m.platform == Platform::Youtube)
-        .then(|| logo::video_url(x.map_or("", |x| &*x.video)))
-        .flatten();
+      // link (logo::youtube_href: the line's video, the tab's live video, the channel's page): a click on it opens
+      // that; a line with none of them keeps [Y]
+      let href = (mk == Mark::Youtube).then(|| yt_link(m, yt)).flatten();
       if logo::url(mk).is_some() && (mk != Mark::Youtube || href.is_some()) {
         let at = push_logo(res, mk, n, &mut s, &mut spans, &mut ib, &mut boxes);
         mark_links.extend(href.map(|h| (at as u64, Box::<str>::from(h))));
@@ -1059,6 +1058,17 @@ fn badge_pic(res: &mut Res, url: &str, px: u32) -> ImgId {
     }
   }
   res.images.id(url, BADGE_PX)
+}
+
+// where youtube's logo on this row links: its own video, else the tab's live video, else its channel, else the tab's.
+// a line of another youtube channel than the tab's never takes the tab's video
+fn yt_link(m: &Message, tab: (&str, &str)) -> Option<String> {
+  let (own_video, own_chan) = match m.x.as_deref() {
+    Some(x) if m.platform == Platform::Youtube => (&*x.video, &*x.ytchan),
+    _ => ("", ""),
+  };
+  let same = own_chan.is_empty() || own_chan.eq_ignore_ascii_case(tab.0);
+  logo::youtube_href(own_video, if same { tab.1 } else { "" }, own_chan, tab.0)
 }
 
 // a platform's logo at the end of the text so far, the leftmost badge: its own picture at the full badge height and

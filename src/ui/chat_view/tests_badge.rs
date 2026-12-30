@@ -9,7 +9,7 @@ use crate::cosmetics::{Cosmetic, id::PaintId};
 use crate::images::decode;
 use crate::ui::res::Res;
 
-const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
+const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None, yt: ("", "") };
 
 fn chatter() -> Message {
   let mut m = Message::system(1, Platform::Twitch, "x");

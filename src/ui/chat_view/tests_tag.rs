@@ -7,7 +7,7 @@ use super::*;
 use crate::model::message::{Extra, Seg};
 use crate::ui::res::Res;
 
-const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
+const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None, yt: ("", "") };
 
 fn said(body: &str) -> Message {
   let mut m = Message::system(1, Platform::Twitch, "x");

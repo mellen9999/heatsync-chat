@@ -145,6 +145,7 @@ impl App {
         self.ticket_picks(m);
       }
       self.scan_mention(p, key, m);
+      m.stamp_feed(key);
       self.hs_origin(p, key, m);
       self.leg_echo(p, key, m);
     }
@@ -411,6 +412,7 @@ impl App {
   // the tabs changed: each chat key draws on its tabs' channels again
   pub(super) fn route(&mut self) {
     self.route_kick();
+    self.route_youtube();
     let (new, gone) = self.res.emotes.route_owner(self.tabs.iter().flat_map(super::tabs::rooms));
     for l in gone {
       self.net.send(Cmd::LegEmotes(l.clone(), false));

@@ -158,6 +158,9 @@ pub struct Extra {
   pub legs: Box<[Platform]>,
   // a youtube line's video id as the server said it (checked where it is used): youtube's logo links to it
   pub video: Box<str>,
+  // the youtube feed the line came from (its UC id or handle, as the relay named it): youtube's logo links to the
+  // channel's page when no video is known
+  pub ytchan: Box<str>,
   // a went-live or switched line that more than one platform told (one row, a mark each): the platforms besides
   // the line's own, in the order they told it (model::joinrow)
   pub also: Box<[Platform]>,
@@ -347,5 +350,13 @@ impl Message {
 
   pub fn notice(&self) -> Notice {
     self.x.as_ref().map_or(Notice::Plain, |x| x.notice)
+  }
+
+  // a youtube line learns the feed it came from (its UC id or handle as the relay named it): youtube's logo links to
+  // that channel's page when the line names no video. a key that is no relay key is not kept
+  pub fn stamp_feed(&mut self, key: &str) {
+    if self.platform == Platform::Youtube && super::ident::relay_key(key) {
+      self.extra().ytchan = key.into();
+    }
   }
 }

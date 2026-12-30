@@ -544,6 +544,31 @@ fn a_live_grid_broadcast_for_a_channel_without_a_tab_is_dropped() {
   assert!(matches!(rx.try_recv(), Ok(NetEvent::Stream(_))), "its own tab still hears it");
 }
 
+// the relay names the video once, on the frame; its lines carry none of their own. a live line, a backlog line and a
+// frame with a video id of no shape: the first two take the frame's, the last keeps no link
+#[test]
+fn a_youtube_frame_gives_its_video_to_the_lines_that_name_none() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  apply(&mut st, Cmd::YtSub("@Chan".into()));
+  let frame = |extra: serde_json::Value| {
+    let mut f = json!({"type": "youtube:chat", "channelId": "@chan", "videoId": "dQw4w9WgXcQ",
+      "messages": [{"id": "m1", "type": "text", "user": "@redacted1", "text": "hi", "timestamp": 5}]});
+    f.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+    f
+  };
+  dispatch(&frame(json!({})), &mut st, &out);
+  let Ok(NetEvent::Relay { msgs, .. }) = rx.try_recv() else { panic!("no live batch") };
+  assert_eq!(&*msgs[0].x.as_ref().unwrap().video, "dQw4w9WgXcQ", "a live line");
+  dispatch(&frame(json!({"replay": true})), &mut st, &out);
+  let Ok(NetEvent::Replay { msgs, .. }) = rx.try_recv() else { panic!("no replay") };
+  assert_eq!(&*msgs[0].x.as_ref().unwrap().video, "dQw4w9WgXcQ", "a backlog line");
+  dispatch(&frame(json!({"videoId": "no way"})), &mut st, &out);
+  let Ok(NetEvent::Relay { msgs, .. }) = rx.try_recv() else { panic!("no batch") };
+  assert!(msgs[0].x.as_ref().is_none_or(|x| x.video.is_empty()), "an id of no shape is no link");
+}
+
 #[test]
 fn a_youtube_replay_is_history_on_a_first_socket_and_fills_the_gap_after_a_drop() {
   let (tx, rx) = std::sync::mpsc::channel();

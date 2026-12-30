@@ -8,6 +8,16 @@ use crate::net::Cmd;
 use crate::net::irc::Chat;
 
 impl App {
+  // each tab's youtube logo links to its first youtube channel when a line names nothing of its own
+  pub(super) fn route_youtube(&mut self) {
+    for t in &mut self.tabs {
+      let chan: Box<str> = t.sources.iter().find(|s| s.0 == Platform::Youtube).map(|s| s.1.clone()).unwrap_or_default();
+      for v in t.views() {
+        v.set_youtube(&chan);
+      }
+    }
+  }
+
   // what a feed said while it was down (twitch irc dropped, a youtube subscription resumed): slotted
   // into every tab carrying it by time, skipping the lines already there. tinted for a ping but, like
   // history, no sound or mentions entry for something that's already old
@@ -21,6 +31,7 @@ impl App {
       }
       self.res.chatters.heard(m);
       self.scan_mention(p, key, m);
+      m.stamp_feed(key);
       self.hs_origin(p, key, m);
     }
     let got = msgs.len();
@@ -96,6 +107,7 @@ impl App {
       m.flags |= flag::HISTORY;
       self.res.chatters.heard(m);
       self.scan_mention(Platform::Youtube, key, m);
+      m.stamp_feed(key);
       self.hs_origin(Platform::Youtube, key, m);
       self.leg_echo(Platform::Youtube, key, m);
     }

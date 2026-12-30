@@ -836,8 +836,7 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       // archive's copies of the same lines (superchat amounts, member art, emoji, faces). after a drop it is
       // the way to see what was said meanwhile: it fills the gap, by id
       if v.get("replay").and_then(Value::as_bool) == Some(true) {
-        let msgs: Vec<_> =
-          relay::batch(v.get("messages"), relay::youtube).into_iter().filter(|m| !m.id.is_empty()).collect();
+        let msgs: Vec<_> = relay::youtube_batch(v).into_iter().filter(|m| !m.id.is_empty()).collect();
         if msgs.is_empty() {
           return None;
         }
@@ -847,7 +846,7 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
           send(NetEvent::Replay { key, msgs })
         };
       }
-      let msgs = relay::batch(v.get("messages"), relay::youtube);
+      let msgs = relay::youtube_batch(v);
       send(NetEvent::Relay { platform: Platform::Youtube, key, msgs, history: false })
     }
     "youtube:delete" => {

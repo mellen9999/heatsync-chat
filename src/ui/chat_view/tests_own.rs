@@ -8,7 +8,7 @@ use crate::emotes::{Emote, Provider};
 use crate::ui::res::Res;
 use parley::PositionedLayoutItem;
 
-const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
+const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None, yt: ("", "") };
 const ORANGE: u32 = 0xff8700;
 const KICK_GREEN: u32 = 0x75fd46;
 

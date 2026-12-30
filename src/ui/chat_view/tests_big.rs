@@ -11,7 +11,7 @@ use crate::ui::canvas::Canvas;
 use crate::ui::res::EMOJI_MUL;
 use parley::PositionedLayoutItem;
 
-const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None };
+const NO_OPTS: Opts = Opts { ts: false, tags: false, find: None, yt: ("", "") };
 const RED: u32 = 0xc80a0a;
 const GREEN: u32 = 0x0ac80a;
 const BLUE: u32 = 0x0a0ac8;
