@@ -131,6 +131,12 @@ impl Images {
     self.now_ms()
   }
 
+  // tests: the clock runs `ms` ahead, so a frame that is a second away is one call away
+  #[cfg(test)]
+  pub fn fast_forward(&mut self, ms: u64) {
+    self.epoch -= std::time::Duration::from_millis(ms);
+  }
+
   // screen px to a css px: what a modifier's shift in css px is on this screen
   pub fn scale(&self) -> f32 {
     self.scale

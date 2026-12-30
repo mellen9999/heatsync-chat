@@ -498,6 +498,7 @@ impl ChatView {
                 bg: if (laid.cut > 0 || fill.is_some()) && !picked { theme::bg() } else { bg },
                 key: m.key,
                 smooth: m.smooth,
+                pic: m.pic,
               });
             }
           }
@@ -537,7 +538,7 @@ impl ChatView {
 
   // when the animated names on screen tick next (none on screen: nothing wakes)
   pub(super) fn name_tick(&self) -> Option<u32> {
-    self.name_anims.iter().map(|a| if a.smooth { TICK_SMOOTH_MS } else { TICK_SCENE_MS }).min()
+    self.name_anims.iter().map(NameAnim::tick_ms).min()
   }
 
   // repaint only on-screen animated emotes and painted names; returns the damaged region
@@ -572,9 +573,22 @@ impl ChatView {
       dirty = Some(dirty.map_or(r, |d| union(d, r)));
     }
     let t = name_art::clock();
-    for a in &self.name_anims {
+    for a in &mut self.name_anims {
       let r = a.rect.intersect(area);
       if r.is_empty() {
+        continue;
+      }
+      // a picture paint: its next frame, only when the frame is another one
+      if let Some((id, _)) = a.pic {
+        let now = res.images.clock_ms();
+        let Some((f, iw, ih, flip)) = res.images.frame_at(id, true, now) else { continue };
+        let flip = flip.unwrap_or(TICK_SMOOTH_MS);
+        a.pic = Some((id, flip));
+        next = Some(next.map_or(a.tick_ms(), |n: u32| n.min(a.tick_ms())));
+        let Some(art) = res.arts.pic_next(&a.key, (&f.rgba, iw, ih), name_art::pic::stamp(&f.rgba)) else { continue };
+        c.fill(r, a.bg);
+        c.rgba(a.rect.x, a.rect.y, art.w, art.h, &art.rgba, r);
+        dirty = Some(dirty.map_or(r, |d| union(d, r)));
         continue;
       }
       let Some((art, px)) = res.arts.frame(&a.key, t) else { continue };

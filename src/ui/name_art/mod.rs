@@ -1,12 +1,14 @@
 // painted usernames. the name's glyph coverage is shaded per pixel with the paint's color function
 // (cpu only), drop shadows composited behind, and the result cached as a small rgba bitmap per
 // (chatter, name, paint): rows draw it over the spot where the plain name would be.
-// 7tv image paints use the first frame (their `1x_static.webp`): nothing here ever animates
+// 7tv image paints hold their first frame (their `1x_static.webp`) while paint motion is off or the picture has
+// not landed; an animated one plays its own frames (`pic`), the frame shaded onto the cached coverage
 use std::collections::HashMap;
 
 pub mod anim;
 mod fill;
 mod motion;
+pub mod pic;
 pub mod place;
 pub mod raster;
 pub mod scene;
@@ -82,6 +84,8 @@ pub fn clock() -> f32 {
 pub struct NameArts {
   map: HashMap<ArtKey, Entry>,
   anims: HashMap<ArtKey, AnimEntry>,
+  // picture paints that move (`pic`)
+  pics: HashMap<ArtKey, pic::PicEntry>,
   scratch: Scratch,
   tick: u64,
   // paint motion (the ext's animatePaints): off draws every paint's first frame
@@ -90,7 +94,14 @@ pub struct NameArts {
 
 impl Default for NameArts {
   fn default() -> Self {
-    NameArts { map: HashMap::new(), anims: HashMap::new(), scratch: Scratch::new(), tick: 0, motion: true }
+    NameArts {
+      map: HashMap::new(),
+      anims: HashMap::new(),
+      pics: HashMap::new(),
+      scratch: Scratch::new(),
+      tick: 0,
+      motion: true,
+    }
   }
 }
 
@@ -125,6 +136,7 @@ impl NameArts {
     if self.motion != on {
       self.motion = on;
       self.anims.clear();
+      self.pics.clear();
     }
   }
 
@@ -305,11 +317,36 @@ fn font_box(line: Option<&parley::Line<'_, Ink>>, base: f32) -> Option<(f32, f32
 
 // `w` is the name's width in the row, `base` its color (the paint's underlay)
 pub fn build(text: &mut Text, nick: &str, w: i32, base: u32, paint: &Paint, pic: Option<Picture>) -> Art {
-  let Cov { w, h, base: baseline, top, bh, alpha } = coverage(text, nick, w);
+  let cov = coverage(text, nick, w);
+  let shadows = shadow_layers(&cov, paint);
+  shade(&cov, &shadows, base, paint, pic)
+}
+
+// the drop shadows of a name, premultiplied: they follow the glyphs, never the paint's picture, so a name that
+// repaints with every frame of its picture builds them once
+pub fn shadow_layers(cov: &Cov, paint: &Paint) -> Vec<Vec<[f32; 4]>> {
+  let (wu, hu) = (cov.w as usize, cov.h as usize);
+  paint
+    .shadows
+    .iter()
+    .map(|s| {
+      let a = shadow_layer(&cov.alpha, wu, hu, s);
+      let c =
+        [(s.color >> 16 & 255) as f32 / 255.0, (s.color >> 8 & 255) as f32 / 255.0, (s.color & 255) as f32 / 255.0];
+      a.iter().map(|&a| [c[0] * a, c[1] * a, c[2] * a, a]).collect()
+    })
+    .collect()
+}
+
+// the name wearing the paint (and `pic`, its picture, when it has one): the glyph layer shaded per pixel, the
+// shadows behind it
+pub fn shade(cov: &Cov, shadows: &[Vec<[f32; 4]>], base: u32, paint: &Paint, pic: Option<Picture>) -> Art {
+  let Cov { w, h, base: baseline, top, bh, alpha } = cov;
+  let (w, h, baseline, top, bh) = (*w, *h, *baseline, *top, *bh);
   let (wu, hu) = (w as usize, h as usize);
 
   // the painted glyphs, premultiplied: [r, g, b, a] in 0..1
-  let mut layers: Vec<Vec<[f32; 4]>> = Vec::with_capacity(1 + paint.shadows.len());
+  let mut layers: Vec<&Vec<[f32; 4]>> = Vec::with_capacity(1 + shadows.len());
   let mut glyph = vec![[0f32; 4]; wu * hu];
   for y in 0..hu {
     for x in 0..wu {
@@ -333,12 +370,8 @@ pub fn build(text: &mut Text, nick: &str, w: i32, base: u32, paint: &Paint, pic:
       glyph[y * wu + x] = [rgb[0] / 255.0 * a, rgb[1] / 255.0 * a, rgb[2] / 255.0 * a, a];
     }
   }
-  layers.push(glyph);
-  for s in &paint.shadows {
-    let a = shadow_layer(&alpha, wu, hu, s);
-    let c = [(s.color >> 16 & 255) as f32 / 255.0, (s.color >> 8 & 255) as f32 / 255.0, (s.color & 255) as f32 / 255.0];
-    layers.push(a.iter().map(|&a| [c[0] * a, c[1] * a, c[2] * a, a]).collect());
-  }
+  layers.push(&glyph);
+  layers.extend(shadows);
   // css drop-shadow list: the first sits closest to the glyphs, each later one further behind
   let mut out = vec![0u8; wu * hu * 4];
   for i in 0..wu * hu {

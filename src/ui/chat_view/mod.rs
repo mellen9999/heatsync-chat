@@ -224,10 +224,25 @@ struct NameAnim {
   key: ArtKey,
   // motion effects tick at the display cap, a scene alone at the ext's 24 steps a second
   smooth: bool,
+  // a picture paint that moves: its picture and the ms until its frame changes (it ticks then, at the display cap
+  // at the soonest, and repaints only when the frame is another one)
+  pic: Option<(crate::images::ImgId, u32)>,
 }
 
 const TICK_SMOOTH_MS: u32 = 33;
 const TICK_SCENE_MS: u32 = 42;
+
+impl NameAnim {
+  // ms until this name wants its next frame: a picture paint when its picture turns (never faster than the display
+  // cap), motion effects at the cap, a scene alone at its own step
+  fn tick_ms(&self) -> u32 {
+    match self.pic {
+      Some((_, flip)) => flip.max(TICK_SMOOTH_MS),
+      None if self.smooth => TICK_SMOOTH_MS,
+      None => TICK_SCENE_MS,
+    }
+  }
+}
 
 // animation repaint ceiling: the screen's own ~60fps, so a file that flips every 20ms plays at its 50fps and a
 // 40ms one at 25: the pictures set the pace, the cap only stops a file asking for more than a screen shows. it was
@@ -398,6 +413,8 @@ mod tests_gif;
 mod tests_mods;
 #[cfg(test)]
 mod tests_own;
+#[cfg(test)]
+mod tests_paintpic;
 #[cfg(test)]
 mod tests_select;
 #[cfg(test)]

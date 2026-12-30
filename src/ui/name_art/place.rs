@@ -2,10 +2,10 @@
 // place makes its bitmap (cached), lines it up with the baseline and draws it; the caller decides what a name
 // that moves does (a row keeps it ticking, the card holds the frame it was drawn at)
 use super::anim::AnimArt;
-use super::{ArtKey, PAINT_IMG_PX, text_key};
+use super::{ArtKey, PAINT_IMG_PX, pic, text_key};
 use crate::cosmetics::id::PaintId;
 use crate::cosmetics::paint::{Fill, Paint};
-use crate::images::Images;
+use crate::images::{Images, ImgId};
 use crate::ui::canvas::{Canvas, Rect};
 use crate::ui::text::{Ink, Text, TextLayout};
 use crate::ui::{name_art, theme};
@@ -29,6 +29,9 @@ pub struct Moving {
   pub key: ArtKey,
   // motion effects tick at the display cap, a scene alone at the ext's 24 steps a second
   pub smooth: bool,
+  // a picture paint that moves: its picture, and ms until its frame changes. what it needs the picture for is the
+  // next frame, read when its tick comes
+  pub pic: Option<(ImgId, u32)>,
 }
 
 // draws `n` with its left edge at `at.0` and its baseline at `at.1`; Some = it animates
@@ -63,12 +66,29 @@ pub fn draw(
       if let Some((_, px)) = arts.frame(&key, name_art::clock()) {
         c.rgba_pm(ax, ay, aw, ah, px, clip);
       }
-      return Some(Moving { rect: Rect::new(ax, ay, aw, ah), key, smooth });
+      return Some(Moving { rect: Rect::new(ax, ay, aw, ah), key, smooth, pic: None });
     }
     if let Some(art) = arts.still(&key) {
       c.rgba(ax, ay, art.w, art.h, &art.rgba, clip);
     }
     return None;
+  }
+  // a picture that moves plays its own frames while paint motion is on; until it has landed (or if it fails) the
+  // still below stands in
+  if let Fill::Image { full, .. } = &n.paint.fill
+    && arts.motion()
+  {
+    let id = images.id(full, PAINT_IMG_PX);
+    if !images.failed(id) {
+      let now = images.clock_ms();
+      if let Some((f, iw, ih, Some(flip))) = images.frame_at(id, true, now) {
+        let shown = pic::stamp(&f.rgba);
+        let art = arts.pic(&key, n.nick, n.paint, || name_art::coverage(text, n.nick, w), (&f.rgba, iw, ih), shown);
+        let rect = Rect::new(at.0.round() as i32, (at.1 - art.base).round() as i32, art.w, art.h);
+        c.rgba(rect.x, rect.y, art.w, art.h, &art.rgba, clip);
+        return Some(Moving { rect, key, smooth: true, pic: Some((id, flip)) });
+      }
+    }
   }
   // image paints wait for their (still) picture; the first bitmap is redone when it lands
   let pic_id = match &n.paint.fill {
