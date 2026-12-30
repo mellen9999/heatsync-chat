@@ -984,9 +984,13 @@ fn a_refused_youtube_send_draws_red_each_time_and_not_linked_adds_no_second_row(
   let row = format!("✗ not sent to youtube: {why} · \"hello\"");
   app.redraw();
   let before = app.text_inked(crate::ui::theme::red());
-  for n in 1..=2 {
-    let m =
-      crate::model::message::Message::refused(1, Platform::Youtube, &format!("not sent to youtube: {why}"), "hello");
+  for n in 1..=2usize {
+    let m = crate::model::message::Message::refused(
+      n as i64,
+      Platform::Youtube,
+      &format!("not sent to youtube: {why}"),
+      "hello",
+    );
     app.on_net(NetEvent::Relay { platform: Platform::Youtube, key: "@abc".into(), msgs: vec![m], history: false });
     app.on_net(NetEvent::NeedsLink(Platform::Youtube, "@abc".into(), why.into()));
     app.redraw();

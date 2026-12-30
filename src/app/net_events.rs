@@ -149,8 +149,11 @@ impl App {
       self.leg_echo(p, key, m);
     }
     // youtube's batches drip out at their real pace (model::pace); the rest waits for pace_due
+    // a refusal of your own send is not chat: it shows at once, never queued behind the room's pace
     if p == Platform::Youtube && !history {
-      msgs = self.pacer.push(key, msgs, now_ms());
+      let (now, chat): (Vec<_>, Vec<_>) = msgs.into_iter().partition(Message::is_refusal);
+      msgs = now;
+      msgs.extend(self.pacer.push(key, chat, now_ms()));
       self.pace_next();
     }
     self.relay_show(p, key, msgs, history);

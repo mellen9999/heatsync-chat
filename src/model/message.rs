@@ -289,6 +289,11 @@ impl Message {
     m
   }
 
+  // a row made by `refused`: red words about a line of yours that did not land
+  pub fn is_refusal(&self) -> bool {
+    self.kind == Kind::System && self.body.starts_with('✗') && self.color == crate::ui::theme::red()
+  }
+
   // a status line: what the app itself says about what you just did or why it didn't work (App::say). it is
   // not a chat row: no platform said it and heatsync did not carry it, so it wears no mark (model::mark).
   // `Platform::Twitch` is only the field's placeholder here
