@@ -113,6 +113,6 @@ cargo build --release
 
 ## license
 
-MIT
+MIT · [trademark](TRADEMARK.md) — not affiliated with twitch, kick, youtube, 7tv, bttv or ffz.
 
 the open-source packages inside carry their own licenses: `heatsync-chat --licenses` prints them, and `THIRD-PARTY-NOTICES.txt` is in every linux archive and package
