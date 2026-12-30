@@ -49,6 +49,8 @@ app.cancel	066e9c1b	8c93daf8
 app.card.chat_logs	4b17fbda	a328d622
 app.card.esc_closes	0268cfef	d79b2eab
 app.card.follow	5b6c4f70	ba345cf0
+app.card.follow_kick	13647379	bdb47c53
+app.card.follow_twitch	84a54688	77390d08
 app.card.link_chatter	05c64161	3a769da3
 app.card.link_kick	37ce1cde	aaa9bdda
 app.card.link_profile	51cebcd9	91e5ef00
@@ -56,6 +58,7 @@ app.card.link_twitch	5e3b67a5	0eb50959
 app.card.link_youtube	68016201	9a53b59b
 app.card.looking_up	33081d1b	944e427b
 app.card.not_registered	d3930574	174ddddd
+app.card.subscribe_youtube	65e3240d	d82bca4a
 app.card.unfollow	538faa07	7d1c8a03
 app.cardclip.clip	53118efb	62758ece
 app.cardclip.clip_created	d734ceef	6786d840

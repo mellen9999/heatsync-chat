@@ -145,7 +145,12 @@ fn notice_name(n: Notice) -> &'static str {
 // the words of a stream line (went live, switched, offline): its head and tail runs, the glyph dropped
 fn stream_words(m: &Message) -> String {
   let x = m.x.as_deref();
-  let all: String = x.into_iter().flat_map(|x| x.head.iter().chain(x.tail.iter())).map(|s| &*s.text).collect();
+  let mut all: String = x.into_iter().flat_map(|x| x.head.iter().chain(x.tail.iter())).map(|s| &*s.text).collect();
+  // a title is the row's body, drawn after the tail's dim dot and the row's own space
+  if !m.body.is_empty() {
+    all.push(' ');
+    all.push_str(&m.body);
+  }
   all.trim().trim_start_matches(['●', '→', '◆']).trim().to_string()
 }
 

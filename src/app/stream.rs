@@ -676,7 +676,7 @@ mod tests {
         .msgs()
         .map(|m| {
           let tail: String = m.x.as_ref().unwrap().tail.iter().map(|s| s.text.to_string()).collect();
-          (m.platform, m.x.as_ref().unwrap().also.to_vec(), tail)
+          (m.platform, m.x.as_ref().unwrap().also.to_vec(), format!("{tail} {}", m.body))
         })
         .collect()
     };
