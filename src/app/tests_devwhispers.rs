@@ -105,3 +105,80 @@ fn the_account_keeps_its_own_empty_line() {
   assert_eq!(empty_says(&mut a), own);
   assert!(a.older.is_empty(), "an account's permissions are the account's to sort out");
 }
+
+// ---- sending with no heatsync login: the device's own twitch sign-in carries the whisper (net/whispersend.rs)
+
+fn typed(a: &mut App, s: &str) {
+  a.line.set_text(s.into());
+  a.send();
+}
+
+fn whispers_out(rx: &mut tokio::sync::mpsc::UnboundedReceiver<NetCmd>) -> Vec<String> {
+  drained(rx)
+    .into_iter()
+    .filter_map(|c| match c {
+      NetCmd::Social(crate::net::social::Cmd::WhisperSend { login, text, .. }) => Some(format!("{login} {text}")),
+      NetCmd::Social(crate::net::social::Cmd::DmSend { login, .. }) => Some(format!("dm {login}")),
+      _ => None,
+    })
+    .collect()
+}
+
+fn last_said(a: &App) -> String {
+  a.tabs[a.active].view.last_msg().map(|m| m.body.to_string()).unwrap_or_default()
+}
+
+#[test]
+fn a_twitch_sign_in_alone_sends_a_whisper() {
+  let (mut a, mut rx) = app();
+  a.on_grant(Platform::Twitch, Some("me_dev".into()));
+  drained(&mut rx);
+  typed(&mut a, "/w alice hello there");
+  assert_eq!(whispers_out(&mut rx), ["alice hello there"], "the send goes out with no heatsync login");
+  assert_eq!(a.whisper.timeline.len(), 1);
+}
+
+#[test]
+fn no_sign_in_at_all_sends_nothing_and_says_how_in() {
+  let (mut a, mut rx) = app();
+  typed(&mut a, "/w alice hello");
+  assert!(whispers_out(&mut rx).is_empty());
+  assert!(last_said(&a).contains("log in"));
+  assert!(a.whisper.timeline.is_empty(), "no row for a send that never started");
+}
+
+#[test]
+fn a_dm_is_still_heatsync_only() {
+  let (mut a, mut rx) = app();
+  a.on_grant(Platform::Twitch, Some("me_dev".into()));
+  drained(&mut rx);
+  typed(&mut a, "/dm alice hello");
+  assert!(whispers_out(&mut rx).is_empty());
+}
+
+// a failed send is the red row with its retry; a sign-in short of the permission also lights the one ctrl-l ask
+#[test]
+fn a_send_refused_for_the_permission_is_a_red_row_and_asks_once() {
+  let (mut a, mut rx) = app();
+  a.on_grant(Platform::Twitch, Some("me_dev".into()));
+  typed(&mut a, "/w alice hello");
+  drained(&mut rx);
+  let key = a.whisper.timeline.iter().next().unwrap().key;
+  a.on_net(NetEvent::WhisperSent { key, res: Err(whisper::Fail::Scope) });
+  assert_eq!(a.older, [Platform::Twitch], "ctrl-l carries the ask");
+  let w = a.whisper.timeline.iter().next().unwrap().clone();
+  assert!(matches!(w.status, whisper::Status::Failed(whisper::Fail::Scope)));
+  let m = whisper::message(&w, false, 0);
+  assert!(m.has(crate::model::message::flag::ALERT), "the failed row wears the red fill");
+  assert!(m.body.contains(t("app.reapprove")));
+  // enter on the row sends it again
+  a.whisper_activate();
+}
+
+#[test]
+fn a_twitch_sign_in_alone_may_whisper_and_none_may_not() {
+  let (mut a, _rx) = app();
+  assert!(!a.can_whisper());
+  a.on_grant(Platform::Twitch, Some("me_dev".into()));
+  assert!(a.can_whisper());
+}

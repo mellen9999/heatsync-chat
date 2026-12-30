@@ -566,8 +566,11 @@ impl App {
     }
     rows.push((Act::Mention, t("app.pop.mention").into()));
     // whispers and dms are account things; a kick or youtube chatter is reached through the account behind them
-    if self.me.is_some() {
+    // a twitch whisper also goes with this machine's twitch sign-in alone (no heatsync login)
+    if self.me.is_some() || (w.platform == Platform::Twitch && self.can_whisper()) {
       rows.push((Act::Whisper, t("app.pop.whisper").into()));
+    }
+    if self.me.is_some() {
       rows.push((Act::Dm, t("app.pop.dm").into()));
     }
     let key = filter::ukey(Some(w.platform), &w.login);

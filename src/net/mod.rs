@@ -91,6 +91,7 @@ mod twitch_sets;
 pub mod update;
 pub mod upload;
 mod variants;
+mod whispersend;
 mod youtube;
 pub(crate) mod ytdel;
 
@@ -907,8 +908,9 @@ pub enum Cmd {
   Held(held::Cmd),
   // a #tag's hover card (signed in: whether you follow it)
   TagCard(Box<str>),
-  // who you follow that is live (heatsync); signed out, the follows kept on this device (by id) are the ones read
-  Following(Vec<Box<str>>),
+  // who you follow that is live (heatsync); signed out, the follows kept on this device (by id) are the ones read. the
+  // channels kept by name only (model::localwatch) are read in either case
+  Following(Vec<Box<str>>, Vec<(Platform, Box<str>)>),
   // your twitch follows, the live ones marked (heatsync): /import
   Import,
   // which of these twitch people (id, login) have a heatsync account: public, no login sent
@@ -1337,8 +1339,8 @@ async fn main(mut rx: mpsc::UnboundedReceiver<Cmd>, out: Out) {
       Cmd::TagCard(tag) => {
         let _ = sess_tx.send(session::Cmd::TagCard(tag));
       }
-      Cmd::Following(authors) => {
-        let _ = sess_tx.send(session::Cmd::Following(authors));
+      Cmd::Following(authors, watch) => {
+        let _ = sess_tx.send(session::Cmd::Following(authors, watch));
       }
       Cmd::Import => {
         let _ = sess_tx.send(session::Cmd::Import);

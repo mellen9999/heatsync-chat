@@ -91,7 +91,7 @@ pub enum Cmd {
   Nuke(Vec<super::modact::Req>, String),
   Clip(Box<str>, Box<str>),
   Held(super::held::Cmd),
-  Following(Vec<Box<str>>),
+  Following(Vec<Box<str>>, Vec<(Platform, Box<str>)>),
   Import,
   Blocked(Box<str>, super::blocked::Op),
   Modes(Box<str>, crate::model::modes::Set),
@@ -385,8 +385,8 @@ pub async fn run(
         Some(Cmd::TagCard(tag)) => {
           tokio::spawn(super::tag_card(st.http.clone(), st.token.clone(), tag, st.out.clone()));
         }
-        Some(Cmd::Following(authors)) => {
-          tokio::spawn(super::following::run(st.http.clone(), st.token.clone(), authors, st.out.clone()));
+        Some(Cmd::Following(authors, watch)) => {
+          tokio::spawn(super::following::run(st.http.clone(), st.token.clone(), authors, watch, st.out.clone()));
         }
         Some(Cmd::Import) => {
           tokio::spawn(super::import::run(st.http.clone(), st.token.clone(), st.twitch_g.clone(), st.out.clone()));
@@ -414,6 +414,15 @@ pub async fn run(
         }
         Some(Cmd::Tools(chan, op)) => {
           tokio::spawn(super::modtools::run(st.http.clone(), st.token.clone(), chan, op, st.out.clone()));
+        }
+        // a whisper with no heatsync login goes from this machine to twitch (whispersend.rs); anything else is heatsync's
+        Some(Cmd::Social(super::social::Cmd::WhisperSend { key, login, id, text })) if st.token.is_none() => {
+          if st.twitch_g.has() {
+            tokio::spawn(super::whispersend::run(st.sealed.clone(), st.twitch_g.clone(), key, login, id, text, st.out.clone()));
+          } else {
+            let c = super::social::Cmd::WhisperSend { key, login, id, text };
+            tokio::spawn(super::social::run(st.http.clone(), None, c, st.out.clone()));
+          }
         }
         Some(Cmd::Social(c)) => {
           tokio::spawn(super::social::run(st.http.clone(), st.token.clone(), c, st.out.clone()));

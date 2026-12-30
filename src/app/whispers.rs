@@ -355,6 +355,10 @@ impl App {
       _ => None,
     };
     let Some(w) = self.whisper.timeline.settle(key, status, who).cloned() else { return };
+    // the sign-in held was made before whispers were asked for: ctrl-l carries the one ask, once
+    if self.me.is_none() && w.status == Status::Failed(whisper::Fail::Scope) {
+      self.older(Platform::Twitch);
+    }
     self.put_row(&w);
     // you wrote to them from their conversation: you have read what is there
     if w.status == Status::Sent && w.who.via == Via::Heatsync && self.kind() == Kind::Whispers {
@@ -434,6 +438,8 @@ impl App {
       }
     } else {
       match &self.me {
+        // no heatsync login: this machine's twitch sign-in carries the whisper (net/whispersend.rs)
+        None if self.can_whisper() => {}
         None => return self.say(need_login()),
         // a kick-only or youtube-only login: the twitch sign-in (with the whispers permission) is one step away
         Some(m) if m.twitch_id.is_none() => {
@@ -475,6 +481,15 @@ impl App {
     }
     self.input_dirty = true;
     self.wake();
+  }
+
+  // may a twitch whisper be sent from here: a heatsync login that carries twitch, or (none held) this machine's own
+  // twitch sign-in. a dm is the account's alone
+  pub(super) fn can_whisper(&self) -> bool {
+    match &self.me {
+      Some(m) => m.twitch_id.is_some(),
+      None => self.sendas.on(Platform::Twitch).is_some(),
+    }
   }
 
   // the platform a dm's name is looked up on: this tab's, twitch when it has none (as /follow does)
