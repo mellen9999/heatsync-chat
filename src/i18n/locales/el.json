@@ -1517,6 +1517,7 @@
  "net1.stv.retry": "το 7tv δεν είναι προσβάσιμο, νέα προσπάθεια",
  "net1.stv.unreachable": "το 7tv δεν είναι προσβάσιμο",
  "net1.yt.chat_disabled": "το chat είναι κλειστό σε αυτό το stream youtube",
+ "net1.yt.duplicate": "αυτή η γραμμή ήδη αποστέλλεται",
  "net1.yt.needs_permission": "το youtube θέλει άδεια για ανάρτηση ως εσύ — πάτα ctrl-l → επίτρεψε ανάρτηση στο youtube",
  "net1.yt.not_linked": "σύνδεσε πρώτα το youtube — πάτα ctrl-l → σύνδεση youtube",
  "net1.yt.not_live": "αυτό το κανάλι youtube δεν είναι live τώρα",

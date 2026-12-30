@@ -1507,6 +1507,7 @@
  "net1.stv.retry": "無法連線 7tv，正在重試",
  "net1.stv.unreachable": "無法連線 7tv",
  "net1.yt.chat_disabled": "此 youtube 直播已關閉聊天",
+ "net1.yt.duplicate": "這一行已經在傳送了",
  "net1.yt.needs_permission": "youtube 需要權限才能以你的身分發文 — 按 ctrl-l → 允許 youtube 發文",
  "net1.yt.not_linked": "請先綁定 youtube — 按 ctrl-l → 綁定 youtube",
  "net1.yt.not_live": "該 youtube 頻道目前未開播",

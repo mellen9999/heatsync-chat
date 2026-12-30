@@ -1517,6 +1517,7 @@
  "net1.stv.retry": "7tv niet bereikbaar, opnieuw proberen",
  "net1.stv.unreachable": "7tv niet bereikbaar",
  "net1.yt.chat_disabled": "chat staat uit op deze youtube-stream",
+ "net1.yt.duplicate": "die regel is al onderweg",
  "net1.yt.needs_permission": "youtube heeft toestemming nodig om als jou te posten — druk ctrl-l → youtube-posten toestaan",
  "net1.yt.not_linked": "koppel eerst youtube — druk ctrl-l → koppel youtube",
  "net1.yt.not_live": "dat youtube-kanaal is nu niet live",

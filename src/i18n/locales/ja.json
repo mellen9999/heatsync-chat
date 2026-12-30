@@ -1507,6 +1507,7 @@
  "net1.stv.retry": "7tv に接続できません、再試行中",
  "net1.stv.unreachable": "7tv に接続できません",
  "net1.yt.chat_disabled": "この youtube 配信ではチャットがオフです",
+ "net1.yt.duplicate": "その行はすでに送信中です",
  "net1.yt.needs_permission": "youtube にあなたとして投稿する権限が必要 — ctrl-l → youtube 投稿を許可",
  "net1.yt.not_linked": "先に youtube を連携 — ctrl-l → youtube を連携",
  "net1.yt.not_live": "その youtube チャンネルは現在配信中ではありません",

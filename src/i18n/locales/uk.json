@@ -1527,6 +1527,7 @@
  "net1.stv.retry": "7tv недоступний, пробую ще",
  "net1.stv.unreachable": "7tv недоступний",
  "net1.yt.chat_disabled": "чат вимкнено на цьому стрімі youtube",
+ "net1.yt.duplicate": "цей рядок уже надсилається",
  "net1.yt.needs_permission": "youtube потрібен дозвіл постити від твого імені — натисни ctrl-l → дозволити постинг у youtube",
  "net1.yt.not_linked": "спершу прив’яжи youtube — натисни ctrl-l → прив’язати youtube",
  "net1.yt.not_live": "цей канал youtube зараз не в ефірі",

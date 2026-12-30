@@ -1517,6 +1517,7 @@
  "net1.stv.retry": "kan ikke nå 7tv, prøver igen",
  "net1.stv.unreachable": "kan ikke nå 7tv",
  "net1.yt.chat_disabled": "chatten er slået fra på denne youtube-stream",
+ "net1.yt.duplicate": "den linje er allerede på vej ud",
  "net1.yt.needs_permission": "youtube skal have tilladelse til at poste som dig — tryk ctrl-l → tillad youtube-posting",
  "net1.yt.not_linked": "forbind først youtube — tryk ctrl-l → forbind youtube",
  "net1.yt.not_live": "den youtube-kanal er ikke live lige nu",

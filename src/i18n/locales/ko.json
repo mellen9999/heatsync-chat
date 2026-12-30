@@ -1507,6 +1507,7 @@
  "net1.stv.retry": "7tv에 연결 불가, 다시 시도 중",
  "net1.stv.unreachable": "7tv에 연결 불가",
  "net1.yt.chat_disabled": "이 youtube 방송은 채팅이 꺼져 있음",
+ "net1.yt.duplicate": "그 줄은 이미 전송 중입니다",
  "net1.yt.needs_permission": "youtube에 내 이름으로 포스트할 권한이 필요함 — ctrl-l → youtube 포스팅 허용",
  "net1.yt.not_linked": "먼저 youtube 연결 — ctrl-l → youtube 연결",
  "net1.yt.not_live": "그 youtube 채널은 지금 라이브가 아님",

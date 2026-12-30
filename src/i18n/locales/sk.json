@@ -1527,6 +1527,7 @@
  "net1.stv.retry": "7tv je nedostupné, skúšam znova",
  "net1.stv.unreachable": "7tv je nedostupné",
  "net1.yt.chat_disabled": "chat je na tomto youtube streame vypnutý",
+ "net1.yt.duplicate": "ten riadok už odchádza",
  "net1.yt.needs_permission": "youtube potrebuje oprávnenie publikovať ako ty — stlač ctrl-l → povoliť publikovanie na youtube",
  "net1.yt.not_linked": "najskôr prepoj youtube — stlač ctrl-l → prepojiť youtube",
  "net1.yt.not_live": "ten youtube kanál teraz nevysiela",

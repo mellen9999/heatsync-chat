@@ -1517,6 +1517,7 @@
  "net1.stv.retry": "7tv ei tavoitettavissa, yritetään uudelleen",
  "net1.stv.unreachable": "7tv ei tavoitettavissa",
  "net1.yt.chat_disabled": "chat on pois päältä tällä youtube-streamilla",
+ "net1.yt.duplicate": "tuo rivi on jo lähdössä",
  "net1.yt.needs_permission": "youtube tarvitsee luvan postata nimissäsi — paina ctrl-l → salli youtube-postaus",
  "net1.yt.not_linked": "yhdistä youtube ensin — paina ctrl-l → yhdistä youtube",
  "net1.yt.not_live": "tuo youtube-kanava ei ole livenä juuri nyt",

@@ -1517,6 +1517,7 @@
  "net1.stv.retry": "7tv तक नहीं पहुँच पा रहे, फिर कोशिश कर रहे हैं",
  "net1.stv.unreachable": "7tv तक नहीं पहुँच पा रहे",
  "net1.yt.chat_disabled": "इस youtube स्ट्रीम पर चैट बंद है",
+ "net1.yt.duplicate": "वह पंक्ति पहले से भेजी जा रही है",
  "net1.yt.needs_permission": "youtube को तुम्हारे नाम से पोस्ट करने की अनुमति चाहिए — ctrl-l → youtube पोस्टिंग की अनुमति दो",
  "net1.yt.not_linked": "पहले youtube लिंक करो — ctrl-l → youtube लिंक करो",
  "net1.yt.not_live": "वो youtube चैनल अभी लाइव नहीं है",

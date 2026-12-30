@@ -1527,6 +1527,7 @@
  "net1.stv.retry": "7tv nu poate fi accesat, se reîncearcă",
  "net1.stv.unreachable": "7tv nu poate fi accesat",
  "net1.yt.chat_disabled": "chatul e oprit pe acest stream youtube",
+ "net1.yt.duplicate": "rândul acela deja se trimite",
  "net1.yt.needs_permission": "youtube are nevoie de permisiune să posteze în numele tău — apasă ctrl-l → permite postarea pe youtube",
  "net1.yt.not_linked": "conectează mai întâi youtube — apasă ctrl-l → conectează youtube",
  "net1.yt.not_live": "canalul youtube acela nu e live acum",

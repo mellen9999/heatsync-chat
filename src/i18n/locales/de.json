@@ -1517,6 +1517,7 @@
  "net1.stv.retry": "7tv nicht erreichbar, neuer Versuch",
  "net1.stv.unreachable": "7tv nicht erreichbar",
  "net1.yt.chat_disabled": "der Chat ist bei diesem youtube-Stream ausgeschaltet",
+ "net1.yt.duplicate": "diese zeile geht schon raus",
  "net1.yt.needs_permission": "youtube braucht die Erlaubnis, als du zu posten — drücke ctrl-l → allow youtube posting",
  "net1.yt.not_linked": "verknüpfe zuerst youtube — drücke ctrl-l → link youtube",
  "net1.yt.not_live": "dieser youtube-Kanal ist gerade nicht live",

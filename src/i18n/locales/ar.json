@@ -1557,6 +1557,7 @@
  "net1.stv.retry": "تعذّر الوصول إلى 7tv، إعادة المحاولة",
  "net1.stv.unreachable": "تعذّر الوصول إلى 7tv",
  "net1.yt.chat_disabled": "الدردشة متوقفة في بث youtube هذا",
+ "net1.yt.duplicate": "هذا السطر قيد الإرسال بالفعل",
  "net1.yt.needs_permission": "youtube يحتاج إذنًا للنشر باسمك — اضغط ctrl-l ← السماح بالنشر على youtube",
  "net1.yt.not_linked": "اربط youtube أولًا — اضغط ctrl-l ← ربط youtube",
  "net1.yt.not_live": "قناة youtube هذه ليست مباشرة الآن",

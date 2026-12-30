@@ -1517,6 +1517,7 @@
  "net1.stv.retry": "hindi maabot ang 7tv, sinusubukan ulit",
  "net1.stv.unreachable": "hindi maabot ang 7tv",
  "net1.yt.chat_disabled": "patay ang chat sa youtube stream na ito",
+ "net1.yt.duplicate": "papalabas na ang linyang iyon",
  "net1.yt.needs_permission": "kailangan ng youtube ng pahintulot para mag-post bilang ikaw — pindutin ang ctrl-l → payagan ang pag-post sa youtube",
  "net1.yt.not_linked": "i-link muna ang youtube — pindutin ang ctrl-l → i-link ang youtube",
  "net1.yt.not_live": "hindi live ngayon ang youtube channel na iyon",

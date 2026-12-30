@@ -1507,6 +1507,7 @@
  "net1.stv.retry": "tak dapat capai 7tv, mencuba lagi",
  "net1.stv.unreachable": "tak dapat capai 7tv",
  "net1.yt.chat_disabled": "sembang dimatikan pada strim youtube ini",
+ "net1.yt.duplicate": "baris itu sudah sedang dihantar",
  "net1.yt.needs_permission": "youtube perlukan kebenaran untuk siar sebagai anda — tekan ctrl-l → benarkan siaran youtube",
  "net1.yt.not_linked": "pautkan youtube dahulu — tekan ctrl-l → pautkan youtube",
  "net1.yt.not_live": "saluran youtube itu tidak live sekarang",

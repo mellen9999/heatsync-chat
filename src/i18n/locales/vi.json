@@ -1507,6 +1507,7 @@
  "net1.stv.retry": "không kết nối được 7tv, đang thử lại",
  "net1.stv.unreachable": "không kết nối được 7tv",
  "net1.yt.chat_disabled": "chat đã tắt trên luồng youtube này",
+ "net1.yt.duplicate": "dòng đó đang được gửi rồi",
  "net1.yt.needs_permission": "youtube cần quyền đăng bài thay bạn — nhấn ctrl-l → cho phép đăng lên youtube",
  "net1.yt.not_linked": "hãy liên kết youtube trước — nhấn ctrl-l → liên kết youtube",
  "net1.yt.not_live": "kênh youtube đó hiện không live",

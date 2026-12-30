@@ -1527,6 +1527,7 @@
  "net1.stv.retry": "לא ניתן להגיע ל-7tv, מנסה שוב",
  "net1.stv.unreachable": "לא ניתן להגיע ל-7tv",
  "net1.yt.chat_disabled": "הצ'אט כבוי ב-stream הזה של youtube",
+ "net1.yt.duplicate": "השורה הזו כבר בדרך",
  "net1.yt.needs_permission": "youtube צריך הרשאה לפרסם בשמך — לחץ ctrl-l → אשר פרסום ב-youtube",
  "net1.yt.not_linked": "קשר את youtube תחילה — לחץ ctrl-l → קשר youtube",
  "net1.yt.not_live": "ערוץ youtube הזה לא בלייב כרגע",

@@ -1507,6 +1507,7 @@
  "net1.stv.retry": "เชื่อมต่อ 7tv ไม่ได้ กำลังลองใหม่",
  "net1.stv.unreachable": "เชื่อมต่อ 7tv ไม่ได้",
  "net1.yt.chat_disabled": "สตรีม youtube นี้ปิดแชทอยู่",
+ "net1.yt.duplicate": "บรรทัดนั้นกำลังส่งอยู่แล้ว",
  "net1.yt.needs_permission": "youtube ต้องได้รับอนุญาตให้โพสต์แทนคุณ — กด ctrl-l → อนุญาตการโพสต์ youtube",
  "net1.yt.not_linked": "เชื่อม youtube ก่อน — กด ctrl-l → เชื่อม youtube",
  "net1.yt.not_live": "ช่อง youtube นั้นไม่ได้ไลฟ์อยู่ตอนนี้",

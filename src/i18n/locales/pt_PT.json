@@ -1517,6 +1517,7 @@
  "net1.stv.retry": "não dá para chegar ao 7tv, a tentar de novo",
  "net1.stv.unreachable": "não dá para chegar ao 7tv",
  "net1.yt.chat_disabled": "o chat está desligado nesta stream do youtube",
+ "net1.yt.duplicate": "essa linha já está a ser enviada",
  "net1.yt.needs_permission": "o youtube precisa de permissão para publicar como tu — carrega ctrl-l → permitir publicar no youtube",
  "net1.yt.not_linked": "associa primeiro o youtube — carrega ctrl-l → link youtube",
  "net1.yt.not_live": "esse canal do youtube não está em direto agora",

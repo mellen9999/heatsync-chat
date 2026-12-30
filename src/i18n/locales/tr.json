@@ -1517,6 +1517,7 @@
  "net1.stv.retry": "7tv'ye ulaşılamıyor, tekrar deneniyor",
  "net1.stv.unreachable": "7tv'ye ulaşılamıyor",
  "net1.yt.chat_disabled": "bu youtube yayınında sohbet kapalı",
+ "net1.yt.duplicate": "o satır zaten gönderiliyor",
  "net1.yt.needs_permission": "youtube'un senin adına paylaşmak için izne ihtiyacı var — ctrl-l → youtube paylaşımına izin ver",
  "net1.yt.not_linked": "önce youtube'u bağla — ctrl-l → youtube bağla",
  "net1.yt.not_live": "o youtube kanalı şu an canlı değil",

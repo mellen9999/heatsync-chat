@@ -1527,6 +1527,7 @@
  "net1.stv.retry": "brak połączenia z 7tv, próbuję ponownie",
  "net1.stv.unreachable": "brak połączenia z 7tv",
  "net1.yt.chat_disabled": "czat jest wyłączony na tym streamie youtube",
+ "net1.yt.duplicate": "ta linia już wychodzi",
  "net1.yt.needs_permission": "youtube potrzebuje zgody na pisanie jako ty — naciśnij ctrl-l → zezwól na publikowanie na youtube",
  "net1.yt.not_linked": "najpierw połącz youtube — naciśnij ctrl-l → połącz youtube",
  "net1.yt.not_live": "ten kanał youtube nie jest teraz na żywo",

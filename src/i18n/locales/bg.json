@@ -1517,6 +1517,7 @@
  "net1.stv.retry": "няма връзка с 7tv, опитвам пак",
  "net1.stv.unreachable": "няма връзка с 7tv",
  "net1.yt.chat_disabled": "чатът е изключен на този youtube стрийм",
+ "net1.yt.duplicate": "този ред вече се изпраща",
  "net1.yt.needs_permission": "youtube иска разрешение да пише като теб — натисни ctrl-l → разреши публикуване в youtube",
  "net1.yt.not_linked": "първо свържи youtube — натисни ctrl-l → свържи youtube",
  "net1.yt.not_live": "този youtube канал не е на живо в момента",

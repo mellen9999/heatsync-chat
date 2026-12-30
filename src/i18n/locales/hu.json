@@ -1517,6 +1517,7 @@
  "net1.stv.retry": "a 7tv nem érhető el, újrapróbálás",
  "net1.stv.unreachable": "a 7tv nem érhető el",
  "net1.yt.chat_disabled": "ezen a youtube adáson ki van kapcsolva a chat",
+ "net1.yt.duplicate": "az a sor már úton van",
  "net1.yt.needs_permission": "a youtube-hoz engedély kell a nevedben posztoláshoz — nyomd meg: ctrl-l → youtube posztolás engedélyezése",
  "net1.yt.not_linked": "előbb kösd össze a youtube-ot — nyomd meg: ctrl-l → youtube összekötése",
  "net1.yt.not_live": "az a youtube csatorna most nem él",

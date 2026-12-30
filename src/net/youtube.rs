@@ -26,8 +26,13 @@ pub fn body(chan: &str, text: &str, send: Option<&str>) -> Value {
 }
 
 // what to tell the user for a failure, from the server's `error_code` (or the bare http status)
-pub fn explain(code: Option<&str>, status: u16) -> String {
+pub fn explain(code: Option<&str>, status: u16, detail: Option<&str>) -> String {
   match code {
+    // youtube refused this line and the route carries its own reason: said as youtube said it, one line, cut short
+    Some("rejected") if detail.is_some_and(|d| !d.trim().is_empty()) => {
+      let d: String = detail.unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ").chars().take(80).collect();
+      f("net1.yt.send_failed", &[("why", &d)])
+    }
     Some("not_linked") => t("net1.yt.not_linked").into(),
     Some("needs_post_permission") => t("net1.yt.needs_permission").into(),
     Some("not_live") => t("net1.yt.not_live").into(),
@@ -36,6 +41,7 @@ pub fn explain(code: Option<&str>, status: u16) -> String {
     Some("rate_limited") => t("net1.slow_down").into(),
     Some("rejected") => t("net1.yt.rejected").into(),
     Some("upstream") => t("net1.yt.upstream").into(),
+    Some("duplicate") => t("net1.yt.duplicate").into(),
     _ => f("net1.yt.send_failed", &[("why", &http::plain_status(status))]),
   }
 }
@@ -73,7 +79,11 @@ pub async fn send(
   if code.is_none() {
     http::lapsed(status);
   }
-  Err(Refused { why: explain(code, status), unsent: never_went(code), link: never_went(code) })
+  Err(Refused {
+    why: explain(code, status, v.get("detail").and_then(Value::as_str)),
+    unsent: never_went(code),
+    link: never_went(code),
+  })
 }
 
 // the refusals that leave the line unsent and its words worth giving back (the server's: a youtube that
@@ -112,8 +122,9 @@ mod tests {
       "rate_limited",
       "rejected",
       "upstream",
+      "duplicate",
     ] {
-      let s = explain(Some(code), 400);
+      let s = explain(Some(code), 400, None);
       assert!(!s.starts_with("couldn't send"), "{code} fell through");
       assert_eq!(s, s.to_lowercase(), "{code}: lowercase");
       assert!(!s.ends_with('.'), "{code}: no trailing period");
@@ -123,16 +134,35 @@ mod tests {
   #[test]
   fn missing_permission_points_at_the_account_menu() {
     assert_eq!(
-      explain(Some("needs_post_permission"), 403),
+      explain(Some("needs_post_permission"), 403, None),
       "youtube needs permission to post as you — press ctrl-l → allow youtube posting"
     );
   }
 
   #[test]
   fn unknown_failures_stay_plain() {
-    assert_eq!(explain(None, 401), "couldn't send: you're logged out, log in again (ctrl-l)");
-    assert_eq!(explain(Some("???"), 500), "couldn't send: heatsync is having trouble, try again soon");
-    assert_eq!(explain(None, 502), "couldn't send: heatsync is having trouble, try again soon");
+    assert_eq!(explain(None, 401, None), "couldn't send: you're logged out, log in again (ctrl-l)");
+    assert_eq!(explain(Some("???"), 500, None), "couldn't send: heatsync is having trouble, try again soon");
+    assert_eq!(explain(None, 502, None), "couldn't send: heatsync is having trouble, try again soon");
+  }
+
+  // youtube's own reason for a line it refused (a blocked word, members only, a ban) is what the person needs
+  #[test]
+  fn a_refused_line_says_youtubes_own_reason_when_the_route_gives_one() {
+    assert_eq!(explain(Some("rejected"), 400, Some("Subscribers-only mode")), "couldn't send: Subscribers-only mode");
+    // none, empty or a runaway reason: the plain refusal, the words never dumped whole
+    let plain = explain(Some("rejected"), 400, None);
+    assert_eq!(explain(Some("rejected"), 400, Some("  ")), plain);
+    assert!(explain(Some("rejected"), 400, Some(&"x".repeat(400))).chars().count() < 140);
+    // a reason rides only a refusal: a known code keeps its own sentence
+    assert_eq!(explain(Some("not_live"), 400, Some("whatever")), explain(Some("not_live"), 400, None));
+  }
+
+  // the same send came twice: the route says it is already going out, and that is no failure of the line
+  #[test]
+  fn a_duplicate_send_says_it_is_already_going_out() {
+    assert_eq!(explain(Some("duplicate"), 409, None), "that line is already going out");
+    assert!(!never_went(Some("duplicate")));
   }
 
   #[test]
