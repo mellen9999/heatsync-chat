@@ -173,7 +173,7 @@ impl Tip {
   }
 
   // an emote the viewer's switches hide: its name and its category, never its picture (nothing is fetched)
-  pub fn hidden(name: &str, word: &'static str, anchor: (i32, i32)) -> Self {
+  pub fn hidden(name: &str, word: &str, anchor: (i32, i32)) -> Self {
     let mut t = Self::new(name, "", false, (None, None), true, anchor, &[]);
     (t.label, t.chip) = (word.into(), Chip::Outline(theme::stub_ink(word)));
     t

@@ -382,7 +382,7 @@ fn a_struck_chip_still_switches_in_and_out_on_a_plain_click() {
   assert_eq!(lit(&app), [true, false, false], "and leaves again");
 }
 
-// resting on a chip says what a click does, once, until the pointer leaves; a struck chip says nothing new
+// resting on a chip says what a click does, once, until the pointer leaves
 #[test]
 fn resting_on_a_chip_says_click_sends_here_only_and_ctrl_shift_adds() {
   let (mut app, _rx) = boot_three();
@@ -402,6 +402,39 @@ fn resting_on_a_chip_says_click_sends_here_only_and_ctrl_shift_adds() {
   app.input_hover();
   app.tip_hover();
   assert!(app.tip.as_ref().unwrap().says(crate::i18n::t("app.sendto.hint_only")), "the only one on");
+}
+
+// a struck chip says why in plain words on hover: a youtube channel off air says so, a platform the account is not on says how
+// to link it. a plain chip keeps its click words
+#[test]
+fn resting_on_a_struck_chip_says_why_it_cannot_be_sent_on() {
+  let (mut app, _rx) = boot_three();
+  let key: Box<str> = app.tabs[app.active].sources.iter().find(|s| s.0 == Platform::Youtube).unwrap().1.clone();
+  app.on_net(NetEvent::YtStatus { key, status: "not-live".into() });
+  app.lapsed.insert(Platform::Kick);
+  app.input_dirty = true;
+  app.redraw();
+  let rest = |app: &mut App, i: usize| {
+    app.pointer = (1, 1);
+    app.input_hover();
+    app.tip_hover();
+    let r = app.hover.legs[i];
+    app.pointer = (r.x + r.w / 2, r.y + r.h / 2);
+    app.input_hover();
+    app.tip_hover();
+  };
+  rest(&mut app, 2);
+  assert!(app.tip.as_ref().expect("a card for the struck [Y]").says(crate::i18n::t("app.net.yt_not_live")));
+  rest(&mut app, 1);
+  assert!(
+    app
+      .tip
+      .as_ref()
+      .expect("a card for the struck [K]")
+      .says(&crate::i18n::f("app.input.not_linked", &[("platform", "kick")]))
+  );
+  rest(&mut app, 0);
+  assert!(app.tip.as_ref().unwrap().says(crate::i18n::t("app.sendto.hint_only")), "a plain chip keeps its words");
 }
 
 // the pointer on a chip lights it (white behind black), and a chip flipping moves nothing: the text stays put

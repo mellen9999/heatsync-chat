@@ -276,13 +276,24 @@ impl App {
     true
   }
 
-  // what resting on chip `i` says: the channel and what a click does there. none on a struck chip (it keeps no new words)
-  pub(super) fn leg_hint(&self, i: usize) -> Option<(String, &'static str)> {
+  // why a struck chip cannot be sent on, in plain words: a youtube channel off air says so; a platform the account
+  // is not on says how to link it (words that already exist, in every locale)
+  fn struck_why(&self, t: &Tab, i: usize) -> String {
+    let (p, key) = (t.sources[i].0, &*t.sources[i].1);
+    if p == Platform::Youtube && self.yt_off.contains(&*key.to_ascii_lowercase()) && !self.unable().contains(&p.name())
+    {
+      return crate::i18n::t("app.net.yt_not_live").to_owned();
+    }
+    f("app.input.not_linked", &[("platform", p.name())])
+  }
+
+  // what resting on chip `i` says: the channel and what a click does there; on a struck chip, why the line cannot go there
+  pub(super) fn leg_hint(&self, i: usize) -> Option<(String, String)> {
     let t = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.multi())?;
     let chips = self.leg_chips();
     let (_, on, struck, _) = chips.get(i)?;
     if *struck {
-      return None;
+      return Some((t.leg_name(i), self.struck_why(t, i)));
     }
     let alone = chips.iter().filter(|c| c.1).count() == 1;
     let key = match (*on, alone) {
@@ -290,7 +301,7 @@ impl App {
       (true, false) => "app.sendto.hint_remove",
       _ => "app.sendto.hint_add",
     };
-    Some((t.leg_name(i), crate::i18n::t(key)))
+    Some((t.leg_name(i), crate::i18n::t(key).to_owned()))
   }
 
   // the pointer on a chip: its card (the emote popup's text-only form). true = the card is for a chip
@@ -298,11 +309,11 @@ impl App {
     let Some((name, word)) = self.tip_free().then(|| self.over_leg()).flatten().and_then(|i| self.leg_hint(i)) else {
       return false;
     };
-    if self.tip.as_ref().is_some_and(|t| t.is(&name, "", &[], &[]) && t.says(word)) {
+    if self.tip.as_ref().is_some_and(|t| t.is(&name, "", &[], &[]) && t.says(&word)) {
       return true;
     }
     self.hide_tip();
-    self.tip = Some(crate::ui::tip::Tip::hidden(&name, word, self.pointer));
+    self.tip = Some(crate::ui::tip::Tip::hidden(&name, &word, self.pointer));
     self.tip_repaint();
     true
   }
