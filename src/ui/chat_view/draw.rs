@@ -3,6 +3,7 @@
 use super::fill;
 use super::layout::layout_row;
 use super::{Anim, ChatView, Frame, MARK_W, NameAnim, TICK_SCENE_MS, TICK_SMOOTH_MS};
+
 use crate::emotes::mods::Fx;
 use crate::emotes::motion::{Affine, Pose};
 use crate::images::{Images, ImgId};
@@ -14,6 +15,18 @@ use crate::ui::res::Res;
 use crate::ui::text::{Ink, Span, Text, TextLayout};
 use crate::ui::{name_art, theme, union};
 use parley::PositionedLayoutItem;
+
+impl NameAnim {
+  // ms until this name wants its next frame: a picture paint when its picture turns (never faster than the display
+  // cap), motion effects at the cap, a scene alone at its own step
+  fn tick_ms(&self) -> u32 {
+    match self.pic {
+      Some((_, flip)) => flip.max(TICK_SMOOTH_MS),
+      None if self.smooth => TICK_SMOOTH_MS,
+      None => TICK_SCENE_MS,
+    }
+  }
+}
 
 // the letter of a name's picture that is not here: colored text in a 1px box of that color, on black
 pub(super) fn stand_in(c: &mut Canvas, text: &mut Text, r: Rect, ch: char, ink: u32, clip: Rect) {
