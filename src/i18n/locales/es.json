@@ -2058,6 +2058,7 @@
  "settings.tour.skip": "saltar",
  "settings.tour.slash.line1": "en el cuadro de abajo aparece una lista.",
  "settings.tour.slash.line2": "/help lista todas las teclas.",
+ "settings.tour.slash.line3": "para enviar, pulsa ctrl-l. no hace falta cuenta.",
  "settings.tour.slash.title": "escribe / para ver comandos",
  "settings.updates.label": "buscar actualizaciones",
  "settings.updates.tip": "busca una versión nueva en github cada pocas horas; un botón ↑ en la barra de pestañas la instala con un clic",

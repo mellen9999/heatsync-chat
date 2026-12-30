@@ -2070,6 +2070,7 @@
  "settings.tour.skip": "sari peste",
  "settings.tour.slash.line1": "în câmpul din josul ecranului apare o listă.",
  "settings.tour.slash.line2": "/help listează toate tastele.",
+ "settings.tour.slash.line3": "pentru a trimite, apasă ctrl-l. nu ai nevoie de cont.",
  "settings.tour.slash.title": "scrie / pentru comenzi",
  "settings.updates.label": "caută actualizări",
  "settings.updates.tip": "caută o versiune nouă pe github la câteva ore; un buton ↑ pe bara de taburi o instalează dintr-un click",

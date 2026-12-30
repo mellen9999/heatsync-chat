@@ -77,7 +77,7 @@ pub const CARDS: [Card; 7] = [
   },
   Card {
     title: "settings.tour.slash.title",
-    lines: &["settings.tour.slash.line1", "settings.tour.slash.line2"],
+    lines: &["settings.tour.slash.line1", "settings.tour.slash.line2", "settings.tour.slash.line3"],
     rows: NO_ROWS,
     see_through: false,
   },

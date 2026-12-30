@@ -2211,6 +2211,7 @@ settings.tour.settings.title	68067b08	1fb5ca23
 settings.tour.skip	416b7bc2	72668194
 settings.tour.slash.line1	b9a11551	a1e5d88a
 settings.tour.slash.line2	996d1822	dba5c500
+settings.tour.slash.line3	c9ce14bc	8fd0ba42
 settings.tour.slash.title	c6355a93	527b8397
 settings.type_start.label	9343ab06	d39fb7cc
 settings.type_start.tip	84cf4b22	fe8d072e

@@ -133,7 +133,7 @@ fn a_held_leg_names_its_own_platform_sign_in_and_youtube_needs_the_account() {
   type_and_send(&mut app, "again");
   let id2 = out(&mut rx)[0].2.clone();
   held(&mut app, &id2, Youtube, "@abc", Why::Out);
-  assert_eq!(notices(&app, "youtube sending needs a heatsync login"), 1);
+  assert_eq!(notices(&app, "youtube sending needs a heatsync login (ctrl-l)"), 1);
 }
 
 // a login in hand that heatsync has not vouched for yet: twitch's leg waits and the line says heatsync is slow,

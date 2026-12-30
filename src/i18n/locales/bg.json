@@ -2058,6 +2058,7 @@
  "settings.tour.skip": "пропусни",
  "settings.tour.slash.line1": "в полето долу изскача списък.",
  "settings.tour.slash.line2": "/help показва всички клавиши.",
+ "settings.tour.slash.line3": "за да пишеш, натисни ctrl-l. не е нужен акаунт.",
  "settings.tour.slash.title": "напиши / за команди",
  "settings.updates.label": "провери за обновявания",
  "settings.updates.tip": "търси нова версия в github на няколко часа; бутон ↑ в лентата с табове я инсталира с един клик",

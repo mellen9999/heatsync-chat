@@ -2046,6 +2046,7 @@
  "settings.tour.skip": "ข้าม",
  "settings.tour.slash.line1": "ในช่องพิมพ์ด้านล่าง จะมีรายการเด้งขึ้นมา",
  "settings.tour.slash.line2": "/help แสดงทุกปุ่ม",
+ "settings.tour.slash.line3": "กด ctrl-l เพื่อส่ง ไม่ต้องมีบัญชี",
  "settings.tour.slash.title": "พิมพ์ / เพื่อดูคำสั่ง",
  "settings.updates.label": "ตรวจหาอัปเดต",
  "settings.updates.tip": "ตรวจหาเวอร์ชันใหม่บน github ทุกไม่กี่ชั่วโมง ปุ่ม ↑ บนแถบแท็บติดตั้งได้ในคลิกเดียว",

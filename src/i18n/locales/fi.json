@@ -2058,6 +2058,7 @@
  "settings.tour.skip": "ohita",
  "settings.tour.slash.line1": "alareunan kentässä lista ponnahtaa esiin.",
  "settings.tour.slash.line2": "/help listaa kaikki näppäimet.",
+ "settings.tour.slash.line3": "lähettääksesi paina ctrl-l. tiliä ei tarvita.",
  "settings.tour.slash.title": "kirjoita / komentoja varten",
  "settings.updates.label": "tarkista päivitykset",
  "settings.updates.tip": "etsi uutta versiota githubista muutaman tunnin välein; välilehtipalkin ↑-nappi asentaa sen yhdellä klikkauksella",

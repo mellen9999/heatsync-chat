@@ -2058,6 +2058,7 @@
  "settings.tour.skip": "hoppa över",
  "settings.tour.slash.line1": "i rutan längst ner dyker en lista upp.",
  "settings.tour.slash.line2": "/help listar alla tangenter.",
+ "settings.tour.slash.line3": "för att skicka, tryck ctrl-l. inget konto behövs.",
  "settings.tour.slash.title": "skriv / för kommandon",
  "settings.updates.label": "sök efter uppdateringar",
  "settings.updates.tip": "leta efter en ny version på github var några timmar; en ↑-knapp i flikraden installerar den med ett klick",

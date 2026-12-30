@@ -2070,6 +2070,7 @@
  "settings.tour.skip": "pomiń",
  "settings.tour.slash.line1": "w polu na dole wyskakuje lista.",
  "settings.tour.slash.line2": "/help wypisuje każdy klawisz.",
+ "settings.tour.slash.line3": "aby wysłać, naciśnij ctrl-l. konto nie jest potrzebne.",
  "settings.tour.slash.title": "wpisz / dla komend",
  "settings.updates.label": "sprawdzaj aktualizacje",
  "settings.updates.tip": "szuka nowej wersji na github co kilka godzin; przycisk ↑ na pasku kart instaluje ją jednym kliknięciem",

@@ -2070,6 +2070,7 @@
  "settings.tour.skip": "пропустити",
  "settings.tour.slash.line1": "у полі внизу з’являється список.",
  "settings.tour.slash.line2": "/help показує всі клавіші.",
+ "settings.tour.slash.line3": "щоб писати, натисни ctrl-l. акаунт не потрібен.",
  "settings.tour.slash.title": "пиши / для команд",
  "settings.updates.label": "перевіряти оновлення",
  "settings.updates.tip": "шукати нову версію на github кожні кілька годин; кнопка ↑ у смузі вкладок встановлює її одним кліком",

@@ -2058,6 +2058,7 @@
  "settings.tour.skip": "geç",
  "settings.tour.slash.line1": "alttaki kutuda bir liste açılır.",
  "settings.tour.slash.line2": "/help tüm tuşları listeler.",
+ "settings.tour.slash.line3": "göndermek için ctrl-l'ye bas. hesap gerekmez.",
  "settings.tour.slash.title": "komutlar için / yaz",
  "settings.updates.label": "güncellemeleri denetle",
  "settings.updates.tip": "birkaç saatte bir github'da yeni sürüm arar; sekme çubuğundaki ↑ düğmesi tek tıkla kurar",

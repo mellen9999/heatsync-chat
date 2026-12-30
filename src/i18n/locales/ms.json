@@ -2046,6 +2046,7 @@
  "settings.tour.skip": "langkau",
  "settings.tour.slash.line1": "dalam kotak di bawah, satu senarai muncul.",
  "settings.tour.slash.line2": "/help senaraikan setiap kekunci.",
+ "settings.tour.slash.line3": "untuk menghantar, tekan ctrl-l. tiada akaun diperlukan.",
  "settings.tour.slash.title": "taip / untuk arahan",
  "settings.updates.label": "semak kemas kini",
  "settings.updates.tip": "cari versi baharu di github setiap beberapa jam; butang ↑ pada bar tab memasangnya dengan satu klik",

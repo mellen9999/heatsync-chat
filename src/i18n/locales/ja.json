@@ -2046,6 +2046,7 @@
  "settings.tour.skip": "スキップ",
  "settings.tour.slash.line1": "下の入力欄でリストが開きます。",
  "settings.tour.slash.line2": "/help ですべてのキーを表示。",
+ "settings.tour.slash.line3": "送信は ctrl-l。アカウント不要。",
  "settings.tour.slash.title": "/ でコマンド入力",
  "settings.updates.label": "アップデートを確認",
  "settings.updates.tip": "数時間ごとに github で新バージョンを確認。タブバーの ↑ ボタンでワンクリックでインストール",

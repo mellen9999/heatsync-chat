@@ -2058,6 +2058,7 @@
  "settings.tour.skip": "छोड़ें",
  "settings.tour.slash.line1": "नीचे के बॉक्स में एक सूची खुलती है।",
  "settings.tour.slash.line2": "/help हर की की सूची देता है।",
+ "settings.tour.slash.line3": "भेजने के लिए ctrl-l दबाएँ। खाते की ज़रूरत नहीं।",
  "settings.tour.slash.title": "कमांड के लिए / टाइप करें",
  "settings.updates.label": "अपडेट जाँचो",
  "settings.updates.tip": "हर कुछ घंटों में github पर नया संस्करण देखो; टैब बार का ↑ बटन एक क्लिक में इंस्टॉल करता है",

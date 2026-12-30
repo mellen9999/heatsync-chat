@@ -2058,6 +2058,7 @@
  "settings.tour.skip": "kihagyás",
  "settings.tour.slash.line1": "az alsó mezőben felugrik egy lista.",
  "settings.tour.slash.line2": "a /help minden billentyűt kilistáz.",
+ "settings.tour.slash.line3": "küldéshez nyomd meg a ctrl-l-t. fiók nem kell.",
  "settings.tour.slash.title": "írj / jelet a parancsokhoz",
  "settings.updates.label": "frissítések keresése",
  "settings.updates.tip": "néhány óránként új verziót keres a githubon; a tabsáv ↑ gombja egy kattintással telepíti",

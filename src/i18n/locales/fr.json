@@ -2058,6 +2058,7 @@
  "settings.tour.skip": "passer",
  "settings.tour.slash.line1": "dans la zone en bas, une liste apparaît.",
  "settings.tour.slash.line2": "/help liste toutes les touches.",
+ "settings.tour.slash.line3": "pour envoyer, appuie sur ctrl-l. aucun compte requis.",
  "settings.tour.slash.title": "tape / pour les commandes",
  "settings.updates.label": "chercher des mises à jour",
  "settings.updates.tip": "cherche une nouvelle version sur github toutes les quelques heures ; un bouton ↑ dans la barre d'onglets l'installe en un clic",

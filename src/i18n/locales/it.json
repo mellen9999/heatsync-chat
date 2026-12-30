@@ -2058,6 +2058,7 @@
  "settings.tour.skip": "salta",
  "settings.tour.slash.line1": "nella casella in basso compare una lista.",
  "settings.tour.slash.line2": "/help elenca tutti i tasti.",
+ "settings.tour.slash.line3": "per scrivere, premi ctrl-l. non serve un account.",
  "settings.tour.slash.title": "scrivi / per i comandi",
  "settings.updates.label": "controlla aggiornamenti",
  "settings.updates.tip": "cerca una nuova versione su github ogni poche ore; un pulsante ↑ nella barra dei tab la installa con un clic",

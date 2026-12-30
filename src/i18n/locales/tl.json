@@ -2058,6 +2058,7 @@
  "settings.tour.skip": "laktawan",
  "settings.tour.slash.line1": "sa kahon sa ibaba, may lalabas na listahan.",
  "settings.tour.slash.line2": "ililista ng /help ang lahat ng key.",
+ "settings.tour.slash.line3": "para magpadala, pindutin ang ctrl-l. hindi kailangan ng account.",
  "settings.tour.slash.title": "i-type ang / para sa mga command",
  "settings.updates.label": "tingnan kung may update",
  "settings.updates.tip": "naghahanap ng bagong bersyon sa github kada ilang oras; ang ↑ button sa tab bar ay nag-i-install nito sa isang click",

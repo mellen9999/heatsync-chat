@@ -2046,6 +2046,7 @@
  "settings.tour.skip": "건너뛰기",
  "settings.tour.slash.line1": "맨 아래 입력창에 입력하면 목록이 뜸.",
  "settings.tour.slash.line2": "/help로 모든 키 보기.",
+ "settings.tour.slash.line3": "보내려면 ctrl-l을 누르세요. 계정은 필요 없습니다.",
  "settings.tour.slash.title": "/ 를 입력하면 명령어",
  "settings.updates.label": "업데이트 확인",
  "settings.updates.tip": "몇 시간마다 github에서 새 버전 확인; 탭 바의 ↑ 버튼으로 한 번에 설치",

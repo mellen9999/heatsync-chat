@@ -2058,6 +2058,7 @@
  "settings.tour.skip": "overslaan",
  "settings.tour.slash.line1": "in het vak onderaan verschijnt een lijst.",
  "settings.tour.slash.line2": "/help toont alle toetsen.",
+ "settings.tour.slash.line3": "om te sturen, druk op ctrl-l. geen account nodig.",
  "settings.tour.slash.title": "typ / voor commando's",
  "settings.updates.label": "controleer op updates",
  "settings.updates.tip": "zoek elke paar uur op github naar een nieuwe versie; een ↑-knop op de tabbalk installeert hem met één klik",

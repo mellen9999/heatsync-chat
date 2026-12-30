@@ -2046,6 +2046,7 @@
  "settings.tour.skip": "跳过",
  "settings.tour.slash.line1": "在底部的输入框里，会弹出一个列表。",
  "settings.tour.slash.line2": "/help 列出所有按键。",
+ "settings.tour.slash.line3": "按 ctrl-l 即可发送，无需账号。",
  "settings.tour.slash.title": "输入 / 使用命令",
  "settings.updates.label": "检查更新",
  "settings.updates.tip": "每隔几小时在 github 查找新版本；标签栏上的 ↑ 按钮可一键安装",

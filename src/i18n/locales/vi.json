@@ -2046,6 +2046,7 @@
  "settings.tour.skip": "bỏ qua",
  "settings.tour.slash.line1": "trong ô ở dưới cùng, một danh sách hiện lên.",
  "settings.tour.slash.line2": "/help liệt kê mọi phím.",
+ "settings.tour.slash.line3": "để gửi, nhấn ctrl-l. không cần tài khoản.",
  "settings.tour.slash.title": "gõ / để dùng lệnh",
  "settings.updates.label": "kiểm tra cập nhật",
  "settings.updates.tip": "tìm phiên bản mới trên github vài giờ một lần; nút ↑ trên thanh tab cài nó chỉ bằng một cú bấm",

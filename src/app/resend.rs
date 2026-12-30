@@ -65,7 +65,8 @@ impl App {
     let Refusal { send, platform, chan, why } = r;
     // out: twitch and kick can be signed in to just to send, so the words say which; youtube needs the account
     let line = match (why, platform) {
-      (Why::Out, Platform::Youtube) => t("net1.grant.youtube").to_owned(),
+      // the key follows the words, as the twitch and kick lines carry it in theirs; the key is no language's
+      (Why::Out, Platform::Youtube) => format!("{} (ctrl-l)", t("net1.grant.youtube")),
       (Why::Out, p) => f("net1.sign_in_send", &[("platform", p.name())]),
       (Why::Checking, _) => t("net1.checking_send").to_owned(),
     };

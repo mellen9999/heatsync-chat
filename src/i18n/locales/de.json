@@ -2058,6 +2058,7 @@
  "settings.tour.skip": "überspringen",
  "settings.tour.slash.line1": "im Feld unten öffnet sich eine Liste.",
  "settings.tour.slash.line2": "/help listet alle Tasten.",
+ "settings.tour.slash.line3": "zum Senden ctrl-l drücken. kein Konto nötig.",
  "settings.tour.slash.title": "tippe / für Befehle",
  "settings.updates.label": "nach updates suchen",
  "settings.updates.tip": "sucht alle paar Stunden auf github nach einer neuen Version; ein ↑-Button in der Tab-Leiste installiert sie mit einem Klick",

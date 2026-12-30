@@ -2058,6 +2058,7 @@
  "settings.tour.skip": "spring over",
  "settings.tour.slash.line1": "i feltet nederst popper en liste op.",
  "settings.tour.slash.line2": "/help viser alle taster.",
+ "settings.tour.slash.line3": "for at sende, tryk ctrl-l. ingen konto nødvendig.",
  "settings.tour.slash.title": "skriv / for kommandoer",
  "settings.updates.label": "søg efter opdateringer",
  "settings.updates.tip": "led efter en ny version på github hver få timer; en ↑-knap på fanebjælken installerer den med ét klik",

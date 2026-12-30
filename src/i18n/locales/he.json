@@ -2070,6 +2070,7 @@
  "settings.tour.skip": "דלג",
  "settings.tour.slash.line1": "בתיבה שלמטה, צץ רשימה.",
  "settings.tour.slash.line2": "/help מציג כל מקש.",
+ "settings.tour.slash.line3": "כדי לשלוח, לחץ ctrl-l. אין צורך בחשבון.",
  "settings.tour.slash.title": "הקלד / לפקודות",
  "settings.updates.label": "בדוק עדכונים",
  "settings.updates.tip": "חפש גרסה חדשה ב-github כל כמה שעות; כפתור ↑ בסרגל הלשוניות מתקין אותה בקליק אחד",

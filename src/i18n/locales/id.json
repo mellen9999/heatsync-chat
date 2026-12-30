@@ -2046,6 +2046,7 @@
  "settings.tour.skip": "lewati",
  "settings.tour.slash.line1": "di kotak bawah, sebuah daftar muncul.",
  "settings.tour.slash.line2": "/help mendaftar semua tombol.",
+ "settings.tour.slash.line3": "untuk mengirim, tekan ctrl-l. tanpa akun.",
  "settings.tour.slash.title": "ketik / untuk perintah",
  "settings.updates.label": "cek pembaruan",
  "settings.updates.tip": "cari versi baru di github tiap beberapa jam; tombol ↑ di bar tab memasangnya dengan satu klik",

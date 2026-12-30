@@ -2070,6 +2070,7 @@
  "settings.tour.skip": "preskočiť",
  "settings.tour.slash.line1": "v poli dole sa zobrazí zoznam.",
  "settings.tour.slash.line2": "/help vypíše všetky klávesy.",
+ "settings.tour.slash.line3": "na odoslanie stlač ctrl-l. účet nie je potrebný.",
  "settings.tour.slash.title": "napíš / pre príkazy",
  "settings.updates.label": "kontrolovať aktualizácie",
  "settings.updates.tip": "každých pár hodín hľadá novú verziu na githube; tlačidlo ↑ v lište kariet ju nainštaluje jedným klikom",

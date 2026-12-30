@@ -2058,6 +2058,7 @@
  "settings.tour.skip": "παράλειψη",
  "settings.tour.slash.line1": "στο πλαίσιο κάτω, ανοίγει μια λίστα.",
  "settings.tour.slash.line2": "το /help δείχνει κάθε πλήκτρο.",
+ "settings.tour.slash.line3": "για αποστολή, πάτα ctrl-l. δεν χρειάζεται λογαριασμός.",
  "settings.tour.slash.title": "γράψε / για εντολές",
  "settings.updates.label": "έλεγχος ενημερώσεων",
  "settings.updates.tip": "ψάχνει νέα έκδοση στο github κάθε λίγες ώρες· ένα κουμπί ↑ στη μπάρα καρτελών την εγκαθιστά με ένα κλικ",
