@@ -272,6 +272,7 @@ app.kickfollows.done	f8baa0db	c414dedc
 app.kickfollows.done_missed	03c98191	1edbb361
 app.kickfollows.looking	6e84e864	a04f473a
 app.kickfollows.none	da067fc7	c81daeff
+app.kickfollows.watched	6871ac0f	f114071e
 app.link.none	c9038ab2	16d112a0
 app.logged_in_as	f8f52aa3	9e592c3b
 app.logged_in_as_on	6812eda9	72be5d2f
