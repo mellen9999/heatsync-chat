@@ -5,6 +5,7 @@ one section per tag, newest first, from the commit subjects. a release needs its
 ## 0.4.88 · 2026-12-30
 
 - feat(marks): twitch, kick and youtube draw as their own logos in place of [T] [K] [Y], a send to several chats wears each chat's logo, and [H] is gone. youtube's icon shows only on a line with a valid video, and a click on it opens the video
+- feat(marks): a line wears the logo of each chat the server names, the message box's twitch and kick chips and the tab card wear theirs, and a hover on a logo names the platform
 - feat(send): a click on a channel chip sends to that channel alone; ctrl, shift or cmd + click adds or takes one out; resting on a chip says so, in every language
 - feat(follows): channels you follow by name only (twitch and kick, no heatsync account) get went-live and switched-to lines with no login, in a list kept on this device that a login never takes off. /follow on a channel heatsync has no account for keeps it there
 - feat(follows): paste a /kickfollows line to add those kick channels to the follow list kept here: never sent to a room, never removes a follow. a kick name heatsync has no account for is kept by name for its live lines and counted as watched, not missed
