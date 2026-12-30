@@ -638,6 +638,8 @@ pub struct App {
   local_follows: crate::model::localfollow::List,
   // names of the last /kickfollows line that went past the lookup cap, told with the answer
   kick_over: usize,
+  // channels followed by name only, for live lines (localwatch.rs)
+  local_watch: crate::model::localwatch::List,
   local_saved: crate::model::localsaved::List,
   // the feed tags followed on this device while signed out (tags.rs)
   local_tags: crate::model::localtags::List,
@@ -964,6 +966,7 @@ impl App {
       sendas: sendas::SendAs::default(),
       local_follows: store::read(follow::LOCAL).map(|t| crate::model::localfollow::List::parse(&t)).unwrap_or_default(),
       kick_over: 0,
+      local_watch: store::read(follow::WATCH).map(|t| crate::model::localwatch::List::parse(&t)).unwrap_or_default(),
       local_saved: localsaved::load(),
       local_tags: tags::load(),
       post_keys: store::read_capped(crate::model::postkeys::FILE, crate::model::postkeys::FILE_MAX)

@@ -198,7 +198,7 @@ fn lists_asked_again_by_a_push_are_one_request_per_gap() {
   let (mut app, mut asked, _) = boot();
   sent(&mut asked);
   let blocked = |c: &Cmd| matches!(c, Cmd::Emote(EmoteCmd::Blocked));
-  let follows = |c: &Cmd| matches!(c, Cmd::Following(_));
+  let follows = |c: &Cmd| matches!(c, Cmd::Following(..));
   for _ in 0..300 {
     frame(&mut app, json!({"type": "follows:changed"}));
     frame(&mut app, json!({"type": "emote:blocked", "hash": "ab"}));
@@ -234,7 +234,7 @@ fn a_socket_that_comes_back_reads_the_account_again() {
   app.on_net(NetEvent::HsUp);
   let got = sent(&mut asked);
   let n = |f: fn(&Cmd) -> bool| got.iter().filter(|c| f(c)).count();
-  assert_eq!(n(|c| matches!(c, Cmd::Following(_))), 1, "follows");
+  assert_eq!(n(|c| matches!(c, Cmd::Following(..))), 1, "follows");
   assert_eq!(n(|c| matches!(c, Cmd::Emote(EmoteCmd::Blocked))), 1, "blocked emotes");
   assert_eq!(n(|c| matches!(c, Cmd::Lists)), 1, "mutes and blocks");
   assert_eq!(n(|c| matches!(c, Cmd::Social(social::Cmd::SeenGet))), 1, "read marks");
@@ -256,7 +256,7 @@ fn a_socket_that_comes_back_reads_the_account_again() {
   assert!(
     sent(&mut asked).iter().all(|c| !matches!(
       c,
-      Cmd::Following(_) | Cmd::Lists | Cmd::Social(_) | Cmd::Sender(..) | Cmd::Emote(EmoteCmd::Blocked)
+      Cmd::Following(..) | Cmd::Lists | Cmd::Social(_) | Cmd::Sender(..) | Cmd::Emote(EmoteCmd::Blocked)
     )),
     "signed out reads nothing of an account"
   );

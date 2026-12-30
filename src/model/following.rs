@@ -216,6 +216,42 @@ impl Follows {
   }
 }
 
+// the live ones among channels kept by name only (model::localwatch), from one live-status answer: heatsync names who is
+// live and, on a newer server, the game. a row has no viewers, title or start (the answer holds none)
+pub fn watched(p: Platform, live: &[Box<str>], games: &super::live_dots::Facts) -> Vec<Live> {
+  live
+    .iter()
+    .filter(|k| match p {
+      Platform::Twitch => ident::twitch_room(k),
+      Platform::Kick => ident::kick_slug(k),
+      Platform::Youtube => false,
+    })
+    .map(|k| Live {
+      name: k.clone(),
+      game: games.games.get(&(p, k.clone())).cloned().unwrap_or_default(),
+      title: "".into(),
+      viewers: 0,
+      since: None,
+      legs: vec![(p, k.clone())],
+    })
+    .collect()
+}
+
+// `extra` rows join `rows`, a channel already there keeps the row it has (the account's or the id list's knows more)
+pub fn merge(rows: Vec<Live>, extra: Vec<Live>) -> Vec<Live> {
+  let mut f = Follows::default();
+  for l in rows {
+    f.put(l);
+  }
+  for l in extra {
+    if f.at(&l).is_none() {
+      f.put(l);
+    }
+  }
+  f.sort();
+  f.rows
+}
+
 // 1.2k, 12k, 1.3m
 pub fn compact(n: u64) -> String {
   match n {
@@ -402,5 +438,25 @@ mod tests {
       l
     });
     assert_eq!(detail(&bare.unwrap(), now), "");
+  }
+
+  #[test]
+  fn the_live_ones_among_channels_kept_by_name_are_rows_with_the_game_when_it_is_told() {
+    let mut facts = super::super::live_dots::Facts::default();
+    facts.games.insert((Platform::Kick, "some-slug".into()), "Chess".into());
+    let rows = watched(Platform::Kick, &["some-slug".into(), "bad name".into()], &facts);
+    assert_eq!(rows.len(), 1);
+    assert_eq!((&*rows[0].name, &*rows[0].game, rows[0].viewers), ("some-slug", "Chess", 0));
+    assert_eq!(rows[0].legs, [(Platform::Kick, "some-slug".into())]);
+    assert!(watched(Platform::Youtube, &["x".into()], &facts).is_empty());
+    assert_eq!(&*watched(Platform::Twitch, &["a_b".into()], &facts)[0].game, "", "an older server names no game");
+  }
+
+  #[test]
+  fn kept_by_name_rows_join_the_list_and_never_replace_a_row_it_already_has() {
+    let have = parse(Some(&json!([live("twitch", "shroud", 900)])));
+    let extra = watched(Platform::Twitch, &["shroud".into(), "other_one".into()], &Default::default());
+    let all = merge(have, extra);
+    assert_eq!(all.iter().map(|r| (&*r.name, r.viewers)).collect::<Vec<_>>(), [("shroud", 900), ("other_one", 0)]);
   }
 }

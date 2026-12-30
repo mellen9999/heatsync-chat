@@ -7,6 +7,7 @@ use crate::model::card::shadow_id;
 use crate::model::cardlinks;
 use crate::model::ident;
 use crate::model::localfollow::Add;
+use crate::model::localwatch::Add as WAdd;
 use crate::model::message::Platform;
 use crate::net::Cmd;
 use crate::net::social::{self, FollowFail};
@@ -14,6 +15,8 @@ use crate::store;
 
 // the follows kept on this device while signed out
 pub(super) const LOCAL: &str = "localfollows";
+// the channels followed by name only, for live lines (model/localwatch.rs)
+pub(super) const WATCH: &str = "localwatch";
 
 impl App {
   // /follow <name>, /unfollow <name>: on this tab's platform (twitch when it has none)
@@ -47,6 +50,10 @@ impl App {
   // id it is kept under comes from the card, the line's own id, or what the list already holds for the name; a
   // name none of those know is asked of heatsync once
   fn follow_local(&mut self, platform: Platform, login: Box<str>, uid: &str, want: bool) {
+    // one kept by name only has no id: it is its own list's to take off
+    if !want && self.local_watch.has(platform, &login) {
+      return self.watch_set(platform, &login, false);
+    }
     let carded = match self.cards.get(platform, &login) {
       Some(Load::Done(i)) => i.profile_id.clone(),
       _ => None,
@@ -68,10 +75,40 @@ impl App {
     }
     match id {
       Ok(id) => self.local_follow_set(platform, &login, &id, true),
+      // heatsync has no account for them: the channel is still followed here, for its live lines (twitch and kick)
+      Err(FollowFail::NotOnHeatsync) if matches!(platform, Platform::Twitch | Platform::Kick) => {
+        self.watch_set(platform, &login, true)
+      }
       Err(FollowFail::NotOnHeatsync) => self.say(f("app.follow.not_on_heatsync", &[("login", &login)])),
       Err(FollowFail::Limited) => self.say(t("app.follow.limited")),
       Err(_) => self.say(t("app.follow.misc")),
     }
+  }
+
+  // a channel kept by name only, for its went-live and switched lines (model/localwatch.rs): on this machine, no
+  // account, no id. a login to heatsync takes none of them off
+  pub(super) fn watch_set(&mut self, platform: Platform, login: &str, want: bool) {
+    let line = if want {
+      match self.local_watch.add(platform, login) {
+        WAdd::Added => f("app.follow.on_device", &[("login", login)]),
+        WAdd::Have => f("app.follow.already", &[("login", login)]),
+        WAdd::Full => t("app.follow.local_full").into(),
+        WAdd::Bad => t("app.follow.misc").into(),
+      }
+    } else if self.local_watch.remove(platform, login) {
+      f("app.follow.undone", &[("login", login)])
+    } else {
+      f("app.follow.not_following", &[("login", login)])
+    };
+    self.watch_kept_changed();
+    self.say(line);
+  }
+
+  // the list changed (or was filled by a paste): it is kept on disk and read again
+  pub(super) fn watch_kept_changed(&mut self) {
+    let _ = store::write(WATCH, &self.local_watch.text());
+    self.following_watch_changed();
+    self.wake();
   }
 
   fn local_follow_set(&mut self, platform: Platform, login: &str, id: &str, want: bool) {

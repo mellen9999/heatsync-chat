@@ -151,12 +151,13 @@ impl App {
       return;
     }
     self.following.asked = Some(now);
-    self.net.send(Cmd::Following(self.device_authors()));
+    self.net.send(Cmd::Following(self.device_authors(), self.local_watch.entries().to_vec()));
   }
 
-  // who the list is read for: the account, or (signed out) the follows kept on this device
+  // who the list is read for: the account, or (signed out) the follows kept on this device. channels kept by name
+  // only (localwatch.rs) are read with either
   pub(super) fn reads_following(&self) -> bool {
-    self.me.is_some() || !self.local_follows.is_empty()
+    self.me.is_some() || !self.local_follows.is_empty() || !self.local_watch.is_empty()
   }
 
   // signed out, the ids of the follows kept on this device (the read is public, by id); signed in, none
@@ -171,7 +172,7 @@ impl App {
   pub(super) fn following_ask_now(&mut self) {
     if self.me.is_some() {
       self.following.asked = Some(Instant::now());
-      self.net.send(Cmd::Following(Vec::new()));
+      self.net.send(Cmd::Following(Vec::new(), self.local_watch.entries().to_vec()));
     }
   }
 
@@ -201,11 +202,21 @@ impl App {
 
   // the follows kept on this device changed (signed out): the live list is asked again for the new set, and with
   // none left it is empty
+  // the channels kept by name only changed (localwatch.rs): the list is read again, signed in or not
+  pub(super) fn following_watch_changed(&mut self) {
+    self.following.fetched = None;
+    self.following.asked = None;
+    self.following_arm();
+    if self.screen_is(Page::Following) {
+      self.following_ask();
+    }
+  }
+
   pub(super) fn following_kept_changed(&mut self) {
     if self.me.is_some() {
       return;
     }
-    if self.local_follows.is_empty() {
+    if !self.reads_following() {
       return self.following_reset();
     }
     self.following.fetched = None;
@@ -316,7 +327,7 @@ impl App {
         self.following.fetched = Some(Instant::now());
         // signed out the answer carries no count: it is the device's own list
         if self.me.is_none() {
-          self.following.count = Some(self.local_follows.entries().len() as u64);
+          self.following.count = Some((self.local_follows.entries().len() + self.local_watch.entries().len()) as u64);
         }
       }
       // the list we have stays: the screen says it could not be refreshed
@@ -416,6 +427,7 @@ impl App {
 mod tests {
   use super::*;
   use crate::net::NetEvent;
+  use crate::net::social::FollowFail;
   use serde_json::json;
 
   fn app() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
@@ -451,7 +463,7 @@ mod tests {
   }
 
   fn asks(asked: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> usize {
-    std::iter::from_fn(|| asked.try_recv().ok()).filter(|c| matches!(c, Cmd::Following(_))).count()
+    std::iter::from_fn(|| asked.try_recv().ok()).filter(|c| matches!(c, Cmd::Following(..))).count()
   }
 
   #[test]
@@ -731,6 +743,52 @@ mod tests {
 
   // signed out: who is live is read for the follows kept on this device, by id; with none kept nothing is asked and
   // the screen says how to follow
+  fn watched(asked: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) -> Vec<Vec<String>> {
+    std::iter::from_fn(|| asked.try_recv().ok())
+      .filter_map(|c| match c {
+        Cmd::Following(_, w) => Some(w.iter().map(|(p, l)| format!("{} {l}", p.name())).collect()),
+        _ => None,
+      })
+      .collect()
+  }
+
+  // a channel heatsync has no account for is still followed on this device, for its live lines: it starts the poll,
+  // rides the ask, survives a login, and goes with /unfollow
+  #[test]
+  fn a_channel_kept_by_name_only_is_read_signed_out_and_signed_in() {
+    let (mut app, mut asked) = app();
+    app.me = None;
+    assert!(app.following_due().is_none(), "nobody kept: no poll");
+    app.on_follow_id(Platform::Kick, "some-slug".into(), Err(FollowFail::NotOnHeatsync));
+    app.on_follow_id(Platform::Twitch, "shroud".into(), Err(FollowFail::NotOnHeatsync));
+    assert!(app.following_due().is_some(), "a watch alone starts the poll");
+    assert_eq!(app.local_watch.entries().len(), 2);
+    assert!(app.local_follows.is_empty(), "no heatsync follow was invented for it");
+    assert_eq!(crate::store::read(super::super::follow::WATCH).as_deref(), Some("kick\tsome-slug\ntwitch\tshroud\n"));
+    app.toggle_following();
+    assert_eq!(watched(&mut asked).last().unwrap(), &["kick some-slug", "twitch shroud"]);
+    // a login to heatsync never takes them off, and the ask still carries them
+    app.me = Some(crate::net::auth::Me {
+      username: "me_dev".into(),
+      platform: "twitch".into(),
+      twitch: None,
+      twitch_id: None,
+      names: vec![],
+      kick: None,
+      youtube: None,
+      packs: vec![],
+    });
+    app.following.asked = None;
+    app.following_ask();
+    assert_eq!(watched(&mut asked).last().unwrap(), &["kick some-slug", "twitch shroud"]);
+    app.me = None;
+    app.follow_slash("shroud", false);
+    assert_eq!(app.local_watch.entries().len(), 1);
+    app.local_watch.remove(Platform::Kick, "some-slug");
+    app.watch_kept_changed();
+    assert!(app.following_due().is_none() || app.screen_is(Page::Following));
+  }
+
   #[test]
   fn signed_out_the_live_list_is_read_for_the_follows_kept_on_this_device() {
     let (mut app, mut asked) = app();
@@ -756,7 +814,7 @@ mod tests {
     app.toggle_following();
     let sent: Vec<Cmd> = std::iter::from_fn(|| asked.try_recv().ok()).collect();
     assert!(
-      sent.iter().any(|c| matches!(c, Cmd::Following(a) if a.len() == 1 && &*a[0] == "abc123")),
+      sent.iter().any(|c| matches!(c, Cmd::Following(a, _) if a.len() == 1 && &*a[0] == "abc123")),
       "asked for the kept id"
     );
     app.on_net(NetEvent::Following(Ok(streams())));
