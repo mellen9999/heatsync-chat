@@ -209,6 +209,7 @@ app.follow.merged	4bd52a91	741e68e9
 app.follow.misc	22031c94	b5ad4678
 app.follow.not_following	ff77e32c	a9651641
 app.follow.not_on_heatsync	95c3f085	1961be22
+app.follow.on_device	e551f083	a11aebfd
 app.follow.undone	284999af	9c5c2d2d
 app.follow.usage_follow	ebe47631	39c1387a
 app.follow.usage_unfollow	c5228d74	ff635fe1
@@ -596,7 +597,7 @@ app.vod.unread	1d2f78fe	d1441e02
 app.whispers.dm_failed	a8bf151b	5d924784
 app.whispers.dm_too_long	26a24f10	d2757908
 app.whispers.empty	50ecac4f	9180c686
-app.whispers.empty_device	37f1801d	bad73272
+app.whispers.empty_device	dabe6989	77472753
 app.whispers.empty_no_twitch	eabf940a	9b9af7f8
 app.whispers.label_dm	5df82d79	19169bcc
 app.whispers.label_whisper	77ebec52	c4cc16a1
