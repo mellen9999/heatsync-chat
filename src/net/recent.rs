@@ -466,4 +466,29 @@ mod tests {
       assert!(matches!(&ev[0], Chat::Msg(m) if m.x.as_ref().is_none_or(|x| x.picks.is_empty())));
     }
   }
+  // nl_kripp 12-30: one `ouhh` (a 31x32 7tv personal emote) came as an `hs` ref carrying the 7tv 1x file and, on the
+  // next line, as a `7tv` ref. On a phone the first drew at half size. Here both are one picture, and it is drawn at the
+  // row's height whatever its pixels, so the file's own size can never make one smaller than the other
+  #[test]
+  fn one_picture_named_two_ways_is_drawn_at_one_height() {
+    const FIXTURE: &str = include_str!("../../tests/fixtures/ouhh-nl_kripp-1230.json");
+    const FILE: &[u8] = include_bytes!("../../tests/fixtures/ouhh-1x.webp");
+    let fx: Value = serde_json::from_str(FIXTURE).unwrap();
+    let raw: Vec<String> = fx["messages"].as_array().unwrap().iter().map(|m| m.as_str().unwrap().to_owned()).collect();
+    let ev = events(&raw, "nl_kripp", &fx["emote_refs"]);
+    let url_of = |i: usize| match &ev[i] {
+      Chat::Msg(m) => {
+        m.x.iter().flat_map(|x| x.picks.iter()).map(|(w, u, _)| (w.to_string(), u.to_string())).collect::<Vec<_>>()
+      }
+      _ => panic!(),
+    };
+    let want = vec![("ouhh".to_string(), "https://cdn.7tv.app/emote/01M6CGE9WFXJS33NK924RB5AAD/1x.webp".to_string())];
+    assert_eq!(url_of(0), want, "the hs ref reads as the picture it names");
+    assert_eq!(url_of(1), want, "and so does the 7tv ref");
+    for row in [28u32, 32, 56, 64] {
+      let d = crate::images::decode::decode(FILE, row).unwrap();
+      assert_eq!(d.h, row, "a 31x32 file fills a {row}px row");
+      assert_eq!(d.w, (31 * row).div_ceil(32), "at its own shape");
+    }
+  }
 }
