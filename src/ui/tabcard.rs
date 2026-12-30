@@ -311,7 +311,8 @@ mod tests {
       images.loaded(id, h, logo::picture(&url, h));
     }
     let (c, r) = drawn(&live_tw, &[None], &mut images);
-    assert!(hued(&c, r) > 40, "twitch's glitch in the head of its block");
+    let glitch = hued(&c, r);
+    assert!(glitch > 40, "twitch's glitch in the head of its block");
     let off = card(Vec::new(), vec![Platform::Kick], State::Known);
     let _ = drawn(&off, &[], &mut images);
     for (id, url, h) in images.take_wanted() {
@@ -322,7 +323,11 @@ mod tests {
     let yt = card(vec![live(Platform::Youtube, "kripp")], Vec::new(), State::Known);
     let (c, r) = drawn(&yt, &[None], &mut images);
     assert!(images.take_wanted().is_empty(), "no youtube picture is asked for");
-    assert!(hued(&c, r) < 20, "[Y] stays a letter (the live dot's soft edge is all the colour there is)");
+    // letters leave only the live dot's soft edge and the letters' own fringes, and how many of those there are
+    // depends on the font the machine drew with (8 here with the system's fonts, 30 with DejaVu alone, as on the
+    // ci runner): a picture would be as hued as twitch's glitch, so the bar is a third of that, not a count
+    let letter = hued(&c, r);
+    assert!(letter * 3 < glitch, "[Y] stays a letter: {letter} hued pixels against twitch's {glitch}");
   }
 
   #[test]
