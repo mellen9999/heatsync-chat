@@ -105,6 +105,25 @@ mod tests {
     assert!(drained(&mut rx).is_empty());
   }
 
+  // the refusal says "sign in with twitch to send, no account needed (ctrl-l)": the menu it points at leads with exactly
+  // that row, and the heatsync-account logins come after it
+  #[test]
+  fn ctrl_l_leads_with_the_no_account_send_row_of_the_open_tab() {
+    let (net, mut rx) = Net::tap();
+    let app = App::new(net, vec!["fo_one".into()], false);
+    drained(&mut rx);
+    let rows = app.login_menu();
+    assert_eq!(rows[0].1, f("app.pop.send_as", &[("platform", "twitch")]), "{rows:?}");
+    assert!(matches!(rows[0].0, crate::app::pop::Act::Device(_)));
+    let first_login = rows.iter().position(|r| matches!(r.0, crate::app::pop::Act::Login(_))).unwrap();
+    assert!(first_login > 0, "{rows:?}");
+    // a tab with no sender platform still offers the account logins first
+    let (net, mut rx) = Net::tap();
+    let app = App::new(net, vec!["yt:@fo_one".into()], false);
+    drained(&mut rx);
+    assert!(matches!(app.login_menu()[0].0, crate::app::pop::Act::Login(_)));
+  }
+
   // a person on kick only, or youtube only, with no twitch sign-in, never sees a twitch login line: twitch is not
   // asked about, and a kick action missing its permission names kick, not twitch
   #[test]

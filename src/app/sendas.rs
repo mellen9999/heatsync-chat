@@ -62,25 +62,28 @@ impl App {
     account.chain(self.sendas.names().map(Box::from)).collect()
   }
 
-  // what the signed-out ctrl-l menu offers besides logging in: the heatsync login rows, then only the platforms
-  // of the open tab to send on without an account (twitch, kick), and sign-out rows for the ones already in
+  // what the signed-out ctrl-l menu offers: first, and pre-selected, the no-account way to send on each platform of the
+  // open tab that has one (twitch, kick): the refusal that sent a person here promised no account. then the heatsync
+  // login rows, then the sign-out rows for the ones already in
   pub(super) fn login_menu(&self) -> Vec<(Act, String)> {
-    let mut rows: Vec<(Act, String)> = [Provider::Twitch, Provider::Kick, Provider::Youtube]
-      .into_iter()
-      .map(|p| (Act::Login(p), p.name().to_owned()))
-      .collect();
     let here = self.tabs.get(self.active).map(|t| &t.sources[..]).unwrap_or_default();
+    let (mut send, mut kept) = (Vec::new(), Vec::new());
     for (p, provider) in SENDERS {
       let name = self.sendas.on(p);
-      if name.is_some() || here.iter().any(|s| s.0 == p) {
-        rows.push(row(p, provider, name));
+      if name.is_none() && here.iter().any(|s| s.0 == p) {
+        send.push(row(p, provider, None));
+      }
+      if name.is_some() {
+        kept.push(row(p, provider, name));
       }
       // a login that lacks permissions: the one combined ask is a row here, never a window that opens by itself
       if name.is_some() && self.older.contains(&p) {
-        rows.push((Act::Device(provider), f("app.pop.allow_more", &[("platform", p.name())])));
+        kept.push((Act::Device(provider), f("app.pop.allow_more", &[("platform", p.name())])));
       }
     }
-    rows
+    let logins =
+      [Provider::Twitch, Provider::Kick, Provider::Youtube].into_iter().map(|p| (Act::Login(p), p.name().to_owned()));
+    send.into_iter().chain(logins).chain(kept).collect()
   }
 
   // a line sent with no heatsync login but a sign-in made to send: its picks (or, once a day, a hello) are filed for a
