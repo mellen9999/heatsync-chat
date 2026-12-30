@@ -2,6 +2,27 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.88 · 2026-12-30
+
+- feat(marks): twitch, kick and youtube draw as their own logos in place of [T] [K] [Y], a send to several chats wears each chat's logo, and [H] is gone. youtube's icon shows only on a line with a valid video, and a click on it opens the video
+- feat(send): a click on a channel chip sends to that channel alone; ctrl, shift or cmd + click adds or takes one out; resting on a chip says so, in every language
+- feat(follows): channels you follow by name only (twitch and kick, no heatsync account) get went-live and switched-to lines with no login, in a list kept on this device that a login never takes off. /follow on a channel heatsync has no account for keeps it there
+- feat(follows): paste a /kickfollows line to add those kick channels to the follow list kept here: never sent to a room, never removes a follow. a kick name heatsync has no account for is kept by name for its live lines and counted as watched, not missed
+- feat(whispers): with no heatsync login, a saved twitch login hears your whispers straight from twitch and sends them the same way, one call from this machine, nothing through heatsync. a failed send is the red row with its retry. a login made before whispers were asked for says to press ctrl-l once; nothing opens by itself and nobody is signed out
+- feat(tabs): resting on a channel tab shows a card: the stream's preview picture, title, category, viewers and uptime for each live channel the tab reads, the rest as one offline line
+- feat(card): follow on twitch, follow on kick and subscribe on youtube on a person's card: plain links to their own page, nothing sent anywhere. a followers-only refusal names the page to follow on
+- feat(chat): a went-live title draws its emotes at chat size, the streamer's own room and the globals. the open room's own emotes load their pictures at idle, so tab on a channel emote draws the picture, not a square
+- feat(settings): the screen runs page by page like the extension: language under system, gift subs and channel point redeems named as everywhere else. the clock row reads timestamps
+- fix(emotes): a file that flips every 20ms is repainted every 20ms, not every 33
+- fix(rows): one stream start is one row: a go-live or switch another platform tells inside ten minutes adds its mark to the row already drawn, no second row and no second popup. two go-lives found by one poll come in the order the streams started
+- fix(rows): a twitch login with no heatsync login reads twitch's live list every 30s, not 90s, and a category set before a channel goes live is a switched-to row, told ahead of the go-live. a stream title keeps twitch's 140 characters
+- fix(kick): a followers-only refusal says how long to have followed ("followers-only mode: you need to have followed for 6 minutes"), in the row and the box
+- fix(send): a youtube send that did not land is a red row every time with the typed words and the reason, shown at once, and a repeated send says it is already going out
+- fix(login): ctrl-l leads with the no-account send row of the open tab, and the log in popup says what a heatsync login really adds. the whisper toast switch is gone, a whisper is always a row; an old settings file that still holds it loads clean
+- fix(chat): a chatter with no colour wears heatsync's palette colour in every chat, a run of spaces shows as one, a sub or first message row starts with its time, a whisper name with no colour wears the palette one, a go-live title's #tags are plated magenta, the time lifts to #bcbcbc on a stripe
+- fix(feed): a picture whose scan has not answered is held, never drawn, until the scan's clean answer lifts the hold
+- fix(card): the card's labels, pronouns, headings, age, followers and seen counts are white like the extension's
+
 ## 0.4.87 · 2026-12-29
 
 - feat(tabs): the edit panel matches the ext: show, send to, move, mute and sub-link rows under the fields, the ext's placeholders and words in every language, and a + under each platform adds a channel. the streamer tools leave the panel (they stay as /status /predictions /summary /announce /poll /prediction and alt-o); the bell is the go-live toast row
