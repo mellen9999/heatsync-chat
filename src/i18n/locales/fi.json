@@ -720,6 +720,7 @@
  "chat2.post.denied": "kirjaudu aikuisena nähdäksesi",
  "chat2.post.edited": "{words} (muokattu)",
  "chat2.post.hidden": "[media piilotettu — {label}]",
+ "chat2.post.checking": "tarkistetaan",
  "chat2.post.hide": "piilota",
  "chat2.post.loading": "ladataan...",
  "chat2.post.retry": "yritä uudelleen",

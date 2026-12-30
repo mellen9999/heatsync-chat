@@ -725,6 +725,7 @@
  "chat2.post.denied": "conectează-te ca adult ca să vezi",
  "chat2.post.edited": "{words} (editat)",
  "chat2.post.hidden": "[media ascuns — {label}]",
+ "chat2.post.checking": "se verifică",
  "chat2.post.hide": "ascunde",
  "chat2.post.loading": "se încarcă...",
  "chat2.post.retry": "reîncearcă",

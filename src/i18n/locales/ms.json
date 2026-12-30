@@ -715,6 +715,7 @@
  "chat2.post.denied": "log masuk sebagai dewasa untuk lihat",
  "chat2.post.edited": "{words} (diedit)",
  "chat2.post.hidden": "[media disorok — {label}]",
+ "chat2.post.checking": "sedang disemak",
  "chat2.post.hide": "sorok",
  "chat2.post.loading": "memuat...",
  "chat2.post.retry": "cuba lagi",

@@ -720,6 +720,7 @@
  "chat2.post.denied": "logga in som vuxen för att visa",
  "chat2.post.edited": "{words} (ändrat)",
  "chat2.post.hidden": "[media dold — {label}]",
+ "chat2.post.checking": "kontrolleras",
  "chat2.post.hide": "dölj",
  "chat2.post.loading": "läser in...",
  "chat2.post.retry": "försök igen",

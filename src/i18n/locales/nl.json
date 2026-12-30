@@ -720,6 +720,7 @@
  "chat2.post.denied": "log in als volwassene om te bekijken",
  "chat2.post.edited": "{words} (bewerkt)",
  "chat2.post.hidden": "[media verborgen — {label}]",
+ "chat2.post.checking": "wordt gecontroleerd",
  "chat2.post.hide": "verberg",
  "chat2.post.loading": "laden...",
  "chat2.post.retry": "opnieuw",

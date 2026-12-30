@@ -725,6 +725,7 @@
  "chat2.post.denied": "увійди як дорослий, щоб побачити",
  "chat2.post.edited": "{words} (ред.)",
  "chat2.post.hidden": "[медіа сховано — {label}]",
+ "chat2.post.checking": "перевіряється",
  "chat2.post.hide": "сховати",
  "chat2.post.loading": "завантаження...",
  "chat2.post.retry": "повторити",

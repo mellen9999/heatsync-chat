@@ -720,6 +720,7 @@
  "chat2.post.denied": "влез като пълнолетен, за да видиш",
  "chat2.post.edited": "{words} (редактирано)",
  "chat2.post.hidden": "[медията е скрита — {label}]",
+ "chat2.post.checking": "проверява се",
  "chat2.post.hide": "скрий",
  "chat2.post.loading": "зарежда се...",
  "chat2.post.retry": "опитай пак",

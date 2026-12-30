@@ -740,6 +740,7 @@
  "chat2.post.denied": "سجّل دخول كبالغ للعرض",
  "chat2.post.edited": "{words} (معدّل)",
  "chat2.post.hidden": "[وسائط مخفية — {label}]",
+ "chat2.post.checking": "قيد الفحص",
  "chat2.post.hide": "إخفاء",
  "chat2.post.loading": "جارٍ التحميل...",
  "chat2.post.retry": "إعادة المحاولة",

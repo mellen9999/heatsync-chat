@@ -715,6 +715,7 @@
  "chat2.post.denied": "以成年人身份登录后查看",
  "chat2.post.edited": "{words}（已编辑）",
  "chat2.post.hidden": "[媒体已隐藏 — {label}]",
+ "chat2.post.checking": "检查中",
  "chat2.post.hide": "隐藏",
  "chat2.post.loading": "加载中...",
  "chat2.post.retry": "重试",

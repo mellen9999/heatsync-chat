@@ -720,6 +720,7 @@
  "chat2.post.denied": "logg inn som voksen for å se",
  "chat2.post.edited": "{words} (redigert)",
  "chat2.post.hidden": "[media skjult — {label}]",
+ "chat2.post.checking": "sjekkes",
  "chat2.post.hide": "skjul",
  "chat2.post.loading": "laster...",
  "chat2.post.retry": "prøv igjen",

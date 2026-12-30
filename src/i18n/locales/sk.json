@@ -725,6 +725,7 @@
  "chat2.post.denied": "na zobrazenie sa prihlás ako dospelý",
  "chat2.post.edited": "{words} (upravené)",
  "chat2.post.hidden": "[médiá skryté — {label}]",
+ "chat2.post.checking": "kontroluje sa",
  "chat2.post.hide": "skryť",
  "chat2.post.loading": "načítavam...",
  "chat2.post.retry": "skús znova",

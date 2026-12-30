@@ -171,6 +171,11 @@ pub struct Hold {
 pub fn held<'a>(cats: impl IntoIterator<Item = &'a str>) -> Option<Hold> {
   let mut first = None;
   for c in cats {
+    // a scan that has not answered (or failed and is being retried) is unknown, and unknown is not clean: held
+    // from every viewer, and the server opens it for nobody, so there is no show
+    if c == "scan_pending" || c == "scan_failed" {
+      return Some(Hold { label: t("chat2.post.checking").into(), can_show: false });
+    }
     if c == "csam" {
       return Some(Hold { label: t("misc.content.blocked").into(), can_show: false });
     }

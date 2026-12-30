@@ -720,6 +720,7 @@
  "chat2.post.denied": "συνδέσου ως ενήλικας για προβολή",
  "chat2.post.edited": "{words} (επεξεργάστηκε)",
  "chat2.post.hidden": "[κρυφό media — {label}]",
+ "chat2.post.checking": "ελέγχεται",
  "chat2.post.hide": "απόκρυψη",
  "chat2.post.loading": "φόρτωση...",
  "chat2.post.retry": "ξανά",

@@ -803,6 +803,7 @@ chat2.pings.bell_default	933b5bde	66a0ac2d
 chat2.pings.bell_off	ab3a8a0a	79591848
 chat2.pings.bell_on	61342fd0	531e7075
 chat2.post.anonymous	d37775ce	77ca9fde
+chat2.post.checking	b6cd2fc1	9097dbbc
 chat2.post.denied	30a953cd	beb37b1d
 chat2.post.edited	dcbc4d96	b3c25626
 chat2.post.hidden	fc246faf	37c82321

@@ -417,7 +417,9 @@ pub fn pic(p: &Post, inline: bool, reveal: Option<Reveal>) -> Option<Pic> {
   if p.media_count == 0 {
     return None;
   }
-  let hold = content::held(p.cats.iter().map(|c| &**c)).or_else(|| {
+  // a post still in moderation (the live frame carries its file) is held like a list's scan_pending one
+  let unscanned = p.pending.then(|| content::Hold { label: t("chat2.post.checking").into(), can_show: false });
+  let hold = unscanned.or_else(|| content::held(p.cats.iter().map(|c| &**c))).or_else(|| {
     (p.withheld && p.media.is_empty())
       .then(|| content::Hold { label: t("chat2.post.tag_media").into(), can_show: true })
   });
@@ -703,6 +705,38 @@ mod tests {
     p.cats = Box::new(["csam".into()]);
     let x = pic(&p, true, Some(Reveal::Open)).unwrap();
     assert_eq!((x.hidden.as_deref(), x.button), (Some("[media hidden — blocked]"), None));
+  }
+
+  // a live new-message frame reaches every viewer with the file in it and moderation_pending (the scan has not
+  // answered); a list holds the file back as media_held scan_pending / scan_failed. neither draws a picture, an
+  // open thread included, and neither has a show button (the server opens a unscanned picture for nobody)
+  #[test]
+  fn a_picture_not_yet_scanned_is_never_drawn_and_has_no_show() {
+    content::set_shown([]);
+    let url = "https://heatsync.org/uploads/c.webp";
+    let live = json!({"base36_id": "4b", "content": "x", "has_media": true, "media_count": 1,
+      "media_url": url, "media_type": "image", "moderation_pending": true});
+    let listed = json!({"base36_id": "4c", "content": "x", "has_media": true, "media_count": 1, "media": [],
+      "media_url": null, "media_held": ["scan_pending"], "moderation_pending": true});
+    let failed = json!({"base36_id": "4d", "content": "x", "has_media": true, "media_count": 1, "media": [],
+      "media_url": null, "media_held": ["scan_failed"], "moderation_pending": true});
+    let by_status = json!({"base36_id": "4e", "content": "x", "has_media": true, "media_count": 1,
+      "media_url": url, "media_type": "image", "moderation_status": "pending"});
+    for v in [live, listed, failed, by_status] {
+      let p = parse(&v).unwrap();
+      for reveal in [None, Some(Reveal::Open), Some(Reveal::Asking)] {
+        let x = pic(&p, true, reveal).unwrap();
+        assert!(x.items.is_empty() && x.peek.is_none(), "{v}: drawn before its scan answered");
+        assert_eq!((x.hidden.as_deref(), x.button), (Some("[media hidden — being checked]"), None), "{v}");
+      }
+    }
+    // the scan answers clean: the pending flag and the hold go, the picture is drawn
+    let mut p = parse(&json!({"base36_id": "4b", "content": "x", "has_media": true, "media_count": 1,
+      "media_url": url, "media_type": "image", "moderation_pending": true}))
+    .unwrap();
+    p.pending = false;
+    let x = pic(&p, true, None).unwrap();
+    assert_eq!((x.items.len(), x.hidden), (1, None));
   }
 
   #[test]

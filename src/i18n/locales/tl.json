@@ -720,6 +720,7 @@
  "chat2.post.denied": "mag-log in bilang adult para makita",
  "chat2.post.edited": "{words} (na-edit)",
  "chat2.post.hidden": "[nakatago ang media — {label}]",
+ "chat2.post.checking": "sinusuri",
  "chat2.post.hide": "itago",
  "chat2.post.loading": "naglo-load...",
  "chat2.post.retry": "subukan ulit",

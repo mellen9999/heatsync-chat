@@ -715,6 +715,7 @@
  "chat2.post.denied": "성인 계정으로 로그인해야 볼 수 있어",
  "chat2.post.edited": "{words} (수정됨)",
  "chat2.post.hidden": "[미디어 숨김 — {label}]",
+ "chat2.post.checking": "확인 중",
  "chat2.post.hide": "숨기기",
  "chat2.post.loading": "로딩 중...",
  "chat2.post.retry": "재시도",

@@ -720,6 +720,7 @@
  "chat2.post.denied": "a megtekintéshez jelentkezz be felnőttként",
  "chat2.post.edited": "{words} (szerkesztve)",
  "chat2.post.hidden": "[média elrejtve — {label}]",
+ "chat2.post.checking": "ellenőrzés alatt",
  "chat2.post.hide": "elrejtés",
  "chat2.post.loading": "betöltés...",
  "chat2.post.retry": "újra",

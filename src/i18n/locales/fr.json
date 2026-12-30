@@ -720,6 +720,7 @@
  "chat2.post.denied": "connecte-toi en tant qu'adulte pour voir",
  "chat2.post.edited": "{words} (modifié)",
  "chat2.post.hidden": "[média masqué — {label}]",
+ "chat2.post.checking": "en vérification",
  "chat2.post.hide": "masquer",
  "chat2.post.loading": "chargement...",
  "chat2.post.retry": "réessayer",

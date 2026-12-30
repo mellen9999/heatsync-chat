@@ -720,6 +720,7 @@
  "chat2.post.denied": "als volljähriger Nutzer anmelden, um das zu sehen",
  "chat2.post.edited": "{words} (bearbeitet)",
  "chat2.post.hidden": "[medien ausgeblendet — {label}]",
+ "chat2.post.checking": "wird geprüft",
  "chat2.post.hide": "ausblenden",
  "chat2.post.loading": "lädt...",
  "chat2.post.retry": "erneut versuchen",

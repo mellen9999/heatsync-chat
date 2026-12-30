@@ -725,6 +725,7 @@
  "chat2.post.denied": "войдите как совершеннолетний, чтобы посмотреть",
  "chat2.post.edited": "{words} (изменено)",
  "chat2.post.hidden": "[медиа скрыто — {label}]",
+ "chat2.post.checking": "проверяется",
  "chat2.post.hide": "скрыть",
  "chat2.post.loading": "загрузка...",
  "chat2.post.retry": "повторить",

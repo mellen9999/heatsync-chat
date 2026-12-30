@@ -725,6 +725,7 @@
  "chat2.post.denied": "התחבר כבגיר כדי לצפות",
  "chat2.post.edited": "{words} (נערך)",
  "chat2.post.hidden": "[מדיה מוסתרת — {label}]",
+ "chat2.post.checking": "בבדיקה",
  "chat2.post.hide": "הסתרה",
  "chat2.post.loading": "טוען...",
  "chat2.post.retry": "נסה שוב",

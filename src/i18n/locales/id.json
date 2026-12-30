@@ -715,6 +715,7 @@
  "chat2.post.denied": "masuk sebagai dewasa untuk melihat",
  "chat2.post.edited": "{words} (diedit)",
  "chat2.post.hidden": "[media disembunyikan — {label}]",
+ "chat2.post.checking": "sedang diperiksa",
  "chat2.post.hide": "sembunyikan",
  "chat2.post.loading": "memuat...",
  "chat2.post.retry": "coba lagi",

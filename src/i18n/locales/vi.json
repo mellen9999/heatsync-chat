@@ -715,6 +715,7 @@
  "chat2.post.denied": "đăng nhập bằng tài khoản người lớn để xem",
  "chat2.post.edited": "{words} (đã sửa)",
  "chat2.post.hidden": "[đã ẩn media — {label}]",
+ "chat2.post.checking": "đang kiểm tra",
  "chat2.post.hide": "ẩn",
  "chat2.post.loading": "đang tải...",
  "chat2.post.retry": "thử lại",

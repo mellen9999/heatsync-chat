@@ -725,6 +725,7 @@
  "chat2.post.denied": "přihlas se jako dospělý pro zobrazení",
  "chat2.post.edited": "{words} (upraveno)",
  "chat2.post.hidden": "[média skryta — {label}]",
+ "chat2.post.checking": "kontroluje se",
  "chat2.post.hide": "skrýt",
  "chat2.post.loading": "načítám...",
  "chat2.post.retry": "znovu",

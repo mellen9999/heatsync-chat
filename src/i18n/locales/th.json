@@ -715,6 +715,7 @@
  "chat2.post.denied": "ล็อกอินในฐานะผู้ใหญ่เพื่อดู",
  "chat2.post.edited": "{words} (แก้ไขแล้ว)",
  "chat2.post.hidden": "[ซ่อนมีเดีย — {label}]",
+ "chat2.post.checking": "กำลังตรวจสอบ",
  "chat2.post.hide": "ซ่อน",
  "chat2.post.loading": "กำลังโหลด...",
  "chat2.post.retry": "ลองใหม่",

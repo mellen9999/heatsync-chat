@@ -720,6 +720,7 @@
  "chat2.post.denied": "log in as an adult to view",
  "chat2.post.edited": "{words} (edited)",
  "chat2.post.hidden": "[media hidden — {label}]",
+ "chat2.post.checking": "being checked",
  "chat2.post.hide": "hide",
  "chat2.post.loading": "loading...",
  "chat2.post.retry": "retry",

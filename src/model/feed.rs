@@ -406,6 +406,12 @@ impl Feed {
       Mod::Approved => {
         hit |= x.pending;
         x.pending = false;
+        // the scan answered clean: a list's "being checked" hold goes (a file it withheld is asked for by show)
+        let scan = |c: &str| c == "scan_pending" || c == "scan_failed";
+        if x.cats.iter().any(|c| scan(c)) {
+          x.cats = x.cats.iter().filter(|c| !scan(c)).cloned().collect();
+          hit = true;
+        }
       }
       Mod::Flagged(cats) => {
         hit |= *x.cats != **cats;

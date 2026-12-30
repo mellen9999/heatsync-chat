@@ -725,6 +725,7 @@
  "chat2.post.denied": "zaloguj się jako dorosły, żeby zobaczyć",
  "chat2.post.edited": "{words} (edytowano)",
  "chat2.post.hidden": "[media ukryte — {label}]",
+ "chat2.post.checking": "sprawdzane",
  "chat2.post.hide": "ukryj",
  "chat2.post.loading": "ładowanie...",
  "chat2.post.retry": "ponów",

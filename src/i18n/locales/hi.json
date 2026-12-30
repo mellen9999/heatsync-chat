@@ -720,6 +720,7 @@
  "chat2.post.denied": "देखने के लिए वयस्क के रूप में लॉग इन करो",
  "chat2.post.edited": "{words} (बदला गया)",
  "chat2.post.hidden": "[मीडिया छिपा — {label}]",
+ "chat2.post.checking": "जाँच हो रही है",
  "chat2.post.hide": "छिपाओ",
  "chat2.post.loading": "लोड हो रहा है...",
  "chat2.post.retry": "पुनः प्रयास",

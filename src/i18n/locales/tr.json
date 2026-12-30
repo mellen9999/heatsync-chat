@@ -720,6 +720,7 @@
  "chat2.post.denied": "görmek için yetişkin olarak giriş yap",
  "chat2.post.edited": "{words} (düzenlendi)",
  "chat2.post.hidden": "[medya gizli — {label}]",
+ "chat2.post.checking": "kontrol ediliyor",
  "chat2.post.hide": "gizle",
  "chat2.post.loading": "yükleniyor...",
  "chat2.post.retry": "tekrar dene",
