@@ -418,6 +418,8 @@ fn latency_table() {
   assert!(over.is_empty(), "slower than its recorded fastest run, past the margin:\n{}", over.join("\n"));
 }
 
+mod paintperf;
+
 // key to picture, with a slow net: a word typed at a key every 90ms, tab pressed 90ms after the last key, and the
 // time from that tab to the chip's picture being drawable. the net here answers on a clock instead of at once: the
 // catalog is 90ms late and every picture fetch 150ms late, a word asked while it is out joins that ask (as
