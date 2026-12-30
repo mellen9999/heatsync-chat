@@ -33,6 +33,15 @@ pub fn find(s: &str, from: usize) -> Vec<(Range<usize>, Box<str>)> {
   out
 }
 
+// is the tag at `r` in `s` part of a link: the whitespace-bounded word around it holds an address that covers it
+// (a `#fragment` is the address's, so `a.org/p#executive-summary` is one link, never a link and a tag). links are
+// found first and the tag steps aside, whether or not the links setting makes the address clickable
+pub fn in_link(s: &str, r: &Range<usize>) -> bool {
+  let a = s[..r.start].rfind(char::is_whitespace).map_or(0, |i| i + s[i..].chars().next().map_or(1, char::len_utf8));
+  let b = s[r.end..].find(char::is_whitespace).map_or(s.len(), |i| r.end + i);
+  super::links::find(&s[a..b]).iter().any(|l| l.range.start < r.end - a && r.start - a < l.range.end)
+}
+
 pub fn page(tag: &str) -> String {
   format!("https://heatsync.org/feed/tags/{}", tag.to_ascii_lowercase())
 }

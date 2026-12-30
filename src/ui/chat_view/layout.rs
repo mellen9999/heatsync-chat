@@ -255,6 +255,8 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   }
   let mut links = Vec::new();
   let mut link_runs = Vec::new();
+  // the links in a stream line's title, in bytes of the row's text
+  let mut title_links: Vec<(std::ops::Range<usize>, String)> = Vec::new();
   let mut unders: Vec<std::ops::Range<usize>> = Vec::new();
   let mut painted = None;
   let mut hang = false;
@@ -365,9 +367,18 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     for g in x.map_or(&[][..], |x| &x.tail) {
       let a = s.len();
       seg(&mut s, &mut spans, g);
-      // a #tag in a stream line's title is magenta as in every line, and sits on a plate like a name on the fill
+      // a stream line's title: its links first (whole, clickable), then a #tag outside them, magenta as in every
+      // line, on a plate like a name on the fill
       if x.is_some_and(|x| x.hideable) && g.ink == theme::fg() {
+        if res.links {
+          title_links.extend(
+            crate::model::links::find(&g.text).into_iter().map(|l| (a + l.range.start..a + l.range.end, l.url)),
+          );
+        }
         for (r, _) in crate::model::tagcard::find(&s, a) {
+          if crate::model::tagcard::in_link(&s, &r) {
+            continue;
+          }
           spans.push(Span { range: r.clone(), ink: Ink(theme::magenta()), bold: false });
           plates.push(r);
         }
@@ -408,6 +419,10 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
         }
         join
       });
+      for (r, url) in title_links {
+        links.push(Link { range: 0..0, url });
+        link_runs.push((r, links.len() - 1));
+      }
       // a link's words are drawn in link blue
       // (white and underlined on a fill, where blue would sink)
       let plain_link = fill.is_some() || x.is_some_and(|x| x.words != 0);
@@ -451,6 +466,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
           .map(|l| &l.0)
           .chain(mentions.iter().map(|n| &n.range))
           .any(|x| x.start < r.end && r.start < x.end)
+          || crate::model::tagcard::in_link(&s, r)
       };
       tags = crate::model::tagcard::find(&s, b0);
       tags.retain(|(r, _)| r.end <= words_at.end && !taken(r));
