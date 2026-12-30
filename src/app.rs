@@ -386,8 +386,6 @@ const SCROLLBACK: usize = 1000;
 fn login_hint() -> &'static str {
   t("app.hint.login")
 }
-// animation repaint ceiling: 30fps — smooth for emotes, ~35% fewer wakeups than native gif timing
-const ANIM_MIN_MS: u32 = 33;
 const TRIM_AFTER: Duration = Duration::from_secs(2);
 
 struct Gfx {

@@ -208,6 +208,8 @@ struct Anim {
   glyph: Option<Box<str>>,
   over: Vec<(u8, Box<str>)>,
   fx: Vec<(u8, Fx)>,
+  // which frames of its pictures are on the canvas now (0: none yet): a tick that finds the same ones repaints nothing
+  shown: u64,
 }
 
 // an animated painted name on screen: redrawn alone on its tick, only while it is in view
@@ -221,6 +223,17 @@ struct NameAnim {
 
 const TICK_SMOOTH_MS: u32 = 33;
 const TICK_SCENE_MS: u32 = 42;
+
+// animation repaint ceiling: the screen's own ~60fps, so a file that flips every 20ms plays at its 50fps and a
+// 40ms one at 25: the pictures set the pace, the cap only stops a file asking for more than a screen shows. it was
+// 30fps (33ms), which showed every 20ms frame at about 30 draws a second, a third of its frames skipped. a draw
+// repaints only the pictures whose frame changed (`draw::animate`), so the faster tick costs nothing for the rest
+const ANIM_MIN_MS: u32 = 16;
+
+// when the next repaint of a moving picture is due, from the ms until its next frame
+pub(crate) fn anim_wait(ms: u32) -> std::time::Duration {
+  std::time::Duration::from_millis(ms.max(ANIM_MIN_MS) as u64)
+}
 
 // someone under the pointer: where (line, text offset: tells two spots on a line apart) and who
 #[derive(Debug, PartialEq, Eq)]

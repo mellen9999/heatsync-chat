@@ -143,6 +143,20 @@ fn blit_layers(
   }
 }
 
+// which frames of these pictures are up now, as one number (never 0), and when the soonest of them changes. a frame is
+// told by where its pixels live: the picture holds the same ones until its clock moves to the next
+fn frames_on(images: &mut Images, play: bool, imgs: &[ImgId]) -> (u64, Option<u32>) {
+  let (mut sig, mut next) = (0xcbf2_9ce4_8422_2325u64, None::<u32>);
+  for &id in imgs {
+    let at = images.frame_with(id, play).map_or(0, |(f, _, _, flip)| {
+      next = flip.map_or(next, |ms| Some(next.map_or(ms, |n| n.min(ms))));
+      f.rgba.as_ptr() as u64
+    });
+    sig = (sig ^ at).wrapping_mul(0x0100_0000_01b3);
+  }
+  (sig | 1, next)
+}
+
 // how often a moving modifier is redrawn (the moving pictures' 30fps cap)
 pub(super) const MOVE_MS: u32 = 33;
 
@@ -441,6 +455,7 @@ impl ChatView {
                 glyph: None,
                 over: Vec::new(),
                 fx: eb.fx.clone(),
+                shown: 0,
               });
             }
           });
@@ -455,7 +470,7 @@ impl ChatView {
             let mut flip = None;
             blit_on_emoji(c, text, images, play, (g.as_deref(), &imgs, &fx, &over), r, clip, &mut flip);
             if flip.is_some() {
-              self.anims.push(Anim { rect: r.intersect(area), bg, imgs, glyph: g, over, fx });
+              self.anims.push(Anim { rect: r.intersect(area), bg, imgs, glyph: g, over, fx, shown: 0 });
             }
           }
           text.reverse = false;
@@ -529,13 +544,25 @@ impl ChatView {
   pub fn animate(&mut self, c: &mut Canvas, res: &mut Res, area: Rect) -> Option<Rect> {
     let mut dirty: Option<Rect> = None;
     let mut next = None;
-    for a in &self.anims {
+    let play = res.look.animate_emotes;
+    for a in &mut self.anims {
       let r = a.rect.intersect(area);
       if r.is_empty() {
         continue;
       }
+      // a plain picture whose frame is the one already drawn is left alone: a screen that ticks every 16ms for one
+      // fast file repaints that file, not every other animated emote in view
+      if a.glyph.is_none() && a.over.is_empty() && a.fx.is_empty() {
+        let (shown, flip) = frames_on(&mut res.images, play, &a.imgs);
+        if let Some(ms) = flip {
+          next = Some(next.map_or(ms, |n: u32| n.min(ms)));
+        }
+        if shown == a.shown {
+          continue;
+        }
+        a.shown = shown;
+      }
       c.fill(r, a.bg);
-      let play = res.look.animate_emotes;
       if a.glyph.is_some() || !a.over.is_empty() {
         let layers = (a.glyph.as_deref(), &a.imgs[..], &a.fx[..], &a.over[..]);
         blit_on_emoji(c, &mut res.text, &mut res.images, play, layers, a.rect, r, &mut next);

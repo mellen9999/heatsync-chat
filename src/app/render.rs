@@ -1,6 +1,6 @@
 // the frame: what a redraw paints, how it reaches the window, and the canvas following the window's size
 
-use super::{ANIM_MIN_MS, App, login_hint, screen};
+use super::{App, login_hint, screen};
 use crate::i18n::t;
 use crate::model::message::Platform;
 use crate::model::settings::{Counter, Side};
@@ -9,7 +9,7 @@ use crate::model::vi::Mode;
 use crate::net::Cmd;
 use crate::net::marks::Ask;
 use crate::ui::canvas::Rect;
-use crate::ui::chat_view::{ChatView, Paint};
+use crate::ui::chat_view::{ChatView, Paint, anim_wait};
 use crate::ui::tab_bar::TabLabel;
 use crate::ui::{input_bar, mode_label, tab_bar, union};
 use crate::util::time::now_ms;
@@ -196,7 +196,7 @@ impl App {
         self.login_link = hit.link;
         self.hover.legs = hit.legs.clone();
         self.input_hit = (prompt.is_none() && !self.line.text.is_empty()).then_some(hit);
-        self.input_next = next.map(|ms| Instant::now() + Duration::from_millis(ms.max(ANIM_MIN_MS) as u64));
+        self.input_next = next.map(|ms| Instant::now() + anim_wait(ms));
         dirty = Some(r);
       } else {
         self.login_link = None;
@@ -380,11 +380,7 @@ impl App {
           dirty = add(dirty, r);
           animated = Some(r);
         }
-        self.next_anim = t
-          .view
-          .next_anim
-          .filter(|_| !see)
-          .map(|ms| Instant::now() + Duration::from_millis(ms.max(ANIM_MIN_MS) as u64));
+        self.next_anim = t.view.next_anim.filter(|_| !see).map(|ms| Instant::now() + anim_wait(ms));
       } else {
         // no tab, no view to animate: a time left from the last one would ask for a frame for ever
         self.next_anim = None;

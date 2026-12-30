@@ -766,3 +766,85 @@ fn a_youtube_line_and_a_twitch_line_with_one_emote_play_one_frame() {
     assert_eq!(a, b, "at {now}ms");
   }
 }
+
+// an emote whose file flips every 20ms (HYPER: 20 frames of 20ms, 50fps) is repainted at the file's pace: the
+// loop asks for each repaint when the frame before it flips, no sooner than the screen shows one. at the old 33ms
+// cap it drew 30 times a second and stepped over a third of the frames
+#[test]
+fn a_20ms_file_is_repainted_at_its_own_pace_and_no_frame_is_stepped_over() {
+  let mut res = room(1.0);
+  load(&mut res, PIC, 32, (32, 32), &[20; 20]);
+  let id = res.images.id(PIC, 32);
+  let (mut t, mut seen, mut draws) = (0u64, Vec::new(), 0u32);
+  while t < 2000 {
+    let (f, _, _, flip) = res.images.frame_at(id, true, t).expect("it is here");
+    seen.push(f.rgba[0]);
+    draws += 1;
+    t += super::anim_wait(flip.expect("it moves")).as_millis() as u64;
+  }
+  let per_s = f64::from(draws) / 2.0;
+  println!(
+    "a 20ms file: {per_s:.0} repaints a second, {} frames of 20 seen",
+    seen.iter().collect::<std::collections::BTreeSet<_>>().len()
+  );
+  assert!(per_s >= 48.0, "{per_s} repaints a second, the file has 50");
+  let stepped = seen.windows(2).filter(|w| (w[1] + 20 - w[0]) % 20 > 1).count();
+  assert_eq!(stepped, 0, "a frame was stepped over {stepped} times");
+}
+
+// a file that flips faster than a screen shows is held to the screen's rate
+#[test]
+fn a_file_flipping_faster_than_the_screen_is_repainted_at_the_screens_rate() {
+  assert_eq!(super::anim_wait(5).as_millis(), 16);
+  assert_eq!(super::anim_wait(20).as_millis(), 20);
+  assert_eq!(super::anim_wait(100).as_millis(), 100);
+}
+
+// a tick that finds a picture on the frame already drawn repaints nothing of it: with one fast file in view the
+// slower emotes beside it are not redrawn at its rate
+#[test]
+fn a_tick_repaints_only_what_changed() {
+  let mut res = room(1.0);
+  load(&mut res, PIC, 32, (32, 32), &[60_000, 60_000]);
+  let (mut c, mut v) = drawn(&mut res, "hi pic");
+  let area = Rect::new(0, 0, 400, 140);
+  assert!(v.animate(&mut c, &mut res, area).is_some(), "the first tick paints it");
+  assert!(v.animate(&mut c, &mut res, area).is_none(), "the same frame again is nothing");
+  assert!(v.next_anim.is_some(), "and the next repaint is still asked for");
+}
+
+// what a repaint tick costs with a screenful of moving emotes (printed; the numbers are for the report): every
+// picture repainted, and a tick that finds every frame as it was. at 60 ticks a second the first is the cost of
+// the fast file's pace, the second what the rest of the screen pays for it now
+#[test]
+fn a_tick_costs_microseconds_and_a_still_tick_costs_next_to_nothing() {
+  let mut res = room(1.0);
+  load(&mut res, PIC, 32, (32, 32), &[60_000, 60_000]);
+  let mut v = ChatView::new(50, "c".into());
+  v.resize(400);
+  for _ in 0..8 {
+    v.push(said("pic pic pic pic pic pic"));
+  }
+  let (mut c, area) = (Canvas::new(400, 480), Rect::new(0, 0, 400, 480));
+  v.draw(&mut c, &mut res, area, area);
+  let n = v.anims.len();
+  assert!(n >= 40, "{n} moving pictures on screen");
+  let time = |f: &mut dyn FnMut()| {
+    let t0 = std::time::Instant::now();
+    for _ in 0..200 {
+      f();
+    }
+    t0.elapsed().as_secs_f64() * 1e6 / 200.0
+  };
+  let all = time(&mut || {
+    v.anims.iter_mut().for_each(|a| a.shown = 0);
+    v.animate(&mut c, &mut res, area);
+  });
+  let none = time(&mut || {
+    v.animate(&mut c, &mut res, area);
+  });
+  println!(
+    "{n} moving emotes on screen: a tick that repaints them all {all:.0}us, a tick that finds them unchanged {none:.0}us"
+  );
+  assert!(none < all, "{none} vs {all}");
+}
