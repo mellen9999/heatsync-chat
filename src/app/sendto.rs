@@ -1,5 +1,6 @@
 // a line typed in a tab that reads several channels goes to the channels the tab sends to (one until you choose
-// more, model::sendto): ctrl-n and alt-t step each channel alone; alt-shift-1 .. 6 flip one in or out. the choice
+// more, model::sendto): a click on a channel's chip, ctrl-n and alt-t send to that channel alone; ctrl, shift or cmd +
+// click and alt-shift-1 .. 6 flip one in or out beside the rest. the choice
 // rides in the tab's synced entry (model::sendto). this file picks the channels, builds each channel's copy of the
 // line and folds the echoes back into one row
 use super::net_events::drawn_with;
@@ -241,6 +242,58 @@ impl App {
         self.say(f("app.sendto.last", &[("platform", &name)]))
       }
     }
+    true
+  }
+
+  // a click on channel chip `i`. plain: the line goes to that channel alone (the ones that were on go off); ctrl, shift
+  // or cmd held: that channel in or out beside the rest, as alt-shift-1 .. 6 do, never the last one out. a struck chip
+  // (no way to send there, or youtube not on air) is switched in or out as it always was, held keys or not
+  pub(super) fn press_leg(&mut self, i: usize) -> bool {
+    let add = self.mods.control_key() || self.mods.shift_key() || self.mods.super_key();
+    if add || self.leg_chips().get(i).is_none_or(|c| c.2) {
+      return self.toggle_leg(i);
+    }
+    let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && i < t.sources.len()) else {
+      return false;
+    };
+    let (linked, unable, live) = (t.linked(), self.unable(), t.live_legs(&self.live));
+    let leg = t.leg_id(i);
+    // the only one on already: nothing moves, nothing is said
+    if t.send.resolve(&linked, &unable, &live, None) != [leg] {
+      let next = Targets::only(&linked, leg);
+      self.set_send(next);
+    }
+    true
+  }
+
+  // what resting on chip `i` says: the channel and what a click does there. none on a struck chip (it keeps no new words)
+  pub(super) fn leg_hint(&self, i: usize) -> Option<(String, &'static str)> {
+    let t = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.multi())?;
+    let chips = self.leg_chips();
+    let (_, on, struck) = chips.get(i)?;
+    if *struck {
+      return None;
+    }
+    let alone = chips.iter().filter(|c| c.1).count() == 1;
+    let key = match (*on, alone) {
+      (true, true) => "app.sendto.hint_only",
+      (true, false) => "app.sendto.hint_remove",
+      _ => "app.sendto.hint_add",
+    };
+    Some((t.leg_name(i), crate::i18n::t(key)))
+  }
+
+  // the pointer on a chip: its card (the emote popup's text-only form). true = the card is for a chip
+  pub(super) fn leg_hover(&mut self) -> bool {
+    let Some((name, word)) = self.tip_free().then(|| self.over_leg()).flatten().and_then(|i| self.leg_hint(i)) else {
+      return false;
+    };
+    if self.tip.as_ref().is_some_and(|t| t.is(&name, "", &[], &[]) && t.says(word)) {
+      return true;
+    }
+    self.hide_tip();
+    self.tip = Some(crate::ui::tip::Tip::hidden(&name, word, self.pointer));
+    self.tip_repaint();
     true
   }
 

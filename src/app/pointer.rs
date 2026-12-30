@@ -115,9 +115,9 @@ impl App {
       return;
     }
     if input.contains(x, y) {
-      // a channel chip switches that channel in or out of the send, as alt-shift-1..6 does
+      // a channel chip sends to that channel alone; ctrl, shift or cmd held, it goes in or out beside the rest
       if let Some(i) = self.over_leg() {
-        self.toggle_leg(i);
+        self.press_leg(i);
         return;
       }
       // the cursor goes where you click, like any text box

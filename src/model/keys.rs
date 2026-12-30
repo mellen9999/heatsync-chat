@@ -145,6 +145,7 @@ pub static KEYS: [Group; 20] = [
       k("click", "keys.typing.07"),
       k("ctrl-n  alt-t", "keys.typing.08"),
       k("alt-shift-1 .. alt-shift-6", "keys.typing.09"),
+      k("click a tag", "keys.typing.17"),
       k("ctrl-e", "keys.typing.10"),
       k("ctrl-left ctrl-right", "keys.typing.11"),
       k("ctrl-w  ctrl-backspace", "keys.typing.12"),

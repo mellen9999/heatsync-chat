@@ -228,11 +228,22 @@ fn lit(app: &App) -> Vec<bool> {
 }
 
 fn press_chip(app: &mut App, i: usize) {
+  press_chip_with(app, i, winit::keyboard::ModifiersState::empty());
+}
+
+// the chip clicked with ctrl, shift or cmd held: the add path
+fn add_chip(app: &mut App, i: usize) {
+  press_chip_with(app, i, winit::keyboard::ModifiersState::CONTROL);
+}
+
+fn press_chip_with(app: &mut App, i: usize, mods: winit::keyboard::ModifiersState) {
   app.redraw();
   let r = app.hover.legs[i];
   app.pointer = (r.x + r.w / 2, r.y + r.h / 2);
   app.input_hover();
+  app.mods = mods;
   app.click();
+  app.mods = winit::keyboard::ModifiersState::empty();
   app.redraw();
 }
 
@@ -294,17 +305,17 @@ fn a_chip_is_struck_when_unlinked_or_youtube_is_not_live_and_plain_when_linked_a
   assert_eq!(struck(&app), [false, false, true], "not live again: struck again");
 }
 
-// a click on a chip does what alt-shift-N does: that channel in or out, never the last one out
+// ctrl+click on a chip does what alt-shift-N does: that channel in or out, never the last one out
 #[test]
-fn a_click_on_a_chip_switches_that_channel_like_the_key() {
+fn a_ctrl_click_on_a_chip_switches_that_channel_like_the_key() {
   let (mut app, _rx) = boot_three();
   app.redraw();
   assert_eq!(app.hover.legs.len(), 3);
-  press_chip(&mut app, 1);
+  add_chip(&mut app, 1);
   assert_eq!(lit(&app), [true, true, false], "kick joins");
-  press_chip(&mut app, 2);
+  add_chip(&mut app, 2);
   assert_eq!(lit(&app), [true, true, true]);
-  press_chip(&mut app, 1);
+  add_chip(&mut app, 1);
   assert_eq!(lit(&app), [true, false, true], "kick leaves");
   // the key and the click land on the same state
   let by_click = app.legs();
@@ -312,11 +323,85 @@ fn a_click_on_a_chip_switches_that_channel_like_the_key() {
   assert!(keyed.toggle_leg(1) && keyed.toggle_leg(2) && keyed.toggle_leg(1));
   assert_eq!(keyed.legs(), by_click);
   // the last channel on stays on, and says so
-  press_chip(&mut app, 0);
+  add_chip(&mut app, 0);
   assert_eq!(lit(&app), [false, false, true]);
-  press_chip(&mut app, 2);
+  add_chip(&mut app, 2);
   assert_eq!(lit(&app), [false, false, true], "never the last one off");
   assert!(app.input_h > 0 && app.hover.legs.len() == 3);
+}
+
+// a plain click on a chip sends to that channel alone: the ones that were on go off
+#[test]
+fn a_plain_click_on_a_chip_sends_to_that_channel_alone() {
+  let (mut app, _rx) = boot_three();
+  press_chip(&mut app, 1);
+  assert_eq!(lit(&app), [false, true, false], "kick alone, twitch out");
+  press_chip(&mut app, 2);
+  assert_eq!(lit(&app), [false, false, true], "youtube alone");
+  // two on, one plain click on one of them: the other leaves
+  add_chip(&mut app, 0);
+  assert_eq!(lit(&app), [true, false, true]);
+  press_chip(&mut app, 0);
+  assert_eq!(lit(&app), [true, false, false]);
+  // the only one on, clicked again: nothing moves, nothing is said
+  let said = app.tabs[app.active].view.len();
+  press_chip(&mut app, 0);
+  assert_eq!(lit(&app), [true, false, false]);
+  assert_eq!(app.tabs[app.active].view.len(), said);
+}
+
+// shift (or cmd) adds like ctrl does, and the keys stay the add path: alt-shift-N adds, alt-t / ctrl-n step alone
+#[test]
+fn shift_adds_and_the_keys_are_unchanged() {
+  let (mut app, _rx) = boot_three();
+  press_chip_with(&mut app, 1, winit::keyboard::ModifiersState::SHIFT);
+  assert_eq!(lit(&app), [true, true, false]);
+  press_chip_with(&mut app, 2, winit::keyboard::ModifiersState::SUPER);
+  assert_eq!(lit(&app), [true, true, true]);
+  press_chip(&mut app, 0);
+  assert_eq!(lit(&app), [true, false, false]);
+  assert!(app.toggle_leg(1));
+  assert_eq!(lit(&app), [true, true, false], "the key adds");
+  assert!(app.cycle_send());
+  assert_eq!(lit(&app).iter().filter(|b| **b).count(), 1, "the step key sends to one alone");
+}
+
+// a chip struck through (the account cannot send there, or youtube is not on air) is switched as it always was,
+// plain click or not: in or out beside the rest
+#[test]
+fn a_struck_chip_still_switches_in_and_out_on_a_plain_click() {
+  let (mut app, _rx) = boot_three();
+  let key: Box<str> = app.tabs[app.active].sources.iter().find(|s| s.0 == Platform::Youtube).unwrap().1.clone();
+  app.on_net(NetEvent::YtStatus { key, status: "not-live".into() });
+  app.input_dirty = true;
+  app.redraw();
+  assert_eq!(app.leg_chips().into_iter().map(|c| c.2).collect::<Vec<_>>(), [false, false, true]);
+  press_chip(&mut app, 2);
+  assert_eq!(lit(&app), [true, false, true], "youtube joins twitch, nothing goes out");
+  press_chip(&mut app, 2);
+  assert_eq!(lit(&app), [true, false, false], "and leaves again");
+}
+
+// resting on a chip says what a click does, once, until the pointer leaves; a struck chip says nothing new
+#[test]
+fn resting_on_a_chip_says_click_sends_here_only_and_ctrl_shift_adds() {
+  let (mut app, _rx) = boot_three();
+  app.redraw();
+  let r = app.hover.legs[1];
+  app.pointer = (r.x + r.w / 2, r.y + r.h / 2);
+  app.input_hover();
+  app.tip_hover();
+  let tip = app.tip.as_ref().expect("a card for the chip");
+  assert!(tip.says(crate::i18n::t("app.sendto.hint_add")), "kick is off: ctrl/shift+click adds");
+  app.pointer = (1, 1);
+  app.input_hover();
+  app.tip_hover();
+  assert!(app.tip.is_none(), "gone with the pointer");
+  let r = app.hover.legs[0];
+  app.pointer = (r.x + r.w / 2, r.y + r.h / 2);
+  app.input_hover();
+  app.tip_hover();
+  assert!(app.tip.as_ref().unwrap().says(crate::i18n::t("app.sendto.hint_only")), "the only one on");
 }
 
 // the pointer on a chip lights it (white behind black), and a chip flipping moves nothing: the text stays put

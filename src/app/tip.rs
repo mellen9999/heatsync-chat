@@ -53,7 +53,7 @@ impl App {
   // the pointer moved: open, keep or close the popup
   pub(super) fn tip_hover(&mut self) {
     // a name outranks an emote beside it; a media tag sits apart from both
-    if self.media_hover() || self.tag_hover() || self.peek_hover() {
+    if self.media_hover() || self.tag_hover() || self.peek_hover() || self.leg_hover() {
       return;
     }
     let want = self.tip_target();

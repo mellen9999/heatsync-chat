@@ -471,6 +471,9 @@ app.saved.local_full	1c6c3f0a	9090efc6
 app.saved.removed	abd4013d	aadc442b
 app.saved.restore_failed	b8bd0159	6074c53e
 app.saved.title	e2339f44	76e202d7
+app.sendto.hint_add	f8d450cc	a470b5c0
+app.sendto.hint_only	8167e7b6	ab5c29d3
+app.sendto.hint_remove	757cef65	4358644b
 app.sendto.last	021dd3f6	51d88ce8
 app.sendto.skipped	2a89493b	121149fe
 app.sent.cleared	b0a812a3	4409db59
@@ -1189,7 +1192,7 @@ keys.typing.05	2042dd7e	3abd4755
 keys.typing.06	5859fb3f	7b7e83f0
 keys.typing.07	c31c3053	791a0105
 keys.typing.08	f624526f	d57704dd
-keys.typing.09	65d19142	dd277906
+keys.typing.09	69731014	bafcc3a3
 keys.typing.10	6071ab3f	2a4d5775
 keys.typing.11	7e5ae7b2	dfd34331
 keys.typing.12	b8aad6c2	21e9e7c7
@@ -1197,6 +1200,7 @@ keys.typing.13	844db258	2e1beec2
 keys.typing.14	65c05a5b	c750cd41
 keys.typing.15	5ed5f8cf	c22ebee9
 keys.typing.16	f2a5a1ec	0c0bd0f1
+keys.typing.17	f8d450cc	a470b5c0
 keys.typing.name	8037f946	59e95073
 keys.vod.01	3cbf75b7	085bb27d
 keys.vod.02	2a21d08c	cfc86d16

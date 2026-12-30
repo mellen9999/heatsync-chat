@@ -191,6 +191,11 @@ impl Tip {
     self
   }
 
+  // is this card's second line `word`? (a chip's words change as the send does)
+  pub fn says(&self, word: &str) -> bool {
+    *self.label == *word
+  }
+
   // same emote (and same stack, same modifiers) as before? the popup stays put
   pub fn is(&self, name: &str, url: &str, over: &[Layer], mods: &[Box<str>]) -> bool {
     *self.name == *name
