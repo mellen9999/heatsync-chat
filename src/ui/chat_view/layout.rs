@@ -103,7 +103,9 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   let dim = |s: &mut String, spans: &mut Vec<Span>, t: &str| {
     let a = s.len();
     s.push_str(t);
-    spans.push(Span { range: a..s.len(), ink: Ink(dim_ink), bold: false });
+    // dim text (the time first of all) lifts to the lighter gray on a zebra stripe, where #808080 sinks into it
+    let ink = if dim_ink == theme::dim() { dim_ink | Ink::LIFT } else { dim_ink };
+    spans.push(Span { range: a..s.len(), ink: Ink(ink), bold: false });
   };
   let event = fill.filter(|_| m.notice() != Notice::Plain).map(|f| f.label);
   let mut frames = Vec::new();
@@ -249,6 +251,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   let (mut allow, mut deny) = (0..0, 0..0);
   let mut refs = Vec::new();
   let mut tags = Vec::new();
+  let mut plates = Vec::new();
   let mut pics = Vec::new();
   let mut chips = Vec::new();
   let mut plays = Vec::new();
@@ -340,7 +343,15 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       super::marks::after_name(res, &uid, &mut s, &mut spans, &mut ib);
     }
     for g in x.map_or(&[][..], |x| &x.tail) {
+      let a = s.len();
       seg(&mut s, &mut spans, g);
+      // a #tag in a stream line's title is magenta as in every line, and sits on a plate like a name on the fill
+      if x.is_some_and(|x| x.hideable) && g.ink == theme::fg() {
+        for (r, _) in crate::model::tagcard::find(&s, a) {
+          spans.push(Span { range: r.clone(), ink: Ink(theme::magenta()), bold: false });
+          plates.push(r);
+        }
+      }
       if g.text.ends_with('▲') {
         vote = s.len() - '▲'.len_utf8()..s.len();
       }
@@ -591,6 +602,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     deny,
     refs,
     tags,
+    plates,
     frames,
     chips,
     pics,

@@ -106,7 +106,21 @@ async fn a_logged_in_boot_connects_once_signed_in_and_never_read_only() {
   assert_eq!(socks.recv().await.unwrap(), "PASS oauth:tok");
   sleep(Duration::from_secs(3)).await;
   assert!(socks.try_recv().is_err(), "one socket, not an anonymous one first");
-  assert_eq!(statuses(&out), vec![t("net1.irc.connected").to_owned()]);
+  assert!(statuses(&out).is_empty(), "a clean first connect, signed in, is a quiet success and says nothing");
+}
+
+// the line that says twitch was down is closed by the one that says it is back: a reconnect after a drop says so
+#[tokio::test(start_paused = true)]
+async fn a_reconnect_after_a_drop_says_twitch_is_back() {
+  let (url, mut socks) = fake(Mode::Silent).await;
+  let (tx, out) = boot(url);
+  tx.send(Cmd::Login(creds())).unwrap();
+  assert_eq!(socks.recv().await.unwrap(), "PASS oauth:tok");
+  assert!(!statuses(&out).iter().any(|s| s == t("net1.irc.connected")), "nothing at the first connect");
+  assert_eq!(socks.recv().await.unwrap(), "PASS oauth:tok", "a second socket");
+  let said = statuses(&out);
+  assert!(said.iter().any(|s| s == t("net1.irc.quiet")), "{said:?}");
+  assert!(said.iter().any(|s| s == t("net1.irc.connected")), "{said:?}");
 }
 
 #[tokio::test(start_paused = true)]

@@ -281,7 +281,7 @@ impl App {
       name: w.who.name.clone(),
       login: w.who.login.clone(),
       uid: w.who.id.clone(),
-      color: w.who.color,
+      color: crate::model::color::whisper_name(w.who.color, &w.who.login, &w.who.name),
       text: w.text.as_ref().into(),
       via: w.who.via,
       out,
@@ -787,6 +787,38 @@ mod tests {
     let (text, words) = last_line(&app);
     assert!(text.starts_with("[T] you ► Wo_one: from the tab"), "{text}");
     assert_eq!(words, theme::cyan());
+  }
+
+  // a whisper from someone twitch gives no colour (it reaches here as white) is that name's palette colour, the
+  // one every other chat draws; a colour they picked stays
+  #[test]
+  fn a_whisper_name_with_no_colour_wears_the_shared_palette_colour_in_the_chat_row() {
+    let (net, _rx) = crate::net::Net::tap();
+    let mut app = App::new(net, vec!["fo_one".into()], false);
+    let who = |login: &str, color: u32| Who {
+      via: Via::Twitch,
+      id: "9".into(),
+      login: login.into(),
+      name: login.into(),
+      color,
+    };
+    let said = |app: &mut App, w: &Who| {
+      let w = Whisper {
+        key: 1,
+        ext: "e1".into(),
+        ts: 1,
+        out: false,
+        who: w.clone(),
+        text: "hi".into(),
+        status: Status::Sent,
+        refs: Box::default(),
+      };
+      app.whisper_heard(&w);
+      app.tabs[app.active].view.last_msg().expect("a line").color
+    };
+    let palette = crate::model::color::readable(0xa675ff);
+    assert_eq!(said(&mut app, &who("mellen9", theme::fg())), palette, "white is no colour");
+    assert_eq!(said(&mut app, &who("mellen9", 0xff0000)), 0xff0000, "a picked colour stays");
   }
 
   const OWN_URL: &str = "https://cdn.heatsync.org/e/zqown.webp";

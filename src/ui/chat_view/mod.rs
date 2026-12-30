@@ -134,6 +134,8 @@ struct Laid {
   refs: Vec<(std::ops::Range<usize>, Box<str>)>,
   // `#tag` in the words: where, and the tag
   tags: Vec<(std::ops::Range<usize>, Box<str>)>,
+  // a #tag in a went-live title (before the words): magenta, on a black plate when the row is filled
+  plates: Vec<std::ops::Range<usize>>,
   frames: Vec<(std::ops::Range<usize>, Frame)>,
   // a feed post's reaction chips
   chips: Vec<react::Spot>,

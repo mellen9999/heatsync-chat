@@ -442,7 +442,7 @@ impl App {
     if !self.moments.allow(now_ms(), platform, key) {
       return;
     }
-    let mut m = Message::system(now_ms(), platform, format!("[🔥] {text}"));
+    let mut m = Message::system(now_ms(), platform, format!("🌋 {text}"));
     m.color = color(Tone::Moment);
     for i in 0..self.tabs.len() {
       if !self.tabs[i].sources.is_empty() {
@@ -745,7 +745,7 @@ mod tests {
     let tabs: Vec<usize> =
       ["fo_one", "x_q"].iter().map(|n| app.tabs.iter().position(|t| &*t.name == *n).unwrap()).collect();
     for &tab in &tabs {
-      assert_eq!(texts(&mut app, tab), ["[🔥] x_q chat is exploding — 24 msgs/30s (usually ~3)"], "tab {tab}");
+      assert_eq!(texts(&mut app, tab), ["🌋 x_q chat is exploding — 24 msgs/30s (usually ~3)"], "tab {tab}");
     }
     // a second inside ten minutes, a channel with no tab, and the switch off: nothing more
     app.on_moment(Platform::Twitch, "x_q", "again");

@@ -22,6 +22,16 @@ pub fn heatsync_for(login: &str) -> u32 {
   HEATSYNC[(h.unsigned_abs() as usize) % HEATSYNC.len()]
 }
 
+// the colour a whisper's name wears: the one it carries, or heatsync's own for the login when it carries none. a
+// whisper that names no colour reaches here as white (twitch's own unset reads the same way in chat), so white is no
+// colour; a login-less person (a dm) is hashed by the name
+pub fn whisper_name(color: u32, login: &str, name: &str) -> u32 {
+  if color != theme::fg() {
+    return color;
+  }
+  readable(heatsync_for(if login.is_empty() { name } else { login }))
+}
+
 pub fn parse_hex(s: &str) -> Option<u32> {
   let h = s.strip_prefix('#').filter(|h| h.bytes().all(|b| b.is_ascii_hexdigit()))?;
   match h.len() {
@@ -150,6 +160,24 @@ mod tests {
     let palette: Vec<String> =
       v["palette"].as_array().unwrap().iter().map(|p| p.as_str().unwrap().to_string()).collect();
     assert_eq!(palette, HEATSYNC.iter().map(|&p| hex(p)).collect::<Vec<_>>());
+  }
+
+  // a whisper from a name with no colour of its own wears the shared palette colour for its login, a picked one stays
+  #[test]
+  fn a_whisper_name_with_no_colour_takes_the_palette_one() {
+    let v: serde_json::Value = serde_json::from_str(include_str!("../../tests/name-colour.vectors.json")).unwrap();
+    for c in v["hash"].as_array().unwrap() {
+      let name = c["name"].as_str().unwrap();
+      // a login-less person is hashed by the name instead (the empty vector name has neither)
+      if name.is_empty() {
+        continue;
+      }
+      let want = readable(parse_hex(c["colour"].as_str().unwrap()).unwrap());
+      assert_eq!(whisper_name(theme::fg(), &name.to_lowercase(), "Shown"), want, "{name:?}");
+    }
+    assert_eq!(whisper_name(theme::fg(), "mellen9", ""), readable(0xa675ff));
+    assert_eq!(whisper_name(0xff0000, "mellen9", "mellen9"), 0xff0000);
+    assert_eq!(whisper_name(theme::fg(), "", "mellen9"), readable(0xa675ff));
   }
 
   #[test]

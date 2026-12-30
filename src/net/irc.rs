@@ -546,7 +546,11 @@ async fn run_at(
     match timeout(HANDSHAKE_LIMIT, ws_connect(url, MAX_FRAME)).await {
       Ok(Ok((ws, _))) => {
         let started = Instant::now();
-        out.status(connected_line(&creds));
+        // a clean first connect is a quiet success and says nothing. one that follows a drop closes the line that told
+        // twitch was down, and a read-only one always says so: it is why a send will not go
+        if attempts > 0 || creds.is_none() {
+          out.status(connected_line(&creds));
+        }
         if let Some(since) = lost.take() {
           let chans: Vec<_> = chans.iter().cloned().collect();
           owed = Some(since);

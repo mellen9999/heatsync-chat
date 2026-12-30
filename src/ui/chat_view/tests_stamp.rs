@@ -80,3 +80,30 @@ fn timestamps_off_leave_no_time_on_any_of_them() {
   let mut res = res_on(true);
   assert!(!text_of(&mut res, &m, Opts { ts: false, ..ON }).contains(&stamp), "a view that never shows time");
 }
+
+// the brush the first glyphs of the row (its time) were laid out in
+fn first_ink(l: &Laid) -> u32 {
+  l.layout
+    .lines()
+    .flat_map(|ln| ln.items().collect::<Vec<_>>())
+    .find_map(|item| match item {
+      parley::PositionedLayoutItem::GlyphRun(gr) => Some(gr.style().brush.0),
+      _ => None,
+    })
+    .expect("the row has glyphs")
+}
+
+// the time is the dim gray (#808080), lifted to #bcbcbc where a zebra stripe is drawn under it
+#[test]
+fn a_rows_time_is_the_dim_gray_that_lifts_on_a_zebra_stripe() {
+  use crate::ui::text::Ink;
+  let mut res = Res::new(1.0);
+  res.look.timestamps = true;
+  let ink = first_ink(&layout_row(&mut res, "c", &said("hi"), 0, 600, ON));
+  assert_eq!(ink & 0xff_ffff, theme::dim());
+  assert_ne!(ink & Ink::LIFT, 0, "the stripe draws it in dim_stripe");
+  assert_eq!((theme::dim(), theme::dim_stripe()), (0x808080, 0xbcbcbc));
+  // a notice row's time lifts too
+  let m = Message::system(TS, Platform::Twitch, "twitch is back");
+  assert_ne!(first_ink(&layout_row(&mut res, "c", &m, 0, 600, ON)) & Ink::LIFT, 0);
+}

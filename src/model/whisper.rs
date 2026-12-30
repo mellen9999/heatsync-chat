@@ -489,8 +489,10 @@ pub fn fail_text(fail: &Fail) -> String {
 pub fn message(w: &Whisper, hide: bool, me: u64) -> Message {
   // the arrow is plain text in either direction, as the site draws it (orange is the [H] mark's alone)
   let arrow = theme::fg();
+  // "you" is the whisper's cyan, as the inline row, the extension and the terminal say it
+  let named = color::whisper_name(w.who.color, &w.who.login, &w.who.name);
   let (to_name, to_ink) =
-    if w.out { (w.who.name.clone(), w.who.color) } else { (t("chat2.whisper.you").into(), theme::fg()) };
+    if w.out { (w.who.name.clone(), named) } else { (t("chat2.whisper.you").into(), theme::cyan()) };
   let mut body = if hide { super::streamer::hidden().to_string() } else { w.text.to_string() };
   let mut flags = if w.out { flag::BRAND } else { flag::HIGHLIGHTED };
   match &w.status {
@@ -520,7 +522,7 @@ pub fn message(w: &Whisper, hide: bool, me: u64) -> Message {
     m.user_id = w.who.id.clone();
   }
   m.nick = if w.out { t("chat2.whisper.you").into() } else { w.who.name.clone() };
-  m.color = if w.out { theme::fg() } else { w.who.color };
+  m.color = if w.out { theme::cyan() } else { named };
   m.body = body.into();
   // the words the dm's own refs name draw as sent (not behind streamer mode's hidden body, which has no words)
   if !hide {
@@ -859,7 +861,9 @@ mod tests {
     assert_eq!(m.x.as_ref().unwrap().tail[1].ink & 0xff_ffff, theme::fg(), "and not cyan the other way");
     assert!(m.has(flag::HIGHLIGHTED));
     assert_eq!(&*m.nick, "Bob");
-    assert_eq!(&*m.x.unwrap().tail[3].text, "you");
+    let x = m.x.unwrap();
+    assert_eq!(&*x.tail[3].text, "you");
+    assert_eq!(x.tail[3].ink & 0xff_ffff, theme::cyan(), "\"you\" is the whisper's cyan, as on the inline row");
     assert_eq!(key_of("w7"), Some(7));
     assert_eq!(key_of("x7"), None);
   }

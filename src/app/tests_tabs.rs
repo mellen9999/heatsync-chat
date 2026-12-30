@@ -176,7 +176,7 @@ fn headless_tab_ack() {
   assert!(app.tabs[mentions].unread, "an older look elsewhere leaves it lit");
   app.on_net(NetEvent::Seen { surface: Surface::Mentions, at: now_ms() + 1 });
   assert!(!app.tabs[mentions].unread, "a look on another client puts it out");
-  app.say_line(flood, Message::system(0, Platform::Twitch, "[🔥] chat is popping"), Tone::Moment);
+  app.say_line(flood, Message::system(0, Platform::Twitch, "🌋 chat is popping"), Tone::Moment);
   app.tabs[mentions].unread = true;
   app.tabs[whispers].unread = true;
   let right_click = |app: &mut App, i: usize| {

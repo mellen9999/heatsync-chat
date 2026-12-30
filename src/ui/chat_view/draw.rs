@@ -366,8 +366,9 @@ impl ChatView {
           // a name in the words of a filled row sits on a black plate too (ext: the cut around an @mention)
           if fill.is_some() && !picked {
             let pad = images.px(theme::CUT_PAD_X) as i32;
-            for n in laid.mentions.iter().filter(|n| n.range.start >= laid.hdr.end) {
-              if let Some((fx, ft, fw, fb)) = range_rect(&laid.layout, &n.range) {
+            let named = laid.mentions.iter().filter(|n| n.range.start >= laid.hdr.end).map(|n| &n.range);
+            for range in named.chain(laid.plates.iter()) {
+              if let Some((fx, ft, fw, fb)) = range_rect(&laid.layout, range) {
                 let plate = Rect::new(
                   (x0 + fx).round() as i32 - pad,
                   top + ft.round() as i32,
