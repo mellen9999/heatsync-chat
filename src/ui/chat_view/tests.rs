@@ -1148,7 +1148,8 @@ fn youtubes_logo_is_a_link_to_its_video_or_the_letter() {
     m.extra().video = video.into();
     m
   };
-  let lay = |res: &mut Res, m: &Message| layout_row(res, "c", m, 0, 600, NO_OPTS);
+  let tags = Opts { ts: false, tags: true, find: None };
+  let lay = |res: &mut Res, m: &Message| layout_row(res, "c", m, 0, 600, tags);
   let on = lay(&mut res, &row("dQw4w9WgXcQ"));
   assert_eq!((on.boxes.len(), on.nick.start), (1, 0), "the icon, no letters");
   assert_eq!(on.mark_links.len(), 1);
@@ -1161,6 +1162,7 @@ fn youtubes_logo_is_a_link_to_its_video_or_the_letter() {
   let mut v = ChatView::new(10, "c".into());
   v.resize(600);
   v.push(row("dQw4w9WgXcQ"));
+  v.tags = true;
   let area = Rect::new(0, 0, 600, 40);
   let mut c = Canvas::new(600, 40);
   v.draw(&mut c, &mut res, area, area);
@@ -1340,7 +1342,7 @@ fn the_look_changes_what_a_row_is_made_of() {
   let at = |res: &mut Res, o: Opts| layout_row(res, "c", &m, 0, 600, o).nick.start;
   let on = Opts { ts: true, tags: true, find: None };
   // off (the ext's default): no time column at all
-  assert_eq!(at(&mut res, on), 3, "just the tag: the clock is off");
+  assert_eq!(at(&mut res, on), 0, "just twitch's logo, no letters: the clock is off");
   res.look.tags = false;
   assert_eq!(at(&mut res, on), 0, "no tags, no clock: the name leads");
   res.look.timestamps = true;
