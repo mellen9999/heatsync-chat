@@ -4,10 +4,10 @@
 // what it says is tested there
 use super::canvas::{Canvas, Rect};
 use super::chat_view::blit_layer;
-use super::text::{Ink, Span, Text};
+use super::text::{Ink, Span, Text, strut};
 use super::theme;
 use super::tip::place;
-use crate::images::{Images, ImgId};
+use crate::images::{Images, ImgId, logo};
 use crate::model::mark::Mark;
 use crate::model::tabcard::{Card, State};
 
@@ -25,11 +25,27 @@ pub struct Words<'a> {
 struct Part {
   s: String,
   spans: Vec<Span>,
+  // the platform logos standing in the text, by box number (youtube keeps its letter: a card is no link to a video)
+  logos: Vec<(Mark, (u32, u32), usize)>,
 }
 
 impl Part {
   fn new() -> Part {
-    Part { s: String::new(), spans: Vec::new() }
+    Part { s: String::new(), spans: Vec::new(), logos: Vec::new() }
+  }
+
+  // a platform's mark: its logo, a picture at the badge height (twitch, kick), else its letters
+  fn mark(&mut self, mk: Mark, k: f32) {
+    if matches!(mk, Mark::Twitch | Mark::Kick) {
+      self.logos.push((mk, logo::box_px(k, mk), self.s.len()));
+    } else {
+      self.put(mk.tag(), mk.ink(), true);
+    }
+  }
+
+  // the logos as the layout's boxes: each sits where the text was when it was put
+  fn boxes(&self) -> Vec<parley::InlineBox> {
+    self.logos.iter().enumerate().map(|(i, (_, (w, h), at))| strut(i as u64, *at, *w, *h)).collect()
   }
 
   fn put(&mut self, t: &str, ink: u32, bold: bool) {
@@ -55,11 +71,10 @@ fn cut(s: &str, cols: usize) -> String {
   o
 }
 
-fn block(card: &Card, i: usize, cols: usize) -> Part {
+fn block(card: &Card, i: usize, cols: usize, k: f32) -> Part {
   let b = &card.live[i];
   let mut p = Part::new();
-  let mk = Mark::from(b.platform);
-  p.put(mk.tag(), mk.ink(), true);
+  p.mark(Mark::from(b.platform), k);
   p.put(" ", theme::fg(), false);
   p.put(&cut(&b.name, cols.saturating_sub(4)), theme::fg(), true);
   if !b.title.is_empty() {
@@ -81,7 +96,7 @@ fn block(card: &Card, i: usize, cols: usize) -> Part {
 
 // what is left of the card when no channel is live: the tab's name when no block carries one, then the channels that are
 // not live as one line, then what they last said
-fn rest(card: &Card, w: &Words) -> Option<Part> {
+fn rest(card: &Card, w: &Words, k: f32) -> Option<Part> {
   let mut p = Part::new();
   if card.live.is_empty() {
     p.put(&card.name, theme::fg(), true);
@@ -97,8 +112,11 @@ fn rest(card: &Card, w: &Words) -> Option<Part> {
     }
     State::Known if !card.off.is_empty() => {
       p.line();
-      let tags: Vec<&str> = card.off.iter().map(|o| Mark::from(*o).tag()).collect();
-      p.put(&format!("{} {}", tags.join(" "), w.offline), theme::dim(), false);
+      for o in &card.off {
+        p.mark(Mark::from(*o), k);
+        p.put(" ", theme::dim(), false);
+      }
+      p.put(w.offline, theme::dim(), false);
       if !card.last.is_empty() {
         p.line();
         p.put(&card.last, theme::dim(), false);
@@ -130,11 +148,13 @@ pub fn draw(
   let left = if any_pic { thumb.0 + PAD } else { 0 };
   let tw = ((em as f32 * COLS) as i32).min(bounds.w - 2 * PAD - 2 - left - 16).max(em * 8);
   let cols = (tw / em.max(1)) as usize;
-  let mut parts: Vec<(Part, Option<ImgId>)> = (0..card.live.len()).map(|i| (block(card, i, cols), pics[i])).collect();
-  if let Some(r) = rest(card, words) {
+  let k = text.font_px / theme::FONT_PX;
+  let mut parts: Vec<(Part, Option<ImgId>)> =
+    (0..card.live.len()).map(|i| (block(card, i, cols, k), pics[i])).collect();
+  if let Some(r) = rest(card, words, k) {
     parts.push((r, None));
   }
-  let laid: Vec<_> = parts.iter().map(|(p, _)| text.layout(&p.s, &p.spans, &[], tw as f32)).collect();
+  let laid: Vec<_> = parts.iter().map(|(p, _)| text.layout(&p.s, &p.spans, &p.boxes(), tw as f32)).collect();
   let text_w = laid.iter().map(|l| l.full_width().ceil() as i32).max().unwrap_or(0);
   let heights: Vec<i32> = laid
     .iter()
@@ -150,7 +170,7 @@ pub fn draw(
   let inner = Rect::new(x + 1, y + 1, w - 2, h - 2);
   c.fill(inner, theme::bg());
   let mut top = inner.y + PAD;
-  for (i, ((_, pic), l)) in parts.iter().zip(&laid).enumerate() {
+  for (i, ((part, pic), l)) in parts.iter().zip(&laid).enumerate() {
     if i > 0 {
       top += PAD;
       if rule > 0 {
@@ -169,7 +189,16 @@ pub fn draw(
       c.outline(sq, inner, theme::dim());
     }
     let off = if pic.is_none() { 0 } else { left };
-    text.draw(l, c, (inner.x + PAD + off) as f32, top as f32, inner, |_, _| {});
+    // the logos are inside the exe, asked for here
+    let logos: Vec<Option<ImgId>> =
+      part.logos.iter().map(|(mk, ..)| logo::url(*mk).map(|u| images.id(u, logo::LOGO_PX))).collect();
+    text.draw(l, c, (inner.x + PAD + off) as f32, top as f32, inner, |c, pb| {
+      let Some((f, pw, ph, _)) = logos.get(pb.id as usize).copied().flatten().and_then(|id| images.frame(id)) else {
+        return;
+      };
+      let rect = Rect::new(pb.x.round() as i32, pb.y.round() as i32, pb.width.round() as i32, pb.height.round() as i32);
+      blit_layer(c, &f.rgba, (pw, ph), (rect.w, rect.h), rect, inner);
+    });
     top += heights[i];
   }
   r
@@ -258,6 +287,42 @@ mod tests {
     let (_, failed) = drawn(&c, &[Some(id)], &mut images);
     let (_, none) = drawn(&c, &[None], &mut images);
     assert_eq!((failed.w, failed.h), (none.w, none.h));
+  }
+
+  // a live block heads with its platform's logo in place of [T] / [K]; the offline line too; youtube keeps its letter
+  // (the card is no link to a video, and its icon is drawn only where it can be one)
+  #[test]
+  fn a_block_and_the_offline_line_wear_the_platforms_logo() {
+    let mut images = Images::new(1.0);
+    let hued = |c: &Canvas, r: Rect| {
+      (r.y..r.bottom())
+        .flat_map(|y| (r.x..r.right()).map(move |x| (x, y)))
+        .filter(|&(x, y)| {
+          let p = c.px[(y * 700 + x) as usize];
+          let ch = [(p >> 16) & 255, (p >> 8) & 255, p & 255];
+          ch.iter().max().unwrap() - ch.iter().min().unwrap() > 60 && p != theme::red()
+        })
+        .count()
+    };
+    let live_tw = card(vec![live(Platform::Twitch, "Kripp")], Vec::new(), State::Known);
+    let _ = drawn(&live_tw, &[None], &mut images);
+    for (id, url, h) in images.take_wanted() {
+      assert!(logo::is_logo(&url));
+      images.loaded(id, h, logo::picture(&url, h));
+    }
+    let (c, r) = drawn(&live_tw, &[None], &mut images);
+    assert!(hued(&c, r) > 40, "twitch's glitch in the head of its block");
+    let off = card(Vec::new(), vec![Platform::Kick], State::Known);
+    let _ = drawn(&off, &[], &mut images);
+    for (id, url, h) in images.take_wanted() {
+      images.loaded(id, h, logo::picture(&url, h));
+    }
+    let (c, r) = drawn(&off, &[], &mut images);
+    assert!(hued(&c, r) > 40, "kick's K beside offline");
+    let yt = card(vec![live(Platform::Youtube, "kripp")], Vec::new(), State::Known);
+    let (c, r) = drawn(&yt, &[None], &mut images);
+    assert!(images.take_wanted().is_empty(), "no youtube picture is asked for");
+    assert!(hued(&c, r) < 20, "[Y] stays a letter (the live dot's soft edge is all the colour there is)");
   }
 
   #[test]

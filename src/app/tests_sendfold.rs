@@ -181,7 +181,7 @@ impl Run {
   fn frame(&mut self, l: &Line, legs: &[usize], count: u8) {
     for &leg in legs {
       let id = format!("{}{}{}", leg, l.send, if l.stranger { "s" } else { "m" });
-      let ids = vec![(id.into(), l.send_id().into(), count)];
+      let ids = vec![(id.into(), l.send_id().into(), count, 0)];
       self.a.on_net(NetEvent::HsOrigin { platform: platform(leg), key: KEYS[leg].into(), ids });
     }
   }

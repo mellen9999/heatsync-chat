@@ -465,6 +465,8 @@ impl App {
       if crate::images::logo::is_logo(&url) {
         if self.res.images.loaded(id, h, crate::images::logo::picture(&url, h)) {
           self.tabs.iter_mut().for_each(|t| t.views().for_each(ChatView::relayout));
+          // the box's channel chips wear them too
+          self.input_dirty = true;
         }
         self.wake();
         continue;

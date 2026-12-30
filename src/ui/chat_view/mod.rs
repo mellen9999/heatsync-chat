@@ -155,6 +155,8 @@ struct Laid {
   link_runs: Vec<(std::ops::Range<usize>, usize)>,
   // a picture mark that links (youtube's logo on its own line): its emote box, and the video a click on it opens
   mark_links: Vec<(u64, Box<str>)>,
+  // every platform logo in the row's mark: its emote box and the platform's name, the words a hover says
+  mark_names: Vec<(u64, &'static str)>,
   // a feed post's underlined runs (vt320 underline), merged and in text order
   unders: Vec<std::ops::Range<usize>>,
 }

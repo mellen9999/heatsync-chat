@@ -43,20 +43,18 @@ impl Mark {
   }
 
   // the marks a row draws, left to right: its own chat's, or one per chat a send is known to be in (twitch, kick,
-  // youtube order). the server only counts a send's legs and never names them, so a row it counts alone, whose legs
-  // this app has not seen, draws none rather than a wrong one; a line on heatsync alone names no chat, so none
+  // youtube order): the platforms the server names (`chats`), the legs your own send went to or that folded into the
+  // row, and the platform the line was seen on. the server's `legs` is only a COUNT (two twitch rooms are legs 2,
+  // chats [twitch]), so a count with nothing named draws the one chat the row can see: never a guess, never [H]
   pub fn drawn(m: &Message) -> Vec<Mark> {
     let Some(mk) = Self::worn(m) else { return Vec::new() };
     if mk != Mark::Heatsync {
       return vec![mk];
     }
     let legs = m.x.as_ref().map_or(&[][..], |x| &x.legs[..]);
-    if legs.len() < 2 {
-      return Vec::new();
-    }
     [Platform::Twitch, Platform::Kick, Platform::Youtube]
       .into_iter()
-      .filter(|p| legs.contains(p))
+      .filter(|p| *p == m.platform || legs.contains(p))
       .map(Mark::from)
       .collect()
   }
@@ -85,6 +83,17 @@ impl Mark {
       Mark::Youtube => 'Y',
       Mark::Heatsync => 'H',
       Mark::Unknown => '?',
+    }
+  }
+
+  // the platform's name, what a hover on its logo says
+  pub const fn name(self) -> &'static str {
+    match self {
+      Mark::Twitch => "twitch",
+      Mark::Kick => "kick",
+      Mark::Youtube => "youtube",
+      Mark::Heatsync => "heatsync",
+      Mark::Unknown => "?",
     }
   }
 

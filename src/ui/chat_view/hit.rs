@@ -174,6 +174,11 @@ impl ChatView {
     None
   }
 
+  // the platform logo under (x, y), as drawn last: the platform's name (its hover words)
+  pub fn mark_at(&mut self, area: Rect, x: i32, y: i32, res: &mut Res) -> Option<&'static str> {
+    self.text_at_box(area, (x, y), res, |laid, id| laid.mark_names.iter().find(|(k, _)| *k == id).map(|(_, n)| *n))
+  }
+
   // the link under (x, y), as drawn last: its target
   pub fn link_at(&mut self, area: Rect, x: i32, y: i32, res: &mut Res) -> Option<String> {
     let mut bottom = self.edge(area, res);
@@ -191,18 +196,10 @@ impl ChatView {
         let (_, laid) = self.row_laid(i);
         let (lx, ly) = ((x - area.x - MARK_W) as f32 - theme::PAD_X, (y - top) as f32);
         // youtube's logo is a link to the line's video
-        if !laid.mark_links.is_empty() {
-          let on = laid.layout.lines().flat_map(|l| l.items().collect::<Vec<_>>()).find_map(|it| match it {
-            PositionedLayoutItem::InlineBox(b)
-              if (b.x..b.x + b.width).contains(&lx) && (b.y..b.y + b.height).contains(&ly) =>
-            {
-              laid.mark_links.iter().find(|(id, _)| *id == b.id).map(|(_, u)| u.to_string())
-            }
-            _ => None,
-          });
-          if on.is_some() {
-            return on;
-          }
+        if let Some(id) = box_at(laid, lx, ly)
+          && let Some((_, u)) = laid.mark_links.iter().find(|(k, _)| *k == id)
+        {
+          return Some(u.to_string());
         }
         if laid.links.is_empty() {
           return None;
@@ -363,6 +360,31 @@ impl ChatView {
     })
   }
 
+  // ask `f` about the picture box under (x, y) in its line's text (the box's number), if the pointer is on one
+  pub(super) fn text_at_box<T>(
+    &mut self,
+    area: Rect,
+    (x, y): (i32, i32),
+    res: &mut Res,
+    f: impl FnOnce(&Laid, u64) -> Option<T>,
+  ) -> Option<T> {
+    let mut bottom = self.edge(area, res);
+    for i in (0..self.rows.len()).rev() {
+      if bottom <= area.y {
+        return None;
+      }
+      let top = bottom - self.height_at(i, res);
+      if y >= top && y < bottom {
+        self.ensure_laid(i, res);
+        let (_, laid) = self.row_laid(i);
+        let (lx, ly) = ((x - area.x - MARK_W) as f32 - theme::PAD_X, (y - top) as f32);
+        return box_at(laid, lx, ly).and_then(|id| f(laid, id));
+      }
+      bottom = top;
+    }
+    None
+  }
+
   // ask `f` about the line under (x, y), where in its laid-out text the pointer is, and its seq
   pub(super) fn text_at<T>(
     &mut self,
@@ -428,4 +450,14 @@ impl ChatView {
     }
     None
   }
+}
+
+// the picture box of a laid-out line that (lx, ly) is on: its number
+fn box_at(laid: &Laid, lx: f32, ly: f32) -> Option<u64> {
+  laid.layout.lines().flat_map(|l| l.items().collect::<Vec<_>>()).find_map(|it| match it {
+    PositionedLayoutItem::InlineBox(b) if (b.x..b.x + b.width).contains(&lx) && (b.y..b.y + b.height).contains(&ly) => {
+      Some(b.id)
+    }
+    _ => None,
+  })
 }

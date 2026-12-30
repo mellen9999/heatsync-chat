@@ -104,6 +104,14 @@ pub struct Seg {
   pub bold: bool,
 }
 
+/// `have` and `more` as one list of chats, each once, in twitch, kick, youtube order
+pub fn union_legs(have: &[Platform], more: &[Platform]) -> Box<[Platform]> {
+  [Platform::Twitch, Platform::Kick, Platform::Youtube]
+    .into_iter()
+    .filter(|p| have.contains(p) || more.contains(p))
+    .collect()
+}
+
 // what only some lines carry, boxed so ordinary chat pays one pointer
 #[derive(Clone, Debug, Default)]
 pub struct Extra {

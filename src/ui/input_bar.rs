@@ -14,14 +14,33 @@ use super::text::{Ink, Span, Text, TextLayout, strut, strut_px};
 use super::theme;
 use crate::emotes::mods::Fx;
 use crate::i18n::t;
+use crate::images::logo;
 use crate::images::{Images, ImgId};
 use crate::model::line::{Line, next_break};
+use crate::model::mark::Mark;
+use crate::model::message::Platform;
 use crate::model::vi::Mode;
 
 const MAX_LINES: usize = 4;
 const CURSOR_W: i32 = 2;
 // the id of the first line's invisible floor (a chip's id is its index in the line)
 const FLOOR: u64 = u64::MAX;
+// the id of a channel chip's logo box is this plus the chip's place (a draft emote's id is below it)
+const LEG_BOX: u64 = 1 << 40;
+
+// a channel chip: its letters (`[T2]`), whether a send reaches it, whether it is struck, and its platform with the
+// channel's number (0 = the only one of its platform). twitch and kick wear their logo in place of the letters;
+// youtube keeps its letter here: its icon is drawn only where it can link to a video, and a chip is not a link
+pub type LegChip = (String, bool, bool, (Platform, u8));
+
+fn logo_of(p: Platform) -> Option<Mark> {
+  Some(Mark::from(p)).filter(|m| matches!(m, Mark::Twitch | Mark::Kick))
+}
+
+// a chip logo's size: the badge height at this text size, and its own width at that height
+fn logo_px(text: &Text, mk: Mark) -> (u32, u32) {
+  logo::box_px(text.font_px / theme::FONT_PX, mk)
+}
 
 // one emote drawn in the box: the line bytes it stands for (a base and the overlays stacked on it), its layers, its size
 pub struct Chip {
@@ -58,7 +77,7 @@ pub struct Bar<'a> {
   pub reply_hint: bool,
   // a chip per channel when the tab reads several of a platform, after the tag: lit (reversed) when a send reaches
   // it, dim when not; the third is true when the account cannot send on its platform (struck through, same size)
-  pub legs: &'a [(String, bool, bool)],
+  pub legs: &'a [LegChip],
   // the chip the pointer is on: reversed like a lit one
   pub hot_leg: Option<usize>,
   // editing your own post: shown dim before its words
@@ -130,7 +149,38 @@ struct Laid {
   // the typed text's plain runs: (line bytes, where they start in the layout string)
   runs: Vec<(Range<usize>, usize)>,
   // the channel chips: their bytes in the layout string, whether a send reaches each, and whether it is struck
-  legs: Vec<(Range<usize>, bool, bool)>,
+  // (the chip's logo box, when it wears one)
+  legs: Vec<(Range<usize>, bool, bool, Option<u64>)>,
+}
+
+// where a chip sits in layout coordinates: its text, and its logo's box stretched to the line it is on, so the
+// white of a lit chip runs the whole row
+fn leg_boxes(l: &TextLayout, r: &Range<usize>, logo: Option<u64>) -> Vec<[f32; 4]> {
+  let mut out = Vec::with_capacity(2);
+  if !r.is_empty() {
+    let sel = Selection::new(
+      Cursor::from_byte_index(l, r.start, Affinity::Downstream),
+      Cursor::from_byte_index(l, r.end, Affinity::Upstream),
+    );
+    out.extend(sel.geometry(l).iter().map(|(q, _)| [q.x0 as f32, q.y0 as f32, q.x1 as f32, q.y1 as f32]));
+  }
+  if let Some((x, y, w, h)) = logo.and_then(|id| box_of(l, id)) {
+    let (top, bot) = line_span(l, y + h / 2.0);
+    out.push([x, top, x + w, bot]);
+  }
+  out
+}
+
+// a chip's rect in window pixels: all of it, text and logo (empty when it is not laid out)
+fn leg_rect(l: &TextLayout, r: &Range<usize>, logo: Option<u64>, ox: f32, oy: f32) -> Rect {
+  let boxes = leg_boxes(l, r, logo);
+  let at = |f: fn(&[f32; 4]) -> f32, pick: fn(f32, f32) -> f32| boxes.iter().map(f).reduce(pick);
+  let (Some(x0), Some(y0), Some(x1), Some(y1)) =
+    (at(|q| q[0], f32::min), at(|q| q[1], f32::min), at(|q| q[2], f32::max), at(|q| q[3], f32::max))
+  else {
+    return Rect::new(0, 0, 0, 0);
+  };
+  Rect::new((ox + x0) as i32, (oy + y0) as i32, (x1 - x0).ceil() as i32, (y1 - y0).ceil() as i32)
 }
 
 // where a line's text sits on its first line (its baseline): what stands beside the typed text lines up on it
@@ -173,14 +223,33 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
     s.push_str(tag);
     spans.push(Span { range: a..a + tag.trim_end().len(), ink: Ink(*ink), bold: true });
   }
+  // the first line is never shorter than a line holding an emote, whatever is in it: the channel chips' white sits
+  // on that line, so they are one size with a bare draft, an emote, a wrapped line or a hint
+  let mut boxes = vec![strut(FLOOR, 0, 0, strut_px(b.emote))];
   let mut legs = Vec::with_capacity(b.legs.len());
-  for (k, (label, on, struck)) in b.legs.iter().enumerate() {
+  for (k, (label, on, struck, (p, n))) in b.legs.iter().enumerate() {
     let lit = *on || b.hot_leg == Some(k);
     let a = s.len();
-    s.push_str(label);
+    let ink = Ink(if lit { theme::fg() } else { theme::dim() });
+    // the logo is a box in the line, its number (if the tab reads several channels of the platform) text after it
+    let boxed = logo_of(*p).map(|mk| {
+      let (w, h) = logo_px(text, mk);
+      let id = LEG_BOX + k as u64;
+      boxes.push(strut(id, a, w, h));
+      id
+    });
+    if boxed.is_some() {
+      if *n > 0 {
+        s.push_str(&n.to_string());
+      }
+    } else {
+      s.push_str(label);
+    }
     // lit is reverse video (below); the weight never changes, so the text does not move when a chip flips
-    spans.push(Span { range: a..s.len(), ink: Ink(if lit { theme::fg() } else { theme::dim() }), bold: false });
-    legs.push((a..s.len(), lit, *struck));
+    if s.len() > a {
+      spans.push(Span { range: a..s.len(), ink, bold: false });
+    }
+    legs.push((a..s.len(), lit, *struck, boxed));
     s.push(' ');
   }
   if b.edit {
@@ -199,9 +268,6 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
   let at = s.len();
   let mut pre = 0..0;
   let mut runs = Vec::new();
-  // the first line is never shorter than a line holding an emote, whatever is in it: the channel chips' white sits
-  // on that line, so they are one size with a bare draft, an emote, a wrapped line or a hint
-  let mut boxes = vec![strut(FLOOR, 0, 0, strut_px(b.emote))];
   if hinting(b) {
     if b.keys {
       s.push_str(&text.elide_keys(b.hint, room as i32));
@@ -258,12 +324,8 @@ fn layout(text: &mut Text, b: &Bar, width: i32) -> Laid {
 fn sel_boxes(b: &Bar, g: &Laid) -> Vec<[f32; 4]> {
   // a channel chip a send reaches is drawn reversed: the same white-behind-black as a picked stretch
   let mut lit: Vec<[f32; 4]> = Vec::new();
-  for (r, ..) in g.legs.iter().filter(|(_, on, _)| *on) {
-    let sel = Selection::new(
-      Cursor::from_byte_index(&g.l, r.start, Affinity::Downstream),
-      Cursor::from_byte_index(&g.l, r.end, Affinity::Upstream),
-    );
-    lit.extend(sel.geometry(&g.l).iter().map(|(q, _)| [q.x0 as f32, q.y0 as f32, q.x1 as f32, q.y1 as f32]));
+  for (r, _, _, id) in g.legs.iter().filter(|(_, on, ..)| *on) {
+    lit.extend(leg_boxes(&g.l, r, *id));
   }
   let Some(r) = b.sel.as_ref().filter(|r| !r.is_empty() && !hinting(b)) else { return lit };
   let at =
@@ -331,8 +393,13 @@ impl Hit {
 
 // a chip's spot in the layout: x, y, w, h
 fn chip_box(l: &TextLayout, k: usize) -> Option<(f32, f32, f32, f32)> {
+  box_of(l, k as u64)
+}
+
+// the inline box numbered `id`: where it sits and how big
+fn box_of(l: &TextLayout, id: u64) -> Option<(f32, f32, f32, f32)> {
   l.lines().flat_map(|ln| ln.items().collect::<Vec<_>>()).find_map(|it| match it {
-    PositionedLayoutItem::InlineBox(b) if b.id == k as u64 => Some((b.x, b.y, b.width, b.height)),
+    PositionedLayoutItem::InlineBox(b) if b.id == id => Some((b.x, b.y, b.width, b.height)),
     _ => None,
   })
 }
@@ -430,22 +497,6 @@ pub fn underline_in(
   }
 }
 
-// strikethrough (vt320 crossed-out attr): one row through the middle of every line the range spans. a line is
-// drawn over the glyphs, so the words keep their size and place
-fn strike(c: &mut Canvas, l: &TextLayout, range: Range<usize>, ox: f32, oy: f32, clip: Rect, ink: u32) {
-  if range.is_empty() {
-    return;
-  }
-  let sel = Selection::new(
-    Cursor::from_byte_index(l, range.start, Affinity::Downstream),
-    Cursor::from_byte_index(l, range.end, Affinity::Upstream),
-  );
-  for (r, _) in sel.geometry(l) {
-    let y = (oy as f64 + (r.y0 + r.y1) / 2.0) as i32;
-    c.fill(Rect::new((ox as f64 + r.x0) as i32, y, (r.x1 - r.x0).ceil() as i32, 1).intersect(clip), ink);
-  }
-}
-
 // returns the caret rect (window px) so the input method can park its candidate window there, when an
 // animated chip next changes frame (ms), and where the typed text landed (for clicks)
 pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b: &Bar) -> (Rect, Option<u32>, Hit) {
@@ -470,6 +521,16 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
     c.fill(Rect::new(x, y, bw.ceil() as i32, h).intersect(area), theme::fg());
   }
   let mut next: Option<u32> = None;
+  // the channel chips' logos: inside the exe, asked for here, drawn over their boxes below
+  let logos: Vec<(u64, ImgId)> = b
+    .legs
+    .iter()
+    .enumerate()
+    .filter_map(|(k, leg)| {
+      let url = logo_of(leg.3.0).and_then(logo::url)?;
+      Some((LEG_BOX + k as u64, images.id(url, logo::LOGO_PX)))
+    })
+    .collect();
   let (now, k) = (images.clock_ms(), images.scale());
   let mut layers = |c: &mut Canvas, chip: &Chip, rect: Rect, which: std::ops::Range<usize>| {
     for (n, &id) in chip.layers.iter().enumerate().filter(|(n, _)| which.contains(n)) {
@@ -509,6 +570,11 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
     }
     layers(c, chip, rect, done..chip.layers.len());
   }
+  for (id, img) in logos {
+    let (Some((x, y, w, h)), Some((f, pw, ph, _))) = (box_of(l, id), images.frame(img)) else { continue };
+    let rect = Rect::new((ox + x).round() as i32, (oy + y).round() as i32, w.round() as i32, h.round() as i32);
+    blit_layer(c, &f.rgba, (pw, ph), (rect.w, rect.h), rect, area);
+  }
   // the hint's button: underlined, reversed while the pointer is on it
   let link = (hinting(b) && link_len(b) > 0).then(|| span_rect(l, g.at..g.at + link_len(b), ox, oy)).flatten();
   if let Some(r) = link.filter(|r| !r.intersect(area).is_empty()) {
@@ -542,8 +608,10 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   }
   underline(c, l, g.pre.clone(), ox, oy, area);
   // a chip of a platform this account cannot send on: struck through (black on a lit chip's white, dim on the rest)
-  for (r, lit, _) in g.legs.iter().filter(|(_, _, struck)| *struck) {
-    strike(c, l, r.clone(), ox, oy, area, if *lit { theme::bg() } else { theme::dim() });
+  for (r, lit, _, id) in g.legs.iter().filter(|(_, _, struck, _)| *struck) {
+    let q = leg_rect(l, r, *id, ox, oy);
+    let ink = if *lit { theme::bg() } else { theme::dim() };
+    c.fill(Rect::new(q.x, q.y + q.h / 2, q.w, 1).intersect(area), ink);
   }
   match b.mode {
     _ if b.blur => {}
@@ -597,7 +665,7 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   c.fill(Rect::new(cx - arm / 2, cy - bar / 2, arm, bar), fg);
   c.fill(Rect::new(cx - bar / 2, cy - arm / 2, bar, arm), fg);
   let chips = b.chips.iter().map(|c| c.range.clone()).collect();
-  let legs = g.legs.iter().map(|(r, ..)| span_rect(&g.l, r.clone(), ox, oy).unwrap_or(Rect::new(0, 0, 0, 0))).collect();
+  let legs = g.legs.iter().map(|(r, _, _, id)| leg_rect(&g.l, r, *id, ox, oy)).collect();
   let hit = Hit { link, legs, l: g.l, ox, oy, at: g.at, runs: g.runs, chips, len: b.line.text.len() };
   (Rect::new(x, y, CURSOR_W, h), next, hit)
 }
@@ -754,8 +822,11 @@ mod tests {
       for pick in
         [(true, false, false), (false, true, false), (false, false, true), (true, true, true), (false, false, false)]
       {
-        let legs =
-          [("[T]".to_string(), pick.0, false), ("[K]".to_string(), pick.1, false), ("[Y]".to_string(), pick.2, false)];
+        let legs = [
+          ("[T]".to_string(), pick.0, false, (Platform::Twitch, 0)),
+          ("[K]".to_string(), pick.1, false, (Platform::Kick, 0)),
+          ("[Y]".to_string(), pick.2, false, (Platform::Youtube, 0)),
+        ];
         for (name, text, emote) in &draft {
           let mut line = Line::default();
           line.set_text(text.clone());
@@ -848,6 +919,49 @@ mod tests {
 
   // a chip of a platform this account cannot send on is struck through; a linked one is not, and the strike
   // never changes the chip's box (the tags keep their size)
+  // twitch and kick chips wear their logo in place of the letters; youtube's letter stays (its icon is drawn only
+  // where it links to a video, and a chip is no link). the chip is still the whole first row, and the logo shows
+  // in colour on the white of a lit chip and on the black of a dim one
+  #[test]
+  fn a_channel_chip_wears_the_platforms_logo_and_youtube_keeps_its_letter() {
+    let mut t = Text::new(1.0);
+    let mut imgs = Images::new(1.0);
+    let logo_set = Logo::new(0);
+    let line = Line::default();
+    let area = Rect::new(0, 0, 400, 40);
+    let legs = [
+      ("[T]".to_string(), true, false, (Platform::Twitch, 0)),
+      ("[K2]".to_string(), false, true, (Platform::Kick, 2)),
+      ("[Y]".to_string(), false, false, (Platform::Youtube, 0)),
+    ];
+    let mut b = bar(&line, &logo_set, None);
+    b.legs = &legs;
+    let shot = |t: &mut Text, imgs: &mut Images| {
+      let mut c = Canvas::new(400, 40);
+      let (_, _, hit) = draw(&mut c, t, imgs, area, &b);
+      (c, hit.legs)
+    };
+    let (_, first) = shot(&mut t, &mut imgs);
+    for (id, url, h) in imgs.take_wanted() {
+      assert!(logo::is_logo(&url), "only the platform logos are asked for, and only twitch's and kick's");
+      imgs.loaded(id, h, logo::picture(&url, h));
+    }
+    let (c, chips) = shot(&mut t, &mut imgs);
+    assert_eq!(first, chips, "the logos landing moves nothing");
+    let coloured = |r: Rect| {
+      (r.y..r.bottom()).flat_map(|y| (r.x..r.right()).map(move |x| (x, y))).any(|(x, y)| {
+        // a colour: its channels far apart (white, black and the dim grey have none)
+        let p = c.px[(y * c.w + x) as usize];
+        let ch = [(p >> 16) & 255, (p >> 8) & 255, p & 255];
+        ch.iter().max().unwrap() - ch.iter().min().unwrap() > 60
+      })
+    };
+    assert!(coloured(chips[0]), "[T]: the glitch, in its colour, on the lit chip's white");
+    assert!(coloured(chips[1]), "[K2]: the K, struck or not");
+    assert!(!coloured(chips[2]), "[Y]: letters only");
+    assert!(chips[0].w < chips[1].w, "the kick chip carries its number after the logo");
+  }
+
   #[test]
   fn an_unlinked_chip_is_struck_through_and_its_box_does_not_change() {
     let mut t = Text::new(1.0);
@@ -856,7 +970,10 @@ mod tests {
     let mut imgs = Images::new(1.0);
     let line = Line::default();
     let boxed = |t: &mut Text, imgs: &mut Images, struck: bool| {
-      let legs = [("[T]".to_string(), false, false), ("[Y]".to_string(), false, struck)];
+      let legs = [
+        ("[T]".to_string(), false, false, (Platform::Twitch, 0)),
+        ("[Y]".to_string(), false, struck, (Platform::Youtube, 0)),
+      ];
       let mut b = bar(&line, &logo, None);
       b.legs = &legs;
       let h = height(t, &b, 400);

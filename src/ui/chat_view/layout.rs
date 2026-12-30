@@ -158,6 +158,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   let mut boxes = Vec::new();
   // a picture mark that links (youtube's): its box and where a click on it goes
   let mut mark_links: Vec<(u64, Box<str>)> = Vec::new();
+  let mut mark_names: Vec<(u64, &'static str)> = Vec::new();
   if let Some(parent) = m.reply_to.as_ref().filter(|_| !muted) {
     let r0 = s.len();
     dim(&mut s, &mut spans, theme::REPLY_MARK);
@@ -236,6 +237,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
       if logo::url(mk).is_some() && (mk != Mark::Youtube || href.is_some()) {
         let at = push_logo(res, mk, n, &mut s, &mut spans, &mut ib, &mut boxes);
         mark_links.extend(href.map(|h| (at as u64, Box::<str>::from(h))));
+        mark_names.push((at as u64, mk.name()));
         continue;
       }
       lettered = true;
@@ -633,6 +635,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     links,
     link_runs,
     mark_links,
+    mark_names,
     unders,
   }
 }

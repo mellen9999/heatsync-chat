@@ -83,15 +83,26 @@ impl ChatView {
   // (the seed after the rows came: the folded ones flip, a line seen on one leg stays its platform's)
   // a line the server says went to two or more chats (`legs`) is [H] whatever this tab reads, and stays so: a later
   // re-announce only ever raises the count
-  pub fn flip_origin(&mut self, p: Platform, ids: &std::collections::HashMap<Box<str>, (Box<str>, u8)>) -> bool {
+  pub fn flip_origin(&mut self, p: Platform, ids: &std::collections::HashMap<Box<str>, (Box<str>, u8, u8)>) -> bool {
     let mut any = false;
     let hidden = self.hides_platform(p);
     for r in self.rows.iter_mut().filter(|r| r.msg.platform == p && r.msg.kind.said() && !r.msg.id.is_empty()) {
-      let Some((sid, legs)) = ids.get(&r.msg.id) else { continue };
-      if *legs >= 2 && !r.msg.x.as_ref().is_some_and(|x| x.multi) {
+      let Some((sid, legs, chats)) = ids.get(&r.msg.id) else { continue };
+      let named = crate::model::hsorigin::chats_in(*chats);
+      if (*legs >= 2 || named.len() >= 2) && !r.msg.x.as_ref().is_some_and(|x| x.multi) {
         r.msg.extra().multi = true;
         Self::touch(r);
         any = true;
+      }
+      // the platforms the server names are chats the row is in: its logos are drawn from them
+      if r.msg.x.as_ref().is_some_and(|x| x.multi) && !named.is_empty() {
+        let x = r.msg.extra();
+        let joined = crate::model::message::union_legs(&x.legs, &named);
+        if joined != x.legs {
+          x.legs = joined;
+          Self::touch(r);
+          any = true;
+        }
       }
       // already in its send (from its own frame, or a push said it before)
       if sid.is_empty() || r.msg.x.as_ref().is_some_and(|x| !x.send.is_empty()) {

@@ -10,7 +10,7 @@ use crate::emotes::source::Hint;
 use crate::model::picker::{Sec, Tab};
 use crate::ui::canvas::Rect;
 use crate::ui::chat_view::Layer;
-use crate::ui::tip::Tip;
+use crate::ui::tip::{Chip, Tip};
 
 // repaint ceiling for an animated emote, same as chat
 const ANIM_MIN_MS: u32 = 33;
@@ -53,7 +53,7 @@ impl App {
   // the pointer moved: open, keep or close the popup
   pub(super) fn tip_hover(&mut self) {
     // a name outranks an emote beside it; a media tag sits apart from both
-    if self.media_hover() || self.tag_hover() || self.peek_hover() || self.leg_hover() {
+    if self.media_hover() || self.tag_hover() || self.peek_hover() || self.leg_hover() || self.mark_hover() {
       return;
     }
     let want = self.tip_target();
@@ -76,6 +76,25 @@ impl App {
         self.tip_repaint();
       }
     }
+  }
+
+  // the pointer on a platform logo in a line: its name, in the card the chips use. true = it is on one
+  fn mark_hover(&mut self) -> bool {
+    let (x, y) = self.pointer;
+    let chat = self.chat_area();
+    let name = (self.tip_free() && self.picker.is_none() && chat.contains(x, y))
+      .then(|| self.tabs.get_mut(self.active).and_then(|t| t.view.mark_at(chat, x, y, &mut self.res)))
+      .flatten();
+    let Some(name) = name else { return false };
+    if self.tip.as_ref().is_some_and(|t| t.is(name, "", &[], &[]) && t.says("")) {
+      return true;
+    }
+    self.hide_tip();
+    let mut t = Tip::hidden(name, "", self.pointer);
+    t.chip = Chip::Bare;
+    self.tip = Some(t);
+    self.tip_repaint();
+    true
   }
 
   // whatever sat under the popup repaints (the chat redraws whole while it is up; the picker once)

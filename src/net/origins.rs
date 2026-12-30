@@ -35,7 +35,18 @@ pub(super) fn legs_of(s: Option<&Value>) -> u8 {
   s.and_then(Value::as_u64).map_or(0, |n| n.min(u64::from(u8::MAX)) as u8)
 }
 
-// `{type:'chat:origin', platform, channel, messageId, sendId?, legs?, origin:'heatsync'}`
+// the platforms the server names for the line's send (`chats`, each once), as a `hsorigin::chat_bit` mask: 0 when the
+// field is missing (a server before it), anything that is not a platform ignored
+pub(super) fn chats_of(s: Option<&Value>) -> u8 {
+  s.and_then(Value::as_array)
+    .into_iter()
+    .flatten()
+    .filter_map(Value::as_str)
+    .filter_map(wire)
+    .fold(0, |m, p| m | crate::model::hsorigin::chat_bit(p))
+}
+
+// `{type:'chat:origin', platform, channel, messageId, sendId?, legs?, chats?, origin:'heatsync'}`
 pub fn frame(v: &Value) -> Option<NetEvent> {
   if v.get("origin").and_then(Value::as_str) != Some("heatsync") {
     return None;
@@ -43,10 +54,14 @@ pub fn frame(v: &Value) -> Option<NetEvent> {
   let platform = wire(v.get("platform").and_then(Value::as_str)?)?;
   let key = room(v.get("channel").and_then(Value::as_str).filter(|c| ident::relay_key(c))?);
   let id = v.get("messageId").and_then(Value::as_str).filter(|i| id_ok(i))?;
-  Some(NetEvent::HsOrigin { platform, key, ids: vec![(id.into(), sid_of(v.get("sendId")), legs_of(v.get("legs")))] })
+  Some(NetEvent::HsOrigin {
+    platform,
+    key,
+    ids: vec![(id.into(), sid_of(v.get("sendId")), legs_of(v.get("legs")), chats_of(v.get("chats")))],
+  })
 }
 
-// `{origins: [{message_id, origin, ts, send_id, legs?}]}`
+// `{origins: [{message_id, origin, ts, send_id, legs?, chats?}]}`
 fn parse(v: &Value) -> Vec<crate::model::hsorigin::Named> {
   let list = v.get("origins").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
   list
@@ -57,6 +72,7 @@ fn parse(v: &Value) -> Vec<crate::model::hsorigin::Named> {
         o.get("message_id").and_then(Value::as_str).filter(|i| id_ok(i))?.into(),
         sid_of(o.get("send_id")),
         legs_of(o.get("legs")),
+        chats_of(o.get("chats")),
       ))
     })
     .take(MAX_IDS)
@@ -106,7 +122,7 @@ mod tests {
 
   fn ids(e: Option<NetEvent>) -> Vec<(String, String)> {
     match e {
-      Some(NetEvent::HsOrigin { ids, .. }) => ids.iter().map(|(a, b, _)| (a.to_string(), b.to_string())).collect(),
+      Some(NetEvent::HsOrigin { ids, .. }) => ids.iter().map(|(a, b, ..)| (a.to_string(), b.to_string())).collect(),
       _ => Vec::new(),
     }
   }
@@ -137,7 +153,11 @@ mod tests {
       {"message_id": "c", "origin": "heatsync", "ts": 1},
       {"origin": "heatsync"},
     ]});
-    assert_eq!(parse(&v), [("a".into(), "s".into(), 0), ("c".into(), "".into(), 0)], "no legs field: 0, never assumed");
+    assert_eq!(
+      parse(&v),
+      [("a".into(), "s".into(), 0, 0), ("c".into(), "".into(), 0, 0)],
+      "no legs or chats field: 0, never assumed"
+    );
     assert!(parse(&json!({})).is_empty());
   }
 
@@ -164,6 +184,29 @@ mod tests {
     }
     assert_eq!(legs(Some(json!(1_000_000))), 255, "bounded");
     let seed = json!({"origins": [{"message_id": "a", "origin": "heatsync", "send_id": "s", "legs": 2}]});
-    assert_eq!(parse(&seed), [("a".into(), "s".into(), 2)]);
+    assert_eq!(parse(&seed), [("a".into(), "s".into(), 2, 0)]);
+  }
+
+  // the server's `chats`: the platforms a send reached, each once. a name that is no platform, or a field that is not
+  // a list, names none; a server before it sends none
+  #[test]
+  fn chats_are_the_platforms_named_and_nothing_else() {
+    use crate::model::hsorigin::{chat_bit, chats_in};
+    let of = |c: Value| chats_of(Some(&c));
+    assert_eq!(chats_in(of(json!(["twitch", "kick"]))), [Platform::Twitch, Platform::Kick]);
+    assert_eq!(chats_in(of(json!(["youtube", "twitch"]))), [Platform::Twitch, Platform::Youtube], "fixed order");
+    assert_eq!(of(json!(["twitch", "twitch"])), chat_bit(Platform::Twitch), "once");
+    for junk in [json!(["mixer", 7, null]), json!("twitch"), json!(null), json!({}), json!([])] {
+      assert_eq!(of(junk.clone()), 0, "{junk}");
+    }
+    assert_eq!(chats_of(None), 0, "a server before the field");
+    let f = json!({"type": "chat:origin", "platform": "twitch", "channel": "x_q", "messageId": "m1", "origin": "heatsync",
+      "legs": 2, "chats": ["twitch"]});
+    match frame(&f) {
+      Some(NetEvent::HsOrigin { ids, .. }) => assert_eq!((ids[0].2, ids[0].3), (2, chat_bit(Platform::Twitch))),
+      _ => panic!("a push"),
+    }
+    let seed = json!({"origins": [{"message_id": "a", "origin": "heatsync", "send_id": "s", "legs": 2, "chats": ["twitch", "kick"]}]});
+    assert_eq!(parse(&seed)[0].3, 3);
   }
 }

@@ -2,6 +2,7 @@ use super::layout::post_refs;
 use super::*;
 use crate::cosmetics::id::PaintId;
 use crate::fake::Fake;
+use crate::model::message::union_legs;
 use crate::ui::canvas::Canvas;
 use crate::ui::res::{EMBED_PX, Look};
 use crate::ui::theme;
@@ -1171,6 +1172,36 @@ fn youtubes_logo_is_a_link_to_its_video_or_the_letter() {
   assert!(hits.len() < 40, "only the picture is the link, not the line: {}", hits.len());
 }
 
+// resting the pointer on a platform logo names the platform (twitch, kick, youtube): the hover title; the words and
+// the empty space of the line say nothing
+#[test]
+fn a_hover_on_a_logo_names_its_platform() {
+  let mut res = Res::new(1.0);
+  let mut m = said("amy", "hi");
+  m.extra().multi = true;
+  m.extra().legs = [Platform::Twitch, Platform::Kick].into();
+  let mut v = ChatView::new(10, "c".into());
+  v.resize(600);
+  v.tags = true;
+  v.push(m);
+  let area = Rect::new(0, 0, 600, 40);
+  let mut c = Canvas::new(600, 40);
+  v.draw(&mut c, &mut res, area, area);
+  let names: Vec<&str> = {
+    let mut out = Vec::new();
+    for x in 0..120 {
+      if let Some(n) = (0..40).find_map(|y| v.mark_at(area, x, y, &mut res))
+        && out.last() != Some(&n)
+      {
+        out.push(n);
+      }
+    }
+    out
+  };
+  assert_eq!(names, ["twitch", "kick"], "each logo says its own platform, left to right");
+  assert!((300..600).all(|x| (0..40).all(|y| v.mark_at(area, x, y, &mut res).is_none())), "the words say nothing");
+}
+
 fn plain(id: &str, body: &str) -> Message {
   let mut m = Message::system(1, Platform::Twitch, "x");
   m.kind = Kind::Chat;
@@ -1306,7 +1337,13 @@ fn a_row_of_a_tab_with_several_channels_wears_a_numbered_mark() {
   assert_eq!(start(&mut res, &row(Platform::Twitch, 0)), 0, "no number, tags off: no mark");
   let mut sent = row(Platform::Twitch, 2);
   sent.extra().multi = true;
-  assert_eq!(start(&mut res, &sent), 0, "a send the server only counts names no chat: no logo, no [H]");
+  assert_eq!(
+    start(&mut res, &sent),
+    0,
+    "a send the server only counts: the one logo of the chat it was seen in, no letters"
+  );
+  let drawn = layout_row(&mut res, "c", &sent, 0, 600, NO_OPTS).boxes.len();
+  assert_eq!(drawn, 1, "a bare count draws the one platform the row can see");
 }
 
 // the ext tags every stream line with its platform unless that is the host's (`platformBadgesEnabled ||
@@ -1847,7 +1884,7 @@ fn event_rows_wear_their_color() {
 }
 
 // a row of two or more legs of one send wears the logo of each chat it is in, side by side, even with platform
-// tags off; there is no [H] tag any more, and a send whose chats are not known draws none (never a wrong one)
+// tags off; there is no [H] tag any more, and a send the server only counts draws the one chat it was seen in (never a guess)
 #[test]
 fn a_heatsync_send_wears_a_logo_per_chat() {
   let mut res = Res::new(1.0);
@@ -1857,7 +1894,11 @@ fn a_heatsync_send_wears_a_logo_per_chat() {
   assert_eq!((plain.boxes.len(), plain.nick.start), (0, 0), "no mark");
   m.extra().multi = true;
   let counted = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
-  assert_eq!((counted.boxes.len(), counted.nick.start), (0, 0), "counted, chats unknown: no logo, no [H]");
+  assert_eq!(
+    (counted.boxes.len(), counted.nick.start),
+    (1, 0),
+    "counted, chats unknown: the one chat it was seen in, no [H]"
+  );
   m.extra().legs = [Platform::Twitch, Platform::Kick].into();
   let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
   assert_eq!((l.boxes.len(), l.nick.start), (2, 0), "a picture for each chat, no letters");
@@ -1869,6 +1910,25 @@ fn a_heatsync_send_wears_a_logo_per_chat() {
   let mut c = Canvas::new(400, 40);
   v.draw(&mut c, &mut res, area, area);
   assert_eq!(c.px.iter().filter(|&&p| p == theme::HEATSYNC).count(), 0, "no orange [H]");
+}
+
+// the chats the server names on chat:origin are the logos a row wears, in twitch, kick, youtube order, each once;
+// a second channel of one platform is still one logo, and the row's own platform always shows
+#[test]
+fn a_row_wears_the_logo_of_each_chat_the_server_names() {
+  let mut res = Res::new(1.0);
+  let mut m = said("me_dev", "gg");
+  m.extra().multi = true;
+  m.extra().legs = union_legs(&[], &[Platform::Youtube, Platform::Kick, Platform::Twitch, Platform::Twitch]);
+  let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
+  // youtube's icon is drawn only on a line that knows its video, so a named youtube is the letter [Y] here
+  assert_eq!((l.boxes.len(), l.nick.start), (2, 3), "twitch and kick once each as logos, youtube as its letter");
+  m.extra().legs = union_legs(&[Platform::Kick], &[Platform::Kick]);
+  assert_eq!(
+    layout_row(&mut res, "c", &m, 0, 400, NO_OPTS).boxes.len(),
+    2,
+    "own twitch always shows beside the named kick"
+  );
 }
 
 fn relayed(p: Platform, badges: &[(&str, &str)]) -> Message {

@@ -12,6 +12,7 @@ use crate::model::pending::Leg;
 use crate::model::sendto::{self, Targets};
 use crate::model::tabs::Kind;
 use crate::net::{Cmd, Reply};
+use crate::ui::input_bar::LegChip;
 use crate::util::time::now_ms;
 
 // the last line that went to one feed alone: if that feed says it never took it, the words come back
@@ -60,6 +61,15 @@ impl Tab {
     let all = self.sources.iter().filter(|s| s.0 == p).count();
     let letter = crate::model::mark::Mark::from(p).letter();
     if all > 1 { format!("{letter}{n}") } else { letter.to_string() }
+  }
+
+  // the leg's number among the tab's channels of its platform, 0 when it is the only one (the digit after the letter)
+  pub(super) fn tile_no(&self, i: usize) -> u8 {
+    let p = self.sources[i].0;
+    if self.sources.iter().filter(|s| s.0 == p).count() < 2 {
+      return 0;
+    }
+    self.sources[..=i].iter().filter(|s| s.0 == p).count().min(255) as u8
   }
 
   // what a leg is called in a sentence: its platform, or its channel once the tab reads several of the platform
@@ -185,7 +195,7 @@ impl App {
   // (the chip's words, a send reaches it, the line cannot go there: the box strikes it through. that is a platform this
   // account cannot send on, or a youtube channel the relay said is not on air (the site's rule, ytLegOff: not live or
   // ended; a feed with no answer yet is not struck). read from that word, which moves when it comes, never on a key)
-  pub(super) fn leg_chips(&self) -> Vec<(String, bool, bool)> {
+  pub(super) fn leg_chips(&self) -> Vec<LegChip> {
     let Some(t) = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.multi()) else {
       return Vec::new();
     };
@@ -195,7 +205,7 @@ impl App {
       .map(|i| {
         let (p, key) = (t.sources[i].0, &*t.sources[i].1);
         let off_air = p == Platform::Youtube && self.yt_off.contains(&*key.to_ascii_lowercase());
-        (format!("[{}]", t.tile(i)), on.contains(&i), unable.contains(&p.name()) || off_air)
+        (format!("[{}]", t.tile(i)), on.contains(&i), unable.contains(&p.name()) || off_air, (p, t.tile_no(i)))
       })
       .collect()
   }
@@ -270,7 +280,7 @@ impl App {
   pub(super) fn leg_hint(&self, i: usize) -> Option<(String, &'static str)> {
     let t = self.tabs.get(self.active).filter(|t| t.kind == Kind::Chat && t.multi())?;
     let chips = self.leg_chips();
-    let (_, on, struck) = chips.get(i)?;
+    let (_, on, struck, _) = chips.get(i)?;
     if *struck {
       return None;
     }

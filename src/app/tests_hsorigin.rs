@@ -31,7 +31,7 @@ fn kick(a: &mut App, id: &str, body: &str) {
 }
 
 fn push(a: &mut App, p: Platform, key: &str, id: &str, sid: &str) {
-  a.on_net(NetEvent::HsOrigin { platform: p, key: key.into(), ids: vec![(id.into(), sid.into(), 0)] });
+  a.on_net(NetEvent::HsOrigin { platform: p, key: key.into(), ids: vec![(id.into(), sid.into(), 0, 0)] });
 }
 
 fn marks(a: &App) -> Vec<Mark> {
@@ -99,9 +99,13 @@ fn a_seed_after_the_rows_flips_only_the_folded_ones() {
   a.on_net(NetEvent::HsOrigin {
     platform: Platform::Twitch,
     key: "fo_one".into(),
-    ids: vec![("t1".into(), "A".into(), 0), ("t2".into(), "B".into(), 0)],
+    ids: vec![("t1".into(), "A".into(), 0, 0), ("t2".into(), "B".into(), 0, 0)],
   });
-  a.on_net(NetEvent::HsOrigin { platform: Platform::Kick, key: "x_q".into(), ids: vec![("k2".into(), "B".into(), 0)] });
+  a.on_net(NetEvent::HsOrigin {
+    platform: Platform::Kick,
+    key: "x_q".into(),
+    ids: vec![("k2".into(), "B".into(), 0, 0)],
+  });
   let i = a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
   let got: Vec<(String, Mark)> = a.tabs[i].view.shown_msgs().map(|m| (m.body.to_string(), Mark::of(m))).collect();
   assert_eq!(
@@ -109,7 +113,11 @@ fn a_seed_after_the_rows_flips_only_the_folded_ones() {
     [("one leg".into(), Mark::Twitch), ("two legs".into(), Mark::Heatsync), ("plain".into(), Mark::Twitch)]
   );
   // the same seed again (a reconnect) changes nothing
-  a.on_net(NetEvent::HsOrigin { platform: Platform::Kick, key: "x_q".into(), ids: vec![("k2".into(), "B".into(), 0)] });
+  a.on_net(NetEvent::HsOrigin {
+    platform: Platform::Kick,
+    key: "x_q".into(),
+    ids: vec![("k2".into(), "B".into(), 0, 0)],
+  });
   assert_eq!(shown(&a), 3);
 }
 
@@ -184,7 +192,7 @@ fn the_seed_marks_what_it_names_and_a_born_copy_folds() {
   a.on_net(NetEvent::HsOrigin {
     platform: Platform::Twitch,
     key: "fo_one".into(),
-    ids: vec![("t1".into(), "S".into(), 0)],
+    ids: vec![("t1".into(), "S".into(), 0, 0)],
   });
   push(&mut a, Platform::Kick, "x_q", "k1", "S");
   kick(&mut a, "k1", "gg");
@@ -520,7 +528,7 @@ fn a_heatsync_only_line_wears_no_mark() {
 // even in a tab that reads one of them. 1 and a missing field (a server before it) change nothing; a re-announce
 // can only raise the count
 fn push_legs(a: &mut App, p: Platform, key: &str, id: &str, sid: &str, legs: u8) {
-  a.on_net(NetEvent::HsOrigin { platform: p, key: key.into(), ids: vec![(id.into(), sid.into(), legs)] });
+  a.on_net(NetEvent::HsOrigin { platform: p, key: key.into(), ids: vec![(id.into(), sid.into(), legs, 0)] });
 }
 
 fn lone() -> App {
@@ -577,4 +585,46 @@ fn a_re_announce_flips_a_shown_row_and_a_lower_number_never_takes_it_back() {
   push_legs(&mut a, Platform::Twitch, "fo_one", "t1", "S", 1);
   tw(&mut a, "t1", "gg");
   assert_eq!(marks(&a), [Mark::Heatsync]);
+}
+
+// the chats the server names on chat:origin are the logos a line wears: a send into twitch and kick wears both, two
+// channels of one platform are one logo, and a count with nothing named draws the one chat the line was seen in
+#[test]
+fn a_line_wears_the_logo_of_each_chat_the_server_names() {
+  let drawn = |a: &App, i: usize| {
+    let t = a.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+    a.tabs[t].view.shown_msgs().nth(i).map(Mark::drawn).unwrap()
+  };
+  let origin = |a: &mut App, legs: u8, chats: u8| {
+    a.on_net(NetEvent::HsOrigin {
+      platform: Platform::Twitch,
+      key: "fo_one".into(),
+      ids: vec![("t1".into(), "S".into(), legs, chats)],
+    })
+  };
+  // named twitch + kick, a line seen on twitch only: both logos
+  let mut a = app();
+  tw(&mut a, "t1", "gg");
+  assert_eq!(drawn(&a, 0), [Mark::Twitch], "plain until the server says more");
+  origin(&mut a, 2, 0b011);
+  assert_eq!(drawn(&a, 0), [Mark::Twitch, Mark::Kick], "twitch and kick, in that order");
+  // born after the word
+  let mut a = app();
+  origin(&mut a, 3, 0b110);
+  tw(&mut a, "t1", "gg");
+  assert_eq!(drawn(&a, 0), [Mark::Twitch, Mark::Kick, Mark::Youtube], "own twitch plus the named kick and youtube");
+  // two twitch channels: legs 2, chats [twitch]: one logo
+  let mut a = app();
+  tw(&mut a, "t1", "gg");
+  origin(&mut a, 2, 0b001);
+  assert_eq!(drawn(&a, 0), [Mark::Twitch], "a second channel of one platform is one logo");
+  // a bare count: the one chat the line was seen in
+  let mut a = app();
+  kick(&mut a, "t1", "gg");
+  a.on_net(NetEvent::HsOrigin {
+    platform: Platform::Kick,
+    key: "x_q".into(),
+    ids: vec![("t1".into(), "S".into(), 2, 0)],
+  });
+  assert_eq!(drawn(&a, 0), [Mark::Kick], "never a guess");
 }

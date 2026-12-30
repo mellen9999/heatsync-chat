@@ -186,9 +186,7 @@ impl App {
       if !sid.is_empty() {
         m.extra().send = sid.into();
       }
-      if self.heat.legs(p, key, &m.id) >= 2 {
-        m.extra().multi = true;
-      }
+      self.heat.mark_line(p, key, m);
     }
     // a gif-keyboard line whose picture was named before the line came is born with it
     if p == Platform::Twitch
@@ -292,15 +290,15 @@ impl App {
   // [H]), and one the server says went to two or more chats flips at once; later lines are born so
   pub(super) fn on_hs_origin(&mut self, p: Platform, key: &str, ids: Vec<crate::model::hsorigin::Named>) {
     let mut set = std::collections::HashMap::with_capacity(ids.len());
-    for (id, sid, legs) in ids {
-      self.heat.note(p, key, &id, &sid, legs);
+    for (id, sid, legs, chats) in ids {
+      self.heat.note(p, key, &id, &sid, legs, chats);
       if !sid.is_empty() {
         self.pending.filed(p, key, &sid);
       }
       // what the map holds now: a re-announce with a lower number than an earlier one changes nothing
-      set.insert(id.clone(), (sid, self.heat.legs(p, key, &id)));
+      set.insert(id.clone(), (sid, self.heat.legs(p, key, &id), self.heat.chats(p, key, &id)));
     }
-    let named: Vec<(Box<str>, Box<str>)> = set.iter().map(|(i, (s, _))| (i.clone(), s.clone())).collect();
+    let named: Vec<(Box<str>, Box<str>)> = set.iter().map(|(i, (s, ..))| (i.clone(), s.clone())).collect();
     let mut any = false;
     for v in self.tabs.iter_mut().flat_map(Tab::views) {
       any |= v.flip_origin(p, &set);

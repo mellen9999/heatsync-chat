@@ -50,6 +50,14 @@ pub fn native(m: Mark) -> (u16, u16) {
   }
 }
 
+/// a logo's box outside a chat row (a chip, a card): the badge height at text scale `k` (the text's px over its
+/// logical size), and its own width at that height
+pub fn box_px(k: f32, m: Mark) -> (u32, u32) {
+  let h = ((LOGO_PX as f32 * k).round() as u32).max(1);
+  let (nw, nh) = native(m);
+  ((h * nw as u32).div_ceil(nh.max(1) as u32), h)
+}
+
 /// the logo an address names, decoded to `target` (the decoder's height word)
 pub fn picture(url: &str, target: u32) -> Result<Decoded, String> {
   let bytes = match url.strip_prefix(SCHEME) {
