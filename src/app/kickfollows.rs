@@ -208,6 +208,7 @@ mod tests {
     assert_eq!(lines.last().unwrap(), "2 more kept by name for live lines");
     // kept on disk, and asked for in the live read beside the follows
     assert!(store::read(super::super::follow::WATCH).unwrap().contains("kick\tghost"));
+    app.following_ask();
     let asked: Vec<_> = cmds(&mut rx)
       .into_iter()
       .filter_map(|c| match c {
