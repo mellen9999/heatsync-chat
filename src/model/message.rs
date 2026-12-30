@@ -280,6 +280,15 @@ impl Message {
     }
   }
 
+  // a line of yours that did not land: a red row saying why and quoting the words, so they are not lost
+  pub fn refused(ts: i64, platform: Platform, why: &str, words: &str) -> Self {
+    let cut: String = words.chars().take(60).collect();
+    let words = if cut.len() < words.len() { format!("{cut}…") } else { cut };
+    let mut m = Message::system(ts, platform, format!("✗ {why} · \"{words}\""));
+    m.color = crate::ui::theme::red();
+    m
+  }
+
   // a status line: what the app itself says about what you just did or why it didn't work (App::say). it is
   // not a chat row: no platform said it and heatsync did not carry it, so it wears no mark (model::mark).
   // `Platform::Twitch` is only the field's placeholder here

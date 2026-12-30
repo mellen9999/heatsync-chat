@@ -844,17 +844,22 @@ async fn youtube_job(
     Some(t) => super::youtube::send(&http, t, &chan, &text, send.as_deref()).await.err(),
   };
   leg_done(&out, send.as_deref(), Platform::Youtube, &chan, refused.as_ref());
-  if let Some(Refused { why, unsent, link }) = refused {
-    if let Some(id) = send.filter(|_| unsent) {
-      out.send(NetEvent::Unsent(id));
-    }
-    // a login that is not there is a known state: the app says it once and then leaves the feed out
-    if link {
-      out.send(NetEvent::NeedsLink(Platform::Youtube, chan, why));
-      return;
-    }
-    let m = Message::system(now_ms(), Platform::Youtube, f("net1.session.not_sent_youtube", &[("why", &why)]));
-    out.send(NetEvent::Relay { platform: Platform::Youtube, key: chan, msgs: vec![m], history: false });
+  youtube_told(&out, send, chan, &text, refused);
+}
+
+// what a youtube send that did not land tells the app. a red row in the tab every time, with the typed words and the
+// short reason, even when another feed carried the line. a login that is not there is also a known state: the app
+// leaves the feed out of merged sends after that (NeedsLink), but the row is never withheld
+fn youtube_told(out: &Out, send: Option<Box<str>>, chan: Box<str>, text: &str, refused: Option<Refused>) {
+  let Some(Refused { why, unsent, link }) = refused else { return };
+  if let Some(id) = send.filter(|_| unsent) {
+    out.send(NetEvent::Unsent(id));
+  }
+  let line = f("net1.session.not_sent_youtube", &[("why", &why)]);
+  let m = Message::refused(now_ms(), Platform::Youtube, &line, text);
+  out.send(NetEvent::Relay { platform: Platform::Youtube, key: chan.clone(), msgs: vec![m], history: false });
+  if link {
+    out.send(NetEvent::NeedsLink(Platform::Youtube, chan, why));
   }
 }
 
@@ -1058,6 +1063,33 @@ mod tests {
 
   pub(super) fn said(rx: &std::sync::mpsc::Receiver<NetEvent>) -> Vec<String> {
     rx.try_iter().filter_map(|e| if let NetEvent::Status(s) = e { Some(s) } else { None }).collect()
+  }
+
+  // a youtube send that did not land is always a red row in the tab with the words and the reason, whatever the
+  // reason (not linked included, which also stops the box naming the feed) and whether or not another feed sent
+  #[test]
+  fn every_refused_youtube_send_is_a_red_row_with_the_words() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let out = Out::Pipe(tx);
+    for link in [false, true] {
+      for _ in 0..2 {
+        let why = "link youtube at heatsync.org first".to_owned();
+        youtube_told(&out, Some("s1".into()), "@x".into(), "hello there", Some(Refused { why, unsent: true, link }));
+      }
+    }
+    let evs: Vec<NetEvent> = rx.try_iter().collect();
+    let rows: Vec<&Message> = evs
+      .iter()
+      .filter_map(
+        |e| if let NetEvent::Relay { platform: Platform::Youtube, msgs, .. } = e { msgs.first() } else { None },
+      )
+      .collect();
+    assert_eq!(rows.len(), 4, "a row every time, not once per room");
+    for m in rows {
+      assert_eq!(m.color, crate::ui::theme::red());
+      assert_eq!(&*m.body, "✗ not sent to youtube: link youtube at heatsync.org first · \"hello there\"");
+    }
+    assert_eq!(evs.iter().filter(|e| matches!(e, NetEvent::NeedsLink(..))).count(), 2);
   }
 
   #[test]

@@ -160,7 +160,7 @@ impl App {
       .collect()
   }
 
-  // a send answered that the account is not linked on `p` (or needs linking again). said once per room per
+  // a send answered that the account is not linked on `p` (or needs linking again). kick says so once per room per
   // session; after that the feed is left out of merged sends without a line, and the box's tag stops naming it.
   // a room that has no other feed to carry the line still says why, as ever
   pub(super) fn needs_link(&mut self, p: Platform, chan: &str, why: &str) {
@@ -170,9 +170,9 @@ impl App {
     let alone = !self.tabs_with(p, chan).into_iter().any(|i| {
       self.tabs[i].legs(&unable, &self.live, None).iter().any(|&l| !self.lapsed.contains(&self.tabs[i].sources[l].0))
     });
-    if first || alone {
-      let key = if p == Platform::Youtube { "net1.session.not_sent_youtube" } else { "net1.session.not_sent_kick" };
-      let m = Message::system(now_ms(), p, f(key, &[("why", why)]));
+    // youtube's red row comes with the refusal itself, every time, with the words (net::session)
+    if (first || alone) && p != Platform::Youtube {
+      let m = Message::system(now_ms(), p, f("net1.session.not_sent_kick", &[("why", why)]));
       self.on_relay(p, chan, vec![m], false);
     }
     self.input_dirty = true;

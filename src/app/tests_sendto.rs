@@ -974,3 +974,24 @@ fn signed_out_a_tab_with_no_leg_that_can_send_still_sends_to_say_how_to_log_in()
   type_and_send(&mut app, "hello");
   assert_eq!(who(&mut rx), [Platform::Twitch]);
 }
+
+// a youtube send that did not land is a red row in the tab, again on every refusal, never a dim note said once;
+// the not-linked answer then only stops the box naming the feed (it adds no row of its own)
+#[test]
+fn a_refused_youtube_send_draws_red_each_time_and_not_linked_adds_no_second_row() {
+  let (mut app, _rx) = boot_all();
+  let why = "link youtube at heatsync.org first";
+  let row = format!("✗ not sent to youtube: {why} · \"hello\"");
+  app.redraw();
+  let before = app.text_inked(crate::ui::theme::red());
+  for n in 1..=2 {
+    let m =
+      crate::model::message::Message::refused(1, Platform::Youtube, &format!("not sent to youtube: {why}"), "hello");
+    app.on_net(NetEvent::Relay { platform: Platform::Youtube, key: "@abc".into(), msgs: vec![m], history: false });
+    app.on_net(NetEvent::NeedsLink(Platform::Youtube, "@abc".into(), why.into()));
+    app.redraw();
+    assert_eq!(rows(&app, &row), n, "a row each time");
+  }
+  assert!(app.text_inked(crate::ui::theme::red()) > before, "drawn in red");
+  assert_eq!(app.legs().iter().filter(|(p, _)| *p == Platform::Youtube).count(), 0, "the box leaves the feed out");
+}
