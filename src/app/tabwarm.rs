@@ -1,7 +1,8 @@
 // the pictures a first tab is likeliest to land on, decoded before the tab: the emotes you send most, your own
 // (inventory, 7tv set, subs, kept on this device) and the global sets (twitch, 7tv, bttv, ffz), so tab on "kappa"
-// puts the picture in, not a square for the length of a load. the room's own set is not warmed (thousands of files;
-// the next five steps of every tab are, `prefetch_ahead`).
+// puts the picture in, not a square for the length of a load. the open room's own set is warmed too, short names
+// first and capped (a big room is thousands of files; the next five steps of every tab are loaded as it walks,
+// `prefetch_ahead`), and follows the tab: switching rooms warms the new one.
 // never on a key: this runs once per set load, at idle, in small chunks a moment apart, and waits while the window
 // is hidden. nothing in the key path, a tab or a frame reaches it. a picture is the file the chip draws (same url,
 // same size), never one you blocked or the switches hide, and only https. a newer run keeps what it still wants, in
@@ -13,11 +14,14 @@ use std::time::{Duration, Instant};
 use super::App;
 use crate::emotes::Provider;
 use crate::images::{ImgId, NO_IMG};
+use crate::model::message::Platform;
 use crate::ui::res::EMOTE_PX;
 use crate::util::time::now_ms;
 
 // files held at most: the globals and yours of a viewer are a few hundred
 const MAX: usize = 600;
+// and the open room's own set, on top of them: taken in turn with the globals, so neither waits behind the other
+const ROOM_MAX: usize = 300;
 // of them the names you send most come first
 const USED: usize = 80;
 // files started per slice, and the pause between slices, so a few hundred small files never arrive as one burst
@@ -63,14 +67,18 @@ impl App {
   fn tabwarm_files(&self) -> Vec<Box<str>> {
     let blocked = &self.res.blocked;
     let (mut out, mut seen) = (Vec::<Box<str>>::new(), HashSet::<Box<str>>::new());
-    let mut take = |name: &str, url: &str| {
-      if out.len() < MAX && url.starts_with("https://") && !blocked.contains(name, url) && seen.insert(url.into()) {
+    // true when the file was taken
+    let mut take = |name: &str, url: &str, cap: usize| {
+      let ok =
+        out.len() < cap && url.starts_with("https://") && !blocked.contains(name, url) && seen.insert(url.into());
+      if ok {
         out.push(url.into());
       }
+      ok
     };
     for name in self.frecency.top(USED, now_ms()) {
       if let Some(url) = self.box_url(&name) {
-        take(&name, &url);
+        take(&name, &url, MAX);
       }
     }
     let res = &self.res;
@@ -78,22 +86,56 @@ impl App {
       if res.look.inventory_emotes {
         let mut mine = res.senders.entries(id, now_ms());
         mine.sort_by(|a, b| a.0.cmp(b.0));
-        mine.iter().for_each(|(n, e)| take(n, &e.url));
+        mine.iter().for_each(|(n, e)| {
+          take(n, &e.url, MAX);
+        });
       }
-      res.personal.entries(id).iter().for_each(|(n, e)| take(n, &e.url));
+      res.personal.entries(id).iter().for_each(|(n, e)| {
+        take(n, &e.url, MAX);
+      });
     }
-    res.emotes.sub_entries(self.draft_room()).iter().filter(|e| !e.1.hidden()).for_each(|(n, e)| take(n, &e.url));
+    res.emotes.sub_entries(self.draft_room()).iter().filter(|e| !e.1.hidden()).for_each(|(n, e)| {
+      take(n, &e.url, MAX);
+    });
     if res.look.inventory_emotes {
       for (i, e) in res.yours.entries().iter().enumerate() {
-        take(e.word(), res.yours.url(i));
+        take(e.word(), res.yours.url(i), MAX);
       }
     }
     let all = res.emotes.global_all();
+    let mut globals = Vec::new();
     for p in SETS {
       // short names first (the ones typed most), then by name: the same order every time, whatever the map holds
       let mut set: Vec<_> = all.iter().filter(|g| g.1 == p).collect();
       set.sort_by(|a, b| a.0.len().cmp(&b.0.len()).then_with(|| a.0.cmp(b.0)));
-      set.iter().for_each(|g| take(g.0, &g.2.url));
+      globals.extend(set.iter().map(|g| (g.0, &*g.2.url)));
+    }
+    // the open room's own set, as tab offers it on this leg, in the same order
+    // (the tab's first source of a platform, never read off the line being typed or a reply)
+    let mut room = Vec::new();
+    if let Some(t) = self.tabs.get(self.active) {
+      let at = [Platform::Twitch, Platform::Kick, Platform::Youtube]
+        .into_iter()
+        .find_map(|p| t.sources.iter().position(|s| s.0 == p));
+      if let Some(i) = at {
+        room = res.emotes.channel_entries(t.room_of(i), t.sources[i].0);
+      }
+    }
+    room.sort_by(|a, b| a.0.len().cmp(&b.0.len()).then_with(|| a.0.cmp(b.0)));
+    // one of each in turn, so a big room never waits behind the globals nor the globals behind it
+    let (mut g, mut r) = (globals.into_iter(), room.into_iter().take(ROOM_MAX));
+    let mut held = 0;
+    loop {
+      let (a, b) = (g.next(), r.next());
+      if a.is_none() && b.is_none() {
+        break;
+      }
+      if let Some((n, u)) = a {
+        take(n, u, MAX + held);
+      }
+      if let Some((n, e)) = b {
+        held += usize::from(take(n, &e.url, MAX + ROOM_MAX));
+      }
     }
     out
   }
@@ -301,7 +343,7 @@ mod tests {
     let slices = run(&mut app);
     let all: Vec<&String> = slices.iter().flatten().collect();
     assert!(slices.iter().all(|s| s.len() <= CHUNK), "{:?}", slices.iter().map(Vec::len).collect::<Vec<_>>());
-    assert_eq!(all.len(), MAX, "capped at {MAX} of the 1.5k globals");
+    assert_eq!(all.len(), MAX + ROOM_MAX, "capped at {MAX} of the 1.5k globals and {ROOM_MAX} of the room's 2.5k");
     let first = |n: usize| all[n].as_str();
     assert_eq!(first(0), url(7), "what you send most leads");
     assert_eq!(first(1), url(3));
@@ -395,7 +437,7 @@ mod tests {
     let second: Vec<String> = run(&mut app).into_iter().flatten().collect();
     assert_eq!(second.len(), 1, "only what is new loads: {second:?}");
     assert!(second[0].contains("/emoticons/v2/1/"));
-    assert_eq!(app.tabwarm.held.len(), MAX, "within the cap");
+    assert_eq!(app.tabwarm.held.len(), MAX + ROOM_MAX, "within the cap");
     let gone = app.res.images.id(first.last().unwrap(), EMOTE_PX);
     let kept = app.res.images.id(&first[10], EMOTE_PX);
     assert!(!app.tabwarm.held.contains(&gone), "the tail fell off the cap and is let go");
@@ -450,5 +492,43 @@ mod tests {
     let h = app.res.images.px(EMOTE_PX);
     app.res.images.loaded(id, h, Ok(crate::fake::picture(kappa, h)));
     assert!(drawable(&mut app), "drawn once the host answers");
+  }
+
+  // the room's own emote: tab on it after the warm draws the picture, asks for nothing at the press
+  #[test]
+  fn a_first_tab_on_the_open_rooms_own_emote_draws_the_picture_after_the_warm() {
+    let (mut app, _rx) = app();
+    app.sets_landed();
+    let all: Vec<String> = run(&mut app).into_iter().flatten().collect();
+    assert!(all.contains(&url(2003)), "the room's short names are in the run");
+    type_in(&mut app, "po0003r");
+    app.on_key(Key::Named(NamedKey::Tab), None);
+    assert!(app.line.text.starts_with("Po0003Room"), "{}", app.line.text);
+    assert!(drawable(&mut app), "the chip draws the picture, not a stand-in");
+    assert!(wanted(&mut app).is_empty(), "and the press asked for nothing");
+  }
+
+  // the globals keep their share beside a big room, the room is taken in turn with them, capped, each file once
+  #[test]
+  fn the_room_is_taken_in_turn_with_the_globals_and_capped() {
+    let (mut app, _rx) = app();
+    app.sets_landed();
+    let all: Vec<String> = run(&mut app).into_iter().flatten().collect();
+    let room = all.iter().filter(|u| (2000..4500).any(|i| **u == url(i))).count();
+    assert_eq!(room, ROOM_MAX, "{room}");
+    let pos = |n: usize| all.iter().position(|u| *u == url(n)).unwrap();
+    assert!(pos(2000) < 20, "the room's first is in the first slices, not behind 600 globals: {}", pos(2000));
+  }
+
+  // switching to a tab warms its room: the plan is looked at again at idle, nothing is read at the switch
+  #[test]
+  fn switching_tabs_asks_the_warm_to_look_again_at_idle() {
+    let (mut app, _rx) = app();
+    app.sets_landed();
+    run(&mut app);
+    assert!(app.tabwarm.due.is_none());
+    app.activate(0);
+    assert!(app.tabwarm.due.is_some(), "armed");
+    assert!(wanted(&mut app).is_empty(), "nothing loads at the switch");
   }
 }

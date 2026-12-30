@@ -338,6 +338,8 @@ impl App {
     }
     self.tab_read(i);
     self.warm_variants();
+    // the room on screen is the one whose set is warmed (at idle: nothing is read here)
+    self.tabwarm_arm();
     self.bar_dirty = true;
     self.input_dirty = true;
     self.wake();

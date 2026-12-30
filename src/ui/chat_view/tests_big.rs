@@ -731,3 +731,38 @@ fn a_chat_of_every_kind_of_line() {
     assert_eq!(hs[i] > usual + 20, big, "row {i}: {hs:?}");
   }
 }
+
+// the line you sent comes back drawn from the picture the composer's chip held: the same file at the same size,
+// so a tabbed emote is in the sent line with no new ask and no blank square
+#[test]
+fn an_echoed_line_draws_the_picture_the_composer_chip_held_with_no_new_ask() {
+  let mut res = room(1.0);
+  res.look.big_lines = false;
+  let chip = res.images.id(PIC, crate::ui::res::EMOTE_PX);
+  load(&mut res, PIC, 32, (32, 32), &[40, 40]);
+  for body in ["hi pic", "pic"] {
+    let l = lay(&mut res, &said(body), 0, 400);
+    assert_eq!(l.boxes[0].img, chip, "{body}: the chip's own picture");
+    assert!(res.images.frame(chip).is_some(), "{body}: drawn at once");
+    assert!(res.images.take_wanted().is_empty(), "{body}: nothing asked for");
+  }
+}
+
+// one emote on a twitch line and on a youtube line (the platform's own picture at a position) is one picture and
+// one frame at any instant
+#[test]
+fn a_youtube_line_and_a_twitch_line_with_one_emote_play_one_frame() {
+  let mut res = room(1.0);
+  load(&mut res, PIC, 32, (32, 32), &[30, 50, 70, 90]);
+  let tw = lay(&mut res, &said("hi pic"), 0, 400).boxes[0].img;
+  let mut yt = said("hi :pic:");
+  yt.platform = Platform::Youtube;
+  yt.emotes = Box::new([(3..8, PIC.into())]);
+  let on_yt = lay(&mut res, &yt, 0, 400).boxes[0].img;
+  assert_eq!(tw, on_yt, "one picture");
+  for now in 0..600 {
+    let a = res.images.frame_at(tw, true, now).map(|f| (f.0.rgba[0], f.3));
+    let b = res.images.frame_at(on_yt, true, now).map(|f| (f.0.rgba[0], f.3));
+    assert_eq!(a, b, "at {now}ms");
+  }
+}
