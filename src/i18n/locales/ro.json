@@ -2306,5 +2306,6 @@
  "app.kickfollows.looking": "se adaugă {n} urmăriri kick…",
  "app.kickfollows.done": "{n} urmăriri kick adăugate ({m} erau deja)",
  "app.kickfollows.done_missed": "{n} urmăriri kick adăugate ({m} erau deja, {k} neadăugate)",
+ "app.kickfollows.watched": "încă {w} păstrate după nume pentru rândurile live",
  "keys.cmd.kickfollows": "adaugă la urmăriri canalele kick copiate de extensie"
 }

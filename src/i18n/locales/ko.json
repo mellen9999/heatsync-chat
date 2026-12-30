@@ -2280,5 +2280,6 @@
  "app.kickfollows.looking": "kick 팔로우 {n}개 추가 중…",
  "app.kickfollows.done": "kick 팔로우 {n}개 추가됨 ({m}개는 이미 있음)",
  "app.kickfollows.done_missed": "kick 팔로우 {n}개 추가됨 ({m}개는 이미 있음, {k}개는 추가 안 됨)",
+ "app.kickfollows.watched": "{w}개 더 이름만으로 저장됨 (라이브 알림용)",
  "keys.cmd.kickfollows": "확장 프로그램이 복사한 kick 채널을 팔로우에 추가"
 }

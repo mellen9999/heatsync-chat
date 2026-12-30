@@ -2306,5 +2306,6 @@
  "app.kickfollows.looking": "добавляю подписки на kick: {n}…",
  "app.kickfollows.done": "добавлено подписок на kick: {n} (уже было: {m})",
  "app.kickfollows.done_missed": "добавлено подписок на kick: {n} (уже было: {m}, не добавлено: {k})",
+ "app.kickfollows.watched": "ещё {w} сохранено по имени для строк об эфире",
  "keys.cmd.kickfollows": "добавь в подписки каналы kick, скопированные расширением"
 }

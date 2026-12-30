@@ -2293,5 +2293,6 @@
  "app.kickfollows.looking": "{n} kick-követés hozzáadása…",
  "app.kickfollows.done": "{n} kick-követés hozzáadva ({m} már megvolt)",
  "app.kickfollows.done_missed": "{n} kick-követés hozzáadva ({m} már megvolt, {k} nem lett hozzáadva)",
+ "app.kickfollows.watched": "további {w} név szerint elmentve az élő sorokhoz",
  "keys.cmd.kickfollows": "add hozzá a követéseidhez a bővítmény által másolt kick-csatornákat"
 }

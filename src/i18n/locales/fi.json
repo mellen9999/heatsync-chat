@@ -2293,5 +2293,6 @@
  "app.kickfollows.looking": "lisätään {n} kick-seurattua…",
  "app.kickfollows.done": "lisätty {n} kick-seurattua ({m} oli jo)",
  "app.kickfollows.done_missed": "lisätty {n} kick-seurattua ({m} oli jo, {k} jäi lisäämättä)",
+ "app.kickfollows.watched": "{w} lisää tallennettu nimellä live-riveille",
  "keys.cmd.kickfollows": "lisää laajennuksen kopioimat kick-kanavat seurattuihisi"
 }

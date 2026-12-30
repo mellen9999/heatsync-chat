@@ -2293,5 +2293,6 @@
  "app.kickfollows.looking": "a adicionar {n} seguidos do kick…",
  "app.kickfollows.done": "{n} seguidos do kick adicionados ({m} já lá estavam)",
  "app.kickfollows.done_missed": "{n} seguidos do kick adicionados ({m} já lá estavam, {k} não adicionados)",
+ "app.kickfollows.watched": "mais {w} guardados pelo nome para linhas de direto",
  "keys.cmd.kickfollows": "adiciona aos teus seguidos os canais do kick que a extensão copiou"
 }

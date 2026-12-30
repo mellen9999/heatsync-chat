@@ -2345,5 +2345,6 @@
  "app.kickfollows.looking": "جارٍ إضافة {n} من متابعات kick…",
  "app.kickfollows.done": "تمت إضافة {n} من متابعات kick (لديك {m} بالفعل)",
  "app.kickfollows.done_missed": "تمت إضافة {n} من متابعات kick (لديك {m} بالفعل، ولم تتم إضافة {k})",
+ "app.kickfollows.watched": "{w} أخرى محفوظة بالاسم لأسطر البث المباشر",
  "keys.cmd.kickfollows": "أضف قنوات kick التي نسختها الإضافة إلى متابعاتك"
 }

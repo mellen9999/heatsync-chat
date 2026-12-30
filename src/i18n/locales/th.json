@@ -2280,5 +2280,6 @@
  "app.kickfollows.looking": "กำลังเพิ่มที่ติดตามบน kick {n} รายการ…",
  "app.kickfollows.done": "เพิ่มที่ติดตามบน kick แล้ว {n} รายการ (มีอยู่แล้ว {m})",
  "app.kickfollows.done_missed": "เพิ่มที่ติดตามบน kick แล้ว {n} รายการ (มีอยู่แล้ว {m}, เพิ่มไม่ได้ {k})",
+ "app.kickfollows.watched": "อีก {w} รายการเก็บตามชื่อสำหรับบรรทัดไลฟ์",
  "keys.cmd.kickfollows": "เพิ่มช่อง kick ที่ส่วนขยายคัดลอกไว้ลงในรายการติดตามของคุณ"
 }

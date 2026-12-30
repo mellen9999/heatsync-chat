@@ -2293,5 +2293,6 @@
  "app.kickfollows.looking": "{n} kick-volgingen toevoegen…",
  "app.kickfollows.done": "{n} kick-volgingen toegevoegd ({m} stonden er al)",
  "app.kickfollows.done_missed": "{n} kick-volgingen toegevoegd ({m} stonden er al, {k} niet toegevoegd)",
+ "app.kickfollows.watched": "nog {w} op naam bewaard voor live-regels",
  "keys.cmd.kickfollows": "voeg de kick-kanalen die de extensie kopieerde toe aan je volgingen"
 }

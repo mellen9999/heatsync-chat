@@ -2280,5 +2280,6 @@
  "app.kickfollows.looking": "正在加入 {n} 個 kick 追蹤…",
  "app.kickfollows.done": "已加入 {n} 個 kick 追蹤（{m} 個已有）",
  "app.kickfollows.done_missed": "已加入 {n} 個 kick 追蹤（{m} 個已有，{k} 個未加入）",
+ "app.kickfollows.watched": "另有 {w} 個僅依名稱保存（用於直播提示）",
  "keys.cmd.kickfollows": "把擴充功能複製的 kick 頻道加入你的追蹤"
 }

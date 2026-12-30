@@ -2293,5 +2293,6 @@
  "app.kickfollows.looking": "lägger till {n} kick-följningar…",
  "app.kickfollows.done": "lade till {n} kick-följningar ({m} fanns redan)",
  "app.kickfollows.done_missed": "lade till {n} kick-följningar ({m} fanns redan, {k} lades inte till)",
+ "app.kickfollows.watched": "{w} till sparade på namn för live-rader",
  "keys.cmd.kickfollows": "lägg till kick-kanalerna som tillägget kopierade bland dina följningar"
 }

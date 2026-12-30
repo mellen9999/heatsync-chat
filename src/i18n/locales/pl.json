@@ -2306,5 +2306,6 @@
  "app.kickfollows.looking": "dodaję {n} obserwowanych na kicku…",
  "app.kickfollows.done": "dodano {n} obserwowanych na kicku ({m} już było)",
  "app.kickfollows.done_missed": "dodano {n} obserwowanych na kicku ({m} już było, {k} niedodanych)",
+ "app.kickfollows.watched": "kolejne {w} zapisane po nazwie dla linii o transmisji",
  "keys.cmd.kickfollows": "dodaj kanały z kicka skopiowane przez rozszerzenie do obserwowanych"
 }

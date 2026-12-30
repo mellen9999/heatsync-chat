@@ -7,6 +7,8 @@ use super::follow::LOCAL;
 use crate::i18n::{f, t};
 use crate::model::kickfollows;
 use crate::model::localfollow::{Add, CAP};
+use crate::model::localwatch::Add as WAdd;
+use crate::model::message::Platform;
 use crate::net::{Cmd, social};
 use crate::store;
 
@@ -25,13 +27,15 @@ impl App {
       self.local_follows.entries().iter().any(|e| e.id.starts_with("kick_") && e.name.eq_ignore_ascii_case(n))
     };
     let signed_out = self.me.is_none();
-    let (had, mut fresh): (Vec<_>, Vec<_>) = names.into_iter().partition(|n| signed_out && kept(n));
+    // a name already kept by name is counted too, signed in or out: that list is this machine's alone
+    let watched = |n: &str| self.local_watch.has(Platform::Kick, n);
+    let (had, mut fresh): (Vec<_>, Vec<_>) = names.into_iter().partition(|n| (signed_out && kept(n)) || watched(n));
     let (had, room) = (had.len(), CAP.saturating_sub(self.local_follows.entries().len()));
     let over = fresh.len().saturating_sub(ASK_MAX);
     fresh.truncate(ASK_MAX);
     if fresh.is_empty() || (signed_out && room == 0) {
       let missed = fresh.len() + over;
-      return self.kick_follows_said(0, had, missed, signed_out && room == 0 && missed > 0);
+      return self.kick_follows_said(0, had, missed, 0, signed_out && room == 0 && missed > 0);
     }
     self.say(f("app.kickfollows.looking", &[("n", &fresh.len().to_string())]));
     self.net.send(Cmd::Social(social::Cmd::KickFollows { names: fresh, had, room }));
@@ -42,6 +46,7 @@ impl App {
   pub(super) fn on_kick_follows(
     &mut self,
     found: Vec<(Box<str>, Box<str>)>,
+    watch: Vec<Box<str>>,
     followed: usize,
     had: usize,
     missed: usize,
@@ -63,6 +68,18 @@ impl App {
       let _ = store::write(LOCAL, &self.local_follows.text());
       self.following_kept_changed();
     }
+    // nobody on heatsync for these: kept by name for their live lines (the list a login never takes off)
+    let mut watched = 0;
+    for name in &watch {
+      match self.local_watch.add(Platform::Kick, name) {
+        WAdd::Added => watched += 1,
+        WAdd::Have => had += 1,
+        WAdd::Full | WAdd::Bad => missed += 1,
+      }
+    }
+    if watched > 0 {
+      self.watch_kept_changed();
+    }
     if added > 0 {
       if self.me.is_some() {
         // who the live feed takes posts from just changed
@@ -70,13 +87,16 @@ impl App {
       }
       self.feed_refollowed();
     }
-    self.kick_follows_said(added, had, missed, full);
+    self.kick_follows_said(added, had, missed, watched, full);
   }
 
-  fn kick_follows_said(&mut self, added: usize, had: usize, missed: usize, full: bool) {
+  fn kick_follows_said(&mut self, added: usize, had: usize, missed: usize, watched: usize, full: bool) {
     let (n, m, k) = (added.to_string(), had.to_string(), missed.to_string());
     let key = if missed > 0 { "app.kickfollows.done_missed" } else { "app.kickfollows.done" };
     self.say(f(key, &[("n", &n), ("m", &m), ("k", &k)]));
+    if watched > 0 {
+      self.say(f("app.kickfollows.watched", &[("w", &watched.to_string())]));
+    }
     if full {
       self.say(t("app.follow.local_full"));
     }
@@ -154,6 +174,7 @@ mod tests {
     // "kim" is a kick follow already: only the other two are asked
     assert_eq!(kick_asks(cmds(&mut rx)), [(vec!["asmongold".into(), "sukasblood".into()], 1, CAP - 2)]);
     app.on_net(NetEvent::KickFollows {
+      watch: vec![],
       found: vec![("kick_1".into(), "asmongold".into()), ("kick_2".into(), "sukasblood".into())],
       followed: 0,
       had: 1,
@@ -167,6 +188,45 @@ mod tests {
     assert_eq!(said(&app).last().unwrap(), "added 2 kick follows (1 already there)");
     // kept on disk
     assert_eq!(crate::model::localfollow::List::parse(&store::read(LOCAL).unwrap()).authors().len(), 4);
+  }
+
+  #[test]
+  fn a_name_with_no_heatsync_account_is_kept_by_name_and_counted_as_watched_not_missed() {
+    let (mut app, mut rx) = boot();
+    let _ = cmds(&mut rx);
+    app.on_net(NetEvent::KickFollows {
+      watch: vec!["ghost".into(), "other".into()],
+      found: vec![("kick_1".into(), "a".into())],
+      followed: 0,
+      had: 0,
+      missed: 0,
+    });
+    assert!(app.local_watch.has(Platform::Kick, "ghost") && app.local_watch.has(Platform::Kick, "other"));
+    assert_eq!(app.local_follows.entries().len(), 1, "only the one with an account is a follow");
+    let lines = said(&app);
+    assert_eq!(lines[lines.len() - 2], "added 1 kick follows (0 already there)");
+    assert_eq!(lines.last().unwrap(), "2 more kept by name for live lines");
+    // kept on disk, and asked for in the live read beside the follows
+    assert!(store::read(super::super::follow::WATCH).unwrap().contains("kick\tghost"));
+    let asked: Vec<_> = cmds(&mut rx)
+      .into_iter()
+      .filter_map(|c| match c {
+        Cmd::Following(_, w) => Some(w),
+        _ => None,
+      })
+      .collect();
+    assert!(
+      asked.iter().any(|w| w.iter().any(|(p, l)| *p == Platform::Kick && &**l == "ghost")),
+      "asked for ghost: {asked:?}"
+    );
+  }
+
+  #[test]
+  fn a_name_already_kept_by_name_is_counted_not_asked() {
+    let (mut app, mut rx) = boot();
+    app.local_watch.add(Platform::Kick, "ghost");
+    typed(&mut app, "/kickfollows Ghost fresh");
+    assert_eq!(kick_asks(cmds(&mut rx)), [(vec!["fresh".into()], 1, CAP)]);
   }
 
   #[test]
@@ -207,6 +267,7 @@ mod tests {
       app.local_follows.add(&format!("u{i}"), "x");
     }
     app.on_net(NetEvent::KickFollows {
+      watch: vec![],
       found: vec![("kick_1".into(), "a".into()), ("kick_2".into(), "b".into())],
       followed: 0,
       had: 0,
@@ -223,7 +284,7 @@ mod tests {
     typed(&mut app, &format!("/kickfollows {line}"));
     let asks = kick_asks(cmds(&mut rx));
     assert_eq!(asks[0].0.len(), ASK_MAX);
-    app.on_net(NetEvent::KickFollows { found: vec![], followed: 0, had: 0, missed: 0 });
+    app.on_net(NetEvent::KickFollows { watch: vec![], found: vec![], followed: 0, had: 0, missed: 0 });
     assert_eq!(
       said(&app).last().unwrap(),
       &format!("added 0 kick follows (0 already there, {} not added)", 900 - ASK_MAX)
@@ -248,7 +309,7 @@ mod tests {
     let _ = cmds(&mut rx);
     typed(&mut app, "/kickfollows asmongold");
     assert_eq!(kick_asks(cmds(&mut rx)), [(vec!["asmongold".into()], 0, CAP - 1)]);
-    app.on_net(NetEvent::KickFollows { found: vec![], followed: 1, had: 0, missed: 0 });
+    app.on_net(NetEvent::KickFollows { watch: vec![], found: vec![], followed: 1, had: 0, missed: 0 });
     assert_eq!(said(&app).last().unwrap(), "added 1 kick follows (0 already there)");
     assert_eq!(app.local_follows.authors(), [Box::<str>::from("u42")]);
     assert!(cmds(&mut rx).iter().any(|c| matches!(c, Cmd::Social(social::Cmd::FollowedUsers))));
@@ -262,6 +323,7 @@ mod tests {
     use serde_json::json;
     let (mut app, mut rx) = boot();
     app.on_net(NetEvent::KickFollows {
+      watch: vec![],
       found: vec![("kick_123".into(), "asmongold".into())],
       followed: 0,
       had: 0,

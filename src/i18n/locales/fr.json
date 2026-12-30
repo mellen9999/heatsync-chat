@@ -2293,5 +2293,6 @@
  "app.kickfollows.looking": "ajout de {n} abonnements kick…",
  "app.kickfollows.done": "{n} abonnements kick ajoutés ({m} déjà là)",
  "app.kickfollows.done_missed": "{n} abonnements kick ajoutés ({m} déjà là, {k} non ajoutés)",
+ "app.kickfollows.watched": "{w} de plus gardés par nom pour les lignes de direct",
  "keys.cmd.kickfollows": "ajoute à tes abonnements les chaînes kick copiées par l'extension"
 }

@@ -2293,5 +2293,6 @@
  "app.kickfollows.looking": "{n} kick फ़ॉलो जोड़े जा रहे हैं…",
  "app.kickfollows.done": "{n} kick फ़ॉलो जुड़े ({m} पहले से थे)",
  "app.kickfollows.done_missed": "{n} kick फ़ॉलो जुड़े ({m} पहले से थे, {k} नहीं जुड़े)",
+ "app.kickfollows.watched": "{w} और नाम से रखे गए, लाइव लाइनों के लिए",
  "keys.cmd.kickfollows": "एक्सटेंशन के कॉपी किए kick चैनल अपने फ़ॉलो में जोड़ें"
 }

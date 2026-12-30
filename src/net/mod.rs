@@ -726,9 +726,10 @@ pub enum NetEvent {
   // the follows kept on this device that a login moved to the account (their ids leave the list)
   FollowsMerged(Vec<Box<str>>),
   // `/kickfollows` settled: signed out the (id, name) pairs to keep on this device; signed in the number followed
-  // on the account. `had` were there already, `missed` could not be added
+  // on the account. `watch` are names heatsync has no account for, kept by name; `had` were there already, `missed` could not be added
   KickFollows {
     found: Vec<(Box<str>, Box<str>)>,
+    watch: Vec<Box<str>>,
     followed: usize,
     had: usize,
     missed: usize,

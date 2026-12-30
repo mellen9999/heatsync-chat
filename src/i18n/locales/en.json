@@ -2293,5 +2293,6 @@
  "app.kickfollows.looking": "adding {n} kick follows…",
  "app.kickfollows.done": "added {n} kick follows ({m} already there)",
  "app.kickfollows.done_missed": "added {n} kick follows ({m} already there, {k} not added)",
+ "app.kickfollows.watched": "{w} more kept by name for live lines",
  "keys.cmd.kickfollows": "add the kick channels the extension copied to your follows"
 }

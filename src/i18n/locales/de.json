@@ -2293,5 +2293,6 @@
  "app.kickfollows.looking": "{n} kick-follows werden hinzugefügt…",
  "app.kickfollows.done": "{n} kick-follows hinzugefügt ({m} schon da)",
  "app.kickfollows.done_missed": "{n} kick-follows hinzugefügt ({m} schon da, {k} nicht hinzugefügt)",
+ "app.kickfollows.watched": "{w} weitere nach namen für live-zeilen gemerkt",
  "keys.cmd.kickfollows": "die von der erweiterung kopierten kick-kanäle zu deinen follows hinzufügen"
 }

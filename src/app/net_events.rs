@@ -698,7 +698,9 @@ impl App {
       NetEvent::Followed { platform, login, want, res } => self.on_followed(platform, login, want, res),
       NetEvent::FollowId { platform, login, id } => self.on_follow_id(platform, login, id),
       NetEvent::FollowsMerged(done) => self.on_follows_merged(done),
-      NetEvent::KickFollows { found, followed, had, missed } => self.on_kick_follows(found, followed, had, missed),
+      NetEvent::KickFollows { found, watch, followed, had, missed } => {
+        self.on_kick_follows(found, watch, followed, had, missed)
+      }
       NetEvent::TagCard(tag, res) => self.on_tag_card(tag, res),
       NetEvent::NoteSaved { platform, login, text, ok } => self.note_saved(platform, &login, &text, ok),
       // an answer that outlived its login (logout raced the fetch) must not seed the next state

@@ -2293,5 +2293,6 @@
  "app.kickfollows.looking": "προσθήκη {n} kick follows…",
  "app.kickfollows.done": "προστέθηκαν {n} kick follows ({m} υπήρχαν ήδη)",
  "app.kickfollows.done_missed": "προστέθηκαν {n} kick follows ({m} υπήρχαν ήδη, {k} δεν προστέθηκαν)",
+ "app.kickfollows.watched": "άλλα {w} κρατήθηκαν με το όνομα για γραμμές ζωντανής μετάδοσης",
  "keys.cmd.kickfollows": "πρόσθεσε στα follows σου τα κανάλια kick που αντέγραψε η επέκταση"
 }

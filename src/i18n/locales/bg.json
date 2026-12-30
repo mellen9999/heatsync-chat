@@ -2293,5 +2293,6 @@
  "app.kickfollows.looking": "добавяне на {n} следвания в kick…",
  "app.kickfollows.done": "добавени {n} следвания в kick ({m} вече са налични)",
  "app.kickfollows.done_missed": "добавени {n} следвания в kick ({m} вече са налични, {k} не са добавени)",
+ "app.kickfollows.watched": "още {w} запазени по име за редове за ефир",
  "keys.cmd.kickfollows": "добави каналите от kick, копирани от разширението, към следванията си"
 }

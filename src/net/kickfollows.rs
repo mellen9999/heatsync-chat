@@ -17,6 +17,8 @@ const BACKOFF: Duration = Duration::from_secs(4);
 enum One {
   // signed out: the id the name is kept under. signed in: the follow was made
   New(Option<Box<str>>),
+  // nobody on heatsync for this channel: it is kept by name, for its live lines
+  Watch,
   Had,
   Missed,
   Stop,
@@ -52,7 +54,8 @@ async fn profile_id(http: &reqwest::Client, name: &str) -> Result<Option<Box<str
 async fn one(http: &reqwest::Client, token: Option<&str>, name: &str) -> One {
   let id = match profile_id(http, name).await {
     Ok(Some(id)) => id,
-    Ok(None) | Err(FollowFail::Other) => return One::Missed,
+    Ok(None) => return One::Watch,
+    Err(FollowFail::Other) => return One::Missed,
     Err(_) => return One::Stop,
   };
   match token {
@@ -75,7 +78,7 @@ pub async fn run(
   room: usize,
   out: Out,
 ) {
-  let (mut found, mut followed, mut missed) = (Vec::new(), 0usize, 0usize);
+  let (mut found, mut watch, mut followed, mut missed) = (Vec::new(), Vec::new(), 0usize, 0usize);
   for (i, name) in names.iter().enumerate() {
     if token.is_none() && found.len() >= room {
       missed += names.len() - i;
@@ -92,6 +95,7 @@ pub async fn run(
     match got {
       One::New(Some(id)) => found.push((id, name.clone())),
       One::New(None) => followed += 1,
+      One::Watch => watch.push(name.clone()),
       One::Had => had += 1,
       One::Missed => missed += 1,
       One::Stop => {
@@ -100,5 +104,5 @@ pub async fn run(
       }
     }
   }
-  out.send(NetEvent::KickFollows { found, followed, had, missed });
+  out.send(NetEvent::KickFollows { found, watch, followed, had, missed });
 }

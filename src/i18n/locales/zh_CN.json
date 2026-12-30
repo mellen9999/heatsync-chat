@@ -2280,5 +2280,6 @@
  "app.kickfollows.looking": "正在添加 {n} 个 kick 关注…",
  "app.kickfollows.done": "已添加 {n} 个 kick 关注（{m} 个已有）",
  "app.kickfollows.done_missed": "已添加 {n} 个 kick 关注（{m} 个已有，{k} 个未添加）",
+ "app.kickfollows.watched": "另有 {w} 个仅按名称保存（用于直播提示）",
  "keys.cmd.kickfollows": "把扩展复制的 kick 频道添加到你的关注"
 }

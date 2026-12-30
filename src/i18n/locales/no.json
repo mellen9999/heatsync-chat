@@ -2293,5 +2293,6 @@
  "app.kickfollows.looking": "legger til {n} kick-følginger…",
  "app.kickfollows.done": "la til {n} kick-følginger ({m} fantes fra før)",
  "app.kickfollows.done_missed": "la til {n} kick-følginger ({m} fantes fra før, {k} ikke lagt til)",
+ "app.kickfollows.watched": "{w} til lagret på navn for live-linjer",
  "keys.cmd.kickfollows": "legg til kick-kanalene utvidelsen kopierte i følgingene dine"
 }

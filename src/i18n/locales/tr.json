@@ -2293,5 +2293,6 @@
  "app.kickfollows.looking": "{n} kick takibi ekleniyor…",
  "app.kickfollows.done": "{n} kick takibi eklendi ({m} zaten vardı)",
  "app.kickfollows.done_missed": "{n} kick takibi eklendi ({m} zaten vardı, {k} eklenmedi)",
+ "app.kickfollows.watched": "{w} kanal daha yayın satırları için adıyla saklandı",
  "keys.cmd.kickfollows": "eklentinin kopyaladığı kick kanallarını takiplerine ekle"
 }

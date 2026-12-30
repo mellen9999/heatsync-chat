@@ -2280,5 +2280,6 @@
  "app.kickfollows.looking": "menambah {n} ikutan kick…",
  "app.kickfollows.done": "{n} ikutan kick ditambah ({m} sudah ada)",
  "app.kickfollows.done_missed": "{n} ikutan kick ditambah ({m} sudah ada, {k} tidak ditambah)",
+ "app.kickfollows.watched": "{w} lagi disimpan mengikut nama untuk baris siaran langsung",
  "keys.cmd.kickfollows": "tambah saluran kick yang disalin sambungan ke ikutan anda"
 }

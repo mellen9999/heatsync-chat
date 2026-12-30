@@ -2306,5 +2306,6 @@
  "app.kickfollows.looking": "přidávám {n} sledovaných na kicku…",
  "app.kickfollows.done": "přidáno {n} sledovaných na kicku ({m} už tam je)",
  "app.kickfollows.done_missed": "přidáno {n} sledovaných na kicku ({m} už tam je, {k} nepřidáno)",
+ "app.kickfollows.watched": "dalších {w} uloženo podle jména pro řádky o vysílání",
  "keys.cmd.kickfollows": "přidej kanály z kicku zkopírované rozšířením mezi sledované"
 }

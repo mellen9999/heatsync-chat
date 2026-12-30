@@ -2293,5 +2293,6 @@
  "app.kickfollows.looking": "dinadagdag ang {n} sinusundan sa kick…",
  "app.kickfollows.done": "nadagdag ang {n} sinusundan sa kick ({m} ay nandoon na)",
  "app.kickfollows.done_missed": "nadagdag ang {n} sinusundan sa kick ({m} ay nandoon na, {k} hindi nadagdag)",
+ "app.kickfollows.watched": "{w} pa ang naka-save sa pangalan para sa mga live na linya",
  "keys.cmd.kickfollows": "idagdag sa mga sinusundan mo ang mga kick channel na kinopya ng extension"
 }
