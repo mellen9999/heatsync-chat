@@ -40,6 +40,7 @@ pub mod import;
 pub mod inbox;
 pub mod inline;
 pub mod inventory;
+pub mod joinrow;
 pub mod keys;
 pub mod kick_leg;
 pub mod layout_link;

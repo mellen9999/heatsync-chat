@@ -18,9 +18,6 @@ use crate::ui::theme;
 use crate::util::notify::{self, Click};
 use crate::util::time::now_ms;
 
-// how far apart a simulcast's channels may come up and still be one go-live
-const SIMULCAST_MS: i64 = 30 * 60_000;
-
 // the label's colour on the row's fill (tokens `labels`): every stream line wears olive's yellow
 fn color(t: Tone) -> u32 {
   match t {
@@ -237,7 +234,7 @@ impl App {
       self.stats_stream(l.platform, &l.channel, l.tone == Tone::Online);
       self.live_mark(l.platform, &l.channel, l.tone == Tone::Online);
       // one went-live per channel until it signs off, whichever of the socket and the poll says it first
-      // (ext sessionWentLiveSeen), and one per stream: a simulcast's other channel coming up is no news
+      // (ext sessionWentLiveSeen). a simulcast's other channel coming up is the same row, below
       let k = (l.platform, l.channel.clone());
       if l.tone == Tone::Offline {
         self.told.remove(&k);
@@ -248,12 +245,7 @@ impl App {
         if self.told.contains_key(&k) {
           return;
         }
-        let now = now_ms();
-        let twin = self.simulcast_told(l.platform, &l.channel, now);
-        self.told.insert(k, now);
-        if twin {
-          return;
-        }
+        self.told.insert(k, now_ms());
       }
     }
     // a switch to the game this channel was already told to be on (the room said it, then a poll did) is not a second row
@@ -274,6 +266,22 @@ impl App {
     if !shown {
       return;
     }
+    // one stream start is ONE row: another platform telling the same go-live (or the same switch) inside ten
+    // minutes of the row's first telling adds its mark to that row, in place. no second row, no popup
+    let legs = self.following.legs_of(l.platform, &l.channel).to_vec();
+    if let Some((row, also)) = self.live.joins.join(now_ms(), &l, &legs) {
+      // the row is marked where it stands, in every tab holding it
+      let mut redone = false;
+      for t in self.tabs.iter_mut() {
+        for v in t.views() {
+          redone |= v.join_row(&row, &also);
+        }
+      }
+      if redone {
+        self.wake();
+        return;
+      }
+    }
     if let Some((title, body)) = self.stream_alert(&l)
       && self.live_pace.offer(std::time::Instant::now())
     {
@@ -285,6 +293,13 @@ impl App {
     // tab turns yellow
     let own = self.tabs_with(l.platform, &l.channel);
     let mut m = self.stream_row(&l);
+    if matches!(l.tone, Tone::Online | Tone::Switch) {
+      // a counter, not the clock: two go-lives in one millisecond must not share a row
+      static ROW_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+      let row = format!("golive:{}", ROW_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+      self.live.joins.open(now_ms(), &l, &legs, &row);
+      m.extra().row = row.into();
+    }
     // a hype train is ONE line: its start, re-worded in place by every standing frame after it (a room with no such
     // line left on screen gets a new one, which the next frame rewrites). its end is a line of its own
     if let Some(train) = l.train {
@@ -328,18 +343,6 @@ impl App {
         self.put_line(i, m.clone());
       }
     }
-  }
-
-  // another channel of the same streamer told its go-live in the last half hour: the same name on another
-  // platform (heatsync folds those into one stream, the ext keys its seen set on the name) or another leg
-  // of their card in the followed list (divergent handles: twitch za_sample, kick as_exgold)
-  fn simulcast_told(&self, p: Platform, chan: &str, now: i64) -> bool {
-    let name = chan.trim_start_matches('@');
-    let named = [Platform::Twitch, Platform::Kick, Platform::Youtube]
-      .into_iter()
-      .map(|q| (q, if q == Platform::Youtube { format!("@{name}") } else { name.to_string() }.into_boxed_str()));
-    let card = self.following.legs_of(p, chan).iter().cloned();
-    named.chain(card).filter(|k| k.0 != p).any(|k| self.told.get(&k).is_some_and(|t| now - t < SIMULCAST_MS))
   }
 
   // a channel already live when its history loaded: twitch says since when (the /status query), and its
@@ -612,6 +615,66 @@ mod tests {
     // every other open tab has the same three rows
     let x = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
     assert_eq!(texts(&mut app, x).len(), 3);
+  }
+
+  // one stream start is one row: kick says it first and draws at once, twitch saying it later adds its mark to that row
+  // in place (the first title stays, no second row, no popup); ten minutes on, the other platform's telling is its own row
+  #[test]
+  fn a_go_live_told_by_two_platforms_is_one_row_wearing_both_marks_until_ten_minutes_pass() {
+    let mut app = App::new(Net::tap().0, vec!["fo_one".into(), "x_q".into()], false);
+    app.active = 0;
+    let told = |app: &mut App, p: Platform, tone: Tone, game: &str, title: &str| {
+      let mut l = Line::new(
+        p,
+        "peanut",
+        "",
+        None,
+        tone,
+        &if tone == Tone::Online { format!("went live — {game}") } else { format!("switched to {game}") },
+      );
+      l.title = title.into();
+      app.on_stream(l);
+    };
+    let rows = |app: &mut App, t: usize| -> Vec<(Platform, Vec<Platform>, String)> {
+      app.tabs[t]
+        .chat()
+        .msgs()
+        .map(|m| {
+          let tail: String = m.x.as_ref().unwrap().tail.iter().map(|s| s.text.to_string()).collect();
+          (m.platform, m.x.as_ref().unwrap().also.to_vec(), tail)
+        })
+        .collect()
+    };
+    told(&mut app, Platform::Kick, Tone::Online, "Just Chatting", "kick title");
+    let t = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+    assert_eq!(rows(&mut app, t).len(), 1, "the first teller draws at once");
+    told(&mut app, Platform::Twitch, Tone::Online, "Just Chatting", "twitch title");
+    let got = rows(&mut app, t);
+    assert_eq!(got.len(), 1, "no second row");
+    assert_eq!((got[0].0, got[0].1.clone()), (Platform::Kick, vec![Platform::Twitch]));
+    assert!(
+      got[0].2.contains("kick title") && !got[0].2.contains("twitch title"),
+      "the first title stays: {}",
+      got[0].2
+    );
+    let x = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
+    assert_eq!(rows(&mut app, x)[0].1, vec![Platform::Twitch], "every tab holding the row got the mark");
+    // the same switch told by both joins the one switch row; a different game is a row of its own
+    told(&mut app, Platform::Kick, Tone::Switch, "Dune", "");
+    told(&mut app, Platform::Twitch, Tone::Switch, "Dune", "");
+    told(&mut app, Platform::Twitch, Tone::Switch, "Stonewards", "");
+    let got = rows(&mut app, t);
+    assert_eq!(got.len(), 3, "go-live, one joined switch, one other switch");
+    assert_eq!(got[1].1, vec![Platform::Twitch]);
+    assert!(got[2].1.is_empty());
+    // past the window a platform's telling is a row of its own
+    let mut late = App::new(Net::tap().0, vec!["fo_one".into()], false);
+    late.active = 0;
+    let lt = late.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+    told(&mut late, Platform::Kick, Tone::Online, "Chess", "");
+    late.live.joins = Default::default();
+    told(&mut late, Platform::Twitch, Tone::Online, "Chess", "");
+    assert_eq!(rows(&mut late, lt).len(), 2);
   }
 
   #[test]

@@ -208,11 +208,23 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   // a tab that reads several channels of a platform numbers that platform's mark (`[T2]`), tags setting or not:
   // the number is which channel, not decoration
   let tile = x.map_or(0, |x| x.tile);
-  if let Some(mk) = Mark::worn(m).filter(|_| (tags && !x.is_some_and(|x| x.branded)) || hs || off_host || tile > 0) {
-    let (t, c) = (mk.tile(tile), mk.ink());
-    let a = s.len();
-    s.push_str(&t);
-    spans.push(Span { range: a..s.len(), ink: Ink(c), bold: true });
+  // a go-live or switch that more than one platform told is one row wearing a mark each, [T][K], always
+  let also = x.map_or(&[][..], |x| &x.also[..]);
+  if let Some(mk) =
+    Mark::worn(m).filter(|_| (tags && !x.is_some_and(|x| x.branded)) || hs || off_host || tile > 0 || !also.is_empty())
+  {
+    let marks: Vec<Mark> = if also.is_empty() {
+      vec![mk]
+    } else {
+      crate::model::joinrow::marks(m.platform, also).into_iter().map(Mark::from).collect()
+    };
+    let base = mk;
+    for mk in marks {
+      let (t, c) = (mk.tile(if mk == base { tile } else { 0 }), mk.ink());
+      let a = s.len();
+      s.push_str(&t);
+      spans.push(Span { range: a..s.len(), ink: Ink(c), bold: true });
+    }
     // ext: 3px after the tag, not a whole monospace cell
     ib.push(gap(s.len(), res.images.px(3)));
   }

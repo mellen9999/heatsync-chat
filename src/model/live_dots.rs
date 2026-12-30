@@ -57,6 +57,7 @@ pub struct Live {
   marks: HashSet<(Platform, Box<str>)>,
   confirmed: HashSet<Box<str>>,
   pub rows: super::tab_rows::Rows,
+  pub joins: super::joinrow::Joins,
 }
 
 impl Live {

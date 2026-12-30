@@ -781,6 +781,18 @@ impl ChatView {
     r.height = 0;
   }
 
+  // a went-live or switch row another platform told too: it wears that platform's mark as well, where it stands
+  // (what a lookup taught the row since stays)
+  pub fn join_row(&mut self, row: &str, also: &[Platform]) -> bool {
+    let Some(r) = self.rows.iter_mut().rev().find(|r| r.msg.x.as_ref().is_some_and(|x| &*x.row == row)) else {
+      return false;
+    };
+    r.msg.extra().also = also.into();
+    Self::touch(r);
+    self.stale = true;
+    true
+  }
+
   // swap a line for a new version of itself (a vote landed, a send settled); the selection stays
   pub fn replace(&mut self, id: &str, m: Message) -> bool {
     let Some(i) = self.rows.iter().position(|r| &*r.msg.id == id) else { return false };

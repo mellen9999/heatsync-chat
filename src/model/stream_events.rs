@@ -273,8 +273,9 @@ pub struct Gate {
 impl Gate {
   fn line(&mut self, now: i64, e: &Ev, tone: Tone, what: &str) -> Option<Line> {
     let text = format!("[{}] ◆ {what}", e.channel);
-    // same event within a minute is one line (several sources report the same thing)
-    let k = format!("{} {text}", e.channel);
+    // same event within a minute is one line (several sources report the same thing). per platform: the same
+    // words from another platform's channel are that platform's telling of it, which joins the row (joinrow.rs)
+    let k = format!("{:?} {} {text}", e.platform, e.channel);
     if tone == Tone::Switch {
       // a switch is a repeat only of the channel's last switch: a switch back to the game it left a moment ago is news
       let sk = format!("{} {:?}", e.channel, e.platform);
@@ -515,6 +516,26 @@ impl Moments {
 #[cfg(test)]
 mod tests {
   use serde_json::json;
+
+  #[test]
+  fn the_same_words_from_two_platforms_are_two_tellings_not_one_repeat() {
+    use super::*;
+    let mut g = Gate::default();
+    let said = |p| Ev {
+      kind: Kind::Online,
+      platform: p,
+      channel: "peanut".into(),
+      game: "Chat".into(),
+      prev_game: "".into(),
+      title: "".into(),
+      color: None,
+      user_id: None,
+      fresh: true,
+    };
+    assert!(g.event(1000, said(Platform::Kick)).is_some());
+    assert!(g.event(2000, said(Platform::Twitch)).is_some(), "the other platform's telling reaches the row");
+    assert!(g.event(3000, said(Platform::Twitch)).is_none(), "the same platform's repeat is still one");
+  }
 
   #[test]
   fn a_hype_standing_says_level_and_percent_and_a_shoutout_names_who() {
