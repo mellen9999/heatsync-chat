@@ -189,10 +189,24 @@ impl ChatView {
         }
         self.ensure_laid(i, res);
         let (_, laid) = self.row_laid(i);
+        let (lx, ly) = ((x - area.x - MARK_W) as f32 - theme::PAD_X, (y - top) as f32);
+        // youtube's logo is a link to the line's video
+        if !laid.mark_links.is_empty() {
+          let on = laid.layout.lines().flat_map(|l| l.items().collect::<Vec<_>>()).find_map(|it| match it {
+            PositionedLayoutItem::InlineBox(b)
+              if (b.x..b.x + b.width).contains(&lx) && (b.y..b.y + b.height).contains(&ly) =>
+            {
+              laid.mark_links.iter().find(|(id, _)| *id == b.id).map(|(_, u)| u.to_string())
+            }
+            _ => None,
+          });
+          if on.is_some() {
+            return on;
+          }
+        }
         if laid.links.is_empty() {
           return None;
         }
-        let (lx, ly) = ((x - area.x - MARK_W) as f32 - theme::PAD_X, (y - top) as f32);
         let over = laid.layout.lines().any(|line| {
           let lm = line.metrics();
           (lm.block_min_coord..lm.block_max_coord).contains(&ly)

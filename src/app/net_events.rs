@@ -166,8 +166,11 @@ impl App {
       return;
     }
     if self.mentions.mine(m) && self.origins.sent(m.ts, &m.body, m.reply_to.is_some()) {
-      if self.origins.fanned(m.ts, &m.body, m.reply_to.is_some()) {
-        m.extra().multi = true;
+      let fan = self.origins.fan_of(m.ts, &m.body, m.reply_to.is_some()).to_vec();
+      if !fan.is_empty() {
+        let x = m.extra();
+        x.multi = true;
+        x.legs = fan.into();
       }
       // what you picked in a line you sent from here is on its echo from the first frame
       let picks = self.origins.picks_of(m.ts, &m.body, m.reply_to.is_some());
@@ -245,7 +248,7 @@ impl App {
     let mut any = false;
     for i in self.tabs_with(p, key) {
       for v in self.tabs[i].views() {
-        any |= v.mark_legs(|m| {
+        any |= v.mark_legs(p, |m| {
           m.platform != p
             && m.kind.said()
             && me.mine(m)

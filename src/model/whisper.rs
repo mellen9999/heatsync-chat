@@ -954,7 +954,7 @@ mod tests {
     };
     let m = message(&w, false, 0);
     let x = m.x.unwrap();
-    assert_eq!((&*x.head[0].text, x.head[0].ink), ("[H] ", theme::HEATSYNC));
+    assert_eq!(&*x.head[0].text, "", "a heatsync-only line names no chat: no [H]");
     assert!(m.body.contains("/follow amy"));
   }
 

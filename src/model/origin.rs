@@ -5,7 +5,7 @@
 // seconds of the send
 use std::collections::VecDeque;
 
-use super::message::HsEmote;
+use super::message::{HsEmote, Platform};
 
 const WINDOW_MS: i64 = 24 * 3600 * 1000;
 // an echo that beat the broadcast here is seconds old (ext retroFoldOwnEchoes, SENT_DEDUP_WINDOW)
@@ -22,8 +22,8 @@ struct Sent {
   // empty: another device's
   send: Box<str>,
   picks: Box<[HsEmote]>,
-  // the chats this app sent it to; 0 = another device's, which says nothing of how many
-  legs: usize,
+  // the chats this app sent it to; empty = another device's, which says nothing of where it went
+  legs: Box<[Platform]>,
 }
 
 impl Sent {
@@ -61,15 +61,15 @@ pub fn same_words(a: &str, b: &str) -> bool {
 
 impl Origins {
   pub fn note(&mut self, now: i64, text: Box<str>) {
-    self.push(now, text, "".into(), 0);
+    self.push(now, text, "".into(), Box::default());
   }
 
   // a send of this app to `legs` chats: its id too, to file its twitch echo under it (`send_of`)
-  pub fn note_send(&mut self, now: i64, text: Box<str>, send: Box<str>, legs: usize) {
+  pub fn note_send(&mut self, now: i64, text: Box<str>, send: Box<str>, legs: Box<[Platform]>) {
     self.push(now, text, send, legs);
   }
 
-  fn push(&mut self, now: i64, words: Box<str>, send: Box<str>, legs: usize) {
+  fn push(&mut self, now: i64, words: Box<str>, send: Box<str>, legs: Box<[Platform]>) {
     self.0.retain(|s| now - s.at < WINDOW_MS);
     if self.0.len() == MAX {
       self.0.pop_front();
@@ -87,11 +87,14 @@ impl Origins {
   }
 
   // the echo is of a send this app made to two or more chats: one row stands for all its legs, whichever of them
-  // are in this tab, and wears [H] from the first echo. a send of another device says nothing of its legs
-  pub fn fanned(&self, ts: i64, body: &str, reply: bool) -> bool {
+  // are in this tab, and wears each chat's logo from the first echo. a send of another device says nothing of its legs
+  pub fn fan_of(&self, ts: i64, body: &str, reply: bool) -> &[Platform] {
     let body = body.trim();
     let typed = if reply { unreply(body) } else { None };
-    !body.is_empty() && self.0.iter().any(|s| s.legs > 1 && s.is(ts, body, typed))
+    if body.is_empty() {
+      return &[];
+    }
+    self.0.iter().find(|s| s.legs.len() > 1 && s.is(ts, body, typed)).map_or(&[], |s| &s.legs)
   }
 
   // the picks this app's send `send` shipped (the santa copy you chose, not the room's): its echo wears them

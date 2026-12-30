@@ -1137,6 +1137,38 @@ fn links_hit_test_to_their_canonical_target() {
   assert!(v.link_at(area, 2, 199, &mut res).is_none());
 }
 
+// youtube's icon must link to youtube content: it is drawn only on a line that knows its video (a valid id), and a
+// click on the picture opens that video. a line with none, or an id of the wrong shape, keeps the letter [Y]
+#[test]
+fn youtubes_logo_is_a_link_to_its_video_or_the_letter() {
+  let mut res = Res::new(1.0);
+  let row = |video: &str| {
+    let mut m = said("amy", "hi");
+    m.platform = Platform::Youtube;
+    m.extra().video = video.into();
+    m
+  };
+  let lay = |res: &mut Res, m: &Message| layout_row(res, "c", m, 0, 600, NO_OPTS);
+  let on = lay(&mut res, &row("dQw4w9WgXcQ"));
+  assert_eq!((on.boxes.len(), on.nick.start), (1, 0), "the icon, no letters");
+  assert_eq!(on.mark_links.len(), 1);
+  assert_eq!(&*on.mark_links[0].1, "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  for bad in ["", "short", "dQw4w9WgXc?", "dQw4w9WgXcQ&x=1"] {
+    let off = lay(&mut res, &row(bad));
+    assert_eq!((off.boxes.len(), off.nick.start, off.mark_links.len()), (0, 3, 0), "{bad:?}: the letter [Y]");
+  }
+  // the click: on the picture, the video; elsewhere on the line, nothing
+  let mut v = ChatView::new(10, "c".into());
+  v.resize(600);
+  v.push(row("dQw4w9WgXcQ"));
+  let area = Rect::new(0, 0, 600, 40);
+  let mut c = Canvas::new(600, 40);
+  v.draw(&mut c, &mut res, area, area);
+  let hits: Vec<String> = (0..600).filter_map(|x| (0..40).find_map(|y| v.link_at(area, x, y, &mut res))).collect();
+  assert!(!hits.is_empty() && hits.iter().all(|u| u == "https://www.youtube.com/watch?v=dQw4w9WgXcQ"), "{hits:?}");
+  assert!(hits.len() < 40, "only the picture is the link, not the line: {}", hits.len());
+}
+
 fn plain(id: &str, body: &str) -> Message {
   let mut m = Message::system(1, Platform::Twitch, "x");
   m.kind = Kind::Chat;
@@ -1263,15 +1295,16 @@ fn a_row_of_a_tab_with_several_channels_wears_a_numbered_mark() {
     m
   };
   let start = |res: &mut Res, m: &Message| layout_row(res, "c", m, 0, 600, NO_OPTS).nick.start;
-  assert_eq!(start(&mut res, &row(Platform::Twitch, 1)), "[T1]".len(), "the tile (the gap after it is no letter)");
-  assert_eq!(start(&mut res, &row(Platform::Twitch, 2)), "[T2]".len());
-  assert_eq!(start(&mut res, &row(Platform::Kick, 2)), "[K2]".len());
+  // the logo is a picture, no letters: the number is the only text before the name
+  assert_eq!(start(&mut res, &row(Platform::Twitch, 1)), "1".len(), "the tile's number follows the logo");
+  assert_eq!(start(&mut res, &row(Platform::Twitch, 2)), "2".len());
+  assert_eq!(start(&mut res, &row(Platform::Kick, 2)), "2".len());
   res.look.tags = false;
-  assert_eq!(start(&mut res, &row(Platform::Twitch, 2)), "[T2]".len(), "numbered even with platform tags off");
+  assert_eq!(start(&mut res, &row(Platform::Twitch, 2)), "2".len(), "numbered even with platform tags off");
   assert_eq!(start(&mut res, &row(Platform::Twitch, 0)), 0, "no number, tags off: no mark");
   let mut sent = row(Platform::Twitch, 2);
   sent.extra().multi = true;
-  assert_eq!(start(&mut res, &sent), "[H]".len(), "[H] says nothing of which channel");
+  assert_eq!(start(&mut res, &sent), 0, "a send the server only counts names no chat: no logo, no [H]");
 }
 
 // the ext tags every stream line with its platform unless that is the host's (`platformBadgesEnabled ||
@@ -1289,10 +1322,10 @@ fn a_stream_line_of_another_platform_wears_its_tag_off_a_merged_tab() {
   };
   let start = |res: &mut Res, m: &Message| layout_row(res, "c", m, 0, 600, NO_OPTS).nick.start;
   assert_eq!(start(&mut res, &live(Platform::Twitch)), 0, "the host's own platform is the unmarked one");
-  assert_eq!(start(&mut res, &live(Platform::Kick)), 3, "[K]");
-  assert_eq!(start(&mut res, &live(Platform::Youtube)), 3, "[Y]");
+  assert_eq!(start(&mut res, &live(Platform::Kick)), 0, "kick's logo: a picture, no letters");
+  assert_eq!(start(&mut res, &live(Platform::Youtube)), 3, "[Y]: no video to link, so no icon");
   res.look.tags = false;
-  assert_eq!(start(&mut res, &live(Platform::Kick)), 3, "the switch governs the tab's tags, not this one");
+  assert_eq!(start(&mut res, &live(Platform::Kick)), 0, "the switch governs the tab's tags, not this one");
   let mut chat = live(Platform::Kick);
   chat.kind = Kind::Chat;
   assert_eq!(start(&mut res, &chat), 0, "a chat line still follows its tab and the switch");
@@ -1811,17 +1844,21 @@ fn event_rows_wear_their_color() {
   assert_eq!(count(theme::magenta()), 0);
 }
 
-// a row of two or more legs of one send wears [H] in heatsync orange even with platform tags off
+// a row of two or more legs of one send wears the logo of each chat it is in, side by side, even with platform
+// tags off; there is no [H] tag any more, and a send whose chats are not known draws none (never a wrong one)
 #[test]
-fn a_heatsync_send_wears_its_tag() {
+fn a_heatsync_send_wears_a_logo_per_chat() {
   let mut res = Res::new(1.0);
   res.look.tags = false;
   let mut m = said("me_dev", "gg");
   let plain = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
-  assert_eq!(plain.nick.start, 0, "no tag");
+  assert_eq!((plain.boxes.len(), plain.nick.start), (0, 0), "no mark");
   m.extra().multi = true;
+  let counted = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
+  assert_eq!((counted.boxes.len(), counted.nick.start), (0, 0), "counted, chats unknown: no logo, no [H]");
+  m.extra().legs = [Platform::Twitch, Platform::Kick].into();
   let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
-  assert_eq!(l.nick.start, "[H]".len(), "the tag before the name");
+  assert_eq!((l.boxes.len(), l.nick.start), (2, 0), "a picture for each chat, no letters");
   let mut v = ChatView::new(10, "c".into());
   v.zebra = false;
   v.resize(400);
@@ -1829,12 +1866,7 @@ fn a_heatsync_send_wears_its_tag() {
   let area = Rect::new(0, 0, 400, 40);
   let mut c = Canvas::new(400, 40);
   v.draw(&mut c, &mut res, area, area);
-  if let Some(path) = std::env::var_os("HSC_DUMP") {
-    let mut out = format!("P6\n{} {}\n255\n", c.w, c.h).into_bytes();
-    c.px.iter().for_each(|p| out.extend([(p >> 16) as u8, (p >> 8) as u8, *p as u8]));
-    let _ = std::fs::write(path, out);
-  }
-  assert!(c.px.iter().filter(|&&p| p == theme::HEATSYNC).count() > 20);
+  assert_eq!(c.px.iter().filter(|&&p| p == theme::HEATSYNC).count(), 0, "no orange [H]");
 }
 
 fn relayed(p: Platform, badges: &[(&str, &str)]) -> Message {
@@ -3093,9 +3125,9 @@ fn a_whisper_or_notification_row_wears_one_mark() {
     refs: Box::default(),
   };
   let mut at = |m: &Message| layout_row(&mut res, "c", m, 0, 600, on).nick.start;
-  assert_eq!(at(&whisper::message(&w, false, 0)), "[H] ".len(), "[H] once, no [T] before it");
+  assert_eq!(at(&whisper::message(&w, false, 0)), 0, "no mark at all: a heatsync-only line names no chat");
   let it = inbox::Item { at: 1, what: inbox::What::Mention, post: None, text: "x".into() };
-  assert_eq!(at(&inbox::message(&it)), "[H] ".len(), "[H] once");
+  assert_eq!(at(&inbox::message(&it)), 0, "no mark at all");
 }
 
 // M1: a status line is the app's own words about what you just did ("added MeN to slot 12"). no platform said
@@ -3114,10 +3146,11 @@ fn a_status_line_wears_no_mark_but_a_platform_row_and_a_heatsync_line_do() {
     assert!(width(&mut res, &said, on) > width(&mut res, &said, off), "{p:?}: a platform's own row keeps its mark");
     assert_eq!(width(&mut res, &said, off), width(&mut res, &status, off), "same words, same row without the mark");
   }
-  // a row of two or more legs of one send wears [H] even where platform tags are off
+  // a row of two or more legs of one send wears a logo per known chat even where platform tags are off, never [H]
   let mut sent = plain("a", "hi");
   sent.extra().multi = true;
-  assert_eq!(layout_row(&mut res, "c", &sent, 0, 600, off).nick.start, "[H]".len(), "[H], tags off");
+  sent.extra().legs = [Platform::Twitch, Platform::Youtube].into();
+  assert_eq!(layout_row(&mut res, "c", &sent, 0, 600, off).nick.start, "[Y]".len(), "twitch's logo, youtube's letter");
   assert_eq!(layout_row(&mut res, "c", &plain("a", "hi"), 0, 600, off).nick.start, 0, "one leg, no mark");
 }
 

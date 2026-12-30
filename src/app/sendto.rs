@@ -355,7 +355,7 @@ impl App {
     self.pending.track(now_ms(), send, tracked);
     let bare = text.strip_prefix("/me ").unwrap_or(text);
     // its echo finds its picks and send id here, and wears [H] at once when the send went to two or more chats
-    self.origins.note_send(now_ms(), bare.trim().into(), send.into(), legs.len());
+    self.origins.note_send(now_ms(), bare.trim().into(), send.into(), legs.iter().map(|(p, _)| *p).collect());
     if legs.len() > 1 {
       self.sentfold.track(now_ms(), bare, reply.is_some());
     }

@@ -276,6 +276,10 @@ pub fn youtube(v: &Value) -> Option<Message> {
     m.color = color::heatsync_for(&m.login);
   }
   m.user_id = str_of(v, "authorChannelId").map(|c| clamp(c, 64).into()).unwrap_or_default();
+  // the video the line was said in: the logo's link, kept only when it has a video id's shape
+  if let Some(id) = str_of(v, "videoId").filter(|i| crate::images::logo::video_url(i).is_some()) {
+    m.extra().video = id.into();
+  }
   m.hs = hs_emotes(v.get("hsEmotes"));
   // the server tags a heatsync send's youtube line with its send id: the line joins the send's row, whether or not
   // the `chat:origin` push beats it (the site's `_sendId`). the id alone is no [H]: only a second leg folding in is
@@ -736,6 +740,16 @@ mod tests {
     // a name with a line break in it stays one line
     let odd = youtube(&json!({"type": "superchat", "user": "a\nb", "text": "", "amount": "$1.00"})).unwrap();
     assert_eq!(&*odd.body, "a b superchat $1.00");
+  }
+
+  // the video a line was said in is kept only with a video id's shape: it is what youtube's logo links to
+  #[test]
+  fn a_youtube_line_keeps_a_valid_video_id() {
+    let line = |video: Value| youtube(&json!({"type": "text", "user": "@a", "text": "hi", "videoId": video}));
+    assert_eq!(&*line(json!("dQw4w9WgXcQ")).unwrap().x.unwrap().video, "dQw4w9WgXcQ");
+    for bad in [json!("short"), json!("dQw4w9WgXcQ&x=1"), json!(7), json!(null)] {
+      assert!(line(bad.clone()).unwrap().x.is_none_or(|x| x.video.is_empty()), "{bad}");
+    }
   }
 
   // a real text line (names redacted): youtube sends no colour for a chatter, and the ext and the site paint such a

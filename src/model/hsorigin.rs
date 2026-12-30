@@ -91,7 +91,7 @@ pub struct Sends {
   owed: VecDeque<Box<str>>,
   // sends another platform's copy folded into: the row standing for each stands for two legs, so it wears [H]
   // (ChatView::settle_joined). bounded like `owed`
-  joined: VecDeque<Box<str>>,
+  joined: VecDeque<(Box<str>, Platform)>,
 }
 
 const OWED: usize = 64;
@@ -107,7 +107,7 @@ impl Sends {
         if self.joined.len() == OWED {
           self.joined.pop_front();
         }
-        self.joined.push_back(sid.into());
+        self.joined.push_back((sid.into(), p));
         if p == Platform::Twitch {
           if self.owed.len() == OWED {
             self.owed.pop_front();
@@ -132,8 +132,9 @@ impl Sends {
     self.owed.drain(..).collect()
   }
 
-  // the sends another platform's copy folded into since the last call, oldest first
-  pub fn take_joined(&mut self) -> Vec<Box<str>> {
+  // the sends another platform's copy folded into since the last call, oldest first, each with the platform of the
+  // copy that folded (a chat the row stands for now)
+  pub fn take_joined(&mut self) -> Vec<(Box<str>, Platform)> {
     self.joined.drain(..).collect()
   }
 }
@@ -165,7 +166,7 @@ mod tests {
     assert!(s.claim("S", Platform::Kick) && s.claim("S", Platform::Kick), "one platform, however many tabs");
     assert!(s.take_joined().is_empty(), "one leg is no join");
     assert!(!s.claim("S", Platform::Youtube));
-    assert_eq!(s.take_joined(), [Box::<str>::from("S")], "a second leg folded in");
+    assert_eq!(s.take_joined(), [(Box::<str>::from("S"), Platform::Youtube)], "a second leg folded in");
     assert!(s.take_joined().is_empty(), "taken once");
   }
 

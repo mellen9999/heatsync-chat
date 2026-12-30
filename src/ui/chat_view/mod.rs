@@ -153,6 +153,8 @@ struct Laid {
   // links in the words, and where each one's text sits in the laid-out text
   links: Vec<Link>,
   link_runs: Vec<(std::ops::Range<usize>, usize)>,
+  // a picture mark that links (youtube's logo on its own line): its emote box, and the video a click on it opens
+  mark_links: Vec<(u64, Box<str>)>,
   // a feed post's underlined runs (vt320 underline), merged and in text order
   unders: Vec<std::ops::Range<usize>>,
 }
@@ -892,10 +894,13 @@ impl ChatView {
   }
 
   // the recent lines `f` picks stand for two or more legs of one send now (a copy of it folded into them): [H]
-  pub fn mark_legs(&mut self, f: impl Fn(&Message) -> bool) -> bool {
+  pub fn mark_legs(&mut self, joiner: Platform, f: impl Fn(&Message) -> bool) -> bool {
     let mut any = false;
     for r in self.rows.iter_mut().rev().take(60).filter(|r| !r.msg.x.as_ref().is_some_and(|x| x.multi) && f(&r.msg)) {
-      r.msg.extra().multi = true;
+      let own = r.msg.platform;
+      let x = r.msg.extra();
+      x.multi = true;
+      x.stand_for(own, joiner);
       Self::touch(r);
       any = true;
     }

@@ -461,6 +461,14 @@ impl App {
         self.wake();
         continue;
       }
+      // a platform's logo is inside the exe: made here, never fetched
+      if crate::images::logo::is_logo(&url) {
+        if self.res.images.loaded(id, h, crate::images::logo::picture(&url, h)) {
+          self.tabs.iter_mut().for_each(|t| t.views().for_each(ChatView::relayout));
+        }
+        self.wake();
+        continue;
+      }
       self.net.send(Cmd::Image(id, url, h));
     }
     for url in self.res.previews.take_wanted() {

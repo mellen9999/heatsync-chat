@@ -498,9 +498,10 @@ fn another_devices_send_is_h_once_a_second_leg_folds_into_it() {
   assert_eq!(marks(&a), [Mark::Twitch]);
 }
 
-// a line only heatsync has (a feed post shown as a chat line) names no platform chat: [H]. a post that names one wears it
+// a line only heatsync has (a feed post shown as a chat line) names no platform chat: no mark at all (the [H] tag is
+// gone). a post that names one wears it
 #[test]
-fn a_heatsync_only_line_wears_h() {
+fn a_heatsync_only_line_wears_no_mark() {
   let a = app();
   let post = |platform: &str| {
     let v = serde_json::json!({
@@ -510,7 +511,7 @@ fn a_heatsync_only_line_wears_h() {
     let p = crate::model::post::parse(&v).unwrap();
     a.inline_line(&p).x.unwrap().head.last().unwrap().text.to_string()
   };
-  assert_eq!(post("heatsync"), "[H] ");
+  assert_eq!(post("heatsync"), "");
   assert_eq!(post("twitch"), "[T] ");
   assert_eq!(post("kick"), "[K] ");
 }

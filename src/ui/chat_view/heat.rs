@@ -18,13 +18,15 @@ impl ChatView {
   // and wears [H]. `back` rows are looked through, newest first. nothing joined (almost always) costs nothing
   pub(super) fn settle_joined(&mut self, back: usize) -> bool {
     let mut changed = false;
-    for sid in self.sends.take_joined() {
+    for (sid, joiner) in self.sends.take_joined() {
       let standing =
         |r: &&mut Row| !r.folded && r.msg.kind.said() && r.msg.x.as_deref().is_some_and(|x| *x.send == *sid);
       let mut any = false;
       for r in self.rows.iter_mut().rev().take(back).filter(standing) {
+        let own = r.msg.platform;
         let x = r.msg.extra();
-        if !x.multi {
+        let grew = x.stand_for(own, joiner);
+        if !x.multi || grew {
           x.multi = true;
           Self::touch(r);
           any = true;

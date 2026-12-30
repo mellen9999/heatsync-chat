@@ -8,6 +8,7 @@ use crate::emotes::only::BIG_SCALE;
 use crate::heatsync::content;
 use crate::i18n::{f, t};
 use crate::images::ImgId;
+use crate::images::logo;
 use crate::model::find::Find;
 use crate::model::links::Link;
 use crate::model::mark::Mark;
@@ -155,6 +156,8 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   }
   let mut ib = Vec::new();
   let mut boxes = Vec::new();
+  // a picture mark that links (youtube's): its box and where a click on it goes
+  let mut mark_links: Vec<(u64, Box<str>)> = Vec::new();
   if let Some(parent) = m.reply_to.as_ref().filter(|_| !muted) {
     let r0 = s.len();
     dim(&mut s, &mut spans, theme::REPLY_MARK);
@@ -216,19 +219,35 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     Mark::worn(m).filter(|_| (tags && !x.is_some_and(|x| x.branded)) || hs || off_host || tile > 0 || !also.is_empty())
   {
     let marks: Vec<Mark> = if also.is_empty() {
-      vec![mk]
+      Mark::drawn(m)
     } else {
       crate::model::joinrow::marks(m.platform, also).into_iter().map(Mark::from).collect()
     };
     let base = mk;
+    let mut lettered = false;
     for mk in marks {
-      let (t, c) = (mk.tile(if mk == base { tile } else { 0 }), mk.ink());
+      let n = if mk == base { tile } else { 0 };
+      // twitch, kick and youtube are their own logos, a picture at the full badge height
+      // and its own width; a leg number rides after the picture as text. youtube's is drawn only where it can
+      // link (this line's own video, a valid id): a click on it opens the video; with none the row keeps [Y]
+      let href = (mk == Mark::Youtube && m.platform == Platform::Youtube)
+        .then(|| logo::video_url(x.map_or("", |x| &*x.video)))
+        .flatten();
+      if logo::url(mk).is_some() && (mk != Mark::Youtube || href.is_some()) {
+        let at = push_logo(res, mk, n, &mut s, &mut spans, &mut ib, &mut boxes);
+        mark_links.extend(href.map(|h| (at as u64, Box::<str>::from(h))));
+        continue;
+      }
+      lettered = true;
+      let (t, c) = (mk.tile(n), mk.ink());
       let a = s.len();
       s.push_str(&t);
       spans.push(Span { range: a..s.len(), ink: Ink(c), bold: true });
     }
-    // ext: 3px after the tag, not a whole monospace cell
-    ib.push(gap(s.len(), res.images.px(3)));
+    // ext: 3px after a lettered tag, not a whole monospace cell
+    if lettered {
+      ib.push(gap(s.len(), res.images.px(3)));
+    }
   }
   if let Some(x) = x.filter(|x| !x.chan.is_empty() && m.kind != Kind::System) {
     dim(&mut s, &mut spans, &format!("#{} ", x.chan));
@@ -613,6 +632,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     embed,
     links,
     link_runs,
+    mark_links,
     unders,
   }
 }
@@ -1036,6 +1056,50 @@ fn badge_pic(res: &mut Res, url: &str, px: u32) -> ImgId {
     }
   }
   res.images.id(url, BADGE_PX)
+}
+
+// a platform's logo at the end of the text so far, the leftmost badge: its own picture at the full badge height and
+// its own width (youtube's is wider, never shrunk or stretched); a numbered leg's number follows as text. the
+// badges' own 2px follows, nothing more. it answers the picture's box number
+fn push_logo(
+  res: &mut Res,
+  mk: Mark,
+  n: u8,
+  s: &mut String,
+  spans: &mut Vec<Span>,
+  ib: &mut Vec<InlineBox>,
+  boxes: &mut Vec<EmoteBox>,
+) -> usize {
+  let at = boxes.len();
+  let Some(url) = logo::url(mk) else { return at };
+  let h = res.images.px(logo::LOGO_PX);
+  let img = res.images.id(url, logo::LOGO_PX);
+  let w = res.images.width(img, logo::native(mk));
+  ib.push(inline(boxes.len(), s.len(), w, h));
+  boxes.push(EmoteBox {
+    img,
+    zw: Vec::new(),
+    zw_words: Vec::new(),
+    mods: Vec::new(),
+    bg: None,
+    word: (0, 0),
+    blocked: false,
+    stub: None,
+    stand_in: None,
+    glyph: None,
+    glyph_word: (0, 0),
+    over: Vec::new(),
+    over_words: Vec::new(),
+    fx: Vec::new(),
+  });
+  if n > 0 {
+    let a = s.len();
+    s.push_str(&n.to_string());
+    spans.push(Span { range: a..s.len(), ink: Ink(mk.ink()), bold: true });
+  }
+  // ext: 2px between badges
+  ib.push(gap(s.len(), res.images.px(2)));
+  at
 }
 
 // one badge picture at the end of the text so far, then the ext's 2px

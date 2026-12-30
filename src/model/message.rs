@@ -141,9 +141,15 @@ pub struct Extra {
   pub picks: Box<[HsEmote]>,
   // the emote ticket the line carried (net::dupe::ticket): its sender's picks wait behind it at heatsync until looked up
   pub ticket: Option<u32>,
-  // the row stands for two or more legs of one send (your own fan-out, or copies folded into it): it wears [H] in
-  // heatsync orange. one chat's line never does, however it was sent (model::mark)
+  // the row stands for two or more legs of one send (your own fan-out, or copies folded into it): it wears the logo
+  // of each chat it is known to be in (`legs`). one chat's line never does, however it was sent (model::mark)
   pub multi: bool,
+  // the chats a `multi` row is known to be in: your own send's chats, and each chat whose copy folded into it. the
+  // server only counts a send's legs, it never names them, so another person's line it counts alone leaves this
+  // short and the row draws no logo (never a wrong one)
+  pub legs: Box<[Platform]>,
+  // a youtube line's video id as the server said it (checked where it is used): youtube's logo links to it
+  pub video: Box<str>,
   // a went-live or switched line that more than one platform told (one row, a mark each): the platforms besides
   // the line's own, in the order they told it (model::joinrow)
   pub also: Box<[Platform]>,
@@ -189,6 +195,22 @@ pub struct Extra {
   pub marks: Box<[crate::model::markup::Mark]>,
   // a twitch gif-keyboard line: the picture heatsync named for its caption (`chat:gif`, model::chatgif)
   pub gif: Option<Box<crate::model::chatgif::Picture>>,
+}
+
+impl Extra {
+  // the row stands for the chat `own` it was said in and the chat `other` whose copy folded into it: both are
+  // known legs now. true when that added one the row did not know
+  pub fn stand_for(&mut self, own: Platform, other: Platform) -> bool {
+    let had = self.legs.len();
+    let mut legs = self.legs.to_vec();
+    for p in [own, other] {
+      if !legs.contains(&p) {
+        legs.push(p);
+      }
+    }
+    self.legs = legs.into();
+    self.legs.len() != had
+  }
 }
 
 // one picture (a video's still) and the video it plays
