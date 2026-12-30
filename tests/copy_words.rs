@@ -7,16 +7,10 @@ use std::fs;
 use std::path::Path;
 
 // the whole file is allowed: wire words stay as the server says them
-const ALLOW_PATHS: &[(&str, &str)] = &[
-  (
-    "docs/contract.md",
-    "the wire contract: route paths, response fields, protocol limits and the server's own words for what it keeps",
-  ),
-  (
-    "packaging/winget.sh",
-    "writes the description winget already accepted, word for word (tests/winget_manifests.rs diffs it): changing it reopens review",
-  ),
-];
+const ALLOW_PATHS: &[(&str, &str)] = &[(
+  "docs/contract.md",
+  "the wire contract: route paths, response fields, protocol limits and the server's own words for what it keeps",
+)];
 
 // a locale key, in every language, allowed: the word means something else there
 const ALLOW_KEYS: &[(&str, &str)] = &[
