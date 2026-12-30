@@ -721,6 +721,41 @@ mod tests {
     })
   }
 
+  // the stopwatch: what finding the emotes of a go-live title costs per row, the streamer's room held, loading (words),
+  // against a plain chat line of the same words. ignored by default:
+  // `cargo test --release title_draw_table -- --ignored --nocapture`
+  #[test]
+  #[ignore]
+  fn title_draw_table() {
+    let words = ["hello", "ZedPog", "Glob", "ZedOwn", "big", "stream", "today", "TabOnly"];
+    let body = words.join(" ");
+    let mut w = World::new();
+    w.emotes.set(Some("c"), Provider::SevenTv, [("TabOnly".into(), cdn("tab"))].into());
+    w.emotes.set(None, Provider::Bttv, [("Glob".into(), cdn("glob"))].into());
+    let title = title_row(&body, "zed");
+    let chat = plain("t1", &body);
+    let stats = |w: &mut World, m: &Message| {
+      let mut us: Vec<f64> = (0..3000)
+        .map(|_| {
+          let t0 = std::time::Instant::now();
+          for word in words {
+            std::hint::black_box(drawn(w, m, word));
+          }
+          t0.elapsed().as_secs_f64() * 1e6
+        })
+        .collect();
+      us.sort_by(|a, b| a.total_cmp(b));
+      (us[us.len() / 2], us[us.len() * 95 / 100])
+    };
+    let (m1, p1) = stats(&mut w, &chat);
+    let (m2, p2) = stats(&mut w, &title); // room never asked: words
+    zed_room(&mut w);
+    let (m3, p3) = stats(&mut w, &title);
+    println!("chat line, {} words          median {m1:>7.1}  p95 {p1:>7.1} us", words.len());
+    println!("title row, loading (words)   median {m2:>7.1}  p95 {p2:>7.1} us");
+    println!("title row, room held         median {m3:>7.1}  p95 {p3:>7.1} us");
+  }
+
   // rule 1: a platform token is exact by position. nothing with the same name replaces it: not the sender's
   // inventory, not their line's refs, not the channel's or a global
   #[test]

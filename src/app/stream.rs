@@ -491,6 +491,11 @@ mod tests {
     sw.title = "opening theory".into();
     assert_eq!(ink(&row(&sw, theme::fg(), None)), [(" ● switched to Go".into(), theme::cyan())]);
     assert!(row(&sw, theme::fg(), None).body.is_empty(), "a switch has no title words");
+    // a line with no title (history's start row, a switch) has no room to ask: only a live frame with a title does
+    assert!(
+      row(&Line::went_live(Platform::Twitch, "x_q", "Chess"), theme::fg(), None).x.as_ref().unwrap().title.is_none()
+    );
+    assert!(row(&sw, theme::fg(), None).x.as_ref().unwrap().title.is_none());
     // no title: the label alone; no game: `● went live`
     assert_eq!(ink(&row(&Line::went_live(Platform::Twitch, "x_q", "Chess"), theme::fg(), None)).len(), 1);
     assert_eq!(ink(&row(&Line::went_live(Platform::Twitch, "x_q", ""), theme::fg(), None))[0].0, " ● went live");
