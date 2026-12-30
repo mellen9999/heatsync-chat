@@ -116,9 +116,21 @@ pub(super) fn leg(http: &reqwest::Client, open: &retry::Open, out: &Out, leg: Le
       }
       Err("a provider was not answering heatsync".to_owned())
     };
-    if let Some(sets) = retry::until_held(&to, &what, || tab.alive(), &held, ask).await {
-      to.send(NetEvent::LegEmotes(leg.clone(), sets));
-    }
+    let Some(sets) = retry::until_held(&to, &what, || tab.alive(), &held, ask).await else { return };
+    to.send(NetEvent::LegEmotes(leg.clone(), sets.clone()));
+    // the room's own edits come in while the tab is open: heatsync's copy is read again, and what changed replaces
+    let salt = format!("{}:{}", leg.0.name(), leg.1);
+    retry::every(
+      || tab.alive(),
+      |ok| retry::reread(&salt, ok),
+      retry::room_key(leg.0.name(), &leg.1, "").map(|k| retry::wake_of(&k)),
+      sets,
+      |last| {
+        let (http, url, leg, to) = (http.clone(), url.clone(), leg.clone(), to.clone());
+        async move { reread_leg(&http, &url, asked, &leg, &to, last).await }
+      },
+    )
+    .await;
   };
   super::watch("channel emotes", read, out.clone());
 }
@@ -188,9 +200,83 @@ pub(super) async fn channel_emotes(
       if p == Provider::Ffz {
         out.send(NetEvent::FfzRoomBadges(ch.clone(), badges::fetch::ffz_room(&v)));
       }
-      out.send(NetEvent::Emotes(Some(ch), p, providers::parse_channel(p, &v)));
+      let set = providers::parse_channel(p, &v);
+      out.send(NetEvent::Emotes(Some(ch.clone()), p, set.clone()));
+      // bttv and ffz send nothing when a room's set changes (7tv's edits come over its own socket): read them again
+      // while the tab is open, five minutes apart
+      if p == Provider::SevenTv {
+        return;
+      }
+      let salt = format!("{ch}:{}", provider_name(p));
+      retry::every(
+        || tab.alive(),
+        |ok| retry::reread(&salt, ok),
+        retry::room_key("twitch", &ch, provider_name(p)).map(|k| retry::wake_of(&k)),
+        set,
+        |last| {
+          let (http, ch, u, out) = (http.clone(), ch.clone(), u.clone(), out.clone());
+          async move { reread_room(&http, &ch, p, &u, &out, last).await }
+        },
+      )
+      .await;
     });
   }
+}
+
+// what a room's set was and what one read of it says, the same words under the same name and picture
+pub(super) fn same_set(a: &Set, b: &Set) -> bool {
+  a.len() == b.len()
+    && a.iter().all(|(k, x)| b.get(k).is_some_and(|y| x.url == y.url && x.zero_width == y.zero_width && x.cw == y.cw))
+}
+
+// one more read of a twitch room's bttv or ffz set. the set on screen is replaced only when it differs, and only once
+// heatsync has said what it flags among the new rows (it can't: nothing is replaced, and the read is tried again soon).
+// a provider that answers 404 or not at all leaves the set as it was. true = the read worked
+async fn reread_room(http: &reqwest::Client, ch: &str, p: Provider, url: &str, out: &Out, last: Set) -> (Set, bool) {
+  if !super::http::cool_left().is_zero() {
+    return (last, false);
+  }
+  let Ok(v) = providers::fetch(http, url).await else { return (last, false) };
+  if v.is_null() {
+    return (last, true);
+  }
+  let next = providers::parse_channel(p, &v);
+  if same_set(&next, &last) {
+    return (last, true);
+  }
+  let Some(kept) = providers::kept_url(ORIGIN, ch) else { return (last, true) };
+  let Ok(flags) = providers::fetch(http, &kept).await else { return (last, false) };
+  out.send(NetEvent::EmoteFlags(ch.into(), providers::flags(&flags)));
+  if p == Provider::Ffz {
+    out.send(NetEvent::FfzRoomBadges(ch.into(), badges::fetch::ffz_room(&v)));
+  }
+  out.send(NetEvent::Emotes(Some(ch.into()), p, next.clone()));
+  (next, true)
+}
+
+// one more read of a kick or youtube room's sets out of heatsync's copy: what changed replaces, an answer heatsync could
+// not complete (a provider was down) changes nothing and is tried again soon
+async fn reread_leg(
+  http: &reqwest::Client,
+  url: &str,
+  asked: &[Provider],
+  leg: &Leg,
+  out: &Out,
+  last: Vec<(Provider, Set)>,
+) -> (Vec<(Provider, Set)>, bool) {
+  if !super::http::cool_left().is_zero() {
+    return (last, false);
+  }
+  let Ok(v) = providers::fetch(http, url).await else { return (last, false) };
+  let (sets, partial) = answer(&v, asked);
+  if partial {
+    return (last, false);
+  }
+  let same = sets.len() == last.len() && sets.iter().zip(&last).all(|(a, b)| a.0 == b.0 && same_set(&a.1, &b.1));
+  if !same {
+    out.send(NetEvent::LegEmotes(leg.clone(), sets.clone()));
+  }
+  (sets, true)
 }
 
 #[cfg(test)]
@@ -281,5 +367,74 @@ mod tests {
     assert!(partial && sets[0].1.is_empty());
     let whole = json!({"channel": "xqc", "emotes": [row("Wokege", "01FNF1D29R0001BCZZ99DVFPKV")], "count": 1});
     assert!(!answer(&whole, &KICK).1);
+  }
+
+  fn emote(url: &str) -> crate::emotes::Emote {
+    crate::emotes::Emote { url: url.into(), w: 0, h: 0, zero_width: false, season: None, cw: 0 }
+  }
+
+  // a room's set is the same set when every word keeps its picture and flags; a swapped picture, a new word, a
+  // lost word or a changed flag is a change the screen must take
+  #[test]
+  fn a_set_is_the_same_set_until_a_word_its_picture_or_its_flag_moves() {
+    let a: Set = [("Kappa".into(), emote("https://cdn.7tv.app/emote/a/1x.webp"))].into();
+    assert!(same_set(&a, &a.clone()));
+    let mut b = a.clone();
+    b.get_mut("Kappa").unwrap().url = "https://cdn.7tv.app/emote/b/1x.webp".into();
+    assert!(!same_set(&a, &b), "a swapped picture");
+    let mut c = a.clone();
+    c.insert("LUL".into(), emote("https://cdn.7tv.app/emote/c/1x.webp"));
+    assert!(!same_set(&a, &c) && !same_set(&c, &a), "a new word, a lost word");
+    let mut d = a.clone();
+    d.get_mut("Kappa").unwrap().cw = 4;
+    assert!(!same_set(&a, &d), "a flag");
+  }
+
+  // a kick room read again while its tab is open: the same answer says nothing, an answer heatsync could not complete
+  // changes nothing (and asks again soon), a changed one replaces
+  #[tokio::test]
+  async fn a_room_read_again_replaces_only_a_changed_set() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    use serde_json::json;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let row = |n: &str, id: &str| {
+      json!({"name": n, "url": format!("https://cdn.7tv.app/emote/{id}/1x.webp"), "provider": "7tv", "id": id,
+        "animated": false, "width": 32, "height": 32})
+    };
+    let one = json!({"channel": "xqc", "emotes": [row("Wokege", "01FNF1D29R0001BCZZ99DVFPKV")], "count": 1});
+    let partial = json!({"channel": "xqc", "emotes": [], "degraded": true, "missing": ["7tv"]});
+    let two = json!({"channel": "xqc", "count": 2, "emotes": [
+      row("Wokege", "01FNF1D29R0001BCZZ99DVFPKV"), row("peepoClap", "01FNEXWQJG000FZADBM40VPG4E")]});
+    let replies: Vec<String> = [&one, &partial, &two].iter().map(|v| v.to_string()).collect();
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/", l.local_addr().unwrap());
+    tokio::spawn(async move {
+      for body in replies {
+        let (mut s, _) = l.accept().await.unwrap();
+        let mut buf = [0u8; 2048];
+        let _ = s.read(&mut buf).await;
+        let head = format!(
+          "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+          body.len()
+        );
+        let _ = s.write_all(head.as_bytes()).await;
+        let _ = s.write_all(body.as_bytes()).await;
+      }
+    });
+    let (tx, rx) = std::sync::mpsc::channel();
+    let out = Out::Pipe(tx);
+    let http = reqwest::Client::new();
+    let leg: Leg = (Platform::Kick, "xqc".into());
+    let (last, _) = answer(&one, &KICK);
+    let (kept, ok) = reread_leg(&http, &url, &KICK, &leg, &out, last.clone()).await;
+    assert!(ok && rx.try_recv().is_err() && same_set(&kept[0].1, &last[0].1), "the same answer: nothing sent");
+    let (kept, ok) = reread_leg(&http, &url, &KICK, &leg, &out, last.clone()).await;
+    assert!(!ok && rx.try_recv().is_err() && kept[0].1.len() == 1, "a partial answer: kept, tried again soon");
+    let (kept, ok) = reread_leg(&http, &url, &KICK, &leg, &out, last).await;
+    assert!(ok && kept[0].1.len() == 2);
+    match rx.try_recv() {
+      Ok(NetEvent::LegEmotes(l, sets)) => assert!(l == leg && sets[0].1.len() == 2),
+      _ => panic!("the changed set was not sent"),
+    }
   }
 }

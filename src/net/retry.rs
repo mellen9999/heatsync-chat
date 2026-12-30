@@ -3,12 +3,13 @@
 // (and again when it's over), not once per channel per provider. one failed try that the very next one
 // fixes (a dropped connection, a busy second) says nothing: only a failure that lasts is news
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::future::Future;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use tokio::sync::Notify;
 use tokio::time::sleep;
 
 use super::{Out, secs};
@@ -258,10 +259,196 @@ where
   None
 }
 
+// how long until a thing is read again: `period` give or take a fifth, different for every `salt` (room + provider), so
+// a window of many tabs never reads in step. a read that failed comes back in a quarter of that (10 minutes at most)
+pub fn spaced(salt: &str, ok: bool, period: Duration) -> Duration {
+  use std::hash::{DefaultHasher, Hash, Hasher};
+  let mut h = DefaultHasher::new();
+  salt.hash(&mut h);
+  (now_ms() / 60_000).hash(&mut h);
+  let spread = 0.8 + 0.4 * (h.finish() % 10_000) as f64 / 10_000.0;
+  let base = if ok { period } else { (period / 4).min(Duration::from_secs(600)) };
+  base.mul_f64(spread)
+}
+
+// a room's bttv, ffz or kick and youtube sets: every five minutes
+pub fn reread(salt: &str, ok: bool) -> Duration {
+  spaced(salt, ok, Duration::from_secs(300))
+}
+
+// a thing read again for as long as `alive` says so, and nothing else: no line in the chat (the copy on screen is the
+// last good one and the next try is already queued). `tick` takes what the last read kept and gives it back with
+// whether the read worked; `wait` says how long to leave it after a good or a bad read. a `wake` cuts the wait short:
+// a push that says this very thing changed is read at once (the clock stays as the fallback for a push that never came)
+pub async fn every<S, Fut>(
+  alive: impl Fn() -> bool,
+  wait: impl Fn(bool) -> Duration,
+  wake: Option<Arc<Notify>>,
+  mut state: S,
+  mut tick: impl FnMut(S) -> Fut,
+) where
+  Fut: Future<Output = (S, bool)>,
+{
+  let mut ok = true;
+  loop {
+    match &wake {
+      Some(n) => tokio::select! {
+        () = sleep(wait(ok)) => {}
+        () = n.notified() => {}
+      },
+      None => sleep(wait(ok)).await,
+    }
+    if !alive() {
+      return;
+    }
+    (state, ok) = tick(state).await;
+  }
+}
+
+// the rooms' read-again loops, by name, so a frame can reach the one it is about. a nudge that lands while a read is
+// under way is kept for the next wait
+static WAKES: Mutex<BTreeMap<String, Arc<Notify>>> = Mutex::new(BTreeMap::new());
+
+pub fn wake_of(key: &str) -> Arc<Notify> {
+  WAKES.lock().unwrap_or_else(PoisonError::into_inner).entry(key.to_owned()).or_default().clone()
+}
+
+// the loop under this name, if one is running, reads now. nothing else is touched
+pub fn nudge(key: &str) {
+  if let Some(n) = WAKES.lock().unwrap_or_else(PoisonError::into_inner).get(key) {
+    n.notify_one();
+  }
+}
+
+// the name a room's read-again loop goes by: a twitch room's bttv or ffz set is its own loop; a kick or youtube room's
+// sets come as one copy from heatsync, so any of them names that one loop. 7tv is live over its own socket and twitch's
+// own sets are not read here, so a frame about those names nothing
+pub fn room_key(platform: &str, channel: &str, provider: &str) -> Option<String> {
+  if !crate::model::ident::slug(channel, 64) {
+    return None;
+  }
+  let ch = channel.to_ascii_lowercase();
+  match (platform, provider) {
+    ("twitch", "bttv" | "ffz") => Some(format!("twitch:{ch}:{provider}")),
+    ("kick" | "youtube", _) => Some(format!("{platform}:{ch}")),
+    _ => None,
+  }
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
   use crate::net::NetEvent;
+
+  // the next read of a room's sets is 4 to 6 minutes off (60 to 90 seconds after a failed one) and differs by room
+  #[test]
+  fn a_room_is_read_again_in_about_five_minutes_and_not_in_step_with_another() {
+    for salt in ["xqc:bttv", "xqc:ffz", "forsen:bttv"] {
+      let ok = reread(salt, true);
+      assert!((Duration::from_secs(240)..Duration::from_secs(360)).contains(&ok), "{salt} {ok:?}");
+      let bad = reread(salt, false);
+      assert!((Duration::from_secs(60)..Duration::from_secs(90)).contains(&bad), "{salt} {bad:?}");
+    }
+    assert!(
+      spaced("a", false, Duration::from_secs(86_400)) <= Duration::from_secs(720),
+      "a day's read retries within 12 minutes"
+    );
+    let gaps: std::collections::HashSet<_> = (0..40).map(|i| reread(&format!("room{i}:bttv"), true)).collect();
+    assert!(gaps.len() > 20, "forty rooms, {} different waits", gaps.len());
+  }
+
+  // the loop reads again while the tab is open, hands each read what the last one kept, and ends with the tab
+  #[tokio::test]
+  async fn a_tab_is_read_again_until_it_closes_and_a_failed_read_keeps_what_it_had() {
+    let open = Open::default();
+    let tab = open.join("xqc");
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let (log, shut, calls) = (seen.clone(), open.clone(), std::sync::Arc::new(AtomicI64::new(0)));
+    every(
+      || tab.alive(),
+      |_| Duration::from_millis(1),
+      None,
+      0u32,
+      move |n| {
+        let (log, shut) = (log.clone(), shut.clone());
+        let call = calls.fetch_add(1, Ordering::Relaxed) + 1;
+        async move {
+          log.lock().unwrap().push(n);
+          // the third read fails and hands back what it was given; the sixth shuts the tab
+          match call {
+            3 => (n, false),
+            6 => {
+              shut.part("xqc");
+              (n + 1, true)
+            }
+            _ => (n + 1, true),
+          }
+        }
+      },
+    )
+    .await;
+    assert_eq!(
+      *seen.lock().unwrap(),
+      [0, 1, 2, 2, 3, 4],
+      "a failed read keeps the state; the loop ends when the tab shuts"
+    );
+  }
+
+  // a push that names a room's set reads that set now, whatever the clock says: one loop wakes, the others sleep on
+  #[tokio::test]
+  async fn a_push_about_one_set_reads_only_that_set_at_once() {
+    use tokio::time::timeout;
+    let (bttv, ffz) = (room_key("twitch", "Nudgey", "bttv").unwrap(), room_key("twitch", "nudgey", "ffz").unwrap());
+    assert_eq!(bttv, "twitch:nudgey:bttv", "either case is one room");
+    let mut loops = Vec::new();
+    for key in [&bttv, &ffz] {
+      let n = Arc::new(AtomicI64::new(0));
+      let (n2, wake) = (n.clone(), wake_of(key));
+      tokio::spawn(every(
+        || true,
+        |_| Duration::from_secs(3600),
+        Some(wake),
+        0u32,
+        move |s| {
+          n2.fetch_add(1, Ordering::Relaxed);
+          async move { (s + 1, true) }
+        },
+      ));
+      loops.push(n);
+    }
+    sleep(Duration::from_millis(50)).await;
+    assert_eq!(loops.iter().map(|n| n.load(Ordering::Relaxed)).sum::<i64>(), 0, "an hour is a long wait");
+    nudge(&bttv);
+    timeout(Duration::from_secs(5), async {
+      while loops[0].load(Ordering::Relaxed) == 0 {
+        sleep(Duration::from_millis(5)).await
+      }
+    })
+    .await
+    .expect("the named set is read now");
+    sleep(Duration::from_millis(50)).await;
+    assert_eq!((loops[0].load(Ordering::Relaxed), loops[1].load(Ordering::Relaxed)), (1, 0), "only that one");
+    nudge("twitch:nobody:bttv");
+  }
+
+  // the names a frame can wake: twitch's bttv and ffz sets one by one, a kick or youtube room's copy as one; 7tv and
+  // twitch's own sets, an unknown platform and a name that is not a room wake nothing
+  #[test]
+  fn a_frame_names_a_set_this_app_reads_or_nothing() {
+    assert_eq!(room_key("twitch", "XQC", "ffz").as_deref(), Some("twitch:xqc:ffz"));
+    assert_eq!(room_key("kick", "Trainwreckstv", "7tv").as_deref(), Some("kick:trainwreckstv"));
+    assert_eq!(room_key("youtube", "UCabc_d", "bttv").as_deref(), Some("youtube:ucabc_d"));
+    for (p, c, v) in [
+      ("twitch", "xqc", "7tv"),
+      ("twitch", "xqc", "twitch"),
+      ("twitch", "xqc", ""),
+      ("mixer", "xqc", "bttv"),
+      ("twitch", "", "bttv"),
+      ("twitch", "x qc/../", "bttv"),
+    ] {
+      assert_eq!(room_key(p, c, v), None, "{p} {c} {v}");
+    }
+  }
 
   // an outage that says the same thing on every try is one line on stderr, a changed reason is another, and
   // the answer coming back is one more. a read that never failed says nothing
