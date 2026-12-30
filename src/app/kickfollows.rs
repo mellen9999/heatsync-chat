@@ -270,7 +270,7 @@ mod tests {
     let asked: Vec<_> = cmds(&mut rx)
       .into_iter()
       .filter_map(|c| match c {
-        Cmd::Following(a) => Some(a),
+        Cmd::Following(a, _) => Some(a),
         _ => None,
       })
       .collect();
@@ -278,7 +278,7 @@ mod tests {
     app.following_ask();
     let mut sent = asked;
     sent.extend(cmds(&mut rx).into_iter().filter_map(|c| match c {
-      Cmd::Following(a) => Some(a),
+      Cmd::Following(a, _) => Some(a),
       _ => None,
     }));
     assert!(sent.iter().any(|a| a.iter().any(|id| &**id == "kick_123")), "asked for kick_123: {sent:?}");
