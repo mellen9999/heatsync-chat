@@ -1780,9 +1780,9 @@ settings.ev_pred.label	6635d392	efda172f
 settings.ev_pred.tip	981db029	d671598c
 settings.ev_raid.label	4cd082c6	8163ae8f
 settings.ev_raid.tip	a0f95247	f24323a8
-settings.ev_redeem.label	634b5ab2	075e84dc
+settings.ev_redeem.label	847e6517	b830a380
 settings.ev_redeem.tip	29cda11a	7ed03a4a
-settings.ev_sub.label	2bf81e4e	e7ac0205
+settings.ev_sub.label	f8f2508a	ecf2167a
 settings.ev_sub.tip	e72debe6	9f1daa5e
 settings.fe.channels	d9e0c3bb	29909971
 settings.fe.check_all	14f461a4	5647f09c
@@ -2124,6 +2124,7 @@ settings.section.density	72b9059b	ae0b52c9
 settings.section.font	274e1290	01c885fc
 settings.section.inline_notifications	22b7c750	118a1c18
 settings.section.input	f9d86f7b	6248c09b
+settings.section.language	b9ef387b	9ab6988f
 settings.section.layout	cac17cff	f50b4ff8
 settings.section.messages	c00385b5	f8d03cc0
 settings.section.mod_toolbar	297d7bc4	f0c2adb1
