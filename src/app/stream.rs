@@ -120,6 +120,14 @@ fn hue(follow: &HashMap<Box<str>, u32>, chatters: &mut Chatters, p: Platform, lo
 }
 
 impl App {
+  // a streamer's room landed: every row that is that streamer's title is laid out again
+  pub(super) fn title_room(&mut self, leg: crate::emotes::Leg, room: Option<crate::emotes::title::Room>) {
+    if self.res.emotes.titles.put(leg, room) {
+      self.tabs.iter_mut().for_each(|t| t.views().for_each(crate::ui::chat_view::ChatView::relayout));
+      self.wake();
+    }
+  }
+
   // every stream line still waiting on its streamer's color learns what is known now
   pub(super) fn restyle_stream_lines(&mut self) {
     let (follow, chatters) = (&self.follow_colors, &mut self.res.chatters);
