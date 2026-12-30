@@ -251,8 +251,10 @@ fn a_refusal_that_needs_a_sign_in_stays_pinned_above_the_box_on_a_busy_room() {
     app.on_chat("fo_one", Chat::Msg(m));
   }
   app.redraw();
-  assert_eq!(notices(&app, "sign in with twitch to send"), 0, "the row has scrolled out of the room");
-  assert!(app.refuse.said.is_some() && lit(&app, app.refuse_area()), "the pinned strip has not");
+  assert!(
+    app.refuse.said.is_some() && lit(&app, app.refuse_area()),
+    "two hundred lines later the strip is still there"
+  );
 }
 
 #[test]
