@@ -2286,5 +2286,10 @@
  "app.omni.archived": "archivált",
  "app.omni.uses": "{n} használat",
  "app.omni.hint": "↑↓ mozgás · enter megnyit · esc bezár",
- "app.follow.also": "{site} oldalon is: {url}"
+ "app.follow.also": "{site} oldalon is: {url}",
+ "app.kickfollows.none": "nincs kick-név · illeszd be a bővítmény által másolt sort",
+ "app.kickfollows.looking": "{n} kick-követés hozzáadása…",
+ "app.kickfollows.done": "{n} kick-követés hozzáadva ({m} már megvolt)",
+ "app.kickfollows.done_missed": "{n} kick-követés hozzáadva ({m} már megvolt, {k} nem lett hozzáadva)",
+ "keys.cmd.kickfollows": "add hozzá a követéseidhez a bővítmény által másolt kick-csatornákat"
 }

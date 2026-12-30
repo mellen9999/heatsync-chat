@@ -2273,5 +2273,10 @@
  "app.omni.archived": "เก็บถาวร",
  "app.omni.uses": "ใช้ {n} ครั้ง",
  "app.omni.hint": "↑↓ เลื่อน · enter เปิด · esc ปิด",
- "app.follow.also": "อยู่บน {site} ด้วย: {url}"
+ "app.follow.also": "อยู่บน {site} ด้วย: {url}",
+ "app.kickfollows.none": "ไม่พบชื่อ kick · วางบรรทัดที่ส่วนขยายคัดลอกไว้",
+ "app.kickfollows.looking": "กำลังเพิ่มที่ติดตามบน kick {n} รายการ…",
+ "app.kickfollows.done": "เพิ่มที่ติดตามบน kick แล้ว {n} รายการ (มีอยู่แล้ว {m})",
+ "app.kickfollows.done_missed": "เพิ่มที่ติดตามบน kick แล้ว {n} รายการ (มีอยู่แล้ว {m}, เพิ่มไม่ได้ {k})",
+ "keys.cmd.kickfollows": "เพิ่มช่อง kick ที่ส่วนขยายคัดลอกไว้ลงในรายการติดตามของคุณ"
 }

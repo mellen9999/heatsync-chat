@@ -57,12 +57,19 @@ impl Line {
   pub fn insert(&mut self, s: &str) {
     // typing over a picked stretch replaces it
     self.delete_selection();
-    let room = MAX_CHARS.saturating_sub(self.text.chars().count());
+    let room = self.cap(s).saturating_sub(self.text.chars().count());
     // newlines and control bytes never reach a chat line
     let clean: String = crate::util::blank(s).take(room).collect();
     self.text.insert_str(self.cursor, &clean);
     self.cursor += clean.len();
     self.browsing = None;
+  }
+
+  // the most the box holds. a chat line is one message long; the one line past that is the extension's copied
+  // `/kickfollows` list (names, never sent anywhere), which a whole follow list does not fit in a message for
+  fn cap(&self, s: &str) -> usize {
+    let bulk = |t: &str| super::kickfollows::is_line(t);
+    if bulk(&self.text) || (self.text.is_empty() && bulk(s)) { super::kickfollows::LINE_MAX } else { MAX_CHARS }
   }
 
   // text entered at the cursor from outside the box: a key, a paste, an input method, a line the app puts
@@ -628,6 +635,34 @@ mod tests {
     l.insert("a\nb\u{7}");
     assert_eq!(l.text, "a b ");
     l.insert(&"x".repeat(1000));
+    assert_eq!(l.text.chars().count(), MAX_CHARS);
+  }
+
+  // the one line the box holds past a message: the extension's copied /kickfollows list. a chat line is still cut
+  #[test]
+  fn a_kickfollows_line_is_held_whole_and_any_other_line_is_still_cut() {
+    let names = (0..400).map(|i| format!("chan{i}")).collect::<Vec<_>>().join(" ");
+    let line = format!("/kickfollows {names}");
+    assert!(line.chars().count() > MAX_CHARS);
+    let mut l = Line::default();
+    l.insert(&line);
+    assert_eq!(l.text, line, "pasted whole");
+    // typing on at the end is not cut at 500 either: it is the same line
+    l.insert(" more");
+    assert!(l.text.ends_with(" more"));
+    // a long paste is cut at the line's own bound
+    let mut l = Line::default();
+    l.insert(&format!("/kickfollows {}", "x ".repeat(5000)));
+    assert_eq!(l.text.chars().count(), crate::model::kickfollows::LINE_MAX);
+    // the same words later in a line, or another command, or text before them: cut at a message
+    for lead in ["hi ", "/follow ", "/kickfollowsx "] {
+      let mut l = Line::default();
+      l.insert(lead);
+      l.insert(&format!("/kickfollows {names}"));
+      assert_eq!(l.text.chars().count(), MAX_CHARS, "{lead}");
+    }
+    let mut l = Line::default();
+    l.insert(&"x".repeat(900));
     assert_eq!(l.text.chars().count(), MAX_CHARS);
   }
 

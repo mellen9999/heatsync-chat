@@ -2286,5 +2286,10 @@
  "app.omni.archived": "arşivlendi",
  "app.omni.uses": "{n} kullanım",
  "app.omni.hint": "↑↓ git · enter aç · esc kapat",
- "app.follow.also": "{site} üzerinde de: {url}"
+ "app.follow.also": "{site} üzerinde de: {url}",
+ "app.kickfollows.none": "kick adı bulunamadı · eklentinin kopyaladığı satırı yapıştır",
+ "app.kickfollows.looking": "{n} kick takibi ekleniyor…",
+ "app.kickfollows.done": "{n} kick takibi eklendi ({m} zaten vardı)",
+ "app.kickfollows.done_missed": "{n} kick takibi eklendi ({m} zaten vardı, {k} eklenmedi)",
+ "keys.cmd.kickfollows": "eklentinin kopyaladığı kick kanallarını takiplerine ekle"
 }

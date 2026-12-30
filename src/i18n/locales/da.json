@@ -2286,5 +2286,10 @@
  "app.omni.archived": "arkiveret",
  "app.omni.uses": "{n} brug",
  "app.omni.hint": "↑↓ flyt · enter åbn · esc luk",
- "app.follow.also": "også på {site}: {url}"
+ "app.follow.also": "også på {site}: {url}",
+ "app.kickfollows.none": "ingen kick-navne fundet · indsæt linjen udvidelsen kopierede",
+ "app.kickfollows.looking": "tilføjer {n} kick-følgninger…",
+ "app.kickfollows.done": "tilføjede {n} kick-følgninger ({m} var der allerede)",
+ "app.kickfollows.done_missed": "tilføjede {n} kick-følgninger ({m} var der allerede, {k} ikke tilføjet)",
+ "keys.cmd.kickfollows": "føj de kick-kanaler udvidelsen kopierede til dine følgninger"
 }

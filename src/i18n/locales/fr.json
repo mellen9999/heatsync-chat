@@ -2286,5 +2286,10 @@
  "app.omni.archived": "archivée",
  "app.omni.uses": "{n} utilisations",
  "app.omni.hint": "↑↓ déplacer · enter ouvrir · esc fermer",
- "app.follow.also": "aussi sur {site} : {url}"
+ "app.follow.also": "aussi sur {site} : {url}",
+ "app.kickfollows.none": "aucun nom kick trouvé · colle la ligne copiée par l'extension",
+ "app.kickfollows.looking": "ajout de {n} abonnements kick…",
+ "app.kickfollows.done": "{n} abonnements kick ajoutés ({m} déjà là)",
+ "app.kickfollows.done_missed": "{n} abonnements kick ajoutés ({m} déjà là, {k} non ajoutés)",
+ "keys.cmd.kickfollows": "ajoute à tes abonnements les chaînes kick copiées par l'extension"
 }

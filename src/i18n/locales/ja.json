@@ -2273,5 +2273,10 @@
  "app.omni.archived": "アーカイブ",
  "app.omni.uses": "{n}回使用",
  "app.omni.hint": "↑↓ 移動 · enter 開く · esc 閉じる",
- "app.follow.also": "{site} にもいます: {url}"
+ "app.follow.also": "{site} にもいます: {url}",
+ "app.kickfollows.none": "kickの名前が見つかりません · 拡張機能がコピーした行を貼り付けてください",
+ "app.kickfollows.looking": "kickのフォロー{n}件を追加中…",
+ "app.kickfollows.done": "kickのフォロー{n}件を追加しました（{m}件は追加済み）",
+ "app.kickfollows.done_missed": "kickのフォロー{n}件を追加しました（{m}件は追加済み、{k}件は未追加）",
+ "keys.cmd.kickfollows": "拡張機能がコピーしたkickのチャンネルをフォローに追加"
 }

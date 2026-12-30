@@ -2286,5 +2286,10 @@
  "app.omni.archived": "archiviert",
  "app.omni.uses": "{n} Nutzungen",
  "app.omni.hint": "↑↓ bewegen · enter öffnen · esc schließen",
- "app.follow.also": "auch auf {site}: {url}"
+ "app.follow.also": "auch auf {site}: {url}",
+ "app.kickfollows.none": "keine kick-namen gefunden · füge die zeile ein, die die erweiterung kopiert hat",
+ "app.kickfollows.looking": "{n} kick-follows werden hinzugefügt…",
+ "app.kickfollows.done": "{n} kick-follows hinzugefügt ({m} schon da)",
+ "app.kickfollows.done_missed": "{n} kick-follows hinzugefügt ({m} schon da, {k} nicht hinzugefügt)",
+ "keys.cmd.kickfollows": "die von der erweiterung kopierten kick-kanäle zu deinen follows hinzufügen"
 }

@@ -801,6 +801,8 @@ pub enum Local {
   Set(String, String),
   // /follow <name> (true), /unfollow <name>
   Follow(String, bool),
+  // /kickfollows <names>: the line the extension copies, read on enter
+  KickFollows(String),
 }
 
 // a slash word of a setting that folded into another is that row's word now (`/taskbarflash` is `/titleflash`)
@@ -875,6 +877,7 @@ pub fn local_cmd(text: &str) -> Option<Local> {
     "/user" | "/u" => return Some(Local::User(tail.to_owned())),
     "/follow" => return Some(Local::Follow(tail.to_owned(), true)),
     "/unfollow" => return Some(Local::Follow(tail.to_owned(), false)),
+    "/kickfollows" => return Some(Local::KickFollows(tail.to_owned())),
     "/tab" => return Some(Local::Goto(tail.to_owned())),
     "/login" => return Some(Local::Login(tail.to_ascii_lowercase())),
     // the built-in tabs by their own word (the terminal's), the same as /tab <name>

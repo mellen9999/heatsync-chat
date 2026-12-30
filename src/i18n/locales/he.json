@@ -2299,5 +2299,10 @@
  "app.omni.archived": "בארכיון",
  "app.omni.uses": "{n} שימושים",
  "app.omni.hint": "↑↓ הזזה · enter פתיחה · esc סגירה",
- "app.follow.also": "גם ב-{site}: {url}"
+ "app.follow.also": "גם ב-{site}: {url}",
+ "app.kickfollows.none": "לא נמצאו שמות kick · הדבק את השורה שהתוסף העתיק",
+ "app.kickfollows.looking": "מוסיף {n} מעקבי kick…",
+ "app.kickfollows.done": "נוספו {n} מעקבי kick ({m} כבר היו)",
+ "app.kickfollows.done_missed": "נוספו {n} מעקבי kick ({m} כבר היו, {k} לא נוספו)",
+ "keys.cmd.kickfollows": "הוסף את ערוצי kick שהתוסף העתיק למעקבים שלך"
 }

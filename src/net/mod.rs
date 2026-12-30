@@ -40,6 +40,7 @@ pub mod irc;
 mod joins;
 mod kick;
 mod kickdirect;
+mod kickfollows;
 mod kickleg;
 mod kickroom;
 mod kicksend;
@@ -723,6 +724,14 @@ pub enum NetEvent {
   },
   // the follows kept on this device that a login moved to the account (their ids leave the list)
   FollowsMerged(Vec<Box<str>>),
+  // `/kickfollows` settled: signed out the (id, name) pairs to keep on this device; signed in the number followed
+  // on the account. `had` were there already, `missed` could not be added
+  KickFollows {
+    found: Vec<(Box<str>, Box<str>)>,
+    followed: usize,
+    had: usize,
+    missed: usize,
+  },
   WhisperSent {
     key: u64,
     res: Result<crate::model::whisper::Who, crate::model::whisper::Fail>,

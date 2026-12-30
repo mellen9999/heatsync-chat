@@ -2286,5 +2286,10 @@
  "app.omni.archived": "naka-archive",
  "app.omni.uses": "{n} gamit",
  "app.omni.hint": "↑↓ galaw · enter buksan · esc isara",
- "app.follow.also": "nasa {site} din: {url}"
+ "app.follow.also": "nasa {site} din: {url}",
+ "app.kickfollows.none": "walang nakitang pangalan sa kick · i-paste ang linyang kinopya ng extension",
+ "app.kickfollows.looking": "dinadagdag ang {n} sinusundan sa kick…",
+ "app.kickfollows.done": "nadagdag ang {n} sinusundan sa kick ({m} ay nandoon na)",
+ "app.kickfollows.done_missed": "nadagdag ang {n} sinusundan sa kick ({m} ay nandoon na, {k} hindi nadagdag)",
+ "keys.cmd.kickfollows": "idagdag sa mga sinusundan mo ang mga kick channel na kinopya ng extension"
 }

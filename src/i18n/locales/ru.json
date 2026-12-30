@@ -2299,5 +2299,10 @@
  "app.omni.archived": "в архиве",
  "app.omni.uses": "использований: {n}",
  "app.omni.hint": "↑↓ движение · enter открыть · esc закрыть",
- "app.follow.also": "также на {site}: {url}"
+ "app.follow.also": "также на {site}: {url}",
+ "app.kickfollows.none": "имён kick не найдено · вставь строку, скопированную расширением",
+ "app.kickfollows.looking": "добавляю подписки на kick: {n}…",
+ "app.kickfollows.done": "добавлено подписок на kick: {n} (уже было: {m})",
+ "app.kickfollows.done_missed": "добавлено подписок на kick: {n} (уже было: {m}, не добавлено: {k})",
+ "keys.cmd.kickfollows": "добавь в подписки каналы kick, скопированные расширением"
 }

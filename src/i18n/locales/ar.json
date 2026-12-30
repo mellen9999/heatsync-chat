@@ -2338,5 +2338,10 @@
  "app.omni.archived": "مؤرشف",
  "app.omni.uses": "{n} استخدام",
  "app.omni.hint": "↑↓ تنقل · enter فتح · esc إغلاق",
- "app.follow.also": "أيضًا على {site}: {url}"
+ "app.follow.also": "أيضًا على {site}: {url}",
+ "app.kickfollows.none": "لا توجد أسماء kick · الصق السطر الذي نسخته الإضافة",
+ "app.kickfollows.looking": "جارٍ إضافة {n} من متابعات kick…",
+ "app.kickfollows.done": "تمت إضافة {n} من متابعات kick (لديك {m} بالفعل)",
+ "app.kickfollows.done_missed": "تمت إضافة {n} من متابعات kick (لديك {m} بالفعل، ولم تتم إضافة {k})",
+ "keys.cmd.kickfollows": "أضف قنوات kick التي نسختها الإضافة إلى متابعاتك"
 }

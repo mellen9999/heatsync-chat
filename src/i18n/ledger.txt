@@ -267,6 +267,10 @@ app.input.usage_tabs	819e7b75	249fc95f
 app.input.usage_zoom	e77c2d3a	827477e6
 app.input.whisper	be53f69a	c04f4243
 app.input.whisper_to	d4f177dd	78247aa4
+app.kickfollows.done	f8baa0db	c414dedc
+app.kickfollows.done_missed	03c98191	1edbb361
+app.kickfollows.looking	6e84e864	a04f473a
+app.kickfollows.none	da067fc7	c81daeff
 app.link.none	c9038ab2	16d112a0
 app.logged_in_as	f8f52aa3	9e592c3b
 app.logged_in_as_on	6812eda9	72be5d2f
@@ -963,6 +967,7 @@ keys.cmd.importsettings	ef8ce3e6	7af11cbf
 keys.cmd.join	e68cbffe	bf42b156
 keys.cmd.keep	a8875fdb	85723169
 keys.cmd.keys	a4390d5b	43a5fb63
+keys.cmd.kickfollows	95c17c57	2f392e44
 keys.cmd.layout	5a299d2a	f3a336e6
 keys.cmd.lclear	6ca87710	03c5a16b
 keys.cmd.live	a41195b7	2633b462

@@ -62,6 +62,7 @@ mod input;
 mod inventory;
 mod jump;
 mod keys;
+mod kickfollows;
 mod kickleg;
 mod layout;
 mod link;
@@ -637,6 +638,8 @@ pub struct App {
   kick_asked: std::collections::HashSet<Box<str>>,
   // the follows kept on this device while signed out (follow.rs)
   local_follows: crate::model::localfollow::List,
+  // names of the last /kickfollows line that went past the lookup cap, told with the answer
+  kick_over: usize,
   local_saved: crate::model::localsaved::List,
   // the feed tags followed on this device while signed out (tags.rs)
   local_tags: crate::model::localtags::List,
@@ -962,6 +965,7 @@ impl App {
       kick_asked: Default::default(),
       sendas: sendas::SendAs::default(),
       local_follows: store::read(follow::LOCAL).map(|t| crate::model::localfollow::List::parse(&t)).unwrap_or_default(),
+      kick_over: 0,
       local_saved: localsaved::load(),
       local_tags: tags::load(),
       post_keys: store::read_capped(crate::model::postkeys::FILE, crate::model::postkeys::FILE_MAX)

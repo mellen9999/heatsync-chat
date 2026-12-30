@@ -86,6 +86,7 @@ heatsync-chat "forsen kick:forsen"   # quoted: one tab, both chats merged
 - a screen reader reads new lines as they come (`/srannounce all`, `mentions` or `off`); every line is a row it can move through
 - `/vod <vod link or id> [time]` replays a twitch vod's chat in time over that channel's tab: `space` pauses, `h` `l` seek, `[` `]` change speed, `g` jumps to a time, `o` plays the video (seek it yourself to match), `q` goes back
 - `/import` adds the channels you follow on twitch; `/sharelayout` copies your tabs as a link
+- `/kickfollows` adds the kick channels the heatsync extension copied (its "copy my kick follows" button): paste the line and press enter. nothing is removed, and the line is never sent to a chat
 
 `f1` shows every key and command.
 

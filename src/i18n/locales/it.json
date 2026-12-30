@@ -2286,5 +2286,10 @@
  "app.omni.archived": "archiviato",
  "app.omni.uses": "{n} usi",
  "app.omni.hint": "↑↓ muovi · enter apri · esc chiudi",
- "app.follow.also": "anche su {site}: {url}"
+ "app.follow.also": "anche su {site}: {url}",
+ "app.kickfollows.none": "nessun nome kick trovato · incolla la riga copiata dall'estensione",
+ "app.kickfollows.looking": "aggiungo {n} seguiti su kick…",
+ "app.kickfollows.done": "{n} seguiti su kick aggiunti ({m} già presenti)",
+ "app.kickfollows.done_missed": "{n} seguiti su kick aggiunti ({m} già presenti, {k} non aggiunti)",
+ "keys.cmd.kickfollows": "aggiungi ai tuoi seguiti i canali kick copiati dall'estensione"
 }

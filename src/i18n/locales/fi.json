@@ -2286,5 +2286,10 @@
  "app.omni.archived": "arkistoitu",
  "app.omni.uses": "{n} käyttöä",
  "app.omni.hint": "↑↓ liiku · enter avaa · esc sulje",
- "app.follow.also": "myös palvelussa {site}: {url}"
+ "app.follow.also": "myös palvelussa {site}: {url}",
+ "app.kickfollows.none": "kick-nimiä ei löytynyt · liitä laajennuksen kopioima rivi",
+ "app.kickfollows.looking": "lisätään {n} kick-seurattua…",
+ "app.kickfollows.done": "lisätty {n} kick-seurattua ({m} oli jo)",
+ "app.kickfollows.done_missed": "lisätty {n} kick-seurattua ({m} oli jo, {k} jäi lisäämättä)",
+ "keys.cmd.kickfollows": "lisää laajennuksen kopioimat kick-kanavat seurattuihisi"
 }

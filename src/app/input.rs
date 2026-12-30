@@ -198,6 +198,7 @@ impl App {
       Local::Goto(q) => self.goto_tab(&q),
       Local::Set(k, v) => self.set_cmd(&k, &v),
       Local::Follow(name, want) => self.follow_slash(&name, want),
+      Local::KickFollows(names) => self.kick_follows(&names),
     }
   }
 
@@ -205,7 +206,11 @@ impl App {
   // taken (the line is out of the box). a built-in always wins a name, then your own commands
   fn ours(&mut self) -> bool {
     if let Some(cmd) = local_cmd(&self.line.text) {
-      self.line.take();
+      let text = self.line.take();
+      // the names of a pasted /kickfollows line are never written to the sent file
+      if let (Some(text), Local::KickFollows(_)) = (text, &cmd) {
+        self.line.keep_off_disk(&text);
+      }
       self.local(cmd);
     } else if let Some(cmd) = chan::command(&self.line.text) {
       self.line.take();

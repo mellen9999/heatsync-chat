@@ -2299,5 +2299,10 @@
  "app.omni.archived": "arhivat",
  "app.omni.uses": "{n} folosiri",
  "app.omni.hint": "↑↓ mută · enter deschide · esc închide",
- "app.follow.also": "și pe {site}: {url}"
+ "app.follow.also": "și pe {site}: {url}",
+ "app.kickfollows.none": "nu am găsit nume kick · lipește linia copiată de extensie",
+ "app.kickfollows.looking": "se adaugă {n} urmăriri kick…",
+ "app.kickfollows.done": "{n} urmăriri kick adăugate ({m} erau deja)",
+ "app.kickfollows.done_missed": "{n} urmăriri kick adăugate ({m} erau deja, {k} neadăugate)",
+ "keys.cmd.kickfollows": "adaugă la urmăriri canalele kick copiate de extensie"
 }

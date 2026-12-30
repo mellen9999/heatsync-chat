@@ -2286,5 +2286,10 @@
  "app.omni.archived": "gearchiveerd",
  "app.omni.uses": "{n} keer gebruikt",
  "app.omni.hint": "↑↓ bewegen · enter openen · esc sluiten",
- "app.follow.also": "ook op {site}: {url}"
+ "app.follow.also": "ook op {site}: {url}",
+ "app.kickfollows.none": "geen kick-namen gevonden · plak de regel die de extensie kopieerde",
+ "app.kickfollows.looking": "{n} kick-volgingen toevoegen…",
+ "app.kickfollows.done": "{n} kick-volgingen toegevoegd ({m} stonden er al)",
+ "app.kickfollows.done_missed": "{n} kick-volgingen toegevoegd ({m} stonden er al, {k} niet toegevoegd)",
+ "keys.cmd.kickfollows": "voeg de kick-kanalen die de extensie kopieerde toe aan je volgingen"
 }

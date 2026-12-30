@@ -2273,5 +2273,10 @@
  "app.omni.archived": "已封存",
  "app.omni.uses": "使用 {n} 次",
  "app.omni.hint": "↑↓ 移動 · enter 開啟 · esc 關閉",
- "app.follow.also": "也在 {site}：{url}"
+ "app.follow.also": "也在 {site}：{url}",
+ "app.kickfollows.none": "找不到 kick 名稱 · 請貼上擴充功能複製的那一行",
+ "app.kickfollows.looking": "正在加入 {n} 個 kick 追蹤…",
+ "app.kickfollows.done": "已加入 {n} 個 kick 追蹤（{m} 個已有）",
+ "app.kickfollows.done_missed": "已加入 {n} 個 kick 追蹤（{m} 個已有，{k} 個未加入）",
+ "keys.cmd.kickfollows": "把擴充功能複製的 kick 頻道加入你的追蹤"
 }

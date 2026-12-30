@@ -2299,5 +2299,10 @@
  "app.omni.archived": "archiwum",
  "app.omni.uses": "użyć: {n}",
  "app.omni.hint": "↑↓ ruch · enter otwórz · esc zamknij",
- "app.follow.also": "też na {site}: {url}"
+ "app.follow.also": "też na {site}: {url}",
+ "app.kickfollows.none": "nie znaleziono nazw z kicka · wklej wiersz skopiowany przez rozszerzenie",
+ "app.kickfollows.looking": "dodaję {n} obserwowanych na kicku…",
+ "app.kickfollows.done": "dodano {n} obserwowanych na kicku ({m} już było)",
+ "app.kickfollows.done_missed": "dodano {n} obserwowanych na kicku ({m} już było, {k} niedodanych)",
+ "keys.cmd.kickfollows": "dodaj kanały z kicka skopiowane przez rozszerzenie do obserwowanych"
 }

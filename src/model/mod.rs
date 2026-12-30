@@ -43,6 +43,7 @@ pub mod inventory;
 pub mod joinrow;
 pub mod keys;
 pub mod kick_leg;
+pub mod kickfollows;
 pub mod layout_link;
 pub mod legs_off;
 pub mod line;

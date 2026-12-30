@@ -2299,5 +2299,10 @@
  "app.omni.archived": "archivováno",
  "app.omni.uses": "{n} použití",
  "app.omni.hint": "↑↓ pohyb · enter otevřít · esc zavřít",
- "app.follow.also": "také na {site}: {url}"
+ "app.follow.also": "také na {site}: {url}",
+ "app.kickfollows.none": "žádná jména z kicku · vlož řádek zkopírovaný rozšířením",
+ "app.kickfollows.looking": "přidávám {n} sledovaných na kicku…",
+ "app.kickfollows.done": "přidáno {n} sledovaných na kicku ({m} už tam je)",
+ "app.kickfollows.done_missed": "přidáno {n} sledovaných na kicku ({m} už tam je, {k} nepřidáno)",
+ "keys.cmd.kickfollows": "přidej kanály z kicku zkopírované rozšířením mezi sledované"
 }

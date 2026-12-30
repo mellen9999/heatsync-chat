@@ -157,6 +157,13 @@ pub enum Cmd {
   },
   // the follows kept on this device (id, name) go to the account, one at a time; answers which are done
   MergeFollows(Vec<(Box<str>, Box<str>)>),
+  // `/kickfollows`: these kick names are followed (signed in) or their ids found for the device list (signed out).
+  // `had` already on the list, `room` more it can hold
+  KickFollows {
+    names: Vec<Box<str>>,
+    had: usize,
+    room: usize,
+  },
   // which followed channels show their event lines: the checklist's load and saves, the row menu's hide
   FollowEvents(super::followevents::Op),
   // the account's privacy switches: read them, or write one
@@ -356,6 +363,7 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
         void(out.send(NetEvent::FollowId { platform, login, id }))
       }
     },
+    Cmd::KickFollows { names, had, room } => super::kickfollows::run(http, token, names, had, room, out).await,
     Cmd::MergeFollows(list) => {
       if let Some(t) = token {
         merge_follows(&http, &t, list, &out).await;
@@ -589,7 +597,7 @@ pub enum FollowFail {
 }
 
 // ext pcToggleFollow: POST (follow) / DELETE (unfollow) /api/follow/:id, the id from the card when not known
-async fn follow(
+pub(super) async fn follow(
   http: &reqwest::Client,
   token: &str,
   platform: Platform,

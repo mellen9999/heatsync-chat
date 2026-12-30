@@ -2286,5 +2286,10 @@
  "app.omni.archived": "архивиран",
  "app.omni.uses": "{n} употреби",
  "app.omni.hint": "↑↓ движение · enter отвори · esc затвори",
- "app.follow.also": "също в {site}: {url}"
+ "app.follow.also": "също в {site}: {url}",
+ "app.kickfollows.none": "няма имена от kick · постави реда, копиран от разширението",
+ "app.kickfollows.looking": "добавяне на {n} следвания в kick…",
+ "app.kickfollows.done": "добавени {n} следвания в kick ({m} вече са налични)",
+ "app.kickfollows.done_missed": "добавени {n} следвания в kick ({m} вече са налични, {k} не са добавени)",
+ "keys.cmd.kickfollows": "добави каналите от kick, копирани от разширението, към следванията си"
 }

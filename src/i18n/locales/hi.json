@@ -2286,5 +2286,10 @@
  "app.omni.archived": "आर्काइव",
  "app.omni.uses": "{n} उपयोग",
  "app.omni.hint": "↑↓ हिलाएँ · enter खोलें · esc बंद करें",
- "app.follow.also": "{site} पर भी: {url}"
+ "app.follow.also": "{site} पर भी: {url}",
+ "app.kickfollows.none": "कोई kick नाम नहीं मिला · एक्सटेंशन की कॉपी की हुई लाइन पेस्ट करें",
+ "app.kickfollows.looking": "{n} kick फ़ॉलो जोड़े जा रहे हैं…",
+ "app.kickfollows.done": "{n} kick फ़ॉलो जुड़े ({m} पहले से थे)",
+ "app.kickfollows.done_missed": "{n} kick फ़ॉलो जुड़े ({m} पहले से थे, {k} नहीं जुड़े)",
+ "keys.cmd.kickfollows": "एक्सटेंशन के कॉपी किए kick चैनल अपने फ़ॉलो में जोड़ें"
 }

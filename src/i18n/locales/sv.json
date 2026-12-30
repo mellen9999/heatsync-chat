@@ -2286,5 +2286,10 @@
  "app.omni.archived": "arkiverad",
  "app.omni.uses": "{n} användningar",
  "app.omni.hint": "↑↓ flytta · enter öppna · esc stäng",
- "app.follow.also": "också på {site}: {url}"
+ "app.follow.also": "också på {site}: {url}",
+ "app.kickfollows.none": "inga kick-namn hittades · klistra in raden som tillägget kopierade",
+ "app.kickfollows.looking": "lägger till {n} kick-följningar…",
+ "app.kickfollows.done": "lade till {n} kick-följningar ({m} fanns redan)",
+ "app.kickfollows.done_missed": "lade till {n} kick-följningar ({m} fanns redan, {k} lades inte till)",
+ "keys.cmd.kickfollows": "lägg till kick-kanalerna som tillägget kopierade bland dina följningar"
 }

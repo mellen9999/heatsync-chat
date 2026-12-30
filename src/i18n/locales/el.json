@@ -2286,5 +2286,10 @@
  "app.omni.archived": "αρχειοθετημένο",
  "app.omni.uses": "{n} χρήσεις",
  "app.omni.hint": "↑↓ κίνηση · enter άνοιγμα · esc κλείσιμο",
- "app.follow.also": "επίσης στο {site}: {url}"
+ "app.follow.also": "επίσης στο {site}: {url}",
+ "app.kickfollows.none": "δεν βρέθηκαν ονόματα kick · επικόλλησε τη γραμμή που αντέγραψε η επέκταση",
+ "app.kickfollows.looking": "προσθήκη {n} kick follows…",
+ "app.kickfollows.done": "προστέθηκαν {n} kick follows ({m} υπήρχαν ήδη)",
+ "app.kickfollows.done_missed": "προστέθηκαν {n} kick follows ({m} υπήρχαν ήδη, {k} δεν προστέθηκαν)",
+ "keys.cmd.kickfollows": "πρόσθεσε στα follows σου τα κανάλια kick που αντέγραψε η επέκταση"
 }

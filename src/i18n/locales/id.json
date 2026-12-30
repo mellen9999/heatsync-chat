@@ -2273,5 +2273,10 @@
  "app.omni.archived": "diarsipkan",
  "app.omni.uses": "dipakai {n}x",
  "app.omni.hint": "↑↓ pindah · enter buka · esc tutup",
- "app.follow.also": "juga di {site}: {url}"
+ "app.follow.also": "juga di {site}: {url}",
+ "app.kickfollows.none": "tidak ada nama kick · tempel baris yang disalin ekstensi",
+ "app.kickfollows.looking": "menambahkan {n} ikutan kick…",
+ "app.kickfollows.done": "{n} ikutan kick ditambahkan ({m} sudah ada)",
+ "app.kickfollows.done_missed": "{n} ikutan kick ditambahkan ({m} sudah ada, {k} tidak ditambahkan)",
+ "keys.cmd.kickfollows": "tambahkan kanal kick yang disalin ekstensi ke ikutanmu"
 }

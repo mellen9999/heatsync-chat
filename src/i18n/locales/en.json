@@ -2286,5 +2286,10 @@
  "app.omni.archived": "archived",
  "app.omni.uses": "{n} uses",
  "app.omni.hint": "↑↓ move · enter open · esc close",
- "app.follow.also": "also on {site}: {url}"
+ "app.follow.also": "also on {site}: {url}",
+ "app.kickfollows.none": "no kick names found · paste the line the extension copied",
+ "app.kickfollows.looking": "adding {n} kick follows…",
+ "app.kickfollows.done": "added {n} kick follows ({m} already there)",
+ "app.kickfollows.done_missed": "added {n} kick follows ({m} already there, {k} not added)",
+ "keys.cmd.kickfollows": "add the kick channels the extension copied to your follows"
 }
