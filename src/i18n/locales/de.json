@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what} braucht eine twitch-Berechtigung: {allow}",
  "app.feed.post_duplicate": "doppelte Nachricht",
  "app.feed.post_failed": "posten fehlgeschlagen",
+ "app.feed.post_locked": "dieser thread ist gesperrt",
  "app.feed.post_login": "zuerst einloggen",
  "app.feed.post_slow": "langsamer",
  "app.feed.posted": "im Feed gepostet",

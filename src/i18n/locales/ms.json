@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what} perlukan kebenaran twitch: {allow}",
  "app.feed.post_duplicate": "mesej pendua",
  "app.feed.post_failed": "gagal siar",
+ "app.feed.post_locked": "bebenang ini dikunci",
  "app.feed.post_login": "log masuk dahulu",
  "app.feed.post_slow": "perlahan",
  "app.feed.posted": "disiarkan ke feed",

@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what} には twitch の権限が必要: {allow}",
  "app.feed.post_duplicate": "重複メッセージ",
  "app.feed.post_failed": "投稿失敗",
+ "app.feed.post_locked": "このスレッドはロックされています",
  "app.feed.post_login": "先にログイン",
  "app.feed.post_slow": "ゆっくりしてください",
  "app.feed.posted": "フィードに投稿した",

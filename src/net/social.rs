@@ -933,6 +933,14 @@ async fn report(http: &reqwest::Client, token: Option<&str>, id: &str, reason: R
   void(out.send(NetEvent::Reported { res: if (200..300).contains(&status) { Ok(()) } else { Err(status) } }))
 }
 
+// the status a refused post is told to the app by. the site answers a reply to a locked thread with a 403 whose code is
+// thread_locked (server lib/thread-lock.ts); the app has no other use for a 403 body, so that one answer is 423 (locked)
+pub(crate) const LOCKED: u16 = 423;
+fn post_refusal(status: u16, body: &Value) -> u16 {
+  let locked = body.get("code").or_else(|| body.get("error_code")).and_then(Value::as_str) == Some("thread_locked");
+  if status == 403 && locked { LOCKED } else { status }
+}
+
 async fn publish(http: &reqwest::Client, token: Option<&str>, text: String, reply_to: Option<Box<str>>, out: &Out) {
   let mut body = json!({ "content": text });
   if let Some(r) = &reply_to {
@@ -947,7 +955,7 @@ async fn publish(http: &reqwest::Client, token: Option<&str>, text: String, repl
   let (status, v) = call(req).await;
   let res = match v.get("message").and_then(post::parse) {
     Some(p) if (200..300).contains(&status) => Ok(p),
-    _ => Err(if (200..300).contains(&status) { 500 } else { status }),
+    _ => Err(if (200..300).contains(&status) { 500 } else { post_refusal(status, &v) }),
   };
   // signed out the site hands back the key to the post: kept on this device, it is how the post is edited or deleted
   let key = crate::model::postkeys::from_answer(&v).map(|(_, k)| k);
@@ -1292,6 +1300,23 @@ pub fn classify_dm(status: u16, v: &Value, login: &str) -> Fail {
 
 #[cfg(test)]
 mod tests {
+  // a reply to a thread an admin locked is told apart from every other refusal; nothing else changes its status
+  #[test]
+  fn a_locked_thread_is_its_own_refusal() {
+    use super::{LOCKED, post_refusal};
+    let locked =
+      serde_json::json!({"error": "thread is locked", "error_code": "thread_locked", "code": "thread_locked"});
+    assert_eq!(post_refusal(403, &locked), LOCKED);
+    assert_eq!(
+      post_refusal(403, &serde_json::json!({"error_code": "thread_locked"})),
+      LOCKED,
+      "either spelling of the code"
+    );
+    assert_eq!(post_refusal(403, &serde_json::json!({"error": "csrf"})), 403, "any other 403 stays a 403");
+    assert_eq!(post_refusal(403, &serde_json::Value::Null), 403);
+    assert_eq!(post_refusal(429, &locked), 429, "only a 403 is read for it");
+  }
+
   // each feed view reads the route the website's own view reads; the follows read is the only one that depends on a login
   #[test]
   fn each_feed_view_reads_its_own_route() {

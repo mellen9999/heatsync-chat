@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what}需要 twitch 權限：{allow}",
  "app.feed.post_duplicate": "重複訊息",
  "app.feed.post_failed": "發布失敗",
+ "app.feed.post_locked": "此串已鎖定",
  "app.feed.post_login": "請先登入",
  "app.feed.post_slow": "慢一點",
  "app.feed.posted": "已發佈到動態",

@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "kailangan ng {what} ng pahintulot sa twitch: {allow}",
  "app.feed.post_duplicate": "duplicate na mensahe",
  "app.feed.post_failed": "hindi na-post",
+ "app.feed.post_locked": "naka-lock ang thread na ito",
  "app.feed.post_login": "mag-log in muna",
  "app.feed.post_slow": "dahan-dahan",
  "app.feed.posted": "na-post sa feed",

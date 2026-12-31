@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what} cần quyền twitch: {allow}",
  "app.feed.post_duplicate": "tin nhắn trùng",
  "app.feed.post_failed": "không đăng được",
+ "app.feed.post_locked": "chủ đề này đã bị khóa",
  "app.feed.post_login": "đăng nhập trước",
  "app.feed.post_slow": "từ từ thôi",
  "app.feed.posted": "đã đăng lên bảng tin",

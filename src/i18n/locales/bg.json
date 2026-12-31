@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what} иска twitch разрешение: {allow}",
  "app.feed.post_duplicate": "дублирано съобщение",
  "app.feed.post_failed": "публикуването се провали",
+ "app.feed.post_locked": "темата е заключена",
  "app.feed.post_login": "влез първо",
  "app.feed.post_slow": "по-бавно",
  "app.feed.posted": "публикувано във feed",

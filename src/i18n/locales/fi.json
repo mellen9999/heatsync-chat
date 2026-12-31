@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what} vaatii twitch-oikeuden: {allow}",
  "app.feed.post_duplicate": "kaksoisviesti",
  "app.feed.post_failed": "julkaisu epäonnistui",
+ "app.feed.post_locked": "tämä ketju on lukittu",
  "app.feed.post_login": "kirjaudu ensin",
  "app.feed.post_slow": "hiljennä",
  "app.feed.posted": "postattu feediin",

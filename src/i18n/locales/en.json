@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what} needs a twitch permission: {allow}",
  "app.feed.post_duplicate": "duplicate message",
  "app.feed.post_failed": "failed to post",
+ "app.feed.post_locked": "this thread is locked",
  "app.feed.post_login": "log in first",
  "app.feed.post_slow": "slow down",
  "app.feed.posted": "posted to feed",

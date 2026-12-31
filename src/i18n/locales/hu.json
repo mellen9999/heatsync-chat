@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what} twitch jogosultságot igényel: {allow}",
  "app.feed.post_duplicate": "duplikált üzenet",
  "app.feed.post_failed": "posztolás sikertelen",
+ "app.feed.post_locked": "ez a szál le van zárva",
  "app.feed.post_login": "először jelentkezz be",
  "app.feed.post_slow": "lassíts",
  "app.feed.posted": "posztolva a hírfolyamba",

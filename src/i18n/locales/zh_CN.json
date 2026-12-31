@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what} 需要 twitch 权限：{allow}",
  "app.feed.post_duplicate": "重复消息",
  "app.feed.post_failed": "发布失败",
+ "app.feed.post_locked": "此帖已锁定",
  "app.feed.post_login": "请先登录",
  "app.feed.post_slow": "慢一点",
  "app.feed.posted": "已发布到动态",

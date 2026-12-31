@@ -298,3 +298,18 @@ fn the_pinned_refusal_goes_on_esc_a_click_a_login_or_a_send_that_went_through_an
   app.redraw();
   assert_eq!(app.refuse.h, 0, "signed in to send: nothing left to ask");
 }
+
+// a reply into a thread an admin has locked is its own refusal (net::social::LOCKED, a 403 with the code thread_locked):
+// the words come back into the box like any failed post, and it is not read as a lapsed login
+#[test]
+fn a_reply_to_a_locked_thread_comes_back_with_its_words() {
+  let (net, _rx) = Net::tap();
+  let mut app = App::new(net, vec!["fo_one".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(520, 300);
+  type_and_send(&mut app, "/op the late reply");
+  assert_eq!(app.line.text, "");
+  app.on_net(NetEvent::Posted { res: Err(crate::net::social::LOCKED), key: None });
+  assert_eq!(app.line.text, "/op the late reply");
+}

@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what} потребує дозволу twitch: {allow}",
  "app.feed.post_duplicate": "дубль повідомлення",
  "app.feed.post_failed": "не вдалося опублікувати",
+ "app.feed.post_locked": "ця тема закрита",
  "app.feed.post_login": "спочатку увійди",
  "app.feed.post_slow": "повільніше",
  "app.feed.posted": "опубліковано в стрічці",

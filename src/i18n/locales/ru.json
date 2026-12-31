@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what}: нужно разрешение twitch: {allow}",
  "app.feed.post_duplicate": "дубликат сообщения",
  "app.feed.post_failed": "не удалось запостить",
+ "app.feed.post_locked": "эта тема закрыта",
  "app.feed.post_login": "сначала войдите",
  "app.feed.post_slow": "помедленнее",
  "app.feed.posted": "запощено в ленту",

@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what} nécessite une permission twitch : {allow}",
  "app.feed.post_duplicate": "message dupliqué",
  "app.feed.post_failed": "échec de la publication",
+ "app.feed.post_locked": "ce fil est verrouillé",
  "app.feed.post_login": "connecte-toi d'abord",
  "app.feed.post_slow": "ralentis",
  "app.feed.posted": "posté dans le feed",

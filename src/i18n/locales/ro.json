@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what} are nevoie de o permisiune twitch: {allow}",
  "app.feed.post_duplicate": "mesaj duplicat",
  "app.feed.post_failed": "postare eșuată",
+ "app.feed.post_locked": "acest fir este blocat",
  "app.feed.post_login": "conectează-te mai întâi",
  "app.feed.post_slow": "încet",
  "app.feed.posted": "postat în feed",

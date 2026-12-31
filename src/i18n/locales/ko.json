@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what}에는 twitch 권한이 필요함: {allow}",
  "app.feed.post_duplicate": "중복 메시지",
  "app.feed.post_failed": "포스트 실패",
+ "app.feed.post_locked": "이 스레드는 잠겨 있습니다",
  "app.feed.post_login": "먼저 로그인",
  "app.feed.post_slow": "천천히",
  "app.feed.posted": "피드에 게시함",

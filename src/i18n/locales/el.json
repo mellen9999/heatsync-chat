@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "το {what} θέλει άδεια twitch: {allow}",
  "app.feed.post_duplicate": "διπλότυπο μήνυμα",
  "app.feed.post_failed": "η δημοσίευση απέτυχε",
+ "app.feed.post_locked": "αυτό το νήμα είναι κλειδωμένο",
  "app.feed.post_login": "συνδέσου πρώτα",
  "app.feed.post_slow": "πιο αργά",
  "app.feed.posted": "αναρτήθηκε στο feed",

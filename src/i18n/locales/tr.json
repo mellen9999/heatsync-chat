@@ -182,6 +182,7 @@
  "app.feed.needs_twitch": "{what} için twitch izni gerekir: {allow}",
  "app.feed.post_duplicate": "tekrar eden mesaj",
  "app.feed.post_failed": "gönderi başarısız",
+ "app.feed.post_locked": "bu konu kilitli",
  "app.feed.post_login": "önce giriş yap",
  "app.feed.post_slow": "yavaşla",
  "app.feed.posted": "akışta paylaşıldı",
