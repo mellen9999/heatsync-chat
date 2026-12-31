@@ -256,3 +256,65 @@ fn the_sub_badge_leaves_the_same_gap_as_the_other_badges() {
     }
   }
 }
+
+// a filled row (the olive went-live / switched-to line, the first-message purple one) spaces its logo, badge and name as a
+// chat line does: logo, 2px, badge, 2px, name (no badge: logo, 2px, name), and the name's black plate opens over that last
+// 2px, so it is black and not a strip of the fill. the plate used to add 4px of its own: 6px from the badge to the name
+#[test]
+fn a_filled_row_spaces_logo_badge_and_name_as_a_chat_line_does() {
+  use crate::model::message::flag;
+  use parley::PositionedLayoutItem as P;
+  // (logo right -> first thing, badge right -> name, the plate's left edge past the item before the name)
+  let spacing = |res: &mut Res, m: &Message| {
+    let opts = Opts { ts: false, tags: true, find: None, yt: ("", "") };
+    let l = layout_row(res, "c", m, 0, 600, opts);
+    let mut at: Vec<(f32, f32)> = Vec::new();
+    for line in l.layout.lines() {
+      for it in line.items() {
+        if let P::InlineBox(b) = it
+          && l.boxes.get(b.id as usize).is_some()
+        {
+          at.push((b.x, b.x + b.width));
+        }
+      }
+    }
+    at.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let (name_x, ..) = super::draw::range_rect(&l.layout, &l.nick).expect("the name is drawn");
+    let first = at.get(1).map_or(name_x, |b| b.0);
+    let last = at.last().expect("a logo is drawn").1;
+    (first - at[0].1, name_x - last, name_x - l.lead as f32 - last)
+  };
+  for scale in [1.0f32, 2.0] {
+    for badged in [true, false] {
+      let mut res = if badged { with_art(scale) } else { Res::new(scale) };
+      res.look.tags = true;
+      res.look.third_badges = true;
+      res.look.first_row = true;
+      let two = res.images.px(2) as f32;
+      let mut plain = chatter();
+      plain.badges = Box::new([]);
+      let mut filled = plain.clone();
+      filled.flags |= flag::FIRST;
+      let mut event = plain.clone();
+      event.kind = Kind::Event;
+      event.extra().opens = true;
+      let mut switched = event.clone();
+      switched.extra().opens = false;
+      let want = spacing(&mut res, &plain);
+      assert!((want.0 - two).abs() < 0.5, "scale {scale}: a chat line leaves 2px after the logo: {want:?}");
+      assert!((want.1 - two).abs() < 0.5, "scale {scale}: and 2px before the name: {want:?}");
+      for (name, m) in [("filled chat row", &filled), ("went live", &event), ("switched to", &switched)] {
+        let got = spacing(&mut res, m);
+        let tag = format!("scale {scale} badged {badged}: {name}");
+        assert!(
+          (got.0 - want.0).abs() < 0.5,
+          "{tag}: {}px from the logo to the first thing, a chat row {}px",
+          got.0,
+          want.0
+        );
+        assert!((got.1 - want.1).abs() < 0.5, "{tag}: {}px before the name, a chat row {}px", got.1, want.1);
+        assert!(got.2.abs() < 0.5, "{tag}: the plate starts {}px after the item before the name, so fill shows", got.2);
+      }
+    }
+  }
+}

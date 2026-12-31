@@ -346,7 +346,10 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     } else {
       0
     };
-    if side > 0 {
+    // the plate opens over the 2px the mark or badge before it already leaves (the ext's cutout, margin-left -2px and
+    // padding-left 2px): logo, 2px, badge, 2px, name as on a chat line, that 2px black. only a name that hangs over a
+    // scene keeps the room of its own before it
+    if hang && side > 0 {
       ib.push(gap(s.len(), side));
     }
     let n0 = s.len();
@@ -628,6 +631,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
     text: s.into(),
     at,
     cut,
+    lead: if hang { cut } else { res.images.px(theme::CUT_LEAD_X) as i32 },
     nick,
     vote,
     thread,

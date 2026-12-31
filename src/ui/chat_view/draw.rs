@@ -377,15 +377,15 @@ impl ChatView {
               Frame::Chip(ink) => c.outline(rect, clip, *ink),
             }
           }
-          // the name's black plate (ext .hs-name-cut): the line's height, the name's width plus its pad each side
+          // the name's black plate (ext .hs-name-cut): the line's height, the name's width plus its pad (2px before it, 4px after)
           if laid.cut > 0
             && !picked
             && let Some((fx, ft, fw, fb)) = range_rect(&laid.layout, &laid.nick)
           {
             let plate = Rect::new(
-              (x0 + fx).round() as i32 - laid.cut,
+              (x0 + fx).round() as i32 - laid.lead,
               top + ft.round() as i32,
-              fw.round() as i32 + 2 * laid.cut,
+              fw.round() as i32 + laid.lead + laid.cut,
               (fb - ft).round() as i32,
             );
             c.fill(plate.intersect(clip), theme::bg());

@@ -114,6 +114,8 @@ struct Laid {
   layout: TextLayout,
   // px of black plate either side of the name on a filled row (0 = none): the name stays readable on any fill
   cut: i32,
+  // how far the plate reaches left of the name: over the 2px the item before it leaves (a hanging name: its whole pad)
+  lead: i32,
   // the laid-out text as it was set (a pick of it is read back from here), and where each emote box sits in
   // it: its byte and its box
   text: Box<str>,

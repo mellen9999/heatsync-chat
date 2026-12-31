@@ -10,6 +10,9 @@ pub const TWITCH: u32 = 0xc8a8ff;
 pub const MOD_BADGE: u32 = 0x00ad03;
 // the black plate a sender's name sits on, wider than the name by this much each side (tokens row.cutPadX)
 pub const CUT_PAD_X: u16 = 4;
+// the plate's reach before the name: it opens over the 2px the mark or badge before leaves, so logo, 2px, badge, 2px, name
+// holds on a filled row as on a chat line, that 2px black (the site's brand-rows-site.css, the ext's 21-site-slots.css)
+pub const CUT_LEAD_X: u16 = 2;
 
 // slots in the store: the eight, zebra, dim, dim_stripe, the six fills (olive purple navy teal maroon green), mention
 const N: usize = 18;
