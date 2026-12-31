@@ -184,6 +184,7 @@
  "app.feed.needs_twitch": "{what} precisa de uma permissão da twitch: {allow}",
  "app.feed.post_duplicate": "mensagem duplicada",
  "app.feed.post_failed": "falha ao postar",
+ "app.feed.post_locked": "este tópico está trancado",
  "app.feed.post_login": "faça login primeiro",
  "app.feed.post_slow": "devagar",
  "app.feed.posted": "postado no feed",

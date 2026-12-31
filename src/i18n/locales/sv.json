@@ -184,6 +184,7 @@
  "app.feed.needs_twitch": "{what} kräver ett twitch-tillstånd: {allow}",
  "app.feed.post_duplicate": "dubblettmeddelande",
  "app.feed.post_failed": "kunde inte posta",
+ "app.feed.post_locked": "den här tråden är låst",
  "app.feed.post_login": "logga in först",
  "app.feed.post_slow": "ta det lugnt",
  "app.feed.posted": "postat i flödet",

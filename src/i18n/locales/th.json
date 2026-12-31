@@ -184,6 +184,7 @@
  "app.feed.needs_twitch": "{what} ต้องมีสิทธิ์ twitch: {allow}",
  "app.feed.post_duplicate": "ข้อความซ้ำ",
  "app.feed.post_failed": "โพสต์ไม่สำเร็จ",
+ "app.feed.post_locked": "เธรดนี้ถูกล็อก",
  "app.feed.post_login": "ล็อกอินก่อน",
  "app.feed.post_slow": "ช้าลงหน่อย",
  "app.feed.posted": "โพสต์ลงฟีดแล้ว",

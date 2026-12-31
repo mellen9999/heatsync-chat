@@ -184,6 +184,7 @@
  "app.feed.needs_twitch": "{what} wymaga uprawnienia twitch: {allow}",
  "app.feed.post_duplicate": "zduplikowana wiadomość",
  "app.feed.post_failed": "nie udało się opublikować",
+ "app.feed.post_locked": "ten wątek jest zablokowany",
  "app.feed.post_login": "zaloguj się najpierw",
  "app.feed.post_slow": "zwolnij",
  "app.feed.posted": "opublikowano na feedzie",

@@ -184,6 +184,7 @@
  "app.feed.needs_twitch": "{what} necesita un permiso de twitch: {allow}",
  "app.feed.post_duplicate": "mensaje duplicado",
  "app.feed.post_failed": "error al publicar",
+ "app.feed.post_locked": "este hilo está bloqueado",
  "app.feed.post_login": "inicia sesión primero",
  "app.feed.post_slow": "más despacio",
  "app.feed.posted": "publicado en el feed",

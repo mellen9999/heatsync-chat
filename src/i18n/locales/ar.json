@@ -184,6 +184,7 @@
  "app.feed.needs_twitch": "{what} يحتاج صلاحية twitch: {allow}",
  "app.feed.post_duplicate": "رسالة مكرّرة",
  "app.feed.post_failed": "فشل النشر",
+ "app.feed.post_locked": "هذا الموضوع مقفل",
  "app.feed.post_login": "سجّل دخول أولًا",
  "app.feed.post_slow": "أبطئ",
  "app.feed.posted": "نُشر في feed",

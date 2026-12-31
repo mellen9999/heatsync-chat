@@ -183,6 +183,7 @@ app.feed.login_first	67af2994	cd1d9cee
 app.feed.needs_twitch	b57e27e2	250a6af8
 app.feed.post_duplicate	34aff229	e106486e
 app.feed.post_failed	553f4001	ab94b509
+app.feed.post_locked	e6f4c3dd	a66933ca
 app.feed.post_login	b42cd1de	5f07929e
 app.feed.post_slow	3e27c654	2bc5afbb
 app.feed.posted	aa299c85	9cabeb9a

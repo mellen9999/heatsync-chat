@@ -184,6 +184,7 @@
  "app.feed.needs_twitch": "{what} דורש הרשאת twitch: {allow}",
  "app.feed.post_duplicate": "הודעה כפולה",
  "app.feed.post_failed": "פרסום נכשל",
+ "app.feed.post_locked": "השרשור הזה נעול",
  "app.feed.post_login": "התחבר תחילה",
  "app.feed.post_slow": "לאט יותר",
  "app.feed.posted": "פורסם בפיד",

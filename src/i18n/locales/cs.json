@@ -184,6 +184,7 @@
  "app.feed.needs_twitch": "{what} vyžaduje oprávnění twitch: {allow}",
  "app.feed.post_duplicate": "duplicitní zpráva",
  "app.feed.post_failed": "publikování selhalo",
+ "app.feed.post_locked": "toto vlákno je zamčené",
  "app.feed.post_login": "nejdřív se přihlas",
  "app.feed.post_slow": "zpomal",
  "app.feed.posted": "odesláno do feedu",

@@ -205,3 +205,18 @@ fn a_failed_post_comes_back_only_to_the_tab_it_left_from() {
   app.on_net(NetEvent::Posted { res: Err(429), key: None });
   assert_eq!(app.line.text, "/op the old words");
 }
+
+// a reply into a thread an admin has locked is its own refusal (net::social::LOCKED, a 403 with the code thread_locked):
+// the words come back into the box like any failed post, and it is not read as a lapsed login
+#[test]
+fn a_reply_to_a_locked_thread_comes_back_with_its_words() {
+  let (net, _rx) = Net::tap();
+  let mut app = App::new(net, vec!["fo_one".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(520, 300);
+  type_and_send(&mut app, "/op the late reply");
+  assert_eq!(app.line.text, "");
+  app.on_net(NetEvent::Posted { res: Err(crate::net::social::LOCKED), key: None });
+  assert_eq!(app.line.text, "/op the late reply");
+}

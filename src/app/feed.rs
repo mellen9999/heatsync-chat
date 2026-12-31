@@ -335,6 +335,7 @@ impl App {
           401 => t("app.feed.post_login"),
           429 => t("app.feed.post_slow"),
           409 => t("app.feed.post_duplicate"),
+          crate::net::social::LOCKED => t("app.feed.post_locked"),
           _ => t("app.feed.post_failed"),
         });
       }

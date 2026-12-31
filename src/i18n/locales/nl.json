@@ -184,6 +184,7 @@
  "app.feed.needs_twitch": "{what} heeft een twitch-toestemming nodig: {allow}",
  "app.feed.post_duplicate": "dubbel bericht",
  "app.feed.post_failed": "plaatsen mislukt",
+ "app.feed.post_locked": "deze thread is vergrendeld",
  "app.feed.post_login": "log eerst in",
  "app.feed.post_slow": "rustig aan",
  "app.feed.posted": "op de feed gepost",

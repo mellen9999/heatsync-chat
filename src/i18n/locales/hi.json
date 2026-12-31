@@ -184,6 +184,7 @@
  "app.feed.needs_twitch": "{what} के लिए twitch की अनुमति चाहिए: {allow}",
  "app.feed.post_duplicate": "डुप्लीकेट संदेश",
  "app.feed.post_failed": "पोस्ट करना विफल",
+ "app.feed.post_locked": "यह थ्रेड बंद है",
  "app.feed.post_login": "पहले लॉगिन करें",
  "app.feed.post_slow": "धीमे",
  "app.feed.posted": "फ़ीड में पोस्ट हुआ",

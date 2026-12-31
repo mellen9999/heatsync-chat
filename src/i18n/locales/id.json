@@ -184,6 +184,7 @@
  "app.feed.needs_twitch": "{what} butuh izin twitch: {allow}",
  "app.feed.post_duplicate": "pesan duplikat",
  "app.feed.post_failed": "gagal posting",
+ "app.feed.post_locked": "utas ini terkunci",
  "app.feed.post_login": "login dulu",
  "app.feed.post_slow": "santai",
  "app.feed.posted": "diposting ke umpan",

@@ -184,6 +184,7 @@
  "app.feed.needs_twitch": "{what} kræver en twitch-tilladelse: {allow}",
  "app.feed.post_duplicate": "duplikat-besked",
  "app.feed.post_failed": "kunne ikke poste",
+ "app.feed.post_locked": "denne tråd er låst",
  "app.feed.post_login": "log først ind",
  "app.feed.post_slow": "rolig",
  "app.feed.posted": "postet i feedet",
