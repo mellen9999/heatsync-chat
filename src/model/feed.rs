@@ -425,7 +425,9 @@ impl Feed {
         }
       }
       Mod::Flagged(cats) => {
-        hit |= *x.cats != **cats;
+        // the scan answered: held by its category the way a post that arrived flagged is, not "being checked"
+        hit |= *x.cats != **cats || x.pending;
+        x.pending = false;
         x.cats = cats.as_slice().into();
       }
     });

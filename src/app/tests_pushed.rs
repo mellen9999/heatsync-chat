@@ -815,11 +815,17 @@ fn a_fetch_that_fails_leaves_a_box_with_a_button_and_a_gone_post_loses_its_box()
 #[test]
 fn a_flag_or_the_posters_own_copy_asks_for_nothing() {
   let (mut app, mut asked, _) = boot();
-  // flagged: today's hold by its category
+  // flagged: held by its category, the box a post that arrived flagged wears, not "being checked" for ever
   app.feed.posts = vec![held_frame("0000b4")];
   frame(&mut app, json!({"type": "message:flagged", "id": "0000b4", "categories": ["nsfw"]}));
   assert!(media_asks(&mut asked).is_empty());
-  assert_eq!(app.feed.find("0000b4").unwrap().cats.as_ref(), ["nsfw".into()]);
+  let p = app.feed.find("0000b4").unwrap();
+  assert_eq!(p.cats.as_ref(), ["nsfw".into()]);
+  assert!(!p.pending);
+  let arrived = parse(&json!({"base36_id": "0000b4", "username": "bob", "user_id": "9", "content": "look",
+    "created_at": "2026-12-31T00:00:00Z", "has_media": true, "media": [], "media_held": ["nsfw"]}))
+  .unwrap();
+  assert_eq!(box_of(&app, "0000b4"), crate::model::post::pic(&arrived, true, None).unwrap());
   // the poster's own copy has its file from the post itself: approval only clears the flag
   let mut own = held_frame("0000b5");
   own.cats = Box::new([]);
