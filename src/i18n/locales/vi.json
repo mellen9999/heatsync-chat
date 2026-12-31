@@ -758,7 +758,7 @@
  "chat2.stream.raided_in": "{from} raid vào với {viewers} người xem",
  "chat2.stream.redeemed": "đã đổi \"{title}\"",
  "chat2.stream.redeemed_cost": "đã đổi \"{title}\" ({cost})",
- "chat2.stream.switched_to": "đã chuyển sang {game}",
+ "chat2.stream.switched_to": "đã chuyển — {game}",
  "chat2.stream.went_live": "lên sóng",
  "chat2.stream.went_live_game": "đã lên sóng — {game}",
  "chat2.stream.went_offline": "ngoại tuyến",

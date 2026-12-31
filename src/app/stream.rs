@@ -18,12 +18,11 @@ use crate::ui::theme;
 use crate::util::notify::{self, Click};
 use crate::util::time::now_ms;
 
-// the label's colour on the row's fill (tokens `labels`): every stream line wears olive's yellow
+// the label's colour on the row's fill (tokens `labels`): a went-live or switched line wears the stream fill's white, every other stream note olive's yellow
 fn color(t: Tone) -> u32 {
   match t {
-    Tone::Online | Tone::Switch | Tone::Offline | Tone::Moment | Tone::Pred | Tone::Hype | Tone::Shout => {
-      theme::label_olive()
-    }
+    Tone::Online | Tone::Switch => theme::label_stream(),
+    Tone::Offline | Tone::Moment | Tone::Pred | Tone::Hype | Tone::Shout => theme::label_olive(),
     Tone::Raid => theme::label_purple(),
     Tone::Gift => theme::label_navy(),
     Tone::Redeem => theme::label_teal(),
@@ -41,16 +40,16 @@ fn notice(t: Tone) -> Notice {
 }
 
 // the words of a went-live or switched line, the terminal's look: `● went live — game` in green, dot, label and
-// game one run, then ` · ` dim and the stream's title white; `● switched to game` is the same shape in cyan, no
-// title. red does not read on the olive fill, so the dot wears the label's colour (red dots elsewhere stay red).
+// game one run, then ` · ` white and the stream's title white; `● switched — game` is the same shape in cyan, no
+// title. red does not read on the stream fill, so the dot wears the label's colour (red dots elsewhere stay red).
 // the title is the row's body (`row`), so it is drawn like any line's words, emotes included: the tail ends on
-// the dim dot and the row's own space after it
+// the white dot and the row's own space after it
 fn look_tail(l: &Line) -> Vec<Seg> {
   let verb = l.verb.strip_prefix("◆ ").unwrap_or(&l.verb);
   let ink = if l.tone == Tone::Online { theme::green() } else { theme::cyan() };
   let mut tail = vec![Seg { text: format!(" ● {verb}{}", l.game).into(), ink, bold: false }];
   if has_title(l) {
-    tail.push(Seg { text: " ·".into(), ink: theme::dim(), bold: false });
+    tail.push(Seg { text: " ·".into(), ink: theme::fg(), bold: false });
   }
   tail
 }
@@ -103,6 +102,7 @@ fn row(l: &Line, color: u32, user_id: Option<Box<str>>) -> Message {
     late_id,
     opens,
     hideable: matches!(l.tone, Tone::Online | Tone::Offline | Tone::Switch),
+    beat: matches!(l.tone, Tone::Online | Tone::Switch).then(|| (l.tone == Tone::Online, l.game.to_lowercase().into())),
     ..Extra::default()
   }));
   m
@@ -204,7 +204,20 @@ impl App {
   // lookup when it lands (`restyle_stream_lines`); a frame's color stays
   fn stream_row(&mut self, l: &Line) -> Message {
     let who = l.person();
-    let id = l.user_id.clone().or_else(|| self.res.chatters.id_of(l.platform, &who));
+    // a went-live and a switch of one channel name the streamer alike: a line with no id of its own takes the one the
+    // channel's last line carried, else what chat learned
+    let key = (l.platform, who.clone());
+    if let Some(id) = &l.user_id {
+      if self.stream_ids.len() >= 500 {
+        self.stream_ids.clear();
+      }
+      self.stream_ids.insert(key.clone(), id.clone());
+    }
+    let id = l
+      .user_id
+      .clone()
+      .or_else(|| self.stream_ids.get(&key).cloned())
+      .or_else(|| self.res.chatters.id_of(l.platform, &who));
     let c = match l.color {
       Some(c) => color::readable(c),
       None => hue(&self.follow_colors, &mut self.res.chatters, l.platform, &who),
@@ -222,6 +235,11 @@ impl App {
         _ => false,
       };
       if !shown {
+        continue;
+      }
+      // one dedupe for the live line and the replay: a channel already told to be on this game has its row, however far
+      // apart the two arrive (the clock match below only catches a twin inside a minute)
+      if !self.live.rows.replayed(&l) {
         continue;
       }
       let mut m = self.stream_row(&l);
@@ -252,6 +270,7 @@ impl App {
           }
         }
       }
+      self.drop_start_echoes(m.platform, &m.login);
     }
   }
 
@@ -375,6 +394,23 @@ impl App {
         self.put_line(i, m.clone());
       }
     }
+    // a go-live and the switch into its game are one stream start: only the go-live line stays, whichever came first
+    if matches!(l.tone, Tone::Online | Tone::Switch) {
+      self.drop_start_echoes(l.platform, &l.person());
+    }
+  }
+
+  // the switch lines of one stream start that only echo its go-live come out of every chat (ChatView::drop_start_echoes)
+  fn drop_start_echoes(&mut self, p: Platform, login: &str) {
+    let mut gone = false;
+    for t in self.tabs.iter_mut() {
+      for v in t.views() {
+        gone |= v.drop_start_echoes(p, login) > 0;
+      }
+    }
+    if gone {
+      self.wake();
+    }
   }
 
   // a channel already live when its history loaded: twitch says since when (the /status query), and its
@@ -407,6 +443,7 @@ impl App {
         }
       }
     }
+    self.drop_start_echoes(Platform::Twitch, chan);
   }
 
   // what an editor just did to the room's 7tv set (site seventv-events.js): one olive stream-event row per
@@ -483,7 +520,7 @@ mod tests {
     live.title = "rated blitz".into();
     assert_eq!(
       ink(&row(&live, theme::fg(), None)),
-      [(" ● went live — Chess".into(), theme::green()), (" ·".into(), theme::dim())]
+      [(" ● went live — Chess".into(), theme::green()), (" ·".into(), theme::fg())]
     );
     // the title is the row's words, read in its streamer's room (emotes/title.rs)
     let m = row(&live, theme::fg(), None);
@@ -497,7 +534,7 @@ mod tests {
     // a switch carries no title
     let mut sw = Line::switched(Platform::Twitch, "x_q", "Go", "Chess");
     sw.title = "opening theory".into();
-    assert_eq!(ink(&row(&sw, theme::fg(), None)), [(" ● switched to Go".into(), theme::cyan())]);
+    assert_eq!(ink(&row(&sw, theme::fg(), None)), [(" ● switched — Go".into(), theme::cyan())]);
     assert!(row(&sw, theme::fg(), None).body.is_empty(), "a switch has no title words");
     // a line with no title (history's start row, a switch) has no room to ask: only a live frame with a title does
     assert!(
@@ -589,7 +626,7 @@ mod tests {
     next["games"] =
       serde_json::json!({"x_q": "Virtual Casino", "fo_one": "Diablo II: Resurrected", "primevideo": "Movies"});
     answer(&mut app, &next);
-    let want = ["fo_one ● switched to Diablo II: Resurrected", "primevideo ● went live — Movies"];
+    let want = ["fo_one ● switched — Diablo II: Resurrected", "primevideo ● went live — Movies"];
     for n in ["fo_one", "x_q", "primevideo"] {
       let t = tab(&app, n);
       assert_eq!(texts(&mut app, t), want, "{n}");
@@ -632,7 +669,8 @@ mod tests {
     let mut now = 1_000_000;
     let mut say = |app: &mut App, e: Ev| {
       now += 100;
-      if let Some(l) = gate.event(now, e) {
+      // every switch waits a moment for a go-live it may echo (HOLD_MS); these frames have no go-live, so the wait is up
+      for l in gate.event(now, e).into_iter().chain(gate.due(now + 2_000)) {
         app.on_stream(l);
       }
     };
@@ -642,22 +680,107 @@ mod tests {
     say(&mut app, frame(Kind::Update, "Diablo II", "Chess"));
     say(&mut app, frame(Kind::Update, "Diablo II", ""));
     let t = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
-    assert_eq!(texts(&mut app, t), ["fo_one ● switched to Diablo II"]);
+    assert_eq!(texts(&mut app, t), ["fo_one ● switched — Diablo II"]);
     // the line first, then the room's frame
     say(&mut app, frame(Kind::Update, "Chess", "Diablo II"));
     say(&mut app, frame(Kind::Update, "Chess", "Diablo II"));
     say(&mut app, frame(Kind::Update, "Chess", ""));
-    assert_eq!(texts(&mut app, t), ["fo_one ● switched to Diablo II", "fo_one ● switched to Chess"]);
+    assert_eq!(texts(&mut app, t), ["fo_one ● switched — Diablo II", "fo_one ● switched — Chess"]);
     // and back to the game it left a moment ago: news again, inside the same minute
     say(&mut app, frame(Kind::Update, "Diablo II", "Chess"));
     say(&mut app, frame(Kind::Update, "Diablo II", "Chess"));
     assert_eq!(
       texts(&mut app, t),
-      ["fo_one ● switched to Diablo II", "fo_one ● switched to Chess", "fo_one ● switched to Diablo II"]
+      ["fo_one ● switched — Diablo II", "fo_one ● switched — Chess", "fo_one ● switched — Diablo II"]
     );
     // every other open tab has the same three rows
     let x = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
     assert_eq!(texts(&mut app, x).len(), 3);
+  }
+
+  // itsaident 12-31: a stream start told as a go-live and as a switch into the same game is one line, the go-live's,
+  // whichever the page hears first; a real switch later (or into another game) is a row of its own
+  #[test]
+  fn a_go_live_and_the_switch_into_its_game_are_one_line_and_a_real_switch_still_shows() {
+    let tab = |app: &App| app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+    let go = |game: &str| Line::went_live(Platform::Twitch, "fo_one", game);
+    let sw = |game: &str, prev: &str| Line::switched(Platform::Twitch, "fo_one", game, prev);
+    for first_live in [true, false] {
+      let mut app = App::new(Net::tap().0, vec!["fo_one".into(), "x_q".into()], false);
+      app.active = 0;
+      if first_live {
+        app.on_stream(go("Just Chatting"));
+        app.on_stream(sw("just chatting", "Valorant"));
+      } else {
+        app.on_stream(sw("Just Chatting", "Valorant"));
+        app.on_stream(go("Just Chatting"));
+      }
+      let t = tab(&app);
+      assert_eq!(texts(&mut app, t), ["fo_one ● went live — Just Chatting"], "first_live {first_live}");
+      let x = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
+      assert_eq!(texts(&mut app, x).len(), 1, "the other tab holds one line too");
+      // a real switch later is its own row; so is the switch back to the go-live's game after it
+      app.on_stream(sw("Elden Ring", "Just Chatting"));
+      app.on_stream(sw("Just Chatting", "Elden Ring"));
+      assert_eq!(
+        texts(&mut app, t),
+        ["fo_one ● went live — Just Chatting", "fo_one ● switched — Elden Ring", "fo_one ● switched — Just Chatting"],
+        "first_live {first_live}"
+      );
+    }
+  }
+
+  // a channel live when its history loads gets its go-live at the stream's own start, and the switch the history brings
+  // for the same minute is its echo: one line, in either arrival order
+  #[test]
+  fn a_history_switch_at_the_stream_start_is_the_go_lives_echo_either_way_round() {
+    use crate::model::status::Info;
+    use crate::net::NetEvent;
+    for info_first in [true, false] {
+      let mut app = App::new(Net::tap().0, vec!["fo_one".into()], false);
+      let now = now_ms();
+      let mut old = Message::system(now - 3 * 3_600_000, Platform::Twitch, "old");
+      old.id = "old".into();
+      app.on_net(NetEvent::Backfill("fo_one".into(), vec![crate::net::irc::Chat::Msg(old)]));
+      let start = now - 2 * 3_600_000;
+      let info = Info { name: "fo_one".into(), live: Some((900, start)), game: "Chess".into(), ..Info::default() };
+      let hist = || vec![(start + 30_000, Line::switched(Platform::Twitch, "fo_one", "Chess", "Go"))];
+      let a = move |app: &mut App| app.on_net(NetEvent::StreamInfo { chan: "fo_one".into(), info: Some(info.clone()) });
+      let b = |app: &mut App| app.on_stream_history(hist());
+      if info_first {
+        a(&mut app);
+        b(&mut app);
+      } else {
+        b(&mut app);
+        a(&mut app);
+      }
+      let t = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+      let rows: Vec<String> = app.tabs[t]
+        .chat()
+        .msgs()
+        .filter(|m| m.x.as_ref().is_some_and(|x| x.beat.is_some()))
+        .map(|m| m.x.as_ref().unwrap().tail.iter().map(|s| s.text.to_string()).collect())
+        .collect();
+      assert_eq!(rows, [" ● went live — Chess"], "info_first {info_first}");
+    }
+  }
+
+  // the went-live row and the switched row of one channel name the streamer alike: a line whose frame had no id takes
+  // the id the channel's other line carried, so both draw the same badges and paint
+  #[test]
+  fn a_went_live_and_a_switched_row_of_one_channel_carry_the_same_streamer_id() {
+    let mut app = App::new(Net::tap().0, vec!["fo_one".into()], false);
+    let mut live = Line::went_live(Platform::Twitch, "fo_one", "Chess");
+    live.user_id = Some("41234".into());
+    let sw = Line::switched(Platform::Twitch, "fo_one", "Go", "Chess");
+    assert!(sw.user_id.is_none(), "the switch frame named no id");
+    assert_eq!(&*app.stream_row(&live).user_id, "41234");
+    assert_eq!(&*app.stream_row(&sw).user_id, "41234", "the switch row borrows the go-live's id");
+    // another channel, or another platform, never borrows it
+    let other = Line::switched(Platform::Twitch, "x_q", "Go", "Chess");
+    assert_eq!(&*app.stream_row(&other).user_id, "");
+    let kick = Line::switched(Platform::Kick, "fo_one", "Go", "Chess");
+    assert_eq!(&*app.stream_row(&kick).user_id, "");
   }
 
   // one stream start is one row: kick says it first and draws at once, twitch saying it later adds its mark to that row
@@ -673,7 +796,7 @@ mod tests {
         "",
         None,
         tone,
-        &if tone == Tone::Online { format!("went live — {game}") } else { format!("switched to {game}") },
+        &if tone == Tone::Online { format!("went live — {game}") } else { format!("switched — {game}") },
       );
       l.title = title.into();
       app.on_stream(l);
@@ -724,11 +847,11 @@ mod tests {
   fn a_followed_channels_switch_lands_in_every_open_tab_and_the_switch_turns_it_off() {
     let mut app = App::new(Net::tap().0, vec!["fo_one".into(), "x_q".into()], false);
     app.active = 0;
-    let l = Line::new(Platform::Twitch, "gamesdonequick", "", None, Tone::Switch, "switched to Super Metroid");
+    let l = Line::new(Platform::Twitch, "gamesdonequick", "", None, Tone::Switch, "switched — Super Metroid");
     app.on_stream(l.clone());
     for name in ["fo_one", "x_q"] {
       let tab = app.tabs.iter().position(|t| &*t.name == name).unwrap();
-      assert_eq!(texts(&mut app, tab), ["gamesdonequick ● switched to Super Metroid"], "{name}");
+      assert_eq!(texts(&mut app, tab), ["gamesdonequick ● switched — Super Metroid"], "{name}");
     }
     let mut off = App::new(Net::tap().0, vec!["fo_one".into()], false);
     off.set.ev_game = false;
@@ -915,7 +1038,7 @@ mod tests {
     app.set.ev_offline = true;
     let now = now_ms();
     let mut sw = line(Tone::Switch, "chess");
-    sw.verb = "◆ switched to ".into();
+    sw.verb = "◆ switched — ".into();
     let mut off = line(Tone::Offline, "");
     off.verb = "◆ went offline".into();
     let on = line(Tone::Online, "chess");
@@ -928,16 +1051,30 @@ mod tests {
         .map(|m| m.x.as_ref().unwrap().tail.iter().map(|s| s.text.to_string()).collect())
         .collect()
     };
-    assert_eq!(words(&mut app), [" ● switched to chess", " ◆ went offline"]);
+    assert_eq!(words(&mut app), [" ● switched — chess", " ◆ went offline"]);
     let ts: Vec<i64> = app.tabs[tab].chat().msgs().map(|m| m.ts).collect();
     assert_eq!(ts, [now - 600_000, now - 300_000]);
     assert!(!app.tabs[tab].event, "no tab light");
-    // a second replay (a reconnect) and a live twin do not double
+    // a second replay (a reconnect) and a live twin do not double: the channel was told to be on chess, so a switch to
+    // chess is the same news ten minutes on as it is a second later (this pinned a second row for the live line, which
+    // is how venalis's switch drew twice, live and from catch-up)
     app.on_stream_history(vec![(now - 600_000, sw.clone())]);
     app.on_stream(sw.clone());
-    assert_eq!(words(&mut app).len(), 3, "the live line is its own; the replay added nothing");
+    assert_eq!(words(&mut app).len(), 2, "the replay's row stands for the live line");
     app.on_stream_history(vec![(now, sw)]);
-    assert_eq!(words(&mut app).len(), 3, "a replay next to a live line of the same words is skipped");
+    assert_eq!(words(&mut app).len(), 2, "a replay next to a live line of the same game is skipped");
+    // the other way round: a replay after a live line is skipped however old, and a real switch away still shows
+    let mut b = App::new(Net::tap().0, vec!["fo_one".into()], false);
+    let mut live = line(Tone::Switch, "Just Chatting");
+    live.verb = "◆ switched — ".into();
+    b.on_stream(live.clone());
+    b.on_stream_history(vec![(now - 120_000, live.clone())]);
+    let t = b.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+    assert_eq!(b.tabs[t].chat().msgs().count(), 1, "live first, replay a couple of minutes older: one row");
+    let mut other = line(Tone::Switch, "Elden Ring");
+    other.verb = "◆ switched — ".into();
+    b.on_stream_history(vec![(now - 100_000, other)]);
+    assert_eq!(b.tabs[t].chat().msgs().count(), 2, "another game's replay is its own row");
   }
 }
 

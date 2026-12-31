@@ -1,5 +1,5 @@
 // stream state lines (ext main.js stream-event handler + lib/stream-event-text.js): "went live — game",
-// "switched to game", "went offline", and the chat-spike line. pure, clock passed in, so the pairing
+// "switched — game", "went offline", and the chat-spike line. pure, clock passed in, so the pairing
 // and the ext's anti-wall guards are testable. the ui decides which kinds to show (ext toggles)
 use super::ident;
 use crate::i18n::{f, t};
@@ -253,6 +253,37 @@ fn body(kind: Kind, game: &str, prev: &str) -> Option<String> {
   }
 }
 
+// a went-live or switch into the game it names, this close to it (either order), is the go-live's own echo
+pub const START_ECHO_MS: i64 = 2 * 60_000;
+
+// one went-live or switch line of a channel: when, which kind (true = went live), and its game in lowercase
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Beat {
+  pub at: i64,
+  pub online: bool,
+  pub game: Box<str>,
+}
+
+// the switches among one channel's `beats` (any order) that only echo a go-live: the same game, inside START_ECHO_MS,
+// and no other went-live or switch between the two. the line the channel last announced already says that game, so a
+// switch away and back, or into any other game, is never one. returns indexes into `beats`
+pub fn echoed(beats: &[Beat]) -> Vec<usize> {
+  (0..beats.len())
+    .filter(|&i| {
+      let sw = &beats[i];
+      !sw.online
+        && !sw.game.is_empty()
+        && beats.iter().enumerate().any(|(j, live)| {
+          let (lo, hi) = (live.at.min(sw.at), live.at.max(sw.at));
+          live.online
+            && live.game == sw.game
+            && hi - lo <= START_ECHO_MS
+            && !beats.iter().enumerate().any(|(k, b)| k != i && k != j && (lo..=hi).contains(&b.at))
+        })
+    })
+    .collect()
+}
+
 type Key = (u8, Box<str>);
 
 fn key(e: &Ev) -> Key {
@@ -368,21 +399,26 @@ impl Gate {
     let k = key(&e);
     match e.kind {
       Kind::Update => {
-        let what = body(Kind::Update, &e.game, &e.prev_game)?;
-        if !e.prev_game.is_empty() {
-          return self.line(now, &e, Tone::Switch, &what);
-        }
-        if self.last_online.get(&k).is_some_and(|(g, at)| *g == e.game && now - at <= ECHO_MS) {
+        body(Kind::Update, &e.game, &e.prev_game)?;
+        // a switch into the game a go-live just named is that go-live's echo, whatever previous game it carries
+        if self.last_online.get(&k).is_some_and(|(g, at)| g.eq_ignore_ascii_case(&e.game) && now - at <= ECHO_MS) {
           return None;
         }
-        self.held.retain(|(_, h)| key(h) != k);
+        // a switch to another game moves the line the channel last announced: a later switch back is news, not an echo
+        self.last_online.remove(&k);
+        // every switch waits a moment for the go-live it may be the echo of (the go-live can come second, and the
+        // server's previous game may be the last stream's): a first game (no previous) replaces what is held for
+        // the channel, a switch from a known game replaces only the same game, so two real switches both show
+        self.held.retain(|(_, h)| {
+          key(h) != k || (!e.prev_game.is_empty() && !h.prev_game.is_empty() && !h.game.eq_ignore_ascii_case(&e.game))
+        });
         if self.held.len() < MAX_KEYS {
           self.held.push((now + HOLD_MS, e));
         }
         None
       }
       Kind::Online => {
-        self.held.retain(|(_, h)| !(key(h) == k && h.game == e.game));
+        self.held.retain(|(_, h)| !(key(h) == k && h.game.eq_ignore_ascii_case(&e.game)));
         if self.last_online.len() >= MAX_KEYS {
           self.last_online.clear();
         }
@@ -717,19 +753,78 @@ mod tests {
   }
 
   #[test]
-  fn lone_first_game_shows_after_the_hold_and_real_switch_is_immediate() {
+  fn lone_first_game_and_real_switch_show_after_the_hold() {
     let mut g = Gate::default();
     g.event(T0, ev(Kind::Offline, "", ""));
     assert!(g.event(LATE, ev(Kind::Update, "Chess", "")).is_none());
     assert!(g.due(LATE + 1999).is_empty());
     let l = g.due(LATE + 2000);
-    assert_eq!(&*l[0].text, "[cyr] ◆ switched to Chess");
+    assert_eq!(&*l[0].text, "[cyr] ◆ switched — Chess");
     assert_eq!(l[0].tone, Tone::Switch);
-    let l = g.event(LATE + 100_000, ev(Kind::Update, "Go", "Chess")).unwrap();
-    assert_eq!(&*l.text, "[cyr] ◆ switched to Go");
+    // a real switch waits the same moment for a go-live it could be the echo of, and then shows
+    assert!(g.event(LATE + 100_000, ev(Kind::Update, "Go", "Chess")).is_none());
+    let l = g.due(LATE + 100_000 + HOLD_MS);
+    assert_eq!(&*l[0].text, "[cyr] ◆ switched — Go");
     // same game as before = nothing to say
     assert!(g.event(LATE + 200_000, ev(Kind::Update, "Go", "Go")).is_none());
     assert!(g.event(LATE + 200_000, ev(Kind::Update, "", "Go")).is_none());
+    assert!(g.next_due().is_none());
+  }
+
+  // itsaident 12-31: a stream start told as a switch (the server's previous game was the last stream's) and a go-live,
+  // both for the one game: the go-live is the only line, whichever comes first
+  #[test]
+  fn a_switch_into_the_go_live_game_is_one_line_with_the_go_live_either_way() {
+    let mut g = Gate::default();
+    g.start(T0);
+    assert!(g.event(LATE, ev(Kind::Update, "Just Chatting", "Valorant")).is_none(), "held for its twin");
+    let l = g.event(LATE + 300, ev(Kind::Online, "just chatting", "")).unwrap();
+    assert_eq!(&*l.text, "[cyr] ◆ went live — just chatting");
+    assert!(g.due(LATE + 10_000).is_empty(), "the switch was the go-live's echo: it never shows");
+    // the other way round: the go-live first, the switch after it (its previous game stale)
+    let mut h = Gate::default();
+    h.start(T0);
+    assert!(h.event(LATE, ev(Kind::Online, "Just Chatting", "")).is_some());
+    assert!(h.event(LATE + 400, ev(Kind::Update, "Just Chatting", "Valorant")).is_none());
+    assert!(h.due(LATE + 10_000).is_empty());
+    assert!(h.next_due().is_none());
+  }
+
+  #[test]
+  fn a_real_switch_is_never_hidden_by_a_go_live() {
+    let mut g = Gate::default();
+    g.start(T0);
+    assert!(g.event(LATE, ev(Kind::Online, "Just Chatting", "")).is_some());
+    // another game, soon after: its own line
+    assert!(g.event(LATE + 500, ev(Kind::Update, "Elden Ring", "Just Chatting")).is_none());
+    assert_eq!(&*g.due(LATE + 500 + HOLD_MS)[0].text, "[cyr] ◆ switched — Elden Ring");
+    // two real switches inside one hold: both show, in order
+    assert!(g.event(LATE + 60_000, ev(Kind::Update, "Chess", "Elden Ring")).is_none());
+    assert!(g.event(LATE + 60_500, ev(Kind::Update, "Go", "Chess")).is_none());
+    let both: Vec<_> = g.due(LATE + 70_000).into_iter().map(|l| l.text.to_string()).collect();
+    assert_eq!(both, ["[cyr] ◆ switched — Chess", "[cyr] ◆ switched — Go"]);
+    // the go-live's game, after another game: a switch back, not an echo (the go-live is older than the echo window)
+    assert!(g.event(LATE + 300_000, ev(Kind::Update, "Just Chatting", "Go")).is_none());
+    assert_eq!(&*g.due(LATE + 310_000)[0].text, "[cyr] ◆ switched — Just Chatting");
+  }
+
+  fn beat(at: i64, online: bool, game: &str) -> Beat {
+    Beat { at, online, game: game.to_lowercase().into() }
+  }
+
+  #[test]
+  fn a_switch_beside_its_go_live_is_the_echo_in_either_order_and_only_then() {
+    assert_eq!(echoed(&[beat(0, true, "Just Chatting"), beat(1500, false, "just chatting")]), [1]);
+    assert_eq!(echoed(&[beat(1500, false, "Just Chatting"), beat(0, true, "Just Chatting")]), [0]);
+    // another game, past the window, a go-live that named no game: a real switch
+    assert!(echoed(&[beat(0, true, "Just Chatting"), beat(1500, false, "Elden Ring")]).is_empty());
+    assert!(echoed(&[beat(0, true, "Just Chatting"), beat(START_ECHO_MS + 1, false, "Just Chatting")]).is_empty());
+    assert!(echoed(&[beat(0, true, ""), beat(10, false, "Just Chatting")]).is_empty());
+    // away and back: the back-to-it switch has another line between it and the go-live
+    let rows =
+      [beat(0, true, "Just Chatting"), beat(30_000, false, "Elden Ring"), beat(60_000, false, "Just Chatting")];
+    assert!(echoed(&rows).is_empty());
+    assert!(echoed(&[]).is_empty());
   }
 
   #[test]
@@ -737,7 +832,8 @@ mod tests {
     let mut g = Gate::default();
     let mut switch = ev(Kind::Update, "Go", "Chess");
     switch.title = "opening theory".into();
-    assert_eq!(&*g.event(LATE, switch).unwrap().title, "");
+    assert!(g.event(LATE, switch).is_none(), "a switch waits a moment for a go-live it may echo");
+    assert_eq!(&*g.due(LATE + HOLD_MS)[0].title, "");
     // the held first-game switch drops it too
     let mut first = ev(Kind::Update, "Chess", "");
     first.channel = "x_q".into();

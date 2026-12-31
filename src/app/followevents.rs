@@ -1,4 +1,4 @@
-// which followed channels show their event lines (went live / switched to / went offline): the settings screen
+// which followed channels show their event lines (went live / switched / went offline): the settings screen
 // that manages them (a list screen, app/lists.rs `Kind::Follows`) and the row menu's "hide events from <channel>".
 // the SERVER holds the rule and applies it where follow events are sent (model/followevents.rs has the editing
 // half of it); this only edits the two account settings, one write at a time so two quick clicks can never land

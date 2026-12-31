@@ -459,6 +459,9 @@ pub struct App {
   live_asked: std::collections::HashSet<Box<str>>,
   // channels whose went-live line has shown and when, until they sign off (the socket and the poll both say it)
   told: std::collections::HashMap<(crate::model::message::Platform, Box<str>), i64>,
+  // the id each streamer's last went-live or switch line carried, so a line of theirs with none (a poll's, a switch's)
+  // names them with the same badges and paint (app/stream.rs stream_row)
+  stream_ids: std::collections::HashMap<(crate::model::message::Platform, Box<str>), Box<str>>,
   // this device's own twitch sign-in is reading who you follow that is live (net/followrows.rs): the followed list's
   // poll leaves twitch's game switches to it
   rows_twitch: bool,
@@ -851,6 +854,7 @@ impl App {
       modes: Default::default(),
       live_asked: Default::default(),
       told: Default::default(),
+      stream_ids: Default::default(),
       rows_twitch: false,
       train_rows: Default::default(),
       live: Default::default(),

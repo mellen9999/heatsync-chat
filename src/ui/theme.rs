@@ -14,26 +14,26 @@ pub const CUT_PAD_X: u16 = 4;
 // holds on a filled row as on a chat line, that 2px black (the site's brand-rows-site.css, the ext's 21-site-slots.css)
 pub const CUT_LEAD_X: u16 = 2;
 
-// slots in the store: the eight, zebra, dim, dim_stripe, the six fills (olive purple navy teal maroon green), mention
-const N: usize = 18;
+// slots in the store: the eight, zebra, dim, dim_stripe, the seven fills (olive purple navy teal maroon green stream), mention
+const N: usize = 19;
 const ZEBRA: usize = 8;
 const DIM: usize = 9;
 const DIM_STRIPE: usize = 10;
 const FILL: usize = 11;
-const MENTION: usize = 17;
+const MENTION: usize = 18;
 
 fn flat(t: &Theme) -> [u32; N] {
   let mut a = [0; N];
   a[..8].copy_from_slice(&t.base);
   (a[ZEBRA], a[DIM], a[DIM_STRIPE], a[MENTION]) = (t.zebra, t.dim, t.dim_stripe, t.mention);
-  a[FILL..FILL + 6].copy_from_slice(&t.fills);
+  a[FILL..FILL + 7].copy_from_slice(&t.fills);
   a
 }
 
 // heatsync's own values, spelled out so the store can start as a static; a test holds them to the engine
 const DEFAULT: [u32; N] = [
   0x000000, 0xffffff, 0xff0000, 0x00ff00, 0xffff00, 0x8888ff, 0xff00ff, 0x00ffff, 0x444444, 0x808080, 0xbcbcbc,
-  0x808000, 0x800080, 0x000080, 0x008080, 0x800000, 0x008000, 0x5f0000,
+  0x808000, 0x800080, 0x000080, 0x008080, 0x800000, 0x008000, 0x5f5f00, 0x5f0000,
 ];
 
 // one global in the app; a thread of its own in tests, so a test that sets a theme cannot recolour another
@@ -160,7 +160,7 @@ pub fn mention_bg() -> u32 {
 // filled rows (heatsync shared/brand/tokens.json `fills`, `labels`, `row`): a notification row is a solid fill
 // from the dim set, the dim twin of what it means. body text on one is the text colour; the label keeps `label_*`
 pub fn fill_olive() -> u32 {
-  store::get(FILL) // stream events
+  store::get(FILL) // stream notes: offline, hype, polls, predictions
 }
 pub fn fill_purple() -> u32 {
   store::get(FILL + 1) // new people, first messages
@@ -176,6 +176,13 @@ pub fn fill_maroon() -> u32 {
 }
 pub fn fill_green() -> u32 {
   store::get(FILL + 5) // a rule's green
+}
+// went live / switched (tokens fills.stream): yellow at the mention red's step, so the green and cyan words read
+pub fn fill_stream() -> u32 {
+  store::get(FILL + 6)
+}
+pub fn label_stream() -> u32 {
+  fg()
 }
 pub fn label_olive() -> u32 {
   yellow()
@@ -283,6 +290,7 @@ mod tests {
       ("teal", fill_teal()),
       ("maroon", fill_maroon()),
       ("green", fill_green()),
+      ("stream", fill_stream()),
     ] {
       assert_eq!(hex(&f[k]), mine, "fill {k}");
     }
@@ -295,6 +303,7 @@ mod tests {
       ("navy", label_navy()),
       ("teal", label_teal()),
       ("green", label_green()),
+      ("stream", label_stream()),
     ] {
       assert_eq!(label(k), mine, "label {k}");
     }

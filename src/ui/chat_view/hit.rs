@@ -421,7 +421,7 @@ impl ChatView {
       }
       let top = bottom - self.height_at(i, res);
       if y >= top && y < bottom {
-        // a stream line (went live, switched to) heads with the streamer's name: that name is them too
+        // a stream line (went live, switched) heads with the streamer's name: that name is them too
         let m = &self.rows[i].msg;
         let stream = m.kind == Kind::Event && !m.login.is_empty();
         if !m.kind.said() && !stream {

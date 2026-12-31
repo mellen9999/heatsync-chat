@@ -783,7 +783,7 @@
  "chat2.stream.raided_in": "{from} شنّ raid بـ {viewers} مشاهد",
  "chat2.stream.redeemed": "استبدل \"{title}\"",
  "chat2.stream.redeemed_cost": "استبدل \"{title}\" ({cost})",
- "chat2.stream.switched_to": "انتقل إلى {game}",
+ "chat2.stream.switched_to": "انتقل — {game}",
  "chat2.stream.went_live": "بدأ البث",
  "chat2.stream.went_live_game": "بدأ البث — {game}",
  "chat2.stream.went_offline": "انتهى البث",

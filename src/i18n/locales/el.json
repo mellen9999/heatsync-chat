@@ -763,7 +763,7 @@
  "chat2.stream.raided_in": "ο/η {from} έκανε raid με {viewers} θεατές",
  "chat2.stream.redeemed": "εξαργύρωσε \"{title}\"",
  "chat2.stream.redeemed_cost": "εξαργύρωσε \"{title}\" ({cost})",
- "chat2.stream.switched_to": "άλλαξε σε {game}",
+ "chat2.stream.switched_to": "άλλαξε — {game}",
  "chat2.stream.went_live": "ξεκίνησε live",
  "chat2.stream.went_live_game": "ξεκίνησε live — {game}",
  "chat2.stream.went_offline": "έγινε offline",

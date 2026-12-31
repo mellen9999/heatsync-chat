@@ -763,7 +763,7 @@
  "chat2.stream.raided_in": "{from} raidasi tänne {viewers} katsojan kanssa",
  "chat2.stream.redeemed": "lunasti \"{title}\"",
  "chat2.stream.redeemed_cost": "lunasti \"{title}\" ({cost})",
- "chat2.stream.switched_to": "vaihtoi peliin {game}",
+ "chat2.stream.switched_to": "vaihtoi — {game}",
  "chat2.stream.went_live": "aloitti livenä",
  "chat2.stream.went_live_game": "aloitti livenä — {game}",
  "chat2.stream.went_offline": "meni offline",

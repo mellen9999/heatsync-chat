@@ -870,6 +870,39 @@ impl ChatView {
     true
   }
 
+  // the switch lines of one channel that only echo its go-live line (model::stream_events::echoed) leave the list; how
+  // many went. the rows are read and rebuilt only when there is one
+  pub fn drop_start_echoes(&mut self, p: Platform, login: &str) -> usize {
+    let mine: Vec<usize> = (0..self.rows.len())
+      .filter(|&i| {
+        let m = &self.rows[i].msg;
+        m.platform == p && m.login.eq_ignore_ascii_case(login) && m.x.as_ref().is_some_and(|x| x.beat.is_some())
+      })
+      .collect();
+    if mine.len() < 2 {
+      return 0;
+    }
+    let beats: Vec<_> = mine
+      .iter()
+      .filter_map(|&i| {
+        let m = &self.rows[i].msg;
+        let (online, game) = m.x.as_ref()?.beat.clone()?;
+        Some(crate::model::stream_events::Beat { at: m.ts, online, game })
+      })
+      .collect();
+    let gone: HashSet<usize> = crate::model::stream_events::echoed(&beats).into_iter().map(|k| mine[k]).collect();
+    if gone.is_empty() {
+      return 0;
+    }
+    let kept: Vec<Message> =
+      self.rows.iter().enumerate().filter(|(i, _)| !gone.contains(i)).map(|(_, r)| r.msg.clone()).collect();
+    // the rebuild is a reload: what the reader has not seen yet stays counted
+    let (pending, unread) = (self.pending, self.unread);
+    self.reload(kept);
+    (self.pending, self.unread) = (pending, unread);
+    gone.len()
+  }
+
   // swap a line for a new version of itself (a vote landed, a send settled); the selection stays
   pub fn replace(&mut self, id: &str, m: Message) -> bool {
     let Some(i) = self.rows.iter().position(|r| &*r.msg.id == id) else { return false };

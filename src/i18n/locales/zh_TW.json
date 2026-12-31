@@ -758,7 +758,7 @@
  "chat2.stream.raided_in": "{from} 帶著 {viewers} 位觀眾突襲而來",
  "chat2.stream.redeemed": "兌換了「{title}」",
  "chat2.stream.redeemed_cost": "兌換了「{title}」（{cost}）",
- "chat2.stream.switched_to": "切換到 {game}",
+ "chat2.stream.switched_to": "切換 — {game}",
  "chat2.stream.went_live": "開播",
  "chat2.stream.went_live_game": "開播 — {game}",
  "chat2.stream.went_offline": "下播",

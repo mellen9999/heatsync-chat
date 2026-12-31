@@ -1,12 +1,12 @@
-// which followed channels show their event lines (went live / switched to / went offline), and for which games a
-// "switched to" line shows: the editing half of the site's shared/follow-event-filters.ts. the SERVER applies the
+// which followed channels show their event lines (went live / switched / went offline), and for which games a
+// "switched" line shows: the editing half of the site's shared/follow-event-filters.ts. the SERVER applies the
 // two account settings where it sends follow events, so every app obeys with no filter of its own; this file only
 // edits them, by the same rules the site's list and row menu use, so "show" and "hide" mean one thing everywhere.
 //
 //   followEventChannels = { mode, list }   mode 'all': every follow shows except the listed channels (new follows
 //                                          show); mode 'only': only the listed channels show (new follows stay
 //                                          hidden). the list is always the minority
-//   followEventGames = [names]             empty = every game; else a "switched to X" line shows only for these
+//   followEventGames = [names]             empty = every game; else a "switched — X" line shows only for these
 //
 // channel keys: a twitch login stays bare, any other platform is `platform/login`, always lowercase
 use serde_json::{Value, json};

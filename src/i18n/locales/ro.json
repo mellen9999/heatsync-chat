@@ -768,7 +768,7 @@
  "chat2.stream.raided_in": "{from} a venit în raid cu {viewers} spectatori",
  "chat2.stream.redeemed": "a răscumpărat \"{title}\"",
  "chat2.stream.redeemed_cost": "a răscumpărat \"{title}\" ({cost})",
- "chat2.stream.switched_to": "a trecut la {game}",
+ "chat2.stream.switched_to": "a schimbat — {game}",
  "chat2.stream.went_live": "a intrat live",
  "chat2.stream.went_live_game": "a intrat live — {game}",
  "chat2.stream.went_offline": "a ieșit din live",

@@ -211,27 +211,29 @@ fn a_followed_first_game_switch_is_held_then_a_stream_line() {
   assert!(st.gate.due(due - 1).is_empty());
   let lines = st.gate.due(due);
   assert_eq!(lines.len(), 1);
-  assert_eq!(&*lines[0].text, "[gamesdonequick] ◆ switched to Super Metroid");
+  assert_eq!(&*lines[0].text, "[gamesdonequick] ◆ switched — Super Metroid");
   assert_eq!(lines[0].tone, stream_events::Tone::Switch);
 }
 
-// a real switch of a followed channel (a game before it): a line at once, no wait for a go-live twin, and
+// a real switch of a followed channel (a game before it): a line once its short wait for a go-live twin is up, and
 // again inside a minute is the same news
 #[test]
-fn a_followed_real_game_switch_is_a_stream_line_at_once() {
+fn a_followed_real_game_switch_is_a_stream_line_after_the_wait_for_a_go_live_twin() {
   let (tx, rx) = std::sync::mpsc::channel();
   let out = Out::Pipe(tx);
   let mut st = State::default();
   st.gate.start(0);
   let v = json!({"type": "follow:stream:update", "platform": "twitch", "channel": "MrLammasc",
     "game": "Diablo II: Resurrected", "title": "t", "prevGame": "Just Chatting", "prevTitle": "t"});
-  dispatch(&v, &mut st, &out);
-  let lines: Vec<_> = rx.try_iter().filter_map(|e| if let NetEvent::Stream(l) = e { Some(l) } else { None }).collect();
+  assert!(dispatch(&v, &mut st, &out).is_none());
+  assert!(!rx.try_iter().any(|e| matches!(e, NetEvent::Stream(_))), "held for a go-live it could echo");
+  let due = st.gate.next_due().expect("the wait is timed");
+  let lines = st.gate.due(due);
   assert_eq!(lines.len(), 1);
-  assert_eq!(&*lines[0].text, "[mrlammasc] ◆ switched to Diablo II: Resurrected");
+  assert_eq!(&*lines[0].text, "[mrlammasc] ◆ switched — Diablo II: Resurrected");
   assert_eq!(lines[0].tone, stream_events::Tone::Switch);
   dispatch(&v, &mut st, &out);
-  assert!(!rx.try_iter().any(|e| matches!(e, NetEvent::Stream(_))), "the same switch twice is one line");
+  assert!(st.gate.due(due + 5_000).is_empty(), "the same switch twice is one line");
 }
 
 // a category set before going live, read off the channel's own page by a device with no heatsync login: a line even
@@ -255,9 +257,11 @@ fn a_switch_read_off_the_channels_page_is_a_line_even_with_a_tab_open() {
   dispatch(&frame(false, "Elden Ring", "Just Chatting"), &mut st, &out);
   assert!(!rx.try_iter().any(|e| matches!(e, NetEvent::Stream(_))), "the server's frame for a tab is the room's");
   dispatch(&frame(true, "Elden Ring", "Just Chatting"), &mut st, &out);
-  let lines: Vec<_> = rx.try_iter().filter_map(|e| if let NetEvent::Stream(l) = e { Some(l) } else { None }).collect();
+  let mut lines: Vec<_> =
+    rx.try_iter().filter_map(|e| if let NetEvent::Stream(l) = e { Some(l) } else { None }).collect();
+  lines.extend(st.gate.due(crate::util::time::now_ms() + 60_000)); // a switch waits a moment for a go-live twin
   assert_eq!(lines.len(), 1);
-  assert_eq!(&*lines[0].text, "[dansgaming] ◆ switched to Elden Ring");
+  assert_eq!(&*lines[0].text, "[dansgaming] ◆ switched — Elden Ring");
 }
 
 #[test]
@@ -312,7 +316,7 @@ fn follow_history_keeps_recent_switched_and_offline_rows_only() {
   assert_eq!(got.len(), 2);
   assert!(got[0].0 >= 120_000 && got[1].0 >= 60_000, "oldest first, at their own times");
   assert_eq!((got[0].1, got[0].2, got[0].3), ("[en_demo1] ◆ went offline", Some(0x00ff00), Some("99")));
-  assert_eq!(got[1].1, "[en_demo1] ◆ switched to Chess");
+  assert_eq!(got[1].1, "[en_demo1] ◆ switched — Chess");
   // bounded: 200 rows are read, no more
   let many: Vec<_> = (0..500).map(|_| row("follow:stream:offline", 1000)).collect();
   dispatch(&json!({"type": "follow:history", "events": many}), &mut st, &out);
@@ -1744,10 +1748,12 @@ fn the_devices_own_poll_makes_the_same_lines_as_the_servers_frames() {
   for f in &frames {
     assert!(dispatch(f, &mut st, &out).is_none());
   }
-  let lines: Vec<_> = rx.try_iter().filter_map(|e| if let NetEvent::Stream(l) = e { Some(l) } else { None }).collect();
+  let mut lines: Vec<_> =
+    rx.try_iter().filter_map(|e| if let NetEvent::Stream(l) = e { Some(l) } else { None }).collect();
+  lines.extend(st.gate.due(crate::util::time::now_ms() + 60_000)); // a switch waits a moment for a go-live twin
   let text: Vec<&str> = lines.iter().map(|l| &*l.text).collect();
-  assert_eq!(text, ["[alpha] ◆ switched to Go", "[beta] ◆ went live — Chess"]);
-  assert_eq!(lines[1].user_id.as_deref(), Some("11"));
+  assert_eq!(text, ["[beta] ◆ went live — Chess", "[alpha] ◆ switched — Go"]);
+  assert_eq!(lines[0].user_id.as_deref(), Some("11"));
   assert!(!followed_frame(&json!({"type": "message-deleted"})), "only the three follow frames are taken");
   assert!(!followed_frame(&json!({"type": "stream:online"})), "a room's frame is the server's alone");
 }

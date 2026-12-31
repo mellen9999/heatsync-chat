@@ -1352,7 +1352,10 @@ impl Tap {
 
   pub(crate) fn hear(&mut self, v: &Value) -> Vec<NetEvent> {
     dispatch(v, &mut self.st, &Out::Pipe(self.tx.clone()));
-    self.rx.try_iter().collect()
+    let mut heard: Vec<NetEvent> = self.rx.try_iter().collect();
+    // a recorded stream does not wait out a switch's moment for a go-live twin: it is told with the frame
+    heard.extend(self.st.gate.due(crate::util::time::now_ms() + 60_000).into_iter().map(NetEvent::Stream));
+    heard
   }
 }
 

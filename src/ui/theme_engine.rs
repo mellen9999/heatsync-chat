@@ -44,8 +44,8 @@ pub struct Theme {
   pub zebra: u32,
   pub dim: u32,
   pub dim_stripe: u32,
-  /// olive, purple, navy, teal, maroon, green
-  pub fills: [u32; 6],
+  /// olive, purple, navy, teal, maroon, green, stream (went live / switched)
+  pub fills: [u32; 7],
   pub mention: u32,
   pub mention_stripe: u32,
   pub name_ratio: f64,
@@ -244,6 +244,7 @@ pub fn derive(base: Base8) -> Theme {
     fill(cyan, cyan, FILL_LABEL_MIN_RATIO, FILL_K),
     fill(red, fg, FILL_FG_MIN_RATIO, FILL_K),
     fill(green, fg, FILL_FG_MIN_RATIO, FILL_K),
+    fill(yellow, fg, FILL_FG_MIN_RATIO, MENTION_K),
   ];
   Theme {
     base,
@@ -403,7 +404,7 @@ mod tests {
     assert_eq!(got.dim_stripe, b("dimStripe"), "{name}: dimStripe");
     assert_eq!(got.fg(), b("hoverBg"), "{name}: hoverBg");
     assert_eq!(got.bg(), b("hoverFg"), "{name}: hoverFg");
-    for (i, k) in ["olive", "purple", "navy", "teal", "maroon", "green"].iter().enumerate() {
+    for (i, k) in ["olive", "purple", "navy", "teal", "maroon", "green", "stream"].iter().enumerate() {
       assert_eq!(got.fills[i], hex(&want["fills"][k]), "{name}: fill {k}");
     }
     assert_eq!(got.mention, hex(&want["mention"]["bg"]), "{name}: mention bg");

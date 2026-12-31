@@ -25,7 +25,9 @@ pub(crate) fn emote_id(url: &str) -> String {
 }
 
 fn fill_name(bg: u32) -> &'static str {
-  if bg == theme::fill_olive() {
+  if bg == theme::fill_stream() {
+    "stream"
+  } else if bg == theme::fill_olive() {
     "olive"
   } else if bg == theme::fill_purple() {
     "purple"

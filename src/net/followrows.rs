@@ -1,4 +1,4 @@
-// "went live" and "switched to" rows for the channels you follow, with no heatsync account: the device's own twitch
+// "went live" and "switched" rows for the channels you follow, with no heatsync account: the device's own twitch
 // sign-in reads who is live at twitch (helix Get Followed Streams, the follows scope) and the difference from the
 // poll before is fed to the socket task as the same `follow:stream:*` frames heatsync's server sends a signed-in
 // socket (model::followrows). so routing to open tabs, the went-live hold, the switches and the followed list

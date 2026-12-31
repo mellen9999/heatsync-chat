@@ -303,7 +303,7 @@ fn a_filled_row_spaces_logo_badge_and_name_as_a_chat_line_does() {
       let want = spacing(&mut res, &plain);
       assert!((want.0 - two).abs() < 0.5, "scale {scale}: a chat line leaves 2px after the logo: {want:?}");
       assert!((want.1 - two).abs() < 0.5, "scale {scale}: and 2px before the name: {want:?}");
-      for (name, m) in [("filled chat row", &filled), ("went live", &event), ("switched to", &switched)] {
+      for (name, m) in [("filled chat row", &filled), ("went live", &event), ("switched", &switched)] {
         let got = spacing(&mut res, m);
         let tag = format!("scale {scale} badged {badged}: {name}");
         assert!(

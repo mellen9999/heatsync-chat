@@ -763,7 +763,7 @@
  "chat2.stream.raided_in": "{from} è arrivato in raid con {viewers} spettatori",
  "chat2.stream.redeemed": "ha riscattato \"{title}\"",
  "chat2.stream.redeemed_cost": "ha riscattato \"{title}\" ({cost})",
- "chat2.stream.switched_to": "è passato a {game}",
+ "chat2.stream.switched_to": "ha cambiato — {game}",
  "chat2.stream.went_live": "è andato live",
  "chat2.stream.went_live_game": "è andato live — {game}",
  "chat2.stream.went_offline": "è andato offline",

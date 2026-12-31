@@ -758,7 +758,7 @@
  "chat2.stream.raided_in": "{from}이(가) 시청자 {viewers}명과 레이드 옴",
  "chat2.stream.redeemed": "\"{title}\" 리딤",
  "chat2.stream.redeemed_cost": "\"{title}\" 리딤 ({cost})",
- "chat2.stream.switched_to": "{game}(으)로 변경",
+ "chat2.stream.switched_to": "변경 — {game}",
  "chat2.stream.went_live": "방송 시작",
  "chat2.stream.went_live_game": "라이브 시작 — {game}",
  "chat2.stream.went_offline": "방송 종료",

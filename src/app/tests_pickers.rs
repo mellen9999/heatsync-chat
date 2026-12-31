@@ -36,7 +36,7 @@ fn stream_lines_resolve_late() {
     name: ch.into(),
     color,
     user_id: None,
-    verb: "◆ switched to ".into(),
+    verb: "◆ switched — ".into(),
     game: game.into(),
     title: "".into(),
     train: None,

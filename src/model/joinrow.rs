@@ -85,7 +85,7 @@ mod tests {
   use super::*;
 
   fn line(p: Platform, ch: &str, tone: Tone, game: &str) -> Line {
-    let what = if tone == Tone::Online { format!("went live — {game}") } else { format!("switched to {game}") };
+    let what = if tone == Tone::Online { format!("went live — {game}") } else { format!("switched — {game}") };
     Line::new(p, ch, "", None, tone, &what)
   }
 

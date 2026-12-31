@@ -138,7 +138,7 @@ impl Tracker {
 }
 
 // one cycle's frames, the live list's and the channels' own pages': a category set before going live is read on the
-// same cycle that finds the stream, and it came first (the extension's order: "switched to X", then "went live — X").
+// same cycle that finds the stream, and it came first (the extension's order: "switched — X", then "went live — X").
 // so a switch to the game a channel went live with is told ahead of that go-live; every other frame keeps its place
 pub fn in_order(live: Vec<Value>, pages: Vec<Value>) -> Vec<Value> {
   let key = |f: &Value, k: &str| f.get(k).and_then(Value::as_str).unwrap_or("").to_string();

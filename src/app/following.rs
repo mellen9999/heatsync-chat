@@ -261,7 +261,7 @@ impl App {
       .collect()
   }
 
-  // the people live at the last answer and now on another game: one "switched to" line each. signed in, the server's
+  // the people live at the last answer and now on another game: one "switched" line each. signed in, the server's
   // `follow:stream:update` frame says it too, and may not reach this device (one frame, one socket): the list is a
   // second way to hear it, and a game already told (`Rows::tell`) is not told again. the account's own channel and game
   // choices apply here as the server applies them to a frame. twitch's go to the sign-in's own read (followrows.rs)
@@ -845,7 +845,7 @@ mod tests {
     assert!(t.iter().any(|n| n == "other") && !t.iter().any(|n| n == "newk"), "{t:?}");
   }
 
-  // signed out with follows kept on this device, the followed poll's game changes are "switched to" lines in the open
+  // signed out with follows kept on this device, the followed poll's game changes are "switched" lines in the open
   // tabs (the poll carries each stream's category); a first answer is a baseline and a signed-in account's are the
   // server's frames, so neither is drawn here; twitch's go to the sign-in's own read while it runs
   fn switch_rows(app: &App) -> Vec<String> {
@@ -860,7 +860,7 @@ mod tests {
           m.x.as_ref().map_or(String::new(), |x| x.tail.iter().map(|s| &*s.text).collect::<String>())
         )
       })
-      .filter(|s| s.contains("switched to"))
+      .filter(|s| s.contains("switched"))
       .collect()
   }
 
@@ -880,7 +880,7 @@ mod tests {
     app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Chess"))));
     let rows = switch_rows(&app);
     assert_eq!(rows.len(), 1, "{rows:?}");
-    assert!(rows[0].starts_with("newk") && rows[0].contains("switched to Chess"), "{rows:?}");
+    assert!(rows[0].starts_with("newk") && rows[0].contains("switched — Chess"), "{rows:?}");
     app.on_net(NetEvent::Following(Ok(live("newk", "kick", "Chess"))));
     assert_eq!(switch_rows(&app).len(), 1, "told once");
     // a stream that lost its category is no switch, and a hidden channel stays quiet

@@ -763,7 +763,7 @@
  "chat2.stream.raided_in": "{from} raidade in med {viewers} tittare",
  "chat2.stream.redeemed": "löste in \"{title}\"",
  "chat2.stream.redeemed_cost": "löste in \"{title}\" ({cost})",
- "chat2.stream.switched_to": "bytte till {game}",
+ "chat2.stream.switched_to": "bytte — {game}",
  "chat2.stream.went_live": "gick live",
  "chat2.stream.went_live_game": "gick live — {game}",
  "chat2.stream.went_offline": "gick offline",

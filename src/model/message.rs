@@ -167,6 +167,9 @@ pub struct Extra {
   // the go-live or switch row's own name (the row's `id` stays empty, as a live stream row's always was): a later
   // platform's telling of it finds the row by this and marks it where it stands (model::joinrow)
   pub row: Box<str>,
+  // a went-live (true) or switch (false) line of a stream, with the game it names in lowercase: what tells a switch
+  // that only echoes the go-live beside it (model::stream_events::echoed)
+  pub beat: Option<(bool, Box<str>)>,
   // the send id heatsync gave the line (`chat:origin`): rows of one send on several feeds share it
   pub send: Box<str>,
   // the twitch copy of this line's send folded into this row (another platform's copy stood): the row stands for

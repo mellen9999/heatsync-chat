@@ -768,7 +768,7 @@
  "chat2.stream.raided_in": "{from} הגיע ב-raid עם {viewers} צופים",
  "chat2.stream.redeemed": "מימש \"{title}\"",
  "chat2.stream.redeemed_cost": "מימש \"{title}\" ({cost})",
- "chat2.stream.switched_to": "עבר ל-{game}",
+ "chat2.stream.switched_to": "עבר — {game}",
  "chat2.stream.went_live": "עלה ללייב",
  "chat2.stream.went_live_game": "עלה ללייב — {game}",
  "chat2.stream.went_offline": "ירד מהלייב",

@@ -101,6 +101,27 @@ impl Rows {
     self.said.retain(|k, _| open(k));
   }
 
+  // a switch the server replays from history (`follow:history`): false when the channel was already told to be on that
+  // game, whatever the clock between the two says (the live line is on screen, a minute or an hour old). a game
+  // the book knows nothing of is learned, so the live frame for it that follows is the same news; one it already knows
+  // is never moved back to an older game
+  pub fn replayed(&mut self, l: &Line) -> bool {
+    let k: Key = (l.platform, l.channel.to_ascii_lowercase().into());
+    if l.tone != Tone::Switch || l.game.is_empty() {
+      return true;
+    }
+    match self.said.get(&k) {
+      Some(g) => !g.eq_ignore_ascii_case(&l.game),
+      None => {
+        if self.said.len() >= MAX_KEYS {
+          self.said.clear();
+        }
+        self.said.insert(k, l.game.clone());
+        true
+      }
+    }
+  }
+
   // a line about to be drawn, from any source: false when it is a switch to the game the channel is already told
   // to be on. a go-live names its game, a sign-off forgets it
   pub fn tell(&mut self, l: &Line) -> bool {
@@ -122,7 +143,7 @@ impl Rows {
     }
     match l.tone {
       Tone::Switch | Tone::Online if !l.game.is_empty() => {
-        if l.tone == Tone::Switch && self.said.get(&k).is_some_and(|g| *g == l.game) {
+        if l.tone == Tone::Switch && self.said.get(&k).is_some_and(|g| g.eq_ignore_ascii_case(&l.game)) {
           return false;
         }
         if self.said.len() >= MAX_KEYS && !self.said.contains_key(&k) {
@@ -167,7 +188,7 @@ mod tests {
     assert!(said(&mut r, &ask, &["x_q"], &[("x_q", "Doom")]).is_empty(), "nothing changed");
     assert_eq!(
       said(&mut r, &ask, &["x_q", "fo_one"], &[("x_q", "Heretic"), ("fo_one", "Chess")]),
-      ["[x_q] ◆ switched to Heretic", "[fo_one] ◆ went live — Chess"]
+      ["[x_q] ◆ switched — Heretic", "[fo_one] ◆ went live — Chess"]
     );
     // one short answer is not a sign-off; two are, and a later return is a new go-live
     assert!(said(&mut r, &ask, &["x_q"], &[("x_q", "Heretic")]).is_empty());
@@ -184,7 +205,7 @@ mod tests {
     said(&mut r, &["a_1"], &["a_1"], &[]);
     assert!(said(&mut r, &["a_1"], &["a_1"], &[("a_1", "Doom")]).is_empty(), "the game came a read late");
     assert!(said(&mut r, &["a_1"], &["a_1"], &[]).is_empty(), "no game named keeps the one held");
-    assert_eq!(said(&mut r, &["a_1"], &["a_1"], &[("a_1", "Quake")]), ["[a_1] ◆ switched to Quake"]);
+    assert_eq!(said(&mut r, &["a_1"], &["a_1"], &[("a_1", "Quake")]), ["[a_1] ◆ switched — Quake"]);
     // the server could not ask about it: not live is not what it said, so nothing counts as a miss
     let unknown: HashSet<Key> = [(Platform::Twitch, "a_1".into())].into();
     for _ in 0..5 {
@@ -236,6 +257,6 @@ mod tests {
     assert!(ask(&mut r, Platform::Kick, &[], &kg("")).is_empty(), "the first answer is the book");
     assert!(ask(&mut r, Platform::Twitch, &["asmon"], &HashMap::new()).is_empty(), "twitch's own book starts apart");
     assert_eq!(ask(&mut r, Platform::Kick, &["asmon"], &kg("Chess")), ["[asmon] ◆ went live — Chess"]);
-    assert_eq!(ask(&mut r, Platform::Kick, &["asmon"], &kg("Go")), ["[asmon] ◆ switched to Go"]);
+    assert_eq!(ask(&mut r, Platform::Kick, &["asmon"], &kg("Go")), ["[asmon] ◆ switched — Go"]);
   }
 }

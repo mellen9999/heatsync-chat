@@ -763,7 +763,7 @@
  "chat2.stream.raided_in": "{from} raidet inn med {viewers} seere",
  "chat2.stream.redeemed": "løste inn \"{title}\"",
  "chat2.stream.redeemed_cost": "løste inn \"{title}\" ({cost})",
- "chat2.stream.switched_to": "byttet til {game}",
+ "chat2.stream.switched_to": "byttet — {game}",
  "chat2.stream.went_live": "gikk live",
  "chat2.stream.went_live_game": "gikk live — {game}",
  "chat2.stream.went_offline": "gikk offline",

@@ -840,7 +840,7 @@ fn a_stream_line_s_name_answers_the_pointer_and_a_notice_does_not() {
   ev.login = "x_q".into();
   ev.nick = "x_q".into();
   ev.x = Some(Box::new(crate::model::message::Extra {
-    tail: vec![crate::model::message::Seg { text: " switched to fo_one".into(), ink: theme::cyan(), bold: false }]
+    tail: vec![crate::model::message::Seg { text: " switched — fo_one".into(), ink: theme::cyan(), bold: false }]
       .into(),
     ..Default::default()
   }));
@@ -3183,6 +3183,7 @@ fn brand_rows_each_wear_their_fill_and_plain_chat_none() {
     let x = m.extra();
     x.notice = n;
     x.opens = opens;
+    x.beat = (verb.starts_with("went live") || verb.starts_with("switched")).then(|| (opens, game.into()));
     x.tail = vec![
       Seg { text: format!(" {verb}").into(), ink: tone_ink, bold: false },
       Seg { text: game.into(), ink: theme::fg(), bold: false },
@@ -3208,7 +3209,8 @@ fn brand_rows_each_wear_their_fill_and_plain_chat_none() {
     said("plain", "ordinary chat"),
     said("plain", "ordinary chat again"),
     stream(theme::label_olive(), "went live \u{2014} ", "just chatting", Notice::Plain, true),
-    stream(theme::label_olive(), "switched to ", "minecraft", Notice::Plain, false),
+    stream(theme::label_olive(), "switched — ", "minecraft", Notice::Plain, false),
+    stream(theme::label_olive(), "went offline", "", Notice::Plain, false),
     stream(theme::label_purple(), "raided with 40 viewers", "", Notice::Raid, false),
     first,
     sub,
@@ -3228,8 +3230,8 @@ fn brand_rows_each_wear_their_fill_and_plain_chat_none() {
   }
   // a green rule (the second ink in rules::INKS)
   v.rows[n - 2].look = crate::model::filter::MARKED | 2 << 3;
-  let area = Rect::new(0, 0, 520, 460);
-  let mut c = Canvas::new(520, 460);
+  let area = Rect::new(0, 0, 520, 490);
+  let mut c = Canvas::new(520, 490);
   v.draw(&mut c, &mut res, area, area);
   crate::bench::dump(&c);
   let heights: Vec<i32> = v.rows.iter().map(|r| r.height).collect();
@@ -3244,7 +3246,8 @@ fn brand_rows_each_wear_their_fill_and_plain_chat_none() {
   let want = [
     None,
     None,
-    Some(theme::fill_olive()),
+    Some(theme::fill_stream()),
+    Some(theme::fill_stream()),
     Some(theme::fill_olive()),
     Some(theme::fill_purple()),
     Some(theme::fill_purple()),

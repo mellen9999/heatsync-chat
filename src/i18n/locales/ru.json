@@ -768,7 +768,7 @@
  "chat2.stream.raided_in": "{from} пришёл рейдом, зрителей: {viewers}",
  "chat2.stream.redeemed": "обмен \"{title}\"",
  "chat2.stream.redeemed_cost": "обмен \"{title}\" ({cost})",
- "chat2.stream.switched_to": "сменил игру на {game}",
+ "chat2.stream.switched_to": "сменил игру — {game}",
  "chat2.stream.went_live": "вышел в эфир",
  "chat2.stream.went_live_game": "вышел в эфир — {game}",
  "chat2.stream.went_offline": "ушёл из эфира",

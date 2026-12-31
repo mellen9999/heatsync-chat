@@ -41,11 +41,11 @@ fn headless_stream_everywhere() {
   app.on_stream(line("x_q"));
   assert_eq!(n(&app, fo_one), before.0 + 2);
   assert!(app.tabs[x_q].event && !app.tabs[fo_one].event);
-  // the terminal's look: name in its color, `● switched to Chess`, cyan dot and words, on the olive row (the went-live rows above are green)
+  // the terminal's look: name in its color, `● switched — Chess`, cyan dot and words, on the stream row (the went-live rows above are green)
   app.on_stream(Line {
     color: Some(0xff00ff),
     tone: Tone::Switch,
-    verb: "◆ switched to ".into(),
+    verb: "◆ switched — ".into(),
     game: "Chess".into(),
     ..line("fo_one")
   });
@@ -70,7 +70,7 @@ fn headless_stream_everywhere() {
   crate::bench::dump(&app.canvas);
 }
 
-// a went-live row and a switched-to row are one look, each drawn alone: the olive row, the dot, the label and
+// a went-live row and a switched-to row are one look, each drawn alone: the stream row, the dot, the label and
 // the game green for went live and cyan for a switch (never both), the title white (went live only), the name on
 // a black cutout
 //   cargo test -j2 --release a_went_live_row_and_a_switched_row_wear_one_look
@@ -90,7 +90,7 @@ fn a_went_live_row_and_a_switched_row_wear_one_look() {
     let (c, a) = (&app.canvas, app.chat_area());
     let probe = a.x + a.w * 3 / 4;
     let px: Vec<u32> = (a.y.max(0)..a.bottom())
-      .filter(|&y| c.px[(y * c.w + probe) as usize] == crate::ui::theme::fill_olive())
+      .filter(|&y| c.px[(y * c.w + probe) as usize] == crate::ui::theme::fill_stream())
       .flat_map(|y| (a.x..a.right()).map(move |x| c.px[(y * c.w + x) as usize]))
       .collect();
     px
@@ -105,9 +105,9 @@ fn a_went_live_row_and_a_switched_row_wear_one_look() {
   assert_eq!(sw.tone, Tone::Switch);
   let (a, b) = (rows(live), rows(sw));
   let (green, cyan) = (crate::ui::theme::green(), crate::ui::theme::cyan());
-  for (name, px, on, off) in [("went live", &a, green, cyan), ("switched to", &b, cyan, green)] {
-    assert!(!px.is_empty(), "{name}: the row is olive");
-    assert_eq!(near(px, crate::ui::theme::red()), 0, "{name}: no red (it does not read on olive)");
+  for (name, px, on, off) in [("went live", &a, green, cyan), ("switched", &b, cyan, green)] {
+    assert!(!px.is_empty(), "{name}: the row is the stream fill");
+    assert_eq!(near(px, crate::ui::theme::red()), 0, "{name}: no red (it does not read on the stream fill)");
     assert!(near(px, on) > 50, "{name}: the dot, the label and the game wear the row's colour");
     assert_eq!(near(px, off), 0, "{name}: none of the other row's colour");
     assert!(near(px, 0x000000) > 0, "{name}: the name sits on a black cutout");
@@ -166,7 +166,7 @@ fn headless_tab_ack() {
   let (feed, flood) = (at(&app, Kind::Feed), app.tabs.iter().position(|t| &*t.name == FLOOD_TAB).unwrap());
   let (mentions, whispers) = (at(&app, Kind::Mentions), at(&app, Kind::Whispers));
   app.select(feed);
-  app.say_line(flood, Message::system(0, Platform::Twitch, "switched to chess"), Tone::Switch);
+  app.say_line(flood, Message::system(0, Platform::Twitch, "switched — chess"), Tone::Switch);
   assert!(app.tabs[flood].event && app.tabs[flood].unread, "the news turns the tab yellow");
   // a mention lights the tab; looking on another client before it changes nothing, after it puts it out
   use crate::model::unseen::Surface;
