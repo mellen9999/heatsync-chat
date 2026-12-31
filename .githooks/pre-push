@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# once per push: the full test run, however many commits go. this is the only place the brand-token parity test
-# runs (it needs the site checkout; ci has none, so ci skips it). a changed Cargo.lock also gets the advisory check.
-# the windows run and the daily advisory check live in .github/workflows/nightly.yml and gate a release.
+# once per push. a push to main is gated by ci (fmt, clippy and the full test run on github's runners), so here it runs
+# only what ci cannot: the brand-token parity test (it needs the site checkout; ci has none, so ci skips it). a push to any
+# other branch gets no ci run, so it keeps the full local test run. HSC_FULL_PREPUSH=1 forces the full run for main too.
+# a changed Cargo.lock also gets the advisory check. the windows run and the daily advisory check live in
+# .github/workflows/nightly.yml and gate a release.
 set -e
 zero=0000000000000000000000000000000000000000
 files=""
-while read -r _ local_sha _ remote_sha; do
+only_main=1
+while read -r _ local_sha remote_ref remote_sha; do
   [ "$local_sha" = "$zero" ] && continue # a branch delete: nothing to test
+  [ "$remote_ref" = refs/heads/main ] || only_main=0
   if [ "$remote_sha" != "$zero" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
     range="$remote_sha..$local_sha"
   else
@@ -30,4 +34,9 @@ if printf '%s\n' "$files" | grep -qx 'Cargo.lock'; then
 fi
 
 # no HSC_PARITY_SKIP_OK here: a box without the site checkout fails loud, it does not skip the check
+if [ "$only_main" = 1 ] && [ "${HSC_FULL_PREPUSH:-}" != 1 ]; then
+  echo "pre-push: a push to main: ci runs the full test run, here only the parity check against the site checkout (HSC_FULL_PREPUSH=1 runs it all)"
+  cargo test --locked -q the_vendored_brand_tokens_equal_the_site_checkout_when_present
+  exit 0
+fi
 cargo test --release -q
