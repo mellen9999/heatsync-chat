@@ -206,7 +206,18 @@ impl<'a> Draft<'a> {
       })
       .collect();
     yours.sort();
-    Sent { text: s.sent, used: s.used, yours }
+    // the picture each used name went out as: the typed word and the word that shipped stand in the same place
+    let ref_of = |w: &str| match s.refs.get(w).or_else(|| s.refs.get(w.strip_suffix('0')?)) {
+      Some(law::Ref::Pic(e)) => Some(e.url.to_owned()),
+      _ => None,
+    };
+    let pics = (text.split_whitespace().zip(s.sent.split_whitespace()))
+      .filter_map(|(typed, shipped)| {
+        let used = s.used.iter().find(|u| *u == typed || typed.strip_suffix('0') == Some(u.as_str()))?;
+        Some((used.clone(), ref_of(shipped)?))
+      })
+      .collect();
+    Sent { text: s.sent, used: s.used, yours, pics }
   }
 
   // the same stores as the law's own types, for `law::offer`: built when tab is pressed, never per frame
@@ -311,6 +322,8 @@ pub struct Sent {
   pub text: String,
   // the distinct names you typed, of the emotes the line shipped as a picture
   pub used: Vec<String>,
+  // the pictures those names went out as: (word, address). a favorite among them is used
+  pub pics: Vec<(String, String)>,
   // the pictures the line carries that are only on this device: (word, address, overlay). a person with no account
   // files these for a ticket, so everyone else draws them
   pub yours: Carried,

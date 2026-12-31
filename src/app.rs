@@ -728,6 +728,8 @@ pub struct App {
   recents: Recents,
   // how often each emote gets picked: tab ranks by it
   frecency: Frecency,
+  // the pictures a line is leaving with: the favorites among them are noted as used once it has gone (emote.rs)
+  fav_used: Vec<(String, String)>,
   // tab-complete's catalog search: the newest ask's number, and what was taken from it (never read by chat)
   catalog_epoch: u32,
   // the built-in path prompt (no file dialog installed), and an upload or dialog in flight
@@ -1023,6 +1025,7 @@ impl App {
       gifs: Default::default(),
       recents: Recents::load(),
       frecency: Frecency::load(&Recents::load().names().map(Into::into).collect::<Vec<Box<str>>>(), now_ms()),
+      fav_used: Vec::new(),
       catalog_epoch: 0,
       prompt: None,
       path_seq: 0,

@@ -180,10 +180,12 @@ fn alt_f_pins_and_unpins_the_picked_tile() {
   assert_eq!(app.res.favorites.list().len(), 1, "kept here");
 }
 
+// the pins the file keeps for this machine only (pinned with no account, not taken by one yet)
 fn kept_names() -> Vec<String> {
   let t = crate::store::read(crate::emotes::favorites::DEVICE).unwrap_or_default();
-  let v: Value = serde_json::from_str(&t).unwrap_or(json!([]));
-  v.as_array().unwrap().iter().map(|r| r["name"].as_str().unwrap().to_owned()).collect()
+  let v: Value = serde_json::from_str(&t).unwrap_or(json!({}));
+  let rows = v["list"].as_array().cloned().unwrap_or_default();
+  rows.iter().filter(|r| r["l"] == true).map(|r| r["r"]["name"].as_str().unwrap().to_owned()).collect()
 }
 
 // no account: a pin is kept in a file, comes back at the next start, and is unpinned like any other
@@ -237,7 +239,7 @@ fn a_login_adds_the_pins_kept_here_to_the_account_and_a_refusal_keeps_them_here(
   app.on_net(NetEvent::Favorites(parse(&account()).unwrap()));
   assert_eq!(sent(&mut rx).len(), 1);
   app.on_net(NetEvent::FavoritesSaved(true));
-  assert!(crate::store::read(crate::emotes::favorites::DEVICE).is_none(), "its own now: the file goes");
+  assert!(kept_names().is_empty(), "its own now: nothing is kept for this machine only");
   assert!(app.tabs[app.active].view.msgs().any(|m| m.body.contains("1 favorites moved")));
   // and it leaves with the login like the rest of the account's list
   app.on_net(NetEvent::Me(None));
@@ -272,27 +274,76 @@ fn the_emote_menu_pins_the_picture_clicked() {
   assert!(!app.res.favorites.has("zqPog", &stv("OTHER", "1x")), "another zqPog is not the favorite");
 }
 
-// an account whose list is already full: nothing can go up, the pin stays here beside it, and the line says so once
+// an account whose copy is already 32 newer pins: nothing can come in, nothing is sent, and the pin made here stays on
+// this machine beside it (up to 300 are kept), with no "full" and no line about it
 #[test]
-fn pins_the_account_has_no_room_for_stay_here_and_the_line_says_so_once() {
+fn a_pin_the_accounts_copy_has_no_room_for_stays_here_and_nothing_is_said() {
   let (mut app, mut rx) = app();
   app.me = None;
   app.toggle_picker();
   let at = tiles(&app).iter().position(|t| t.1 == "zqAaa").unwrap();
   app.picker.as_mut().unwrap().sel = at;
   alt_f(&mut app);
+  // the account's pins are newer than this one
+  std::thread::sleep(std::time::Duration::from_millis(3));
   app.me = Some(me());
   let full: Vec<Value> = (0..32)
     .map(|i| json!({ "name": format!("full{i}"), "url": stv(&format!("ID{i:02}"), "2x"), "provider": "7tv" }))
     .collect();
   app.on_net(NetEvent::Favorites(parse(&Value::Array(full.clone())).unwrap()));
-  assert!(sent(&mut rx).is_empty(), "nothing fits: nothing is sent");
-  let said = |app: &App| app.tabs[app.active].view.msgs().filter(|m| m.body.contains("stay on this device")).count();
-  assert_eq!(said(&app), 1);
+  assert!(sent(&mut rx).is_empty(), "the copy would be the same 32: nothing is sent");
   assert_eq!(app.res.favorites.list().len(), 33, "shown beside the account's list");
+  assert!(
+    app.tabs[app.active].view.msgs().all(|m| !m.body.contains("stay on this device") && !m.body.contains("full"))
+  );
   app.on_net(NetEvent::Favorites(parse(&Value::Array(full)).unwrap()));
-  assert_eq!(said(&app), 1, "once, not at every reload");
-  assert_eq!(kept_names(), ["zqAaa"]);
+  assert_eq!(app.res.favorites.list().len(), 33, "and it stays through the next reload");
+  // pinned again from here past 32: the account is sent its newest 32, this machine keeps all 34
+  if app.picker.is_none() {
+    app.toggle_picker();
+  }
+  let at = tiles(&app).iter().position(|t| t.1 == "zqPogU").unwrap();
+  app.picker.as_mut().unwrap().sel = at;
+  alt_f(&mut app);
+  let got = sent(&mut rx);
+  assert_eq!(got.len(), 1);
+  assert_eq!(got[0].as_array().unwrap().len(), 32);
+  assert_eq!(got[0][31]["name"], "zqPogU", "the new pin is last");
+  assert_eq!(app.res.favorites.list().len(), 34);
+}
+
+// a line that goes out with a favorite in it counts it as used: after the send, and the account hears of it only when
+// an older favorite came back into its copy of 32
+#[test]
+fn a_sent_line_uses_the_favorites_in_it_and_never_slows_the_send() {
+  let (mut app, mut rx) = app();
+  app.on_net(NetEvent::Me(Some(me())));
+  let list: Vec<Value> = (0..40)
+    .map(|i| json!({ "name": format!("zqF{i:02}"), "url": stv(&format!("F{i:02}"), "2x"), "provider": "7tv", "id": format!("F{i:02}") }))
+    .collect();
+  // the account holds 32; 8 more are pinned here after them, so the 8 oldest are in this machine's list only
+  app.on_net(NetEvent::Favorites(parse(&Value::Array(list[8..].to_vec())).unwrap()));
+  std::thread::sleep(std::time::Duration::from_millis(3));
+  for i in 0..8 {
+    app.fav_toggle(&format!("zqF{i:02}"), &stv(&format!("F{i:02}"), "2x"), false);
+    app.on_net(NetEvent::FavoritesSaved(true));
+  }
+  let _ = sent(&mut rx);
+  assert_eq!(app.res.favorites.list().len(), 40);
+  std::thread::sleep(std::time::Duration::from_millis(3));
+  let pic = |i: usize| (format!("zqF{i:02}"), stv(&format!("F{i:02}"), "2x"));
+  app.fav_used = vec![pic(30)];
+  app.favorites_used();
+  assert!(sent(&mut rx).is_empty(), "it was in the copy already: a clock moved, nothing is sent");
+  std::thread::sleep(std::time::Duration::from_millis(3));
+  app.fav_used = vec![pic(8)];
+  app.favorites_used();
+  let got = sent(&mut rx);
+  assert_eq!(got.len(), 1, "an old favorite came back into the copy");
+  let names: Vec<&str> = got[0].as_array().unwrap().iter().map(|r| r["name"].as_str().unwrap()).collect();
+  assert_eq!(names.len(), 32);
+  assert!(names.contains(&"zqF08") && !names.contains(&"zqF09"), "the one used longest ago made room");
+  assert_eq!(app.res.favorites.list().len(), 40, "nothing was lost");
 }
 
 // a tile has the emote menu a line's emote has, the pin first; alt-m reaches it from the keyboard, a right-click on

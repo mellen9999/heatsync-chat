@@ -292,14 +292,14 @@ impl App {
     use crate::emotes::favorites::Toggle;
     {
       // no account: the pin is kept on this machine, and goes to the account at a login
+      let now = crate::util::time::now_ms() as u64;
       let res = if self.me.is_none() {
-        self.res.favorites.toggle_here(name, url, zero_width)
+        self.res.favorites.toggle_here(name, url, zero_width, now)
       } else {
-        self.res.favorites.toggle(name, url, zero_width)
+        self.res.favorites.toggle(name, url, zero_width, now)
       };
       match res {
         Toggle::Nope => return,
-        Toggle::Full => self.say(t("app.emote.pin_full")),
         Toggle::Here(pinned) => {
           self.say(f(if pinned { "app.emote.pinned" } else { "app.emote.unpinned" }, &[("name", name)]));
           self.favorites_changed();
@@ -331,28 +331,37 @@ impl App {
     self.wake();
   }
 
-  // the pins kept on this machine are written down when they change (and the file goes when none are left)
+  // the list kept on this machine is written down when it changes (and the file goes when nothing is left). later, on
+  // the store's own thread: the ui never waits on a disk
   pub(super) fn favorites_persist(&mut self) {
     let Some(kept) = self.res.favorites.take_device() else { return };
     if kept.is_empty() {
       crate::store::remove(crate::emotes::favorites::DEVICE);
     } else {
-      let _ = crate::store::write(crate::emotes::favorites::DEVICE, &serde_json::Value::Array(kept).to_string());
+      crate::store::write_later(crate::emotes::favorites::DEVICE, &kept);
     }
   }
 
-  // the account's list is here: the pins kept on this machine go up as far as it has room, once per login. the
-  // ones it has no room for stay here beside its list, and the line says so
+  // a line has left with these pictures: each favorite among them is used now. after the send, never on a keystroke;
+  // the account hears of it only when an older favorite came back into its copy of 32
+  pub(super) fn favorites_used(&mut self) {
+    let pics = std::mem::take(&mut self.fav_used);
+    if pics.is_empty() {
+      return;
+    }
+    if let Some(list) = self.res.favorites.note_used(&pics, crate::util::time::now_ms() as u64) {
+      self.net.send(Cmd::Emote(EmoteCmd::Favorites(list)));
+    }
+    self.favorites_persist();
+  }
+
+  // the account's list is here: the pins kept on this machine join it and go up, once per login
   pub(super) fn favorites_offer(&mut self) {
     if self.res.favorites.offered() {
       return;
     }
     if let Some(list) = self.res.favorites.promote() {
       self.net.send(Cmd::Emote(EmoteCmd::Favorites(list)));
-    }
-    let n = self.res.favorites.left_over();
-    if n > 0 && self.res.favorites.offered() {
-      self.say(f("app.emote.favs_stay", &[("n", &n.to_string())]));
     }
   }
 

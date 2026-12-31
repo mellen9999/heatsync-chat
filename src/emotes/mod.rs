@@ -6,6 +6,7 @@
 pub mod block;
 pub mod draft;
 pub mod entitle;
+pub mod fav_lru;
 pub mod favorites;
 pub mod fold;
 pub mod history;
@@ -23,6 +24,8 @@ pub mod say;
 pub mod source;
 #[cfg(test)]
 mod tests_cw;
+#[cfg(test)]
+mod tests_fav_lru;
 #[cfg(test)]
 mod tests_fold;
 #[cfg(test)]

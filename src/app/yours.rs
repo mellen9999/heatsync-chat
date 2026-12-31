@@ -126,6 +126,7 @@ impl App {
     for name in &sent.used {
       self.frecency.record(name, now);
     }
+    self.fav_used = sent.pics;
     if self.res.yours.is_empty() { (text, Vec::new()) } else { (sent.text, sent.yours) }
   }
 
@@ -228,10 +229,11 @@ impl App {
   // a pin with no line of its own (a code can pin thirty); 1 when it took
   fn pin_quiet(&mut self, name: &str, url: &str, zero_width: bool) -> usize {
     use crate::emotes::favorites::Toggle;
+    let now = now_ms() as u64;
     let res = if self.me.is_none() {
-      self.res.favorites.toggle_here(name, url, zero_width)
+      self.res.favorites.toggle_here(name, url, zero_width, now)
     } else {
-      self.res.favorites.toggle(name, url, zero_width)
+      self.res.favorites.toggle(name, url, zero_width, now)
     };
     match res {
       Toggle::Here(true) => 1,

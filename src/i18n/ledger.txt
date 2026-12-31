@@ -119,13 +119,11 @@ app.emote.copied	2357602e	13a86fa2
 app.emote.copy	a8b8d8a7	76a6e232
 app.emote.copy_url	5db3d3bc	7f627dd9
 app.emote.favs_moved	2cd913c2	503e2d90
-app.emote.favs_stay	ccef83a3	e3382adc
 app.emote.open_7tv	ecbd0f45	17636119
 app.emote.open_bttv	a6b68afa	09651482
 app.emote.open_ffz	92b9b23c	7c6f8b5c
 app.emote.page	c293317a	4fc2648b
 app.emote.pin	98ecac74	8cbd6c42
-app.emote.pin_full	b65f1121	dee1d0d1
 app.emote.pinned	a68b0d7a	ac7ebfb0
 app.emote.remove	db9215fd	95b7649d
 app.emote.removing	87e8cfd1	6d1d94a9

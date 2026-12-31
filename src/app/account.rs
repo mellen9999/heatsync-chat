@@ -174,6 +174,9 @@ impl App {
     if self.me.is_none() {
       return self.say(t("app.account.not_logged_in_hint"));
     }
+    // the account's records leave this machine with the login (what was pinned with no account stays)
+    self.res.favorites.forget_account();
+    self.favorites_changed();
     self.net.send(Cmd::Logout);
   }
 }

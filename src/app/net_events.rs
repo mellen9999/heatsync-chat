@@ -954,8 +954,9 @@ impl App {
         if me.is_none() || (switched && self.me.is_some()) {
           self.mentions_forget();
         }
-        // the favorites are the account's: logged out, or another account, they are not the next one's
-        if (me.is_none() || switched) && self.res.favorites.clear() {
+        // the favorites are the account's: logged out, or another account, they are not the next one's (what this
+        // machine pinned with no account stays; the account's own wait for its login)
+        if self.res.favorites.sign(me.as_ref().map(|m| &*m.username)) {
           self.favorites_changed();
         }
         if me.is_none() || switched {
@@ -1173,7 +1174,7 @@ impl App {
         self.wake();
       }
       NetEvent::Favorites(list) => {
-        if self.me.is_some() && self.res.favorites.adopt(list) {
+        if self.me.is_some() && self.res.favorites.adopt(list, now_ms() as u64) {
           self.favorites_changed();
         }
         // pins kept on this machine go to the account, as many as it has room for

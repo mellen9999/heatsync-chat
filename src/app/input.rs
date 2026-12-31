@@ -116,6 +116,7 @@ impl App {
   // after a send or local command: fresh undo history
   pub(super) fn after_send(&mut self) {
     self.sent_save();
+    self.favorites_used();
     self.vi.reset();
     if self.set.vi && self.mode == Mode::Insert {
       self.vi.begin_insert(&self.line);
