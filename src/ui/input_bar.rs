@@ -640,8 +640,11 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
     let ink = if *lit { theme::bg() } else { theme::dim() };
     c.fill(Rect::new(q.x, q.y + q.h / 2, q.w, 1).intersect(area), ink);
   }
+  // an empty box draws no caret (nothing typed, nothing composing): it comes back on the first character, a paste or a
+  // restored draft. its place is still returned above, for the input method and for where the first letter lands
+  let empty = b.line.text.is_empty() && b.preedit.is_empty();
   match b.mode {
-    _ if b.blur => {}
+    _ if b.blur || empty => {}
     Mode::Insert => {
       let r = Rect::new(x, y, CURSOR_W, h).intersect(area);
       if !r.is_empty() {
@@ -765,9 +768,9 @@ mod tests {
       b.hint = hint;
       let mut c = Canvas::new(400, 40);
       let (caret, _, _) = draw(&mut c, &mut t, &mut imgs, area, &b);
-      assert!(caret.x >= 1, "{hint}: the caret is still inside the box");
+      assert!(caret.x >= 1, "{hint}: the caret's place is still inside the box");
       let blank = c.px[(caret.y * c.w + caret.x - 1) as usize];
-      assert_eq!(drawn(&c, caret, blank), (caret.w * caret.h) as usize, "{hint}: the caret is whole");
+      assert_eq!(drawn(&c, caret, blank), 0, "{hint}: an empty box draws no caret");
       let after = Rect::new(caret.right(), caret.y, 1, caret.h);
       assert_eq!(drawn(&c, after, blank), 0, "{hint}: an empty column between the caret and the first letter");
       let ink = Rect::new(caret.right() + 1, caret.y, 12, caret.h);
@@ -779,6 +782,43 @@ mod tests {
     let mut c = Canvas::new(400, 40);
     let (at_start, _, _) = draw(&mut c, &mut t, &mut imgs, area, &bar(&line, &logo, None));
     assert_eq!(at_start.x, theme::PAD_X as i32, "typed text: the caret is at the text's origin");
+  }
+
+  // nothing typed, no caret: an empty box shows none in either mode, with or without a hint; the first character, a
+  // paste or a restored draft brings it back, on the letter's own edge, and the caret's place never moves
+  #[test]
+  fn an_empty_box_draws_no_caret_and_the_first_character_brings_it_back() {
+    let mut t = Text::new(1.0);
+    let logo = Logo::new(0);
+    let mut imgs = Images::new(1.0);
+    let area = Rect::new(0, 0, 400, 40);
+    for mode in [Mode::Insert, Mode::Normal] {
+      for hint in ["", "message"] {
+        let empty = Line::default();
+        let mut b = bar(&empty, &logo, None);
+        (b.mode, b.hint) = (mode, hint);
+        let mut c = Canvas::new(400, 40);
+        let (place, _, _) = draw(&mut c, &mut t, &mut imgs, area, &b);
+        assert_eq!(inked(&c, place, theme::fg()), 0, "{mode:?} {hint:?}: no caret in an empty box");
+        assert!(!place.is_empty(), "{mode:?} {hint:?}: its place is still given");
+        // typed (a key, a paste or a restored draft all arrive as text in the line): the caret is drawn
+        let mut line = typed(3);
+        line.cursor = line.text.len();
+        let mut b = bar(&line, &logo, None);
+        b.mode = mode;
+        let mut c = Canvas::new(400, 40);
+        let (place, _, _) = draw(&mut c, &mut t, &mut imgs, area, &b);
+        assert!(inked(&c, place, theme::fg()) > 0, "{mode:?}: a caret once there is text");
+      }
+    }
+    // the caret's place does not jump when the first character lands
+    let mut c = Canvas::new(400, 40);
+    let empty = Line::default();
+    let (before, _, _) = draw(&mut c, &mut t, &mut imgs, area, &bar(&empty, &logo, None));
+    let mut one = typed(1);
+    one.cursor = 0;
+    let (start, _, _) = draw(&mut c, &mut t, &mut imgs, area, &bar(&one, &logo, None));
+    assert_eq!((before.x, before.y), (start.x, start.y), "the caret stands where the first letter starts");
   }
 
   // what you type is what is sent: a chip is chat's picture at chat's height, and the bar holds it whole
