@@ -131,6 +131,36 @@ pub fn canonical(url: &str) -> String {
   }
 }
 
+// a file heatsync hosts itself (an emote someone uploaded): the site's own address or its cdn mirror, under /uploads/
+pub fn own_upload(url: &str) -> bool {
+  let Some(h) = host(url) else { return false };
+  let rest = &url[8 + h.len()..];
+  matches!(h.to_ascii_lowercase().as_str(), "heatsync.org" | "cdn.heatsync.org") && rest.starts_with("/uploads/")
+}
+
+// our own server's copy of the original file behind one of our uploads (the cdn mirror's copy or one of its smaller
+// `-1x`..`-4x` sizes): the cdn follows a new file minutes late, the original is on heatsync.org at once. None for
+// any other address, and for the original itself
+pub fn own_original(url: &str) -> Option<String> {
+  if !own_upload(url) {
+    return None;
+  }
+  let h = host(url)?;
+  let path = &url[8 + h.len() + "/uploads/".len()..];
+  let name = path.split(['?', '#']).next()?;
+  let (stem, ext) = name.rsplit_once('.')?;
+  let id = match stem.rsplit_once('-') {
+    Some((id, "1x" | "2x" | "3x" | "4x")) => id,
+    _ => stem,
+  };
+  let ok = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-');
+  if !ok(id) || !ok(ext) {
+    return None;
+  }
+  let original = format!("https://heatsync.org/uploads/{id}.{ext}");
+  (original != url).then_some(original)
+}
+
 pub fn allowed(url: &str) -> bool {
   if url.len() > MAX_URL || url.bytes().any(|b| b.is_ascii_control() || b == b' ') {
     return false;
@@ -151,6 +181,45 @@ mod tests {
     assert_eq!(canonical(&format!("{b}/2x_static.avif?v=1")), format!("{b}/2x_static.webp?v=1"));
     for same in [format!("{b}/1x.webp"), format!("{b}/9x.avif"), "https://x.example/1x.avif".into(), b.to_string()] {
       assert_eq!(canonical(&same), same);
+    }
+  }
+
+  #[test]
+  fn our_own_uploads_are_the_site_and_its_mirror_under_uploads() {
+    assert!(own_upload("https://cdn.heatsync.org/uploads/a.webp"));
+    assert!(own_upload("https://heatsync.org/uploads/emotes/u.webp"));
+    assert!(own_upload("https://CDN.HeatSync.org/uploads/a.webp?v=2"));
+    for no in [
+      "https://cdn.heatsync.org/emotes/a.webp",
+      "https://cdn.heatsync.org.evil.com/uploads/a.webp",
+      "https://cdn.7tv.app/uploads/a.webp",
+      "http://cdn.heatsync.org/uploads/a.webp",
+      "https://cdn.heatsync.org",
+    ] {
+      assert!(!own_upload(no), "{no}");
+    }
+  }
+
+  #[test]
+  fn the_original_on_our_server_stands_behind_every_copy_of_an_upload() {
+    let o = Some("https://heatsync.org/uploads/abc_1-Z.webp".to_string());
+    for u in [
+      "https://cdn.heatsync.org/uploads/abc_1-Z.webp",
+      "https://cdn.heatsync.org/uploads/abc_1-Z-2x.webp",
+      "https://heatsync.org/uploads/abc_1-Z-1x.webp",
+      "https://cdn.heatsync.org/uploads/abc_1-Z-4x.webp?v=2",
+    ] {
+      assert_eq!(own_original(u), o, "{u}");
+    }
+    for u in [
+      "https://heatsync.org/uploads/abc_1-Z.webp",
+      "https://cdn.7tv.app/emote/x/1x.webp",
+      "https://cdn.heatsync.org/emotes/a.webp",
+      "https://cdn.heatsync.org.evil.test/uploads/a.webp",
+      "https://cdn.heatsync.org/uploads/a/b.webp",
+      "https://cdn.heatsync.org/uploads/.webp",
+    ] {
+      assert_eq!(own_original(u), None, "{u}");
     }
   }
 

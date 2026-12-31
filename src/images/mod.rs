@@ -6,7 +6,7 @@ pub mod svg;
 pub mod url;
 
 use std::collections::HashMap;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use crate::ui::res::EMOTE_PX;
 use decode::Decoded;
@@ -75,6 +75,8 @@ pub struct Images {
   swept_ms: u64,
   // a failed picture was given another chance since the app last asked
   revived: bool,
+  // ms since epoch when the soonest failed upload of ours is due another go (`OWN_WAITS_MS`)
+  own_due: Option<u64>,
 }
 
 pub const DEFAULT_CAP: usize = 24 << 20;
@@ -84,8 +86,28 @@ const SWEEP_MS: u64 = 10_000;
 // a picture that failed (offline, a 5xx, a bad file) is tried again after this, doubling each time it
 // fails again, up to 8×: 2, 4, 8, 16 minutes
 const RETRY_FAILED_MS: u64 = 120_000;
+// a new upload is advertised seconds (sometimes a minute) before the cdn mirror has its file, so its first load
+// answers 404. a failed picture of ours is asked for again after each of these, then by the wait above
+const OWN_WAITS_MS: [u64; 4] = [2_000, 5_000, 15_000, 45_000];
+// `fails` of an upload our own server answered 404 for: taken down, never asked for again
+const GONE: u8 = u8::MAX;
 // a picture nobody has drawn or asked for in this long (and holding no frames) gives its slot back
 const RECYCLE_MS: u64 = 30 * 60_000;
+
+// how long after its `fails`th failure a picture waits to be asked for again: ours (a mirror that has not synced a
+// new file yet) 2s, 5s, 15s, 45s, then like any other; the rest 2, 4, 8, 16 minutes
+fn retry_wait(url: &str, fails: u8) -> u64 {
+  let n = fails.max(1) as usize - 1;
+  if !url::own_upload(url) {
+    return RETRY_FAILED_MS << n.min(3);
+  }
+  OWN_WAITS_MS.get(n).copied().unwrap_or_else(|| RETRY_FAILED_MS << (n - OWN_WAITS_MS.len()).min(3))
+}
+
+// the wait after a failure of ours that is still inside the quick tries
+fn own_wait(url: &str, fails: u8) -> Option<u64> {
+  (url::own_upload(url) && (1..=OWN_WAITS_MS.len() as u8).contains(&fails)).then(|| OWN_WAITS_MS[fails as usize - 1])
+}
 
 impl Images {
   pub fn new(scale: f32) -> Self {
@@ -101,6 +123,7 @@ impl Images {
       wanted: Vec::new(),
       swept_ms: 0,
       revived: false,
+      own_due: None,
     }
   }
 
@@ -432,10 +455,18 @@ impl Images {
         s.state = State::Idle;
         true
       }
-      Err(_) => {
+      Err(e) => {
         s.state = State::Failed;
         s.fails = s.fails.saturating_add(1);
+        // our own server has no such file (the one answer that is final: it was taken down): never asked again
+        if url::own_upload(&s.url) && e == "http 404" {
+          s.fails = GONE;
+        }
         s.failed_ms = self.epoch.elapsed().as_millis() as u64;
+        if let Some(w) = own_wait(&s.url, s.fails) {
+          let at = s.failed_ms + w;
+          self.own_due = Some(self.own_due.map_or(at, |d| d.min(at)));
+        }
         // rows that laid out the picture's slot take the name's width instead
         true
       }
@@ -454,6 +485,29 @@ impl Images {
     self.sweep(now)
   }
 
+  // when the soonest failed upload of ours is due another go: the loop wakes for it
+  pub fn own_due(&self) -> Option<Instant> {
+    self.own_due.map(|ms| self.epoch + Duration::from_millis(ms))
+  }
+
+  // the failed uploads of ours whose wait is up go back to idle. a picture asked for again only when a row draws
+  // it, so one nobody draws (a row scrolled away, another tab) costs no request and no more waiting
+  pub fn own_tick(&mut self) {
+    let now = self.now_ms();
+    let mut next: Option<u64> = None;
+    for s in self.slots.iter_mut().filter(|s| s.live && matches!(s.state, State::Failed)) {
+      let Some(w) = own_wait(&s.url, s.fails) else { continue };
+      let at = s.failed_ms + w;
+      if at <= now {
+        s.state = State::Idle;
+        self.revived = true;
+      } else {
+        next = Some(next.map_or(at, |n| n.min(at)));
+      }
+    }
+    self.own_due = next;
+  }
+
   // true once if a failed picture was given another chance (rows that left it out must lay out again)
   pub fn take_revived(&mut self) -> bool {
     std::mem::take(&mut self.revived)
@@ -465,7 +519,7 @@ impl Images {
       if !s.live {
         continue;
       }
-      if matches!(s.state, State::Failed) && now >= s.failed_ms + (RETRY_FAILED_MS << (s.fails.max(1) - 1).min(3)) {
+      if matches!(s.state, State::Failed) && s.fails != GONE && now >= s.failed_ms + retry_wait(&s.url, s.fails) {
         s.state = State::Idle;
         self.revived = true;
       }
@@ -584,6 +638,105 @@ mod tests {
     }
     im.sweep(RETRY_FAILED_MS * 8);
     assert!(!im.failed(id));
+  }
+
+  const UP: &str = "https://cdn.heatsync.org/uploads/abc.webp";
+
+  // the picture asked for once more, and answered: a 404 from the mirror, or the file
+  fn ask_and_answer(im: &mut Images, id: ImgId, res: Result<(), &str>) {
+    im.want(id);
+    let asked = im.take_wanted();
+    assert_eq!(asked.len(), 1, "it was asked for");
+    let h = asked[0].2;
+    im.loaded(id, h, res.map(|_| one_px()).map_err(String::from));
+  }
+
+  fn one_px() -> Decoded {
+    Decoded { w: 4, h: 4, frames: vec![decode::Frame { rgba: vec![7; 64].into(), delay_ms: 0 }] }
+  }
+
+  #[test]
+  fn a_new_upload_that_fails_first_is_drawn_when_asked_again_with_no_tab_switch() {
+    let mut im = Images::new(1.0);
+    let id = im.id(UP, 32);
+    ask_and_answer(&mut im, id, Err("http 503"));
+    assert!(im.failed(id));
+    let due = im.own_due().expect("a wait is set");
+    assert_eq!(due, im.epoch + Duration::from_millis(im.slots[id as usize].failed_ms + 2_000));
+    // not before its time: nothing is revived
+    im.own_tick();
+    assert!(im.failed(id) && !im.take_revived());
+    // 2s on, the loop's tick: it is idle again, the app is told, and the next draw asks for it
+    im.slots[id as usize].failed_ms = 0;
+    im.epoch -= Duration::from_millis(2_000);
+    im.own_tick();
+    assert!(!im.failed(id) && im.take_revived());
+    assert!(im.frame(id).is_none(), "asked, not here yet");
+    let h = im.take_wanted()[0].2;
+    // the mirror has it now
+    im.loaded(id, h, Ok(one_px()));
+    assert!(im.ready(id) && im.frame(id).is_some(), "drawn");
+    assert_eq!(im.slots[id as usize].fails, 0);
+  }
+
+  #[test]
+  fn an_upload_our_own_server_has_no_file_for_is_final_but_any_other_failure_is_asked_again() {
+    let mut im = Images::new(1.0);
+    let gone = im.id("https://heatsync.org/uploads/gone.webp", 32);
+    ask_and_answer(&mut im, gone, Err("http 404"));
+    let blip = im.id("https://heatsync.org/uploads/blip.webp", 32);
+    ask_and_answer(&mut im, blip, Err("http 503"));
+    im.epoch -= Duration::from_secs(20 * 60);
+    im.sweep(im.now_ms());
+    im.own_tick();
+    assert!(im.failed(gone), "a 404 from our own server is final");
+    assert!(!im.failed(blip), "a blip is asked for again");
+    assert!(im.own_due().is_none());
+  }
+
+  #[test]
+  fn a_failed_upload_is_asked_at_2s_5s_15s_45s_then_by_the_slow_wait() {
+    let mut im = Images::new(1.0);
+    let id = im.id(UP, 32);
+    let mut waits = Vec::new();
+    for _ in 0..6 {
+      im.slots[id as usize].state = State::Loading;
+      let h = im.target(&im.slots[id as usize]);
+      im.loaded(id, h, Err("http 503".into()));
+      waits.push(retry_wait(&im.slots[id as usize].url, im.slots[id as usize].fails));
+    }
+    assert_eq!(waits, [2_000, 5_000, 15_000, 45_000, 120_000, 240_000]);
+    // the quick clock runs for the first four only
+    let id2 = im.id("https://heatsync.org/uploads/q.webp", 32);
+    for n in 1..=5u8 {
+      im.slots[id2 as usize].state = State::Loading;
+      let h = im.target(&im.slots[id2 as usize]);
+      im.loaded(id2, h, Err("http 503".into()));
+      assert_eq!(own_wait(&im.slots[id2 as usize].url, n).is_some(), n <= 4, "failure {n}");
+    }
+  }
+
+  #[test]
+  fn a_failed_third_party_picture_keeps_its_slow_wait_and_sets_no_clock() {
+    let mut im = Images::new(1.0);
+    for url in ["https://cdn.7tv.app/emote/x/1x.webp", "https://cdn.heatsync.org/emotes/x.webp"] {
+      let id = im.id(url, 32);
+      failed_at(&mut im, id, 0);
+      assert_eq!(retry_wait(url, 1), RETRY_FAILED_MS);
+    }
+    assert!(im.own_due().is_none());
+  }
+
+  #[test]
+  fn an_upload_nobody_draws_is_not_asked_for() {
+    let mut im = Images::new(1.0);
+    let id = im.id(UP, 32);
+    ask_and_answer(&mut im, id, Err("http 503"));
+    im.epoch -= Duration::from_millis(3_000);
+    im.own_tick();
+    assert!(!im.failed(id));
+    assert!(im.take_wanted().is_empty(), "idle until a row draws it: no request");
+    assert!(im.own_due().is_none());
   }
 
   fn loaded_px(im: &mut Images, id: ImgId, px: u32) {

@@ -122,7 +122,7 @@ fn worth_retrying(e: &str) -> bool {
 }
 
 // a picture from its provider: a few quick tries with a growing pause (1s, 2s, 4s) while the failure may pass,
-// then ONE ask of heatsync's own copy, then the error (the registry waits minutes before it asks again). a 404
+// then ONE ask of heatsync's own copy (for our own upload: its original on our server), then the error (the registry waits minutes before it asks again). a 404
 // skips the quick tries and goes straight to the copy, which may hold what the provider dropped. at most five
 // requests per picture, whatever the network does, and the caller is the picture's only task
 async fn fetch_with_help<G, GF, W, WF>(url: &str, mut get: G, mut wait: W) -> Result<Vec<u8>, String>
@@ -146,8 +146,15 @@ where
       Err(e) => err = e,
     }
   }
-  match mirror(url) {
-    Some(m) => get(m).await.map_err(|_| err),
+  // heatsync's own copy of a provider's picture, or, for one of our uploads, the original on our own server (the
+  // cdn mirror follows a new file minutes late; the original is on heatsync.org at once)
+  match mirror(url).or_else(|| url::own_original(url)) {
+    // our own server's answer is the answer for an upload of ours (its 404 is final: taken down); a provider's
+    // copy failing leaves the provider's error as the one told
+    Some(m) => {
+      let own = url::own_upload(url);
+      get(m).await.map_err(|e| if own { e } else { err })
+    }
     None => Err(err),
   }
 }
@@ -308,14 +315,36 @@ mod image_io {
   }
 
   #[test]
-  fn heatsyncs_own_pictures_have_no_copy_to_ask_and_a_big_one_is_not_retried() {
+  fn heatsyncs_own_pictures_have_our_servers_original_to_ask_and_a_big_one_is_not_retried() {
     let own = "https://cdn.heatsync.org/uploads/abc.webp";
-    let n = net(&[Err("http 503"); 5]);
+    let n = net(&[Err("http 503"); 6]);
     assert!(go(&n, own).is_err());
-    assert_eq!(n.asked.borrow().len(), 4, "the quick tries, and nothing lent");
+    let asked = n.asked.borrow();
+    assert_eq!(asked.len(), 5, "the quick tries, and one ask of the original");
+    assert_eq!(asked[4], "https://heatsync.org/uploads/abc.webp");
+    drop(asked);
     let n = net(&[Err("too large"), Ok(b"x")]);
     assert_eq!(go(&n, PROVIDER).unwrap(), b"x");
     assert!(n.paused.borrow().is_empty());
+  }
+
+  // a new upload is advertised minutes before the cdn mirror has its file: the mirror's 404 is not the answer
+  #[test]
+  fn a_new_upload_the_cdn_does_not_have_yet_is_drawn_from_the_original_on_our_server() {
+    let n = net(&[Err("http 404"), Ok(b"webp")]);
+    assert_eq!(go(&n, "https://cdn.heatsync.org/uploads/abc-2x.webp").unwrap(), b"webp");
+    assert!(n.paused.borrow().is_empty(), "a 404 is not waited on");
+    assert_eq!(
+      *n.asked.borrow(),
+      ["https://cdn.heatsync.org/uploads/abc-2x.webp", "https://heatsync.org/uploads/abc.webp"]
+    );
+    // the original itself failing is the one answer: nothing to ask beyond it
+    let n = net(&[Err("http 404"), Err("http 404")]);
+    assert_eq!(go(&n, "https://heatsync.org/uploads/abc.webp").unwrap_err(), "http 404");
+    assert_eq!(n.asked.borrow().len(), 1);
+    // our server's 404 is the answer the picture is told (final), not the mirror's
+    let n = net(&[Err("http 503"), Err("http 503"), Err("http 503"), Err("http 503"), Err("http 404")]);
+    assert_eq!(go(&n, "https://cdn.heatsync.org/uploads/abc.webp").unwrap_err(), "http 404");
   }
 
   #[test]

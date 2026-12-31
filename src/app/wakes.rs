@@ -50,6 +50,7 @@ impl App {
         ("mentions save", self.mentions_save),
         ("held", self.held.due()),
         ("hold", self.hold_due()),
+        ("upload retry", self.res.images.own_due()),
         ("ui state", self.ui_state_due(now)),
         ("following", self.following_due()),
         ("live", self.live_due()),

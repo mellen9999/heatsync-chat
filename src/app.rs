@@ -1452,6 +1452,11 @@ impl App {
       self.held_tick();
     }
     self.hold_tick(now);
+    // an upload of ours that failed (the mirror had not synced it yet) is asked for again on a short clock
+    if self.res.images.own_due().is_some_and(|t| t <= now) {
+      self.res.images.own_tick();
+      self.wake();
+    }
     if self.pred_bar.sec.is_some_and(|t| t <= now) {
       self.pred_second();
     }

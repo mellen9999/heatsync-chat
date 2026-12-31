@@ -956,6 +956,30 @@ fn the_account_is_read_again_on_account_changed_and_on_a_later_sign_in() {
 
 // your own inventory changed from another device or the site (add, remove, rename, slot swap): the frame names a
 // slot or an emote id and no username, which is how it is told from the viewer push about someone else's set
+// the site tells an upload's address as `/uploads/..` or as an absolute `https://cdn.heatsync.org/uploads/..`: the
+// frame is read the same either way (the app asks for the set again and takes the address from that, never from the frame)
+#[test]
+fn an_added_emote_frame_reads_the_same_with_a_relative_or_an_absolute_address() {
+  for url in ["/uploads/abc.webp", "https://heatsync.org/uploads/abc.webp", "https://cdn.heatsync.org/uploads/abc.webp"]
+  {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let out = Out::Pipe(tx);
+    let mut st = State::default();
+    let mut got = |v: Value| {
+      assert!(dispatch(&v, &mut st, &out).is_none());
+      rx.try_iter().collect::<Vec<_>>()
+    };
+    let e = got(
+      json!({"type": "emote:added", "slot": 3, "name": "Pog", "emoteId": "01A", "url": url, "_seq": 4, "_ch": "emotes/7"}),
+    );
+    assert!(matches!(e.as_slice(), [NetEvent::Inventory { removed: None }]), "{url}");
+    let e = got(
+      json!({"type": "emote:added", "username": "x_7", "emoteName": "Pog", "emoteData": {"url": url}, "senderKeys": ["twitch:7"], "ver": 2}),
+    );
+    assert!(matches!(e.as_slice(), [NetEvent::SendersStale { .. }]), "{url}");
+  }
+}
+
 #[test]
 fn your_own_inventory_frames_read_it_again_and_a_removed_name_scrubs_it() {
   let (tx, rx) = std::sync::mpsc::channel();
