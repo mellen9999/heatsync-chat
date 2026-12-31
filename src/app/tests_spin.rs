@@ -18,7 +18,8 @@ fn app() -> App {
 }
 
 fn ago(ms: u64) -> Instant {
-  Instant::now() - Duration::from_millis(ms)
+  // a fresh windows box has been up for less than `ms`: an Instant before boot can't exist, so then it is just now
+  Instant::now().checked_sub(Duration::from_millis(ms)).unwrap_or_else(Instant::now)
 }
 
 #[test]

@@ -94,6 +94,11 @@ const GONE: u8 = u8::MAX;
 // a picture nobody has drawn or asked for in this long (and holding no frames) gives its slot back
 const RECYCLE_MS: u64 = 30 * 60_000;
 
+// ms on the clock since `epoch`; saturating, so it never panics
+fn ms_since(epoch: Instant) -> u64 {
+  crate::util::clock::now().saturating_duration_since(epoch).as_millis() as u64
+}
+
 // how long after its `fails`th failure a picture waits to be asked for again: ours (a mirror that has not synced a
 // new file yet) 2s, 5s, 15s, 45s, then like any other; the rest 2, 4, 8, 16 minutes
 fn retry_wait(url: &str, fails: u8) -> u64 {
@@ -118,7 +123,7 @@ impl Images {
       bytes: 0,
       cap: DEFAULT_CAP,
       tick: 0,
-      epoch: Instant::now(),
+      epoch: crate::util::clock::now(),
       scale,
       wanted: Vec::new(),
       swept_ms: 0,
@@ -146,7 +151,7 @@ impl Images {
   }
 
   fn now_ms(&self) -> u64 {
-    self.epoch.elapsed().as_millis() as u64
+    ms_since(self.epoch)
   }
 
   // the clock every moving picture is read off, ms: a moving modifier (`p!`, `ffzSpin`) runs on it too
@@ -154,10 +159,11 @@ impl Images {
     self.now_ms()
   }
 
-  // tests: the clock runs `ms` ahead, so a frame that is a second away is one call away
+  // tests: the clock runs `ms` ahead, so a frame that is a second away is one call away. it moves the shared test
+  // clock forward: moving `epoch` back would panic on windows, where an Instant can't be older than the boot
   #[cfg(test)]
   pub fn fast_forward(&mut self, ms: u64) {
-    self.epoch -= std::time::Duration::from_millis(ms);
+    crate::util::clock::age_by(Duration::from_millis(ms));
   }
 
   // screen px to a css px: what a modifier's shift in css px is on this screen
@@ -462,7 +468,7 @@ impl Images {
         if url::own_upload(&s.url) && e == "http 404" {
           s.fails = GONE;
         }
-        s.failed_ms = self.epoch.elapsed().as_millis() as u64;
+        s.failed_ms = ms_since(self.epoch);
         if let Some(w) = own_wait(&s.url, s.fails) {
           let at = s.failed_ms + w;
           self.own_due = Some(self.own_due.map_or(at, |d| d.min(at)));
@@ -477,7 +483,7 @@ impl Images {
   // true when idle frames were dropped (worth a malloc_trim)
   pub fn next_tick(&mut self) -> bool {
     self.tick += 1;
-    let now = self.epoch.elapsed().as_millis() as u64;
+    let now = self.now_ms();
     if now < self.swept_ms + SWEEP_MS {
       return false;
     }
@@ -668,7 +674,7 @@ mod tests {
     assert!(im.failed(id) && !im.take_revived());
     // 2s on, the loop's tick: it is idle again, the app is told, and the next draw asks for it
     im.slots[id as usize].failed_ms = 0;
-    im.epoch -= Duration::from_millis(2_000);
+    im.fast_forward(2_000);
     im.own_tick();
     assert!(!im.failed(id) && im.take_revived());
     assert!(im.frame(id).is_none(), "asked, not here yet");
@@ -686,7 +692,7 @@ mod tests {
     ask_and_answer(&mut im, gone, Err("http 404"));
     let blip = im.id("https://heatsync.org/uploads/blip.webp", 32);
     ask_and_answer(&mut im, blip, Err("http 503"));
-    im.epoch -= Duration::from_secs(20 * 60);
+    im.fast_forward(20 * 60 * 1_000);
     im.sweep(im.now_ms());
     im.own_tick();
     assert!(im.failed(gone), "a 404 from our own server is final");
@@ -732,7 +738,7 @@ mod tests {
     let mut im = Images::new(1.0);
     let id = im.id(UP, 32);
     ask_and_answer(&mut im, id, Err("http 503"));
-    im.epoch -= Duration::from_millis(3_000);
+    im.fast_forward(3_000);
     im.own_tick();
     assert!(!im.failed(id));
     assert!(im.take_wanted().is_empty(), "idle until a row draws it: no request");

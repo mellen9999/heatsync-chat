@@ -111,13 +111,18 @@ impl Said {
 mod tests {
   use super::*;
 
+  // an hour on from the real clock: `at` looks back from it, and a just-booted windows box has no Instant that old
+  fn base() -> Instant {
+    Instant::now() + Duration::from_secs(3600)
+  }
+
   fn at(now: Instant, ms: i64) -> Option<Instant> {
     Some(if ms >= 0 { now + Duration::from_millis(ms as u64) } else { now - Duration::from_millis((-ms) as u64) })
   }
 
   #[test]
   fn a_deadline_that_stays_due_is_floored_never_returned_as_it_is() {
-    let now = Instant::now();
+    let now = base();
     for ms in [0, -1, -5_000] {
       let p = pick(now, &[("late", at(now, ms))]);
       assert_eq!(p.at, Some(now + FLOOR), "{ms}ms");
@@ -127,7 +132,7 @@ mod tests {
 
   #[test]
   fn healthy_deadlines_pass_through_and_the_soonest_wins() {
-    let now = Instant::now();
+    let now = base();
     let p = pick(now, &[("a", at(now, 900)), ("none", None), ("b", at(now, 300)), ("c", at(now, 5_000))]);
     assert_eq!(p.at, at(now, 300));
     assert!(p.stale.is_empty());
@@ -136,7 +141,7 @@ mod tests {
 
   #[test]
   fn a_floored_one_never_hides_a_sooner_healthy_one() {
-    let now = Instant::now();
+    let now = base();
     let p = pick(now, &[("late", at(now, -1)), ("soon", at(now, 10))]);
     assert_eq!(p.at, at(now, 10));
     assert_eq!(p.stale, ["late"]);

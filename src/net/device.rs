@@ -134,7 +134,7 @@ impl Keep {
     };
     match renewed {
       Renewed::Ok(n) => {
-        *self.renewed.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Instant::now());
+        *self.renewed.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(crate::util::clock::now());
         self.keep_renewed(|| grant::save(self.p, &n));
         *cell = Some(n.clone());
         Fresh::Token(n)
@@ -153,7 +153,7 @@ impl Keep {
 
   fn just_renewed(&self) -> bool {
     let at = *self.renewed.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    at.is_some_and(|at| at.elapsed() < RENEW_EVERY)
+    at.is_some_and(|at| crate::util::clock::now().saturating_duration_since(at) < RENEW_EVERY)
   }
 
   // a renewed pair goes to disk: tried twice, and the person is told when it still did not land. the refresh token
@@ -393,7 +393,7 @@ mod tests {
       assert!(matches!(k.fresh_at("http://127.0.0.1:1", None).await, Fresh::Token(g) if g.access == "access-token-2"));
     }
     // a minute on, it is asked again
-    *k.renewed.lock().unwrap() = Some(Instant::now() - RENEW_EVERY - Duration::from_secs(1));
+    crate::util::clock::age_by(RENEW_EVERY + Duration::from_secs(1));
     assert!(matches!(k.fresh_at("http://127.0.0.1:1", None).await, Fresh::Offline(_)));
   }
 
