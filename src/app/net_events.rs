@@ -157,7 +157,42 @@ impl App {
       msgs.extend(self.pacer.push(key, chat, now_ms()));
       self.pace_next();
     }
+    // a send to twitch and another feed whose first echo is not twitch's: the row stands for the twitch leg already, so
+    // it reads its words in the twitch room from its first frame (the fold would lend it later, and the word would be
+    // plain text until then)
+    let born: Vec<Message> = if history || p == Platform::Twitch {
+      Vec::new()
+    } else {
+      let (me, o) = (&self.mentions, &self.origins);
+      msgs
+        .iter()
+        .filter(|m| {
+          m.kind.said() && me.mine(m) && o.fan_of(m.ts, &m.body, m.reply_to.is_some()).contains(&Platform::Twitch)
+        })
+        .cloned()
+        .collect()
+    };
     self.relay_show(p, key, msgs, history);
+    self.lend_born(p, key, &born);
+  }
+
+  // `born`: lines of a send to twitch that another feed's echo is drawing first. only the tabs that have a twitch feed
+  // (the others never get its copy, as `lend_twitch_room`)
+  fn lend_born(&mut self, p: Platform, key: &str, born: &[Message]) {
+    let mut any = false;
+    for i in self.tabs_with(p, key) {
+      if !self.tabs[i].sources.iter().any(|s| s.0 == Platform::Twitch) {
+        continue;
+      }
+      for v in self.tabs[i].views() {
+        for m in born {
+          any |= v.lend_twitch(|r| r.platform == p && r.id == m.id);
+        }
+      }
+    }
+    if any {
+      self.wake();
+    }
   }
 
   // your own line, sent from here: the picks it carried, and [H] when it went to two or more chats. anyone's line

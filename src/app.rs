@@ -277,6 +277,8 @@ mod tests_screens;
 #[cfg(test)]
 mod tests_select;
 #[cfg(test)]
+mod tests_sendflash;
+#[cfg(test)]
 mod tests_sendfold;
 #[cfg(test)]
 mod tests_sendto;
