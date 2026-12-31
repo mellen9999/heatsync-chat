@@ -738,6 +738,8 @@ impl App {
       NetEvent::Updated(res) => self.on_updated(res),
       NetEvent::Media { id, res } => {
         self.feed.media_loaded(&id, res);
+        // the chat line the post made peeks its picture on its tag: it has the file now (or lost the post)
+        self.refresh_inline(&id);
         self.feed_show();
       }
       NetEvent::Seen { surface, at } => self.on_seen(surface, at),

@@ -793,6 +793,33 @@ fn an_approved_post_whose_file_the_frame_left_out_is_fetched_once_and_fills_ever
   assert!(media_asks(&mut asked).is_empty(), "one fetch in all");
 }
 
+// the whole road, from the socket's own frames: the live frame, the scan's word, the file's answer. the chat line
+// the post made (its [img] tag) has nothing to peek while it is checked, and peeks the picture once it lands
+#[test]
+fn the_chat_line_of_a_held_live_post_peeks_the_picture_once_it_lands() {
+  let (mut app, mut asked, _) = boot();
+  let chat = app.tabs.iter().position(|t| &*t.name == "fo_one").unwrap();
+  let peek = |app: &App| {
+    let m = app.tabs[chat].view.msgs().find(|m| &*m.id == "0000b6").expect("the post is a chat line, not dropped");
+    m.x.as_ref().and_then(|x| x.pic.as_ref()).map(|p| (p.tag.to_string(), p.peek.as_deref().map(str::to_string)))
+  };
+  frame(
+    &mut app,
+    json!({"type": "new-message", "data": {"base36_id": "0000b6", "username": "bob", "user_id": "9",
+      "content": "look", "created_at": "2026-12-31T00:00:00Z", "is_op": true, "has_media": true, "media": [],
+      "media_url": null, "thumbnail_url": null, "media_held": ["scan_pending"], "moderation_pending": true}}),
+  );
+  assert_eq!(peek(&app), Some(("[img]".to_string(), None)), "checked: the tag, nothing to peek yet");
+  frame(&mut app, json!({"type": "message:approved", "id": "0000b6"}));
+  assert_eq!(media_asks(&mut asked), vec![Box::<str>::from("0000b6")]);
+  app.on_net(NetEvent::Media { id: "0000b6".into(), res: Ok(answer()) });
+  assert_eq!(
+    peek(&app),
+    Some(("[img]".to_string(), Some("https://heatsync.org/uploads/a.webp".to_string()))),
+    "the chat line peeks the picture that landed"
+  );
+}
+
 #[test]
 fn a_fetch_that_fails_leaves_a_box_with_a_button_and_a_gone_post_loses_its_box() {
   for (status, want) in [(500, "retry"), (0, "retry"), (403, "log in as an adult to view")] {

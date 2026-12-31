@@ -1806,3 +1806,35 @@ fn the_follow_trace_names_the_sign_in_and_each_follow_frame_and_no_words() {
   );
   assert!(line(json!({"type": "chat:message"})).is_none());
 }
+
+// the live frame of a picture post whose scan is still running, as the server sends it to every socket: no file,
+// held as scan_pending, being checked. it reaches the feed as a post that is drawn "being checked", never dropped
+// and never as "no picture"; the scan's word follows as message:approved / message:flagged
+#[test]
+fn a_picture_post_frame_held_for_its_scan_arrives_pending_and_its_verdicts_follow() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  let mut got = |v: Value| {
+    assert!(dispatch(&v, &mut st, &out).is_none());
+    rx.try_iter().collect::<Vec<_>>()
+  };
+  let frame = json!({"type": "new-message", "data": {"base36_id": "0000b1", "username": "bob", "user_id": "9",
+    "content": "look", "created_at": "2026-12-31T00:00:00Z", "has_media": true, "media": [], "media_url": null,
+    "thumbnail_url": null, "media_held": ["scan_pending"], "moderation_pending": true}});
+  match got(frame).as_slice() {
+    [NetEvent::FeedLive(p)] => {
+      assert!(p.pending && p.withheld && p.media.is_empty() && p.media_count == 1);
+      assert_eq!(p.cats.as_ref(), ["scan_pending".into()]);
+    }
+    other => panic!("the post must reach the feed, got {} events", other.len()),
+  }
+  assert!(matches!(
+    got(json!({"type": "message:approved", "id": "0000b1"})).as_slice(),
+    [NetEvent::PostModerated(i, pushed::Mod::Approved)] if &**i == "0000b1"
+  ));
+  assert!(matches!(
+    got(json!({"type": "message:flagged", "id": "0000b1", "categories": ["nsfw"]})).as_slice(),
+    [NetEvent::PostModerated(_, pushed::Mod::Flagged(c))] if *c == vec![Box::<str>::from("nsfw")]
+  ));
+}

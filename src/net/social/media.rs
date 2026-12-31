@@ -76,4 +76,18 @@ mod tests {
     let once = || async { (503u16, serde_json::Value::Null) };
     assert_eq!(media_read(&once, &[]).await.map(|m| m.len()), Err(503));
   }
+
+  // signed out: the read of a post's file goes out with no Authorization at all, so no login path can come of it
+  #[test]
+  fn the_media_read_signed_out_carries_no_token() {
+    // reqwest here has no crypto provider of its own: the app installs one at start
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let http = reqwest::Client::new();
+    let path = "/api/messages/0000b1/media";
+    let anon = super::read(&http, None, path).build().unwrap();
+    assert!(anon.headers().get("authorization").is_none());
+    assert!(anon.url().path().ends_with(path));
+    let signed = super::read(&http, Some("t"), path).build().unwrap();
+    assert!(signed.headers().get("authorization").is_some());
+  }
 }
