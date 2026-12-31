@@ -6,9 +6,9 @@
   "dimStripe": "#bcbcbc",
   "mention": { "bg": "#5f0000", "stripe": "#870000" },
   "brand": { "hs": "#ff8700", "twitch": "#c8a8ff", "mod": "#00ad03" },
-  "fills": { "olive": "#808000", "purple": "#800080", "navy": "#000080", "teal": "#008080", "maroon": "#800000", "green": "#008000" },
-  "fillMeaning": { "olive": "stream events", "purple": "new people", "navy": "support", "teal": "channel points + the broadcaster's voice", "maroon": "dim twin of a rule's red", "green": "mods (a mod anniversary); the dim twin of a rule's green", "red": "needs you: automod, errors" },
-  "labels": { "olive": "yellow", "purple": "white", "navy": "blue", "teal": "cyan", "red": "white", "maroon": "white", "green": "white" },
+  "fills": { "olive": "#808000", "stream": "#5f5f00", "purple": "#800080", "navy": "#000080", "teal": "#008080", "maroon": "#800000", "green": "#008000" },
+  "fillMeaning": { "olive": "stream notes (offline, hype, polls, predictions) and keyword hits", "stream": "went live / switched: yellow at the same xterm step as the mention red (#5f0000), so the green and cyan words read", "purple": "new people", "navy": "support", "teal": "channel points + the broadcaster's voice", "maroon": "dim twin of a rule's red", "green": "mods (a mod anniversary); the dim twin of a rule's green", "red": "needs you: automod, errors" },
+  "labels": { "olive": "yellow", "stream": "white", "purple": "white", "navy": "blue", "teal": "cyan", "red": "white", "maroon": "white", "green": "white" },
   "ruleFill": { "red": "maroon", "green": "green", "yellow": "olive", "blue": "navy", "magenta": "purple", "cyan": "teal", "white": "zebra" },
   "row": { "font": "15px", "line": "20px", "labelLine": "16px", "padY": "0px", "padYCozy": "3px", "padX": "10px", "cutPadX": "4px", "gap": "1px" }
 }
