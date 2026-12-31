@@ -114,6 +114,8 @@ pub struct Bar<'a> {
   pub chips: &'a [Chip],
   // the bar is never shorter than a line holding a picture this tall (`EMOTE_PX` at this scale)
   pub emote: u32,
+  // animated emotes play (the animate emotes setting, as the chat rows read it); off holds each on its first frame
+  pub play: bool,
   // byte in the line where the text grows past what the platform takes: from there on it draws red (ext
   // .hl-over). the line's length when it fits
   pub over: usize,
@@ -566,9 +568,9 @@ pub fn draw(c: &mut Canvas, text: &mut Text, images: &mut Images, area: Rect, b:
   let (now, k) = (images.clock_ms(), images.scale());
   let mut layers = |c: &mut Canvas, chip: &Chip, rect: Rect, which: std::ops::Range<usize>| {
     for (n, &id) in chip.layers.iter().enumerate().filter(|(n, _)| which.contains(n)) {
-      let Some((f, w, h, flip)) = images.frame(id) else { continue };
+      let Some((f, w, h, flip)) = images.frame_with(id, b.play) else { continue };
       match chip.fx.iter().find(|x| x.0 as usize == n) {
-        Some((_, fx)) => blit_fx(c, &f.rgba, (w, h), fx, rect, area, (now, true, k), &mut next),
+        Some((_, fx)) => blit_fx(c, &f.rgba, (w, h), fx, rect, area, (now, b.play, k), &mut next),
         None => blit_layer(c, &f.rgba, (w, h), (w as i32, h as i32), rect, area),
       }
       if let Some(ms) = flip {
@@ -735,6 +737,7 @@ mod tests {
       showcmd: "",
       chips: &[],
       emote: 32,
+      play: true,
       sel: None,
       over: usize::MAX,
       count,

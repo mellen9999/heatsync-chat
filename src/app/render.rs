@@ -185,6 +185,7 @@ impl App {
         showcmd: &showcmd,
         chips: &chips,
         emote: self.res.images.px(crate::ui::res::EMOTE_PX),
+        play: self.res.look.animate_emotes,
         sel: prompt.unwrap_or(&self.line).selection(),
       };
       let w = self.body().w;

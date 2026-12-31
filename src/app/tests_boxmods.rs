@@ -219,3 +219,46 @@ fn a_drawn_emoji_in_the_box_stands_as_tall_as_the_emote_slot() {
   let ink = rows[rows.len() - 1] - rows[0] + 1;
   assert!((slot - 4..=slot + 4).contains(&ink), "the emoji is {ink}px tall in a {slot}px emote slot");
 }
+
+// a two-frame Okayge (red, then green, a minute each: the clock cannot move a test's frame): every picture asked
+// for answers with it
+fn two_frames(app: &mut App, asked: &mut tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
+  for _ in 0..3 {
+    app.input_dirty = true;
+    app.redraw();
+    while let Ok(c) = asked.try_recv() {
+      let Cmd::Image(id, _, h) = c else { continue };
+      let frame = |rgb: [u8; 3]| Frame {
+        rgba: (0..28 * 28).flat_map(|_| [rgb[0], rgb[1], rgb[2], 255]).collect::<Vec<u8>>().into(),
+        delay_ms: 60_000,
+      };
+      let img = Decoded { w: 28, h: 28, frames: vec![frame([255, 0, 0]), frame([0, 255, 0])] };
+      app.on_net(NetEvent::Image(id, h & 0xffff, Ok(img)));
+    }
+  }
+}
+
+// an animated emote in the box moves as it does in a chat row (the same frames off the one clock) while the
+// animate emotes setting is on, and holds its first frame, asking for no more, when it is off
+#[test]
+fn an_animated_emote_in_the_box_moves_with_the_setting_and_holds_still_without_it() {
+  let (mut app, mut asked) = kr_ex(520);
+  okayge(&mut app);
+  two_frames(&mut app, &mut asked);
+  assert!(app.res.look.animate_emotes, "animations are on by default");
+  assert!(app.input_next.is_some(), "a moving chip asks for its next frame");
+  app.res.look.animate_emotes = false;
+  app.input_dirty = true;
+  app.redraw();
+  assert!(app.input_next.is_none(), "a held chip asks for nothing");
+  let r = app.input_area();
+  let red = (r.y..r.bottom())
+    .flat_map(|y| (r.x..r.right()).map(move |x| (x, y)))
+    .filter(|&(x, y)| app.canvas.px[(y * app.canvas.w + x) as usize] == 0xff0000)
+    .count();
+  assert!(red > 0, "the first frame is what shows");
+  app.res.look.animate_emotes = true;
+  app.input_dirty = true;
+  app.redraw();
+  assert!(app.input_next.is_some(), "and it moves again when the setting does");
+}
