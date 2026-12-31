@@ -132,6 +132,7 @@ mod stream;
 mod streamer;
 mod suggest;
 mod tabcard;
+mod tabdata;
 mod tabs;
 mod tabseen;
 mod tabsync;
@@ -381,6 +382,7 @@ use crate::ui::input_bar;
 use crate::ui::mode_label;
 use crate::ui::res::Res;
 use crate::util::time::now_ms;
+use tabdata::Tab;
 
 const FLOOD_EVERY: Duration = Duration::from_millis(50);
 const FLOOD_TAB: &str = "flood";
@@ -398,49 +400,6 @@ struct Gfx {
   ax: crate::a11y::win::Access,
   window: Rc<Window>,
   surface: Surface<Rc<Window>, Rc<Window>>,
-}
-
-struct Tab {
-  // never reused while the app runs: what an open form holds its tab by (places in the list move)
-  uid: u64,
-  name: Box<str>,
-  kind: Kind,
-  view: ChatView,
-  unread: bool,
-  // when the newest thing that lit the tab (a line, a stream event) came, ms: a read at or after it clears the dot
-  unread_at: i64,
-  // a stream line (live, offline, game switch) landed while you were elsewhere: the tab reads yellow
-  event: bool,
-  // every feed merged into this tab: (platform, routing key)
-  sources: Vec<(Platform, Box<str>)>,
-  // each source's leg id (model::sendto), parallel to `sources`: a primary's is its platform's name, an extra
-  // channel's its leg key (`twitch:x_q`). short or empty = every source is the tab's own (a tab made without extras)
-  ids: Vec<Box<str>>,
-  // the source the box speaks as (completions, the hint, watch): one of the feeds a send reaches
-  target: usize,
-  // which feeds a send reaches (ctrl-n and alt-t step, alt-shift-1..6 flip a chip, on tabs with several channels); synced in the tab's entry
-  send: crate::model::sendto::Targets,
-  // something took the tab over (a feed thread): `view` shows it, the tab's own lines wait here, still
-  // filling, and the label reads `← back` until it closes
-  under: Option<ChatView>,
-  // the number after its name (channel tabs)
-  count: crate::model::tab_count::Count,
-  // its stream stats (/summary)
-  stats: stats::Count,
-  // the one unsaved tab: a channel opened to look at (temp.rs). never written, never synced
-  temp: bool,
-}
-
-impl Tab {
-  // the tab's own lines, wherever they are right now: chat lands here even while a thread covers it
-  fn chat(&mut self) -> &mut ChatView {
-    self.under.as_mut().unwrap_or(&mut self.view)
-  }
-
-  // both, for what every line must hear (a catalog, a paint, a width)
-  fn views(&mut self) -> impl Iterator<Item = &mut ChatView> {
-    std::iter::once(&mut self.view).chain(self.under.as_mut())
-  }
 }
 
 pub struct App {
