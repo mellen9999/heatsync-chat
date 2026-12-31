@@ -256,6 +256,19 @@ impl App {
       let w = if glyph.is_some() || !over.is_empty() { w.max(h) } else { w };
       out.push(Chip { range: r, glyph, layers, over, w, h, fx });
     }
+    // every other emoji of the line is a box as tall as an emote, drawn centred in it (the chat row's emoji and its
+    // emotes are one size): left in the text it was the text's 15px, or, drawn big on the text's baseline, taller
+    // than the emote row and the whole box jumped when one landed. an ascii draft has none to look for
+    if !self.line.text.is_ascii() {
+      let text = &self.line.text;
+      for r in crate::ui::text::emoji_runs(text) {
+        if !out.iter().any(|c| c.range.start < r.end && r.start < c.range.end) {
+          let glyph = Some(text[r.clone()].into());
+          out.push(Chip { range: r, glyph, layers: Vec::new(), over: Vec::new(), w: h, h, fx: Vec::new() });
+        }
+      }
+      out.sort_by_key(|c| c.range.start);
+    }
     out
   }
 

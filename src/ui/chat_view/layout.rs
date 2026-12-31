@@ -566,7 +566,7 @@ pub(super) fn layout_row(res: &mut Res, chan: &str, m: &Message, look: u8, width
   // a plate's 1px above and below take their own room in each line of its row
   let line = res.text.line_px.round() + if hang || hang_line { 2.0 * res.images.px(1) as f32 } else { 0.0 };
   // a unicode emoji is drawn as tall as an emote's slot, and a big line's as tall as its big emotes
-  let emoji = (words_at.clone(), if big { EMOJI_MUL * BIG_SCALE } else { EMOJI_MUL });
+  let emoji = (words_at.clone(), f32::from(if big { EMOJI_MUL * BIG_SCALE } else { EMOJI_MUL }));
   let room = avail;
   // a post's reaction chips: after its last word when they fit, else one more line at most
   if let Some(x) = x.filter(|x| !x.react.is_empty() && !muted && m.kind != Kind::System) {

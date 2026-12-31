@@ -2,7 +2,8 @@
 // 7tv users") and the `:` `@` `/` lists, boxed in a 1px white border on black
 use super::canvas::{Canvas, Rect};
 use super::chat_view::blit_layer;
-use super::text::{Ink, Span, Text};
+use super::res::{EMOJI_MUL, EMOTE_PX};
+use super::text::{Ink, Span, Text, TextLayout};
 use super::theme;
 use crate::images::{Images, ImgId};
 
@@ -29,6 +30,14 @@ pub struct Row<'a> {
   pub args: &'a str,
   pub desc: &'a str,
   pub mark: Option<char>,
+}
+
+// a row's name as it draws, laid out: an emoji in it is as tall as the emote picture in the row beside it (`pic` px
+// tall), in the chat's own proportion of an emoji to an emote (EMOJI_MUL fonts to EMOTE_PX), so a list of emoji and a
+// list of emotes read one size
+fn named(text: &mut Text, s: &str, spans: &[Span], pic: i32) -> TextLayout {
+  let k = pic as f32 / text.font_px * (f32::from(EMOJI_MUL) * theme::FONT_PX / f32::from(EMOTE_PX));
+  text.layout_at(s, spans, &[], f32::MAX, text.line_px, (0..s.len(), k.max(1.0)))
 }
 
 // the ext's list caps at 280px tall
@@ -62,7 +71,7 @@ pub fn list(
       s.push(' ');
       s.push_str(row.args);
     }
-    let left = theme::PAD_X * 3.0 + pic as f32 + text.layout(&s, &[], &[], f32::MAX).full_width();
+    let left = theme::PAD_X * 3.0 + pic as f32 + named(text, &s, &[], rh - 2).full_width();
     let d = text.layout(row.desc, &[], &[], f32::MAX).full_width();
     if left + d <= (input.w - 2) as f32 - theme::PAD_X {
       return None;
@@ -140,8 +149,8 @@ pub fn list(
       s.push_str(row.args);
       spans.push(Span { range: a..s.len(), ink: Ink(fg(theme::dim())), bold: false });
     }
-    let ty = cell.y as f32 + (one as f32 - text.line_px) / 2.0;
-    let l = text.layout(&s, &spans, &[], f32::MAX);
+    let l = named(text, &s, &spans, one - 2);
+    let ty = cell.y as f32 + (one as f32 - l.height()) / 2.0;
     text.draw(&l, c, x, ty, cell, |_, _| {});
     // what the command does: beside it when it fits, else on the line under it (dim, indented past the name)
     if !row.desc.is_empty() {
@@ -209,6 +218,35 @@ mod tests {
         assert_eq!(c.px[(y * c.w + x) as usize], theme::bg(), "text reached the edge at {x},{y}");
       }
     }
+  }
+
+  // an emoji in a list row is as tall as the emote picture a row of emotes has (`PREVIEW`), at the chat's proportion of
+  // emoji to emote: it was the text's own 15px beside a 22px picture
+  #[test]
+  fn an_emoji_in_a_row_is_as_tall_as_an_emote_picture_beside_it() {
+    let mut t = Text::new(1.0);
+    let im = Images::new(1.0);
+    let pic = im.px(PREVIEW) as i32;
+    let spans = [Span { range: 0..4, ink: Ink(theme::fg()), bold: false }];
+    let size = |l: &TextLayout| {
+      l.lines()
+        .flat_map(|ln| ln.items().collect::<Vec<_>>())
+        .filter_map(|i| match i {
+          parley::PositionedLayoutItem::GlyphRun(r) => Some(r.run().font_size()),
+          _ => None,
+        })
+        .fold(0.0f32, f32::max)
+    };
+    let (plain, emoji) = (named(&mut t, "kekw", &spans, pic), named(&mut t, "\u{1F600} :a:", &spans, pic));
+    assert_eq!(size(&plain), t.font_px, "text stays the text's size");
+    let want = pic as f32 * f32::from(EMOJI_MUL) * theme::FONT_PX / f32::from(EMOTE_PX);
+    assert!(
+      (size(&emoji) - want).abs() < 0.01,
+      "the emoji is {}px, the chat's proportion of the {pic}px picture: {want}",
+      size(&emoji)
+    );
+    // and its row is no taller than the row of emotes
+    assert!(emoji.height().ceil() as i32 <= (t.line_px as i32).max(pic + 2) + 2);
   }
 
   // a command whose words don't fit beside it keeps them: they go on the line under its name (no … at 300px),

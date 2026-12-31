@@ -394,7 +394,7 @@ impl Text {
   }
 
   pub fn layout(&mut self, text: &str, spans: &[Span], boxes: &[InlineBox], width: f32) -> TextLayout {
-    self.layout_at(text, spans, boxes, width, self.line_px, (0..0, 1))
+    self.layout_at(text, spans, boxes, width, self.line_px, (0..0, 1.0))
   }
 
   // how wide `s` lays out on one line, in px. nothing is 0 wide: the layout of an empty string reports one cell,
@@ -448,7 +448,8 @@ impl Text {
   }
 
   // the same with each line `line` px tall (chat rows: the line-height setting)
-  // `emoji` = (range, k): emoji inside the range draw k× the font size and their line grows to fit
+  // `emoji` = (range, k): emoji inside the range draw k× the font size (a whole number for a chat line, the box and
+  // the picker; a list row's preview is its own fraction) and their line grows to fit
   pub fn layout_at(
     &mut self,
     text: &str,
@@ -456,7 +457,7 @@ impl Text {
     boxes: &[InlineBox],
     width: f32,
     line: f32,
-    emoji: (Range<usize>, u16),
+    emoji: (Range<usize>, f32),
   ) -> TextLayout {
     let locale = self.locale;
     // the picked family first, the system monospace behind it for what it has no glyph for, then the symbol fonts
@@ -488,8 +489,8 @@ impl Text {
     for r in emoji_runs(text) {
       b.push(StyleProperty::FontFamily(FontFamily::from(GenericFamily::Emoji)), r);
     }
-    if emoji.1 > 1 {
-      let big = self.font_px * emoji.1 as f32;
+    if emoji.1 > 1.0 {
+      let big = self.font_px * emoji.1;
       let (lo, hi) = (emoji.0.start.min(text.len()), emoji.0.end.min(text.len()));
       for r in emoji_runs(&text[lo..hi]) {
         let r = lo + r.start..lo + r.end;
@@ -658,7 +659,7 @@ pub fn emoji_only(word: &str) -> usize {
 // every emoji cluster in `text`, for the emoji font and for scaling: pictographs, flags (a
 // regional indicator pair), keycaps, and what joins on (selectors, skin tones, zwj + next, tags). a
 // bmp symbol (❤ ✔ ☺) counts only with U+FE0F or when it is emoji by default; digits # * only as keycaps
-fn emoji_runs(text: &str) -> Vec<Range<usize>> {
+pub(crate) fn emoji_runs(text: &str) -> Vec<Range<usize>> {
   let ri = |c: char| matches!(c, '\u{1f1e6}'..='\u{1f1ff}');
   let pict = |c: char| matches!(c, '\u{1f300}'..='\u{1faff}' | '\u{1f004}' | '\u{1f0cf}' | '\u{1f18e}' | '\u{1f191}'..='\u{1f19a}' | '\u{1f201}' | '\u{1f21a}' | '\u{1f22f}' | '\u{1f232}'..='\u{1f23a}' | '\u{1f250}' | '\u{1f251}');
   let by_default = |c: char| {

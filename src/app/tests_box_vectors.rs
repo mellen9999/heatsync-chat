@@ -78,10 +78,12 @@ fn press(app: &mut App, named: NamedKey, shift: bool) {
   app.mods = ModifiersState::empty();
 }
 
+// (an emoji on its own is a box too, as tall as an emote, but it is no stack: the shared table says stacks)
 fn drawn(app: &mut App) -> Vec<Shape> {
   let chips = app.input_chips();
   chips
     .iter()
+    .filter(|c| c.glyph.as_deref() != app.line.text.get(c.range.clone()) || !c.over.is_empty() || !c.layers.is_empty())
     .map(|c| (c.glyph.as_deref().map(str::to_owned), c.layers.len(), c.over.iter().map(|o| o.1.to_string()).collect()))
     .collect()
 }

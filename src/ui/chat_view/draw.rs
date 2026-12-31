@@ -50,7 +50,7 @@ pub(super) fn stub_box(c: &mut Canvas, text: &mut Text, r: Rect, word: &str, ink
 
 // an emoji as big as the emote slot it sits in, centered (an overlay emote goes on top)
 pub fn emoji_glyph(c: &mut Canvas, text: &mut Text, r: Rect, g: &str, clip: Rect) {
-  let k = ((r.h as f32 / text.font_px).round() as u16).max(1);
+  let k = (r.h as f32 / text.font_px).round().max(1.0);
   let spans = [Span { range: 0..g.len(), ink: Ink(theme::fg()), bold: false }];
   let l = text.layout_at(g, &spans, &[], f32::MAX, text.line_px, (0..g.len(), k));
   let (x, y) = (r.x as f32 + (r.w as f32 - l.full_width()) / 2.0, r.y as f32 + (r.h as f32 - l.height()) / 2.0);

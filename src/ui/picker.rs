@@ -321,7 +321,8 @@ pub fn draw(c: &mut Canvas, res: &mut Res, area: Rect, p: &mut Picker, preedit: 
             // U+FE0F asks for the color font even for a glyph the monospace font has a text form of
             let glyph = if it.url.contains('\u{fe0f}') { it.url.to_string() } else { format!("{}\u{fe0f}", it.url) };
             let span = Span { range: 0..glyph.len(), ink, bold: false };
-            let gl = text.layout_at(&glyph, &[span], &[], 100_000.0, row_h as f32, (0..glyph.len(), EMOJI_K));
+            let gl =
+              text.layout_at(&glyph, &[span], &[], 100_000.0, row_h as f32, (0..glyph.len(), f32::from(EMOJI_K)));
             let (gx, gy) = (
               inner.x + (inner.w - gl.full_width().ceil() as i32) / 2,
               inner.y + (inner.h - gl.height().ceil() as i32) / 2,

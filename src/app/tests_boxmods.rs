@@ -145,3 +145,77 @@ fn the_words_of_a_modifier_are_the_chips_words_and_each_binds_to_its_own_emote()
   app.line.chips.insert("Okayge".into());
   assert_eq!(app.line.mod_binds(), vec![(7..11, 0..6)], "ffzX changes the Okayge before it");
 }
+
+// an emoji in the box is a box as tall as an emote's, drawn centred in it, so the emoji and the emote beside it are
+// one size (it was the text's 15px, half an emote, and a bigger glyph on the text's baseline grew the whole box)
+#[test]
+fn an_emoji_in_the_box_is_as_tall_as_an_emote_and_the_box_does_not_move() {
+  let (mut app, mut asked) = kr_ex(520);
+  let settle = |app: &mut App| {
+    app.input_dirty = true;
+    app.redraw();
+    app.input_area().h
+  };
+  app.line.set_text("hi there".into());
+  app.line.cursor = app.line.text.len();
+  let plain = settle(&mut app);
+  assert!(app.input_chips().is_empty(), "no emoji, no box");
+  // an emoji in the middle of the words
+  app.line.set_text("hi \u{1f600} there".into());
+  app.line.cursor = app.line.text.len();
+  let with = settle(&mut app);
+  assert_eq!(with, plain, "the box is as tall with an emoji in it");
+  let chips = app.input_chips();
+  assert_eq!(chips.len(), 1);
+  assert_eq!(chips[0].range, 3..3 + "\u{1f600}".len());
+  assert_eq!(chips[0].glyph.as_deref(), Some("\u{1f600}"));
+  assert_eq!((chips[0].layers.len(), chips[0].over.len()), (0, 0), "a plain emoji: no picture, nothing on it");
+  assert_eq!(chips[0].w, chips[0].h, "a square");
+  // the emote's own box, in the same bar
+  app.line.set_text(String::new());
+  app.line.cursor = 0;
+  okayge(&mut app);
+  pictures(&mut app, &mut asked, 28);
+  let emote = app.input_chips()[0].h;
+  assert_eq!(chips[0].h, emote, "the emoji is as tall as the emote");
+  assert_eq!(emote, app.res.images.px(crate::ui::res::EMOTE_PX));
+  // one line holding both: still the one height, the text's words in place of the boxes' words
+  app.line.set_text("\u{1f600} ".into());
+  app.line.cursor = app.line.text.len();
+  okayge(&mut app);
+  pictures(&mut app, &mut asked, 28);
+  let both = app.input_chips();
+  assert_eq!(both.len(), 2);
+  assert_eq!(both[0].h, both[1].h, "an emoji and an emote of one line are one height");
+  assert_eq!(settle(&mut app), plain, "and the box has not grown");
+  // what is sent is what was typed
+  assert_eq!(app.line.text, "\u{1f600} Okayge ");
+}
+
+// drawn: the emoji's colour fills about the emote's height (30px of font in a 32px slot), where it was 17px.
+// only where the machine has a colour emoji font
+#[test]
+fn a_drawn_emoji_in_the_box_stands_as_tall_as_the_emote_slot() {
+  let (mut app, _asked) = kr_ex(520);
+  app.line.set_text("\u{1f600}".into());
+  app.line.cursor = app.line.text.len();
+  for _ in 0..2 {
+    app.input_dirty = true;
+    app.redraw();
+  }
+  let slot = app.input_chips()[0].h as i32;
+  let r = app.input_area();
+  let warm = |p: u32| {
+    let (r, g, b) = ((p >> 16) & 255, (p >> 8) & 255, p & 255);
+    r > 200 && g > 150 && b < 100
+  };
+  let rows: Vec<i32> = (r.y..r.bottom())
+    .filter(|&y| (r.x..r.x + 200).any(|x| warm(app.canvas.px[(y * app.canvas.w + x) as usize])))
+    .collect();
+  if rows.is_empty() {
+    let _ = std::io::Write::write_all(&mut std::io::stderr(), b"SKIPPED: no colour emoji font on this machine\n");
+    return;
+  }
+  let ink = rows[rows.len() - 1] - rows[0] + 1;
+  assert!((slot - 4..=slot + 4).contains(&ink), "the emoji is {ink}px tall in a {slot}px emote slot");
+}

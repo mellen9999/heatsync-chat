@@ -957,11 +957,13 @@ fn overlay_box() -> App {
   app
 }
 
-// the stacks the box draws for what is typed, as the shared table words them
+// the stacks the box draws for what is typed, as the shared table words them (an emoji on its own is a box too, as
+// tall as an emote, but it is no stack: the tests of an emote's box say that one)
 fn box_shapes(app: &mut App) -> Vec<(Option<String>, usize, Vec<String>)> {
-  app
-    .input_chips()
+  let chips = app.input_chips();
+  chips
     .iter()
+    .filter(|c| c.glyph.as_deref() != app.line.text.get(c.range.clone()) || !c.over.is_empty() || !c.layers.is_empty())
     .map(|c| (c.glyph.as_deref().map(str::to_owned), c.layers.len(), c.over.iter().map(|o| o.1.to_string()).collect()))
     .collect()
 }
