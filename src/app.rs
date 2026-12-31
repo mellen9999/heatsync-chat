@@ -218,6 +218,8 @@ mod tests_mrules;
 #[cfg(test)]
 mod tests_nopings;
 #[cfg(test)]
+mod tests_nopips;
+#[cfg(test)]
 mod tests_nuke;
 #[cfg(test)]
 mod tests_omni;
