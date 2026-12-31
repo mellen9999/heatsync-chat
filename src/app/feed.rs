@@ -160,12 +160,13 @@ impl App {
     }
   }
 
-  // the `new` room (every new post on the site) is joined while you are signed in and either the feed tab is up
-  // or an inline feed switch is on, and let go when that stops. what it brings is sorted per use: the list takes
-  // the view's posts (Feed::wants_live), the chat tabs take the people you follow and you (inline_wanted)
+  // the `new` room (every new post on the site) is joined, signed in or out (the socket allows it), while the feed
+  // tab is up or an inline feed switch is on, and let go when that stops. it also carries the reply counts and heat
+  // of posts (message-updated). what it brings is sorted per use: the list takes the view's posts
+  // (Feed::wants_live), the chat tabs take the people you follow and you (inline_wanted)
   pub(super) fn feed_room_sync(&mut self) {
     let inline = self.set.feed_op || self.set.feed_mop || self.set.feed_re;
-    let want = self.me.is_some() && (self.set.shown(Kind::Feed) || inline);
+    let want = self.set.shown(Kind::Feed) || inline;
     if want != self.feed_room {
       self.feed_room = want;
       self.net.send(Cmd::Hs(HsCmd::Feed("new".into(), want)));

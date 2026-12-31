@@ -527,7 +527,7 @@ pub struct App {
   heat_due: Option<Instant>,
   // a feed post's heat moved live: the redraw waits this long so a run of frames is one (react.rs)
   feed_heat_due: Option<Instant>,
-  // the `new` feed room is joined (while signed in with the feed tab shown: feed.rs `feed_room_sync`)
+  // the `new` feed room is joined (while the feed tab is shown or an inline switch is on, signed in or out: feed.rs `feed_room_sync`)
   feed_room: bool,
   // pushes that mean "ask again" (follows, blocked emotes, blocks), one request per burst (pushed.rs)
   pushed: crate::model::livegate::Gates,

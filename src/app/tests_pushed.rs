@@ -467,13 +467,37 @@ fn live_feed_posts_are_the_ones_you_follow() {
   assert_eq!(rooms(&mut asked), [("new".to_string(), true)]);
   flip(&mut app, false);
   assert_eq!(rooms(&mut asked), [("new".to_string(), false)]);
-  // signed out: the room is let go
+  // signing out does not let it go: the room is the account-free one, and it carries every post's counts
   app.set.show(Kind::Feed, true);
   app.fix_active();
   assert_eq!(rooms(&mut asked), [("new".to_string(), true)]);
   app.me = None;
   app.feed_room_sync();
-  assert_eq!(rooms(&mut asked), [("new".to_string(), false)]);
+  assert!(rooms(&mut asked).is_empty(), "signed out keeps the room it holds");
+}
+
+// signed out, the feed tab (or an inline switch) joins `new` all the same: reply counts and heat arrive there
+#[test]
+fn a_signed_out_feed_tab_joins_the_new_room() {
+  use crate::net::hs_ws::Cmd as HsCmd;
+  let (mut app, mut asked, _) = boot();
+  app.me = None;
+  sent(&mut asked);
+  app.feed_room_sync();
+  let rooms: Vec<_> = sent(&mut asked)
+    .into_iter()
+    .filter_map(|c| if let Cmd::Hs(HsCmd::Feed(k, on)) = c { Some((k.to_string(), on)) } else { None })
+    .collect();
+  assert_eq!(rooms, [("new".to_string(), true)]);
+  // nothing shows it and no inline switch is on: let go, signed out as in
+  app.set.show(Kind::Feed, false);
+  (app.set.feed_op, app.set.feed_mop, app.set.feed_re) = (false, false, false);
+  app.feed_room_sync();
+  let rooms: Vec<_> = sent(&mut asked)
+    .into_iter()
+    .filter_map(|c| if let Cmd::Hs(HsCmd::Feed(k, on)) = c { Some((k.to_string(), on)) } else { None })
+    .collect();
+  assert_eq!(rooms, [("new".to_string(), false)]);
 }
 
 // a profile change for the open card's person reads it again, and its `feed:author` room is joined while it is up
