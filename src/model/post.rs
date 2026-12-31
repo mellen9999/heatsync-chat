@@ -34,6 +34,8 @@ pub struct Media {
   pub kind: MediaKind,
   // a video's still (the picture a video row draws)
   pub thumb: Option<Box<str>>,
+  // the size the server named, (0, 0) = none: a row holds the picture's box from it before the file decodes
+  pub dims: (u16, u16),
 }
 
 impl Media {
@@ -91,6 +93,9 @@ pub struct Post {
 pub enum Reveal {
   Open,
   Asking,
+  // the scan approved a post whose file the live frame left out: the app is fetching it itself, and the box
+  // keeps saying it is being checked until the picture lands (or the fetch gives up and `show` is there)
+  Waiting,
   // 403: log in (as an adult) to see it
   Denied,
   // logged in, and this account isn't cleared for it
@@ -183,17 +188,26 @@ fn kind_of(ty: Option<&str>, url: &str) -> MediaKind {
 // `media[]` ({type, url, thumbnail_url}), else the single `media_url` + `media_type`. a post's own
 // fields or the answer to /api/messages/:id/media, same shape
 pub fn media_of(v: &Value) -> Box<[Media]> {
-  let one = |url: Option<&Value>, ty: Option<&Value>, thumb: Option<&Value>| {
+  let one = |url: Option<&Value>, ty: Option<&Value>, thumb: Option<&Value>, w: Option<&Value>, h: Option<&Value>| {
     let url = media_url(url)?;
     let kind = kind_of(ty.and_then(Value::as_str), &url);
-    Some(Media { url, kind, thumb: media_url(thumb) })
+    let side =
+      |n: Option<&Value>| n.and_then(Value::as_u64).filter(|n| (1..=16384).contains(n)).map_or(0, |n| n as u16);
+    let dims = if side(w) > 0 && side(h) > 0 { (side(w), side(h)) } else { (0, 0) };
+    Some(Media { url, kind, thumb: media_url(thumb), dims })
   };
   let list = v.get("media").and_then(Value::as_array).filter(|a| !a.is_empty());
   match list {
-    Some(a) => {
-      a.iter().take(MAX_MEDIA).filter_map(|m| one(m.get("url"), m.get("type"), m.get("thumbnail_url"))).collect()
+    Some(a) => a
+      .iter()
+      .take(MAX_MEDIA)
+      .filter_map(|m| one(m.get("url"), m.get("type"), m.get("thumbnail_url"), m.get("width"), m.get("height")))
+      .collect(),
+    None => {
+      one(v.get("media_url"), v.get("media_type"), v.get("thumbnail_url"), v.get("media_width"), v.get("media_height"))
+        .into_iter()
+        .collect()
     }
-    None => one(v.get("media_url"), v.get("media_type"), v.get("thumbnail_url")).into_iter().collect(),
   }
 }
 
@@ -418,7 +432,10 @@ pub fn pic(p: &Post, inline: bool, reveal: Option<Reveal>) -> Option<Pic> {
     return None;
   }
   // a post still in moderation (the live frame carries its file) is held like a list's scan_pending one
-  let unscanned = p.pending.then(|| content::Hold { label: t("chat2.post.checking").into(), can_show: false });
+  // (and one whose approval is bringing the file now: still the same box, until the picture is in it)
+  let fetching = reveal == Some(Reveal::Waiting) && p.media.is_empty();
+  let unscanned =
+    (p.pending || fetching).then(|| content::Hold { label: t("chat2.post.checking").into(), can_show: false });
   let hold = unscanned.or_else(|| content::held(p.cats.iter().map(|c| &**c))).or_else(|| {
     (p.withheld && p.media.is_empty())
       .then(|| content::Hold { label: t("chat2.post.tag_media").into(), can_show: true })
@@ -427,7 +444,7 @@ pub fn pic(p: &Post, inline: bool, reveal: Option<Reveal>) -> Option<Pic> {
   let items: Box<[_]> = p
     .media
     .iter()
-    .filter_map(|m| Some((m.pic()?.into(), (m.kind == MediaKind::Video).then(|| m.url.clone()))))
+    .filter_map(|m| Some((m.pic()?.into(), (m.kind == MediaKind::Video).then(|| m.url.clone()), m.dims)))
     .collect();
   let (hidden, button) = match &hold {
     None => (None, None),

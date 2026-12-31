@@ -3,6 +3,8 @@
 use crate::i18n::{f, t};
 use serde_json::{Value, json};
 
+mod media;
+
 use super::{NetEvent, ORIGIN, Out};
 use crate::model::engage;
 use crate::model::feed::View;
@@ -57,6 +59,11 @@ pub enum Cmd {
   MergeTags(Vec<Box<str>>),
   // a held post's withheld files (the viewer pressed show)
   Media {
+    id: Box<str>,
+  },
+  // the same files for a post whose scan just approved (nobody pressed anything): a read that fails for a
+  // reason that passes (no answer, 429, 5xx) is tried again after a wait, a few times
+  MediaScanned {
     id: Box<str>,
   },
   Vote {
@@ -253,7 +260,8 @@ pub async fn run(http: reqwest::Client, token: Option<String>, cmd: Cmd, out: Ou
     }
     Cmd::MergeTags(tags) => super::tags::merge(http, token, tags, out).await,
     Cmd::Thread { id } => thread(&http, token.as_deref(), id, &out).await,
-    Cmd::Media { id } => media(&http, token.as_deref(), id, &out).await,
+    Cmd::Media { id } => media::run(&http, token.as_deref(), id, false, &out).await,
+    Cmd::MediaScanned { id } => media::run(&http, token.as_deref(), id, true, &out).await,
     Cmd::Vote { id } => vote(&http, token.as_deref(), id, &out).await,
     Cmd::React { id, emote, on } => react(&http, token.as_deref(), (id, emote), on, &out).await,
     Cmd::Bookmark { id, on } => bookmark(&http, token.as_deref(), id, on, &out).await,
@@ -767,19 +775,6 @@ fn merge_replies(into: &mut Vec<Post>, page: Option<&Value>) {
       into.push(p);
     }
   }
-}
-
-// logged out reads as not cleared: either way the answer is to log in as an adult
-async fn media(http: &reqwest::Client, token: Option<&str>, id: Box<str>, out: &Out) {
-  let (status, v) = call(read(http, token, &format!("/api/messages/{}/media", crate::util::path_seg(&id)))).await;
-  // 403 says why: not logged in (log in), or this account isn't cleared for it (451 here: no button helps)
-  let res = match status {
-    200 => Ok(post::media_of(&v)),
-    401 => Err(403),
-    403 if v.get("code").and_then(Value::as_str) == Some("not_available") => Err(451),
-    s => Err(s),
-  };
-  void(out.send(NetEvent::Media { id, res }))
 }
 
 fn authed(http: &reqwest::Client, token: &str, path: &str, body: String) -> reqwest::RequestBuilder {

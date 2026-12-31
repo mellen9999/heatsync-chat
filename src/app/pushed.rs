@@ -80,7 +80,12 @@ impl App {
   }
 
   fn on_post_moderated(&mut self, id: &str, m: &Mod) {
-    if self.feed.moderated(id, m) {
+    let done = self.feed.moderated(id, m);
+    // the live frame left the picture out while the scan ran: it is fetched once, in the background
+    if done.ask {
+      self.net.send(Cmd::Social(crate::net::social::Cmd::MediaScanned { id: id.into() }));
+    }
+    if done.hit {
       self.post_changed(id);
     }
   }

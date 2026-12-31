@@ -67,6 +67,13 @@ pub struct Thread {
   pub focus: Option<Box<str>>,
 }
 
+// what a moderation push did to a post's copies (Feed::moderated)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Moderated {
+  pub hit: bool,
+  pub ask: bool,
+}
+
 #[derive(Default)]
 pub struct Feed {
   // which list this is (a load answers for one view only)
@@ -399,16 +406,20 @@ impl Feed {
     hit
   }
 
-  // moderation settled (`message:approved`) or flagged the post's media (`message:flagged`). true = changed
-  pub fn moderated(&mut self, id: &str, m: &Mod) -> bool {
+  // moderation settled (`message:approved`) or flagged the post's media (`message:flagged`). `hit` = changed;
+  // `ask` = the approved post's file was left out of its live frame while the scan ran: fetch it now (once,
+  // however many copies hold it), the box keeps saying it is being checked until it lands
+  pub fn moderated(&mut self, id: &str, m: &Mod) -> Moderated {
     let mut hit = false;
+    let mut ask = false;
     self.each_copy(id, |x| match m {
       Mod::Approved => {
         hit |= x.pending;
         x.pending = false;
-        // the scan answered clean: a list's "being checked" hold goes (a file it withheld is asked for by show)
+        // the scan answered clean: a list's "being checked" hold goes (a file it withheld is fetched below)
         let scan = |c: &str| c == "scan_pending" || c == "scan_failed";
         if x.cats.iter().any(|c| scan(c)) {
+          ask |= x.withheld && x.media.is_empty();
           x.cats = x.cats.iter().filter(|c| !scan(c)).cloned().collect();
           hit = true;
         }
@@ -418,7 +429,10 @@ impl Feed {
         x.cats = cats.as_slice().into();
       }
     });
-    hit
+    if ask {
+      self.reveal.insert(id.into(), Reveal::Waiting);
+    }
+    Moderated { hit, ask }
   }
 
   // a name's colour changed on heatsync (`profile:color`): their posts wear it, every copy. the ids of the
@@ -505,6 +519,15 @@ impl Feed {
 
   // the withheld files came back (or didn't: 403 = not cleared for adult media)
   pub fn media_loaded(&mut self, id: &str, res: Result<Box<[post::Media]>, u16>) {
+    // the post is gone (removed, hidden, rejected): nothing is left to show or ask for, the box goes
+    if res == Err(404) {
+      self.each_copy(id, |p| {
+        p.withheld = false;
+        p.media_count = 0;
+      });
+      self.reveal.remove(id);
+      return;
+    }
     let state = match res {
       Ok(m) if !m.is_empty() => {
         self.each_copy(id, |p| p.media = m.clone());

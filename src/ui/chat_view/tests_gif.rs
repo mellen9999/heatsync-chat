@@ -5,6 +5,7 @@ use super::layout::{layout_row, picture};
 use super::*;
 use crate::images::decode::{Decoded, Frame};
 use crate::model::chatgif::Picture;
+use crate::model::message::Pic;
 use crate::ui::res::EMBED_PX;
 use parley::PositionedLayoutItem;
 
@@ -150,4 +151,43 @@ fn an_animated_gif_keeps_its_frames_under_the_usual_cap() {
   res.images.loaded(id, target, Ok(Decoded { w: 40, h: 40, frames }));
   assert!(res.images.bytes() > 0 && res.images.bytes() <= crate::images::DEFAULT_CAP);
   assert!(res.images.frame_at(id, true, 0).is_some() && res.images.frame_at(id, true, 90).is_some());
+}
+
+// a picture held for its scan: its box is held from the size the server named before the file decodes, so the row
+// does not jump when it lands
+fn held_picture_row(named: (u16, u16)) -> Message {
+  let mut m = Message::system(1, Platform::Twitch, "x");
+  m.kind = Kind::Chat;
+  m.nick = "bob".into();
+  m.body = "look".into();
+  let pic = Pic {
+    tag: "[img]".into(),
+    inline: true,
+    items: [("https://heatsync.org/uploads/a.webp".into(), None, named)].into(),
+    ..Pic::default()
+  };
+  m.x = Some(Box::new(crate::model::message::Extra { pic: Some(Box::new(pic)), ..Default::default() }));
+  m
+}
+
+fn box_size(res: &mut Res, named: (u16, u16), width: i32) -> Option<(f32, f32)> {
+  let l = layout_row(res, "c", &held_picture_row(named), 0, width, NO_OPTS);
+  l.layout.lines().flat_map(|ln| ln.items().collect::<Vec<_>>()).find_map(|it| match it {
+    parley::PositionedLayoutItem::InlineBox(b) => Some((b.width, b.height)),
+    _ => None,
+  })
+}
+
+#[test]
+fn a_named_size_holds_the_box_before_the_file_decodes() {
+  let mut res = Res::new(1.0);
+  // no size named: nothing to hold, the row grows when the file lands (as before)
+  assert_eq!(box_size(&mut res, (0, 0), 900), None);
+  // 800x600 on a wide row: the 320 high cap
+  assert_eq!(box_size(&mut res, (800, 600), 900), Some((427.0, 320.0)));
+  // a narrow row: the width caps it, the shape is kept
+  let (w, h) = box_size(&mut res, (800, 600), 300).unwrap();
+  assert!(w <= 300.0 && (w / h - 4.0 / 3.0).abs() < 0.02, "{w}x{h}");
+  // a small picture is not stretched
+  assert_eq!(box_size(&mut res, (100, 50), 900), Some((100.0, 50.0)));
 }

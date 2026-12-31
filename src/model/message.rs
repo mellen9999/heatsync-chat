@@ -224,8 +224,8 @@ impl Extra {
   }
 }
 
-// one picture (a video's still) and the video it plays
-pub type PicItem = (Box<str>, Option<Box<str>>);
+// one picture (a video's still), the video it plays, and the size the server named for it ((0, 0) = none)
+pub type PicItem = (Box<str>, Option<Box<str>>, (u16, u16));
 
 // a feed post's media as its row shows it: a tag after the words, and in an open thread the pictures
 // under them, or the held box with its button

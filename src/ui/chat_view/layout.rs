@@ -765,7 +765,7 @@ pub(super) fn post_media(
   let avail = ((width - MARK_W) as f32 - 2.0 * theme::PAD_X).max(1.0) as u32;
   let px = if p.items.len() > 1 { MEDIA_MULTI_PX } else { MEDIA_PX };
   let mut first = true;
-  for (url, video) in &p.items {
+  for (url, video, named) in &p.items {
     let id = res.images.id_fit(url, px, avail);
     if res.images.failed(id) {
       continue;
@@ -774,7 +774,8 @@ pub(super) fn post_media(
     if let Some(v) = video {
       plays.push((id, v.clone()));
     }
-    let Some((w, h)) = res.images.dims(id) else { continue };
+    // the size the server named holds the box before the file decodes, so the row does not jump when it lands
+    let Some((w, h)) = res.images.dims(id).or_else(|| reserve(res, *named, px, avail)) else { continue };
     if first {
       s.push('\n');
       first = false;
@@ -799,6 +800,17 @@ pub(super) fn post_media(
       fx: Vec::new(),
     });
   }
+}
+
+// the box a picture will take from the size the server named: the way the decoder fits it, at most `px` high
+// and `avail` wide, never bigger than it is. None = no size named
+fn reserve(res: &Res, named: (u16, u16), px: u16, avail: u32) -> Option<(u32, u32)> {
+  let (w, h) = (f32::from(named.0), f32::from(named.1));
+  if w < 1.0 || h < 1.0 {
+    return None;
+  }
+  let k = (res.images.px(px) as f32 / h).min(avail as f32 / w).min(1.0);
+  Some((((w * k).round() as u32).max(1), ((h * k).round() as u32).max(1)))
 }
 
 // search hits in reverse video: the term wherever it sits in the name or the words; for @name, the name

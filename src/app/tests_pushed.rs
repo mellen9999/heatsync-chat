@@ -720,3 +720,114 @@ async fn a_room_emote_frame_reads_one_set_and_leaves_the_box_and_the_scroll_alon
   assert_eq!((app.line.text.as_str(), app.line.cursor), (text.as_str(), cursor), "the box is as it was");
   assert_eq!(app.tabs[app.active].view.scroll_px(), scroll, "the chat did not move");
 }
+
+// the live frame of a post whose scan is still running: the file is left out, the box says it is being checked
+fn held_frame(id: &str) -> crate::model::post::Post {
+  parse(
+    &json!({"base36_id": id, "username": "bob", "user_id": "9", "content": "look", "created_at": "2026-12-31T00:00:00Z",
+    "has_media": true, "media": [], "media_url": null, "thumbnail_url": null, "media_held": ["scan_pending"],
+    "moderation_pending": true}),
+  )
+  .unwrap()
+}
+
+fn media_asks(asked: &mut Asked) -> Vec<Box<str>> {
+  sent(asked)
+    .into_iter()
+    .filter_map(|c| match c {
+      Cmd::Social(crate::net::social::Cmd::MediaScanned { id }) => Some(id),
+      _ => None,
+    })
+    .collect()
+}
+
+fn box_of(app: &App, id: &str) -> crate::model::message::Pic {
+  let p = app.feed.find(id).unwrap();
+  crate::model::post::pic(p, true, app.feed.reveal(id)).unwrap()
+}
+
+const ANSWER: &str = r#"{"media":[{"id":1,"type":"image","url":"https://heatsync.org/uploads/a.webp","thumbnail_url":null,"width":800,"height":600}],"media_url":"https://heatsync.org/uploads/a.webp","media_type":"image","media_width":800,"media_height":600}"#;
+
+fn answer() -> Box<[crate::model::post::Media]> {
+  crate::model::post::media_of(&serde_json::from_str(ANSWER).unwrap())
+}
+
+#[test]
+fn an_approved_post_whose_file_the_frame_left_out_is_fetched_once_and_fills_every_copy() {
+  let (mut app, mut asked, _) = boot();
+  app.feed.posts = vec![held_frame("0000b1")];
+  app.feed.thread = Some(crate::model::feed::Thread {
+    id: "0000b1".into(),
+    op: Some(held_frame("0000b1")),
+    replies: vec![],
+    loading: false,
+    error: false,
+    focus: None,
+  });
+  app.feed_show();
+  // while the scan runs: the box says being checked, no show to press, nothing asked
+  let b = box_of(&app, "0000b1");
+  assert_eq!(b.hidden.as_deref(), Some("[media hidden — being checked]"));
+  assert!(b.button.is_none() && b.items.is_empty());
+  assert!(media_asks(&mut asked).is_empty());
+  // approved: one fetch, in the background, and the box still says being checked (not a show button)
+  frame(&mut app, json!({"type": "message:approved", "id": "0000b1"}));
+  assert_eq!(media_asks(&mut asked), vec![Box::<str>::from("0000b1")]);
+  assert_eq!(app.feed.reveal("0000b1"), Some(crate::model::post::Reveal::Waiting));
+  let b = box_of(&app, "0000b1");
+  assert_eq!(b.hidden.as_deref(), Some("[media hidden — being checked]"));
+  assert!(b.button.is_none(), "no show to press while the fetch is out");
+  // the same word again (a second socket, a replay) asks for nothing more
+  frame(&mut app, json!({"type": "message:approved", "id": "0000b1"}));
+  assert!(media_asks(&mut asked).is_empty());
+  // the answer: every copy takes the files, the box is gone, the size the server named rides with the picture
+  app.on_net(NetEvent::Media { id: "0000b1".into(), res: Ok(answer()) });
+  let all = [app.feed.posts[0].clone(), app.feed.thread.as_ref().unwrap().op.clone().unwrap()];
+  for p in &all {
+    assert_eq!(p.media.len(), 1, "every copy has the picture");
+  }
+  let b = box_of(&app, "0000b1");
+  assert!(b.hidden.is_none() && b.button.is_none(), "the picture is in place, no box and no button");
+  assert_eq!(b.items.len(), 1);
+  assert_eq!(b.items[0].2, (800, 600), "its size is known before it decodes");
+  assert!(media_asks(&mut asked).is_empty(), "one fetch in all");
+}
+
+#[test]
+fn a_fetch_that_fails_leaves_a_box_with_a_button_and_a_gone_post_loses_its_box() {
+  for (status, want) in [(500, "retry"), (0, "retry"), (403, "log in as an adult to view")] {
+    let (mut app, mut asked, _) = boot();
+    app.feed.posts = vec![held_frame("0000b2")];
+    frame(&mut app, json!({"type": "message:approved", "id": "0000b2"}));
+    assert_eq!(media_asks(&mut asked).len(), 1);
+    app.on_net(NetEvent::Media { id: "0000b2".into(), res: Err(status) });
+    assert_eq!(box_of(&app, "0000b2").button.as_deref(), Some(want), "{status}");
+    // the button asks again by the same road a pressed show does
+    assert_eq!(app.feed.toggle_reveal("0000b2").as_deref(), Some("0000b2"));
+  }
+  let (mut app, _asked, _) = boot();
+  app.feed.posts = vec![held_frame("0000b3")];
+  frame(&mut app, json!({"type": "message:approved", "id": "0000b3"}));
+  app.on_net(NetEvent::Media { id: "0000b3".into(), res: Err(404) });
+  assert!(crate::model::post::pic(app.feed.find("0000b3").unwrap(), true, app.feed.reveal("0000b3")).is_none());
+}
+
+#[test]
+fn a_flag_or_the_posters_own_copy_asks_for_nothing() {
+  let (mut app, mut asked, _) = boot();
+  // flagged: today's hold by its category
+  app.feed.posts = vec![held_frame("0000b4")];
+  frame(&mut app, json!({"type": "message:flagged", "id": "0000b4", "categories": ["nsfw"]}));
+  assert!(media_asks(&mut asked).is_empty());
+  assert_eq!(app.feed.find("0000b4").unwrap().cats.as_ref(), ["nsfw".into()]);
+  // the poster's own copy has its file from the post itself: approval only clears the flag
+  let mut own = held_frame("0000b5");
+  own.cats = Box::new([]);
+  own.media = answer();
+  own.withheld = false;
+  app.feed.posts = vec![own];
+  frame(&mut app, json!({"type": "message:approved", "id": "0000b5"}));
+  assert!(media_asks(&mut asked).is_empty());
+  assert!(!app.feed.find("0000b5").unwrap().pending);
+  assert_eq!(app.feed.find("0000b5").unwrap().media.len(), 1);
+}
