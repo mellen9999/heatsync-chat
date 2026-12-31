@@ -68,7 +68,9 @@ fn box_cursor(app: &mut App) -> bool {
 #[test]
 fn the_box_shows_no_cursor_while_a_form_or_a_screen_has_the_keys() {
   let (mut app, _rx) = fresh();
-  assert!(box_cursor(&mut app), "an empty window: the box has it");
+  // an empty box draws no caret (input_bar: an_empty_box_draws_no_caret...), so the box holds a letter here
+  typed(&mut app, "a");
+  assert!(box_cursor(&mut app), "a window with a letter in the box: the box has it");
   app.first_run();
   assert!(app.form.is_some());
   assert!(!box_cursor(&mut app), "the form's field has it now");
