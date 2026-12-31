@@ -1,27 +1,20 @@
 // heatsync's marks before a name, after the badges: the sub flair (a badge picture), the heatsync sub badge
-// (the logo, its art by months subbed) for an active plus member, the heat bar. the flair and the bar are
+// (the logo, its art by months subbed) for an active plus member, the heat badge (one emoji). the flair and the badge are
 // twitch's; the sub badge is on every platform. a line with none of them adds nothing to the text and allocates
 // nothing
 use super::EmoteBox;
 use super::layout::{gap, push_badge};
 use crate::cosmetics::id::PaintId;
 use crate::cosmetics::plus;
-use crate::heatsync::heat::bar;
+use crate::heatsync::heat::badge;
 use crate::model::message::{Message, Platform};
 use crate::ui::res::{BADGE_PX, Res};
 use crate::ui::text::{Ink, Span};
 use parley::InlineBox;
 
-pub(super) fn marks(
-  res: &mut Res,
-  m: &Message,
-  s: &mut String,
-  spans: &mut Vec<Span>,
-  ib: &mut Vec<InlineBox>,
-  boxes: &mut Vec<EmoteBox>,
-) {
+pub(super) fn marks(res: &mut Res, m: &Message, s: &mut String, ib: &mut Vec<InlineBox>, boxes: &mut Vec<EmoteBox>) {
   let look = res.look;
-  // your own kick or youtube line wears your twitch self's flair and bar: a send to several feeds keeps
+  // your own kick or youtube line wears your twitch self's flair and heat badge: a send to several feeds keeps
   // whichever echo lands first, so the row standing for it is often not the twitch copy (ext hsMarksSelfRowHtml)
   let own = if m.kind.said() && (look.sub_flair || look.heat_bars) {
     res.senders.own_twitch(m).map(|(login, id)| (Box::<str>::from(login), id))
@@ -42,14 +35,13 @@ pub(super) fn marks(
   if let Some(id) = PaintId::of_message(m) {
     sub(res, &id, s, ib, boxes);
   }
+  // the emoji is plain text in the emoji font, one gap after it like the other badges
   if twitch
     && look.heat_bars
-    && let Some(bar) = bar(res.heats.get(login))
+    && let Some(e) = badge(res.heats.get(login))
   {
-    let a = s.len();
-    s.push_str(bar.glyph);
-    spans.push(Span { range: a..s.len(), ink: Ink(bar.ink), bold: false });
-    ib.push(gap(s.len(), res.images.px(3)));
+    s.push_str(e);
+    ib.push(gap(s.len(), res.images.px(2)));
   }
 }
 

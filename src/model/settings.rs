@@ -277,7 +277,7 @@ pub struct Settings {
   // mod / vip art is not one of them: it stays. default on
   pub third_party_badges: bool,
   // what a twitch line wears before the name from heatsync itself: the sub flair a chatter picked there,
-  // a heat bar. both default on; the ext has no key for them
+  // a heat badge. both default on; the ext has no key for them
   pub sub_flair: bool,
   pub heat_bars: bool,
   // pronouns beside a twitch name on the card and the name popup. default on, like the ext

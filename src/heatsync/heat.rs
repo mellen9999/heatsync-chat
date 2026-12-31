@@ -1,12 +1,10 @@
-// each chatter's heat on heatsync (what their posts earned): a thin bar before the name on twitch lines.
+// each chatter's heat on heatsync (what their posts earned): one emoji badge before the name on twitch lines.
 // asked by login in batches, kept a couple of minutes, and updated live by the server's heat push.
 // everything the server says is hostile: counts, names and numbers are bounded here
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
-
-use crate::ui::theme;
 
 // the ext's HEAT_CACHE_MAX; the contract's ttl for a score
 const MAX_LOGINS: usize = 1000;
@@ -18,24 +16,17 @@ pub const MAX_PUSH: usize = 500;
 // a score is a whole number far below this; anything past it is a lie
 const MAX_HEAT: f64 = 1.0e9;
 
-// the bar a score draws: a glyph and its ink. none under 5 (the ext's applyHeatBorderToElement). the
-// site's ladder: white while cold, yellow warming, red from 1000; thicker as it climbs
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Bar {
-  pub glyph: &'static str,
-  pub ink: u32,
-}
-
-pub fn bar(heat: u32) -> Option<Bar> {
-  let (glyph, ink) = match heat {
-    0..5 => return None,
-    5..20 => ("\u{258e}", theme::fg()),
-    20..50 => ("\u{258d}", theme::fg()),
-    50..100 => ("\u{258d}", theme::yellow()),
-    100..1000 => ("\u{258c}", theme::yellow()),
-    _ => ("\u{258a}", theme::red()),
-  };
-  Some(Bar { glyph, ink })
+// the badge a score wears: one emoji for its highest level, none under 10. the old heatsync heat set read on the
+// 7-day number (the site's client/config/colors.js HEAT_THRESHOLDS: spark 10, warm 100, hot 500, blowing up 2000).
+// this app has no hover on a badge, so the level is only the emoji
+pub fn badge(heat: u32) -> Option<&'static str> {
+  Some(match heat {
+    0..10 => return None,
+    10..100 => "\u{26a1}",
+    100..500 => "\u{1f321}\u{fe0f}",
+    500..2000 => "\u{1f336}\u{fe0f}",
+    _ => "\u{1f30b}",
+  })
 }
 
 // a twitch login as heatsync takes it: lowercase letters, digits, underscore, 1..=25
@@ -93,10 +84,10 @@ impl Heats {
     std::mem::take(&mut self.wanted)
   }
 
-  // an answer for `login`. true when the bar they wear changed
+  // an answer for `login`. true when the badge they wear changed
   pub fn put(&mut self, login: &str, heat: u32) -> bool {
     let Some(e) = self.map.get_mut(login) else { return false };
-    let changed = bar(e.heat) != bar(heat);
+    let changed = badge(e.heat) != badge(heat);
     e.heat = heat;
     e.fetched = Some(Instant::now());
     e.asked = None;
@@ -136,26 +127,21 @@ mod tests {
   use serde_json::json;
 
   #[test]
-  fn tiers_follow_the_contract() {
+  fn the_ladder_has_four_levels_and_nothing_under_ten() {
     let ladder = [
       (0, None),
-      (4, None),
-      (5, Some(("\u{258e}", theme::fg()))),
-      (19, Some(("\u{258e}", theme::fg()))),
-      (20, Some(("\u{258d}", theme::fg()))),
-      (49, Some(("\u{258d}", theme::fg()))),
-      (50, Some(("\u{258d}", theme::yellow()))),
-      (99, Some(("\u{258d}", theme::yellow()))),
-      (100, Some(("\u{258c}", theme::yellow()))),
-      (200, Some(("\u{258c}", theme::yellow()))),
-      (500, Some(("\u{258c}", theme::yellow()))),
-      (999, Some(("\u{258c}", theme::yellow()))),
-      (1000, Some(("\u{258a}", theme::red()))),
-      (5000, Some(("\u{258a}", theme::red()))),
-      (u32::MAX, Some(("\u{258a}", theme::red()))),
+      (9, None),
+      (10, Some("\u{26a1}")),
+      (99, Some("\u{26a1}")),
+      (100, Some("\u{1f321}\u{fe0f}")),
+      (499, Some("\u{1f321}\u{fe0f}")),
+      (500, Some("\u{1f336}\u{fe0f}")),
+      (1999, Some("\u{1f336}\u{fe0f}")),
+      (2000, Some("\u{1f30b}")),
+      (u32::MAX, Some("\u{1f30b}")),
     ];
     for (heat, want) in ladder {
-      assert_eq!(bar(heat), want.map(|(glyph, ink)| Bar { glyph, ink }), "{heat}");
+      assert_eq!(badge(heat), want, "{heat}");
     }
   }
 
@@ -176,8 +162,8 @@ mod tests {
     assert_eq!(h.take_wanted(), ["bob".into()]);
     assert_eq!(h.get("bob"), 0);
     assert!(h.take_wanted().is_empty(), "in flight: not asked twice");
-    assert!(h.put("bob", 70), "a new bar");
-    assert!(!h.put("bob", 90), "same bar, nothing to redraw");
+    assert!(h.put("bob", 70), "a new badge");
+    assert!(!h.put("bob", 90), "same badge, nothing to redraw");
     assert_eq!(h.get("bob"), 90);
     assert!(h.take_wanted().is_empty(), "fresh");
     crate::util::clock::age_by(TTL + Duration::from_secs(1));
@@ -212,7 +198,7 @@ mod tests {
     let got = parse_push(&v);
     assert_eq!(got.len(), 3, "bad names and shapes are dropped");
     let changed: Vec<_> = got.iter().filter(|(l, n)| h.put(l, *n)).map(|(l, _)| l.to_string()).collect();
-    assert_eq!(changed, ["bob"], "amy stays on the same bar");
+    assert_eq!(changed, ["bob"], "amy stays on the same badge");
     assert_eq!((h.get("bob"), h.get("amy")), (1200, 310));
     assert!(!h.map.contains_key("stranger"), "a push never grows the cache");
     assert!(parse_push(&json!({"updates": 4})).is_empty() && parse_push(&json!(null)).is_empty());

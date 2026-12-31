@@ -979,7 +979,7 @@ pub enum Cmd {
   RoomLogin(Box<str>),
   // chatters' 7tv paints + badges
   Cosmetics(crate::cosmetics::id::PaintId),
-  // a chatter's heat bar or sub flair
+  // a chatter's heat badge or sub flair
   Mark(marks::Ask),
   // our own twitch id, for watching our own 7tv cosmetics
   SevenTvMe(Option<u64>),

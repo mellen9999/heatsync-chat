@@ -1831,8 +1831,8 @@ settings.font_family.label	65d24100	e6245c35
 settings.font_family.none	e9aa2597	9ccc3a23
 settings.font_family.tip	22f425e6	eaea052c
 settings.font_family.usage	ba82ea1c	3e5e5d7d
-settings.heat_bars.label	7aa6464f	7954429c
-settings.heat_bars.tip	cef54925	8363370a
+settings.heat_bars.label	799eeecd	126b2252
+settings.heat_bars.tip	2fff1621	0be88165
 settings.hide_anon.label	8e83854b	915bb8b0
 settings.hide_anon.tip	c478cad6	1605d673
 settings.hide_bots.label	8c7ee4dd	93c1eb78

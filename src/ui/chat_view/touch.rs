@@ -33,7 +33,7 @@ impl ChatView {
     }
   }
 
-  // something drawn before this chatter's name arrived (their picture, their heat bar): re-lay out their lines
+  // something drawn before this chatter's name arrived (their picture, their heat badge): re-lay out their lines
   pub fn touch_chatter(&mut self, p: Platform, login: &str) {
     for r in self.rows.iter_mut().filter(|r| r.msg.platform == p && *r.msg.login == *login) {
       Self::touch(r);

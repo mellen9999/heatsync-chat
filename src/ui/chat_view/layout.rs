@@ -1075,7 +1075,7 @@ pub(super) fn badges(
   for (url, bg) in found {
     push_badge(res, &url, bg, s, ib, boxes);
   }
-  super::marks::marks(res, m, s, spans, ib, boxes);
+  super::marks::marks(res, m, s, ib, boxes);
   avatar(res, m, s, ib, boxes);
 }
 

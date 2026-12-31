@@ -2276,7 +2276,7 @@ fn a_list_read_from_the_top_has_no_jump_bar() {
   assert_eq!(v.jump(), None);
 }
 
-// ---- heatsync's marks before a name: sub flair, the sub badge, heat bar
+// ---- heatsync's marks before a name: sub flair, the sub badge, heat badge
 
 fn marked(uid: &str) -> Message {
   let mut m = said("bob", "hi");
@@ -2302,36 +2302,39 @@ fn heated(res: &mut Res, heat: u32, known: bool) {
   }
 }
 
-const BAR_W: usize = "\u{258c}".len();
+// the warm badge (100..500): what the scores used below (120, 300) wear, as bytes of text before the name
+const BAR_W: usize = "\u{1f321}\u{fe0f}".len();
 
 #[test]
-fn heat_bars_follow_the_ladder_and_draw_in_its_colors() {
+fn the_heat_badge_follows_the_ladder_and_is_one_emoji_of_text() {
   let mut res = Res::new(1.0);
   let m = marked("42");
-  let bar = |res: &mut Res, heat| {
+  let at = |res: &mut Res, heat| {
     res.heats.put("bob", heat);
-    before_name(res, &m).0
+    before_name(res, &m)
   };
   heated(&mut res, 0, false);
   assert_eq!(before_name(&mut res, &m), (0, 0), "no score: nothing");
-  assert_eq!(bar(&mut res, 4), 0, "under 5 is hidden");
-  for heat in [5, 20, 50, 100, 200, 500, 1000, 5000] {
-    assert_eq!(bar(&mut res, heat), 3, "one 3-byte bar glyph at {heat}");
+  for (heat, bytes) in [
+    (9, 0),
+    (10, "\u{26a1}".len()),
+    (99, 3),
+    (100, BAR_W),
+    (499, BAR_W),
+    (500, BAR_W),
+    (1999, BAR_W),
+    (2000, 4),
+    (u32::MAX, 4),
+  ] {
+    assert_eq!(at(&mut res, heat), (bytes, 0), "{heat}: text only, no picture box");
   }
-  // pixels: white under 50, yellow from 50, red from 1000 (the name is red/green/etc., so count the other two)
-  let ink = |res: &mut Res, heat, c| {
+  // it takes room before the name
+  let width = |res: &mut Res, heat| {
     res.heats.put("bob", heat);
-    let mut m = m.clone();
-    m.color = theme::blue();
-    drawn(res, m, [c, c]).0
+    layout_row(res, "c", &m, 0, 400, NO_OPTS).layout.width()
   };
-  let base = |res: &mut Res, c| ink(res, 0, c);
-  let (w0, y0, r0) = (base(&mut res, theme::fg()), base(&mut res, theme::yellow()), base(&mut res, theme::red()));
-  assert!(ink(&mut res, 10, theme::fg()) > w0, "cold is white");
-  assert_eq!(ink(&mut res, 10, theme::yellow()), y0, "and not yellow");
-  assert!(ink(&mut res, 100, theme::yellow()) > y0, "warm is yellow");
-  assert!(ink(&mut res, 5000, theme::red()) > r0, "blowing up is red");
-  assert_eq!(ink(&mut res, 5000, theme::yellow()), y0, "and not yellow");
+  let (cold, spark, blowing) = (width(&mut res, 9), width(&mut res, 10), width(&mut res, 5000));
+  assert!(spark > cold + 4.0 && blowing > cold + 4.0, "the badge takes room");
 }
 
 // the heatsync sub badge: the logo, its art by months subbed (one of 20 steps), before the name. months are whole
@@ -2360,7 +2363,7 @@ fn sub_id(res: &mut Res, tier: u32) -> crate::images::ImgId {
   res.images.id(&url, crate::ui::res::BADGE_PX)
 }
 
-// the flame is gone: a stranger, you and a kick user all wear nothing before the name, and the heat bar still shows
+// the flame is gone: a stranger, you and a kick user all wear nothing before the name, and the heat badge still shows
 #[test]
 fn nobody_wears_a_flame_any_more() {
   let mut res = Res::new(1.0);
@@ -2368,9 +2371,9 @@ fn nobody_wears_a_flame_any_more() {
   heated(&mut res, 0, true);
   assert_eq!(before_name(&mut res, &m), (0, 0), "cold: nothing");
   res.heats.put("bob", 3);
-  assert_eq!(before_name(&mut res, &m), (0, 0), "under 5 has no bar: still nothing");
+  assert_eq!(before_name(&mut res, &m), (0, 0), "under 10 has no badge: still nothing");
   res.heats.put("bob", 120);
-  assert_eq!(before_name(&mut res, &m), (BAR_W, 0), "the bar is the only heat mark");
+  assert_eq!(before_name(&mut res, &m), (BAR_W, 0), "the heat badge is the only heat mark");
   res.heats.put("bob", 0);
   res.senders.set_me(Some(42));
   assert_eq!(before_name(&mut res, &m), (0, 0), "your own line too");
@@ -2393,7 +2396,7 @@ fn a_non_subs_picked_badge_trails_the_name() {
   res.cosmetics.seed(PaintId::Twitch(42), Cosmetic { hs_badge: def, ..Default::default() });
   assert_eq!(before_name(&mut res, &m), (0, 0), "after the name, not before it, and no picture");
   assert!(width(&mut res) > before + 4.0, "the glyph takes room after the name");
-  // a badged chatter's heat bar still shows
+  // a badged chatter's heat badge still shows
   res.heats.put("bob", 120);
   assert_eq!(before_name(&mut res, &m).0, BAR_W);
   // someone else's badge never moves this chatter's
@@ -2533,7 +2536,7 @@ fn a_sub_wears_one_mark_and_never_a_plus() {
 }
 
 // the badge is for every platform the plus answer covers, by that platform's own account id, and sits first
-// before the bar
+// before the heat badge
 #[test]
 fn a_kick_sub_wears_it_and_the_bar_follows_the_badge() {
   let mut res = Res::new(1.0);
@@ -2546,7 +2549,7 @@ fn a_kick_sub_wears_it_and_the_bar_follows_the_badge() {
   let mut twitch = marked("99");
   twitch.platform = Platform::Twitch;
   assert!(badge_ids(&mut res, &twitch).is_empty());
-  // twitch: badge then bar
+  // twitch: badge then heat badge
   let m = marked("42");
   subbed(&mut res, PaintId::Twitch(42), 0);
   res.heats.get("bob");
@@ -2673,7 +2676,7 @@ fn the_sub_badge_rows_draw_the_picture_at_1x_and_2x() {
   }
 }
 
-// your own line on kick or youtube wears your twitch self's heat bar (the kept copy of a multi-feed send), a
+// your own line on kick or youtube wears your twitch self's heat badge (the kept copy of a multi-feed send), a
 // stranger's never does
 #[test]
 fn your_own_kick_and_youtube_lines_wear_your_twitch_bar() {
@@ -2693,7 +2696,7 @@ fn your_own_kick_and_youtube_lines_wear_your_twitch_bar() {
   res.heats.get("bob");
   res.heats.put("bob", 120);
   for m in [&own_k, &own_y] {
-    assert_eq!(before_name(&mut res, m).0, BAR_W, "your twitch heat drives the bar");
+    assert_eq!(before_name(&mut res, m).0, BAR_W, "your twitch heat drives the badge");
   }
   for m in [&other_k, &other_y] {
     assert_eq!(before_name(&mut res, m).0, 0, "a stranger, even one named like your twitch, wears nothing");
@@ -2722,14 +2725,14 @@ fn the_marks_come_flair_then_sub_badge_then_bar_and_flair_and_bar_only_on_twitch
   assert_eq!(at(&layout_row(&mut res, "c", &m, 0, 400, NO_OPTS)), [flair, badge], "flair first, then the sub badge");
   res.heats.put("bob", 300);
   let l = layout_row(&mut res, "c", &m, 0, 400, NO_OPTS);
-  assert_eq!((l.nick.start, at(&l)), (BAR_W, vec![flair, badge]), "then the bar");
+  assert_eq!((l.nick.start, at(&l)), (BAR_W, vec![flair, badge]), "then the heat badge");
   res.look.sub_flair = false;
   assert_eq!(
     at(&layout_row(&mut res, "c", &m, 0, 400, NO_OPTS)),
     [badge],
     "flair off: the sub badge stays, no switch hides it"
   );
-  // kick and youtube lines never wear a flair or bar, and never ask
+  // kick and youtube lines never wear a flair or heat badge, and never ask
   res.heats.take_wanted();
   res.flairs.take_wanted();
   res.look.sub_flair = true;
@@ -2762,7 +2765,7 @@ fn seeing_a_twitch_chatter_asks_once_for_their_heat_and_flair() {
   res.look.sub_flair = false;
   before_name(&mut res, &m);
   assert!(res.heats.take_wanted().is_empty() && res.flairs.take_wanted().is_empty());
-  // a line with no twitch id (heatsync's archive) still gets a bar by login, but no flair
+  // a line with no twitch id (heatsync's archive) still gets a badge by login, but no flair
   let mut res = Res::new(1.0);
   let bare = marked("");
   heated(&mut res, 120, false);
