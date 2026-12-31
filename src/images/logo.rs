@@ -20,7 +20,7 @@ const TWITCH: &[u8] = include_bytes!("../../assets/logos/twitch.png");
 const KICK: &[u8] = include_bytes!("../../assets/logos/kick.png");
 const YOUTUBE: &[u8] = include_bytes!("../../assets/logos/youtube.png");
 
-/// a platform's logo address, `None` for the marks that stay letters ([H], [?]). youtube's is drawn only with a video
+/// a platform's logo address, `None` for the mark that stays a letter ([?]) and for heatsync's, which draws nothing. youtube's is drawn only with a video
 /// to link to (`video_url`)
 pub fn url(m: Mark) -> Option<&'static str> {
   match m {
@@ -129,7 +129,10 @@ mod tests {
       let want = (nw as f64 * LOGO_PX as f64 / nh as f64).round() as u32;
       assert!(d.w.abs_diff(want) <= 1, "{m:?}: {} wide, shape says {want}", d.w);
     }
-    assert!(url(Mark::Heatsync).is_none() && url(Mark::Unknown).is_none(), "[H] and [?] stay letters");
+    assert!(
+      url(Mark::Heatsync).is_none() && url(Mark::Unknown).is_none(),
+      "heatsync draws nothing and [?] stays a letter"
+    );
   }
 
   // youtube's rules ask its icon to link to youtube content: it links only a video id of a video id's shape

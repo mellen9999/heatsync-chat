@@ -912,6 +912,19 @@ mod tests {
   // a pick you send joins your emotes on a dm or a whisper as on a chat send, once the line went through: the one
   // that is not yours yet, never what you own, a platform's picture you cannot use, what you block, or a word you
   // only typed. a send that fails adds nothing, its retry does, and the add is never waited on
+  // the dm view's own words (the input bar's label, the prompt) name the person, never a platform mark: no [H] there
+  #[test]
+  fn the_dm_label_and_prompt_wear_no_platform_mark() {
+    let (mut app, _rx) = dmer();
+    let who = |via| Who { via, id: "77".into(), login: "amy".into(), name: "amy".into(), color: 0xffffff };
+    app.whisper.timeline.last = Some(who(Via::Heatsync));
+    assert_eq!(app.whisper_label().as_deref(), Some("dm amy "));
+    for k in ["app.whispers.label_dm", "app.whispers.type_dm"] {
+      let text = f(k, &[("name", "amy")]);
+      assert!(!text.contains('[') && !text.contains("[H"), "{k}: {text}");
+    }
+  }
+
   #[test]
   fn a_pick_joins_your_emotes_once_a_dm_or_whisper_went_through() {
     use crate::net::NetEvent;

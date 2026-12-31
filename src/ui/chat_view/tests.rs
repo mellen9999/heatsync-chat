@@ -3327,9 +3327,11 @@ fn a_feed_post_wears_only_its_own_mark() {
     post::message(&post::parse(&v).unwrap(), None, false)
   };
   let mut at = |m: &Message| layout_row(&mut res, "c", m, 0, 600, on).nick.start;
-  for p in [None, Some("kick"), Some("twitch")] {
+  // a post the site names "heatsync" (a heatsync-only post) wears no [H] either: its head is empty and so is the row's front
+  for p in [None, Some("kick"), Some("twitch"), Some("heatsync")] {
     let m = mk(p);
     let head: usize = m.x.as_ref().unwrap().head.iter().map(|g| g.text.len()).sum();
+    assert!(!m.x.as_ref().unwrap().head.iter().any(|g| g.text.contains('H')), "{p:?}: no [H] in the head");
     assert_eq!(at(&m), head, "{p:?}: nothing but the head's own marks before the name");
   }
 }

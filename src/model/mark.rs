@@ -175,4 +175,23 @@ mod tests {
     said.extra().multi = true;
     assert_eq!(Mark::worn(&said), Some(Mark::Heatsync));
   }
+
+  // [H] is gone from every list: a heatsync-only line (a whisper, a dm, a notification, a post) names no platform, so the
+  // one mark type has no text for it. a surface that asked here and drew what came back draws nothing for it
+  #[test]
+  fn heatsync_has_no_text_to_draw() {
+    assert_eq!(Mark::Heatsync.tag(), "");
+    assert_eq!(Mark::Heatsync.tag_sp(), "");
+    for n in 0..=9 {
+      assert_eq!(Mark::Heatsync.tile(n), "", "a leg number never brings it back: {n}");
+    }
+    // a send to several chats draws each chat's own mark and never the heatsync one, whatever its legs say
+    for legs in [vec![], vec![Platform::Twitch], vec![Platform::Kick, Platform::Youtube]] {
+      let mut m = Message::system(1, Platform::Kick, "");
+      m.extra().multi = true;
+      m.extra().legs = legs.into();
+      let drawn = Mark::drawn(&m);
+      assert!(!drawn.is_empty() && !drawn.contains(&Mark::Heatsync), "{drawn:?}");
+    }
+  }
 }
