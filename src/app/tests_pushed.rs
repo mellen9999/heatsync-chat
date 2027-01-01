@@ -948,3 +948,25 @@ fn a_reconnect_with_no_emotes_ver_reads_the_set_once_after_the_wait() {
   app.pushed_tick(due + Duration::from_secs(60));
   assert!(sent(&mut asked).is_empty(), "once");
 }
+
+// the read of your own set says its own counter (top-level `ver` of the batch answer): that, not the last frame, is held
+#[test]
+fn the_counter_a_read_of_your_own_set_comes_back_with_is_the_one_held() {
+  let (mut app, mut asked, _) = boot();
+  sent(&mut asked);
+  // an older server: the frame's version stands in
+  frame(&mut app, json!({"type": "emotes:ver", "ver": 4}));
+  assert_eq!(app.own_ver, Some(4));
+  // a server that sends it with the read: the answer's wins
+  app.on_net(NetEvent::OwnVer(5));
+  assert_eq!(app.own_ver, Some(5));
+  // so the frame of the next connect says the same thing and asks nothing
+  app.on_net(NetEvent::HsUp);
+  sent(&mut asked);
+  frame(&mut app, json!({"type": "emotes:ver", "ver": 5}));
+  assert!(sent(&mut asked).iter().all(|c| !matches!(c, Cmd::Sender(77, Some(_)))));
+  // signed out: nothing is held
+  app.me = None;
+  app.on_net(NetEvent::OwnVer(9));
+  assert_eq!(app.own_ver, None);
+}

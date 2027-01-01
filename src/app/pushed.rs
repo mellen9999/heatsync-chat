@@ -48,6 +48,8 @@ impl App {
       NetEvent::ContentPrefs(p) => self.on_content_prefs(&p),
       NetEvent::Refetch(ask) => self.on_refetch(ask),
       NetEvent::EmoteVer(ver) => self.emote_ver(ver),
+      // a read of your own set came back with the counter: that is the version held (a frame only stands in until then)
+      NetEvent::OwnVer(ver) => self.own_ver = self.me.is_some().then_some(ver),
       _ => {}
     }
   }

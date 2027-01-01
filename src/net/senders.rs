@@ -52,10 +52,16 @@ pub async fn run(http: reqwest::Client, mut rx: UnboundedReceiver<Ask>, out: Out
     let n = queue.len().min(BATCH);
     let asks: Vec<Ask> = queue.drain(..n).collect();
     let cut = shown_mask();
-    if let Some(sets) = batch(&http, &asks, cut).await
-      && !out.send(NetEvent::Senders(sets, cut))
-    {
-      return;
+    if let Some((sets, ver)) = batch(&http, &asks, cut).await {
+      if !out.send(NetEvent::Senders(sets, cut)) {
+        return;
+      }
+      // the account's own set counter, when your own key was among the asked ones
+      if let Some(ver) = ver
+        && !out.send(NetEvent::OwnVer(ver))
+      {
+        return;
+      }
     }
   }
 }
@@ -74,7 +80,7 @@ fn includes(cut: Cw) -> String {
 }
 
 // None on failure: the ui's in-flight timer retries later; an error is not "owns nothing"
-async fn batch(http: &reqwest::Client, asks: &[Ask], cut: Cw) -> Option<Vec<(u64, Set)>> {
+async fn batch(http: &reqwest::Client, asks: &[Ask], cut: Cw) -> Option<(Vec<(u64, Set)>, Option<u64>)> {
   let ids: Vec<String> = asks.iter().map(|(id, _)| format!("twitch:{id}")).collect();
   let mut url = format!("{ORIGIN}/api/users/emotes/batch?ids={}{}", ids.join(","), includes(cut));
   if let Some(v) = asks.iter().rev().find_map(|a| a.1.as_deref()) {
@@ -83,7 +89,14 @@ async fn batch(http: &reqwest::Client, asks: &[Ask], cut: Cw) -> Option<Vec<(u64
   }
   let v = fetch(http, &url).await.ok()?;
   let sets = v.get("sets")?;
-  Some(asks.iter().zip(&ids).map(|((id, _), key)| (*id, sets.get(key).map_or_else(Set::new, parse_set))).collect())
+  let rows =
+    asks.iter().zip(&ids).map(|((id, _), key)| (*id, sets.get(key).map_or_else(Set::new, parse_set))).collect();
+  Some((rows, ver_of(&v)))
+}
+
+// the answer's top-level `ver`: the account's emote-set counter, sent only when the bearer's own key was asked
+fn ver_of(v: &Value) -> Option<u64> {
+  v.get("ver").and_then(Value::as_u64)
 }
 
 // another user's inventory changed (`emote:added|removed` with a `username`):
@@ -121,6 +134,15 @@ mod tests {
       "&include_sexual=true&include_gore=true&include_weapons=true&include_drugs=true&include_hate=true"
     );
     assert_eq!(includes(crate::heatsync::content::ALWAYS), "", "what nobody opts in to is never asked for");
+  }
+
+  // the two shapes of the batch answer: with the caller's own set counter beside `sets`, and without (today's server)
+  #[test]
+  fn the_own_set_counter_rides_beside_the_sets_when_the_server_sends_it() {
+    assert_eq!(ver_of(&json!({"sets": {"twitch:1": []}, "ver": 12})), Some(12));
+    assert_eq!(ver_of(&json!({"sets": {"twitch:1": []}, "ver": 0})), Some(0));
+    assert_eq!(ver_of(&json!({"sets": {"twitch:1": []}})), None);
+    assert_eq!(ver_of(&json!({"sets": {}, "ver": "x"})), None);
   }
 
   #[test]
