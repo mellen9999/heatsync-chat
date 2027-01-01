@@ -93,7 +93,15 @@ impl App {
     if !self.set.holiday_first {
       return None;
     }
-    crate::util::time::Local::of(ms).and_then(|t| law::seasons::season_of(t.mo))
+    // the calendar is asked once a minute: the season ends with the year on the device's own clock, nothing else
+    let minute = ms.div_euclid(60_000);
+    let (at, season) = self.season_memo.get();
+    if at == minute {
+      return season;
+    }
+    let season = crate::util::time::Local::of(ms).and_then(|t| law::seasons::season_of(t.mo));
+    self.season_memo.set((minute, season));
+    season
   }
 
   // `offer` at a given moment: the clock is a parameter so a test can be in december

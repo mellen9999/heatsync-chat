@@ -24,7 +24,7 @@ impl App {
   }
 
   // the same at a given moment: the clock is a parameter so a test can be in december
-  fn ask_variants_at(&mut self, word: &str, near: Vec<Box<str>>, now: i64) {
+  pub(super) fn ask_variants_at(&mut self, word: &str, near: Vec<Box<str>>, now: i64) {
     let Some(season) = self.season_at(now) else { return };
     let word = word.strip_prefix(':').unwrap_or(word);
     let names = std::iter::once(word).chain(near.iter().map(|n| &**n)).take(BATCH);

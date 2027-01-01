@@ -64,6 +64,8 @@ fn typed(e: &Emotes, fold: bool, word: &str) -> Option<String> {
     chan: "c",
     now: 1,
     fold,
+    variants: None,
+    season: None,
   };
   d.word(Some(&Registry::default()), word).map(|f| id(&f.0.0))
 }

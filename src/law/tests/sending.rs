@@ -199,6 +199,8 @@ fn step(
     chan,
     now: TS,
     fold: s.get("fold").and_then(Value::as_bool) == Some(true),
+    variants: None,
+    season: None,
   };
   // what ships: the picks `Draft::told` lets out are the law's refs for those words, and a word the law says is
   // text (`from` null) or the platform's own (`native`) is never one of them

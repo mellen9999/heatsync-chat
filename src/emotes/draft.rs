@@ -53,6 +53,10 @@ pub struct Draft<'a> {
   pub now: i64,
   // the case setting (caseInsensitiveEmotes): a word nothing matched exactly is read again, folded
   pub fold: bool,
+  // the season's own pictures, and the season in force now: a pick of one of them is a pick only while its
+  // season is on (a box left open over new year's midnight sends the plain word). None = every pick stands
+  pub variants: Option<&'a crate::model::season_variants::Variants>,
+  pub season: Option<law::Season>,
 }
 
 impl<'a> Draft<'a> {
@@ -126,6 +130,11 @@ impl<'a> Draft<'a> {
     None
   }
 
+  // a picture the season fetched as its own, while no such season is in force: no longer a pick
+  fn out_of_season(&self, url: &str) -> bool {
+    self.variants.is_some_and(|v| v.holds_url(url) && !self.season.is_some_and(|s| v.holds_url_in(s, url)))
+  }
+
   fn exact(&self, picks: Option<&Registry>, word: &str, stripped: bool, fold: bool) -> Option<(Found, From)> {
     let e = |e: &Emote, from| Some(((e.url.clone(), (e.w, e.h), e.zero_width), from));
     let em = self.emotes;
@@ -138,8 +147,9 @@ impl<'a> Draft<'a> {
     }
     // a platform's emote you cannot use is no pick, whatever put it in the draft (a click on someone else's twitch
     // emote): the platform sends that word as text, and so does your own line. the one you can use answered above
-    let held =
-      picks.and_then(|p| if fold { p.get_fold(word) } else { p.get(word) }).filter(|r| !is_platform(r.provider));
+    let held = picks
+      .and_then(|p| if fold { p.get_fold(word) } else { p.get(word) })
+      .filter(|r| !is_platform(r.provider) && !self.out_of_season(&r.url));
     if let Some(r) = held {
       return Some(((r.url.clone(), (0, 0), r.zero_width), From::Pick));
     }

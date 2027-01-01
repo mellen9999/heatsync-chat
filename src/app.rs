@@ -279,6 +279,8 @@ mod tests_runs;
 #[cfg(test)]
 mod tests_screens;
 #[cfg(test)]
+mod tests_season_end;
+#[cfg(test)]
 mod tests_select;
 #[cfg(test)]
 mod tests_sendflash;
@@ -735,6 +737,8 @@ pub struct App {
   // the picture of a gif-keyboard line named before the line came (`chat:gif`)
   gif_lines: crate::model::chatgif::Ledger,
   live_picks: crate::net::livepicks::Ledger,
+  // the season in force, worked out once a minute (its key): every draft reads it, and a month never moves faster
+  season_memo: std::cell::Cell<(i64, Option<crate::law::Season>)>,
   // sends to several feeds, so their echoes fold into one line
   sentfold: crate::model::sentfold::Sent,
   // the last line sent to one feed alone, to give back if that feed refuses it
@@ -1019,6 +1023,7 @@ impl App {
       delivered: Default::default(),
       gif_lines: Default::default(),
       live_picks: Default::default(),
+      season_memo: std::cell::Cell::new((i64::MIN, None)),
       sentfold: Default::default(),
       solo: None,
       pending: Default::default(),

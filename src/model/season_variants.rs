@@ -58,6 +58,16 @@ impl Variants {
     self.known.iter().any(|((_, n), v)| &**n == name && v.as_ref().is_some_and(|v| &*v.url == url))
   }
 
+  // is `url` a picture this season fetched as a season's own, whatever name asked for it
+  pub fn holds_url(&self, url: &str) -> bool {
+    self.known.values().flatten().any(|v| &*v.url == url)
+  }
+
+  // the same for one season: a pick of it is live only while that season is in force
+  pub fn holds_url_in(&self, season: Season, url: &str) -> bool {
+    self.known.iter().any(|((s, _), v)| *s == season && v.as_ref().is_some_and(|v| &*v.url == url))
+  }
+
   // the names nothing is known about yet (and not asked a minute ago), in asks of at most `BATCH`
   pub fn due<'a>(&mut self, season: Season, names: impl IntoIterator<Item = &'a str>, now: i64) -> Vec<Vec<Box<str>>> {
     let mut seen = HashSet::new();
@@ -97,14 +107,17 @@ impl Variants {
   }
 }
 
-// the route's answer for the names asked: a name it does not mention is left out (asked again later); one it
-// answers with null, or with anything that is not a 7tv picture of that exact name on the image allowlist, has none
+// the route's answer for the names asked: a name a `partial` answer does not mention is left out (asked again
+// later); in a whole answer it has none (the site answers `{ "variants": {} }` while no time zone is in the
+// season). one it answers with null, or with anything that is not a 7tv picture of that exact name on the image
+// allowlist, has none
 pub fn parse(v: &Value, asked: &[Box<str>]) -> Vec<(Box<str>, Option<Variant>)> {
   let Some(map) = v.get("variants").and_then(Value::as_object) else { return Vec::new() };
+  let partial = v.get("partial").and_then(Value::as_bool) == Some(true);
   asked
     .iter()
     .filter_map(|n| {
-      let row = map.get(&**n)?;
+      let Some(row) = map.get(&**n) else { return (!partial).then(|| (n.clone(), None)) };
       let one = || {
         let url = row.get("url")?.as_str().filter(|u| allowed(u))?;
         (row.get("name")?.as_str()? == &**n && row.get("provider")?.as_str()? == "7tv").then(|| Variant {
@@ -132,7 +145,7 @@ mod tests {
   #[test]
   fn a_good_row_is_kept_and_everything_else_is_a_name_with_none() {
     let url = "https://cdn.7tv.app/emote/01ABC/1x.webp";
-    let v = json!({ "variants": {
+    let v = json!({ "partial": true, "variants": {
       "KEKW": { "name": "KEKW", "url": url, "provider": "7tv", "id": "01ABC", "animated": false, "zeroWidth": true },
       "Pog": null,
       "Wrong": { "name": "Other", "url": url, "provider": "7tv" },
@@ -145,6 +158,20 @@ mod tests {
     assert!(got[1..].iter().all(|(_, v)| v.is_none()));
     assert!(parse(&json!({ "variants": 3 }), &asked(&["KEKW"])).is_empty());
     assert!(parse(&Value::Null, &asked(&["KEKW"])).is_empty());
+  }
+
+  #[test]
+  fn an_empty_whole_answer_is_plain_for_every_name_and_never_asked_again() {
+    let mut s = Variants::default();
+    let got = parse(&json!({ "variants": {} }), &asked(&["KEKW", "Pog"]));
+    assert_eq!(got.len(), 2);
+    assert!(got.iter().all(|(_, v)| v.is_none()));
+    assert!(!s.learn(X, got), "nothing to offer, no error");
+    assert!(s.due(X, ["KEKW", "Pog"], 10_000_000).is_empty(), "known as none: no retry");
+    assert!(
+      parse(&json!({ "variants": {}, "partial": true }), &asked(&["KEKW"])).is_empty(),
+      "a partial one asks again"
+    );
   }
 
   #[test]

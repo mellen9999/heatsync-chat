@@ -69,6 +69,8 @@ impl App {
       chan: self.draft_room(),
       now: now_ms(),
       fold: self.res.look.fold_emotes,
+      variants: Some(&self.res.variants),
+      season: self.season_at(now_ms()),
     }
   }
 
