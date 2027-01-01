@@ -2,6 +2,13 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.90 · 2027-01-01
+
+- fix(complete): tab reaches every name the tab has seen, not only the last 10 minutes: older names follow a bare word's emotes, and @ reaches up to 2000
+- fix(emote): right-click remove on an emote you saved works for any size or format the room draws it in, so a saved 7tv picture no longer shows only block and save
+- fix(marks): the gray "not live right now" youtube line and every gray notice wear the platform logo, and a saved tab learns its youtube channel at startup
+- fix(deps): the screen-reader bridge's d-bus library is patched (zbus 5.19.3, RUSTSEC-2026-0752)
+
 ## 0.4.89 · 2026-12-31
 
 - feat(chat): a hot chatter wears one heat emoji before the name in place of the heat bar: ⚡ from 10, 🌡️ from 100, 🌶️ from 500, 🌋 from 2000, on 7-day heat. the setting keeps its key and reads heat badges
