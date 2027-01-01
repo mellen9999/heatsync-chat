@@ -52,14 +52,12 @@ pub async fn run(http: reqwest::Client, mut rx: UnboundedReceiver<Ask>, out: Out
     let n = queue.len().min(BATCH);
     let asks: Vec<Ask> = queue.drain(..n).collect();
     let cut = shown_mask();
-    if let Some((sets, ver)) = batch(&http, &asks, cut).await {
+    if let Some((sets, vers)) = batch(&http, &asks, cut).await {
       if !out.send(NetEvent::Senders(sets, cut)) {
         return;
       }
-      // the account's own set counter, when your own key was among the asked ones
-      if let Some(ver) = ver
-        && !out.send(NetEvent::OwnVer(ver))
-      {
+      // the set counters of the asked ones (the app keeps the one that is yours)
+      if !vers.is_empty() && !out.send(NetEvent::SetVers(vers)) {
         return;
       }
     }
@@ -80,7 +78,7 @@ fn includes(cut: Cw) -> String {
 }
 
 // None on failure: the ui's in-flight timer retries later; an error is not "owns nothing"
-async fn batch(http: &reqwest::Client, asks: &[Ask], cut: Cw) -> Option<(Vec<(u64, Set)>, Option<u64>)> {
+async fn batch(http: &reqwest::Client, asks: &[Ask], cut: Cw) -> Option<(Vec<(u64, Set)>, Vec<(u64, u64)>)> {
   let ids: Vec<String> = asks.iter().map(|(id, _)| format!("twitch:{id}")).collect();
   let mut url = format!("{ORIGIN}/api/users/emotes/batch?ids={}{}", ids.join(","), includes(cut));
   if let Some(v) = asks.iter().rev().find_map(|a| a.1.as_deref()) {
@@ -91,12 +89,14 @@ async fn batch(http: &reqwest::Client, asks: &[Ask], cut: Cw) -> Option<(Vec<(u6
   let sets = v.get("sets")?;
   let rows =
     asks.iter().zip(&ids).map(|((id, _), key)| (*id, sets.get(key).map_or_else(Set::new, parse_set))).collect();
-  Some((rows, ver_of(&v)))
+  Some((rows, vers_of(&v)))
 }
 
-// the answer's top-level `ver`: the account's emote-set counter, sent only when the bearer's own key was asked
-fn ver_of(v: &Value) -> Option<u64> {
-  v.get("ver").and_then(Value::as_u64)
+// the answer's `vers` map, `{"twitch:<id>": n}`: each asked account's emote-set counter, the same number
+// `GET /api/user/emotes` says as `ver`. bounded by the batch size; a key that is not a twitch id is not ours to read
+fn vers_of(v: &Value) -> Vec<(u64, u64)> {
+  let Some(map) = v.get("vers").and_then(Value::as_object) else { return Vec::new() };
+  map.iter().take(BATCH).filter_map(|(k, n)| Some((k.strip_prefix("twitch:")?.parse().ok()?, n.as_u64()?))).collect()
 }
 
 // another user's inventory changed (`emote:added|removed` with a `username`):
@@ -136,13 +136,15 @@ mod tests {
     assert_eq!(includes(crate::heatsync::content::ALWAYS), "", "what nobody opts in to is never asked for");
   }
 
-  // the two shapes of the batch answer: with the caller's own set counter beside `sets`, and without (today's server)
+  // the two shapes of the batch answer: with the `vers` map beside `sets`, and without (an older server)
   #[test]
-  fn the_own_set_counter_rides_beside_the_sets_when_the_server_sends_it() {
-    assert_eq!(ver_of(&json!({"sets": {"twitch:1": []}, "ver": 12})), Some(12));
-    assert_eq!(ver_of(&json!({"sets": {"twitch:1": []}, "ver": 0})), Some(0));
-    assert_eq!(ver_of(&json!({"sets": {"twitch:1": []}})), None);
-    assert_eq!(ver_of(&json!({"sets": {}, "ver": "x"})), None);
+  fn the_set_counters_ride_beside_the_sets_when_the_server_sends_them() {
+    let mut got = vers_of(&json!({"sets": {"twitch:1": [], "twitch:2": []}, "vers": {"twitch:1": 12, "twitch:2": 0}}));
+    got.sort();
+    assert_eq!(got, vec![(1, 12), (2, 0)], "zero is a version");
+    assert!(vers_of(&json!({"sets": {"twitch:1": []}})).is_empty(), "an older server sends none");
+    assert!(vers_of(&json!({"vers": {"kick:9": 3, "twitch:x": 1, "twitch:4": "x"}})).is_empty());
+    assert!(vers_of(&json!({"vers": 5})).is_empty());
   }
 
   #[test]

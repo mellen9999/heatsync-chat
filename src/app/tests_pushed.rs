@@ -949,24 +949,31 @@ fn a_reconnect_with_no_emotes_ver_reads_the_set_once_after_the_wait() {
   assert!(sent(&mut asked).is_empty(), "once");
 }
 
-// the read of your own set says its own counter (top-level `ver` of the batch answer): that, not the last frame, is held
+// the read of your own set says its own counter (the batch answer's `vers` map, by twitch id): that, not the last
+// frame, is held; a frame with another number reads once under `&v=<ver>`
 #[test]
 fn the_counter_a_read_of_your_own_set_comes_back_with_is_the_one_held() {
   let (mut app, mut asked, _) = boot();
   sent(&mut asked);
-  // an older server: the frame's version stands in
+  // an older server (no `vers`): the frame's version stands in, and the read goes under it
   frame(&mut app, json!({"type": "emotes:ver", "ver": 4}));
   assert_eq!(app.own_ver, Some(4));
-  // a server that sends it with the read: the answer's wins
-  app.on_net(NetEvent::OwnVer(5));
-  assert_eq!(app.own_ver, Some(5));
-  // so the frame of the next connect says the same thing and asks nothing
+  assert!(matches!(sent(&mut asked).as_slice(), [Cmd::Sender(77, Some(v))] if &**v == "4"));
+  // a server with `vers`: somebody else's counter is not ours, yours is held
+  app.on_net(NetEvent::SetVers(vec![(5, 99)]));
+  assert_eq!(app.own_ver, Some(4));
+  app.on_net(NetEvent::SetVers(vec![(5, 99), (77, 6)]));
+  assert_eq!(app.own_ver, Some(6));
+  // so the next connect's frame says the same thing and asks nothing
   app.on_net(NetEvent::HsUp);
   sent(&mut asked);
-  frame(&mut app, json!({"type": "emotes:ver", "ver": 5}));
+  frame(&mut app, json!({"type": "emotes:ver", "ver": 6}));
   assert!(sent(&mut asked).iter().all(|c| !matches!(c, Cmd::Sender(77, Some(_)))));
+  // and another number reads once, under its own number
+  frame(&mut app, json!({"type": "emotes:ver", "ver": 8}));
+  assert!(matches!(sent(&mut asked).as_slice(), [Cmd::Sender(77, Some(v))] if &**v == "8"));
   // signed out: nothing is held
   app.me = None;
-  app.on_net(NetEvent::OwnVer(9));
-  assert_eq!(app.own_ver, None);
+  app.on_net(NetEvent::SetVers(vec![(77, 9)]));
+  assert_eq!(app.own_ver, Some(8), "nobody's to keep; cleared at sign-out");
 }

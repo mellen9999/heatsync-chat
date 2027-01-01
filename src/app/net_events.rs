@@ -707,7 +707,7 @@ impl App {
       | NetEvent::ContentPrefs(_)
       | NetEvent::Refetch(_)
       | NetEvent::EmoteVer(_)
-      | NetEvent::OwnVer(_) => self.on_pushed(ev),
+      | NetEvent::SetVers(_) => self.on_pushed(ev),
       NetEvent::Whispers { items, live, epoch } => {
         if whisper::current(epoch, self.whisper.epoch) {
           self.on_whispers(items, live)

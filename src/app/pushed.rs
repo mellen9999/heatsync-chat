@@ -48,8 +48,13 @@ impl App {
       NetEvent::ContentPrefs(p) => self.on_content_prefs(&p),
       NetEvent::Refetch(ask) => self.on_refetch(ask),
       NetEvent::EmoteVer(ver) => self.emote_ver(ver),
-      // a read of your own set came back with the counter: that is the version held (a frame only stands in until then)
-      NetEvent::OwnVer(ver) => self.own_ver = self.me.is_some().then_some(ver),
+      // a read of your own set came back with its counter: that is the version held (a frame only stands in until then)
+      NetEvent::SetVers(vers) => {
+        let me = self.me.as_ref().and_then(|m| m.twitch_id);
+        if let Some((_, ver)) = vers.into_iter().find(|(id, _)| Some(*id) == me) {
+          self.own_ver = Some(ver);
+        }
+      }
       _ => {}
     }
   }
@@ -156,9 +161,14 @@ impl App {
   // your own emotes changed (on the site, or another device of yours): the set is read again, and a removed word
   // that the frame names stops drawing before the read lands
   pub(super) fn inventory_stale(&mut self, removed: Option<&str>) {
+    self.inventory_read(removed, None);
+  }
+
+  // the same, with the cache-bust token to ask under (default: now)
+  fn inventory_read(&mut self, removed: Option<&str>, v: Option<Box<str>>) {
     if let Some(id) = self.me.as_ref().and_then(|m| m.twitch_id) {
       let scrubbed = self.res.senders.stale(id, removed);
-      self.net.send(Cmd::Sender(id, Some(crate::util::time::now_ms().to_string().into())));
+      self.net.send(Cmd::Sender(id, Some(v.unwrap_or_else(|| crate::util::time::now_ms().to_string().into()))));
       if scrubbed == Some(true) {
         self.touch_sender(id);
       }
@@ -197,7 +207,8 @@ impl App {
       return;
     }
     self.own_ver = ver;
-    self.inventory_stale(None);
+    // the read goes with `&v=<ver>`, which steps round the edge's copy of the batch answer
+    self.inventory_read(None, ver.map(|v| v.to_string().into()));
   }
 
   pub(super) fn pushed_due(&self) -> Option<Instant> {
