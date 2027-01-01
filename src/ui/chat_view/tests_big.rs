@@ -32,22 +32,22 @@ fn said(body: &str) -> Message {
   m
 }
 
-// a room with `pic` (28×28), `pic2` (the same file), an overlay `lift0` and a base `lift` (84×28), and `one`
+// a room with `pic` (32×32), `pic2` (the same file), an overlay `lift0` and a base `lift` (96×32), and `one`
 // (a heatsync picture: one file, no bigger rung)
 fn room(scale: f32) -> Res {
   let mut res = Res::new(scale);
   // off by default; every test here draws with it on unless it says otherwise
   res.look.big_lines = true;
-  let e = |url: &str, w: u16, zero_width: bool| Emote { url: url.into(), w, h: 28, zero_width, season: None, cw: 0 };
+  let e = |url: &str, w: u16, zero_width: bool| Emote { url: url.into(), w, h: 32, zero_width, season: None, cw: 0 };
   res.emotes.set(
     Some("c"),
     Provider::SevenTv,
     [
-      ("pic".into(), e(PIC, 28, false)),
-      ("pic2".into(), e(PIC, 28, false)),
-      ("lift0".into(), e(LIFT, 84, true)),
-      ("lift".into(), e(LIFT, 84, false)),
-      ("one".into(), e(ONE_FILE, 28, false)),
+      ("pic".into(), e(PIC, 32, false)),
+      ("pic2".into(), e(PIC, 32, false)),
+      ("lift0".into(), e(LIFT, 96, true)),
+      ("lift".into(), e(LIFT, 96, false)),
+      ("one".into(), e(ONE_FILE, 32, false)),
     ]
     .into(),
   );
@@ -96,8 +96,8 @@ pub(crate) fn row_room(room: &[String], catalog: &[String], zw: &[String]) -> Re
   let mut res = Res::new(1.0);
   let e = |n: &str| Emote {
     url: format!("https://cdn.7tv.app/emote/{n}/1x.webp").into(),
-    w: 28,
-    h: 28,
+    w: 32,
+    h: 32,
     zero_width: zw.iter().any(|z| z == n),
     season: None,
     cw: 0,
@@ -210,7 +210,7 @@ fn a_modifier_and_an_overlay_are_not_counted_and_grow_with_their_emote() {
   // the stretch is the modifier's: 2x wide, and the whole slot is twice as big
   assert_eq!(slots(&mut res, "w! pic"), [(128.0, 64.0)]);
   assert_eq!(slots(&mut res, "pic ffzX"), [(64.0, 64.0)]);
-  // an overlay wider than its base widens the slot: 84 → 168
+  // an overlay wider than its base widens the slot: 96 → 192
   assert_eq!(slots(&mut res, "pic lift0"), [(192.0, 64.0)]);
   assert_eq!(slots(&mut res, "w! pic lift0 pic2"), [(192.0, 64.0), (64.0, 64.0)]);
   // five emotes each with a modifier are five; six are a wall, modifiers or not
@@ -289,7 +289,7 @@ fn an_emoji_with_a_0_and_nothing_to_sit_on_is_just_the_emoji() {
   // a word of two emoji is no base
   assert!(stacks(&mut res, "🔥🔥 🌐0").0.is_empty());
   // an emote that is itself named that is never re-read
-  let own = Emote { url: LIFT.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
+  let own = Emote { url: LIFT.into(), w: 32, h: 32, zero_width: false, season: None, cw: 0 };
   res.emotes.set(Some("c"), Provider::Bttv, [("🌐0".into(), own)].into());
   assert_eq!(stacks(&mut res, "🔥 🌐0").0, [(None, 0, vec![])]);
 }
@@ -847,4 +847,58 @@ fn a_tick_costs_microseconds_and_a_still_tick_costs_next_to_nothing() {
     "{n} moving emotes on screen: a tick that repaints them all {all:.0}us, a tick that finds them unchanged {none:.0}us"
   );
   assert!(none < all, "{none} vs {all}");
+}
+
+// native size (the site's rule): an emote is drawn at its own 1x height, the row's at most, never stretched up.
+// `tiny` 20x20 (a 7tv peepoPls), `wide` 41x32, `tall` 64x64, and 20x20 again in `tiny2`
+fn native_room(scale: f32) -> Res {
+  let mut res = Res::new(scale);
+  let e = |n: &str, w: u16, h: u16| Emote {
+    url: format!("https://cdn.7tv.app/emote/{n}/1x.webp").into(),
+    w,
+    h,
+    zero_width: false,
+    season: None,
+    cw: 0,
+  };
+  let set =
+    [("tiny", e("tiny", 20, 20)), ("wide", e("wide", 41, 32)), ("tall", e("tall", 64, 64)), ("none", e("none", 0, 0))];
+  res.emotes.set(Some("c"), Provider::SevenTv, set.into_iter().map(|(n, e)| (n.into(), e)).collect());
+  res
+}
+
+#[test]
+fn an_emote_smaller_than_the_row_is_asked_for_at_its_own_height() {
+  let mut res = native_room(1.0);
+  let got = asked(&mut res, &said("hi tiny wide tall none"));
+  let at = |n: &str| got.iter().find(|g| g.0.contains(n)).map(|g| g.1);
+  assert_eq!((at("tiny"), at("wide"), at("tall"), at("none")), (Some(20), Some(32), Some(32), Some(32)), "{got:?}");
+  // the row keeps its height: only the picture is smaller, it sits centred in its slot
+  assert_eq!(slots(&mut res, "hi tiny"), [(20.0, 32.0)]);
+  assert_eq!(slots(&mut res, "hi wide tall"), [(41.0, 32.0), (32.0, 32.0)]);
+}
+
+#[test]
+fn a_small_emote_on_a_big_line_is_twice_its_own_height() {
+  // a big line doubles the height: 20 -> 40, a full-row emote -> 64
+  let mut res = native_room(1.0);
+  res.look.big_lines = true;
+  let big = asked(&mut res, &said("tiny"));
+  assert_eq!(big.iter().map(|g| g.1).collect::<Vec<_>>(), [40], "{big:?}");
+  let big = asked(&mut res, &said("tall"));
+  assert_eq!(big.iter().map(|g| g.1).collect::<Vec<_>>(), [64], "{big:?}");
+}
+
+#[test]
+fn the_native_height_is_the_row_s_at_the_cap_and_never_taller() {
+  use super::words::native_px;
+  assert_eq!(native_px(32, (20, 20)), 20);
+  assert_eq!(native_px(32, (27, 28)), 28);
+  assert_eq!(native_px(32, (41, 32)), 32);
+  assert_eq!(native_px(32, (128, 128)), 32);
+  assert_eq!(native_px(32, (0, 0)), 32);
+  assert_eq!(native_px(64, (20, 20)), 40);
+  assert_eq!(native_px(128, (20, 20)), 80);
+  assert_eq!(native_px(32, (96, 1)), 1);
+  assert_eq!(native_px(32, (1, 1)), 1);
 }

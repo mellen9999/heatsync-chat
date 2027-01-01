@@ -737,7 +737,7 @@ fn emote_hit_testing_and_blocked_slot() {
   use crate::emotes::{Emote, Provider};
   let mut res = Res::new(1.0);
   let url = "https://cdn.7tv.app/emote/01ABC/1x.webp";
-  let emote = Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
+  let emote = Emote { url: url.into(), w: 32, h: 32, zero_width: false, season: None, cw: 0 };
   res.emotes.set(None, Provider::SevenTv, [("Kappa".into(), emote)].into());
   let mut v = ChatView::new(10, "c".into());
   v.resize(400);
@@ -768,7 +768,7 @@ fn an_emote_that_failed_to_load_is_its_name() {
   res.emotes.set(
     None,
     Provider::SevenTv,
-    [("Kappa".into(), Emote { url: url.into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 })].into(),
+    [("Kappa".into(), Emote { url: url.into(), w: 32, h: 32, zero_width: false, season: None, cw: 0 })].into(),
   );
   let mut m = Fake::new(1).message(1);
   m.kind = Kind::Chat;
@@ -794,7 +794,7 @@ fn a_hit_on_a_stacked_emote_yields_every_layer() {
     "https://cdn.7tv.app/emote/b/1x.webp",
     "https://cdn.7tv.app/emote/c/1x.webp",
   );
-  let e = |url: &str, zero_width| Emote { url: url.into(), w: 28, h: 28, zero_width, season: None, cw: 0 };
+  let e = |url: &str, zero_width| Emote { url: url.into(), w: 32, h: 32, zero_width, season: None, cw: 0 };
   res.emotes.set(
     None,
     Provider::SevenTv,
@@ -1377,9 +1377,9 @@ fn an_overlay_after_an_emoji_stacks_on_it() {
   use crate::emotes::{Emote, Provider};
   let mut res = Res::new(1.0);
   let fog =
-    Emote { url: "https://cdn.7tv.app/emote/fog/1x.webp".into(), w: 28, h: 28, zero_width: true, season: None, cw: 0 };
+    Emote { url: "https://cdn.7tv.app/emote/fog/1x.webp".into(), w: 32, h: 32, zero_width: true, season: None, cw: 0 };
   let base =
-    Emote { url: "https://cdn.7tv.app/emote/b/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
+    Emote { url: "https://cdn.7tv.app/emote/b/1x.webp".into(), w: 32, h: 32, zero_width: false, season: None, cw: 0 };
   res.emotes.set(Some("c"), Provider::SevenTv, [("fog0".into(), fog), ("Base".into(), base)].into());
   let laid = |res: &mut Res, body: &str| {
     let l = layout_row(res, "c", &plain("a", body), 0, 400, NO_OPTS);
@@ -2837,9 +2837,9 @@ fn a_wide_overlay_widens_its_slot() {
   use parley::PositionedLayoutItem;
   let mut res = Res::new(1.0);
   let lift =
-    Emote { url: "https://cdn.7tv.app/emote/lift/1x.webp".into(), w: 84, h: 28, zero_width: true, season: None, cw: 0 };
+    Emote { url: "https://cdn.7tv.app/emote/lift/1x.webp".into(), w: 96, h: 32, zero_width: true, season: None, cw: 0 };
   let base =
-    Emote { url: "https://cdn.7tv.app/emote/b/1x.webp".into(), w: 28, h: 28, zero_width: false, season: None, cw: 0 };
+    Emote { url: "https://cdn.7tv.app/emote/b/1x.webp".into(), w: 32, h: 32, zero_width: false, season: None, cw: 0 };
   res.emotes.set(Some("c"), Provider::SevenTv, [("lift0".into(), lift), (":3".into(), base)].into());
   let slot_w = |res: &mut Res, body: &str| {
     let l = layout_row(res, "c", &plain("a", body), 0, 400, NO_OPTS);

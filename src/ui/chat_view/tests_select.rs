@@ -22,14 +22,14 @@ fn said(nick: &str, body: &str) -> Message {
   m
 }
 
-// a room with `pic` (28×28) and an overlay `lift0` on it
+// a room with `pic` (32×32) and an overlay `lift0` on it
 fn room() -> Res {
   let mut res = Res::new(1.0);
-  let e = |url: &str, w: u16, zero_width: bool| Emote { url: url.into(), w, h: 28, zero_width, season: None, cw: 0 };
+  let e = |url: &str, w: u16, zero_width: bool| Emote { url: url.into(), w, h: 32, zero_width, season: None, cw: 0 };
   res.emotes.set(
     Some("c"),
     Provider::SevenTv,
-    [("pic".into(), e(PIC, 28, false)), ("lift0".into(), e(LIFT, 84, true))].into(),
+    [("pic".into(), e(PIC, 32, false)), ("lift0".into(), e(LIFT, 96, true))].into(),
   );
   res
 }

@@ -26,17 +26,17 @@ fn said(body: &str) -> Message {
   m
 }
 
-// a room with `pic` (28×28), an overlay `lift0` (84×28) and an emote named like a modifier, all loaded
+// a room with `pic` (32×32), an overlay `lift0` (96×32) and an emote named like a modifier, all loaded
 fn room(frames: usize) -> Res {
   let mut res = Res::new(1.0);
   // these lines are one emote each: big emote-only lines are off here, so they are drawn at the usual size
   // (the setting off is today's rendering; tests_big.rs has them on)
   res.look.big_lines = false;
-  let e = |url: &str, w: u16, zero_width: bool| Emote { url: url.into(), w, h: 28, zero_width, season: None, cw: 0 };
+  let e = |url: &str, w: u16, zero_width: bool| Emote { url: url.into(), w, h: 32, zero_width, season: None, cw: 0 };
   res.emotes.set(
     Some("c"),
     Provider::SevenTv,
-    [("pic".into(), e(PIC, 28, false)), ("lift0".into(), e(WIDE, 84, true)), ("ffzX".into(), e(WIDE, 84, false))]
+    [("pic".into(), e(PIC, 32, false)), ("lift0".into(), e(WIDE, 96, true)), ("ffzX".into(), e(WIDE, 96, false))]
       .into(),
   );
   for (url, w) in [(PIC, 32u32), (WIDE, 96)] {

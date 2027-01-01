@@ -55,6 +55,20 @@ pub(super) fn folded(fold: Option<&std::ops::Range<usize>>, a: usize, b: usize) 
   fold.is_some_and(|f| f.start <= a && b <= f.end)
 }
 
+// the height an emote of provider size `dims` is drawn at in a row whose emote height is `px`: its own 1x
+// height, never past the row's (the site's rule: native size, 32px at most, times the size setting; a
+// picture is never stretched up). the slot keeps the row's height, the picture sits centred in it. no known
+// size: the row's height
+pub(super) fn native_px(px: u16, dims: (u16, u16)) -> u16 {
+  if dims.0 == 0 || dims.1 >= NATIVE_CAP || dims.1 == 0 {
+    return px;
+  }
+  ((u32::from(px) * u32::from(dims.1) + NATIVE_CAP as u32 / 2) / NATIVE_CAP as u32).clamp(1, u32::from(px)) as u16
+}
+
+// the tallest 1x picture the site draws (`--emote-max-height`): at that size and over, an emote fills the row
+const NATIVE_CAP: u16 = 32;
+
 // the picture for an emote word at the height the line draws it. a big line asks for the provider's file
 // that is tall enough (the 2x where chat has the 1x), and while that file fails it draws chat's own at the
 // big height. the clock is the picture's own frames, whichever file it is: see Images::frame_at
@@ -230,7 +244,7 @@ fn lay_words(
       Some((url, dims, true, _)) if !prev_emote && let Some((p, ea, eb, end)) = emoji.take() => {
         read.push(only::Kind::Overlay);
         s.truncate(p);
-        let img = pic(res, &url, dpx, scale > 1);
+        let img = pic(res, &url, native_px(dpx, dims), scale > 1);
         let w = res.images.width(img, dims).max(h);
         (layer, under) = ((res.images.width(img, dims), h), (h as f32, h as f32));
         ib.push(inline(boxes.len(), s.len(), w, h));
@@ -256,7 +270,7 @@ fn lay_words(
       }
       Some((url, dims, true, _)) if prev_emote => {
         read.push(only::Kind::Overlay);
-        let img = pic(res, &url, dpx, scale > 1);
+        let img = pic(res, &url, native_px(dpx, dims), scale > 1);
         // an overlay wider than its base widens the slot: the whole stack is the slot, so each animation
         // frame repaints all of it (a slot only as wide as the base left the overlay's sides frozen)
         let w = res.images.width(img, dims) as f32;
@@ -279,7 +293,7 @@ fn lay_words(
         if !first {
           s.push(' ');
         }
-        let img = pic(res, &url, dpx, scale > 1);
+        let img = pic(res, &url, native_px(dpx, dims), scale > 1);
         let w = res.images.width(img, dims);
         emoji = None;
         (layer, under) = ((w, h), (0.0, h as f32));
