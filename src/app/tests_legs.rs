@@ -477,3 +477,44 @@ fn the_youtube_not_live_line_wears_the_logo_in_the_app() {
   assert!(v.last_msg().unwrap().body.contains("not live right now"));
   assert_eq!(v.last_pictures(&mut res), 1, "the logo, not [Y]");
 }
+
+// the yellow and olive youtube notices (a hot-chat callout, went live, switched, offline) wear youtube's logo in a tab
+// that has no youtube channel of its own: the notice names its channel, so the logo links there and [Y] stands nowhere
+#[test]
+fn a_youtube_callout_and_stream_lines_wear_the_logo_in_a_tab_with_no_youtube_channel() {
+  use crate::model::stream_events::Line;
+  let (net, _rx) = Net::tap();
+  let mut app = App::new(net, vec!["x_q".into(), "fo_one yt:@abc".into()], false);
+  app.dpi = 1.0;
+  app.res.set_scale(app.scale());
+  app.resized(520, 300);
+  app.active = app.tabs.iter().position(|t| &*t.name == "x_q").unwrap();
+  let plain = app.active;
+  app.tabs[plain].chat().tags = true;
+  let mut res = crate::ui::res::Res::new(1.0);
+  let mut shown = |app: &mut App| {
+    let v = app.tabs[plain].chat();
+    let m = v.last_msg().expect("a line").clone();
+    (v.last_pictures(&mut res), m.body.to_string())
+  };
+  app.on_moment(Platform::Youtube, "@abc", "abc chat is exploding — 24 msgs/30s (usually ~3)");
+  assert_eq!(shown(&mut app).0, 1, "the hot-chat callout: the logo, not [Y]");
+  app.on_stream(Line::went_live(Platform::Youtube, "@abc", "Chess"));
+  assert_eq!(shown(&mut app).0, 1, "went live: the logo, not [Y]");
+  app.on_stream(Line::switched(Platform::Youtube, "@abc", "Go", "Chess"));
+  assert_eq!(shown(&mut app).0, 1, "switched: the logo, not [Y]");
+  app.on_stream(Line::new(
+    Platform::Youtube,
+    "@abc",
+    "",
+    None,
+    crate::model::stream_events::Tone::Offline,
+    "went offline",
+  ));
+  assert_eq!(shown(&mut app).0, 1, "offline: the logo, not [Y]");
+  // a twitch go-live that a youtube channel joins is one row wearing both logos, youtube's linking the channel that told it
+  app.on_stream(Line::went_live(Platform::Twitch, "peanut", "Chat"));
+  assert_eq!(shown(&mut app).0, 1, "the twitch row: its logo");
+  app.on_stream(Line::went_live(Platform::Youtube, "@peanut", "Chat"));
+  assert_eq!(shown(&mut app).0, 2, "twitch and youtube joined: both logos, no [Y]");
+}

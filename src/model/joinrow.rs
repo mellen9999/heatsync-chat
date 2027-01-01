@@ -61,6 +61,12 @@ impl Joins {
     Some((o.id.clone(), o.on.iter().skip(1).map(|(p, _)| *p).collect()))
   }
 
+  // the youtube channel that told the row drawn under `id`, when youtube is one of its platforms: its mark links there
+  pub fn youtube_of(&self, id: &str) -> Option<Box<str>> {
+    let o = self.0.iter().rev().find(|o| &*o.id == id)?;
+    o.on.iter().find(|(p, _)| *p == Platform::Youtube).map(|(_, c)| c.clone())
+  }
+
   // a row was drawn (under `id`) for this go-live or switch: later tellings of it join it
   pub fn open(&mut self, now: i64, l: &Line, legs: &[(Platform, Box<str>)], id: &str) {
     if !matches!(l.tone, Tone::Online | Tone::Switch) {

@@ -864,11 +864,15 @@ impl ChatView {
 
   // a went-live or switch row another platform told too: it wears that platform's mark as well, where it stands
   // (what a lookup taught the row since stays)
-  pub fn join_row(&mut self, row: &str, also: &[Platform]) -> bool {
+  pub fn join_row(&mut self, row: &str, also: &[Platform], youtube: Option<&str>) -> bool {
     let Some(r) = self.rows.iter_mut().rev().find(|r| r.msg.x.as_ref().is_some_and(|x| &*x.row == row)) else {
       return false;
     };
     r.msg.extra().also = also.into();
+    // youtube's mark on a row another platform told first links to the channel that told it
+    if let Some(k) = youtube.filter(|k| crate::model::ident::relay_key(k)) {
+      r.msg.extra().ytchan = k.into();
+    }
     Self::touch(r);
     self.stale = true;
     true

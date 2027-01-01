@@ -1097,6 +1097,8 @@ fn badge_pic(res: &mut Res, url: &str, px: u32) -> ImgId {
 fn yt_link(m: &Message, tab: (&str, &str)) -> Option<String> {
   let (own_video, own_chan) = match m.x.as_deref() {
     Some(x) if m.platform == Platform::Youtube => (&*x.video, &*x.ytchan),
+    // a row another platform told first and youtube joined: the channel that told it, no video of its own
+    Some(x) if x.also.contains(&Platform::Youtube) => ("", &*x.ytchan),
     _ => ("", ""),
   };
   let same = own_chan.is_empty() || own_chan.eq_ignore_ascii_case(tab.0);

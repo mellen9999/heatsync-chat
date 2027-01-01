@@ -105,6 +105,8 @@ fn row(l: &Line, color: u32, user_id: Option<Box<str>>) -> Message {
     beat: matches!(l.tone, Tone::Online | Tone::Switch).then(|| (l.tone == Tone::Online, l.game.to_lowercase().into())),
     ..Extra::default()
   }));
+  // a youtube notice names its own channel: youtube's logo links there whatever tab the row lands in, so [Y] stands nowhere
+  m.stamp_feed(&l.channel);
   m
 }
 
@@ -315,11 +317,12 @@ impl App {
     // minutes of the row's first telling adds its mark to that row, in place. no second row, no popup
     let legs = self.following.legs_of(l.platform, &l.channel).to_vec();
     if let Some((row, also)) = self.live.joins.join(now_ms(), &l, &legs) {
-      // the row is marked where it stands, in every tab holding it
+      // the row is marked where it stands, in every tab holding it; youtube's mark links to the channel that told it
+      let yt = self.live.joins.youtube_of(&row);
       let mut redone = false;
       for t in self.tabs.iter_mut() {
         for v in t.views() {
-          redone |= v.join_row(&row, &also);
+          redone |= v.join_row(&row, &also, yt.as_deref());
         }
       }
       if redone {
@@ -481,6 +484,8 @@ impl App {
     }
     let mut m = Message::system(now_ms(), platform, format!("🌋 {text}"));
     m.color = color(Tone::Moment);
+    // the callout names its own channel: youtube's logo links there in a tab that reads another
+    m.stamp_feed(key);
     for i in 0..self.tabs.len() {
       if !self.tabs[i].sources.is_empty() {
         self.put_line(i, m.clone());
