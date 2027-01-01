@@ -75,7 +75,7 @@ impl App {
       .collect()
   }
 
-  // everyone heard in any tab (the ext's username cache), for `@` and the no-emote fallback
+  // everyone heard in any tab (the ext's username cache), for `@` and the names after a bare word's emotes
   fn everyone(&self) -> Vec<&str> {
     let mut seen = std::collections::HashSet::new();
     self.tabs.iter().flat_map(|t| t.view.chatters()).filter(|n| seen.insert(n.to_lowercase())).collect()
@@ -180,13 +180,21 @@ impl App {
     if q == word {
       let low = q.to_lowercase();
       let mut who: Vec<Box<str>> = people(q, &recent, &[], false).into_iter().map(|(n, _)| n).collect();
-      if out.is_empty() {
-        let all: Vec<&str> = self.everyone().into_iter().filter(|n| !recent.contains(n)).collect();
-        who.extend(people(q, &[], &all, true).into_iter().map(|(n, _)| n));
+      // everyone else seen in any tab (its history too) follows the emotes, so a name that spoke long ago, or
+      // only sits in the history, is one more Tab away. with no emote at all they lead, and a name holding the
+      // word anywhere joins. read here at the press, never per keystroke
+      let all: Vec<&str> = self.everyone().into_iter().filter(|n| !recent.contains(n)).collect();
+      let older: Vec<Box<str>> = people(q, &[], &all, out.is_empty()).into_iter().map(|(n, _)| n).collect();
+      let after = !out.is_empty();
+      if !after {
+        who.extend(older.iter().cloned());
       }
       let (whole, rest): (Vec<_>, Vec<_>) = who.into_iter().partition(|n| n.to_lowercase() == low);
       out.splice(room..room, rest.into_iter().map(chat));
       out.splice(exact..exact, whole.into_iter().map(chat));
+      if after {
+        out.extend(older.into_iter().map(chat));
+      }
     }
     // an emoji takes two letters after the colon: `:3` is text
     if let Some(e) = word.strip_prefix(':').filter(|e| e.len() >= MIN_WORD) {
@@ -1428,3 +1436,5 @@ mod tests {
 
 #[cfg(test)]
 mod tests_season;
+#[cfg(test)]
+mod tests_tab_names;

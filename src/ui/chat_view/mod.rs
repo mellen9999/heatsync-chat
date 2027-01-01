@@ -329,6 +329,8 @@ pub enum Paint {
   Full,
 }
 
+// the most names a Tab press collects from one tab: the ext keeps 2000 (bounded, read at the press only)
+const CHATTERS_MAX: usize = 2000;
 const MARK_W: i32 = 2;
 // narrowest width a row lays out at: a transient 0 (view born before the first resize) must not wrap one word per line
 const MIN_W: i32 = 160;
@@ -1009,7 +1011,8 @@ impl ChatView {
     Some(r.msg.user_id.clone())
   }
 
-  // recent chatters, newest first (tab-complete after `@`)
+  // everyone who spoke in the rows kept, newest first, at most `CHATTERS_MAX` (the ext caps its list at 2000); read
+  // at a Tab press only
   pub fn chatters(&self) -> Vec<&str> {
     let mut seen = HashSet::new();
     self
@@ -1019,7 +1022,7 @@ impl ChatView {
       .filter(|r| r.msg.kind.said() && !r.msg.nick.is_empty())
       .map(|r| &*r.msg.nick)
       .filter(|n| seen.insert(*n))
-      .take(300)
+      .take(CHATTERS_MAX)
       .collect()
   }
 
