@@ -1326,12 +1326,12 @@ impl App {
           "upcoming" => t("app.net.yt_upcoming"),
           _ => return,
         };
+        // the notice names its own channel: youtube's logo on it links there, whichever youtube leg the tab counts first
+        let mut notice =
+          Message::system(now_ms(), Platform::Youtube, f("app.net.yt_line", &[("line", line), ("key", &key)]));
+        notice.stamp_feed(&key);
         for i in self.tabs_with(Platform::Youtube, &key) {
-          self.tabs[i].chat().push(Message::system(
-            now_ms(),
-            Platform::Youtube,
-            f("app.net.yt_line", &[("line", line), ("key", &key)]),
-          ));
+          self.tabs[i].chat().push(notice.clone());
           self.touched(i);
         }
       }

@@ -401,6 +401,8 @@ mod tests_gif;
 #[cfg(test)]
 mod tests_mods;
 #[cfg(test)]
+mod tests_notice;
+#[cfg(test)]
 mod tests_own;
 #[cfg(test)]
 mod tests_paintpic;
@@ -1242,6 +1244,13 @@ impl ChatView {
   // the newest `n` lines, oldest first, with their seq
   pub fn tail(&self, n: usize) -> impl Iterator<Item = (i64, &Message)> {
     self.rows.iter().skip(self.rows.len().saturating_sub(n)).map(|r| (r.seq, &r.msg))
+  }
+
+  // the platform pictures the newest line draws, as it is laid out now (tests)
+  #[cfg(test)]
+  pub(crate) fn last_pictures(&self, res: &mut Res) -> usize {
+    let row = self.rows.back().expect("a line");
+    layout::layout_row(res, &self.channel, &row.msg, row.look, self.width, opts!(self)).boxes.len()
   }
 
   #[cfg(test)]

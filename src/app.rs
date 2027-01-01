@@ -1033,6 +1033,8 @@ impl App {
     app.modlog_restore();
     app.sent_restore();
     app.following_arm();
+    // a saved tab's youtube logo links to its channel from the first line on, not only after a tab is edited
+    app.route_youtube();
     if flood {
       app.flood_scene();
     }

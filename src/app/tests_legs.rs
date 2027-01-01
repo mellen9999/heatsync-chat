@@ -464,3 +464,16 @@ fn a_chip_under_the_pointer_lights_and_flipping_one_moves_no_text() {
   app.redraw();
   assert_eq!(app.hover.legs, rects, "fixed chips: the typed text does not jump");
 }
+
+// the gray "not live right now" line of a youtube leg wears youtube's logo like a chat row, in the tab as the app
+// lays it out (the tab's channel is where its icon links)
+#[test]
+fn the_youtube_not_live_line_wears_the_logo_in_the_app() {
+  let (mut app, _rx) = boot_three();
+  app.tabs[app.active].chat().tags = true;
+  app.on_net(NetEvent::YtStatus { key: "@abc".into(), status: "not-live".into() });
+  let mut res = crate::ui::res::Res::new(1.0);
+  let v = app.tabs[app.active].chat();
+  assert!(v.last_msg().unwrap().body.contains("not live right now"));
+  assert_eq!(v.last_pictures(&mut res), 1, "the logo, not [Y]");
+}
