@@ -6,7 +6,7 @@ use winit::keyboard::{Key, NamedKey};
 
 use super::App;
 use super::overlay::Overlay;
-use crate::emotes::block::{Click, Scope, emote_hash, right_click, valid_hash};
+use crate::emotes::block::{Click, Scope, emote_hash, picture_of, right_click, valid_hash};
 use crate::emotes::page::{self, Site};
 use crate::emotes::say::Say;
 use crate::model::settings::RightClick;
@@ -120,7 +120,8 @@ impl App {
   // is this exact emote (same name, same image) in your own heatsync inventory?
   fn account_owns(&mut self, hit: &EmoteHit) -> bool {
     let Some(id) = self.me.as_ref().and_then(|m| m.twitch_id) else { return false };
-    self.res.senders.lookup(id, &hit.name, now_ms()).is_some_and(|x| x.url == hit.url)
+    // the picture, not its address: the room draws yours at its own size and format (`1x.webp`, `4x.avif`)
+    self.res.senders.lookup(id, &hit.name, now_ms()).is_some_and(|x| picture_of(&x.url) == picture_of(&hit.url))
   }
 
   // is this picture on this device's list, under whatever word of yours
@@ -529,6 +530,30 @@ mod tests {
     // removing mine is a live change: from then on it is no longer yours, in every tab
     assert_eq!(app.res.senders.stale(1, Some("W")), Some(true));
     assert!(!app.owned(&yours));
+  }
+
+  // the room draws the picture you saved at its own size and format: a right-click on it is still yours to remove
+  // (mellen, 01-01: a saved 7tv `cards`, drawn as the room's copy, had block and save and no remove)
+  #[test]
+  fn your_picture_is_yours_at_any_size_the_room_draws_it() {
+    let (mut app, _rx) = signed_in();
+    let mine = "https://cdn.7tv.app/emote/MINE/1x.webp";
+    let row = serde_json::json!({"custom_name": "W", "url": mine, "width": 32, "height": 32,
+      "added_at": "2026-10-30T22:26:51.099Z"});
+    app.res.senders.lookup(1, "W", 0);
+    app.res.senders.put(1, crate::heatsync::senders::parse_set(&serde_json::json!([row])));
+    for drawn in [
+      "https://cdn.7tv.app/emote/MINE/1x.webp",
+      "https://cdn.7tv.app/emote/MINE/4x.webp",
+      "https://cdn.7tv.app/emote/MINE/2x.avif",
+    ] {
+      let h = hit(drawn);
+      assert!(app.owned(&h), "{drawn}");
+      assert!(rows(app.owned(&h), false, false, None, &h.url).iter().any(|r| r.0 == Act::Remove), "{drawn}");
+    }
+    // another picture under the word, or the same id at another cdn, is not yours (rule 10)
+    assert!(!app.owned(&hit("https://cdn.7tv.app/emote/ROOM/1x.webp")));
+    assert!(!app.owned(&hit("https://cdn.betterttv.net/emote/MINE/1x.webp")));
   }
 
   fn signed_in() -> (App, tokio::sync::mpsc::UnboundedReceiver<Cmd>) {
