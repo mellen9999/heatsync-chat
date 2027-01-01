@@ -2,6 +2,28 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.89 · 2026-12-31
+
+- feat(chat): a hot chatter wears one heat emoji before the name in place of the heat bar: ⚡ from 10, 🌡️ from 100, 🌶️ from 500, 🌋 from 2000, on 7-day heat. the setting keeps its key and reads heat badges
+- feat(stream): a switch reads "switched — game", like a go-live. went live and switched wear the darker yellow with a white dot, and the same badges on both rows
+- feat(favorites): a pin never says full. past the limit the one used longest ago quietly drops; the account keeps its 32 newest, this machine keeps up to 300 with when each was last used
+- feat(newperson): the first-run form lists who is live and tab walks field to field, a refusal that needs a sign-in stays pinned above the box, the tour is three cards that each teach something
+- feat(send): a struck chip says why on hover: youtube not live right now, or the platform isn't linked
+- feat(feed): a reply to a locked thread says "this thread is locked" in the user's language
+- feat(norefresh): a room's bttv, ffz and kick/youtube emote sets are read again every ~5 min while its tab is open, the globals daily, and a changed set is read at once. only a changed set replaces what is drawn, a failed read keeps it
+- fix(stream): a go-live and the switch into its game are one line, live, replay and history alike (a real switch still shows). the venalis double, a live line and its replay, is one
+- fix(box): an emoji in the message box is a chip as tall as an emote, centred in its slot, so the box does not grow; the suggest list's emoji rows match the emote picture beside them
+- fix(box): an animated emote in the message box holds its first frame when animate emotes is never, as chat rows do
+- fix(input): the twitch, kick and youtube chips in the box are one width, and an empty box draws no caret until the first character, a paste or a restored draft
+- fix(send): a line sent to twitch and another chat draws its twitch-room emote from the first frame, not as text until the twitch copy folds in
+- fix(feed): a picture held for its scan fills in when the scan approves, signed out too; a flag on a held post clears its being-checked state; the new room is joined signed out, so reply counts and heat of posts arrive there
+- fix(images): a just-uploaded emote is drawn at once from the original on our own server when the cdn copy is missing, and asked for again at 2s, 5s, 15s, 45s then slower for 15 minutes
+- fix(paint): an animated 7tv picture paint plays its own frames on a name, as the extension does. a name repaints only when its frame changed, at most 30 a second, only while on screen, and not at all with animate paints off
+- fix(marks): the youtube logo draws on every youtube line: the frame's video goes to its lines, else the tab's live video, else the channel page; only a line with neither keeps [Y]
+- fix(chat): a link ending in a #fragment stays one whole link in lines and went-live titles, a title's links are clickable, and a filled row spaces logo, badge and name as a chat line
+- fix(tests): no test takes an instant back from boot, so the windows clock cannot fail one: the image clock and the kick renew clock move forward instead
+- test(marks): heatsync has no mark text anywhere, the [H] guard: the mark type, a heatsync-only post, the dm label and prompt
+
 ## 0.4.88 · 2026-12-30
 
 - feat(marks): twitch, kick and youtube draw as their own logos in place of [T] [K] [Y], a send to several chats wears each chat's logo, and [H] is gone. youtube's icon shows only on a line with a valid video, and a click on it opens the video
