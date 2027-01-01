@@ -1844,3 +1844,27 @@ fn a_picture_post_frame_held_for_its_scan_arrives_pending_and_its_verdicts_follo
     [NetEvent::PostModerated(_, pushed::Mod::Flagged(c))] if *c == vec![Box::<str>::from("nsfw")]
   ));
 }
+
+// the site's contract (every new field optional): `emote:removed` carries hash and ver, `emotes:ver` follows every connect
+#[test]
+fn the_versioned_frames_are_read_and_the_old_fields_still_work() {
+  let (tx, rx) = std::sync::mpsc::channel();
+  let out = Out::Pipe(tx);
+  let mut st = State::default();
+  let mut got = |v: Value| {
+    assert!(dispatch(&v, &mut st, &out).is_none());
+    rx.try_iter().collect::<Vec<_>>()
+  };
+  let e = got(json!({"type": "emote:removed", "slot": 12, "name": "Clap", "hash": "4be0", "ver": 9}));
+  assert!(matches!(e.as_slice(), [NetEvent::Inventory { removed: Some(n) }] if &**n == "Clap"));
+  let e = got(json!({"type": "emote:added", "slot": 12, "name": "Clap", "emoteId": 481, "hash": "4be0", "ver": 10}));
+  assert!(matches!(e.as_slice(), [NetEvent::Inventory { removed: None }]));
+  let e = got(json!({"type": "emotes:ver", "ver": 7}));
+  assert!(matches!(e.as_slice(), [NetEvent::EmoteVer(Some(7))]));
+  let e = got(json!({"type": "emotes:ver", "ver": 0}));
+  assert!(matches!(e.as_slice(), [NetEvent::EmoteVer(Some(0))]), "zero is a version");
+  let e = got(json!({"type": "emotes:ver"}));
+  assert!(matches!(e.as_slice(), [NetEvent::EmoteVer(None)]), "left out: unknown");
+  let e = got(json!({"type": "emotes:ver", "ver": "x"}));
+  assert!(matches!(e.as_slice(), [NetEvent::EmoteVer(None)]));
+}

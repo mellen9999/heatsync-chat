@@ -10,6 +10,7 @@ use crate::model::tabs::Kind;
 use crate::net::Cmd;
 use crate::net::emote_ops::EmoteCmd;
 use serde_json::json;
+use std::time::Duration;
 
 type Asked = tokio::sync::mpsc::UnboundedReceiver<Cmd>;
 
@@ -238,7 +239,8 @@ fn a_socket_that_comes_back_reads_the_account_again() {
   assert_eq!(n(|c| matches!(c, Cmd::Emote(EmoteCmd::Blocked))), 1, "blocked emotes");
   assert_eq!(n(|c| matches!(c, Cmd::Lists)), 1, "mutes and blocks");
   assert_eq!(n(|c| matches!(c, Cmd::Social(social::Cmd::SeenGet))), 1, "read marks");
-  assert_eq!(n(|c| matches!(c, Cmd::Sender(77, Some(_)))), 1, "your own emotes");
+  assert_eq!(n(|c| matches!(c, Cmd::Sender(77, Some(_)))), 0, "your own emotes wait for `emotes:ver`");
+  assert!(app.ver_wait.is_some(), "and an older server that never says it gets one read");
   assert!(!app.whisper.loaded, "the history is read again when its tab is next looked at");
   assert_eq!(n(|c| matches!(c, Cmd::Social(social::Cmd::WhisperHistory { .. }))), 0, "not while it is not on screen");
   // looking at the whispers tab: read at once
@@ -887,4 +889,62 @@ fn a_flag_or_the_posters_own_copy_asks_for_nothing() {
   assert!(media_asks(&mut asked).is_empty());
   assert!(!app.feed.find("0000b5").unwrap().pending);
   assert_eq!(app.feed.find("0000b5").unwrap().media.len(), 1);
+}
+
+// the site's contract for your own emote set: `emote:removed {slot, name, hash?, ver?}`, `emotes:ver {ver}` after every
+// connect. every new field is optional; the frames below are exactly what the server sends
+#[test]
+fn your_emote_set_follows_the_version_the_server_says() {
+  let (mut app, mut asked, _) = boot();
+  sent(&mut asked);
+  let own = |c: &Cmd| matches!(c, Cmd::Sender(77, Some(_)));
+  let reads = |asked: &mut _| sent(asked).iter().filter(|c| own(c)).count();
+  // the first frame of a run: nothing held yet, one read, and that version is held
+  frame(&mut app, json!({"type": "emotes:ver", "ver": 4}));
+  assert_eq!(reads(&mut asked), 1);
+  // the same version after a reconnect: no request
+  app.on_net(NetEvent::HsUp);
+  assert!(app.ver_wait.is_some());
+  sent(&mut asked);
+  frame(&mut app, json!({"type": "emotes:ver", "ver": 4}));
+  assert_eq!(reads(&mut asked), 0, "unchanged: nothing is asked");
+  assert!(app.ver_wait.is_none(), "and the wait is over");
+  // it moved while the socket was down: one read
+  app.on_net(NetEvent::HsUp);
+  sent(&mut asked);
+  frame(&mut app, json!({"type": "emotes:ver", "ver": 6}));
+  assert_eq!(reads(&mut asked), 1);
+  // zero is a version: the same zero is nothing
+  app.own_ver = Some(0);
+  frame(&mut app, json!({"type": "emotes:ver", "ver": 0}));
+  assert_eq!(reads(&mut asked), 0);
+  // a frame that left it out cannot be compared: one read
+  frame(&mut app, json!({"type": "emotes:ver"}));
+  assert_eq!(reads(&mut asked), 1);
+  // a single removal never sets the held version (only a frame does)
+  app.own_ver = Some(6);
+  frame(&mut app, json!({"type": "emote:removed", "slot": 1, "name": "Pog", "hash": "ab", "ver": 9}));
+  assert_eq!(app.own_ver, Some(6));
+  assert_eq!(reads(&mut asked), 1, "the removal reads the set");
+  // signed out: nothing
+  app.me = None;
+  frame(&mut app, json!({"type": "emotes:ver", "ver": 99}));
+  assert_eq!(reads(&mut asked), 0);
+}
+
+#[test]
+fn a_reconnect_with_no_emotes_ver_reads_the_set_once_after_the_wait() {
+  let (mut app, mut asked, _) = boot();
+  app.own_ver = Some(4);
+  app.on_net(NetEvent::HsUp);
+  sent(&mut asked);
+  let due = app.ver_wait.expect("waiting");
+  assert!(app.pushed_due().is_some_and(|t| t <= due));
+  app.pushed_tick(due - Duration::from_millis(1));
+  assert!(sent(&mut asked).is_empty(), "not yet");
+  app.pushed_tick(due);
+  let got = sent(&mut asked);
+  assert_eq!(got.iter().filter(|c| matches!(c, Cmd::Sender(77, Some(_)))).count(), 1);
+  app.pushed_tick(due + Duration::from_secs(60));
+  assert!(sent(&mut asked).is_empty(), "once");
 }

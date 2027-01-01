@@ -308,6 +308,8 @@ pub enum NetEvent {
   Inventory {
     removed: Option<Box<str>>,
   },
+  // `emotes:ver`, right after every connect: the account's emote-set counter (None = the server could not read it)
+  EmoteVer(Option<u64>),
   // the emotes kept on this device were brought into the account: what is left here, and what to say
   Brought(bring::Brought),
   // the clipboard's text for `/emotes load`, or why it could not say

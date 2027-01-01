@@ -495,6 +495,10 @@ pub struct App {
   feed_room: bool,
   // pushes that mean "ask again" (follows, blocked emotes, blocks), one request per burst (pushed.rs)
   pushed: crate::model::livegate::Gates,
+  // the account's emote-set counter as of the last read this app made on its word (`emotes:ver`), and when a reconnect
+  // stops waiting for it (pushed.rs `emote_ver`)
+  own_ver: Option<u64>,
+  ver_wait: Option<Instant>,
   // your mention rules as the server holds them (app/mrules.rs); empty until read
   mrules: Vec<crate::model::mrules::Rule>,
   // the first answer for this login has come
@@ -875,6 +879,8 @@ impl App {
       feed_heat_due: None,
       feed_room: false,
       pushed: Default::default(),
+      own_ver: None,
+      ver_wait: None,
       mrules: Vec::new(),
       mrules_read: false,
       fe: followevents::State::kept(),

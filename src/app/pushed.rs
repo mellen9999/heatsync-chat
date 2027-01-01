@@ -2,7 +2,10 @@
 // app takes it in live, with no restart. posts hidden / edited / renumbered / moderated, a colour, a
 // bookmark, the unread count, plus, and the lists that are read again (follows, blocked emotes, blocks) -
 // those through model::livegate so a burst of frames is one request. frames are read by net/pushed.rs
-use std::time::Instant;
+use std::time::{Duration, Instant};
+
+// how long a reconnect waits for `emotes:ver` before it reads once anyway
+const VER_WAIT: Duration = Duration::from_secs(4);
 
 use super::App;
 use crate::cosmetics::id::PaintId;
@@ -44,6 +47,7 @@ impl App {
       NetEvent::PlusMoved => self.on_plus_moved(),
       NetEvent::ContentPrefs(p) => self.on_content_prefs(&p),
       NetEvent::Refetch(ask) => self.on_refetch(ask),
+      NetEvent::EmoteVer(ver) => self.emote_ver(ver),
       _ => {}
     }
   }
@@ -173,18 +177,37 @@ impl App {
       self.on_refetch(ask);
     }
     self.net.send(Cmd::Social(crate::net::social::Cmd::SeenGet));
-    self.inventory_stale(None);
+    // your own emotes: `emotes:ver` says whether the set moved while the socket was down; a server that does not say
+    // it gets one read after `VER_WAIT`
+    self.ver_wait = Some(Instant::now() + VER_WAIT);
     self.whisper.loaded = false;
     if self.kind() == Kind::Whispers {
       self.whispers_load();
     }
   }
 
+  // `emotes:ver` (after every connect): the set as of the last read made on a frame's word = nothing, no request; any
+  // other version, a frame with none, or a counter not held yet = one read, and that version is held from then (the
+  // read comes after the frame, so it is at least that new; only a frame sets it, never a push of a single change)
+  pub(super) fn emote_ver(&mut self, ver: Option<u64>) {
+    self.ver_wait = None;
+    if self.me.is_none() || (ver.is_some() && ver == self.own_ver) {
+      return;
+    }
+    self.own_ver = ver;
+    self.inventory_stale(None);
+  }
+
   pub(super) fn pushed_due(&self) -> Option<Instant> {
-    self.pushed.due()
+    [self.pushed.due(), self.ver_wait].into_iter().flatten().min()
   }
 
   pub(super) fn pushed_tick(&mut self, now: Instant) {
+    // a reconnect that heard no `emotes:ver` in time (an older server): one read
+    if self.ver_wait.is_some_and(|t| t <= now) {
+      self.ver_wait = None;
+      self.inventory_stale(None);
+    }
     for ask in self.pushed.take(now) {
       if self.me.is_some() {
         self.refetch(ask);

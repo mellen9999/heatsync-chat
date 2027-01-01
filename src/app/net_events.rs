@@ -705,7 +705,8 @@ impl App {
       | NetEvent::Unread(_)
       | NetEvent::PlusMoved
       | NetEvent::ContentPrefs(_)
-      | NetEvent::Refetch(_) => self.on_pushed(ev),
+      | NetEvent::Refetch(_)
+      | NetEvent::EmoteVer(_) => self.on_pushed(ev),
       NetEvent::Whispers { items, live, epoch } => {
         if whisper::current(epoch, self.whisper.epoch) {
           self.on_whispers(items, live)
@@ -986,6 +987,8 @@ impl App {
           self.held = Default::default();
           self.following_reset();
           self.pushed.clear();
+          self.own_ver = None;
+          self.ver_wait = None;
           self.import_reset();
           self.relayout_where(None);
         }

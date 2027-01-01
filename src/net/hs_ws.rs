@@ -899,6 +899,8 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
     // a bulk change to YOUR inventory from the site (apply a set, import, undo/redo): refetch it, exactly
     // like an add (the ext's scheduleInventoryRefresh). no payload is read; only your own sockets get it
     "emotes:refresh" => send(NetEvent::Inventory { removed: None }),
+    // the account's set counter, sent after every connect: a reconnect reads the set again only if it moved
+    "emotes:ver" => send(NetEvent::EmoteVer(v.get("ver").and_then(Value::as_u64))),
     // a room's emote set changed (bttv, ffz, 7tv, twitch or kick): the one loop that reads that set again does so now.
     // nothing is drawn from the frame itself, and the five-minute read stays as the fallback
     "channel-emotes:changed" => {
