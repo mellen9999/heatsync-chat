@@ -418,8 +418,10 @@ impl App {
     }
     let told = self.told_picks(text, picks);
     // what is saved: the season's own picture of a name is the line's pick only, and the plain copy it stood beside
-    // takes its place (an add, never a swap); a plain pick is saved as it stands
-    let saves = self.to_save(picks, told.clone());
+    // takes its place (an add, never a swap); a plain pick is saved as it stands. read with no season's end in it:
+    // the season ending changes no save (a pick taken in december and sent on jan 1 still files its plain copy)
+    let ever = crate::emotes::draft::Draft { variants: None, ..self.draft() };
+    let saves = self.to_save(picks, ever.told(&self.res.blocked, text, picks));
     if self.me.is_none() {
       // no account: the pick is kept on this device, and a ticket carries it (mint_ticket)
       self.save_sent(saves);

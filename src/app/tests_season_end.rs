@@ -67,6 +67,11 @@ fn a_season_pick_in_the_box_is_the_plain_word_after_new_year_and_the_setting_sta
   let (eve, new_year) = (at_local(2026, 12, 31, 23, 59), at_local(2027, 1, 1, 0, 1));
   assert_eq!(word_at(&app, eve), Some(url7("H")), "dec 31 23:59: the picked santa copy is the word");
   assert_eq!(word_at(&app, new_year), Some(url7("A")), "jan 1 00:01: the room's copy");
+  let told = |ms: i64| {
+    let d = Draft { season: app.season_at(ms), ..app.draft() };
+    d.told(&app.res.blocked, "KEKW", &app.line.picks).len()
+  };
+  assert_eq!((told(eve), told(new_year)), (1, 0), "the room is told the santa copy until the season ends");
   assert!(app.set.holiday_first, "the setting is not touched");
   assert!(app.line.picks.get("KEKW").is_some(), "the draft's pick is read past, not deleted");
   assert!(app.res.variants.any(crate::law::Season::Christmas), "what was fetched is kept");

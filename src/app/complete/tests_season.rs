@@ -52,10 +52,12 @@ fn a_season_copy_is_the_lines_pick_and_its_plain_copy_is_what_is_saved() {
   assert!(app.res.yours.entries()[0].key().contains(OTHER), "{:?}", app.res.yours.entries()[0].key());
   app.ship_picks("oh", &season(Some(MINE)));
   assert_eq!(app.res.yours.entries().len(), 1, "a name your list already answers is left alone");
-  // signed in, nothing of that name yet: the plain copy is added, the season copy is still told to the room
+  // signed in, nothing of that name yet: the plain copy is added
   signed_in(&mut app);
   let vouched = app.ship_picks("oh", &season(Some(OTHER)));
-  assert_eq!(vouched.iter().map(|v| (&*v.name, &*v.url)).collect::<Vec<_>>(), [("oh", &*url(XMAS))], "still told");
+  // the setting is off here, so no season is in force: the season copy is not a pick now and is not told (the pinned
+  // clock test in tests_season_end.rs has the in-season side); what is saved does not care, as below
+  assert!(vouched.is_empty(), "no season in force: the room is told nothing of the season copy");
   let _ = adds(&mut rx);
   app.ship_picks("oh", &season(Some(OTHER)));
   assert_eq!(adds(&mut rx), [("oh".to_string(), url(OTHER), false)], "the plain copy, as an add");
