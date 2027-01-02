@@ -77,6 +77,12 @@ fn push_frames_become_events_and_bad_ones_become_nothing() {
     matches!(got(json!({"type": "site-settings:patch", "patches": {"emoteFavorites": []}})).as_slice(), [NetEvent::Favorites(l)] if l.is_empty()),
     "the last one unpinned elsewhere is an empty list, not no news"
   );
+  // the phone's "hide events from <channel>" (or any other copy saving the lists): read them again
+  for key in ["followEventChannels", "followEventGames"] {
+    let frame =
+      json!({"type": "site-settings:patch", "ts": 1, "patches": {key: {"mode": "all", "list": ["gamesdonequick"]}}});
+    assert!(matches!(got(frame).as_slice(), [NetEvent::Refetch(a)] if *a == Ask::EventLists), "{key}");
+  }
   for other in [
     json!({"type": "site-settings:patch", "patches": {"showNamePaints": "off"}}),
     json!({"type": "site-settings:patch", "patches": {"emoteFavorites": "x"}}),

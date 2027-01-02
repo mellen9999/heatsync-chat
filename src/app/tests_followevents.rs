@@ -279,3 +279,120 @@ fn a_refused_load_does_not_ask_again_forever() {
   app.on_net(NetEvent::FollowEvents(Err(crate::net::followevents::Fail::Auth)));
   assert!(ops(&mut rx).is_empty());
 }
+
+// ---- a channel hidden on the account (the phone's "hide events from <channel>") stays quiet here ----
+
+fn hidden(keys: &[&str]) -> NetEvent {
+  NetEvent::FollowEvents(Ok(Got::Lists {
+    channels: Some(Channels { only: false, list: keys.iter().map(|k| k.to_string()).collect() }),
+    games: None,
+  }))
+}
+
+fn all_lines(app: &App) -> usize {
+  app.tabs[app.active].view.msgs().count()
+}
+
+fn tone(ch: &str, tone: Tone) -> Line {
+  Line { tone, ..live(ch) }
+}
+
+// the room's frame for the channel you have open, the server's frame for one you only follow: one door, one answer
+#[test]
+fn a_channel_the_account_hides_draws_no_yellow_line_by_any_door() {
+  let (mut app, _rx) = boot();
+  app.me = Some(me());
+  app.on_net(hidden(&["fo_one", "x_q"]));
+  let before = all_lines(&app);
+  for ch in ["fo_one", "x_q"] {
+    for t in [Tone::Online, Tone::Switch, Tone::Offline, Tone::Raid, Tone::Shout] {
+      app.on_stream(tone(ch, t));
+    }
+  }
+  assert_eq!(all_lines(&app), before, "nothing drawn for a hidden channel, its own tab included");
+  // the control: a channel that is not hidden still speaks, and so does what the list never covers
+  app.on_stream(live("other_ch"));
+  assert_eq!(all_lines(&app), before + 1, "every real switch still shows");
+  app.on_stream(tone("fo_one", Tone::Redeem));
+  assert_eq!(all_lines(&app), before + 2, "a channel's own redeems are not its event lines");
+}
+
+#[test]
+fn a_hot_chat_call_for_a_hidden_channel_is_not_made_either() {
+  let (mut app, _rx) = boot();
+  app.me = Some(me());
+  app.set.moments = true;
+  app.on_net(hidden(&["fo_one"]));
+  let before = all_lines(&app);
+  app.on_net(NetEvent::Moment { platform: Platform::Twitch, key: "fo_one".into(), text: "chat is going off".into() });
+  assert_eq!(all_lines(&app), before);
+  app.on_net(hidden(&[]));
+  app.on_net(NetEvent::Moment { platform: Platform::Twitch, key: "fo_one".into(), text: "chat is going off".into() });
+  assert_eq!(all_lines(&app), before + 1, "shown again, the next call is told");
+}
+
+#[test]
+fn a_hide_made_on_another_device_stops_new_lines_and_leaves_the_drawn_ones_and_an_unhide_brings_back_future_ones() {
+  let (mut app, _rx) = boot();
+  app.me = Some(me());
+  app.on_stream(live("x_q"));
+  let drawn = app.tabs[app.active].view.msgs().filter(|m| m.hideable()).count();
+  assert_eq!(drawn, 1);
+  app.on_net(hidden(&["x_q"]));
+  assert_eq!(
+    app.tabs[app.active].view.msgs().filter(|m| m.hideable()).count(),
+    drawn,
+    "what is drawn stays where it is: nothing moves under the reader"
+  );
+  app.on_stream(tone("x_q", Tone::Offline));
+  app.on_stream(live("x_q"));
+  assert_eq!(app.tabs[app.active].view.msgs().filter(|m| m.hideable()).count(), drawn, "no new line while hidden");
+  app.on_net(hidden(&[]));
+  app.on_stream(tone("x_q", Tone::Offline));
+  app.on_stream(live("x_q"));
+  assert!(app.tabs[app.active].view.msgs().filter(|m| m.hideable()).count() > drawn, "future lines are back");
+}
+
+#[test]
+fn mode_only_hides_whatever_is_not_on_the_list() {
+  let (mut app, _rx) = boot();
+  app.me = Some(me());
+  app.on_net(NetEvent::FollowEvents(Ok(Got::Lists {
+    channels: Some(Channels { only: true, list: vec!["x_q".into()] }),
+    games: None,
+  })));
+  let before = all_lines(&app);
+  app.on_stream(live("fo_one"));
+  assert_eq!(all_lines(&app), before);
+  app.on_stream(live("x_q"));
+  assert_eq!(all_lines(&app), before + 1);
+}
+
+#[test]
+fn signed_out_the_channels_this_device_hides_stay_quiet_on_the_room_door_too() {
+  let (mut app, _rx) = boot();
+  app.me = None;
+  app.fe.device = Channels { only: false, list: vec!["fo_one".into()] };
+  let before = all_lines(&app);
+  app.on_stream(live("fo_one"));
+  assert_eq!(all_lines(&app), before);
+}
+
+// the list is read at sign-in, again when the socket is back, and when another copy of the account saved it
+#[test]
+fn the_lists_are_read_at_sign_in_on_a_reconnect_and_when_another_device_changes_them() {
+  let (mut app, mut rx) = boot();
+  app.on_net(NetEvent::Me(Some(me())));
+  assert!(ops(&mut rx).iter().any(|o| matches!(o, Op::Lists)), "read at sign-in");
+  app.on_net(NetEvent::HsUp);
+  assert!(ops(&mut rx).iter().any(|o| matches!(o, Op::Lists)), "read again when the socket is back");
+  std::thread::sleep(std::time::Duration::from_millis(5));
+  app.pushed = Default::default();
+  app.on_net(NetEvent::Refetch(crate::model::livegate::Ask::EventLists));
+  assert!(ops(&mut rx).iter().any(|o| matches!(o, Op::Lists)), "read when another device saved it");
+  // signed out there is no account to ask
+  app.on_net(NetEvent::Me(None));
+  let _ = ops(&mut rx);
+  app.on_net(NetEvent::Refetch(crate::model::livegate::Ask::EventLists));
+  assert!(ops(&mut rx).is_empty());
+}

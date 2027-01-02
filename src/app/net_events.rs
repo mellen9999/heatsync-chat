@@ -1011,6 +1011,7 @@ impl App {
           self.net.send(Cmd::Social(crate::net::social::Cmd::FollowedUsers));
           self.mrules_ask();
           self.ownname_ask();
+          self.fe_read_lists();
           self.net.send(Cmd::Social(crate::net::social::Cmd::SeenGet));
           self.net.send(Cmd::Emote(crate::net::emote_ops::EmoteCmd::Subs));
           self.ui_state_fetch();

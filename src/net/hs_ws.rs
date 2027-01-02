@@ -1236,9 +1236,18 @@ fn dispatch(v: &Value, st: &mut State, out: &Out) -> Option<End> {
       (!refs.is_empty()).then(|| send(NetEvent::HsRefs { chan: ch.into(), id: id.into(), refs })).flatten()
     }
     // the site's own settings, under the site's names: not this app's, except the one list both keep, your
-    // favorite emotes (pinned on heatsync.org, in the extension, or in this app on another machine)
+    // favorite emotes (pinned on heatsync.org, in the extension, or in this app on another machine), and the two lists that
+    // say which followed channels show their event lines
     "site-settings:patch" => {
-      let list = crate::emotes::favorites::parse(v.get("patches")?.get("emoteFavorites")?)?;
+      let patches = v.get("patches")?;
+      // the hidden-channels lists moved (the phone's "hide events from <channel>"): read again, the server cleans what it keeps
+      if (patches.get(crate::model::followevents::CHANNELS_KEY).is_some()
+        || patches.get(crate::model::followevents::GAMES_KEY).is_some())
+        && let Some(end) = send(NetEvent::Refetch(Ask::EventLists))
+      {
+        return Some(end);
+      }
+      let list = crate::emotes::favorites::parse(patches.get("emoteFavorites")?)?;
       send(NetEvent::Favorites(list))
     }
     // your settings as the account holds them (the full state from a write, or the changed keys from the site)

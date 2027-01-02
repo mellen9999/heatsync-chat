@@ -16,6 +16,8 @@ const MAX_FOLLOWS: usize = 5000;
 pub enum Op {
   // the follow list and both settings
   Load,
+  // both settings alone: read at sign-in, when the socket is back, and when another copy changed them
+  Lists,
   Channels(Channels),
   Games(Vec<String>),
   // the row menu: stop this channel's event lines
@@ -46,6 +48,11 @@ pub enum Got {
   Loaded {
     // (login, display name), twitch only
     follows: Result<Vec<(String, String)>, Why>,
+    channels: Option<Channels>,
+    games: Option<Vec<String>>,
+  },
+  // the two settings as the account holds them
+  Lists {
     channels: Option<Channels>,
     games: Option<Vec<String>>,
   },
@@ -91,6 +98,12 @@ async fn ask(http: &reqwest::Client, token: &str, op: Op) -> Result<Got, Fail> {
       }
       let (channels, games) = if s.0 == 200 { lists_of(&s.1) } else { (None, None) };
       Ok(Got::Loaded { follows: follows_of(f.0, &f.1), channels, games })
+    }
+    Op::Lists => {
+      // a background read: a failed one says nothing and keeps the lists held (no line, no note)
+      let (status, v) = call(get(http, token, "/api/settings")).await;
+      let (channels, games) = if status == 200 { lists_of(&v) } else { (None, None) };
+      Ok(Got::Lists { channels, games })
     }
     Op::Channels(c) => put(http, token, fe::CHANNELS_KEY, c.value()).await,
     Op::Games(g) => put(http, token, fe::GAMES_KEY, json!(g)).await,

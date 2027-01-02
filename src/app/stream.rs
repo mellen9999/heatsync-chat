@@ -236,7 +236,7 @@ impl App {
         Tone::Offline => self.set.ev_offline,
         _ => false,
       };
-      if !shown {
+      if !shown || self.fe_hides(&l) {
         continue;
       }
       // one dedupe for the live line and the replay: a channel already told to be on this game has its row, however far
@@ -297,6 +297,11 @@ impl App {
     }
     // a switch to the game this channel was already told to be on (the room said it, then a poll did) is not a second row
     if !self.live.rows.tell(&l) {
+      return;
+    }
+    // a channel the person hid says nothing, by whichever door it spoke: no row, no popup. the go-live and game
+    // bookkeeping above still ran, so showing the channel again brings back future lines only
+    if self.fe_hides(&l) {
       return;
     }
     let shown = match l.tone {
@@ -433,6 +438,9 @@ impl App {
       return;
     }
     let l = Line::went_live(Platform::Twitch, chan, &info.game);
+    if self.fe_hides(&l) {
+      return;
+    }
     let mut m = self.stream_row(&l);
     m.ts = start;
     m.id = format!("went-live:{chan}:{start}").into();
@@ -476,7 +484,7 @@ impl App {
   }
 
   pub(super) fn on_moment(&mut self, platform: Platform, key: &str, text: &str) {
-    if !self.set.moments || self.tabs_with(platform, key).is_empty() {
+    if !self.set.moments || self.tabs_with(platform, key).is_empty() || self.fe_quiet(platform, key) {
       return;
     }
     if !self.moments.allow(now_ms(), platform, key) {

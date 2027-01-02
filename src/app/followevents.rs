@@ -1,14 +1,17 @@
 // which followed channels show their event lines (went live / switched / went offline): the settings screen
 // that manages them (a list screen, app/lists.rs `Kind::Follows`) and the row menu's "hide events from <channel>".
 // the SERVER holds the rule and applies it where follow events are sent (model/followevents.rs has the editing
-// half of it); this only edits the two account settings, one write at a time so two quick clicks can never land
-// out of order, and shows what the server says it kept
+// half of it); this edits the two account settings, one write at a time so two quick clicks can never land
+// out of order, and shows what the server says it kept. the server's filter never sees a joined room's own frame,
+// so the list is also read here (at sign-in, on a reconnect, when another device saves it) and `fe_hides` applies it
+// to every yellow line, whichever door it came by
 use winit::keyboard::{Key, NamedKey};
 
 use super::App;
 use super::screen::Target;
 use crate::i18n::{f, t};
 use crate::model::followevents::{self as fe, Channels, MAX_CHANNELS, Row};
+use crate::model::message::Platform;
 use crate::net::followevents::{Fail, Got, Op, Why};
 use crate::net::{Cmd, social};
 use crate::store;
@@ -58,6 +61,11 @@ pub(super) struct View {
   pub query: String,
   // the box under the list is the search (true) or a game being added (false)
   pub search: bool,
+}
+
+// does `list` hide this channel; a name that is no channel key is never hidden here
+fn quiet(list: &Channels, p: Platform, channel: &str) -> bool {
+  fe::key(p, channel).is_some_and(|k| !list.shown(&k))
 }
 
 impl View {
@@ -184,17 +192,11 @@ impl App {
     match res {
       Ok(Got::Loaded { follows, channels, games }) => {
         self.fe.follows = Some(follows);
-        // what we changed and have not sent yet is newer than what the server held a moment ago
-        if !self.fe.want_channels
-          && let Some(c) = channels
-        {
-          self.fe.channels = c;
-        }
-        if !self.fe.want_games
-          && let Some(g) = games
-        {
-          self.fe.games = g;
-        }
+        self.fe_adopt(channels, games);
+      }
+      Ok(Got::Lists { channels, games }) => {
+        // lines already drawn stay (the site drops them only for the hide made on that screen): hiding stops new ones
+        self.fe_adopt(channels, games);
       }
       Ok(Got::Saved { channels, games }) => {
         self.fe.busy = false;
@@ -240,6 +242,47 @@ impl App {
     }
     self.fe_sync();
     self.wake();
+  }
+
+  // the two lists as the account holds them. what we changed and have not sent yet is newer than what the server held
+  fn fe_adopt(&mut self, channels: Option<Channels>, games: Option<Vec<String>>) {
+    if !self.fe.want_channels
+      && let Some(c) = channels
+    {
+      self.fe.channels = c;
+    }
+    if !self.fe.want_games
+      && let Some(g) = games
+    {
+      self.fe.games = g;
+    }
+  }
+
+  // signed in, read the two lists alone: at sign-in, when the socket is back (a change sent while it was away is never
+  // replayed), and when another copy of the account changed them (`site-settings:patch`). without it the lists are only
+  // known once the checklist screen has been opened, and every yellow line of a channel hidden elsewhere was drawn
+  pub(super) fn fe_read_lists(&mut self) {
+    if self.me.is_some() {
+      self.net.send(Cmd::Social(social::Cmd::FollowEvents(Op::Lists)));
+    }
+  }
+
+  // does the list hide this channel's yellow lines: the account's, signed in; this device's, signed out. one answer for
+  // every door a line comes by (the server's follow frame, the room's own frame, the poll, the replay), a tab's own
+  // channel included. never decides for a channel it cannot key
+  pub(super) fn fe_quiet(&self, p: Platform, channel: &str) -> bool {
+    quiet(if self.me.is_some() { &self.fe.channels } else { &self.fe.device }, p, channel)
+  }
+
+  // does the person's list hide this line: the channel's own yellow kinds (went live, switched, offline, a hot-chat spike,
+  // raids and shoutouts). what the channel's points, subs, predictions and hype train say is not an "event line" of the list
+  pub(super) fn fe_hides(&self, l: &crate::model::stream_events::Line) -> bool {
+    use crate::model::stream_events::Tone;
+    let list = if self.me.is_some() { &self.fe.channels } else { &self.fe.device };
+    matches!(l.tone, Tone::Online | Tone::Offline | Tone::Switch | Tone::Moment | Tone::Raid | Tone::Shout)
+      && (quiet(list, l.platform, &l.channel)
+        // a youtube line names its channel by the UC id as often as by handle: the list may hold either
+        || (l.platform == Platform::Youtube && l.user_id.as_deref().is_some_and(|id| quiet(list, l.platform, id))))
   }
 
   // send the next write, if one waits and none is out

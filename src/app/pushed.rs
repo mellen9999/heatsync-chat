@@ -155,6 +155,7 @@ impl App {
       Ask::Blocks => self.net.send(Cmd::Lists),
       Ask::MentionRules => self.mrules_ask(),
       Ask::OwnName => self.ownname_ask(),
+      Ask::EventLists => self.fe_read_lists(),
     }
   }
 
@@ -185,7 +186,7 @@ impl App {
     if self.me.is_none() {
       return;
     }
-    for ask in [Ask::Follows, Ask::EmoteBlocks, Ask::Blocks, Ask::MentionRules, Ask::OwnName] {
+    for ask in [Ask::Follows, Ask::EmoteBlocks, Ask::Blocks, Ask::MentionRules, Ask::OwnName, Ask::EventLists] {
       self.on_refetch(ask);
     }
     self.net.send(Cmd::Social(crate::net::social::Cmd::SeenGet));

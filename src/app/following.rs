@@ -845,6 +845,22 @@ mod tests {
     assert!(t.iter().any(|n| n == "other") && !t.iter().any(|n| n == "newk"), "{t:?}");
   }
 
+  // signed in, the device's own twitch/kick poll is not filtered by the server: the account's hidden list quiets it here
+  #[test]
+  fn signed_in_the_poll_stays_quiet_about_channels_the_account_hides() {
+    let (mut app, _asked) = app();
+    app.on_net(NetEvent::Following(Ok(streams())));
+    app.fe.channels = crate::model::followevents::Channels { only: false, list: vec!["kick/newk".into()] };
+    let mut rows = streams();
+    rows.extend(following::parse(Some(&json!([
+      {"platform": "kick", "username": "newk", "displayName": "NewK", "category": "Slots", "viewerCount": 5},
+      {"platform": "kick", "username": "other", "displayName": "Other", "category": "Slots", "viewerCount": 5},
+    ]))));
+    app.on_net(NetEvent::Following(Ok(rows)));
+    let t = told(&app);
+    assert!(t.iter().any(|n| n == "other") && !t.iter().any(|n| n == "newk"), "{t:?}");
+  }
+
   // signed out with follows kept on this device, the followed poll's game changes are "switched" lines in the open
   // tabs (the poll carries each stream's category); a first answer is a baseline and a signed-in account's are the
   // server's frames, so neither is drawn here; twitch's go to the sign-in's own read while it runs
