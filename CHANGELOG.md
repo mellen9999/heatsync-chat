@@ -2,6 +2,14 @@
 
 one section per tag, newest first, from the commit subjects. a release needs its entry here before `packaging/release.sh` will cut it.
 
+## 0.4.91 · 2027-01-01
+
+- feat(emotes): your own emote set follows the server's set counter: emotes:ver decides the reconnect read (an older server gets one read after four seconds), the counter comes back with the users batch, and a frame with another number reads once
+- fix(emotes): a season copy picked in the box stops being a pick when its season ends, what a send saves does not care that the season ended, and the room is told a season copy only while its season is on
+- fix(chat): an emote smaller than the row draws at its own 1x height, centred, never stretched up (site rule, 32px cap)
+- fix(marks): a youtube went-live, switched, offline and hot-chat notice names its own channel, so youtube's logo stands where [Y] did in a tab with no youtube channel; a twitch row a youtube channel joined links that channel
+- fix(stream): a channel hidden on the account draws no went-live, switched, offline, spike or raid line, by any door
+
 ## 0.4.90 · 2027-01-01
 
 - fix(complete): tab reaches every name the tab has seen, not only the last 10 minutes: older names follow a bare word's emotes, and @ reaches up to 2000
